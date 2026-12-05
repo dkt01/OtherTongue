@@ -1,0 +1,28 @@
+# Throwaway spike for OtherTongue-iq3.11. Not production code.
+# This crate is NOT a member of the monorepo workspace.
+[package]
+name = "passkey-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "BSD-3-Clause"
+description = "Spike: passkeys (webauthn-rs) with argon2id password fallback"
+
+# Empty table: stops Cargo from attaching this crate to a parent workspace.
+[workspace]
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# conditional-ui enables the discoverable (usernameless) login functions.
+webauthn-rs = { version = "0.6.2", features = ["conditional-ui"] }
+argon2 = "0.5"
+rand = "0.8"
+unicode-normalization = "0.1"
+unicode-security = "0.1"
+icu_casemap = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
