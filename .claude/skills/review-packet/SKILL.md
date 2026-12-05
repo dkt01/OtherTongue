@@ -50,7 +50,7 @@ GitHub joins lines that have no blank line between them, and it adds a plain lin
 
 ### Check the PR title
 
-The title must follow `docs/factory.md` section 5: plain English, imperative, 12 words or fewer, bead id in parentheses, no Conventional Commit prefix. If it does not, fix it with `gh pr edit <n> --title "..."`.
+The title must follow `docs/factory.md` section 5: plain English, imperative, 12 words or fewer, bead id without the `OtherTongue-` prefix in parentheses, no Conventional Commit prefix. If it does not, fix it with `gh pr edit <n> --title "..."`.
 
 ### Check before you publish
 

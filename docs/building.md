@@ -19,10 +19,10 @@ Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` sele
 | Command | What it does |
 |---|---|
 | `cargo run -p othertongue-api` | Starts the API on `127.0.0.1:8080`. Health check: <http://127.0.0.1:8080/api/health>. |
-| `npm run dev:web` | Starts the PWA dev server (Vite). Requests to `/api` go to the API on `127.0.0.1:8080`. |
+| `npm run dev:web` | Starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to the API on `127.0.0.1:8080`. |
 | `npm run dev:site` | Starts the landing site dev server (Astro). |
 
-API settings come from environment variables (this is the only list until `docs/configuration.md` exists): `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`) and `RUST_LOG` (log filter, default `info`).
+API settings come from environment variables (this is the only list until `docs/configuration.md` exists): `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`; use `json` in containers) and `RUST_LOG` (log filter, default `info`, for example `othertongue_api=debug`).
 
 ## Check and test
 
@@ -58,7 +58,7 @@ The four CI job names are required checks on `main`. Do not rename a job unless 
 ## Reproduce a CI failure on your machine
 
 1. Find the failed job and step in the PR's **Checks** tab.
-2. Run the same command from the tables above. CI uses Linux, Node from `.nvmrc` and the Rust version in `rust-toolchain.toml`.
+2. Run the same command from the tables above. CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) uses Linux, Node from `.nvmrc` and the Rust version in `rust-toolchain.toml`.
 3. For `cargo-deny`: run `cargo install cargo-deny --locked`, then `cargo deny check advisories licenses bans sources`.
 4. For a full-history secret scan, install gitleaks (the version in `ci.yml`). Run `gitleaks git --redact --verbose --exit-code 1 .`, as CI does. The pre-commit hook scans staged changes only.
 5. If the failure happens only in CI, compare your versions first. Run `node --version` and `cargo --version`. Use `npm ci`, not `npm install`.

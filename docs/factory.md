@@ -36,7 +36,7 @@ Work moves through these stations in this sequence:
 6. If a decision belongs to the human, flag it: `bd create ... --labels human`. Then stop that line of work.
 7. Telugu content is not correct until a native speaker verifies it. Do not mark content `native-verified` yourself.
 8. Write all docs, bead text and agent-to-agent messages in Simplified Technical English (STE100). Use short sentences, active voice and one instruction in each sentence.
-9. Keep the docs current. A PR that changes setup, build, configuration, deployment or operations must also update the matching document in the table below. If the document does not exist yet, write the part your change needs. Each topic has one document; other documents link to it. A missing doc update is a MAJOR finding: fix it before merge, unless the human accepts it.
+9. Keep the docs current. A PR that changes setup, build, configuration, deployment or operations must also update the matching document in the table below. If the document does not exist yet, write the part your change needs. Exception: until `docs/configuration.md` exists, list settings in `docs/building.md`. Each topic has one document; other documents link to it. A missing doc update is a MAJOR finding: fix it before merge, unless the human accepts it.
 
 | If the PR changes | Update | Must exist by |
 |---|---|---|
@@ -69,7 +69,7 @@ If you find no problems, say so. Do not invent findings to look useful.
 
 ## 5. PR titles and the Review Packet
 
-**PR titles** are plain English that a person can understand without project jargon. Say what changes for the reader. Use an imperative sentence of 12 words or fewer, then the bead id in parentheses.
+**PR titles** are plain English that a person can understand without project jargon. Say what changes for the reader. Use an imperative sentence of 12 words or fewer, then the bead id without the `OtherTongue-` prefix in parentheses.
 
 - Good: `Automate weekly dependency updates and flag an outdated Rust toolchain (iq3.15)`
 - Bad: `ci: deps automation (iq3.15)`, `docs are part of done`

@@ -27,7 +27,7 @@ Also list:
 - open `human` beads;
 - open bugs P0 and P1 (`bd list --type bug --status open`).
 
-Check the docs. Use the table under hard rule 9 in `docs/factory.md`. Each document due by this gate must exist. It must match the current commands, settings and CI jobs. If a due document is missing or out of date, mark it **NOT MET**. Put the result in a "Documentation" section of the report.
+Check the docs. Use the table under hard rule 9 in `docs/factory.md`. Each document due by this gate or an earlier gate must exist. It must match the current commands, settings and CI jobs. If a due document is missing or out of date, mark it **NOT MET**. Put the result in a "Documentation" section of the report.
 
 ## 3. Case against advancing
 Run the `skeptic` agent:
