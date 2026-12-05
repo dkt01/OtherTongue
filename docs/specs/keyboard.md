@@ -328,14 +328,14 @@ These keys never collapse the panel: Tab, Shift+Tab, the arrow keys, Home, End, 
 
 ### 6.1 Normalization (`@othertongue/lang-te/text`)
 
-`normalizeTelugu(s: string): string` applies these steps in this order:
+`normalizeTelugu(s: string, opts?: { foldDigits?: boolean }): string` applies these steps in this order. `foldDigits` defaults to `true`.
 
 1. Unicode NFC. Example: U+0C46 U+0C56 becomes U+0C48 (ై).
 2. Remove U+200C (ZWNJ) and U+200D (ZWJ). They change the glyph shape, not the word. This step is a proposal until the native speaker answers Q-N5.
 3. Remove invisible format characters: U+200B (zero width space), U+FEFF (byte order mark), U+200E and U+200F (direction marks), U+00AD (soft hyphen). Some OS keyboards and paste sources add them. They are never part of a word.
 4. Replace each run of white space with one U+0020. Trim both ends.
 5. Remove trailing `.`, `?`, `!`, `,` and U+0964 / U+0965 (danda marks).
-6. Digits: open question Q16. Proposal: replace Telugu digits ౦-౯ (U+0C66 to U+0C6F) with ASCII 0-9. Bead H-2 blocks this step. KB-4 does not add it. If the human accepts the proposal, a follow-up bead that depends on H-2 adds it.
+6. Digits (Q16): if `foldDigits` is `true`, replace each Telugu digit ౦-౯ (U+0C66 to U+0C6F) with the ASCII digit 0-9 of the same value. If `foldDigits` is `false`, skip this step. Then Telugu and ASCII digits compare as equal, unless the quiz tests Telugu numerals (section 6.3, rule 1).
 
 The function is pure and idempotent. A property test checks `normalizeTelugu(normalizeTelugu(x)) === normalizeTelugu(x)`.
 
@@ -382,12 +382,12 @@ export type AnswerResult =
   | { kind: 'wrong'; expected: string; diff: AksharaDiff[] }
   | { kind: 'wrong-script' };                           // Latin answer where script is required
 
-export function compareAnswer(input: string, expected: string, accepted: string[], opts: { allowRomanized: boolean; romanizations: string[] }): AnswerResult;
+export function compareAnswer(input: string, expected: string, accepted: string[], opts: { allowRomanized: boolean; romanizations: string[]; requireTeluguDigits?: boolean }): AnswerResult;
 ```
 
 Rules:
 
-1. Normalize the input, the expected form and each accepted form with `normalizeTelugu`.
+1. Normalize the input, the expected form and each accepted form with `normalizeTelugu`. If `opts.requireTeluguDigits` is `true`, call it with `foldDigits: false`. Only a quiz that tests Telugu numerals sets this flag (Q16). Then an ASCII digit does not match a Telugu digit. The default is `false`.
 2. Equal to the expected form: `exact`.
 3. Equal to an accepted form: `variant`. Accepted forms come from the lexeme data (`forms[]` and a future `accepted_spellings[]`). Normalization does not invent variants. Example: అంటే and అన్టే are two spellings. Only the content can say both are correct.
 4. If the expected form has 3 or more aksharas, and the akshara edit distance is 1: `near`. Short answers (1 or 2 aksharas) are never `near`. One wrong akshara in a short word is a different word. The quiz decides the score for `near` (Q3).
@@ -395,6 +395,9 @@ Rules:
 6. `diff` is by akshara. The UI highlights whole aksharas, never code units.
 7. The diff does not rely on colour (WCAG 1.4.1). Each changed akshara also has a shape cue: wrong and extra aksharas have a line through them, missing aksharas show in a dashed box. The UI also gives a text form of the diff. Example: "Expected తమ్ముడు. Akshara 2: you typed మ్మ, expected మ్ము." Screen readers read the text form. The Telugu parts have `lang="te"`.
 8. Test (KB-4): the same word typed with the panel and typed with an OS Telugu keyboard gives `exact`. The OS strings are a fixture with known differences: decomposed ై (U+0C46 U+0C56), an added ZWJ or ZWNJ, and an added U+200B. If the answer to Q-N5 keeps ZWJ and ZWNJ, remove the joiner cases from the fixture.
+9. Digit tests (KB-4, Q16), with an expected form that has Telugu digits (for example ౧౨):
+   - The ASCII answer `12` gives `exact`. A mixed answer `౧2` gives `exact`.
+   - With `requireTeluguDigits: true`, the answer `12` does not give `exact` or `variant`. The mixed answer `౧2` does not give `exact` or `variant`. The answer `౧౨` gives `exact`.
 
 ### 6.4 Romanized answers (separate path)
 
@@ -687,7 +690,7 @@ Decision of the human (2026-12-05, bead OtherTongue-uei.10): only automated test
 
 ### Decided by the human (2026-12-05)
 
-The human approved the proposal for each question below, except Q17. The proposal is now the decision. For Q17, the human rejected the proposal and selected the fallback.
+The human approved the proposal for each question below, except Q17. Q16 adds a quiz flag to the proposal. The proposal is now the decision. For Q17, the human rejected the proposal and selected the fallback.
 
 | ID | Question | Decision |
 |---|---|---|
@@ -704,6 +707,7 @@ The human approved the proposal for each question below, except Q17. The proposa
 | Q11 | v1 keeps the engine inside `lang-te`, not as its own package. Accept? | Yes. Move it to its own package when a second language exists. |
 | Q14 | iPad: the user detaches the physical keyboard while the field keeps focus and the panel is collapsed. What happens? | The panel stays collapsed until the next tap on the field or the toggle. No detach event exists to react to. |
 | Q15 | If fast-check is rejected in the future, what replaces it? | A seeded random generator in the test helpers (about 20 lines), with no shrinking. Failures print the seed and the key sequence. |
+| Q16 | Do Telugu digits ౦-౯ and ASCII digits 0-9 compare as equal in answers and in dictionary search? | Yes, unless the quiz specifically tests Telugu numerals. A quiz that tests Telugu numerals sets the flag `requireTeluguDigits`. Then ASCII digits do not match (sections 6.1 and 6.3). |
 | Q17 | The approved design hides the sign row when the character before the caret is not a consonant or a virama. A hidden key takes keyboard and screen-reader focus with it. Should the sign keys always show, as unavailable keys? | No. Keep auto-hide; focus moves to the first character key of the current page, క on the consonants page (fallback). Section 7.2, item 11 gives the steps. |
 
 ### Technical (answer in the named bead)
@@ -712,12 +716,6 @@ The human approved the proposal for each question below, except Q17. The proposa
 |---|---|---|
 | Q12 | Desktop: the panel root calls `preventDefault` on `pointerdown` and `mousedown` (section 4.1, item 7). Does this keep focus in the field in Chrome, Firefox and Safari, also for a press on a gap? Is a `touchstart` handler also needed on iOS? | KB-0 (desktop browsers and phones), then KB-11 |
 | Q13 | Listen to `selectionchange` on the document (all engines) or on the field element (newer engines only)? | KB-5a. Proposal: listen on the document and filter by `document.activeElement === target`. |
-
-### Open: for the human
-
-| ID | Question | Proposal |
-|---|---|---|
-| Q16 | Do Telugu digits ౦-౯ and ASCII digits 0-9 compare as equal in answers and in dictionary search? A learner can type either form. v1 has no Telugu digit keys (Q4), but paste and OS keyboards can send them. | Yes. `normalizeTelugu` replaces ౦-౯ with 0-9 (section 6.1, step 6). The field keeps what the user typed. If a quiz teaches the Telugu digits, that quiz sets its own rule. |
 
 ### Still open: for the native speaker
 
@@ -751,7 +749,6 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 | P-1 | App settings store (Dexie-backed, offline, reactive) | builder-web | phase-2 | none (Phase 2 work, to create) |
 | P-2 | Self-host and subset Noto Sans Telugu (spike 0002) | builder-web | phase-2 | none (to create) |
 | H-1 | Decide: accept fast-check as a dev dependency (Q8) | human | human | Decided 2026-12-05: accepted. Do not create this bead. |
-| H-2 | Decide: do Telugu and ASCII digits compare as equal (Q16) | human | human | Spec |
 | OtherTongue-uei.10 | Automate screen-reader tests: NVDA on Windows 11 and TalkBack on Android 13 over ADB | qa | phase-2 | Exists. KB-11 and KB-13a depend on it. |
 
 ### KB-0: Device check of inputmode, focus and caret
@@ -807,7 +804,7 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
   - One unit test exists for each rule in sections 6.1 to 6.4. This includes the format characters U+200B, U+FEFF, U+200E, U+200F and U+00AD.
   - The panel-versus-IME fixture gives `exact` (section 6.3, rule 8).
   - `AksharaDiff` has a text form for the UI (section 6.3, rule 7).
-  - The digit step (section 6.1, step 6) is not added until H-2 is decided. A follow-up bead adds it if the human accepts the proposal.
+  - The digit step (section 6.1, step 6) and the `requireTeluguDigits` flag (section 6.3, rule 1) work. The digit tests in section 6.3, rule 9 pass.
   - Segmenter tests use fixed expected arrays, including `మ్ము`, `క్ష`, `స్త్ర` and a ZWNJ case. They do not call `Intl.Segmenter`.
   - Idempotence, segmenter-join and comparison-symmetry properties pass.
   - A 2-akshara answer with one wrong akshara is `wrong`, not `near`.
