@@ -37,6 +37,7 @@ API settings come from environment variables (this is the only list until `docs/
 | `npm test` | Vitest (web) and the Claude Code hook tests. |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Run after `npm run build`. |
+| `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
 
 ## What runs where
@@ -52,6 +53,7 @@ pre-commit runs the fast checks. CI runs the full checks for code and dependenci
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget | Hook tests only | `Web (format, lint, check, test, build)` |
+| npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
 
 The four CI job names are required checks on `main`. Do not rename a job unless you also change the branch ruleset.
 

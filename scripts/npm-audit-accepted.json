@@ -1,0 +1,7 @@
+{
+  "_comment": "npm advisories accepted after review. Keys are GitHub advisory IDs. See docs/dependencies.md, Known advisories.",
+  "GHSA-3g3m-2fjr-6pw4": "glob (build time, via workbox-build)",
+  "GHSA-c6wh-w8c3-cv3g": "glob (build time, via workbox-build)",
+  "GHSA-g3hv-75wg-m249": "minimatch (build time, via workbox-build)",
+  "GHSA-c859-jr93-m5j4": "minimatch (build time, via workbox-build)"
+}

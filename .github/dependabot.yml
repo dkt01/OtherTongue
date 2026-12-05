@@ -1,0 +1,59 @@
+# Weekly dependency update PRs. See docs/dependencies.md.
+# Rust toolchain and pre-commit hook versions are not covered by Dependabot;
+# .github/workflows/toolchain-check.yml reports them instead.
+# Projects under spikes/ are not covered: they are frozen prototypes.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Wait 7 days after a release, so a compromised release is usually pulled
+    # before we see it. Security updates do not wait.
+    cooldown:
+      default-days: 7
+    # Third-party actions are pinned by SHA; Dependabot keeps the SHA and the
+    # version comment in step.
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
+    labels: [dependencies, ci]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Wait 7 days after a release, so a compromised release is usually pulled
+    # before we see it. Security updates do not wait.
+    cooldown:
+      default-days: 7
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build
+      include: scope
+    labels: [dependencies, web]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Wait 7 days after a release, so a compromised release is usually pulled
+    # before we see it. Security updates do not wait.
+    cooldown:
+      default-days: 7
+    groups:
+      cargo-minor-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build
+      include: scope
+    labels: [dependencies, api]
+    open-pull-requests-limit: 5

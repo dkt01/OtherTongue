@@ -15,10 +15,32 @@ Other Tongue is an open-source app that teaches English speakers real-world, con
 
 Later, the same platform can support more languages (Hindi, Tamil, Japanese, Spanish).
 
+## Get started
+
+You need Git, Node.js 22.23.4 or later, Rust (rustup) and Python with pre-commit. [docs/dev-setup.md](docs/dev-setup.md) gives the install steps for Windows, macOS and Linux.
+
+```sh
+git clone https://github.com/dkt01/OtherTongue.git
+cd OtherTongue
+npm install
+pre-commit install
+npm run doctor                  # checks that your tools are ready
+cargo run -p othertongue-api    # API on http://127.0.0.1:8080
+npm run dev:web                 # web app on http://localhost:5173 (in a second terminal)
+```
+
+| To do this | Read |
+|---|---|
+| Set up your computer | [docs/dev-setup.md](docs/dev-setup.md) |
+| Build, test, and see what CI checks | [docs/building.md](docs/building.md) |
+| Find any other document | [docs/README.md](docs/README.md) |
+| Make your first contribution | [CONTRIBUTING.md](CONTRIBUTING.md) |
+
 ## Project documents
 
 | Document | Purpose |
 |---|---|
+| [docs/README.md](docs/README.md) | Index of all documentation |
 | [docs/plan.md](docs/plan.md) | Phases, gates and architecture |
 | [docs/adr/](docs/adr/README.md) | Architecture decisions |
 | [docs/factory.md](docs/factory.md) | How AI agents build and review this project |
