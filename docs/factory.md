@@ -37,6 +37,7 @@ Work moves through these stations in this sequence:
 7. Telugu content is not correct until a native speaker verifies it. Do not mark content `native-verified` yourself.
 8. Write all docs, bead text and agent-to-agent messages in Simplified Technical English (STE100). Use short sentences, active voice and one instruction in each sentence.
 9. Keep the docs current. A PR that changes setup, build, configuration, deployment or operations must also update the matching document in the table below. If the document does not exist yet, write the part your change needs. Exception: until `docs/configuration.md` exists, list settings in `docs/building.md`. Each topic has one document; other documents link to it. A missing doc update is a MAJOR finding: fix it before merge, unless the human accepts it.
+10. Keep temporary files in your own folder. Agents run in parallel and can share a scratch directory. Put your files in a subfolder named after your bead or PR (for example `scratchpad/iq3.7/`). Do not use generic names such as `pr-body.md` at the top level.
 
 | If the PR changes | Update | Must exist by |
 |---|---|---|
