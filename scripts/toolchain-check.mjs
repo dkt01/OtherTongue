@@ -115,7 +115,7 @@ if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `outdat
 function revUpgrades(before, after) {
   const revs = (text) => [...text.matchAll(/^\s+rev:\s*(\S+)/gm)].map((m) => m[1]);
   // Release tags only: a suffix such as -rc1 is not accepted.
-  const plain = /^v?[\w.-]+$/;
+  const plain = /^v?[\w.]+$/;
   const added = revs(after);
   return revs(before).flatMap((from, i) => {
     const to = added[i];
