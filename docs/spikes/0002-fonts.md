@@ -67,6 +67,10 @@ No problem was seen directly (see "Limits"). Documented risks:
 3. **Suravaram** for newspaper text.
 4. **Lakki Reddy** for handwriting-like text.
 5. **Chathura ExtraBold (800)** for blocky film titles and title cards. Added after human review: many films use square, geometric title lettering (example: ఆత్రేయ in a blocky poster face). Ship only the 800 weight.
+   - **Size:** Chathura looks much smaller than the other fonts at the same `font-size` (small body height). The human confirmed this after review. Scale it up so it stays readable:
+     - In its `@font-face`, set `size-adjust` (start near 130 % and tune by eye against Noto Sans Telugu). This scales the font everywhere it is used, with no per-component code.
+     - Use Chathura for titles and short words only, never for body text. Set a minimum rendered size (for example 1.5rem after adjustment) in the lesson style.
+     - Add a check in the font CI test: compare the rendered height of a test word in Chathura with Noto Sans Telugu, and fail if it is more than 15 % smaller.
 
 Total extra weight is about 0.45 MB if all five are shipped. Each loads only when a lesson needs it.
 
@@ -82,6 +86,7 @@ Total extra weight is about 0.45 MB if all five are shipped. Each loads only whe
 
 - The human agrees with the recommendation.
 - The conjunct rows look right in Noto Sans Telugu and in the real-world fonts.
+- The human confirmed Chathura ExtraBold fits as the geometric face, and noted that it renders smaller than the others. See the size notes in the recommendation.
 - The human asked for a blocky display face, as used on film posters and title cards. Chathura ExtraBold and Ravi Prakash were added to the test sheet (with the word ఆత్రేయ). Chathura ExtraBold is the closest open-licence match for square, geometric title lettering. Licences checked in `google/fonts` METADATA.pb (both OFL); sizes are the Google Telugu-subset WOFF2 Content-Length.
 
 ## Questions for the human
