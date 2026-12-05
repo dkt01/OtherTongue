@@ -97,15 +97,15 @@ To move it: `gh pr ready <n>`, then `gh pr edit <n> --remove-label "agent: worki
 
 - The label does not replace the state label. Keep one of `agent: working` or `ready for human` on the PR.
 - The Review Packet gets a `Native speaker` row. The row says what the native speaker must answer and where the questions are. It also says whether the answers block the merge: `blocks merge` or `after merge`.
-- A PR that adds or changes Telugu content for lessons uses `blocks merge` (hard rule 7). Other PRs can use `after merge` if a bead holds the open questions.
+- A PR that adds or changes Telugu lesson content uses `blocks merge` (hard rule 7). Exception: `agent-checked` dictionary items show an "unverified" badge (`docs/plan.md` section 3.4), so they can use `after merge`. Any other PR can use `after merge` if a bead holds the open questions.
 - The label does not stop the move to "Ready for human review". For `blocks merge`, the human waits for the answers before the merge.
-- When every answer is applied in the PR or moved to a bead, the agent that applies them removes the label and the row. The human can also remove the label.
+- The agent that applies the answers, or moves them to a bead, removes the label and the row. If the PR is ready, the agent first runs `gh pr ready <n> --undo`. The human can also remove the label.
 
 If an agent must push more commits after that (for example, to fix a review comment from the human), it moves the PR back first: `gh pr ready <n> --undo` and swap the labels again. Do not leave a PR marked ready while agents change it.
 
 ### Review Packet (top of every PR)
 
-The packet must be fast to scan on GitHub. Use this layout exactly. The `/review-packet` skill has the full rules.
+The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Native speaker` row only when the PR needs native speaker input. The `/review-packet` skill has the full rules.
 
 ````markdown
 ## Review Packet
@@ -115,7 +115,7 @@ The packet must be fast to scan on GitHub. Use this layout exactly. The `/review
 | **Status** | In progress — <what is left> / Ready for human review |
 | **Risk** | low / medium / high — <reason, one line> |
 | **Bead** | <id> — <title> |
-| **Native speaker** | <what is asked> — <file or bead> — blocks merge / after merge (only when the PR needs native speaker input) |
+| **Native speaker** | <what is asked> — <file or bead> — blocks merge / after merge |
 
 ### What changed
 
