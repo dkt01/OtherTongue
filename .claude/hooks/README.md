@@ -18,7 +18,7 @@ The `SessionStart` entry in `settings.json` (`bd prime`) belongs to beads, not t
 
 ## Limits
 
-An agent can bypass these hooks, for example with `bash -c "git push origin main"`. The hooks are the first line of defense. The second line is pre-commit and CI (gitleaks, formatters, linters) and **GitHub branch protection on `main`**.
+An agent can bypass these hooks, for example with `bash -c "git push origin main"` or `git push origin $(echo main)`. If the hook cannot read a directory that the command changes to, it checks the session directory instead. The hooks are the first line of defense. The second line is pre-commit and CI (gitleaks, formatters, linters) and **GitHub branch protection on `main`**.
 
 If `node` is missing, the hooks fail open: Claude Code treats the error as non-blocking. Node.js 20 or later is a project requirement.
 

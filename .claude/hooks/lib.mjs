@@ -102,7 +102,10 @@ export function lex(command, dialect = 'bash') {
     if (c === '"') {
       i++;
       while (i < s.length && s[i] !== '"') {
-        if (s[i] === esc && i + 1 < s.length) {
+        // Bash: inside double quotes, backslash escapes only $ ` " \ and newline.
+        // So "C:\Users\x" keeps its backslashes. PowerShell: backtick escapes anything.
+        const escapes = dialect === 'powershell' ? true : '$`"\\\n'.includes(s[i + 1]);
+        if (s[i] === esc && i + 1 < s.length && escapes) {
           cur += s[i + 1];
           i += 2;
         } else {
@@ -129,7 +132,8 @@ export function lex(command, dialect = 'bash') {
       while (pendingHeredocs.length) {
         const tag = pendingHeredocs.shift();
         const re = new RegExp(`(^|\\n)[\\t ]*${tag}[\\t ]*(\\n|$)`, 'g');
-        re.lastIndex = i;
+        // Start at the newline just read, so a terminator on the next line matches.
+        re.lastIndex = i - 1;
         const m = re.exec(s);
         if (!m) {
           i = s.length;
@@ -139,6 +143,12 @@ export function lex(command, dialect = 'bash') {
         i = m.index + m[0].length;
       }
       endSeg();
+      continue;
+    }
+    // Redirects such as 2>&1 and >&2 stay in one token.
+    if (c === '&' && cur.endsWith('>')) {
+      cur += c;
+      i++;
       continue;
     }
     if (c === ';' || c === '|' || c === '&') {
@@ -152,7 +162,7 @@ export function lex(command, dialect = 'bash') {
       i++;
       continue;
     }
-    if (c === '(' || c === ')' || c === '{' || c === '}') {
+    if (c === '(' || c === ')' || c === '{' || c === '}' || (dialect === 'bash' && c === '`')) {
       // $( ... ) and subshells: treat as separators so inner commands are checked.
       if (c === '(' && cur === '$') cur = '';
       endSeg();

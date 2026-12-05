@@ -89,6 +89,24 @@ test('PowerShell quoting: backslash is not an escape', () => {
   assert.equal(run('guard-git.mjs', pwsh(here), 'bead/x'), 0);
 });
 
+test('round 2: prefixes, gh flags, backticks, checkout of a file', () => {
+  assert.equal(git('bead/x', 'env git push origin main'), 2);
+  assert.equal(git('bead/x', 'command git push origin main'), 2);
+  assert.equal(git('bead/x', 'time git push origin main'), 2);
+  assert.equal(git('bead/x', 'gh -R o/r pr merge 2'), 2);
+  assert.equal(git('bead/x', 'echo `git push origin main`'), 2);
+  assert.equal(git('main', 'git checkout src/a.rs && git commit -am x'), 2);
+  assert.equal(git('bead/x', 'git commit -m "use `foo` here"'), 0);
+  assert.equal(git('bead/x', "git commit -F - <<EOF\nEOF\ngh pr merge 1"), 2);
+});
+
+test('normal agent commands are allowed', () => {
+  const msg = "git add . && git commit -m \"$(cat <<'EOF'\nfeat: x\n\nIt's fine.\nEOF\n)\"";
+  assert.equal(git('bead/x', msg), 0);
+  assert.equal(git('bead/x', 'cd apps/api; git status'), 0);
+  assert.equal(run('guard-git.mjs', pwsh('git commit -m x; if ($?) { git push -u origin bead/x }'), 'bead/x'), 0);
+});
+
 test('ignores unrelated commands', () => {
   assert.equal(git('bead/x', 'git status && cargo test 2>&1 | tail'), 0);
   assert.equal(git('main', 'git log --oneline -5'), 0);
@@ -126,6 +144,20 @@ test('real git: follows git -C and cd to the repo the command acts on', () => {
   assert.equal(run('guard-git.mjs', bash(`cd "${fwd(onBead)}" && git push`, onMain), null), 0);
 });
 
+test('real git: Windows backslash paths in double quotes; unreadable dirs fall back', () => {
+  assert.equal(run('guard-git.mjs', bash(`cd "${onMain}" && git commit -m x`, onBead), null), 2);
+  assert.equal(run('guard-git.mjs', bash(`cd "${onMain}" && git push`, onBead), null), 2);
+  assert.equal(run('guard-git.mjs', bash('cd ~/no-such-repo-xyz && git commit -m x', onMain), null), 2);
+  assert.equal(run('guard-git.mjs', bash('cd $NO_SUCH_VAR && git push', onMain), null), 2);
+});
+
+test('round 3: checkout variants and redirects', () => {
+  assert.equal(git('bead/x', 'git checkout main a.txt && git commit -m x'), 0);
+  assert.equal(git('bead/x', 'git checkout -t origin/main && git commit -m x'), 2);
+  assert.equal(git('bead/x', 'git push origin bead/x 2>&1 | tail -3'), 0);
+  assert.equal(git('main', 'git push 2>&1'), 2);
+});
+
 test('override is ignored outside NODE_ENV=test', () => {
   const r = spawnSync(process.execPath, [join(hooks, 'guard-git.mjs')], {
     input: JSON.stringify(bash('git commit -m x', onMain)),
@@ -152,6 +184,7 @@ const SECRETS = [
   ['JWT', 'eyJ' + 'hbGciOiJIUzI1' + '.eyJ' + 'zdWIiOiIxMjM0' + '.' + 'G'.repeat(20)],
   ['remote DB URL', 'postgres://app:' + 's3cretpass' + '@db.example.com:5432/ot'],
   ['https basic auth', 'https://bot:' + 'Zq9xLm2wPa' + '@api.example.com/x'],
+  ['compose service with a real password', 'postgres://ot:' + 'RealProdPw9' + '@db:5432/ot'],
 ];
 
 for (const [name, secret] of SECRETS) {

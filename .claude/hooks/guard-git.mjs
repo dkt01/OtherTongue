@@ -7,7 +7,17 @@
 // `git checkout/switch` inside one command, so it checks the branch the
 // command really acts on. It cannot see inside wrapped shells
 // (`bash -c "..."`); GitHub branch protection is the second line.
+import { execFileSync } from 'node:child_process';
 import { readEvent, block, currentBranch, resolveDir, lex, PROTECTED_BRANCHES } from './lib.mjs';
+
+function isLocalBranch(dir, name) {
+  try {
+    execFileSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${name}`], { cwd: dir, stdio: 'ignore', timeout: 5000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const event = await readEvent();
 const command = String(event?.tool_input?.command ?? '');
@@ -16,20 +26,31 @@ if (!command) process.exit(0);
 const dialect = event.tool_name === 'PowerShell' ? 'powershell' : 'bash';
 const segments = lex(command, dialect);
 
-let cwd = event.cwd || process.cwd();
+const baseCwd = event.cwd || process.cwd();
+let cwd = baseCwd;
 const branchOverride = new Map(); // dir -> branch set by checkout/switch earlier in this command
 
 function branchIn(dir) {
-  return branchOverride.has(dir) ? branchOverride.get(dir) : currentBranch(dir);
+  if (branchOverride.has(dir)) return branchOverride.get(dir);
+  const b = currentBranch(dir);
+  // If the directory could not be read (bad path, ~, $VAR), do not fail open:
+  // fall back to the session directory.
+  if (!b && dir !== baseCwd) return branchOverride.get(baseCwd) ?? currentBranch(baseCwd);
+  return b;
 }
 
 const isGit = (t) => /(^|[\\/])git(\.exe)?$/i.test(t);
 const isProtected = (b) => PROTECTED_BRANCHES.has(b);
 
 for (const tokens of segments) {
-  // Skip leading VAR=value assignments.
+  // Skip leading VAR=value assignments and wrapper words (env, command, time, ...).
   let k = 0;
-  while (k < tokens.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[k])) k++;
+  while (
+    k < tokens.length &&
+    (/^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[k]) || /^(env|command|builtin|time|exec|nohup|sudo|nice|&)$/.test(tokens[k]))
+  ) {
+    k++;
+  }
   const t = tokens.slice(k);
   if (!t.length) continue;
   const head = t[0];
@@ -43,8 +64,14 @@ for (const tokens of segments) {
 
   // GitHub CLI merges.
   if (/^gh(\.exe)?$/i.test(head)) {
-    if (t[1] === 'pr' && t[2] === 'merge') block('agents must not merge pull requests. The human merges.');
-    if (t[1] === 'api' && t.some((a) => /pulls\/\d+\/merge\b/.test(a))) {
+    // Drop gh global flags (-R/--repo take a value) before matching the sub-command.
+    const g = [];
+    for (let j = 1; j < t.length; j++) {
+      if (t[j] === '-R' || t[j] === '--repo') j++;
+      else if (!t[j].startsWith('-')) g.push(t[j]);
+    }
+    if (g[0] === 'pr' && g[1] === 'merge') block('agents must not merge pull requests. The human merges.');
+    if (g[0] === 'api' && t.some((a) => /pulls\/\d+\/merge\b/.test(a))) {
       block('agents must not merge pull requests (gh api .../merge). The human merges.');
     }
     continue;
@@ -68,7 +95,8 @@ for (const tokens of segments) {
     }
   }
   const sub = t[i];
-  const args = t.slice(i + 1);
+  // Drop redirect tokens (2>&1, >out.txt) so they are not read as arguments.
+  const args = t.slice(i + 1).filter((a) => !/^(\d*|&)[<>]/.test(a));
 
   if (sub === 'config' && args.some((a) => /^core\.hookspath$/i.test(a))) {
     block('do not change core.hooksPath. It skips git hooks.');
@@ -102,10 +130,22 @@ for (const tokens of segments) {
 
   if (sub === 'checkout' || sub === 'switch') {
     const create = args.findIndex((a) => /^-[bBcC]$/.test(a) || a === '--orphan');
-    let target;
-    if (create !== -1) target = args[create + 1];
-    else if (!args.includes('--')) target = args.find((a) => !a.startsWith('-'));
-    if (target) branchOverride.set(dir, target);
+    const track = args.findIndex((a) => a === '-t' || a === '--track');
+    const positional = args.filter((a) => !a.startsWith('-'));
+    if (create !== -1) {
+      if (args[create + 1]) branchOverride.set(dir, args[create + 1]);
+    } else if (track !== -1 && args[track + 1]) {
+      // -t origin/main creates and checks out local "main".
+      branchOverride.set(dir, args[track + 1].split('/').pop());
+    } else if (!args.includes('--') && positional.length === 1) {
+      // `git checkout <file>` restores a file and does not change the branch.
+      // Two or more positionals (`git checkout main a.txt`) is a path checkout.
+      // Record a target only if it is protected or is a real local branch.
+      const target = positional[0];
+      if (isProtected(target) || sub === 'switch' || isLocalBranch(dir, target)) {
+        branchOverride.set(dir, target);
+      }
+    }
   }
 }
 
