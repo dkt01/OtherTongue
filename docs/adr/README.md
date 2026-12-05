@@ -13,4 +13,4 @@ An ADR records one important decision, why we made it, and what it costs.
 
 | ADR | Title | Status |
 |---|---|---|
-| [0001](0001-technology-stack.md) | Technology stack and repository layout | Proposed |
+| [0001](0001-technology-stack.md) | Technology stack and repository layout | Accepted |

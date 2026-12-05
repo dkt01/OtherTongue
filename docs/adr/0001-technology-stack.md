@@ -1,6 +1,6 @@
 # ADR-0001: Technology stack and repository layout
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-05)
 - **Date:** 2026-12-05
 - **Deciders:** Project owner (human approver); architect-backend, architect-frontend
 - **Bead:** OtherTongue-iq3.1

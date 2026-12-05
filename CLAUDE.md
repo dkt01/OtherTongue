@@ -71,7 +71,7 @@ _Add your build and test commands here_
 
 ## Architecture Overview
 
-See `docs/plan.md` (phases, gates) and `docs/adr/` (decisions). Stack (ADR-0001, proposed): Rust Axum + SQLx + PostgreSQL API, Svelte 5 PWA, Astro landing site, monorepo.
+See `docs/plan.md` (phases, gates) and `docs/adr/` (decisions). Stack (ADR-0001, accepted): Rust Axum + SQLx + PostgreSQL API, Svelte 5 PWA, Astro landing site, monorepo.
 
 ## Software Factory
 
