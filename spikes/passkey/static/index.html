@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Other Tongue - passkey spike</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; max-width: 40rem; margin: 1rem auto; padding: 0 1rem; }
+  fieldset { margin: 1rem 0; border: 1px solid #888; border-radius: .5rem; }
+  input, button { font: inherit; padding: .5rem; margin: .25rem 0; width: 100%; box-sizing: border-box; }
+  button { cursor: pointer; }
+  #log { white-space: pre-wrap; background: #f3f3f3; color: #111; padding: .5rem; border-radius: .5rem; font: 13px/1.3 ui-monospace, monospace; max-height: 24rem; overflow: auto; }
+  .warn { background: #fff3cd; color: #111; padding: .5rem; border-radius: .5rem; }
+  @media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } #log { background: #222; color: #eee; } }
+</style>
+</head>
+<body>
+<h1>Passkey spike</h1>
+<p class="warn">Throwaway test page. Data is in memory only. Do not use a real password.</p>
+
+<p>Status: <strong id="status">checking...</strong></p>
+
+<fieldset>
+  <legend>1. Sign in (passkey autofill or button)</legend>
+  <label for="login-username">Username</label>
+  <!-- "webauthn" token enables conditional UI (passkey autofill). -->
+  <input id="login-username" name="username" autocomplete="username webauthn" autocapitalize="none" spellcheck="false">
+  <button id="btn-login-username">Sign in with passkey (username above)</button>
+  <button id="btn-login-discoverable">Sign in with passkey (no username)</button>
+  <label for="login-password">Password (fallback)</label>
+  <input id="login-password" type="password" autocomplete="current-password">
+  <button id="btn-login-password">Sign in with password</button>
+</fieldset>
+
+<fieldset>
+  <legend>2. Create an account</legend>
+  <label for="signup-username">New username</label>
+  <input id="signup-username" autocomplete="username" autocapitalize="none" spellcheck="false">
+  <label><input type="checkbox" id="rk-preferred" checked style="width:auto">
+    Ask for a discoverable passkey (residentKey "preferred"). Clear this to send the webauthn-rs default ("discouraged").</label>
+  <button id="btn-signup-passkey">Create account with passkey</button>
+  <label for="signup-password">Password (min 12 characters)</label>
+  <input id="signup-password" type="password" autocomplete="new-password">
+  <button id="btn-signup-password">Create account with password</button>
+</fieldset>
+
+<fieldset>
+  <legend>3. Signed-in actions</legend>
+  <button id="btn-add-passkey">Add another passkey to this account</button>
+  <label for="set-password">Set or replace password</label>
+  <input id="set-password" type="password" autocomplete="new-password">
+  <button id="btn-set-password">Save password</button>
+  <button id="btn-logout">Sign out</button>
+</fieldset>
+
+<h2>Device capabilities</h2>
+<pre id="caps"></pre>
+<button id="btn-copy">Copy capabilities and log</button>
+
+<h2>Log</h2>
+<div id="log" role="log" aria-live="polite"></div>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>
