@@ -29,9 +29,32 @@ Give 1 to 5 items. Each item is `file:line — why it needs human judgment`. Cho
 Do not list items that CI already proves.
 
 ## 4. Write
-Use the packet format in `docs/factory.md` section 5. Check off each acceptance criterion only if there is evidence (a test name, a screenshot, a command output). Put unchecked criteria in "Not tested" with the reason.
 
-Keep any text in the existing body that is below the packet (for example "Stacked on #1"). Put that line above the packet.
+Use the template in `docs/factory.md` section 5 exactly: a two-row table (Risk, Bead), then one `###` heading for each section.
+
+Check off an acceptance criterion only if there is evidence (a test name, a screenshot, a command output). Put each criterion that is not met in "Not tested" with the reason.
+
+Keep any line that the existing body has above the packet (for example "Stacked on #1"). Put that line first, then a blank line, then the packet.
+
+### Layout rules (GitHub markdown)
+
+GitHub joins lines that have no blank line between them, and it adds a plain line that follows a list item to that item. So:
+
+1. Put a blank line before and after every heading, table and list.
+2. Put one list item on each line. Never put two items on one line.
+3. Never put a plain line directly after a list. End the list with a blank line and a new heading.
+4. Use `###` headings for sections. Do not start lines with bold labels such as `**Risk:**`.
+5. Keep each bullet to one or two short lines. Put long detail in a PR comment and link to it.
+6. Put file paths, commands and code in backticks.
+7. Delete a section that does not apply (for example Screenshots for a docs-only PR). Do not write "n/a" lines.
+
+### Check before you publish
+
+Read the body as plain text. Confirm that:
+
+- every `###` heading has a blank line above and below it;
+- no line contains two list markers (`- [x] ... - [x]` or `1. ... 2.`);
+- the line after the last item of each list is blank.
 
 ## 5. Update
 Write the new body to a temporary file in the scratchpad. Run `gh pr edit <n> --body-file <file>`. Report the risk tier and the "Human, look at these" list.
