@@ -7,25 +7,50 @@ This page tells you how dependency versions are kept current, and what a human m
 | Item | Where it is pinned | Updated by |
 |---|---|---|
 | GitHub Actions | `.github/workflows/*.yml` (third-party actions by commit SHA) | Dependabot, weekly, one grouped PR |
-| npm packages | `package.json` files, `package-lock.json` | Dependabot, weekly: one PR for minor and patch updates, one PR for each major update |
-| Rust crates | `Cargo.toml` files, `Cargo.lock` | Dependabot, weekly: same grouping as npm |
-| Rust toolchain | `rust-toolchain.toml` | The **Toolchain check** workflow opens an issue. Update it in a normal PR. |
+| npm packages (direct) | `package.json` files, `package-lock.json` | Dependabot, weekly: one PR for minor and patch updates, one PR for each major update |
+| Rust crates (direct) | `Cargo.toml` files, `Cargo.lock` | Dependabot, weekly: same grouping as npm |
+| Rust toolchain | `rust-toolchain.toml`, and `rust-version` in `Cargo.toml` | The **Toolchain check** workflow opens an issue. Change both files in one PR. |
 | pre-commit hooks | `.pre-commit-config.yaml` | The **Toolchain check** workflow opens an issue. Run `pre-commit autoupdate` in a normal PR. |
-| gitleaks in CI | `.github/workflows/ci.yml` (`GITLEAKS_VERSION`, `GITLEAKS_SHA256`) | By hand, when the pre-commit gitleaks hook moves. Copy the SHA-256 from the release's `checksums.txt`. |
+| gitleaks in CI | `.github/workflows/ci.yml` (`GITLEAKS_VERSION`, `GITLEAKS_SHA256`) | By hand, when the pre-commit gitleaks hook changes. Copy the SHA-256 from the release file `gitleaks_<version>_checksums.txt`. |
 
-Dependabot configuration: `.github/dependabot.yml`. Toolchain check: `.github/workflows/toolchain-check.yml` and `scripts/toolchain-check.mjs`. Run the check by hand from the Actions tab (**Run workflow**), or locally with `node scripts/toolchain-check.mjs` (needs network access and `pre-commit`).
+Dependabot does not update projects under `spikes/`. They are frozen prototypes.
+
+Dependabot waits 7 days after a release before it proposes it (`cooldown`). A compromised release is usually removed in that time. Security updates do not wait.
+
+## Toolchain check
+
+The workflow `.github/workflows/toolchain-check.yml` runs every Monday. It runs `scripts/toolchain-check.mjs`, which reports:
+
+- the pinned Rust version and the latest stable version;
+- newer pre-commit hook revisions (upgrades only);
+- a summary of `npm audit` for all packages, including build-time packages.
+
+If something is out of date, the workflow opens one issue, or updates the open issue. When everything is current, it closes the issue.
+
+To run the check now, open the Actions tab, select **Toolchain check**, then select **Run workflow**. To run it on your computer, use `node scripts/toolchain-check.mjs`. You need network access and `pre-commit`.
+
+GitHub stops scheduled workflows after 60 days with no repository activity. If the issue does not change for a long time, check the Actions tab.
+
+## Advisory checks
+
+| Check | Where | Fails on |
+|---|---|---|
+| `npm audit --omit=dev --audit-level=moderate` | CI, every PR | Moderate or higher advisories in packages that ship to users |
+| `cargo deny check advisories` | CI, every PR | Any advisory or unmaintained crate (see `deny.toml`) |
+| `npm audit` (all packages) | Toolchain check, weekly | Does not fail. The issue shows the counts. |
+
+Dependabot alerts are a repository setting. A maintainer turns them on in **Settings → Code security**.
 
 ## Reviewing an update PR
 
 1. CI must pass. The required checks are the same as for any PR.
-2. Major updates: read the release notes for breaking changes. An agent can do the migration in the same PR.
-3. A new Rust toolchain can add clippy warnings. Fix them in the update PR.
-4. `cargo-deny` runs on every PR. A new crate with a disallowed licence fails CI. Change `deny.toml` only after a human review.
+2. For a major update, read the release notes for breaking changes. An agent can do the migration in the same PR.
+3. For a crate or package below version 1.0, a minor update (for example `0.8` to `0.9`) can contain breaking changes. Dependabot puts it in the grouped minor-and-patch PR. Read its release notes.
+4. A new Rust toolchain can add clippy warnings. Fix them in the update PR.
+5. `cargo-deny` runs on every PR. A new crate with a licence that is not allowed fails CI. Change `deny.toml` only after a human review.
 
 ## Known advisories
 
 | Advisory | Package path | Impact | Status |
 |---|---|---|---|
-| `glob` ≤ 14.0.5 and `minimatch` 7.0.0–11.0.7 (moderate) | `vite-plugin-pwa` → `workbox-build` (build time only) | None at run time. The packages run only during `npm run build` on trusted input. `npm audit --omit=dev` reports 0 vulnerabilities. | Accepted. Dependabot updates `workbox-build` when a fixed version is released. `npm audit fix --force` would downgrade `vite-plugin-pwa`, so do not use it. |
-
-Check again with `npm audit` (all) and `npm audit --omit=dev` (shipped code only).
+| `glob` ≤ 14.0.5 and `minimatch` 7.0.0–11.0.7 (moderate) | `vite-plugin-pwa` → `workbox-build` → `glob` → `minimatch` (build time only) | None at run time. The packages run only during `npm run build`, on patterns from our own config. `npm audit --omit=dev` reports 0 advisories. | Accepted (2026-12-05). A fixed `glob` (15.x) exists, but `workbox-build` 7.4.1 requires `glob` 11. Resolved when `workbox-build` moves to a fixed `glob` and `vite-plugin-pwa` takes that version. The weekly toolchain check shows when the count changes. Do not use `npm audit fix --force`: it downgrades `vite-plugin-pwa` to 1.1.0. |

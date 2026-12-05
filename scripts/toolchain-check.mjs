@@ -1,14 +1,19 @@
 // Report versions that Dependabot does not update: the pinned Rust toolchain
-// and the pre-commit hook revisions. Writes a Markdown report to stdout and
-// sets the GitHub Actions output `outdated=true|false`.
-// Needs network access and `pre-commit` on PATH. Usage: node scripts/toolchain-check.mjs
-import { execFileSync } from 'node:child_process';
-import { appendFileSync, copyFileSync, readFileSync, rmSync } from 'node:fs';
+// and the pre-commit hook revisions. Also report npm advisories, because
+// Dependabot version updates do not cover transitive packages.
+// Writes a Markdown report to stdout and sets the GitHub Actions output
+// `outdated=true|false`. Needs network access and `pre-commit` on PATH.
+// Usage: node scripts/toolchain-check.mjs
+import { execFileSync, spawnSync } from 'node:child_process';
+import { appendFileSync, copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const lines = [];
 let outdated = false;
 
 // 1. Rust: compare the pinned channel with the latest stable release.
+//    Cargo.toml `rust-version` (the minimum) is updated together with it by hand.
 const pinned = /channel\s*=\s*"([^"]+)"/.exec(readFileSync('rust-toolchain.toml', 'utf8'))?.[1];
 const manifest = await (
   await fetch('https://static.rust-lang.org/dist/channel-rust-stable.toml')
@@ -26,16 +31,15 @@ if (pinned !== stable) {
   lines.push(`- Rust: \`${pinned}\` is the latest stable.`);
 }
 
-// 2. pre-commit: run autoupdate on a copy of the config and compare.
+// 2. pre-commit: run autoupdate on a temporary copy of the config, so the
+//    real file never changes, even if the run stops part way.
 const config = '.pre-commit-config.yaml';
-const backup = `${config}.orig`;
-copyFileSync(config, backup);
+const dir = mkdtempSync(join(tmpdir(), 'toolchain-check-'));
+const copy = join(dir, 'pre-commit-config.yaml');
 try {
-  execFileSync('pre-commit', ['autoupdate'], { stdio: 'ignore' });
-  const diff = execFileSync('git', ['diff', '--no-color', '-U0', '--', config], {
-    encoding: 'utf8',
-  });
-  const upgrades = revUpgrades(diff);
+  copyFileSync(config, copy);
+  execFileSync('pre-commit', ['autoupdate', '--config', copy], { stdio: 'ignore' });
+  const upgrades = revUpgrades(readFileSync(config, 'utf8'), readFileSync(copy, 'utf8'));
   if (upgrades.length) {
     outdated = true;
     lines.push(
@@ -46,8 +50,25 @@ try {
     lines.push('- pre-commit hooks: all revisions are current.');
   }
 } finally {
-  copyFileSync(backup, config);
-  rmSync(backup);
+  rmSync(dir, { recursive: true, force: true });
+}
+
+// 3. npm advisories in all packages, including build-time ones.
+//    `npm audit` exits non-zero when it finds advisories, so read its JSON output.
+const audit = spawnSync('npm', ['audit', '--json'], {
+  encoding: 'utf8',
+  shell: process.platform === 'win32',
+});
+const counts = JSON.parse(audit.stdout || '{}').metadata?.vulnerabilities ?? {};
+const found = Object.entries(counts).filter(
+  ([level, n]) => level !== 'total' && level !== 'info' && n > 0,
+);
+if (found.length) {
+  lines.push(
+    `- npm audit (all packages): ${found.map(([level, n]) => `${n} ${level}`).join(', ')}. Compare with "Known advisories" in \`docs/dependencies.md\`.`,
+  );
+} else {
+  lines.push('- npm audit (all packages): no advisories.');
 }
 
 console.log(
@@ -62,30 +83,33 @@ console.log(
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `outdated=${outdated}\n`);
 
 /**
- * Pair removed and added `rev:` lines from a unified diff and keep only real
- * upgrades. `pre-commit autoupdate` reads tags from the default branch, so it
- * can propose an older tag (for example when a patch release is tagged on a
- * release branch).
+ * Pair the `rev:` lines of the old and new config (same order) and keep only
+ * real upgrades. `pre-commit autoupdate` reads tags from the default branch,
+ * so it can propose an older tag (for example when a patch release is tagged
+ * on a release branch). Only plain tag names are accepted, so a strange tag
+ * cannot inject Markdown into the issue.
  */
-function revUpgrades(diff) {
-  const removed = [...diff.matchAll(/^-\s+rev:\s*(\S+)/gm)].map((m) => m[1]);
-  const added = [...diff.matchAll(/^\+\s+rev:\s*(\S+)/gm)].map((m) => m[1]);
-  return removed.flatMap((from, i) => {
+function revUpgrades(before, after) {
+  const revs = (text) => [...text.matchAll(/^\s+rev:\s*(\S+)/gm)].map((m) => m[1]);
+  const plain = /^v?[\w.-]+$/;
+  const added = revs(after);
+  return revs(before).flatMap((from, i) => {
     const to = added[i];
-    return to && compareVersions(to, from) > 0 ? [`  - \`${from}\` → \`${to}\``] : [];
+    return to && plain.test(from) && plain.test(to) && compareVersions(to, from) > 0
+      ? [`  - \`${from}\` → \`${to}\``]
+      : [];
   });
 }
 
 /** Compare dotted versions such as v8.30.1. Non-numeric parts count as 0. */
 function compareVersions(a, b) {
-  const pa = a
-    .replace(/^v/, '')
-    .split('.')
-    .map((n) => parseInt(n, 10) || 0);
-  const pb = b
-    .replace(/^v/, '')
-    .split('.')
-    .map((n) => parseInt(n, 10) || 0);
+  const parts = (v) =>
+    v
+      .replace(/^v/, '')
+      .split('.')
+      .map((n) => parseInt(n, 10) || 0);
+  const pa = parts(a);
+  const pb = parts(b);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
     const d = (pa[i] ?? 0) - (pb[i] ?? 0);
     if (d) return Math.sign(d);
