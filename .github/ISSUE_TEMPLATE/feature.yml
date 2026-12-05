@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest a new feature or an improvement.
+labels: ["feature-request", "needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem do you want to solve?
+      description: 'Describe the need, not only the solution. Example: "I forget words I learned last week."'
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who is this for?
+      multiple: true
+      options:
+        - Learners
+        - Teachers
+        - Admins / moderators
+        - Contributors / developers
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other options you considered
