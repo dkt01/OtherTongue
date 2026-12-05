@@ -11,6 +11,16 @@ describe('graphemes', () => {
     expect(graphemes('ము')).toEqual(['ము']);
   });
 
+  it('keeps a three-consonant conjunct together', () => {
+    // క్ష్మ = క + ్ + ష + ్ + మ
+    expect(graphemes('క్ష్మ')).toEqual(['క్ష్మ']);
+  });
+
+  it('keeps ZWNJ (explicit half form) with its consonant', () => {
+    // క్‌ = క + ్ + ZWNJ: shown as క with a visible virama.
+    expect(graphemes('క్‌')).toHaveLength(1);
+  });
+
   it('returns an empty array for empty text', () => {
     expect(graphemes('')).toEqual([]);
   });

@@ -11,7 +11,11 @@ publish = false
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+unused_must_use = "deny"
 
 [workspace.lints.clippy]
 unwrap_used = "deny"
 expect_used = "warn"
+dbg_macro = "deny"
+todo = "deny"
+print_stdout = "deny"

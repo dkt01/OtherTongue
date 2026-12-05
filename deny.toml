@@ -5,8 +5,8 @@
 all-features = true
 
 [advisories]
-# Fail on any security advisory. Unmaintained crates warn so we can plan a change.
-unmaintained = "workspace"
+# Fail on any security advisory, and on any unmaintained crate (direct or transitive).
+unmaintained = "all"
 yanked = "deny"
 
 [licenses]

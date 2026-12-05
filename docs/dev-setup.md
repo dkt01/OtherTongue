@@ -7,9 +7,9 @@ This guide works on Windows, macOS and Linux.
 | Tool | Version | Install |
 |---|---|---|
 | Git | any recent | <https://git-scm.com/downloads> |
-| Node.js | 20.19 or later (CI uses 24) | <https://nodejs.org/> or a version manager (fnm, nvm) |
+| Node.js | 22.23.4+ or 24+ (`engines` in `package.json`; `.nvmrc` = 24, used by CI) | <https://nodejs.org/> or a version manager (fnm, nvm) |
 | Rust (rustup) | `rust-toolchain.toml` pins the version | Windows: `winget install Rustlang.Rustup`. macOS/Linux: <https://rustup.rs/> |
-| Python 3 + pre-commit | any recent | `pip install pre-commit` |
+| Python 3 + pre-commit | any recent (required) | `pip install pre-commit` |
 | Docker | any recent | Docker Desktop (Windows, macOS) or Docker Engine (Linux). Not needed until Phase 2. |
 | GitHub CLI (`gh`) | optional | <https://cli.github.com/> |
 | beads (`bd`) | optional | <https://github.com/gastownhall/beads> |

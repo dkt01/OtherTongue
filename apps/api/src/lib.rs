@@ -3,12 +3,14 @@
 //! The router lives here, separate from `main.rs`, so tests can call it
 //! in memory without a network socket.
 
-use axum::{Json, Router, routing::get};
+pub mod config;
+
+use axum::{Json, Router, extract::Request, routing::get};
 use serde::Serialize;
 use tower_http::trace::TraceLayer;
 
 /// Response body for `GET /api/health`.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Serialize)]
 pub struct Health {
     /// Always `"ok"` when the process can serve requests.
     pub status: &'static str,
@@ -20,7 +22,13 @@ pub struct Health {
 pub fn app() -> Router {
     Router::new()
         .route("/api/health", get(health))
-        .layer(TraceLayer::new_for_http())
+        .layer(TraceLayer::new_for_http().make_span_with(path_only_span))
+}
+
+/// Request span with the method and path only. The query string is left out
+/// so tokens in URLs (password reset, magic links) never reach the logs.
+fn path_only_span(request: &Request) -> tracing::Span {
+    tracing::info_span!("request", method = %request.method(), path = %request.uri().path())
 }
 
 async fn health() -> Json<Health> {

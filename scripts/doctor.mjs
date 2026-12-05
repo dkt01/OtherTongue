@@ -1,27 +1,45 @@
 // Check the local development tools. Run: npm run doctor (or node scripts/doctor.mjs)
 // Works on Windows, macOS and Linux. Changes nothing.
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 const win = process.platform === 'win32';
+
+// The Node.js range lives in one place: package.json "engines.node".
+const nodeRange = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  .engines.node;
+
+/** True if version "x.y.z" satisfies a range made of "^x.y.z" and ">=x.y.z" parts joined by "||". */
+function satisfies(version, range) {
+  const v = version.replace(/^v/, '').split('.').map(Number);
+  const cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  return range.split('||').some((part) => {
+    const m = part.trim().match(/^(\^|>=)(\d+)\.(\d+)\.(\d+)$/);
+    if (!m) return false;
+    const min = [Number(m[2]), Number(m[3]), Number(m[4])];
+    return m[1] === '>=' ? cmp(v, min) >= 0 : v[0] === min[0] && cmp(v, min) >= 0;
+  });
+}
+
 const checks = [
   { name: 'Git', cmd: 'git', args: ['--version'], required: true },
-  { name: 'Node.js', cmd: 'node', args: ['--version'], required: true, min: [20, 19] },
+  { name: 'Node.js', cmd: 'node', args: ['--version'], required: true, range: nodeRange },
   { name: 'npm', cmd: 'npm', args: ['--version'], required: true },
   { name: 'rustup', cmd: 'rustup', args: ['--version'], required: true },
   { name: 'cargo', cmd: 'cargo', args: ['--version'], required: true },
+  {
+    name: 'pre-commit',
+    cmd: 'pre-commit',
+    args: ['--version'],
+    required: true,
+    note: 'pip install pre-commit && pre-commit install',
+  },
   {
     name: 'Docker',
     cmd: 'docker',
     args: ['--version'],
     required: false,
     note: 'needed for PostgreSQL and the full stack (Phase 2)',
-  },
-  {
-    name: 'pre-commit',
-    cmd: 'pre-commit',
-    args: ['--version'],
-    required: false,
-    note: 'pip install pre-commit && pre-commit install',
   },
   {
     name: 'GitHub CLI',
@@ -39,23 +57,21 @@ const checks = [
   },
 ];
 
-let failed = false;
-for (const c of checks) {
-  const r = spawnSync(c.cmd, c.args, { encoding: 'utf8', shell: win });
-  const out = `${r.stdout ?? ''}`.trim().split('\n')[0];
-  const ok = r.status === 0 && out;
-  let tooOld = false;
-  if (ok && c.min) {
-    const [maj, min] = out.replace(/^v/, '').split('.').map(Number);
-    tooOld = maj < c.min[0] || (maj === c.min[0] && min < c.min[1]);
+if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/').replace(/^\/?/, '/')}`) {
+  let failed = false;
+  for (const c of checks) {
+    const r = spawnSync(c.cmd, c.args, { encoding: 'utf8', shell: win });
+    const out = `${r.stdout ?? ''}`.trim().split('\n')[0];
+    const ok = r.status === 0 && out;
+    const wrongVersion = ok && c.range && !satisfies(out, c.range);
+    const mark = ok && !wrongVersion ? 'OK  ' : c.required ? 'FAIL' : 'WARN';
+    if (mark === 'FAIL') failed = true;
+    const detail = !ok
+      ? `not found${c.note ? ` (${c.note})` : ''}`
+      : wrongVersion
+        ? `${out} — need ${c.range}`
+        : out;
+    console.log(`${mark} ${c.name.padEnd(11)} ${detail}`);
   }
-  const mark = ok && !tooOld ? 'OK  ' : c.required ? 'FAIL' : 'WARN';
-  if (mark === 'FAIL') failed = true;
-  const detail = !ok
-    ? `not found${c.note ? ` (${c.note})` : ''}`
-    : tooOld
-      ? `${out} — need ${c.min.join('.')} or later`
-      : out;
-  console.log(`${mark} ${c.name.padEnd(11)} ${detail}`);
+  process.exit(failed ? 1 : 0);
 }
-process.exit(failed ? 1 : 0);

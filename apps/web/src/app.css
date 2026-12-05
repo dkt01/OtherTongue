@@ -23,6 +23,7 @@ body {
 
 /* Telugu needs a larger size and more line height than Latin text. */
 :lang(te) {
-  font-size: 1.25em;
+  /* rem, not em: nested Telugu elements must not grow. */
+  font-size: 1.25rem;
   line-height: 1.8;
 }

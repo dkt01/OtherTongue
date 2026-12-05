@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [
     svelte(),
     VitePWA({
-      registerType: 'prompt',
+      // Until the app has an update prompt, update silently on next load.
+      registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
         name: 'Other Tongue',
@@ -25,6 +26,10 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    // scripts/check-bundle-size.mjs reads the manifest to find the initial chunks.
+    manifest: true,
+  },
   server: {
     proxy: { '/api': 'http://127.0.0.1:8080' },
   },
