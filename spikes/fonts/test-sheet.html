@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telugu font test sheet (spike iq3.8)</title>
+<!-- SPIKE ONLY: this page loads fonts from Google Fonts. The app must self-host fonts. No font files are committed. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;700&family=Noto+Serif+Telugu:wght@400;700&family=Anek+Telugu:wght@400;700&family=Mandali&family=Ramabhadra&family=NTR&family=Gidugu&family=Suravaram&family=Tenali+Ramakrishna&family=Ramaraja&family=Sree+Krushnadevaraya&family=Peddana&family=Timmana&family=Gurajada&family=Mallanna&family=Ponnala&family=Dhurjati&family=Hind+Guntur:wght@400;700&family=Lakki+Reddy&family=Chathura:wght@400;800&family=Ravi+Prakash&display=swap">
+<style>
+:root{--bg:#fbf9f5;--fg:#1d1b18;--mut:#5b5650;--card:#fff;--line:#d9d3ca;--acc:#0b5f73;--hit:#fff3c4}
+:root[data-theme=dark]{--bg:#16140f;--fg:#f1ede6;--mut:#b3ada3;--card:#201d17;--line:#3c372e;--acc:#7fd0e3;--hit:#4a3d10}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16140f;--fg:#f1ede6;--mut:#b3ada3;--card:#201d17;--line:#3c372e;--acc:#7fd0e3;--hit:#4a3d10}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:.75rem 1rem;z-index:2;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+header h1{font-size:1.1rem;margin:0;flex:1 1 16rem}
+button,label.sz{min-height:44px;min-width:44px;padding:.5rem .9rem;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{max-width:70rem;margin:0 auto;padding:1rem}
+.note{color:var(--mut);max-width:60rem}
+section.font{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;margin:1rem 0}
+section.font h2{margin:0 0 .25rem;font-size:1.05rem}
+.meta{color:var(--mut);font-size:.85rem;margin:0 0 .75rem}
+.te{font-family:var(--f),sans-serif;font-size:var(--size,24px);line-height:1.9}
+h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:1rem 0 .25rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:.25rem .75rem}
+.grid span{white-space:nowrap}
+.small{font-size:14px;line-height:1.9}
+.cap{font-size:.8rem;color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+<h1>Telugu font test sheet</h1>
+<button id="theme" type="button" aria-label="Switch light or dark theme">Theme: auto</button>
+<label class="sz">Size <input id="size" type="range" min="12" max="48" value="24" aria-label="Telugu text size"> <output id="sizeOut">24px</output></label>
+</header>
+<main>
+<p class="note">How to check: look for (1) vowel signs that touch or overlap the base letter, (2) conjuncts that break into a visible virama (&#x0C4D;) with a dotted circle or a gap, (3) vattulu (subscript forms) that sit too far below the line, (4) clipped tops or bottoms at small size, (5) boxes or missing glyphs. Use the size slider and set it to 14 for the small-size row. Fonts load from Google Fonts in this page only. If a font fails to load, the line shows a fallback font.</p>
+<div id="out"></div>
+</main>
+<script>
+const FONTS=[
+['Noto Sans Telugu','Candidate primary. Neutral sans, variable (wght, wdth).'],
+['Noto Serif Telugu','Candidate for long reading. Variable (wght).'],
+['Anek Telugu','Modern sans, variable (wght, wdth).'],
+['Hind Guntur','Clean UI sans.'],
+['Mandali','Rounded, friendly sans. Print-like.'],
+['Gurajada','Sans with contrast.'],
+['NTR','Bold poster-like sans. Real-world: film and signage.'],
+['Ramabhadra','Light sans. Real-world: newspaper style.'],
+['Suravaram','Serif. Real-world: newspaper body text.'],
+['Sree Krushnadevaraya','Serif, calligraphic. Real-world: book and title.'],
+['Ramaraja','Serif, heavy. Real-world: headline.'],
+['Peddana','Serif, traditional. Real-world: book.'],
+['Timmana','Sans with brush feel. Real-world: signage.'],
+['Tenali Ramakrishna','Sans, bold. Real-world: signage.'],
+['Gidugu','Sans. Real-world: general print.'],
+['Mallanna','Sans, round.'],
+['Dhurjati','Sans, strong stroke.'],
+['Ponnala','Display. Real-world: film poster.'],
+['Lakki Reddy','Handwriting style. Real-world: handwriting.'],
+['Chathura','Square, geometric display, shown at ExtraBold (800). Real-world: blocky film titles.',800],
+['Ravi Prakash','Heavy display. Real-world: film titles and posters.']
+];
+const C=['క','ఖ','గ','చ','జ','ట','డ','త','ద','న','ప','బ','మ','య','ర','ల','వ','శ','స','హ'];
+const VS=['','ా','ి','ీ','ు','ూ','ృ','ె','ే','ై','ొ','ో','ౌ','ం','ః'];
+const VOW='అ ఆ ఇ ఈ ఉ ఊ ఋ ఎ ఏ ఐ ఒ ఓ ఔ'.split(' ');
+const CONJ='క్ష శ్ర స్త్ర ద్ధ ఙ్క క్క త్త ప్ర బ్ర గ్ర ద్ర న్న మ్మ ల్ల య్య స్థ ష్ట ణ్ణ త్వ జ్ఞ క్ర్య స్త్య న్మ ర్థ'.split(' ');
+const WORDS=['ఆత్రేయ','నువ్వు అంటే నాకు చాలా ఇష్టం','అమ్మ','నాన్న','అక్క','చెల్లి','అన్నయ్య','తమ్ముడు','తాతయ్య','అమ్మమ్మ','నానమ్మ','మామయ్య','అత్తయ్య','పెద్దనాన్న','పెద్దమ్మ','పిన్ని','బాబాయ్','వదిన','మరదలు','కూతురు','అల్లుడు','మనమరాలు','భార్య','భర్త','మెుగుడు'];
+const PARA='తెలుగు భారతదేశంలో అత్యధికంగా మాట్లాడే భాషలలో ఒకటి. స్నేహితులతో, కుటుంబంతో మాట్లాడటానికి ఇది చాలా ఉపయోగపడుతుంది.';
+const out=document.getElementById('out');
+for(const [n,d,w] of FONTS){
+ const s=document.createElement('section');s.className='font';
+ s.style.setProperty('--f',"'"+n+"'");
+ if(w)s.style.fontWeight=String(w);
+ const hits=a=>a.map(x=>`<span>${x}</span>`).join('');
+ const cons=['క','గ','త','న','మ','శ','హ'].map(c=>VS.map(v=>c+v).join(' ')).join('<br>');
+ s.innerHTML=`<h2>${n}</h2><p class="meta">${d}</p>
+ <h3>Vowels</h3><div class="te">${VOW.join(' ')}</div>
+ <h3>Vowel signs on 7 consonants</h3><div class="te">${cons}</div>
+ <h3>All consonants with vowel sign ు, ి, ై</h3><div class="te grid">${hits(C.flatMap(c=>[c+'ు',c+'ి',c+'ై']))}</div>
+ <h3>Conjuncts (క్ష శ్ర స్త్ర ద్ధ ఙ్క and more)</h3><div class="te grid">${hits(CONJ)}</div>
+ <h3>Conjunct plus vowel sign</h3><div class="te grid">${hits(['క్షు','శ్రీ','స్త్రీ','ద్ధి','ఙ్కె','ప్రే','బ్రొ','గ్రా','ద్రై','త్వం'])}</div>
+ <h3>Words from content/seed/raw/</h3><div class="te">${WORDS.join(' &nbsp; ')}</div>
+ <h3>Sentence at set size</h3><div class="te">${PARA}</div>
+ <h3>Small size (14px) with Latin helper</h3><div class="te small" style="--size:14px">${PARA}<br><span class="cap" style="font-family:system-ui">nuvvu ante naku chala istam. I like you very much.</span></div>
+ <h3>Bold (if the font has it)</h3><div class="te" style="font-weight:700">అమ్మ నాన్న స్త్రీ క్షమించండి</div>`;
+ out.appendChild(s);
+}
+const r=document.documentElement;
+const modes=['auto','light','dark'];let mi=0;
+document.getElementById('theme').onclick=e=>{mi=(mi+1)%3;const m=modes[mi];if(m==='auto')r.removeAttribute('data-theme');else r.dataset.theme=m;e.target.textContent='Theme: '+m;};
+const sz=document.getElementById('size');
+sz.oninput=()=>{r.style.setProperty('--size',sz.value+'px');document.getElementById('sizeOut').textContent=sz.value+'px';document.querySelectorAll('.te:not(.small)').forEach(e=>e.style.setProperty('--size',sz.value+'px'));};
+</script>
+</body>
+</html>
