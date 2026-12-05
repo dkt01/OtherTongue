@@ -1,0 +1,31 @@
+# Claude Code hooks
+
+These hooks enforce the hard rules in [docs/factory.md](../../docs/factory.md). They need Node.js 20 or later. They have no dependencies.
+
+| Hook | Event | What it does |
+|---|---|---|
+| `guard-git.mjs` | PreToolUse (Bash, PowerShell) | Blocks a commit on `main` or `master`. Blocks a push to `main` or `master`, and `git push --all` or `--mirror`. Blocks `--no-verify` on commit or push, `-n` on commit, and changes to `core.hooksPath`. Blocks `gh pr merge` and `gh api .../pulls/<n>/merge`. |
+| `guard-secrets.mjs` | PreToolUse (Write, Edit, MultiEdit, NotebookEdit) | Blocks text that looks like a secret: private keys, tokens, API keys, JWTs, and URLs with a password for a non-local host. Blocks `.env` and `.envrc` files. Allows `.env.example`, `.env.sample` and `.env.template`. |
+| `check-format.mjs` | Stop | Runs `cargo fmt --all -- --check` if a `Cargo.toml` exists. Runs `npm run format:check` if `package.json` has that script. If a check fails, the agent must fix it before it stops. A tool that is not installed is skipped. The hook runs once for each stop. |
+
+The `SessionStart` entry in `settings.json` (`bd prime`) belongs to beads, not to these hooks.
+
+## How `guard-git` reads a command
+
+- It lexes the command. Text in quotes, PowerShell here-strings and bash heredocs is data, not commands. So a commit message that contains "gh pr merge" is allowed.
+- Bash uses `\` as the escape character. PowerShell uses `` ` ``.
+- It follows `cd <dir>`, `git -C <dir>`, and `git checkout` or `git switch` inside one command. It checks the branch of the repository that the command acts on. This matters for builder agents that work in worktrees.
+
+## Limits
+
+An agent can bypass these hooks, for example with `bash -c "git push origin main"` or `git push origin $(echo main)`. If the hook cannot read a directory that the command changes to, it checks the session directory instead. The hooks are the first line of defense. The second line is pre-commit and CI (gitleaks, formatters, linters) and **GitHub branch protection on `main`**.
+
+If `node` is missing, the hooks fail open: Claude Code treats the error as non-blocking. Node.js 20 or later is a project requirement.
+
+## Test
+
+```sh
+node --test .claude/hooks/test/hooks.test.mjs
+```
+
+The tests make temporary git repositories in the system temp folder. They use the variable `OT_HOOK_BRANCH` to set a branch without git. The hooks read this variable only when `NODE_ENV=test`.
