@@ -184,6 +184,7 @@ The attachment does these things:
 3. It registers the field group: the field and its per-field toggle (`KeyboardToggle.svelte`, section 7.6). The feature puts the toggle directly after the field in DOM order. The attachment finds it through a `data-keyboard-toggle` attribute.
 4. On fine-pointer devices, it sets `aria-describedby` on the field to the visible Alt+Down hint of the toggle (section 7.6). After the user uses Alt+Down once, it removes the reference. The settings store keeps this "hint seen" flag. On coarse-pointer devices, the field has no hint reference. The toggle is the way into the panel there.
 5. It sets `aria-keyshortcuts="Alt+ArrowDown"` on the field. On Alt+ArrowDown in the field, it opens the panel if needed and moves focus to the panel's roving tab stop (section 7.2). This is the keyboard way from the field into the panel. The toggle is a second way (section 7.6). Escape in the panel goes back (section 7.2).
+   - Note: on macOS, Option+Down (Alt+Down) is a native caret command in text fields. In a single-line `<input>` it moves the caret to the end. In a `<textarea>` it moves the caret to the end of the paragraph. In an attached field, the keyboard takes this shortcut. The user still has Cmd+Down and Cmd+Right for the same caret moves in an `<input>`, and Ctrl+E for the end of the line in a `<textarea>`. The toggle (Tab, then Enter) is the second way into the panel on every platform. On macOS, the visible hint says "Option+Down: Telugu keys". VoiceOver commands use Ctrl+Option, so they do not conflict. KB-13b checks this.
 6. On `focusout` of the field, it runs the focus-leave check (section 4.1.1). It also sets `isComposing` to false.
 7. A pointer press anywhere on the panel does not move focus. This includes keys, the gaps between keys and the panel padding. The panel root calls `preventDefault` on `pointerdown` and on `mousedown`. KB-0 checks this on iOS Safari and on desktop browsers (Q12).
 8. It listens to `compositionstart` and `compositionend` and keeps an `isComposing` flag for the field.
@@ -217,14 +218,16 @@ Tests (KB-5a):
 1. The panel calls `controller.press(keyDef)` from one of two events:
    - `pointerdown` on a key, with `preventDefault`. This is the path for touch, pen and mouse.
    - `click` on a key. This is the path for Enter and Space on a focused key and for assistive technology that sends only `click`. The rules for `click` are below.
-   - Click rules. The panel keeps one flag: the id of the key that got the last `pointerdown`, and the time of the last `pointerup`.
-     1. `pointerdown` on a key sets the flag to that key.
-     2. `pointercancel` or `pointerleave` on the key clears the flag. Then a drag off the key does not leave a stale flag.
-     3. `pointerup` records the time.
-     4. A `click` with `event.detail === 0` always presses the key. Enter and Space send this value in all engines.
-     5. A `click` on the flagged key within 1000 ms after the last `pointerup` does nothing. It is the click that follows the pointer press. The flag clears.
-     6. Any other `click` presses the key. Example: a TalkBack double-tap that sends no `pointerdown`.
-   - Tests: one mouse click inserts exactly one character. One Enter on a focused key inserts exactly one character. Press a key with the pointer, drag off the key, release, then press Enter on the focused key: Enter inserts exactly one character.
+   - Click rules. The panel keeps one flag (the id of the key that got the last `pointerdown`), one "down" state, and the time of the last `pointerup`.
+     1. `pointerdown` on a key sets the flag to that key. It sets the "down" state.
+     2. `pointerup` clears the "down" state and records the time. It does not clear the flag.
+     3. `pointerleave` on the flagged key clears the flag only while the "down" state is set. Then a drag off the key does not leave a stale flag.
+        - Note: for touch and pen, browsers fire `pointerup`, `pointerout` and `pointerleave` on release, before the click. Because `pointerup` already cleared the "down" state, this `pointerleave` does not clear the flag. Then a tap does not type twice.
+     4. `pointercancel` always clears the flag and the "down" state.
+     5. A `click` with `event.detail === 0` always presses the key. Enter and Space send this value in all engines.
+     6. A `click` on the flagged key within 1000 ms after the last `pointerup` does nothing. It is the click that follows the pointer press. The flag clears.
+     7. Any other `click` presses the key. Example: a TalkBack double-tap that sends no `pointerdown`.
+   - Tests: one mouse click inserts exactly one character. One Enter on a focused key inserts exactly one character. Press a key with the mouse, drag off the key, release, then press Enter on the focused key: Enter inserts exactly one character. With touch emulation, one tap on a letter key and one tap on a sign key each insert exactly one character.
 2. If the field `isComposing` flag is true, the controller does not change the field. It shows "Finish the word in your system keyboard first" in the message line (section 7.3). The message line has `role="status"`, so screen readers announce it. Keys never fail silently.
 3. The controller reads `EditState` from the target (`value`, `selectionStart`, `selectionEnd`).
 4. The controller calls `applyKey` or `applyBackspace`.
@@ -310,13 +313,14 @@ These keys never collapse the panel: Tab, Shift+Tab, the arrow keys, Home, End, 
 1. The dock is fixed to the bottom of the viewport. It uses `env(safe-area-inset-bottom)`.
 2. When the panel opens, the dock adds bottom padding to the scroll container equal to the panel height. Then it scrolls the target field into view. The focused field must not be hidden (WCAG 2.4.11).
 3. Height cap, in all orientations and at all zoom levels. Use `visualViewport.height` (H), and listen to its `resize` event.
-   - Reserve (R) = the height of the sticky app header (0 if none) + the target field height (for a `<textarea>`, at most 3 lines) + 16 px.
+   - While the panel is open, the dock sets a class on the app shell that makes a sticky app header `position: static`. Then a tall header at 400% zoom scrolls away and cannot cover the field. When the panel closes, the header is sticky again.
+   - Reserve (R) = the target field height (for a `<textarea>`, at most 3 lines) + 16 px.
    - Cap = the larger of `0.5 × H` and `H − R`.
    - If the panel is taller than the cap, key heights shrink first, down to the minimum in section 7.5.
    - If the panel is still taller than the cap, the key area scrolls vertically inside the panel. The header row (page buttons, message line) and the bottom row stay fixed. The sign row is sticky at the top of the scroll area.
    - When a key gets keyboard focus in the scroll area, scroll it into view (`block: 'nearest'`).
    - KB-6 builds this rule, because it depends on the key rows.
-   - Reason for the `H − R` term: on a tall phone in portrait, a strict 50% cap makes the keys scroll, but the field is visible with a taller panel. On short screens and at 400% zoom, the 50% term applies. The `H − R` term keeps the whole field visible. The 50% term keeps at least half of the viewport for the page, so the field is never fully hidden (WCAG 2.4.11).
+   - Reason for the `H − R` term: on a tall phone in portrait, a strict 50% cap makes the keys scroll, but the field is visible with a taller panel. On short screens and at 400% zoom, the 50% term applies. The `H − R` term keeps the whole field visible. The 50% term is a floor on the panel height, so the page gets the smaller of `0.5 × H` and R. If R is larger than `0.5 × H` (a tall field on a short screen), the dock scrolls the field so that its top line, with the caret, is visible above the panel. The field is never fully hidden (WCAG 2.4.11).
 4. On desktop, the panel has a maximum width of 720 px and is centred, as in the prototype.
 
 ## 6. Input normalization and answer comparison
@@ -330,7 +334,7 @@ These keys never collapse the panel: Tab, Shift+Tab, the arrow keys, Home, End, 
 3. Remove invisible format characters: U+200B (zero width space), U+FEFF (byte order mark), U+200E and U+200F (direction marks), U+00AD (soft hyphen). Some OS keyboards and paste sources add them. They are never part of a word.
 4. Replace each run of white space with one U+0020. Trim both ends.
 5. Remove trailing `.`, `?`, `!`, `,` and U+0964 / U+0965 (danda marks).
-6. Digits: open question Q16. Proposal: replace Telugu digits ౦-౯ (U+0C66 to U+0C6F) with ASCII 0-9. Until the human decides, KB-4 does not add this step.
+6. Digits: open question Q16. Proposal: replace Telugu digits ౦-౯ (U+0C66 to U+0C6F) with ASCII 0-9. Bead H-2 blocks this step. KB-4 does not add it. If the human accepts the proposal, a follow-up bead that depends on H-2 adds it.
 
 The function is pure and idempotent. A property test checks `normalizeTelugu(normalizeTelugu(x)) === normalizeTelugu(x)`.
 
@@ -412,9 +416,20 @@ Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digit
 4. Function keys with an icon (space, backspace, Enter, hide) have an English name only. They show no text, so 2.5.3 does not apply.
 5. If no Telugu voice is installed, the screen reader still reads the English part first. For the glyph, it then reads the Unicode name (for example "Telugu letter ka"), a placeholder word, or nothing. The key stays usable, because the English part comes first. KB-13a records the result for NVDA and TalkBack.
 6. Unavailable keys. If the composer does not accept a key in the current context, the key gets `aria-disabled="true"` and the unavailable style (7.4, item 4). The key stays in the DOM and stays focusable. A press on it does nothing except the message in 7.3, item 5. This rule also applies to the sign row. The sign keys are always rendered. If the character before the caret is not a consonant or a virama, the sign keys are unavailable. Then focus never leaves the page because a key disappears (Q17).
-7. Hint for the sign row. If the sign keys are unavailable and the message line shows no message, the message line shows "Type a consonant first". This hint is in its own span, outside the `role="status"` element, so it is not announced on each change. The sign row is a `role="group"` with `aria-label` "Vowel signs". While the hint shows, the group has `aria-describedby` set to the hint.
+7. Hint for the sign row. If the sign keys are unavailable and the message line shows no message, the message line shows "Type a consonant first". The hint span is a sibling of the `role="status"` element, not a child. So the status region does not announce the hint each time it shows or hides. Item 9 gives the DOM layout. The sign row is a `role="group"` with `aria-label` "Vowel signs". While the hint shows, the group has `aria-describedby` set to the hint.
 8. Page buttons. The vowels and consonants page buttons are `<button>` elements with `aria-pressed`. Do not use `role="tablist"`. Tab semantics expect the arrow keys to move between the tabs only, but here the arrow keys move in the whole key grid (7.2, item 4). The selected page button has a cue that is different from focus (7.4, item 6).
-9. Message line. The panel header has one message line with `role="status"`. It is in the DOM, empty, from the time the panel mounts. It shows visible text. It has a fixed height, so keys do not move when a message shows.
+9. Message line. The panel header has one message line. It is a plain container with a fixed height, so keys do not move when a message shows. It has two sibling children:
+
+   ```html
+   <div class="message-line">
+     <span role="status"><!-- messages from 7.3, item 5 --></span>
+     <span id="sign-hint" hidden>Type a consonant first</span>
+   </div>
+   ```
+
+   - The `role="status"` span is in the DOM, empty, from the time the panel mounts. It shows visible text.
+   - The hint span shows only while the status span is empty and the sign keys are unavailable.
+   - The container itself has no live-region role.
 10. The text field has `lang="te"`. The field label comes from the feature.
 
 ### 7.2 Focus and keyboard operation
@@ -505,12 +520,12 @@ Test (KB-7): Playwright reads the bounding box of every key at 320 x 568, 360 x 
 
 1. The toggle is a `<button type="button">` from `KeyboardToggle.svelte`. It is directly after the field in DOM order.
 2. Name: "Telugu keys" (UI message catalog). It is different from the panel name "Telugu keyboard", so screen-reader users can tell the two apart. Visible content: a keyboard icon (Q6).
-3. `aria-controls` is the panel `id`. `aria-expanded` is `true` when the panel is open for this field. Otherwise it is `false`.
+3. `aria-controls` is the panel `id`. `aria-expanded` is `true` when the panel is open for this field. Otherwise it is `false`. `aria-expanded` reports the panel state only. It does not mean that activation collapses the panel.
 4. The target size is 44 x 44 CSS px.
 5. Pointer press: section 5.1. The toggle switches between the panel and the OS keyboard. The field keeps focus.
-6. Keyboard or assistive-technology activation (a `click` with no pointer press first, by the click rules in section 4.2): if the panel is closed or collapsed, open it. Then move focus to the panel's roving tab stop (7.2, item 2). If the panel is already open, only move focus.
+6. Keyboard or assistive-technology activation (a `click` with no pointer press first, by the click rules in section 4.2): if the panel is closed or collapsed, open it. Then move focus to the panel's roving tab stop (7.2, item 2). If the panel is already open, Enter or Space on the toggle only moves focus to the roving tab stop. It does not collapse the panel. To collapse the panel from the keyboard, use the hide key or the hide button (section 5.1). Reason: a keyboard or screen-reader user activates the toggle to reach the keys, so a collapse at that moment would be unexpected.
 7. A screen-reader user who wants the OS keyboard selects the `system` mode in settings. The assistive-technology path of the toggle always goes into the panel.
-8. On fine-pointer devices, the toggle component also shows a visible hint after the button: "Alt+Down: Telugu keys". The field refers to it with `aria-describedby` until the "hint seen" flag is set (section 4.1, item 4). After that, the hint stays visible, but screen readers do not read it on each focus.
+8. On fine-pointer devices, the toggle component also shows a visible hint after the button: "Alt+Down: Telugu keys" ("Option+Down: Telugu keys" on macOS). The field refers to it with `aria-describedby` until the "hint seen" flag is set (section 4.1, item 4). After that, the hint stays visible, but screen readers do not read it on each focus.
 9. With TalkBack, the path from the field into the panel is: swipe right once to the toggle, then double-tap. That is 1 swipe. KB-13a tests that it takes 3 swipes or fewer.
 
 ## 8. Labels and i18n
@@ -590,7 +605,7 @@ Vitest runs with no layout engine. Tests of positions and computed colours belon
 6. Every `KeyDef.nameId` has a name in the English table.
 7. `normalizeTelugu`, `normalizeLatin`, `aksharas` and `compareAnswer`: one test for each rule in section 6. This includes the panel-versus-IME `exact` test (section 6.3, rule 8).
 8. Controller: `isComposing` blocks edits and sets the message. `focusout` with `relatedTarget` in the panel keeps the target. Textarea Enter inserts `\n`.
-9. Controller: the click rules in section 4.2, step 1 (pointer press, `detail === 0`, drag off, stale flag after 1000 ms). Backspace announcement text, including "nothing to delete" and the repeat summary. The two live regions alternate.
+9. Controller: the click rules in section 4.2, step 1 (pointer press, `detail === 0`, drag off while down, `pointerleave` after `pointerup` keeps the flag, `pointercancel`, stale flag after 1000 ms). Backspace announcement text, including "nothing to delete" and the repeat summary. The two live regions alternate.
 10. Q10 detail (section 5.1): only character keys on the field collapse the panel.
 
 ### 12.2 Property tests (fast-check, new dev dependency, accepted by the human in Q8)
@@ -618,12 +633,12 @@ Depends on the Playwright, offline and axe harness (OtherTongue-uei.2). The "Eng
 | # | Group | Engines | Steps and checks |
 |---|---|---|---|
 | 1 | Pointer typing | Chromium, Firefox, WebKit | Click keys. Type a seed word. Check the field value and the caret. |
-| 2 | Touch | Pixel-class Chromium with `hasTouch`, iPhone-class WebKit | Tap keys. Check `inputmode="none"` in `auto` mode. Check that the field keeps focus. Tap the hide key. Check that the panel closes and focus is on the toggle. |
+| 2 | Touch | Pixel-class Chromium with `hasTouch`, iPhone-class WebKit | Tap keys. On Pixel-class Chromium with `hasTouch`, use a real touch `tap()`: one tap on a letter key inserts exactly one character, and one tap on a sign key after a consonant inserts exactly one character (section 4.2, step 1). Check `inputmode="none"` in `auto` mode. Check that the field keeps focus. Tap the hide key. Check that the panel closes and focus is on the toggle. |
 | 3 | Physical keyboard | Chromium, Firefox, WebKit | Type Latin text into the field. Check that the panel does not change it. On a coarse-pointer emulation, check that Tab, the arrow keys, Escape and Alt+Down do not collapse the panel, and that one character key does (Q10). |
 | 4 | IME | Chromium, Firefox, WebKit | Dispatch `compositionstart`. Press a panel key. Check that the field does not change and that the message line shows the message. Check that the `role="status"` element existed before the message. Dispatch `compositionend`. Check that panel keys work again. |
 | 5 | Keyboard only | Chromium, Firefox | In the field, press Alt+Down. Move with the arrow keys in all four directions, Home, End, Ctrl+Home and Ctrl+End (7.2, item 4). Press Enter on keys. Press Escape. Check the field value and focus. Tab out of the panel. Check that the panel closes. |
 | 6 | Sign-row focus (blocker test) | Chromium, Firefox | In an empty field, press Alt+Down. Press Enter on క. Move focus to the ి sign key. Press Enter. Check: focus is still on the ి key, the key has `aria-disabled="true"`, the panel is open, and the field value is "కి". Press Enter again. Check: the field value does not change, and the message line shows "Type a consonant first". |
-| 7 | Toggle | Chromium, Firefox | Tab from the field to the toggle. Check `aria-controls`, `aria-expanded` and a 44 x 44 px box. Press Enter. Check that focus is on the first key. Use the desktop hide button from the keyboard. Check that focus is on the toggle and `aria-expanded` is `false`. On a fine-pointer profile, check that the Alt+Down hint is visible. |
+| 7 | Toggle | Chromium, Firefox | Tab from the field to the toggle. Check `aria-controls`, `aria-expanded` and a 44 x 44 px box. Press Enter. Check that focus is on the first key. With the panel open, press Enter on the toggle again. Check that focus is on the first key and `aria-expanded` stays `true`. Use the desktop hide button from the keyboard. Check that focus is on the toggle and `aria-expanded` is `false`. On a fine-pointer profile, check that the Alt+Down hint is visible. |
 | 8 | Gap tap | Chromium, Firefox, WebKit | Focus the field. Tap the centre of a gap between two keys. Tap the panel padding. Check that the field keeps focus and the panel stays open. |
 | 9 | Drag off, then Enter | Chromium, Firefox | Press a key with the pointer. Move the pointer off the key. Release it. Focus that key from the keyboard. Press Enter. Check that exactly one character is inserted. |
 | 10 | Announcements | Chromium, Firefox | Read the live regions. Press క twice: both presses produce an announcement. Backspace produces "deleted ...". Backspace at offset 0 shows "nothing to delete". Hold backspace: one announcement at the start and one at the end. Focus in the field: the accepted key is still announced. |
@@ -633,7 +648,7 @@ Depends on the Playwright, offline and axe harness (OtherTongue-uei.2). The "Eng
 | 14 | Sign row stable | Chromium, Firefox, WebKit | Type a consonant. Check that the sign keys become available and that no key bounding box moved. |
 | 15 | Caret move | Chromium, Firefox, WebKit | Type a word. Move the caret with an arrow key to after a consonant. Check that the sign keys become available. |
 | 16 | Key size | Chromium | The key-size test in section 7.5. |
-| 17 | Height cap and focus not obscured (2.4.11) | Chromium, Firefox | At 320 x 256 (400% zoom on 1280 x 1024) and at 568 x 320: focus the field. Check that the panel height is at most the cap in section 5.3 and that the field bounding box is not fully covered by the panel. Move focus to a key in the scroll area. Check that the key is in view. |
+| 17 | Height cap and focus not obscured (2.4.11) | Chromium, Firefox | At 320 x 256 (400% zoom on 1280 x 1024) and at 568 x 320: focus the field. Check that the panel height is at most the cap in section 5.3 and that the field bounding box is not fully covered by the panel. Move focus to a key in the scroll area. Check that the key is in view. Repeat at 320 x 256 with a sticky app header 80 px high: the header is static while the panel is open, and the field is not covered by the header or the panel. Repeat with a 3-line `<textarea>`: the line with the caret is visible. |
 | 18 | Reduced motion | Chromium | Emulate it. No animation runs. |
 | 19 | Screenshots | Chromium | The panel in light and dark, phone and desktop, for the Review Packet. |
 
@@ -812,7 +827,7 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
   - A test field with `bind:value` updates when the controller applies an edit.
   - The caret is at `edit.caret` after each edit. `inputType` follows section 4.2, step 6.
   - Tests 1 to 6 in section 4.1.1 pass. Test 7 (toggle) belongs to KB-8. The panel root runs the same focus-leave check as the field.
-  - The click rules in section 4.2, step 1 have unit tests. One click, one Enter, and Enter after a drag off each insert exactly one character.
+  - The click rules in section 4.2, step 1 have unit tests. One click, one touch tap, one Enter, and Enter after a mouse drag off each insert exactly one character.
   - The panel root calls `preventDefault` on `pointerdown` and `mousedown`.
   - The live regions are in the DOM from app start. Two equal announcements in a row are both announced. Backspace announcements follow section 7.3, items 3 and 4. The `announceInField` flag exists and defaults to `true`.
   - While `isComposing` is true, keys do not change the field and the message shows. `focusout` and the toggle reset `isComposing`.
@@ -932,7 +947,7 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 ### KB-13b: Manual VoiceOver check (advisory)
 
 - **Area:** qa
-- **Description:** Run the KB-13a test list by hand with VoiceOver on macOS Safari and iOS Safari.
+- **Description:** Run the KB-13a test list by hand with VoiceOver on macOS Safari and iOS Safari. On macOS, also check that Option+Down in an attached field moves focus into the panel with VoiceOver on, and that VoiceOver does not take the key first (section 4.1, item 5).
 - **Acceptance criteria:**
   - A results table lists each test and result for each platform.
   - Every failure has a follow-up bead. A failure does not block a merge (section 12.5).
