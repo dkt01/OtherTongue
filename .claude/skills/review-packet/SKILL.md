@@ -20,6 +20,9 @@ The packet saves the human's time. Be accurate and short. Do not sell the change
 - **low:** docs, tests only, refactor with no behavior change and good test cover, styling.
 Give the reason in a few words.
 
+## 2b. Native speaker
+If the PR asks the native speaker anything, add the label `needs native speaker` (`gh pr edit <n> --add-label "needs native speaker"`). Add a row to the top table: `| **Native speaker** | <what is asked> — <file or bead> — blocks merge / after merge |`. See `docs/factory.md` section 5.
+
 ## 3. Choose "Human, look at these"
 Give 1 to 5 items. Each item is `file:line — why it needs human judgment`. Choose items where:
 - a product, legal, content or security decision is hidden in the code;

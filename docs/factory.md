@@ -93,6 +93,8 @@ A PR moves to "Ready for human review" only when all of these are true:
 
 To move it: `gh pr ready <n>`, then `gh pr edit <n> --remove-label "agent: working" --add-label "ready for human"`, then set the Status row.
 
+**Native speaker input.** Add the label `needs native speaker` when the PR asks the native speaker something: ratings, spelling, key names, content checks, or any question for them. This label is extra; the PR still has one of the two state labels. The Review Packet then has a "Native speaker" row in its top table. The row says what is asked, where the questions are, and if the answer blocks the merge (`blocks merge` or `after merge`). Remove the label when the answers are applied or moved to a bead.
+
 If an agent must push more commits after that (for example, to fix a review comment from the human), it moves the PR back first: `gh pr ready <n> --undo` and swap the labels again. Do not leave a PR marked ready while agents change it.
 
 ### Review Packet (top of every PR)
