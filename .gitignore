@@ -5,3 +5,24 @@
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# Rust
+target/
+
+# Node / web
+node_modules/
+dist/
+.astro/
+*.tsbuildinfo
+
+# Local environment (never commit real values; .env.example is fine)
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

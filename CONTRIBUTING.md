@@ -27,11 +27,11 @@ Thank you for your interest. Read this page before you open an issue or a pull r
 
 ## Development setup
 
-Setup scripts and instructions come with the first code (Phase 0, bead `iq3.6`). You will need:
+See [docs/dev-setup.md](docs/dev-setup.md). In short, you need:
 
 - Git
 - Rust (stable, version pinned in `rust-toolchain.toml`)
-- Node.js 20 or later
+- Node.js 22.23.4 or later (24 recommended)
 - Docker (for PostgreSQL and the full local stack)
 
 Development works on Windows, macOS and Linux.

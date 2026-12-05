@@ -17,7 +17,12 @@ const checks = [];
 
 const cargoDir = [root, join(root, 'apps/api')].find((d) => existsSync(join(d, 'Cargo.toml')));
 if (cargoDir) {
-  checks.push({ name: 'cargo fmt', cmd: 'cargo', args: ['fmt', '--all', '--', '--check'], cwd: cargoDir });
+  checks.push({
+    name: 'cargo fmt',
+    cmd: 'cargo',
+    args: ['fmt', '--all', '--', '--check'],
+    cwd: cargoDir,
+  });
 }
 
 const pkgPath = join(root, 'package.json');
@@ -26,7 +31,13 @@ if (existsSync(pkgPath)) {
     const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
     if (pkg.scripts?.['format:check']) {
       // npm is a .cmd file on Windows and needs a shell; the arguments are fixed strings.
-      checks.push({ name: 'npm run format:check', cmd: 'npm', args: ['run', '-s', 'format:check'], cwd: root, shell: win });
+      checks.push({
+        name: 'npm run format:check',
+        cmd: 'npm',
+        args: ['run', '-s', 'format:check'],
+        cwd: root,
+        shell: win,
+      });
     }
   } catch {
     // Bad package.json is reported by other tools.
@@ -44,13 +55,18 @@ for (const c of checks) {
     env: { ...process.env, NoDefaultCurrentDirectoryInExePath: '1' },
   });
   const out = `${r.stdout ?? ''}${r.stderr ?? ''}`;
-  const missing = r.error?.code === 'ENOENT' || r.status === 9009 || /is not recognized as an internal or external command|command not found/i.test(out);
+  const missing =
+    r.error?.code === 'ENOENT' ||
+    r.status === 9009 ||
+    /is not recognized as an internal or external command|command not found/i.test(out);
   if (missing || r.error) continue;
   if (r.status !== 0) failures.push(`${c.name} failed:\n${out.slice(0, 2000)}`);
 }
 
 if (failures.length) {
-  process.stderr.write(`Formatting problems found. Fix them before you finish.\n\n${failures.join('\n\n')}\n`);
+  process.stderr.write(
+    `Formatting problems found. Fix them before you finish.\n\n${failures.join('\n\n')}\n`,
+  );
   process.exit(2);
 }
 process.exit(0);

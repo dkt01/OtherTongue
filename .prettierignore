@@ -1,0 +1,23 @@
+# Generated or vendored
+node_modules/
+dist/
+.astro/
+target/
+package-lock.json
+Cargo.lock
+
+# Beads data and agent-tool config written by other tools
+.beads/
+.cursor/
+.codex/
+.agents/
+
+# Source records kept exactly as received
+content/seed/raw/
+
+# Throwaway spikes are not held to project formatting
+spikes/
+
+# Markdown is reviewed by docs-proofreader, not reflowed
+*.md
+.claude/settings.local.json
