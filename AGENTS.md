@@ -13,6 +13,12 @@ This project uses **bd** (beads) for issue tracking. Run `bd prime` for full wor
 > source of truth; don't `bd import` during normal operation; don't
 > reach for third-party Dolt hosting before trying the default).
 
+## Project and Software Factory
+
+- Plan, phases and gates: `docs/plan.md`. Decisions: `docs/adr/`.
+- Role agents: `.claude/agents/`. All agents follow `docs/factory.md` (stations, hard rules, finding format, Review Packet).
+- The human merges every PR and approves every gate bead (label `human`).
+
 ## Quick Reference
 
 ```bash

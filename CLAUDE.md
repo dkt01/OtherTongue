@@ -71,7 +71,11 @@ _Add your build and test commands here_
 
 ## Architecture Overview
 
-_Add a brief overview of your project architecture_
+See `docs/plan.md` (phases, gates) and `docs/adr/` (decisions). Stack (ADR-0001, proposed): Rust Axum + SQLx + PostgreSQL API, Svelte 5 PWA, Astro landing site, monorepo.
+
+## Software Factory
+
+Role agents live in `.claude/agents/`. All agents follow `docs/factory.md` (stations, hard rules, finding format, Review Packet). The human merges every PR and approves every gate bead (label `human`).
 
 ## Conventions & Patterns
 
