@@ -32,6 +32,8 @@ Add a reviewer when a changed path matches:
 
 If only docs changed, use `docs-proofreader` and `skeptic` only. Add `accessibility` if its row matches.
 
+Check that the `needs native speaker` label and the packet's `Native speaker` row agree with `docs/factory.md` section 5.
+
 An accessibility BLOCKER or MAJOR that is deferred, not fixed, becomes a bug bead with label `accessibility`: P0 for a BLOCKER, P1 for a MAJOR.
 
 ## 3. Run the reviewers in parallel

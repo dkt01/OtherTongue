@@ -21,7 +21,7 @@ The packet saves the human's time. Be accurate and short. Do not sell the change
 Give the reason in a few words.
 
 ## 2b. Native speaker
-If the PR asks the native speaker a question, add the label `needs native speaker` (`gh pr edit <n> --add-label "needs native speaker"`). Add a row to the top table: `| **Native speaker** | <what is asked> — <file or bead> — blocks merge / after merge |`. See `docs/factory.md` section 5.
+If the PR asks the native speaker a question, add a row to the top table: `| **Native speaker** | <what is asked> — <file or bead> — blocks merge / after merge |`. Add the label `needs native speaker` (`gh pr edit <n> --add-label "needs native speaker"`) only for `blocks merge`. See `docs/factory.md` section 5.
 
 ## 3. Choose "Human, look at these"
 Give 1 to 5 items. Each item is `file:line — why it needs human judgment`. Choose items where:
