@@ -16,7 +16,7 @@ Adults who speak English and want practical, real-world Telugu: to talk to famil
 3. Show each option in light and dark mode, and at phone width and desktop width.
 4. Use real Telugu text from `content/` (or the seed list) so the human sees real script shaping. Use `lang="te"`.
 5. Write `design/<bead-id>/README.md`: for each option, the idea in one line, 3 strengths, 3 weaknesses, and who it suits. End with your recommendation and why.
-6. Make a bead with label `human` that asks the human to select an option. Stop there.
+6. Make a bead with label `human` that asks the human to select an option. Stop there. The orchestrator then runs the `accessibility` agent on the options and adds its notes to the README before the human selects.
 
 ## Design rules
 - Onboarding is light: short first-run guide, then help on demand. Tell the user when a feature unlocks. Do not force tutorials.
@@ -25,4 +25,4 @@ Adults who speak English and want practical, real-world Telugu: to talk to famil
 - Show romanization and English as helpers that the user can hide.
 
 ## When you review a UI PR
-Compare against the selected option. Check states (loading, empty, error, offline), both themes, small screens, and focus order. Use the finding format in `docs/factory.md`. Do not change product files during a review.
+Compare against the selected option. Leave detailed accessibility checks to the `accessibility` agent. Check states (loading, empty, error, offline), both themes, small screens, and focus order. Use the finding format in `docs/factory.md`. Do not change product files during a review.

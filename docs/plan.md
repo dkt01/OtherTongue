@@ -61,7 +61,8 @@ Search and quizzes accept any listed romanization, so learners are not punished 
 | `triage` | Haiku | Labels/routes incoming issues and in-app reports | Issue triage, user feedback |
 | `architect-backend` | Opus | ADRs, API/schema design, reviews Rust PRs for design | Back end architect |
 | `architect-frontend` | Opus | ADRs, state/offline design, perf budgets | Front end architect |
-| `ux-designer` | Sonnet | **3 mockup options** per UI decision (static HTML/SVG), onboarding flows, a11y | UX specialist, UI designer |
+| `ux-designer` | Sonnet | **3 mockup options** per UI decision (static HTML/SVG), onboarding flows | UX specialist, UI designer |
+| `accessibility` | Sonnet | Reviews design options and UI PRs: colour vision, screen readers, keyboard and motor, hearing, cognition, low-end devices, Telugu script legibility | Accessibility reviewer (added 2026-12-05) |
 | `builder-rust` / `builder-web` | Sonnet | Implement one bead in a worktree, with tests | (implementation) |
 | `qa` | Sonnet | Writes/extends Playwright + property tests, exploratory testing via browser | QA tester |
 | `skeptic` | Opus | Hunts for wrong assumptions, edge cases, overreach; argues the opposite case at gates | Expert skeptical reviewer, devil's advocate |
@@ -132,7 +133,7 @@ Each gate is a beads issue flagged with `bd human`, and all beads of the next ph
 - Light onboarding (first-run tour, optional help, "new feature unlocked" notices).
 - In-app issue report (basic) → GitHub Issues; triage agent labels.
 
-**Gate G3:** about 5 alpha users (incl. the speaker) finish the Core track start-to-finish · Lighthouse PWA/perf/a11y targets met on a low-end Android phone · no P0/P1 bugs open · speaker approves lesson content.
+**Gate G3:** about 5 alpha users (incl. the speaker) finish the Core track start-to-finish · Lighthouse PWA/perf/a11y targets met on a low-end Android phone · `accessibility` review of the Core track has no open BLOCKER or MAJOR, and a human has checked it with VoiceOver, TalkBack and NVDA · no P0/P1 bugs open · speaker approves lesson content.
 
 ### Phase 4 — References, feedback, beta channel
 - Interactive family tree diagram for relationship terms (incl. in-laws, speaker-gender switch; 3 design options from ux-designer first); interactive script combiner (consonant + vowel sign + conjunct → glyph + sound); interactive numbers guide.

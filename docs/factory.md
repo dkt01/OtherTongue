@@ -18,11 +18,11 @@ Work moves through these stations in this sequence:
 
 1. **Intake** — a bead exists with a description and acceptance criteria.
 2. **Spec** — `pm` and an architect write the spec into the bead (`--design`).
-3. **Design options** — if the work changes the UI, `ux-designer` makes 3 options. The human selects one.
+3. **Design options** — if the work changes the UI, `ux-designer` makes 3 options. `accessibility` reviews them and its notes go into the options README. The human selects one.
 4. **Decompose** — `pm` makes child beads with dependencies. One bead must fit in one small PR.
 5. **Build** — a builder implements one bead in its own git worktree, with tests.
 6. **Verify** — CI must pass.
-7. **Review panel** — `code-quality`, `security`, `skeptic` and the related architect or domain reviewer review the PR.
+7. **Review panel** — `code-quality`, `security`, `skeptic` and the related architect or domain reviewer review the PR. `accessibility` reviews every PR that changes UI.
 8. **Review Packet** — the builder writes the packet at the top of the PR.
 9. **Human merge** — only the human merges.
 

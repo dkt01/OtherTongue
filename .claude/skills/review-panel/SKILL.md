@@ -27,6 +27,7 @@ Add a reviewer when a changed path matches:
 | `*.md`, `.claude/agents/**`, `.claude/skills/**`, user-facing strings | `docs-proofreader` |
 | Setup, build, config or deploy files: `package.json`, `Cargo.toml`, `rust-toolchain.toml`, `.nvmrc`, `.github/**`, `.pre-commit-config.yaml`, `scripts/**`, `infra/**`, `Dockerfile`, `compose*.yml`, `.env.example`, `apps/api/src/config.rs`, `apps/web/vite.config.ts`, `apps/site/astro.config.mjs`, `deny.toml`, `clippy.toml`, `eslint.config.*`, `.prettierrc.json`, `.prettierignore`, `.claude/hooks/**` | `docs-proofreader` (doc coverage: hard rule 9 in `docs/factory.md`) |
 | UI files with a design in `design/<id>/` | `ux-designer` |
+| UI or style files (`*.svelte`, `*.astro`, `*.css`, `*.html` in `apps/`), `design/**`, user-facing strings, audio or font changes | `accessibility` |
 | New behavior without new tests | `qa` |
 
 If only docs changed, use `docs-proofreader` and `skeptic` only.
