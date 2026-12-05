@@ -1,6 +1,6 @@
 name: Content error
 description: A Telugu word, phrase, meaning, spelling, romanization or pronunciation is wrong or unnatural.
-labels: ["content-error", "needs-triage"]
+labels: ['content-error', 'needs-triage']
 body:
   - type: markdown
     attributes:

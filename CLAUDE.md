@@ -61,13 +61,16 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 
 ## Build & Test
 
-_Add your build and test commands here_
+Full guide: `docs/dev-setup.md`. Check tools: `node scripts/doctor.mjs`.
 
 ```bash
-# Example:
-# npm install
-# npm test
+npm install                                   # JS deps (workspaces: apps/web, apps/site)
+cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test
+npm run format:check && npm run lint && npm run check && npm test && npm run build
+pre-commit run --all-files                    # everything CI checks, locally
 ```
+
+Windows Git Bash: Rust is in `~/.cargo/bin`; if `cargo` is not found, run `export PATH="$HOME/.cargo/bin:$PATH"`.
 
 ## Architecture Overview
 

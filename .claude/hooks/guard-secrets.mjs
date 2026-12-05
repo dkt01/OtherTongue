@@ -12,7 +12,9 @@ const text = parts.filter((p) => typeof p === 'string').join('\n');
 
 const base = filePath.split('/').pop() ?? '';
 if (/^\.env(rc|\..+)?$/i.test(base) && !/\.(example|sample|template)$/i.test(base)) {
-  block(`do not write "${base}". Put example values in .env.example; real values stay outside git.`);
+  block(
+    `do not write "${base}". Put example values in .env.example; real values stay outside git.`,
+  );
 }
 
 const PATTERNS = [
@@ -29,7 +31,9 @@ const PATTERNS = [
 
 for (const [name, re] of PATTERNS) {
   if (re.test(text)) {
-    block(`the text looks like it contains a ${name} (file: ${filePath || 'unknown'}). Use an environment variable or a placeholder.`);
+    block(
+      `the text looks like it contains a ${name} (file: ${filePath || 'unknown'}). Use an environment variable or a placeholder.`,
+    );
   }
 }
 
@@ -47,7 +51,9 @@ for (const m of text.matchAll(URL_WITH_PASSWORD)) {
   if (placeholder || LOOPBACK_HOSTS.has(host)) continue;
   if (SERVICE_HOSTS.has(host) && DEV_PASSWORDS.test(password)) continue;
   if (password.length < 6) continue;
-  block(`the text looks like it contains a URL with a password for host "${host}" (file: ${filePath || 'unknown'}). Use an environment variable.`);
+  block(
+    `the text looks like it contains a URL with a password for host "${host}" (file: ${filePath || 'unknown'}). Use an environment variable.`,
+  );
 }
 
 process.exit(0);

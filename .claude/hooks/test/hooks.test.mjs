@@ -14,7 +14,11 @@ function run(hook, event, branch = 'bead/x') {
   const env = { ...process.env, NODE_ENV: 'test' };
   if (branch === null) delete env.OT_HOOK_BRANCH;
   else env.OT_HOOK_BRANCH = branch;
-  const r = spawnSync(process.execPath, [join(hooks, hook)], { input: JSON.stringify(event), encoding: 'utf8', env });
+  const r = spawnSync(process.execPath, [join(hooks, hook)], {
+    input: JSON.stringify(event),
+    encoding: 'utf8',
+    env,
+  });
   return r.status;
 }
 const bash = (command, cwd) => ({ tool_name: 'Bash', tool_input: { command }, cwd });
@@ -34,7 +38,13 @@ test('allows commit on a bead branch', () => {
 });
 
 test('blocks push to main', () => {
-  for (const c of ['git push origin main', 'git push origin HEAD:main', 'git push --force origin +main', 'git push origin :main', 'git push origin feature:refs/heads/main']) {
+  for (const c of [
+    'git push origin main',
+    'git push origin HEAD:main',
+    'git push --force origin +main',
+    'git push origin :main',
+    'git push origin feature:refs/heads/main',
+  ]) {
     assert.equal(git('bead/x', c), 2, c);
   }
   assert.equal(git('main', 'git push'), 2);
@@ -74,9 +84,13 @@ test('follows checkout/switch inside one command', () => {
 });
 
 test('ignores words inside quotes and heredocs', () => {
-  assert.equal(git('bead/x', 'git commit -m "blocks gh pr merge and -n and git push origin main"'), 0);
+  assert.equal(
+    git('bead/x', 'git commit -m "blocks gh pr merge and -n and git push origin main"'),
+    0,
+  );
   assert.equal(git('bead/x', "git commit -m 'line1\ngh pr merge\nline3'"), 0);
-  const heredoc = "git commit -F - <<EOF\nIt's done; gh pr merge later\ngit push origin main\nEOF\necho ok";
+  const heredoc =
+    "git commit -F - <<EOF\nIt's done; gh pr merge later\ngit push origin main\nEOF\necho ok";
   assert.equal(git('bead/x', heredoc), 0);
   assert.equal(git('bead/x', 'git commit -m "x" && gh pr merge 1'), 2);
   assert.equal(git('bead/x', 'git commit -m x\ngh pr merge 1'), 2);
@@ -97,14 +111,17 @@ test('round 2: prefixes, gh flags, backticks, checkout of a file', () => {
   assert.equal(git('bead/x', 'echo `git push origin main`'), 2);
   assert.equal(git('main', 'git checkout src/a.rs && git commit -am x'), 2);
   assert.equal(git('bead/x', 'git commit -m "use `foo` here"'), 0);
-  assert.equal(git('bead/x', "git commit -F - <<EOF\nEOF\ngh pr merge 1"), 2);
+  assert.equal(git('bead/x', 'git commit -F - <<EOF\nEOF\ngh pr merge 1'), 2);
 });
 
 test('normal agent commands are allowed', () => {
   const msg = "git add . && git commit -m \"$(cat <<'EOF'\nfeat: x\n\nIt's fine.\nEOF\n)\"";
   assert.equal(git('bead/x', msg), 0);
   assert.equal(git('bead/x', 'cd apps/api; git status'), 0);
-  assert.equal(run('guard-git.mjs', pwsh('git commit -m x; if ($?) { git push -u origin bead/x }'), 'bead/x'), 0);
+  assert.equal(
+    run('guard-git.mjs', pwsh('git commit -m x; if ($?) { git push -u origin bead/x }'), 'bead/x'),
+    0,
+  );
 });
 
 test('ignores unrelated commands', () => {
@@ -119,7 +136,17 @@ let tmp, onMain, onBead;
 function initRepo(dir, branch) {
   const g = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'ignore' });
   execFileSync('git', ['init', '-q', '-b', 'main', dir], { stdio: 'ignore' });
-  g('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '--allow-empty', '-m', 'init');
+  g(
+    '-c',
+    'user.name=t',
+    '-c',
+    'user.email=t@example.invalid',
+    'commit',
+    '-q',
+    '--allow-empty',
+    '-m',
+    'init',
+  );
   if (branch !== 'main') g('checkout', '-q', '-b', branch);
 }
 before(() => {
@@ -140,14 +167,20 @@ test('real git: follows git -C and cd to the repo the command acts on', () => {
   const fwd = (p) => p.replace(/\\/g, '/');
   assert.equal(run('guard-git.mjs', bash(`git -C "${fwd(onBead)}" commit -m x`, onMain), null), 0);
   assert.equal(run('guard-git.mjs', bash(`git -C "${fwd(onMain)}" commit -m x`, onBead), null), 2);
-  assert.equal(run('guard-git.mjs', bash(`cd "${fwd(onMain)}" && git commit -m x`, onBead), null), 2);
+  assert.equal(
+    run('guard-git.mjs', bash(`cd "${fwd(onMain)}" && git commit -m x`, onBead), null),
+    2,
+  );
   assert.equal(run('guard-git.mjs', bash(`cd "${fwd(onBead)}" && git push`, onMain), null), 0);
 });
 
 test('real git: Windows backslash paths in double quotes; unreadable dirs fall back', () => {
   assert.equal(run('guard-git.mjs', bash(`cd "${onMain}" && git commit -m x`, onBead), null), 2);
   assert.equal(run('guard-git.mjs', bash(`cd "${onMain}" && git push`, onBead), null), 2);
-  assert.equal(run('guard-git.mjs', bash('cd ~/no-such-repo-xyz && git commit -m x', onMain), null), 2);
+  assert.equal(
+    run('guard-git.mjs', bash('cd ~/no-such-repo-xyz && git commit -m x', onMain), null),
+    2,
+  );
   assert.equal(run('guard-git.mjs', bash('cd $NO_SUCH_VAR && git push', onMain), null), 2);
 });
 
@@ -194,15 +227,23 @@ for (const [name, secret] of SECRETS) {
 }
 
 test('guard-secrets checks MultiEdit and NotebookEdit', () => {
-  const multi = { tool_name: 'MultiEdit', tool_input: { file_path: 'a.ts', edits: [{ old_string: 'a', new_string: SECRETS[2][1] }] } };
-  const nb = { tool_name: 'NotebookEdit', tool_input: { notebook_path: 'n.ipynb', new_source: SECRETS[2][1] } };
+  const multi = {
+    tool_name: 'MultiEdit',
+    tool_input: { file_path: 'a.ts', edits: [{ old_string: 'a', new_string: SECRETS[2][1] }] },
+  };
+  const nb = {
+    tool_name: 'NotebookEdit',
+    tool_input: { notebook_path: 'n.ipynb', new_source: SECRETS[2][1] },
+  };
   assert.equal(run('guard-secrets.mjs', multi), 2);
   assert.equal(run('guard-secrets.mjs', nb), 2);
 });
 
 test('guard-secrets blocks real .env files but allows examples', () => {
-  for (const f of ['.env', 'infra/.env.production', '.ENV', '.envrc']) assert.equal(run('guard-secrets.mjs', write(f, 'A=1')), 2, f);
-  for (const f of ['.env.example', '.env.sample', '.env.template']) assert.equal(run('guard-secrets.mjs', write(f, 'A=1')), 0, f);
+  for (const f of ['.env', 'infra/.env.production', '.ENV', '.envrc'])
+    assert.equal(run('guard-secrets.mjs', write(f, 'A=1')), 2, f);
+  for (const f of ['.env.example', '.env.sample', '.env.template'])
+    assert.equal(run('guard-secrets.mjs', write(f, 'A=1')), 0, f);
 });
 
 test('guard-secrets allows local dev URLs, placeholders and normal code', () => {
@@ -220,7 +261,10 @@ test('guard-secrets allows local dev URLs, placeholders and normal code', () => 
 // ---------- check-format ----------
 
 test('check-format stops loops and passes when no project files exist', () => {
-  const r = spawnSync(process.execPath, [join(hooks, 'check-format.mjs')], { input: JSON.stringify({ stop_hook_active: true }), encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [join(hooks, 'check-format.mjs')], {
+    input: JSON.stringify({ stop_hook_active: true }),
+    encoding: 'utf8',
+  });
   assert.equal(r.status, 0);
   const empty = spawnSync(process.execPath, [join(hooks, 'check-format.mjs')], {
     input: JSON.stringify({ cwd: tmp }),
@@ -235,12 +279,15 @@ test('check-format stops loops and passes when no project files exist', () => {
 test('settings.json registers every hook with the expected event and matcher', () => {
   const settings = JSON.parse(readFileSync(join(hooks, '..', 'settings.json'), 'utf8'));
   const find = (evt, script) =>
-    (settings.hooks[evt] ?? []).find((g) => g.hooks.some((h) => h.command.includes(`.claude/hooks/${script}`)));
+    (settings.hooks[evt] ?? []).find((g) =>
+      g.hooks.some((h) => h.command.includes(`.claude/hooks/${script}`)),
+    );
   const git = find('PreToolUse', 'guard-git.mjs');
   const sec = find('PreToolUse', 'guard-secrets.mjs');
   const fmt = find('Stop', 'check-format.mjs');
   assert.ok(git && sec && fmt, 'all three hooks are registered');
   assert.deepEqual(git.matcher.split('|').sort(), ['Bash', 'PowerShell']);
   assert.deepEqual(sec.matcher.split('|').sort(), ['Edit', 'MultiEdit', 'NotebookEdit', 'Write']);
-  for (const s of ['guard-git.mjs', 'guard-secrets.mjs', 'check-format.mjs']) assert.ok(existsSync(join(hooks, s)), s);
+  for (const s of ['guard-git.mjs', 'guard-secrets.mjs', 'check-format.mjs'])
+    assert.ok(existsSync(join(hooks, s)), s);
 });

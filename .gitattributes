@@ -1,0 +1,10 @@
+# Normalize line endings: LF in the repo and in working trees on every OS.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.woff2 binary
+*.ogg binary
+*.opus binary

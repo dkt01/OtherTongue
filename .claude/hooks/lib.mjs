@@ -26,7 +26,8 @@ export const PROTECTED_BRANCHES = new Set(['main', 'master']);
  * Test-only override: OT_HOOK_BRANCH is used only when NODE_ENV=test.
  */
 export function currentBranch(cwd) {
-  if (process.env.NODE_ENV === 'test' && process.env.OT_HOOK_BRANCH) return process.env.OT_HOOK_BRANCH;
+  if (process.env.NODE_ENV === 'test' && process.env.OT_HOOK_BRANCH)
+    return process.env.OT_HOOK_BRANCH;
   try {
     return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
       cwd,
@@ -76,7 +77,12 @@ export function lex(command, dialect = 'bash') {
     const c = s[i];
 
     // PowerShell here-strings: @' ... '@ and @" ... "@
-    if (dialect === 'powershell' && c === '@' && (s[i + 1] === "'" || s[i + 1] === '"') && s[i + 2] === '\n') {
+    if (
+      dialect === 'powershell' &&
+      c === '@' &&
+      (s[i + 1] === "'" || s[i + 1] === '"') &&
+      s[i + 2] === '\n'
+    ) {
       const q = s[i + 1];
       const end = s.indexOf(`\n${q}@`, i + 3);
       const stop = end === -1 ? s.length : end;

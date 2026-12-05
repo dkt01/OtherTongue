@@ -1,0 +1,28 @@
+/* Placeholder theme. The visual design is chosen in Phase 2 (3 options from ux-designer). */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #111827;
+  --muted: #4b5563;
+  font-family: system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111827;
+    --fg: #f9fafb;
+    --muted: #9ca3af;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+/* Telugu needs a larger size and more line height than Latin text. */
+:lang(te) {
+  font-size: 1.25em;
+  line-height: 1.8;
+}
