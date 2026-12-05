@@ -65,7 +65,7 @@ Setup: `docs/dev-setup.md`. Every command and what CI runs: `docs/building.md`. 
 
 ```bash
 npm install                                   # JS deps (workspaces: apps/web, apps/site)
-cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test
+cargo fmt --all -- --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked
 npm run format:check && npm run lint && npm run check && npm test && npm run build
 pre-commit run --all-files                    # fast checks only; CI runs more (docs/building.md)
 ```

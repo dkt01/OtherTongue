@@ -27,7 +27,7 @@ Also list:
 - open `human` beads;
 - open bugs P0 and P1 (`bd list --type bug --status open`).
 
-Check the human docs. For each document in the table under hard rule 9 of `docs/factory.md`, say if it exists and matches the current code (commands, settings, CI jobs). A doc that this phase needs and that is missing or out of date is a criterion **NOT MET**. Put the result in a "Documentation" section of the report.
+Check the docs. Use the table under hard rule 9 in `docs/factory.md`. Each document due by this gate must exist. It must match the current commands, settings and CI jobs. If a due document is missing or out of date, mark it **NOT MET**. Put the result in a "Documentation" section of the report.
 
 ## 3. Case against advancing
 Run the `skeptic` agent:
@@ -55,6 +55,8 @@ Date · Gate bead <id> · Recommendation: ADVANCE | ADVANCE WITH CONDITIONS | DO
 
 ## Criteria
 | Criterion | Status | Evidence |
+|---|---|---|
+
 ## Documentation
 ## Open work in this phase
 ## Case against advancing (skeptic)

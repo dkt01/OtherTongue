@@ -33,28 +33,14 @@ npm install
 pre-commit install
 ```
 
-## 4. Common commands
+## 4. Build, run and test
 
-| Task | Command |
-|---|---|
-| Run the API (http://127.0.0.1:8080) | `cargo run -p othertongue-api` |
-| Run the web app (http://localhost:5173) | `npm run dev:web` (it sends `/api` to the API) |
-| Run the landing site | `npm run dev:site` |
-| Rust format, lint, test | `cargo fmt --all`, `cargo clippy --all-targets -- -D warnings`, `cargo test` |
-| Web format, lint, type check, test | `npm run format`, `npm run lint`, `npm run check`, `npm test` |
-| Build everything (web) | `npm run build` |
-| All pre-commit checks | `pre-commit run --all-files` |
+Every command, the API settings and what CI runs are in [building.md](building.md).
 
-## 5. Environment variables
+Quick start:
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `OT_API_ADDR` | `127.0.0.1:8080` | API listen address |
-| `OT_LOG_FORMAT` | text | Set to `json` for structured logs (containers) |
-| `RUST_LOG` | `info` | Log filter, for example `othertongue_api=debug` |
+- `cargo run -p othertongue-api` starts the API on <http://127.0.0.1:8080>.
+- `npm run dev:web` starts the web app on <http://localhost:5173>. It sends `/api` to the API.
+- `pre-commit run --all-files` runs the fast checks. CI runs more checks.
 
-Never commit real values. Put examples in `.env.example`.
-
-## 6. Continuous integration
-
-GitHub Actions runs the same checks on every pull request: see [.github/workflows/ci.yml](../.github/workflows/ci.yml). The jobs are `Rust (fmt, clippy, test)`, `Rust dependencies (cargo-deny)`, `Web (format, lint, check, test, build)` and `Secret scan (gitleaks)`.
+Never commit real setting values. Put examples in `.env.example`.

@@ -36,17 +36,17 @@ Work moves through these stations in this sequence:
 6. If a decision belongs to the human, flag it: `bd create ... --labels human`. Then stop that line of work.
 7. Telugu content is not correct until a native speaker verifies it. Do not mark content `native-verified` yourself.
 8. Write all docs, bead text and agent-to-agent messages in Simplified Technical English (STE100). Use short sentences, active voice and one instruction in each sentence.
-9. Keep the human docs current. A PR that changes setup, build, configuration, deployment or operations also updates the matching document (table below) in the same PR. If the document does not exist yet, write the part your change needs. A missing doc update is a MAJOR finding.
+9. Keep the docs current. A PR that changes setup, build, configuration, deployment or operations must also update the matching document in the table below. If the document does not exist yet, write the part your change needs. Each topic has one document; other documents link to it. A missing doc update is a MAJOR finding: fix it before merge, unless the human accepts it.
 
-| If the PR changes | Update |
-|---|---|
-| Required tools or versions, first-time setup | `docs/dev-setup.md` |
-| npm or cargo scripts, CI jobs, quality gates | `docs/building.md` |
-| Environment variables or settings | `docs/configuration.md` |
-| Docker, Compose, Caddy, TLS, DNS, hosting | `docs/deploy.md` |
-| Upgrades, migrations, backups, certificates, incident steps | `docs/operations.md` |
-| Dependency update process | `docs/dependencies.md` |
-| A decision with long-term effect | a new ADR in `docs/adr/` |
+| If the PR changes | Update | Must exist by |
+|---|---|---|
+| Required tools or versions, first-time setup | `docs/dev-setup.md` | Gate G0 |
+| npm or cargo scripts, CI jobs, quality gates | `docs/building.md` | Gate G0 |
+| Dependency update process | `docs/dependencies.md` | Gate G0 |
+| Environment variables or settings | `docs/configuration.md` | Gate G2 |
+| Docker, Compose, Caddy, TLS, DNS, hosting | `docs/deploy.md` | Gate G2 |
+| Upgrades, migrations, backups, certificates, incident steps | `docs/operations.md` | Gate G6 |
+| A decision with long-term effect | a new ADR in `docs/adr/` | When the decision is made |
 
 Add each new document to `docs/README.md`.
 
@@ -67,7 +67,16 @@ End every review with one line: `VERDICT: PASS` or `VERDICT: CHANGES REQUESTED (
 
 If you find no problems, say so. Do not invent findings to look useful.
 
-## 5. Review Packet (top of every PR)
+## 5. PR titles and the Review Packet
+
+**PR titles** are plain English that a person can understand without project jargon. Say what changes for the reader. Use an imperative sentence of 12 words or fewer, then the bead id in parentheses.
+
+- Good: `Automate weekly dependency updates and flag an outdated Rust toolchain (iq3.15)`
+- Bad: `ci: deps automation (iq3.15)`, `docs are part of done`
+
+Do not put a Conventional Commit prefix (`feat:`, `docs(factory):`) in a PR title. Use those prefixes in commit messages only.
+
+### Review Packet (top of every PR)
 
 The packet must be fast to scan on GitHub. Use this layout exactly. The `/review-packet` skill has the full rules.
 

@@ -22,7 +22,7 @@ Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` sele
 | `npm run dev:web` | Starts the PWA dev server (Vite). Requests to `/api` go to the API on `127.0.0.1:8080`. |
 | `npm run dev:site` | Starts the landing site dev server (Astro). |
 
-API settings come from environment variables: `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`) and `RUST_LOG` (log filter, default `info`).
+API settings come from environment variables (this is the only list until `docs/configuration.md` exists): `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`) and `RUST_LOG` (log filter, default `info`).
 
 ## Check and test
 
@@ -31,7 +31,7 @@ API settings come from environment variables: `OT_API_ADDR` (listen address, def
 | `cargo fmt --all -- --check` | Checks Rust formatting. Run `cargo fmt --all` to fix. |
 | `cargo clippy --all-targets --locked -- -D warnings` | Rust lints. Any warning fails. |
 | `cargo test --locked` | Rust tests. |
-| `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML and CSS (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
+| `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
 | `npm run lint` | ESLint. |
 | `npm run check` | Type checks: `svelte-check` (web) and `astro check` (site). |
 | `npm test` | Vitest (web) and the Claude Code hook tests. |
@@ -41,24 +41,24 @@ API settings come from environment variables: `OT_API_ADDR` (listen address, def
 
 ## What runs where
 
-pre-commit runs the fast checks. CI runs everything. A pass in pre-commit does not mean CI will pass.
+pre-commit runs the fast checks. CI runs the full checks for code and dependencies. File hygiene checks run only in pre-commit. A pass in pre-commit does not mean CI will pass.
 
 | Check | pre-commit | CI job |
 |---|---|---|
 | File hygiene (YAML, TOML, line endings, large files, merge markers) | Yes | — |
-| Secret scan (gitleaks) | Yes (staged changes) | `Secret scan (gitleaks)` (full history) |
-| `cargo fmt`, `cargo clippy` | Yes | `Rust (fmt, clippy, test)` |
+| Secret scan (gitleaks) | Yes (staged changes only, also with `--all-files`) | `Secret scan (gitleaks)` (full history) |
+| `cargo fmt`, `cargo clippy` | Yes (when `.rs` files change) | `Rust (fmt, clippy, test)` |
 | `cargo test` | No | `Rust (fmt, clippy, test)` |
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
-| Prettier, ESLint | Yes (changed files) | `Web (format, lint, check, test, build)` |
+| Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget | Hook tests only | `Web (format, lint, check, test, build)` |
 
-The four CI job names are required checks on `main`. Do not rename a job without a change to the branch ruleset.
+The four CI job names are required checks on `main`. Do not rename a job unless you also change the branch ruleset.
 
 ## Reproduce a CI failure on your machine
 
 1. Find the failed job and step in the PR's **Checks** tab.
 2. Run the same command from the tables above. CI uses Linux, Node from `.nvmrc` and the Rust version in `rust-toolchain.toml`.
 3. For `cargo-deny`: run `cargo install cargo-deny --locked`, then `cargo deny check advisories licenses bans sources`.
-4. For gitleaks on the full history: run `pre-commit run gitleaks --all-files`, or install gitleaks and run `gitleaks git --redact .`.
-5. If the failure happens only in CI, compare versions first: `node --version`, `cargo --version`, and `npm ci` instead of `npm install`.
+4. For a full-history secret scan, install gitleaks (the version in `ci.yml`). Run `gitleaks git --redact --verbose --exit-code 1 .`, as CI does. The pre-commit hook scans staged changes only.
+5. If the failure happens only in CI, compare your versions first. Run `node --version` and `cargo --version`. Use `npm ci`, not `npm install`.
