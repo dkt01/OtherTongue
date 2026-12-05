@@ -20,6 +20,9 @@ The packet saves the human's time. Be accurate and short. Do not sell the change
 - **low:** docs, tests only, refactor with no behavior change and good test cover, styling.
 Give the reason in a few words.
 
+## 2b. Native speaker
+If the PR asks the native speaker a question, add the label `needs native speaker` (`gh pr edit <n> --add-label "needs native speaker"`). Add a row to the top table: `| **Native speaker** | <what is asked> — <file or bead> — blocks merge / after merge |`. See `docs/factory.md` section 5.
+
 ## 3. Choose "Human, look at these"
 Give 1 to 5 items. Each item is `file:line — why it needs human judgment`. Choose items where:
 - a product, legal, content or security decision is hidden in the code;
@@ -30,7 +33,7 @@ Do not list items that CI already proves.
 
 ## 4. Write
 
-Use the template in `docs/factory.md` section 5 exactly: a three-row table (Status, Risk, Bead), then one `###` heading for each section.
+Use the template in `docs/factory.md` section 5 exactly: a three-row table (Status, Risk, Bead), plus a `Native speaker` row when the PR needs native speaker input, then one `###` heading for each section.
 
 Check off an acceptance criterion only if there is evidence (a test name, a screenshot, a command output). Put each criterion that is not met in "Not tested" with the reason.
 
