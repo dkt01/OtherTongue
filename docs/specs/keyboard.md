@@ -272,7 +272,7 @@ The Enter key label follows the target's `enterkeyhint`: `done` shows a check ma
 
 Detection: use `matchMedia('(pointer: coarse)')` and listen for changes. Do not use the user-agent string.
 
-Physical keyboard on a touch device (for example an iPad with a Magic Keyboard): `(pointer: coarse)` can stay true. Proposal (Q10): if a physical `keydown` that types a character reaches the field while the panel is open on a coarse-pointer device, collapse the panel for this focus. The per-field toggle brings it back. If the user then detaches the keyboard while the field keeps focus, the panel stays collapsed until the next tap on the field or the toggle (Q14).
+Physical keyboard on a touch device (for example an iPad with a Magic Keyboard): `(pointer: coarse)` can stay true. Decision (Q10): if a physical `keydown` that types a character reaches the field while the panel is open on a coarse-pointer device, collapse the panel for this focus. The per-field toggle brings it back. If the user then detaches the keyboard while the field keeps focus, the panel stays collapsed until the next tap on the field or the toggle (Q14).
 
 ### 5.2 Coexistence rules
 
@@ -367,7 +367,7 @@ Rules:
 5. Do not transliterate Latin to Telugu in v1. Only listed romanizations count.
 6. If the input mixes Telugu and Latin letters, return `wrong`.
 
-Each quiz type sets `allowRomanized`. Proposal (Q2): typing quizzes in the digital-writing track require script. Recall quizzes in the early Core track allow romanized answers.
+Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digital-writing track require script. Recall quizzes in the early Core track allow romanized answers.
 
 ## 7. Accessibility (WCAG 2.2 AA)
 
@@ -491,9 +491,9 @@ Vitest runs with no layout engine. Tests of positions and computed colours belon
 7. `normalizeTelugu`, `normalizeLatin`, `aksharas` and `compareAnswer`: one test for each rule in section 6.
 8. Controller: `isComposing` blocks edits and sets the message. `focusout` with `relatedTarget` in the panel keeps the target. Textarea Enter inserts `\n`.
 
-### 12.2 Property tests (fast-check, new dev dependency, decision H-1)
+### 12.2 Property tests (fast-check, new dev dependency, accepted by the human in Q8)
 
-If the human rejects fast-check (H-1), use the fallback in Q15: a small seeded random generator in the test helpers, with no shrinking. The properties stay the same.
+If fast-check must be removed later, use the fallback in Q15: a small seeded random generator in the test helpers, with no shrinking. The properties stay the same.
 
 `keysFor(word)` turns a word into key presses. Build it from a hand-written table of code point to key. Do not build it from the composer or from the layout data. Then the round-trip test does not test the code against itself. If a corpus word contains a code point with no key, skip the word. The test prints the number of skipped words and the code points.
 
@@ -536,11 +536,13 @@ The tests use a playground page at `/#/dev/keyboard`. It exists only in builds w
 - KB-14: full check on a real iPhone (Safari, installed PWA) and a low-end Android phone (Chrome).
 - KB-13: screen readers (NVDA, VoiceOver, TalkBack).
 
-## 13. Open questions
+## 13. Questions and decisions
 
-### For the human
+### Decided by the human (2026-12-05)
 
-| ID | Question | Proposal |
+The human approved the proposal for each question below. The proposal is now the decision.
+
+| ID | Question | Decision |
 |---|---|---|
 | Q1 | On desktop in `auto` mode, does the panel show by default on a Telugu field? | Yes. The user can hide it. The hidden state persists. |
 | Q2 | Which quiz types accept romanized answers? | Digital-writing typing quizzes: script only. Early Core recall quizzes: romanized allowed. |
@@ -549,12 +551,12 @@ The tests use a playground page at `/#/dev/keyboard`. It exists only in builds w
 | Q5 | Latin-to-Telugu transliteration on a physical keyboard: v1 or later? | Later. It needs romanization rules from Phase 1. |
 | Q6 | Visible labels on function keys (space, enter, hide): English words or icons? | Icons, with English accessible names. |
 | Q7 | Who checks the keyboard on a real iPhone and Android phone, and when? | The human: KB-0 before KB-5a, and KB-14 before Gate G3. |
-| Q8 | Accept fast-check as a dev dependency? | Yes. It is test-only and has no runtime cost. Decision bead H-1. |
+| Q8 | Accept fast-check as a dev dependency? | Yes. It is test-only and has no runtime cost. H-1 is closed. |
 | Q9 | If a screen reader does not announce a `setRangeText` change while focus is in the field, do we also announce accepted keys in that case? | Yes, with the same live region as 7.3, item 2. Decide after KB-13. |
 | Q10 | On a touch device with a physical keyboard (iPad with Magic Keyboard), `(pointer: coarse)` can stay true. Is the panel over a physical keyboard wanted? | No. Collapse the panel on the first physical character key (section 5.1). |
 | Q11 | v1 keeps the engine inside `lang-te`, not as its own package. Accept? | Yes. Move it to its own package when a second language exists. |
 | Q14 | iPad: the user detaches the physical keyboard while the field keeps focus and the panel is collapsed. What happens? | The panel stays collapsed until the next tap on the field or the toggle. No detach event exists to react to. |
-| Q15 | If you reject fast-check (H-1), what replaces it? | A seeded random generator in the test helpers (about 20 lines), with no shrinking. Failures print the seed and the key sequence. |
+| Q15 | If fast-check is rejected in the future, what replaces it? | A seeded random generator in the test helpers (about 20 lines), with no shrinking. Failures print the seed and the key sequence. |
 
 ### Technical (answer in the named bead)
 
@@ -563,7 +565,7 @@ The tests use a playground page at `/#/dev/keyboard`. It exists only in builds w
 | Q12 | Desktop: is `preventDefault` on `pointerdown` enough to keep focus in the field, or is a `mousedown` handler also needed (Firefox, Safari)? | KB-0 (desktop browsers), then KB-11 |
 | Q13 | Listen to `selectionchange` on the document (all engines) or on the field element (newer engines only)? | KB-5a. Proposal: listen on the document and filter by `document.activeElement === target`. |
 
-### For the native speaker
+### Still open: for the native speaker
 
 | ID | Question |
 |---|---|
@@ -593,7 +595,7 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 |---|---|---|---|---|
 | P-1 | App settings store (Dexie-backed, offline, reactive) | builder-web | phase-2 | none (Phase 2 work, to create) |
 | P-2 | Self-host and subset Noto Sans Telugu (spike 0002) | builder-web | phase-2 | none (to create) |
-| H-1 | Decide: accept fast-check as a dev dependency (Q8) | human | human | Spec |
+| H-1 | Decide: accept fast-check as a dev dependency (Q8) | human | human | Decided 2026-12-05: accepted. Do not create this bead. |
 
 ### KB-0: Device check of inputmode, focus and caret
 
@@ -637,7 +639,7 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
   - A failing property prints the shrunk key sequence.
   - The round-trip property passes for every corpus word that has keys. The test prints the skipped count.
   - `keysFor` does not import the composer or the layout.
-- **Depends on:** KB-2, H-1 (if H-1 is rejected: the Q15 fallback)
+- **Depends on:** KB-2
 
 ### KB-4: Normalization, akshara segmenter and answer comparison
 
@@ -649,7 +651,7 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
   - Idempotence, segmenter-join and comparison-symmetry properties pass.
   - A 2-akshara answer with one wrong akshara is `wrong`, not `near`.
   - The export size is 3 KiB gzip or less.
-- **Depends on:** KB-1, H-1
+- **Depends on:** KB-1
 
 ### KB-5a: Keyboard controller, field attachment and message catalog
 
