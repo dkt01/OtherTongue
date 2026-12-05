@@ -1,5 +1,5 @@
 # Python 3.11 (3.12 is untested). Install torch first from the CPU index (see README.md).
-# Versions are the ones the spike ran with on 2026-12-04.
+# Versions are the ones the spike ran with on 2026-12-05.
 torch==2.5.1
 torchaudio==2.5.1
 transformers==4.46.1

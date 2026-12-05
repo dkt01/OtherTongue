@@ -69,6 +69,8 @@
 <body>
 <main>
   <h1>Rate Telugu computer voices</h1>
+  <p class="muted">Test ID: <span class="code" id="bundle-id">-</span></p>
+  <p id="opus-warn" class="card flag-warn" hidden>This browser cannot play the audio files (Ogg Opus). Please use Chrome, Firefox, Edge, or a newer Safari, and tell us which phone or computer did not work.</p>
   <nav aria-label="Sections">
     <button type="button" id="tab-rate" aria-pressed="true">1. Rate clips</button>
     <button type="button" id="tab-voices" aria-pressed="false">2. Device voice check</button>
@@ -85,7 +87,8 @@
         </ul>
       </li>
       <li>If something is wrong, write a short note ("says ల not ళ", "cut off at the end", "sounds like Hindi").</li>
-      <li>At the end, press <b>Save results</b> and send the file to us.</li>
+      <li>If the <b>written word</b> is wrong (a typo, or not what people say), write that in the note. Then score the voice for how it says the <b>correct</b> word.</li>
+      <li>At the end, rank the voices from best to worst. Then press <b>Save results</b> and send the file to us.</li>
     </ol>
     <p class="muted">The clips are in a random order. Each clip has a code only, so you do not know which voice made it. Some clips repeat the same word with a different voice: that is correct. Your scores stay in this browser until you save them. Nothing goes on the internet.</p>
 
@@ -96,6 +99,11 @@
 
     <div id="clips"></div>
     <p id="nodata" class="card" hidden>No clips found. The file clips.js is missing. Run <code>python -I generate.py page</code>.</p>
+
+    <h2>Rank the voices</h2>
+    <p>Each voice says the same sentences. Give each voice a place: 1 = the voice you like best.</p>
+    <div id="ranking"></div>
+    <p id="rank-warn" class="flag-warn" hidden>Two voices have the same place. Give each voice a different place.</p>
 
     <h2>Finish</h2>
     <div class="row">
@@ -110,7 +118,7 @@
     </details>
 
     <h2>Reveal the voices</h2>
-    <p class="muted">Do this only after you save your results. After you reveal, the test is no longer blind.</p>
+    <p class="muted">Do this only after you save your results. After you reveal, the test is no longer blind. The key must have the same test ID as this page.</p>
     <button type="button" id="reveal">Reveal which voice made each clip</button>
     <div id="key-pick" hidden>
       <p>Choose the key file (<code>rate-key.json</code>) that we sent you.</p>
@@ -126,6 +134,7 @@
       <li>Select a voice and tap some words. Listen: is it really Telugu, or an English voice that reads the letters badly?</li>
       <li>Press <b>Copy voice report</b> and send the text to us, with one line: "Telugu OK" or "not Telugu".</li>
     </ol>
+    <p class="muted">The voice report contains the browser name and version (for example "Chrome 131 on Android"). Read it before you send it. A voice marked "no (online)" sends each word that you tap to the voice provider (for example Google or Microsoft) over the internet. Voices marked "yes" stay on the device.</p>
     <p id="tts-status" class="card"></p>
     <div class="row">
       <label for="voice-sel">Voice</label>
@@ -156,8 +165,11 @@
   var ITEMS = {};
   DATA.items.forEach(function (it) { ITEMS[it.id] = it; });
   var CLIPS = DATA.clips;
-  var STORE = "ot-tts-rate-" + CLIPS.map(function (c) { return c.code; }).join("").slice(0, 64);
+  var VOICES = DATA.voices || [];
+  var BUNDLE = DATA.bundle_id || "unknown";
+  var STORE = "ot-tts-rate-" + BUNDLE;
   var ratings = {};
+  var ranking = {};
   var KEY = null;
 
   function el(tag, attrs, text) {
@@ -166,9 +178,14 @@
     if (text != null) e.textContent = text;
     return e;
   }
-  function load() { try { ratings = JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch (e) { ratings = {}; } }
+  function load() {
+    try {
+      var o = JSON.parse(localStorage.getItem(STORE) || "{}") || {};
+      ratings = o.ratings || {}; ranking = o.ranking || {};
+    } catch (e) { ratings = {}; ranking = {}; }
+  }
   function save() {
-    try { localStorage.setItem(STORE, JSON.stringify(ratings)); document.getElementById("saved").textContent = "Kept in this browser"; }
+    try { localStorage.setItem(STORE, JSON.stringify({ ratings: ratings, ranking: ranking })); document.getElementById("saved").textContent = "Kept in this browser"; }
     catch (e) { document.getElementById("saved").textContent = "Browser cannot keep scores: save before you close"; }
   }
   function isDone(code) { var r = ratings[code]; return !!(r && r.natural && r.correct); }
@@ -233,21 +250,56 @@
     }, true);
   }
 
+  function renderRanking() {
+    var box = document.getElementById("ranking");
+    VOICES.forEach(function (v) {
+      var card = el("article", { class: "card" });
+      var title = el("p", null, v.label); title.style.fontWeight = "700"; card.appendChild(title);
+      v.clips.forEach(function (c) {
+        var it = ITEMS[c.item] || {};
+        card.appendChild(el("p", { class: "gloss", lang: "te" }, it.te || ""));
+        card.appendChild(el("audio", { controls: "", preload: "none", src: c.src }));
+      });
+      var lab = el("label", { for: "r-" + v.label }, "Place ");
+      var sel = el("select", { id: "r-" + v.label });
+      sel.appendChild(el("option", { value: "" }, "choose"));
+      for (var n = 1; n <= VOICES.length; n++) sel.appendChild(el("option", { value: String(n) }, String(n)));
+      if (ranking[v.label]) sel.value = String(ranking[v.label]);
+      sel.onchange = function () {
+        if (sel.value) ranking[v.label] = +sel.value; else delete ranking[v.label];
+        save(); checkRanks();
+      };
+      lab.appendChild(sel); card.appendChild(lab);
+      box.appendChild(card);
+    });
+    box.addEventListener("play", function (ev) {
+      document.querySelectorAll("audio").forEach(function (a) { if (a !== ev.target) a.pause(); });
+    }, true);
+    checkRanks();
+  }
+  function checkRanks() {
+    var seen = {}, dup = false;
+    Object.keys(ranking).forEach(function (k) { if (seen[ranking[k]]) dup = true; seen[ranking[k]] = 1; });
+    document.getElementById("rank-warn").hidden = !dup;
+  }
+
   function rows() {
     return CLIPS.map(function (c) {
       var r = ratings[c.code] || {}, it = ITEMS[c.item] || {};
       var row = { code: c.code, item: c.item, te: it.te, en: it.en, natural: r.natural || null, correct: r.correct || null, note: r.note || "" };
-      if (KEY && KEY[c.code]) row.model = KEY[c.code].model;
+      if (KEY && KEY.clips[c.code]) row.model = KEY.clips[c.code].model;
       return row;
     });
   }
   function exportJson() {
-    return JSON.stringify({ kind: "othertongue-tts-ratings", version: 1, saved: new Date().toISOString(), revealed: !!KEY, ratings: rows() }, null, 1);
+    var out = { kind: "othertongue-tts-ratings", version: 2, bundle_id: BUNDLE, saved: new Date().toISOString(), revealed: !!KEY, ranking: ranking, ratings: rows() };
+    if (KEY) out.ranking_models = Object.keys(ranking).reduce(function (o, k) { o[KEY.voices[k] || k] = ranking[k]; return o; }, {});
+    return JSON.stringify(out, null, 1);
   }
   function csvCell(v) { v = v == null ? "" : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function exportCsv() {
     var r = rows(), cols = ["code", "item", "te", "en", "natural", "correct", "note"].concat(KEY ? ["model"] : []);
-    return "﻿" + [cols.join(",")].concat(r.map(function (x) { return cols.map(function (k) { return csvCell(x[k]); }).join(","); })).join("\r\n") + "\r\n";
+    return "\ufeff" + ["bundle_id," + csvCell(BUNDLE), "ranking," + csvCell(JSON.stringify(ranking)), cols.join(",")].concat(r.map(function (x) { return cols.map(function (k) { return csvCell(x[k]); }).join(","); })).join("\r\n") + "\r\n";
   }
   function download(name, text, type) {
     var blob = new Blob([text], { type: type });
@@ -255,7 +307,7 @@
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
-  var stamp = function () { return new Date().toISOString().slice(0, 10); };
+  var stamp = function () { return BUNDLE + "-" + new Date().toISOString().slice(0, 10); };
   document.getElementById("save-json").onclick = function () { download("tts-ratings-" + stamp() + ".json", exportJson(), "application/json"); };
   document.getElementById("save-csv").onclick = function () { download("tts-ratings-" + stamp() + ".csv", exportCsv(), "text/csv;charset=utf-8"); };
   document.getElementById("copy-fill").onclick = function () { var t = document.getElementById("copy-out"); t.value = exportJson(); t.select(); };
@@ -263,10 +315,14 @@
   // Reveal: load rate-key.js from the same folder. If that fails (single-file
   // bundle), ask for rate-key.json with a file picker. No network requests.
   function useKey(k) {
+    if (!k || !k.clips || k.bundle_id !== BUNDLE) {
+      alert("This key is for test " + (k && k.bundle_id) + ", but this page is test " + BUNDLE + ". Use the matching key file.");
+      return;
+    }
     KEY = k;
     document.getElementById("key-pick").hidden = true;
     CLIPS.forEach(function (c) {
-      var card = document.getElementById("c-" + c.code), m = KEY[c.code];
+      var card = document.getElementById("c-" + c.code), m = KEY.clips[c.code];
       if (card && m && !card.querySelector(".model")) card.querySelector(".head").appendChild(el("b", { class: "model" }, m.model));
     });
     var stats = {};
@@ -288,6 +344,8 @@
     });
     box.appendChild(el("p", null, "Voices are now shown on each clip. Save the results again: the file now includes the voice names."));
     box.appendChild(t);
+    var rk = Object.keys(ranking).sort(function (a, b) { return ranking[a] - ranking[b]; });
+    if (rk.length) box.appendChild(el("p", null, "Your ranking: " + rk.map(function (l) { return ranking[l] + ". " + (KEY.voices[l] || l); }).join(", ")));
   }
   document.getElementById("reveal").onclick = function () {
     if (!window.confirm("Did you save your results? After this, the test is no longer blind.")) return;
@@ -369,7 +427,7 @@
   document.getElementById("copy-voices").onclick = function () {
     var te = voices.filter(isTe);
     var lines = [
-      "Other Tongue device voice report " + new Date().toISOString().slice(0, 10),
+      "Other Tongue device voice report " + new Date().toISOString().slice(0, 10) + " (test " + BUNDLE + ")",
       "Browser: " + navigator.userAgent,
       "Voices: " + voices.length + ", Telugu: " + te.length
     ].concat(te.map(function (v) { return "- " + v.name + " | " + v.lang + " | " + (v.localService ? "on device" : "online"); }))
@@ -381,7 +439,10 @@
     } else { msg.textContent = "Copy the text below."; }
   };
 
-  load(); renderClips(); updateCount();
+  document.getElementById("bundle-id").textContent = BUNDLE;
+  var probe = document.createElement("audio");
+  if (!probe.canPlayType || !probe.canPlayType('audio/ogg; codecs="opus"')) document.getElementById("opus-warn").hidden = false;
+  load(); renderClips(); renderRanking(); updateCount();
 })();
 </script>
 </body>

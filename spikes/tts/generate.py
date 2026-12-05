@@ -1,15 +1,18 @@
 """Spike OtherTongue-iq3.7, Part 2: make Telugu TTS samples and the blind rating page.
 
-Run with an isolated Python 3.11 venv (see README.md). Commands:
+Commands (synth needs the venv in README.md; page, bundle and score need only
+the Python standard library):
 
     python -I generate.py synth --models syspin-f,syspin-m,mms
     python -I generate.py page
-    python -I generate.py bundle --out <folder outside the repo>
+    python -I generate.py bundle --out <durable folder outside the repo>
+    python -I generate.py score --results <results.json> --key <rate-key.json>
 
 `synth` writes samples/<model>/<nn>.opus and updates samples/metrics.json.
-`page` writes clips.js (shuffled, blind codes) and rate-key.js (code -> model).
+`page` writes clips.js (shuffled, blind codes) and rate-key.js (the key).
 `bundle` writes one self-contained HTML file (audio inlined) and the key as
-JSON, for sending to the native speaker.
+JSON, for the native speaker. Both carry the same bundle ID.
+`score` applies the decision rule to the speaker's results.
 """
 
 from __future__ import annotations
@@ -25,8 +28,6 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-
-import numpy as np
 
 HERE = Path(__file__).resolve().parent
 SAMPLES = HERE / "samples"
@@ -74,26 +75,32 @@ PARLER_DESC = (
     "The recording is of very high quality, with very clear audio and no background noise."
 )
 
+# "revision" pins the Hugging Face commit for future runs. The committed samples
+# were made before the pins existed (unpinned "main"); see samples/metrics.json.
 MODELS = {
     "parler": {
         "repo": "ai4bharat/indic-parler-tts",
+        "revision": "660bc53c64ae83150613264111708a0465211237",
         "licence": "Apache-2.0 (gated: HF login, shares username and email with AI4Bharat)",
         "voice": "Lalitha (female, recommended Telugu speaker)",
     },
     "syspin-f": {
         "repo": "SYSPIN/tts_vits_coquiai_TeluguFemale",
+        "revision": "dbbb16a36333750ef37229044c2ec5e7675aa0c0",
         "licence": "CC-BY-4.0",
         "voice": "female (single speaker, 30 h)",
         "file": "te_female_vits_30hrs.pt",
     },
     "syspin-m": {
         "repo": "SYSPIN/tts_vits_coquiai_TeluguMale",
+        "revision": "7ec0a2bfa40c635a5961a069646913564032cc4f",
         "licence": "CC-BY-4.0",
         "voice": "male (single speaker, 30 h)",
         "file": "te_male_vits_30hrs.pt",
     },
     "mms": {
         "repo": "facebook/mms-tts-tel",
+        "revision": "dea6807154acc01918581982dcd40a116882a14d",
         "licence": "CC-BY-NC-4.0 (baseline only, never ship)",
         "voice": "single speaker",
     },
@@ -103,13 +110,13 @@ MODELS = {
 # ---------------------------------------------------------------- synthesis
 
 
-def load_parler(repo: str):
+def load_parler(repo: str, revision: str | None):
     import torch
     from parler_tts import ParlerTTSForConditionalGeneration
     from transformers import AutoTokenizer
 
-    model = ParlerTTSForConditionalGeneration.from_pretrained(repo).to("cpu").eval()
-    tok = AutoTokenizer.from_pretrained(repo)
+    model = ParlerTTSForConditionalGeneration.from_pretrained(repo, revision=revision).to("cpu").eval()
+    tok = AutoTokenizer.from_pretrained(repo, revision=revision)
     desc_tok = AutoTokenizer.from_pretrained(model.config.text_encoder._name_or_path)
     speaker = os.environ.get("PARLER_SPEAKER", "Lalitha")
     desc = desc_tok(PARLER_DESC.format(speaker=speaker), return_tensors="pt")
@@ -129,11 +136,11 @@ def load_parler(repo: str):
     return synth
 
 
-def load_syspin(repo: str, filename: str):
+def load_syspin(repo: str, revision: str, filename: str):
     import torch
     from huggingface_hub import snapshot_download
 
-    snap = Path(snapshot_download(repo))
+    snap = Path(snapshot_download(repo, revision=revision))
     # extra.py is the tokenizer code from the model repo (plain Python: re, dataclasses).
     spec = importlib.util.spec_from_file_location(f"syspin_extra_{filename[:6]}", snap / "extra.py")
     extra = importlib.util.module_from_spec(spec)
@@ -166,12 +173,12 @@ def load_syspin(repo: str, filename: str):
     return synth
 
 
-def load_mms(repo: str):
+def load_mms(repo: str, revision: str):
     import torch
     from transformers import AutoTokenizer, VitsModel
 
-    model = VitsModel.from_pretrained(repo).eval()
-    tok = AutoTokenizer.from_pretrained(repo)
+    model = VitsModel.from_pretrained(repo, revision=revision).eval()
+    tok = AutoTokenizer.from_pretrained(repo, revision=revision)
 
     def synth(text: str):
         inputs = tok(text, return_tensors="pt")
@@ -183,15 +190,21 @@ def load_mms(repo: str):
     return synth
 
 
-def loader(name: str):
+def repo_rev(name: str) -> tuple[str, str | None]:
     m = MODELS[name]
-    repo = os.environ.get("PARLER_REPO", m["repo"]) if name == "parler" else m["repo"]
+    if name == "parler" and os.environ.get("PARLER_REPO"):
+        return os.environ["PARLER_REPO"], None  # Smoke tests with another Parler model.
+    return m["repo"], m["revision"]
+
+
+def loader(name: str):
+    repo, rev = repo_rev(name)
     if name == "parler":
-        return load_parler(repo)
+        return load_parler(repo, rev)
     if name.startswith("syspin"):
-        return load_syspin(repo, m["file"])
+        return load_syspin(repo, rev, MODELS[name]["file"])
     if name == "mms":
-        return load_mms(repo)
+        return load_mms(repo, rev)
     raise SystemExit(f"unknown model {name}")
 
 
@@ -204,7 +217,8 @@ def ffmpeg_exe() -> str:
         return "ffmpeg"
 
 
-def to_opus(wav: np.ndarray, sr: int, dest: Path) -> None:
+def to_opus(wav, sr: int, dest: Path) -> None:
+    import numpy as np
     import soundfile as sf
 
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -219,8 +233,16 @@ def to_opus(wav: np.ndarray, sr: int, dest: Path) -> None:
         )
 
 
-def observe(wav: np.ndarray, sr: int) -> dict:
+# Added after the first review. The committed metrics.json was made before these
+# two checks existed; docs/spikes/0001-tts.md applies them to its recorded values.
+LOW_PEAK = 0.1  # The faint SYSPIN clip without a full stop had peak 0.09.
+MIN_VOICED_S = 0.3  # Shorter voiced audio can lose sounds in a two-syllable word.
+
+
+def observe(wav, sr: int) -> dict:
     """Objective signal checks. They do not judge pronunciation."""
+    import numpy as np
+
     wav = np.asarray(wav, dtype=np.float32)
     dur = len(wav) / sr
     if len(wav) == 0:
@@ -234,6 +256,8 @@ def observe(wav: np.ndarray, sr: int) -> dict:
     flags = []
     if peak < 0.01:
         flags.append("near-silent")
+    elif peak < LOW_PEAK:
+        flags.append("low-peak")
     if peak >= 0.999:
         flags.append("clipping")
     lead = trail = dur
@@ -242,6 +266,8 @@ def observe(wav: np.ndarray, sr: int) -> dict:
         trail = (n - 1 - voiced[-1]) * frame / sr
         if trail < 0.02:
             flags.append("possible-cut-off-end")
+    if len(voiced) * frame / sr < MIN_VOICED_S:
+        flags.append("very-short")
     if lead > 0.5:
         flags.append("long-leading-silence")
     if trail > 1.0:
@@ -262,6 +288,7 @@ def model_text(te: str) -> str:
 
 
 def cmd_synth(models: list[str]) -> None:
+    import numpy as np
     import torch
 
     metrics = json.loads(METRICS.read_text(encoding="utf-8")) if METRICS.exists() else {}
@@ -286,7 +313,8 @@ def cmd_synth(models: list[str]) -> None:
         audio = [c["duration_s"] for c in clips.values()]
         metrics[name] = {
             **{k: v for k, v in MODELS[name].items() if k != "file"},
-            "repo": os.environ.get("PARLER_REPO", MODELS[name]["repo"]) if name == "parler" else MODELS[name]["repo"],
+            "repo": repo_rev(name)[0],
+            "revision": repo_rev(name)[1],
             "torch_threads": torch.get_num_threads(),
             "load_s": round(load_s, 1),
             "gen_s_mean": round(float(np.mean(gen)), 2),
@@ -300,69 +328,177 @@ def cmd_synth(models: list[str]) -> None:
 
 
 # ---------------------------------------------------------------- page
+#
+# Rating design (see docs/spikes/0001-tts.md, "Decision rule"):
+# - Each shippable model: every item.
+# - Baseline models (ANCHORS): a few items only. They show the speaker a
+#   reference voice without a third of the effort.
+# - REPEATS clips appear twice with different codes, to check consistency.
+# - Ranking: each model gets an anonymous label ("Voice 1"...) and the same
+#   RANK_ITEMS. The speaker ranks the voices by preference.
+
+ANCHORS = {"mms": ["03", "11", "17", "23", "24"]}
+REPEATS = 5
+REPEAT_MIN_GAP = 15
+RANK_ITEMS = ["23", "26"]
+ALPHABET = "ACDEFGHJKMNPQRTUVWXY3479"  # No look-alike characters (0/O, 1/I, 5/S).
 
 
 def rated_models() -> list[str]:
+    if not SAMPLES.exists():
+        return []
     return sorted(p.name for p in SAMPLES.iterdir() if p.is_dir() and any(p.glob("*.opus")))
 
 
-def build_clips() -> tuple[list[dict], dict]:
-    rng = secrets.SystemRandom()
-    clips, key, used = [], {}, set()
-    alphabet = "ACDEFGHJKMNPQRTUVWXY3479"  # No look-alike characters (0/O, 1/I, 5/S).
-    for model in rated_models():
+def build(rng, models: list[str]) -> tuple[dict, dict]:
+    """Return (page data, key). The page data has no model names."""
+    bundle_id = "TTS-" + time.strftime("%Y%m%d") + "-" + "".join(rng.choice(ALPHABET) for _ in range(4))
+    used: set[str] = set()
+
+    def new_code() -> str:
+        while True:
+            code = "".join(rng.choice(ALPHABET) for _ in range(4))
+            if code not in used:
+                used.add(code)
+                return code
+
+    clips, key_clips = [], {}
+    for model in models:
         for item in ITEMS:
-            path = SAMPLES / model / f"{item['id']}.opus"
-            if not path.exists():
+            if model in ANCHORS and item["id"] not in ANCHORS[model]:
                 continue
-            code = "".join(rng.choice(alphabet) for _ in range(4))
-            while code in used:
-                code = "".join(rng.choice(alphabet) for _ in range(4))
-            used.add(code)
-            clips.append({"code": code, "item": item["id"], "src": path.relative_to(HERE).as_posix()})
-            key[code] = {"model": model, "item": item["id"]}
+            path = SAMPLES / model / f"{item['id']}.opus"
+            if path.exists():
+                code = new_code()
+                clips.append({"code": code, "item": item["id"], "src": path.relative_to(HERE).as_posix()})
+                key_clips[code] = {"model": model, "item": item["id"]}
     rng.shuffle(clips)
-    return clips, key
-
-
-def js_items() -> list[dict]:
-    return [{k: i[k] for k in ("id", "te", "roman", "en")} for i in ITEMS]
+    # Repeats: only clips of shippable models, placed well after the first copy.
+    pool = [c for c in clips if key_clips[c["code"]]["model"] not in ANCHORS]
+    for orig in rng.sample(pool, min(REPEATS, len(pool))):
+        code = new_code()
+        rep = {"code": code, "item": orig["item"], "src": orig["src"]}
+        key_clips[code] = {**key_clips[orig["code"]], "repeat_of": orig["code"]}
+        first = clips.index(orig)
+        clips.insert(rng.randint(min(first + REPEAT_MIN_GAP, len(clips)), len(clips)), rep)
+    order = models[:]
+    rng.shuffle(order)
+    voices, key_voices = [], {}
+    for n, model in enumerate(order, 1):
+        label = f"Voice {n}"
+        srcs = [(SAMPLES / model / f"{i}.opus") for i in RANK_ITEMS]
+        voices.append({"label": label, "clips": [
+            {"item": i, "src": p.relative_to(HERE).as_posix()} for i, p in zip(RANK_ITEMS, srcs) if p.exists()]})
+        key_voices[label] = model
+    items = [{k: i[k] for k in ("id", "te", "roman", "en")} for i in ITEMS]
+    data = {"bundle_id": bundle_id, "items": items, "clips": clips, "voices": voices}
+    key = {"bundle_id": bundle_id, "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+           "clips": key_clips, "voices": key_voices}
+    return data, key
 
 
 def write_js(path: Path, var: str, value) -> None:
     path.write_text(
         f"// Generated by generate.py. Do not edit.\nwindow.{var} = "
-        + json.dumps(value, ensure_ascii=False, indent=0)
+        + json.dumps(value, ensure_ascii=False, indent=1)
         + ";\n",
         encoding="utf-8",
         newline="\n",
     )
 
 
+def summary(data: dict, key: dict) -> str:
+    per = {}
+    for v in key["clips"].values():
+        per[v["model"]] = per.get(v["model"], 0) + 1
+    return f"{data['bundle_id']}: {len(data['clips'])} clips {per} (incl. {REPEATS} repeats), voices {list(key['voices'])}"
+
+
 def cmd_page() -> None:
-    clips, key = build_clips()
-    write_js(HERE / "clips.js", "RATE_DATA", {"items": js_items(), "clips": clips})
+    """Repo copy for the team. Not blind: the audio paths contain model names."""
+    # MMS clips are CC-BY-NC and not in git (see samples/NOTICE.md), so the repo page leaves them out.
+    data, key = build(secrets.SystemRandom(), [m for m in rated_models() if m not in ANCHORS])
+    write_js(HERE / "clips.js", "RATE_DATA", data)
     write_js(HERE / "rate-key.js", "RATE_KEY", key)
-    print(f"{len(clips)} clips from {rated_models()} -> clips.js, rate-key.js")
+    print(summary(data, key), "-> clips.js, rate-key.js")
 
 
 def cmd_bundle(out: Path) -> None:
     """One HTML file with the audio inlined. The key is a separate JSON file."""
-    clips, key = build_clips()
-    for c in clips:
-        data = (HERE / c["src"]).read_bytes()
-        c["src"] = "data:audio/ogg;codecs=opus;base64," + base64.b64encode(data).decode("ascii")
-    data_js = "window.RATE_DATA = " + json.dumps({"items": js_items(), "clips": clips}, ensure_ascii=False) + ";"
+    key_path = out / "rate-key.json"
+    if key_path.exists():
+        raise SystemExit(f"{key_path} exists. It can belong to a bundle that is out with the speaker. "
+                         "Move it, or use a new --out folder.")
+    data, key = build(secrets.SystemRandom(), rated_models())
+    cache: dict[str, str] = {}
+
+    def inline(src: str) -> str:
+        if src not in cache:
+            b64 = base64.b64encode((HERE / src).read_bytes()).decode("ascii")
+            cache[src] = "data:audio/ogg;codecs=opus;base64," + b64
+        return cache[src]
+
+    for c in data["clips"]:
+        c["src"] = inline(c["src"])
+    for v in data["voices"]:
+        for c in v["clips"]:
+            c["src"] = inline(c["src"])
+    data_js = "window.RATE_DATA = " + json.dumps(data, ensure_ascii=False) + ";"
     html = (HERE / "rate.html").read_text(encoding="utf-8")
     tag = '<script src="clips.js"></script>'
     if tag not in html:
         raise SystemExit("rate.html does not contain the clips.js script tag")
     html = html.replace(tag, f"<script>{data_js}</script>")
     out.mkdir(parents=True, exist_ok=True)
-    (out / "rate-bundle.html").write_text(html, encoding="utf-8", newline="\n")
-    (out / "rate-key.json").write_text(json.dumps(key, indent=1) + "\n", encoding="utf-8", newline="\n")
-    size = (out / "rate-bundle.html").stat().st_size / 1e6
-    print(f"{out / 'rate-bundle.html'} ({size:.1f} MB), {out / 'rate-key.json'}")
+    page = out / "rate-bundle.html"
+    page.write_text(html, encoding="utf-8", newline="\n")
+    key_path.write_text(json.dumps(key, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(summary(data, key))
+    print(f"{page} ({page.stat().st_size / 1e6:.1f} MB)\n{key_path}  <- keep this file safe")
+
+
+def cmd_score(results: Path, key_path: Path) -> None:
+    """Apply the decision rule in docs/spikes/0001-tts.md to one results file."""
+    import statistics
+
+    res = json.loads(results.read_text(encoding="utf-8"))
+    key = json.loads(key_path.read_text(encoding="utf-8"))
+    if res.get("bundle_id") != key.get("bundle_id"):
+        raise SystemExit(f"bundle ID mismatch: results {res.get('bundle_id')} vs key {key.get('bundle_id')}")
+    by_code = {r["code"]: r for r in res["ratings"]}
+    stats: dict[str, dict] = {}
+    for code, k in key["clips"].items():
+        if "repeat_of" in k:
+            continue
+        r = by_code.get(code, {})
+        s = stats.setdefault(k["model"], {"correct": [], "natural": [], "low": []})
+        if r.get("correct"):
+            s["correct"].append(r["correct"])
+            if r["correct"] <= 2:
+                s["low"].append(f"{k['item']}:{r.get('note', '')}")
+        if r.get("natural"):
+            s["natural"].append(r["natural"])
+    diffs = []
+    for code, k in key["clips"].items():
+        if "repeat_of" in k:
+            a, b = by_code.get(code, {}), by_code.get(k["repeat_of"], {})
+            for f in ("correct", "natural"):
+                if a.get(f) and b.get(f):
+                    diffs.append(abs(a[f] - b[f]))
+    ranks = {key["voices"].get(lbl, lbl): rank for lbl, rank in (res.get("ranking") or {}).items()}
+    print(f"bundle {key['bundle_id']}")
+    for m in sorted(stats, key=lambda m: ranks.get(m, 99)):
+        s = stats[m]
+        med_c = statistics.median(s["correct"]) if s["correct"] else None
+        med_n = statistics.median(s["natural"]) if s["natural"] else None
+        ok = m not in ANCHORS and med_c is not None and med_c >= 4 and not s["low"]
+        print(f"{m:10} rank {ranks.get(m, '-')}  n={len(s['correct'])}  median correct {med_c}  "
+              f"median natural {med_n}  clips<=2: {len(s['low'])}  {'QUALIFIES' if ok else 'no'}")
+        for low in s["low"]:
+            print(f"    low: {low}")
+    big = sum(d > 1 for d in diffs)
+    print(f"repeat pairs: {len(diffs)} score pairs, {big} differ by more than 1 point"
+          + ("  -> ratings are noisy: ask for a second session" if big > 2 else ""))
 
 
 def main() -> None:
@@ -373,15 +509,21 @@ def main() -> None:
     s.add_argument("--models", default="syspin-f,syspin-m,mms", help=f"comma list from {list(MODELS)}")
     sub.add_parser("page")
     b = sub.add_parser("bundle")
-    b.add_argument("--out", required=True, type=Path, help="folder outside the repo")
+    b.add_argument("--out", required=True, type=Path, help="durable folder outside the repo")
+    sc = sub.add_parser("score")
+    sc.add_argument("--results", required=True, type=Path)
+    sc.add_argument("--key", required=True, type=Path)
     a = ap.parse_args()
     if a.cmd == "synth":
         cmd_synth([m.strip() for m in a.models.split(",") if m.strip()])
     elif a.cmd == "page":
         cmd_page()
+    elif a.cmd == "score":
+        cmd_score(a.results, a.key)
     else:
-        if HERE.parent.parent in a.out.resolve().parents or a.out.resolve() == HERE.parent.parent:
-            print("note: the bundle duplicates the audio; keep it out of git", file=sys.stderr)
+        repo = HERE.parent.parent.resolve()
+        if repo == a.out.resolve() or repo in a.out.resolve().parents:
+            raise SystemExit("--out must be outside the repo (the bundle and the key must not go into git)")
         cmd_bundle(a.out)
 
 

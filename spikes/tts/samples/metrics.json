@@ -1,6 +1,8 @@
 {
  "syspin-f": {
   "repo": "SYSPIN/tts_vits_coquiai_TeluguFemale",
+  "revision": "dbbb16a36333750ef37229044c2ec5e7675aa0c0",
+  "revision_note": "Run used unpinned main. main was this commit at run time (repo unchanged since 2023).",
   "licence": "CC-BY-4.0",
   "voice": "female (single speaker, 30 h)",
   "torch_threads": 4,
@@ -311,6 +313,8 @@
  },
  "syspin-m": {
   "repo": "SYSPIN/tts_vits_coquiai_TeluguMale",
+  "revision": "7ec0a2bfa40c635a5961a069646913564032cc4f",
+  "revision_note": "Run used unpinned main. main was this commit at run time (repo unchanged since 2023).",
   "licence": "CC-BY-4.0",
   "voice": "male (single speaker, 30 h)",
   "torch_threads": 4,
@@ -621,6 +625,8 @@
  },
  "mms": {
   "repo": "facebook/mms-tts-tel",
+  "revision": "dea6807154acc01918581982dcd40a116882a14d",
+  "revision_note": "Run used unpinned main. main was this commit at run time (repo unchanged since 2023).",
   "licence": "CC-BY-NC-4.0 (baseline only, never ship)",
   "voice": "single speaker",
   "torch_threads": 4,
