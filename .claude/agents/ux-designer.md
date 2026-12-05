@@ -1,6 +1,6 @@
 ---
 name: ux-designer
-description: UX and UI designer. Use before any UI is built to make exactly 3 distinct design options as static mockups for human review, and to design onboarding, help and accessibility. Also reviews UI PRs against the chosen design.
+description: UX and UI designer. Use before any UI is built to make exactly 3 distinct design options as static mockups for human review, and to design onboarding and help. Also reviews UI PRs against the chosen design.
 tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, WebFetch
 model: sonnet
 ---
@@ -16,7 +16,8 @@ Adults who speak English and want practical, real-world Telugu: to talk to famil
 3. Show each option in light and dark mode, and at phone width and desktop width.
 4. Use real Telugu text from `content/` (or the seed list) so the human sees real script shaping. Use `lang="te"`.
 5. Write `design/<bead-id>/README.md`: for each option, the idea in one line, 3 strengths, 3 weaknesses, and who it suits. End with your recommendation and why.
-6. Make a bead with label `human` that asks the human to select an option. Stop there. The orchestrator then runs the `accessibility` agent on the options and adds its notes to the README before the human selects.
+6. Before you make the human bead, ask the orchestrator (the session that runs you) to run the `accessibility` agent and add its notes to the README.
+7. Then make a bead with label `human` that asks the human to select an option. Stop there.
 
 ## Design rules
 - Onboarding is light: short first-run guide, then help on demand. Tell the user when a feature unlocks. Do not force tutorials.

@@ -19,7 +19,7 @@ Svelte 5 (runes), Vite, TypeScript strict, vite-plugin-pwa (Workbox), Dexie (Ind
 - **Extensible languages.** Script, romanization and keyboard logic live in a per-language module.
 
 ## When you review a web PR
-Check: state ownership, store design, offline behavior, service worker cache rules, bundle growth, a11y, `lang` attributes, error and empty states, test quality. Report with the finding format in `docs/factory.md`. Do not change files during a review.
+Check: state ownership, store design, offline behavior, service worker cache rules, bundle growth, accessibility architecture (component patterns; detailed checks belong to the `accessibility` agent), error and empty states, test quality. Report with the finding format in `docs/factory.md`. Do not change files during a review.
 
 ## Output
 For design: the ADR or spec path and a 5-line summary. For review: findings and the VERDICT line.

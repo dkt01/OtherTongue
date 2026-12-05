@@ -62,7 +62,7 @@ Search and quizzes accept any listed romanization, so learners are not punished 
 | `architect-backend` | Opus | ADRs, API/schema design, reviews Rust PRs for design | Back end architect |
 | `architect-frontend` | Opus | ADRs, state/offline design, perf budgets | Front end architect |
 | `ux-designer` | Sonnet | **3 mockup options** per UI decision (static HTML/SVG), onboarding flows | UX specialist, UI designer |
-| `accessibility` | Sonnet | Reviews design options and UI PRs: colour vision, screen readers, keyboard and motor, hearing, cognition, low-end devices, Telugu script legibility | Accessibility reviewer (added 2026-12-05) |
+| `accessibility` | Sonnet | Reviews design options and UI PRs: colour vision, screen readers, keyboard and motor, hearing, cognition, low-end devices, Telugu script legibility | Accessibility reviewer |
 | `builder-rust` / `builder-web` | Sonnet | Implement one bead in a worktree, with tests | (implementation) |
 | `qa` | Sonnet | Writes/extends Playwright + property tests, exploratory testing via browser | QA tester |
 | `skeptic` | Opus | Hunts for wrong assumptions, edge cases, overreach; argues the opposite case at gates | Expert skeptical reviewer, devil's advocate |
@@ -80,11 +80,11 @@ Each agent file states: purpose, inputs, required output format, tools allowed (
 ### 3.4 Pipeline per feature
 ```
 Intake (bead) → Spec (pm + architect, STE100)
-  → [UI?] 3 options (ux-designer) ──► HUMAN picks/redirects
+  → [UI?] 3 options (ux-designer) + accessibility notes ──► HUMAN picks/redirects
   → Decompose into beads with deps (pm)
   → Build in parallel worktrees (builder-*) + tests (qa)
   → CI gates (pre-commit, tests, build, a11y, bundle-size budget)
-  → Review panel (code-quality, security, skeptic, architect) → fix loop
+  → Review panel (code-quality, security, skeptic, architect, accessibility for UI) → fix loop
   → Review Packet → HUMAN merges
 ```
 **Content pipeline:** collector → linguist → `agent-checked` → weekly batch → native speaker → `native-verified`. Only `native-verified` content goes into built-in lessons; `agent-checked` items can appear in the dictionary with an "unverified" badge.
@@ -133,7 +133,7 @@ Each gate is a beads issue flagged with `bd human`, and all beads of the next ph
 - Light onboarding (first-run tour, optional help, "new feature unlocked" notices).
 - In-app issue report (basic) → GitHub Issues; triage agent labels.
 
-**Gate G3:** about 5 alpha users (incl. the speaker) finish the Core track start-to-finish · Lighthouse PWA/perf/a11y targets met on a low-end Android phone · `accessibility` review of the Core track has no open BLOCKER or MAJOR, and a human has checked it with VoiceOver, TalkBack and NVDA · no P0/P1 bugs open · speaker approves lesson content.
+**Gate G3:** about 5 alpha users (incl. the speaker) finish the Core track start-to-finish · Lighthouse PWA/perf/a11y targets met on a low-end Android phone · no open accessibility bug beads at BLOCKER or MAJOR · a human runs a scripted screen-reader checklist of the Core track screens on each platform they have (one screen reader per platform) · no P0/P1 bugs open · speaker approves lesson content.
 
 ### Phase 4 — References, feedback, beta channel
 - Interactive family tree diagram for relationship terms (incl. in-laws, speaker-gender switch; 3 design options from ux-designer first); interactive script combiner (consonant + vowel sign + conjunct → glyph + sound); interactive numbers guide.

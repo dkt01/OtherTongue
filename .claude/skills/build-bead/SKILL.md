@@ -10,7 +10,7 @@ Follow `docs/factory.md`. Do the steps in sequence. Stop and report if a step fa
 ## 1. Check the bead
 1. Run `bd show <id>`. The bead must have a description and acceptance criteria. If not, stop. Ask `pm` to complete it.
 2. If the bead has label `human`, or depends on an open bead, stop and report the blocker.
-3. If the bead changes UI and no selected design exists in `design/<id>/`, stop. Run `ux-designer` first.
+3. If the bead changes UI and no selected design exists in `design/<id>/`, stop. Run `ux-designer` first, then `accessibility` on its options, then wait for the human to select one.
 4. Run `bd update <id> --claim`.
 
 ## 2. Make a worktree
