@@ -1,0 +1,42 @@
+name: Toolchain check
+
+# Weekly check for versions that Dependabot does not update:
+# the Rust toolchain in rust-toolchain.toml and the pre-commit hook revisions.
+# It opens (or updates) one issue when something is out of date. It does not
+# change code, so a human or agent makes the update in a normal PR.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Toolchain and hook versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: pip install pre-commit
+      - name: Compare versions
+        id: compare
+        run: node scripts/toolchain-check.mjs > report.md
+      - name: Open or update the tracking issue
+        if: steps.compare.outputs.outdated == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Toolchain or pre-commit hooks out of date"
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file report.md
+          else
+            gh issue create --title "$title" --label dependencies --body-file report.md
+          fi
