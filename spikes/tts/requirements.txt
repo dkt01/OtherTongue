@@ -1,0 +1,10 @@
+# Python 3.11 (3.12 is untested). Install torch first from the CPU index (see README.md).
+# Versions are the ones the spike ran with on 2026-12-04.
+torch==2.5.1
+torchaudio==2.5.1
+transformers==4.46.1
+parler-tts @ git+https://github.com/huggingface/parler-tts.git@d108732cd57788ec86bc857d99a6cabd66663d68
+huggingface-hub==0.36.2
+numpy==2.4.6
+soundfile==0.14.0
+imageio-ffmpeg==0.8.2
