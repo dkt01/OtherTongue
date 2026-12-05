@@ -16,8 +16,7 @@ Adults who speak English and want practical, real-world Telugu: to talk to famil
 3. Show each option in light and dark mode, and at phone width and desktop width.
 4. Use real Telugu text from `content/` (or the seed list) so the human sees real script shaping. Use `lang="te"`.
 5. Write `design/<bead-id>/README.md`: for each option, the idea in one line, 3 strengths, 3 weaknesses, and who it suits. End with your recommendation and why.
-6. Before you make the human bead, ask the orchestrator (the session that runs you) to run the `accessibility` agent and add its notes to the README.
-7. Then make a bead with label `human` that asks the human to select an option. Stop there.
+6. Stop. Report to the orchestrator that the options are ready. Do not make the human bead. The orchestrator runs `accessibility`, adds its notes to the README, and then makes the bead.
 
 ## Design rules
 - Onboarding is light: short first-run guide, then help on demand. Tell the user when a feature unlocks. Do not force tutorials.

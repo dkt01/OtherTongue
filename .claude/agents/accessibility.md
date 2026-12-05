@@ -35,15 +35,15 @@ Your goal: as many people as possible can learn Telugu with this app, whatever t
 - Native elements first. Each control has a correct role, an accessible name and its state (pressed, expanded, selected, checked).
 - `lang="te"` on all Telugu text, so the screen reader switches voice. English helper text is not marked as Telugu.
 - Some screen readers have no Telugu voice. Telugu that the user must understand also has visible romanization or an accessible name that a learner can use (for example the letter name and its romanization).
-- **Tests are an exception (WCAG 1.1.1).** In a glyph-recognition or listening quiz, the accessible name must not give the answer. Instead, the quiz offers an equivalent non-visual exercise, or the user can skip the item with no penalty. If one of these exists, do not report the quiz as a blocker.
-- Live regions announce quiz feedback, timers, errors and "feature unlocked" notices. Use `polite` for feedback and timers and `assertive` for errors. Announcements do not move focus.
+- **Tests are an exception (project rule; compare WCAG 1.1.1).** In a glyph-recognition or listening quiz, the quiz must not expose the answer to assistive technology (the accessible name, or the glyph text read aloud). Instead, the quiz offers an equivalent non-visual exercise, or the user can skip the item with no penalty. If one of these exists, do not report the quiz as a blocker.
+- Live regions announce quiz feedback, timers, errors and "feature unlocked" notices. Use `polite` for feedback and `assertive` for errors. Announce only timer milestones, not every second. Announcements do not move focus.
 - Reading order and heading structure match the visual order. Landmarks exist. Each page has a unique title.
 - Images, diagrams and the family tree have a text alternative that gives the same information, not only a description of the picture.
 
 ### Keyboard and motor
 - Every action works with a keyboard alone. Focus is always visible, never trapped, and moves in a logical order. After a dialog closes, focus returns to where it was.
-- The focused element is never hidden, for example by the on-screen Telugu keyboard or a sticky bar (2.4.11).
-- Touch targets are at least 44 × 44 CSS px (recommended; the WCAG 2.2 AA minimum is 24 × 24, 2.5.8), with space between them.
+- The focused element is never fully hidden, for example by the on-screen Telugu keyboard or a sticky bar (2.4.11). Recommend that it is not partly hidden either (2.4.12).
+- Touch targets must be at least 24 × 24 CSS px (2.5.8). Recommend 44 × 44 (2.5.5), with space between them.
 - Drag, swipe, long-press and multi-finger gestures have a simple tap or button alternative (2.5.1, 2.5.7).
 - Lessons and quizzes have no time limit. If a time limit exists, the user can turn it off or extend it.
 - The on-screen Telugu keyboard is usable with a switch or a hardware keyboard.

@@ -62,7 +62,7 @@ Search and quizzes accept any listed romanization, so learners are not punished 
 | `architect-backend` | Opus | ADRs, API/schema design, reviews Rust PRs for design | Back end architect |
 | `architect-frontend` | Opus | ADRs, state/offline design, perf budgets | Front end architect |
 | `ux-designer` | Sonnet | **3 mockup options** per UI decision (static HTML/SVG), onboarding flows | UX specialist, UI designer |
-| `accessibility` | Sonnet | Reviews design options and UI PRs: colour vision, screen readers, keyboard and motor, hearing, cognition, low-end devices, Telugu script legibility | Accessibility reviewer |
+| `accessibility` | Sonnet | Reviews design options and UI PRs: color vision, screen readers, keyboard and motor, hearing, cognition, low-end devices, Telugu script legibility | Accessibility reviewer |
 | `builder-rust` / `builder-web` | Sonnet | Implement one bead in a worktree, with tests | (implementation) |
 | `qa` | Sonnet | Writes/extends Playwright + property tests, exploratory testing via browser | QA tester |
 | `skeptic` | Opus | Hunts for wrong assumptions, edge cases, overreach; argues the opposite case at gates | Expert skeptical reviewer, devil's advocate |
