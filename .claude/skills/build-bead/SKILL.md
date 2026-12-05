@@ -44,6 +44,9 @@ In the worktree, run every gate that applies. All must pass before the PR opens.
 - Content: the content schema validator (when it exists)
 - `pre-commit run --all-files` (when it exists)
 
+## 4a. Docs
+Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, configuration, deployment or operations, update the matching document in the same branch. Add any new document to `docs/README.md`. Say which docs changed in the Review Packet ("What changed").
+
 ## 5. Open the PR
 1. Commit with a Conventional Commit message that ends with `Refs: <id>`.
 2. `git push -u origin bead/<id>-<slug>`

@@ -1,0 +1,64 @@
+# Building and testing
+
+This page lists every build and test command, and tells you what CI runs. Set up your machine first: [dev-setup.md](dev-setup.md).
+
+Run all commands from the repository root. On Windows Git Bash, if `cargo` is not found, run `export PATH="$HOME/.cargo/bin:$PATH"`.
+
+## Install
+
+| Command | What it does |
+|---|---|
+| `npm install` | Installs the JavaScript dependencies for `apps/web` and `apps/site` (npm workspaces). CI uses `npm ci`, which installs the exact versions in `package-lock.json`. |
+| `pre-commit install` | Installs the Git hook that runs the fast checks before each commit. |
+| `npm run doctor` | Checks that the required tools and versions are installed. |
+
+Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` selects the Rust version.
+
+## Run the apps
+
+| Command | What it does |
+|---|---|
+| `cargo run -p othertongue-api` | Starts the API on `127.0.0.1:8080`. Health check: <http://127.0.0.1:8080/api/health>. |
+| `npm run dev:web` | Starts the PWA dev server (Vite). Requests to `/api` go to the API on `127.0.0.1:8080`. |
+| `npm run dev:site` | Starts the landing site dev server (Astro). |
+
+API settings come from environment variables: `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`) and `RUST_LOG` (log filter, default `info`).
+
+## Check and test
+
+| Command | What it does |
+|---|---|
+| `cargo fmt --all -- --check` | Checks Rust formatting. Run `cargo fmt --all` to fix. |
+| `cargo clippy --all-targets --locked -- -D warnings` | Rust lints. Any warning fails. |
+| `cargo test --locked` | Rust tests. |
+| `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML and CSS (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
+| `npm run lint` | ESLint. |
+| `npm run check` | Type checks: `svelte-check` (web) and `astro check` (site). |
+| `npm test` | Vitest (web) and the Claude Code hook tests. |
+| `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. |
+| `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Run after `npm run build`. |
+| `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
+
+## What runs where
+
+pre-commit runs the fast checks. CI runs everything. A pass in pre-commit does not mean CI will pass.
+
+| Check | pre-commit | CI job |
+|---|---|---|
+| File hygiene (YAML, TOML, line endings, large files, merge markers) | Yes | — |
+| Secret scan (gitleaks) | Yes (staged changes) | `Secret scan (gitleaks)` (full history) |
+| `cargo fmt`, `cargo clippy` | Yes | `Rust (fmt, clippy, test)` |
+| `cargo test` | No | `Rust (fmt, clippy, test)` |
+| Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
+| Prettier, ESLint | Yes (changed files) | `Web (format, lint, check, test, build)` |
+| Type checks, Vitest, hook tests, builds, bundle budget | Hook tests only | `Web (format, lint, check, test, build)` |
+
+The four CI job names are required checks on `main`. Do not rename a job without a change to the branch ruleset.
+
+## Reproduce a CI failure on your machine
+
+1. Find the failed job and step in the PR's **Checks** tab.
+2. Run the same command from the tables above. CI uses Linux, Node from `.nvmrc` and the Rust version in `rust-toolchain.toml`.
+3. For `cargo-deny`: run `cargo install cargo-deny --locked`, then `cargo deny check advisories licenses bans sources`.
+4. For gitleaks on the full history: run `pre-commit run gitleaks --all-files`, or install gitleaks and run `gitleaks git --redact .`.
+5. If the failure happens only in CI, compare versions first: `node --version`, `cargo --version`, and `npm ci` instead of `npm install`.

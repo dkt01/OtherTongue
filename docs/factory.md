@@ -10,6 +10,7 @@ This file gives the rules that apply to every agent in `.claude/agents/`. Each a
 | Decisions | [docs/adr/](adr/README.md) |
 | Work items | beads (`bd`). Do not use markdown TODO lists. |
 | Project memory | `bd remember` / `bd memories <keyword>` |
+| Human documentation | [docs/README.md](README.md) (index) |
 
 ## 2. Stations
 
@@ -35,6 +36,19 @@ Work moves through these stations in this sequence:
 6. If a decision belongs to the human, flag it: `bd create ... --labels human`. Then stop that line of work.
 7. Telugu content is not correct until a native speaker verifies it. Do not mark content `native-verified` yourself.
 8. Write all docs, bead text and agent-to-agent messages in Simplified Technical English (STE100). Use short sentences, active voice and one instruction in each sentence.
+9. Keep the human docs current. A PR that changes setup, build, configuration, deployment or operations also updates the matching document (table below) in the same PR. If the document does not exist yet, write the part your change needs. A missing doc update is a MAJOR finding.
+
+| If the PR changes | Update |
+|---|---|
+| Required tools or versions, first-time setup | `docs/dev-setup.md` |
+| npm or cargo scripts, CI jobs, quality gates | `docs/building.md` |
+| Environment variables or settings | `docs/configuration.md` |
+| Docker, Compose, Caddy, TLS, DNS, hosting | `docs/deploy.md` |
+| Upgrades, migrations, backups, certificates, incident steps | `docs/operations.md` |
+| Dependency update process | `docs/dependencies.md` |
+| A decision with long-term effect | a new ADR in `docs/adr/` |
+
+Add each new document to `docs/README.md`.
 
 ## 4. Finding format (all reviewers)
 
