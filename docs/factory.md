@@ -55,17 +55,50 @@ If you find no problems, say so. Do not invent findings to look useful.
 
 ## 5. Review Packet (top of every PR)
 
-```
+The packet must be fast to scan on GitHub. Use this layout exactly. The `/review-packet` skill has the full rules.
+
+````markdown
 ## Review Packet
-**Risk:** low | medium | high — <why>
-**Bead:** <id> — <title>
-**What changed:** <3 lines max>
-**Acceptance criteria:** - [x] ... (each criterion, checked)
-**Screenshots:** light/dark, phone/desktop (UI changes only)
-**Review panel:** <reviewer>: PASS | <finding> → <resolution>
-**Human, look at these:** 1. <file:line — why> 2. ...
-**Not tested:** <what and why>
-```
+
+| | |
+|---|---|
+| **Risk** | low / medium / high — <reason, one line> |
+| **Bead** | <id> — <title> |
+
+### What changed
+
+- <one change per bullet, 3 bullets max>
+
+### Acceptance criteria
+
+- [x] <criterion> — <evidence>
+- [ ] <criterion> — <why not met>
+
+### Human, look at these
+
+1. `<file>:<line>` — <why it needs human judgment>
+
+### Review panel
+
+- <reviewer>: PASS
+- <reviewer>: <finding> → <resolution>
+
+### Screenshots
+
+<light/dark, phone/desktop; UI changes only. Otherwise delete this section.>
+
+### Not tested
+
+- <what> — <why>
+````
+
+**Layout rules** (GitHub joins lines that have no blank line between them):
+
+1. Put a blank line before and after every heading, table and list.
+2. Put each list item on its own line. Never write `- [x] a - [x] b` or `1. a 2. b` on one line.
+3. Do not put a plain line directly after a list. It becomes part of the last item. End the list with a blank line, then start a new heading.
+4. Use a heading (`###`) for each section, not a bold label at the start of a line.
+5. Keep each bullet to one or two short lines. Move detail into a PR comment or a doc, and link to it.
 
 ## 6. Model tiers
 
