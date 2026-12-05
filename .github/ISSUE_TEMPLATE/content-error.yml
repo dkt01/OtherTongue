@@ -1,0 +1,61 @@
+name: Content error
+description: A Telugu word, phrase, meaning, spelling, romanization or pronunciation is wrong or unnatural.
+labels: ["content-error", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Real-world usage matters most. If people really say it differently, tell us, even if a textbook says otherwise.
+  - type: input
+    id: item
+    attributes:
+      label: Word or phrase
+      description: As it appears in the app (Telugu script, romanization or English).
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Where did you see it?
+      placeholder: e.g. Dictionary, Lesson 3 "Family", quiz
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong?
+      multiple: true
+      options:
+        - Spelling (Telugu script)
+        - Romanization
+        - English meaning
+        - Pronunciation / audio
+        - Grammar or word form
+        - Sounds old-fashioned, too formal, or unnatural
+        - Offensive or inappropriate
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: What is correct?
+      description: Your suggested correction and, if you can, an example sentence.
+    validations:
+      required: true
+  - type: dropdown
+    id: speaker
+    attributes:
+      label: Your Telugu
+      options:
+        - Native speaker
+        - Fluent, not native
+        - Learner
+  - type: input
+    id: region
+    attributes:
+      label: Region (optional)
+      description: Where your Telugu comes from, e.g. Telangana, coastal Andhra, Rayalaseema, diaspora.
+  - type: input
+    id: source
+    attributes:
+      label: Source (optional)
+      description: A link or reference that supports the correction.

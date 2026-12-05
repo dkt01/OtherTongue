@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in the app or site does not work correctly.
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. For a wrong Telugu word or meaning, use **Content error** instead.
+        Do not include passwords or other private information.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Describe the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Sign in / account
+        - Lessons / quizzes
+        - Dictionary
+        - References (family tree, script, numbers)
+        - Telugu keyboard
+        - Audio / pronunciation
+        - Offline / sync
+        - Teacher / admin
+        - Landing site
+        - Other / not sure
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, operating system and browser
+      placeholder: e.g. Pixel 7, Android 15, Chrome 131
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Settings → About. Leave empty if you do not know.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or other information
