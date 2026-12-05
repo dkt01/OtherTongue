@@ -31,7 +31,7 @@ This ADR records these decisions. It does not make them again.
 | D4 | Phase 2 has a roles table. Only the `student` role is exposed. | [plan.md Phase 2](../plan.md#phase-2--walking-skeleton-deployed) |
 | D5 | Email provider for password reset: decide at gate G2. It is still open in bead OtherTongue-uei.20. | [plan.md section 6](../plan.md#6-open-questions-decide-at-the-named-gate) |
 | D6 | Every account has a recovery path from signup: a verified email or saved recovery codes. Recovery ships in the same release as sign-in. | Human, bead OtherTongue-uei.14 (2026-12-05) |
-| D7 | Signup is invite-only for now. | Human, 2026-12-05 (former open question Q8 of this ADR) |
+| D7 | Signup is invite-only for now. | Human: bead OtherTongue-uei.24, 2026-12-05 (former open question Q8 of this ADR) |
 | D8 | Inactive accounts are not deleted automatically for now. The privacy policy must say so. Revisit before the open beta. | Human, bead OtherTongue-i3w.3 (2026-12-05) |
 
 **Note:** the human decided the former open questions Q2 (recovery) and Q8 (invite-only signup). They are now D6 and D7.
@@ -97,9 +97,10 @@ The "Source" column in each table gives the origin of each item:
 | Reset request response | The same response (`202`) for known and unknown usernames or addresses. Send mail from a background task, so the response time does not show if the account exists. | Spike section 8 (same response); Proposed (background task) |
 | Reset confirm | One request with the token and the new password. On success: delete all sessions of the user, start one new session, and email a notice. This new session does not count as a step-up (section 4). | Spike sections 8 and 9; Proposed (step-up rule) |
 | Security notices | Email a security notice after each password change, each reset, each recovery-code use, each new set of recovery codes and each address change (to the old address). | Spike section 8 (after recovery); Proposed (others) |
-| Security notice limits | Security notices have their own reserved daily budget (200). No per-user or per-destination cap applies to them. Reset mail and verification mail cannot use this budget. Only a correct password, a valid token or a valid recovery code can trigger a security notice. | Proposed |
+| Security notice limits | Security notices have their own reserved daily budget (200). Reset mail and verification mail cannot use this budget. Each user gets at most 10 security notices a day for their own account, and the API always sends the first notice of each kind each day. A user can do at most 5 password changes or new recovery-code sets a day. The API logs an alert when one user reaches a cap. Only a correct password, a valid token or a valid recovery code can trigger a security notice. | Proposed |
 | Other mail limits | Per destination address: 3 mails each hour. Per user: 5 mails each hour. Reset mail and the "address already in use" notice share one daily budget (100). Verification mail has another (100). | Proposed |
-| Budget alerts | At 80% of any budget, the API logs an alert. At 100%, it stops sending that type of mail. | Proposed |
+| Budget alerts | At 80% of any budget, the API logs an alert. At 100%, it stops sending reset and verification mail. It keeps sending security notices and logs an alert. | Proposed |
+| Caching | Every `/api/auth/*` response sends `Cache-Control: no-store`, because some responses hold recovery codes. The service worker never caches `/api/*` (ADR-0002). | Proposed |
 | SMTP not configured | The API starts and logs a warning. Reset and verification endpoints return `503 email_unavailable`. | Proposed |
 | Crate | `lettre`. | Proposed |
 
@@ -262,7 +263,7 @@ Every non-`GET` path above can also return `403 bad_origin` and `415`. `POST /ap
 | Option | Advantages | Disadvantages |
 |---|---|---|
 | **A. Password first, passkeys on `othertongue.net` later (chosen, human D2)** | No passkey migration. Passkeys survive a move from the NAS to a cloud host. One RP ID in the code. | Users have only a password at first, which phishing can steal. The `othertongue.net` host must run before passkeys ship. |
-| B. Passkeys first on the DuckDNS host, Related Origin Requests later | Phishing-resistant sign-in from day one. | The DuckDNS host must serve `/.well-known/webauthn` forever. If we lose the name, a new owner can phish those passkeys. Firefox support is unclear (spike section 5.3). |
+| B. Passkeys first on the DuckDNS host (DuckDNS is dropped, ADR-0005 D4), Related Origin Requests later | Phishing-resistant sign-in from day one. | The DuckDNS host must serve `/.well-known/webauthn` forever. If we lose the name, a new owner can phish those passkeys. Firefox support is unclear (spike section 5.3). |
 | C. Passkeys for testers on the DuckDNS host, deleted at the move | Early device feedback. | Each tester must enroll again. Work that we throw away. |
 
 ### Session mechanism
