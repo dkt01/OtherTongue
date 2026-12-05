@@ -1,0 +1,16 @@
+# Architecture Decision Records
+
+An ADR records one important decision, why we made it, and what it costs.
+
+## Rules
+
+1. Copy [template.md](template.md) to `NNNN-short-title.md`. Use the next free number.
+2. An agent can write an ADR with status **Proposed**. Only the human approver changes the status to **Accepted**.
+3. Do not edit an accepted ADR to change the decision. Write a new ADR that supersedes it.
+4. Write in Simplified Technical English (STE100): short sentences, active voice, one instruction in each sentence.
+
+## Index
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-technology-stack.md) | Technology stack and repository layout | Accepted |
