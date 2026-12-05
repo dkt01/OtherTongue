@@ -12,7 +12,7 @@ export default tseslint.config(
       '**/.astro/',
       'target/',
       'spikes/',
-      'design/',
+      'design/keyboard/',
       '.beads/',
     ],
   },

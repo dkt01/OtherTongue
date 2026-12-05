@@ -19,7 +19,7 @@ content/seed/raw/
 spikes/
 
 # Approved design references are kept exactly as the human approved them
-design/
+design/keyboard/
 
 # Markdown is reviewed by docs-proofreader, not reflowed
 *.md
