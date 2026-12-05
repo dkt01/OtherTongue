@@ -6,7 +6,7 @@ body:
     id: problem
     attributes:
       label: What problem do you want to solve?
-      description: Describe the need, not only the solution. Example: "I forget words I learned last week."
+      description: 'Describe the need, not only the solution. Example: "I forget words I learned last week."'
     validations:
       required: true
   - type: textarea

@@ -29,6 +29,3 @@
 | Granddaughter | మనమరాలు | Manamaralu |
 | Wife | భార్య | Bharya |
 | Husband | భర్త/మెుగుడు | Bhartha/Mogudu |
-  
-  
-![Sketch](Attachments/DD52FDEA-06D9-4540-B2A6-D256D91E1991.pdf)  
