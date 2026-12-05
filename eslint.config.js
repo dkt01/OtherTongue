@@ -6,7 +6,15 @@ import globals from 'globals';
 
 export default tseslint.config(
   {
-    ignores: ['**/node_modules/', '**/dist/', '**/.astro/', 'target/', 'spikes/', '.beads/'],
+    ignores: [
+      '**/node_modules/',
+      '**/dist/',
+      '**/.astro/',
+      'target/',
+      'spikes/',
+      'design/keyboard/',
+      '.beads/',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

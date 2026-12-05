@@ -18,6 +18,9 @@ content/seed/raw/
 # Throwaway spikes are not held to project formatting
 spikes/
 
+# Approved design references are kept exactly as the human approved them
+design/keyboard/
+
 # Markdown is reviewed by docs-proofreader, not reflowed
 *.md
 .claude/settings.local.json
