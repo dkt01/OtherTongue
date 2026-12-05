@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telugu keyboard spike (iq3.9)</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f4f4f6; --key:#fff; --key2:#d3d6dc; --fg:#111; --line:#b9bdc6; --accent:#0a6cff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1c1c1e; --key:#4a4a4e; --key2:#2e2e31; --fg:#f2f2f2; --line:#000; --accent:#4d9bff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--fg); display:flex; flex-direction:column; min-height:100dvh; }
+  main { flex:1; padding:12px; max-width:720px; width:100%; margin:0 auto; }
+  h1 { font-size:1rem; margin:0 0 8px; }
+  #out { width:100%; min-height:6rem; font-size:1.6rem; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--key); color:var(--fg); }
+  #info { font-size:.8rem; opacity:.75; margin-top:6px; min-height:1.2em; }
+  #kb { background:var(--key2); padding:6px; max-width:720px; width:100%; margin:0 auto; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+  .tabs, .row { display:flex; gap:5px; margin-bottom:5px; }
+  button { flex:1 1 0; min-width:0; height:46px; font-size:1.3rem; border:0; border-radius:6px; background:var(--key); color:var(--fg); box-shadow:0 1px 0 var(--line); font-family:inherit; }
+  button:active { background:var(--accent); color:#fff; }
+  button.fn { background:var(--key2); font-size:.95rem; box-shadow:0 1px 0 var(--line), inset 0 0 0 1px var(--line); }
+  button.on { outline:2px solid var(--accent); }
+  button.sign { color:var(--accent); }
+  button.space { flex:4 1 0; font-size:.95rem; }
+  button:disabled { opacity:.35; }
+  .hint { font-size:.75rem; padding:0 2px 4px; opacity:.7; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Telugu keyboard spike (throwaway)</h1>
+  <div id="out" lang="te" role="textbox" aria-label="Telugu text" aria-live="polite"></div>
+  <div id="info"></div>
+</main>
+<div id="kb" aria-label="Telugu keyboard"></div>
+<script type="module">
+import { press, backspace, clusters, VOWEL_SIGN, classify } from './compose.mjs';
+
+const VOWELS = [['అ','ఆ','ఇ','ఈ','ఉ','ఊ','ఋ'], ['ఎ','ఏ','ఐ','ఒ','ఓ','ఔ','ౠ']];
+const MODS = ['ం','ః','ఁ'];
+const CONS = [
+  ['క','ఖ','గ','ఘ','ఙ','చ','ఛ'],
+  ['జ','ఝ','ఞ','ట','ఠ','డ','ఢ'],
+  ['ణ','త','థ','ద','ధ','న','ప'],
+  ['ఫ','బ','భ','మ','య','ర','ల'],
+  ['వ','శ','ష','స','హ','ళ','ఱ'],
+];
+const SIGN_ROW = ['ఆ','ఇ','ఈ','ఉ','ఊ','ఎ','ఏ','ఐ','ఒ','ఓ','ఔ'];
+
+let text = '';
+let page = 'cons'; // 'vow' | 'cons'
+const out = document.getElementById('out');
+const info = document.getElementById('info');
+const kb = document.getElementById('kb');
+
+const lastIsConsonant = () => classify([...text].at(-1) ?? '') === 'consonant';
+
+function render() {
+  out.textContent = text;
+  info.textContent = `code points: ${[...text].length}, clusters: ${clusters(text).length}`;
+  kb.replaceChildren();
+  const tabs = el('div', 'tabs');
+  tabs.append(btn('అ ఆ', 'fn' + (page === 'vow' ? ' on' : ''), () => { page = 'vow'; render(); }, 'Vowels'),
+              btn('క ఖ', 'fn' + (page === 'cons' ? ' on' : ''), () => { page = 'cons'; render(); }, 'Consonants'));
+  kb.append(tabs);
+  // Sign row: shown only after a consonant. The keys show the vowel sign on a dotted circle.
+  if (lastIsConsonant() || text.endsWith('్')) {
+    const r = el('div', 'row');
+    for (const v of SIGN_ROW) r.append(btn('◌' + VOWEL_SIGN[v], 'sign', () => key(v), 'vowel sign ' + v));
+    r.append(btn('్', 'fn', () => key('్'), 'virama'));
+    kb.append(r);
+  } else {
+    kb.append(Object.assign(el('div', 'hint'), { textContent: 'Type a consonant to see the vowel-sign row.' }));
+  }
+  const rows = page === 'vow' ? VOWELS : CONS;
+  for (const r of rows) kb.append(rowOf(r));
+  if (page === 'cons') kb.append(rowOf(['్', ...MODS, '‌', '‍'], true));
+  else kb.append(rowOf(MODS));
+  const bottom = el('div', 'row');
+  bottom.append(btn('space', 'space fn', () => key(' ')), btn('⌫', 'fn', del, 'backspace'));
+  kb.append(bottom);
+}
+function rowOf(keys, fn) {
+  const r = el('div', 'row');
+  for (const k of keys) {
+    const label = k === '‌' ? 'ZWNJ' : k === '‍' ? 'ZWJ' : (k === '్' ? '◌్' : (MODS.includes(k) ? '◌' + k : k));
+    r.append(btn(label, fn || MODS.includes(k) ? 'fn' : '', () => key(k), k));
+  }
+  return r;
+}
+function key(k) { text = press(text, k); render(); }
+function del() { text = backspace(text); render(); }
+function el(t, c) { const e = document.createElement(t); e.className = c; return e; }
+function btn(label, cls, fn, aria) {
+  const b = el('button', cls); b.type = 'button'; b.textContent = label; b.lang = 'te';
+  if (aria) b.setAttribute('aria-label', aria);
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); }); // fires for touch and mouse
+  return b;
+}
+// Hold backspace to repeat.
+let timer;
+kb.addEventListener('pointerdown', (e) => {
+  if (e.target.getAttribute?.('aria-label') !== 'backspace') return;
+  timer = setTimeout(function loop() { del(); timer = setTimeout(loop, 80); }, 450);
+});
+addEventListener('pointerup', () => clearTimeout(timer));
+addEventListener('pointercancel', () => clearTimeout(timer));
+render();
+</script>
+</body>
+</html>
