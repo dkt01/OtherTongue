@@ -25,19 +25,19 @@ This ADR records these decisions. It does not make them again.
 | # | Decision | Source |
 |---|---|---|
 | D1 | Docker Compose with three services: `api`, `postgres`, `caddy`. Deploy it as a Portainer stack on the NAS. Caddy serves the static web app and site, sends `/api` to the API, and gets Let's Encrypt certificates. | [ADR-0001](0001-technology-stack.md), [plan.md section 1](../plan.md#1-architecture-recommended-each-item-gets-an-adr-in-phase-0) |
-| D2 | Use TLS from the first build that users touch. Do not wait for DNS. Tell users to install the app, so the browser keeps its data. | Human, bead OtherTongue-sup (2026-12-05); `bd memories tls` |
+| D2 | Use TLS from the first build that users touch. Start with self-signed certificates from a local CA, so DNS is not needed yet. Tell users to install the app, so the browser keeps its data. | Human, bead OtherTongue-sup (2026-12-05); `bd memories tls` |
 | D3 | `othertongue.net` is owned. Passkeys start only when the app runs there, with RP ID `othertongue.net`. | Human, bead OtherTongue-bsw (2026-12-05) |
 | D4 | DuckDNS for the NAS address. Caddy gets Let's Encrypt certificates when TLS is switched on. | [plan.md section 1](../plan.md#1-architecture-recommended-each-item-gets-an-adr-in-phase-0) |
 | D5 | The API reads its settings from environment variables. `docs/building.md` lists them until `docs/configuration.md` exists. | [docs/building.md](../building.md), [factory.md hard rule 9](../factory.md#3-hard-rules) |
 | D6 | Postgres backup script in Phase 2. Restore drill before public launch (G6). | [plan.md Phase 2 and Phase 6](../plan.md#4-phases-and-gates) |
 
-**Note:** the human decision in OtherTongue-sup said "self-signed / local-CA certificates" first. The security and skeptic reviews found risks in a local CA. Human decision bead OtherTongue-uei.13 asks the human to choose again (section 3, open question Q8). D2 records only the part that is not in question.
+**Note:** the security and skeptic reviews found risks in a local CA (section 3). Human decision bead OtherTongue-uei.13 (open question Q8) asks the human two questions: which certificate method stage A uses, and who uses stage A. Until the human answers, D2 stands as recorded.
 
-**Note:** D2 replaces "HTTP first, TLS switch documented" in plan.md Phase 2. The plan text is not updated yet (open question Q7).
+**Note:** D2 replaces "HTTP first, TLS switch documented" in plan.md Phase 2. Plan.md Phase 6 still puts `othertongue.net` DNS and TLS at launch. The plan text is not updated yet (open question Q7).
 
 ## Decision
 
-Run one Docker Compose stack (`api`, `postgres`, `caddy`) as a Portainer stack on the NAS. Only Caddy publishes ports. Alpha users start on an `othertongue.net` host with a Let's Encrypt certificate. Before that, only the human's own test devices use a LAN test host (method open in bead OtherTongue-uei.13). The same stack later runs on a cloud host.
+Run one Docker Compose stack (`api`, `postgres`, `caddy`) as a Portainer stack on the NAS. Only Caddy publishes ports. TLS starts with the first user-facing build on a LAN host name with a local CA, before DNS (stage A, D2). Then the app moves to an `othertongue.net` host with a Let's Encrypt certificate (stage B). Bead OtherTongue-uei.13 decides who uses stage A and how it gets its certificate. The same stack later runs on a cloud host.
 
 The "Source" column in each table gives the origin of each item. "Proposed" means that this ADR proposes it. The human accepts or changes it with this ADR. "Open" means that it is not decided.
 
@@ -64,7 +64,7 @@ The "Source" column in each table gives the origin of each item. "Proposed" mean
 | API | No `ports:` entry. The Compose file sets `OT_API_ADDR=0.0.0.0:8080`, so the API listens inside the Compose network. The default `127.0.0.1:8080` in [docs/building.md](../building.md) is for local development. | D5; Proposed |
 | Networks | `backend` network (`internal: true`) for `api` and `postgres`. `edge` network for `caddy` and `api`. `postgres` is not on `edge`. | Proposed |
 | Host ports | If the NAS uses 80 and 443, Caddy publishes other host ports (for example 8080 and 8443). The router forwards public 80 and 443 to them. | Proposed. Open question Q1. |
-| Client IP | Caddy adds the client IP as the rightmost `X-Forwarded-For` value. The API reads only that rightmost value. The API trusts the header only from the address of the Caddy container. Do not configure a broad trusted range. Bead OtherTongue-uei.8 checks that the API logs real client IPs. ADR-0004 uses the client IP for rate limits. | Proposed |
+| Client IP | Caddy adds the client IP as the rightmost `X-Forwarded-For` value. The API reads only that rightmost value. Give Caddy a fixed address on the `edge` network. The API trusts the header only from that address. Do not configure a broad trusted range. Bead OtherTongue-uei.8 checks that the API logs real client IPs. ADR-0004 uses the client IP for rate limits. | Proposed |
 | Security headers | Caddy adds the headers in [ADR-0004](0004-authentication-and-sessions.md) section 5 to every response. HSTS follows section 3. | Proposed |
 | Caddy admin API | Off, or bound to `localhost` inside the container. | Proposed |
 
@@ -72,33 +72,37 @@ The "Source" column in each table gives the origin of each item. "Proposed" mean
 
 | Stage | Who uses it | Host name | Certificate | Passkeys | Source |
 |---|---|---|---|---|---|
-| A. LAN test host | The human's own test devices only, before G2. No alpha users. | A LAN-only name (open question Q2) | Not decided: option (a) or (b) below, bead OtherTongue-uei.13 | Off | D2; Open |
-| B. Public, NAS | Alpha users and later all users | An `othertongue.net` subdomain, for example `app.othertongue.net` (open question Q3) | Let's Encrypt through Caddy (automatic ACME) | On, RP ID `othertongue.net` | D3, D4 |
+| A. LAN host | First user-facing build, before DNS. Test devices only, or alpha users too: open (Q8). | A LAN-only name (open question Q2) | Local CA (D2). Hardening, or a change to option (b): open (Q8) | Off | D2; Open |
+| B. Public, NAS | All users after stage A | An `othertongue.net` subdomain, for example `app.othertongue.net` (open question Q3) | Let's Encrypt through Caddy (automatic ACME) | On, RP ID `othertongue.net` | D3, D4 |
 | C. Cloud | All users, after the move | The same host name | Let's Encrypt on the cloud host | On, the same passkeys work | D3; spike 0005 section 5.2 |
 
-Alpha users start on stage B. No real user moves from stage A to stage B, so there is no origin migration for real users. This matches [ADR-0002](0002-offline-storage-and-sync.md).
+Who uses stage A is open (Q8). The answer decides if real users must change origin ([ADR-0002](0002-offline-storage-and-sync.md) Q7 points here):
+
+- **Test devices only.** Stage A data is test data. Stage A and stage B use separate databases. No real user changes origin. `othertongue.net` must run before the first alpha user, and before G2.
+- **Alpha users too.** Stage A and stage B use the same stack and the same database. During the move, the API accepts both origins in the `Origin` check (ADR-0004 section 5) for at most 30 days. Passkeys use only the stage B origin. Each user does the move steps at the end of this section.
 
 **Stage A options (bead OtherTongue-uei.13, open question Q8):**
 
 | Option | How it works | Advantages | Disadvantages |
 |---|---|---|---|
-| (a) Local CA on dedicated test devices | Make an offline root CA with `nameConstraints` for the LAN name. The root signs an intermediate. Caddy uses only the intermediate. No router port forward in stage A. Remove the root from each device after stage B starts. | No DNS work. No third party. | Each device must trust the root by hand. Android trust of user CAs for an installed PWA is **unverified** (OtherTongue-uei.5). More steps than Caddy `tls internal`. |
-| (b) Let's Encrypt DNS-01 for a LAN name such as `lan.othertongue.net` | Caddy proves control of the name through the DNS provider API. The name resolves to the NAS LAN address. | No device trusts anything new. The same certificate tooling as stage B. | Needs DNS control of `othertongue.net` now. Needs a DNS API token on the NAS, scoped as tightly as the provider allows. The name appears in public CT logs. A router with DNS rebinding protection can block DNS answers with private addresses. |
+| (a) Local CA, as in D2, with hardening, on dedicated test devices | Make an offline root CA with `nameConstraints` for the LAN name. The root signs an intermediate. Caddy uses only the intermediate. No router port forward in stage A. Remove the root from each device after stage B starts. | No DNS work. No third party. | Each device must trust the root by hand. Android trust of user CAs for an installed PWA is **unverified** (OtherTongue-uei.5). More steps than Caddy `tls internal`. |
+| (b) Let's Encrypt DNS-01 for a LAN name such as `lan.othertongue.net` | Caddy proves control of the name through the DNS provider API. The name resolves to the NAS LAN address. Delegate `_acme-challenge.lan.othertongue.net` to a separate zone or to acme-dns, so the token cannot change other records. Revoke the token when stage A ends. | No device trusts anything new. The same certificate tooling as stage B. | Needs DNS control of `othertongue.net` now. Needs a DNS API token on the NAS, scoped as tightly as the provider allows. The name appears in public CT logs. A router with DNS rebinding protection can block DNS answers with private addresses. |
 
 **Warning:** do not use Caddy `tls internal` with its default root on any device. That root has no name constraints. A device that trusts it accepts a certificate for any domain that the key signs.
 
-Rules for all stages:
+These rules apply to all stages. All of them are proposed.
 
-1. The Caddyfile selects the certificate method with one setting (for example `OT_TLS_MODE`). The exact syntax is work for bead OtherTongue-uei.5. (Proposed)
-2. Before stage B, test the setup against the Let's Encrypt staging endpoint. This avoids the production rate limits. (Proposed)
-3. The `caddy_data` volume is persistent. It holds the ACME account key, the certificates and, with option (a), the intermediate key. (Proposed)
-4. Send `Strict-Transport-Security` only in stage B and later. Start with a short `max-age` (1 day). Increase it after a stable month. Do not ask for HSTS preload until the hosting is final. (Proposed)
+1. One setting (for example `OT_TLS_MODE`) selects the certificate method in the Caddyfile. Bead OtherTongue-uei.5 gives the exact syntax.
+2. Caddy uses only the Let's Encrypt issuer. Turn off the ZeroSSL fallback, because CAA allows only Let's Encrypt (section 4).
+3. Before stage B, test the setup against the Let's Encrypt staging endpoint. This avoids the production rate limits. The staging account has its own account URI. Add it to CAA for the test only, then remove it.
+4. The `caddy_data` volume is persistent. It holds the ACME account key, the certificates and, with option (a), the intermediate key.
+5. Send `Strict-Transport-Security` only in stage B and later. Start with a short `max-age` (1 day). Increase it after a stable month. Do not ask for HSTS preload until the hosting is final.
 
-**If a test device used stage A with data that matters,** do these steps before it changes to stage B:
+**Move steps.** If a device used stage A with data that matters, do these steps before it changes to stage B:
 
 1. Sync the device. Make sure that the outbox is empty.
 2. Open the stage B host and install the app again.
-3. The stage A host shows only a "moved" page with a link to the stage B host.
+3. On the stage A host, show only a "moved" page with a link to the stage B host.
 
 ### 4. DNS for the passkey origin
 
@@ -106,21 +110,16 @@ The app host is the passkey origin for every user. Whoever controls its DNS can 
 
 | Item | Value | Source |
 |---|---|---|
-| Dynamic address | Not decided: (1) the DNS provider of `othertongue.net` updates the app host record directly, or (2) the app host is a CNAME to a DuckDNS name. | D4 names DuckDNS. Open question Q4. |
+| Dynamic address | Not decided: (1) the DNS provider of `othertongue.net` updates the app host record directly, or (2) the app host is a CNAME to a DuckDNS name. This ADR strongly recommends (1). | D4 names DuckDNS. Open question Q4. |
 | Update token | The token that updates DNS is a secret. Scope it to the one record if the provider allows it. The DuckDNS token is also a secret. | Proposed |
-| CAA | A CAA record allows only Let's Encrypt and only our ACME account (`accounturi`, RFC 8657). A party that controls the DNS record then cannot get a certificate from another account. Bead OtherTongue-uei.16. | Proposed |
+| CAA | A CAA record at the apex `othertongue.net` allows only Let's Encrypt and only our ACME account (`accounturi`, RFC 8657). It covers each subdomain that has no CAA record of its own. With option (1), a party that controls the app host record still cannot get a certificate from another account. Bead OtherTongue-uei.16. | Proposed |
+| CAA limit with DuckDNS | With option (2), the CAA lookup for the app host follows the CNAME to the DuckDNS name first. The DuckDNS operator can publish a CAA record there that overrides ours. Option (2) therefore relies only on CT monitoring to detect a wrong certificate. | Proposed |
+| ACME account | `accounturi` binds certificates to the one ACME account key in `caddy_data`. On a move to a new host, or if `caddy_data` is lost, do one of these before Caddy asks for a certificate: copy the account key to the new `caddy_data`, or add the new account URI to CAA and wait for the CAA TTL. Bead OtherTongue-uei.16. | Proposed |
 | CT monitoring | A Certificate Transparency monitor alerts the owner about each new certificate for `othertongue.net` and its subdomains. Bead OtherTongue-uei.16. | Proposed |
 | CNAME check | Stage B with a CNAME to DuckDNS and Let's Encrypt on the NAS is **unverified** (spike 0005 section 5.3). Bead OtherTongue-uei.8 tests it if option (2) is chosen. | Spike 0005 |
 | Same origin | The app and the API use the same host. Caddy sends `/api` to the API. Then the API needs no CORS (ADR-0004 section 5). | D1; Proposed |
-| Landing site | Our own Caddy serves the landing site at the apex `othertongue.net`. | D1; Proposed. Open question Q3. |
-| Subdomains | Do not give any `othertongue.net` subdomain to another party. Every subdomain can ask for passkeys with this RP ID. | Spike 0005 section 5.2 |
-
-If the human puts the landing site on a third-party static host, these conditions apply:
-
-1. Put it only on the apex or on a subdomain that has no other use.
-2. The site loads no third-party JavaScript.
-3. The CAA record also covers it.
-4. Before we leave that host, delete the DNS record first.
+| Landing site | Our own Caddy serves the landing site at the apex `othertongue.net`. | D1; Proposed |
+| Third parties | Do not put the apex or any `othertongue.net` subdomain on a host that another party controls. Each host that serves an `othertongue.net` name can run passkey ceremonies for this RP ID. The apex host can also publish `/.well-known/webauthn`. | Spike 0005 section 5.2; Proposed (apex) |
 
 ### 5. PostgreSQL data and backups
 
@@ -176,10 +175,11 @@ The settings that exist now are in [docs/building.md](../building.md): `OT_API_A
 The same Compose file runs on a cloud VM. The move has these steps:
 
 1. Deploy the stack on the VM with the same image tags.
-2. Stop the NAS stack. Make a final dump. Restore it on the VM.
-3. Point the `othertongue.net` app host at the VM with a direct record.
-4. If the app host was a CNAME to DuckDNS, delete the CNAME. Then delete the DuckDNS name.
-5. Caddy gets a new certificate. The RP ID does not change, so passkeys keep working.
+2. Copy the ACME account key from the NAS `caddy_data` to the VM. If you cannot, add the VM account URI to CAA and wait for the CAA TTL (section 4).
+3. Stop the NAS stack. Make a final dump. Restore it on the VM.
+4. If the app host is a CNAME to DuckDNS, delete the CNAME. Then delete the DuckDNS name.
+5. Add a direct record that points the app host at the VM.
+6. Caddy gets a new certificate. The RP ID does not change, so passkeys keep working.
 
 The cloud provider is not decided. This ADR does not choose one.
 
@@ -197,9 +197,9 @@ The cloud provider is not decided. This ADR does not choose one.
 
 | Option | Advantages | Disadvantages |
 |---|---|---|
-| (a) Local CA with name constraints on dedicated test devices | No DNS work. No third party. | Manual trust on each device. Android PWA trust is unverified. |
+| (a) Local CA (D2) with name constraints on dedicated test devices | No DNS work. No third party. Keeps D2 as recorded. | Manual trust on each device. Android PWA trust is unverified. |
 | (b) Let's Encrypt DNS-01 for `lan.othertongue.net` | No device trust. Same tooling as stage B. | Needs DNS control now and a DNS API token on the NAS. |
-| Caddy `tls internal` with its default root | Built into Caddy. One line. | The root has no name constraints. Rejected by the security review. |
+| Caddy `tls internal` with its default root | Built into Caddy. One line. | The root has no name constraints. The security review advises against it. |
 | Plain HTTP until DNS | No setup. | No service worker, so no offline mode and no install (spike 0004). The human rejected this (OtherTongue-sup). |
 | HTTPS tunnel (Cloudflare or Tailscale) | Valid certificate in one command. | A third party routes or terminates the traffic. The host name depends on the tunnel. |
 
@@ -223,11 +223,12 @@ The cloud provider is not decided. This ADR does not choose one.
 - **Good:**
   - The PWA installs and works offline from the first user-facing build.
   - PostgreSQL and the API are not reachable from the LAN or the internet. Only Caddy is.
-  - Alpha users start on their final origin. Passkeys arrive once, and a move to the cloud keeps them.
-  - CAA and CT monitoring limit the harm if a DNS account is compromised.
+  - Passkeys arrive once, on their final origin, and a move to the cloud keeps them.
+  - With option (1) of Q4, CAA and CT monitoring limit the harm if a DNS account is compromised.
   - The same stack runs on the NAS, a laptop and a cloud VM.
 - **Bad:**
-  - `othertongue.net` must run on the NAS before the first alpha user, which is earlier than plan.md says.
+  - G2 needs passkeys, so `othertongue.net` must run on the NAS before G2. This is earlier than plan.md Phase 6 says.
+  - If alpha users use stage A (Q8), each of them must change origin once.
   - Home internet, power and disk failures stop the app. Daily dumps can lose up to one day of data.
   - CI must build and push images. If the NAS architecture is not known, CI builds for two.
   - The `postgres` entrypoint starts as root.
@@ -248,12 +249,12 @@ The cloud provider is not decided. This ADR does not choose one.
 |---|---|---|---|
 | Q1 | Which NAS model and CPU architecture do we use? Are ports 80 and 443 free on it? Can the router forward ports? Is the home connection behind CGNAT, or does the ISP block inbound ports 80 and 443? | Before the Compose bead starts | Tell us the model and the ISP. If the NAS uses 80 and 443, publish Caddy on 8080 and 8443 and forward public 80 and 443 to them. If CGNAT or the ISP blocks inbound ports, move to a small cloud VM early. A tunnel puts a third party in the passkey origin path. |
 | Q2 | Which LAN-only name does stage A use, and how do phones resolve it? | Before OtherTongue-uei.5 | `lan.othertongue.net` with a local DNS record on the router. Phones cannot edit a hosts file. |
-| Q3 | Which `othertongue.net` host names do we use for the app and for the landing site? | Before stage B | `app.othertongue.net` for the app and API. The landing site at `othertongue.net` from our own Caddy (section 4). |
-| Q4 | How does the app host follow the home IP address: (1) direct updates at the `othertongue.net` DNS provider with a token scoped to one record, or (2) a CNAME to DuckDNS (plan D4)? | Before stage B | (1) if the provider supports scoped tokens. DuckDNS then has no control of the passkey origin. Otherwise (2), with CAA and CT monitoring (OtherTongue-uei.16). |
+| Q3 | Which `othertongue.net` host names do we use for the app and for the landing site? | Before stage B | `app.othertongue.net` for the app and API. The landing site at `othertongue.net`. Our own Caddy serves both (section 4). |
+| Q4 | How does the app host follow the home IP address: (1) direct updates at the `othertongue.net` DNS provider with a token scoped to one record, or (2) a CNAME to DuckDNS (plan D4)? | Before stage B | (1), strongly. DuckDNS then has no control of the passkey origin, and CAA protects it. If the provider has no scoped tokens, move DNS to a provider that has them. Use (2) only if neither is possible; then only CT monitoring protects the origin (OtherTongue-uei.16). |
 | Q5 | Which image registry do we use? | Before the image build bead | GitHub Container Registry, because the code and CI are on GitHub already. |
 | Q6 | Where does the off-NAS backup copy go? Who keeps the `age` key? | Before G2 | A second disk or a cloud bucket. The owner keeps the key outside the NAS, with a second copy in a safe place. |
-| Q7 | Do you accept the plan changes from D2 and D3? Plan Phase 2 says "HTTP first". Plan Phase 6 puts `othertongue.net` at launch. G2 needs passkeys and alpha users start on `othertongue.net`, so it must run before G2. | At acceptance of this ADR | Accept. Update plan.md Phase 2, G2 and Phase 6 in a separate PR. |
-| Q8 | Stage A certificate method (bead OtherTongue-uei.13): (a) local CA with name constraints on dedicated test devices, or (b) Let's Encrypt DNS-01 for `lan.othertongue.net`. | Before OtherTongue-uei.5 | (b) if you control `othertongue.net` DNS now. No device then trusts a new root. |
+| Q7 | Do you accept the plan changes from D2 and D3? Plan Phase 2 says "HTTP first". Plan Phase 6 puts `othertongue.net` at launch. G2 needs passkeys, so `othertongue.net` must run before G2. | At acceptance of this ADR | Accept. Update plan.md Phase 2, G2 and Phase 6 in a separate PR. |
+| Q8 | Stage A (bead OtherTongue-uei.13). Certificate method: (a) the local CA from D2, with name constraints, on dedicated test devices; or (b) Let's Encrypt DNS-01 for `lan.othertongue.net`. Scope: stage A for test devices only, with alpha users on `othertongue.net` before G2; or stage A for alpha users too, with one origin change later (section 3). | Before OtherTongue-uei.5 | (b) if you control `othertongue.net` DNS now. No device then trusts a new root. Use stage A for test devices only, so no real user changes origin. |
 
 ## Revisit when
 

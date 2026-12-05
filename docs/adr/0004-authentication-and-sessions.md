@@ -16,7 +16,7 @@ These are the forces:
 - **Low-end phones and offline use.** A learner signs in rarely. The PWA queues events offline and sends them later ([ADR-0002](0002-offline-storage-and-sync.md), [spike 0004](../spikes/0004-offline-sync.md)).
 - **Passkeys depend on the domain.** A passkey is bound to its RP ID forever ([spike 0005 section 5](../spikes/0005-passkeys.md#5-rp-id-and-origin-rules)).
 - **HTTPS everywhere users touch.** TLS starts with the first user-facing build ([ADR-0005](0005-hosting-deployment-and-tls.md), human decision in bead OtherTongue-sup). `Secure` cookies therefore work in every deployed environment.
-- **Alpha users start on `othertongue.net`.** No real user moves from one origin to another ([ADR-0005](0005-hosting-deployment-and-tls.md) section 3).
+- **The origin can change once.** Stage A in [ADR-0005](0005-hosting-deployment-and-tls.md) section 3 uses a LAN host name before DNS. Who uses stage A is open (ADR-0005 Q8). Passkeys never run on stage A.
 - **Personal data is small.** We store a username, an optional email address and a password hash. We do not want more.
 
 ### Decisions already taken
@@ -62,12 +62,12 @@ The "Source" column in each table gives the origin of each item:
 | Item | Value | Source |
 |---|---|---|
 | Algorithm | argon2id, crate `argon2` (RustCrypto). | Plan, ADR-0001 |
-| Parameters | m = 19 456 KiB (19 MiB), t = 2, p = 1. Salt 16 bytes from the OS CSPRNG. Output 32 bytes. | Spike section 9 and [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) |
+| Parameters | m = 19,456 KiB (19 MiB), t = 2, p = 1. Salt 16 bytes from the OS CSPRNG. Output 32 bytes. | Spike section 9 and [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) |
 | Storage | PHC string (`$argon2id$v=19$m=...`). The string holds the parameters, so we can change them later. | Proposed |
 | Parameter change | If a stored hash uses old parameters, compute a new hash at the next successful sign-in. | Proposed |
 | Benchmark | Measure one hash on the NAS CPU before G2. If one hash takes more than 0.5 s, raise the issue in a bead. Do not lower the parameters below the OWASP minimum. | Spike section 9 |
 | CPU and memory limit | Run each hash in `spawn_blocking`. A semaphore allows 2 hashes at the same time on the NAS. | Spike section 9 |
-| Queue limit | A request waits at most 2 s for the semaphore. Then the API returns `503 busy` with `Retry-After`. The rate limit check runs before the request joins the queue. | Proposed |
+| Queue limit | A request waits at most 2 s for the semaphore. Then the API returns `503 busy` with `Retry-After`. The rate limit check runs before the request joins the queue. Reason: with 2 permits and a hash of 0.5 s or less, about 8 waiting requests finish in 2 s. Tune the value after the NAS benchmark. | Proposed |
 | Unknown user | Verify against a dummy hash, so the response time is similar. Do the same for an account that has no password. | Spike section 9 (prototype does this); Proposed (no-password case) |
 | Normalization | Apply NFKC to the password before hashing. Count the length after NFKC, in code points. | Proposed |
 | Length | Minimum 15 characters while the password is the only factor. Maximum 128 characters. No composition rules. | Proposed, from NIST SP 800-63B rev. 4 (spike marks this **unverified**). Open question Q3. |
@@ -84,14 +84,15 @@ The "Source" column in each table gives the origin of each item:
 | Verification | An address can receive a reset link only after the user verifies it. | Proposed |
 | Verification token | Each token stores the target address. The verification succeeds only if that address is still the pending address of the account. | Proposed |
 | Address change | A new address goes into `pending_email`. The old verified address stays valid for reset until the new one is verified. The change deletes all open verification and reset tokens of the user. When the new address is verified, the API sends a notice to the old address. | Proposed |
-| Address already in use | Signup and address change never say "email taken". The API returns the normal response. It sends no verification link. It sends a notice to the owner of the verified address. | Proposed |
+| Address already in use | Signup and address change never say "email taken". The API returns the normal response. It stores the address as `pending_email` but sends no verification link, so the address can never be verified for this account. It sends a notice to the owner of the verified address. | Proposed |
+| Concurrent address changes | The last change wins. Each change deletes the older tokens, so only the newest pending address can be verified. A link for an older address returns `400 invalid_token`. | Proposed |
 | Token rules | 256 bits from the OS CSPRNG. Store only SHA-256(token). Expires after 30 minutes. | Spike section 8 |
 | Single use | Take the token with one atomic statement (`DELETE ... RETURNING` with the expiry check). A new token for the same purpose deletes the older ones. | Spike section 8 (single use); Proposed (method) |
-| Token in the link | Put the token in the URL fragment (`#token=...`), so it does not go into server or proxy logs. The page that reads it sends `Referrer-Policy: no-referrer`. The page sends the token in a JSON `POST`. | Proposed |
+| Token in the link | Put the token in the URL fragment (`#token=...`), so it does not go into server or proxy logs. The page that reads it sends `Referrer-Policy: no-referrer`. The page removes the fragment with `history.replaceState`. Then it sends the token in a JSON `POST`. | Proposed |
 | Reset request response | The same response (`202`) for known and unknown usernames or addresses. Send mail from a background task, so the response time does not show if the account exists. | Spike section 8 (same response); Proposed (background task) |
 | Reset confirm | One request with the token and the new password. On success: delete all sessions of the user, start one new session, and email a notice. This new session does not count as a step-up (section 4). | Spike sections 8 and 9; Proposed (step-up rule) |
 | Notices | Email a notice after each password change, each reset and each address change (to the old address). | Spike section 8 (after recovery); Proposed (others) |
-| Mail limits | Per destination address: 3 mails each hour. Global: 200 mails each day. Above the global limit, the API stops sending and logs an alert. | Proposed |
+| Mail limits | Per destination address: 3 mails each hour. Per user: 5 mails each hour. Reset mail and notices have their own daily budget (100). Verification mail has another (100). At 80% of a budget, the API logs an alert. At 100%, it stops sending that type of mail. | Proposed |
 | SMTP not configured | The API starts and logs a warning. Reset and verification endpoints return `503 email_unavailable`. | Proposed |
 | Crate | `lettre`. | Proposed |
 
@@ -113,7 +114,8 @@ The restricted recovery session from spike section 8 (it can only add a passkey 
 | Revocation | "Sign out" deletes the current session. "Sign out on all devices" deletes all sessions of the user. Password change and password reset also delete all other sessions. | Spike section 9 |
 | Offline PWA | If sync gets `401`, the app keeps its outbox and asks the user to sign in. Then it sends the queue again. The server accepts an event only if its `userId` is the session user. The outbox belongs to one `userId` ([ADR-0002](0002-offline-storage-and-sync.md)). | Spike 0005 section 9; ADR-0002 |
 | Logs | Log user IDs. Do not log usernames, email addresses, passwords, tokens or credential IDs. | Spike section 9 |
-| Audit log | Record security events (sign-in, failed sign-in, password change, address change, reset, revocation, role change) in a table. Add an append-only log of admin actions before Phase 5. Bead OtherTongue-8ul.1. | Proposed |
+| Security log | Record security events (sign-in, failed sign-in, password change, address change, reset, revocation, role change, rate-limit hits) in a table in Phase 2. Bead OtherTongue-uei.17. | Proposed |
+| Admin log | Add an append-only log of admin actions before Phase 5. Bead OtherTongue-8ul.1. | Proposed |
 
 ### 5. CSRF defense and security headers
 
@@ -125,9 +127,9 @@ All three CSRF layers are necessary. The spike prototype does all three (spike s
 
 `GET` and `HEAD` handlers must not change state.
 
-Caddy adds security headers to every response ([ADR-0005](0005-hosting-deployment-and-tls.md) section 2). (Proposed)
+Proposed: Caddy adds these security headers to every response ([ADR-0005](0005-hosting-deployment-and-tls.md) section 2).
 
-- `Content-Security-Policy` with `script-src 'self'` and `frame-ancestors 'none'`.
+- `Content-Security-Policy` with `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'` and `frame-ancestors 'none'`.
 - `X-Content-Type-Options: nosniff`.
 - `Referrer-Policy: strict-origin-when-cross-origin` (`no-referrer` on the pages that read tokens).
 - `Permissions-Policy` with unused features off.
@@ -137,16 +139,19 @@ Caddy adds security headers to every response ([ADR-0005](0005-hosting-deploymen
 
 | Item | Value | Source |
 |---|---|---|
-| Endpoints | Sign-in, signup, reset request, email verification request, recovery-code use (later), passkey sign-in start (later). | Spike section 9; Proposed (signup, verification) |
+| Endpoints | Sign-in, signup, reset request, email verification request, password change, address change, recovery-code use (later), passkey sign-in start (later). | Spike section 9; Proposed (signup, verification, password and address change) |
 | Order | Check the rate limit before any password hash. A refused request costs no argon2 work. | Proposed |
 | IP key | The client IP from Caddy ([ADR-0005](0005-hosting-deployment-and-tls.md) section 2). For IPv6, use the /64 prefix as the key. | Spike section 9; Proposed (/64) |
 | Account key | Use the submitted identifier (canonical username or lowercase address), whether or not the account exists. Then the limit does not show which accounts exist. | Proposed |
-| Sign-in delay | Count failed sign-ins for each pair of identifier and IP. After 5 failures in 15 minutes, the delay doubles up to 15 minutes. A pair key stops an attacker from blocking the user's own device. | Proposed |
+| Sign-in delay | Count failed sign-ins for each pair of identifier and IP. After 5 failures in 15 minutes, the API adds a delay of 1 s. Each further failure doubles the delay, up to 15 minutes. A pair key stops an attacker from blocking the user's own device. | Proposed |
+| Cap per identifier | 100 failed sign-ins for one identifier in an hour (OWASP ASVS 2.2.1). Above the cap, the API refuses sign-in for that identifier for the rest of the hour. The cap does not apply to a device that signed in to that account successfully in the last 30 days. A `__Host-ot_device` cookie, set at each successful sign-in, marks that device. The database stores only its hash. | Proposed |
+| Step-up failures | Count wrong `current_password` values on password change and address change for each `user_id`. After 5 failures in 15 minutes, the same doubling delay applies. | Proposed |
 | Per-IP limit | 10 requests each minute on each endpoint. | Proposed |
-| Signup limit | 5 signups for each IP each day. A global limit of 20 signups each hour. Above the global limit, signup returns `429` and the API logs an alert. | Proposed |
-| Global sign-in alert | More than 100 failed sign-ins for one identifier in an hour, or more than 1 000 in total, logs an alert. It does not lock the account. | Proposed |
-| Reset request | 3 for each identifier each hour. | Proposed |
-| Lockout | No permanent lockout. A permanent lockout lets an attacker block a user. | Proposed |
+| Signup limit | 5 accounts created from each IP each day. Refused attempts do not count. Reason: a household can share one IP. Revisit for classroom signups (Phase 5) and before the open beta. | Proposed |
+| Global signup limit | 20 accounts created each hour. Above it, signup returns `429` and the API logs an alert. Reason: the closed alpha has about 5 users (plan G3), so 20 each hour is far above normal use and limits account farming. Tune it before the open beta. | Proposed |
+| Global sign-in alert | More than 1,000 failed sign-ins in an hour, over all identifiers, logs an alert. | Proposed |
+| Reset request | 3 reset requests for each identifier each hour. | Proposed |
+| Lockout | No permanent lockout. A permanent lockout lets an attacker block a user. The cap per identifier lasts at most one hour and never blocks a known device. | Proposed |
 | Invite-only signup | Not decided. | Open question Q8 |
 | Storage | In memory in the API process (for example `governor`). The state resets when the API restarts. | Proposed. Revisit with more than one API process. |
 | Response | `429 rate_limited` with a `Retry-After` header. | Proposed |
@@ -183,15 +188,16 @@ Caddy adds security headers to every response ([ADR-0005](0005-hosting-deploymen
 
 Auth tables hold no language content, so they have no `language_id`. Each migration has a reversible down step.
 
-Signup is not safe to repeat. If a client sends a signup again after a lost response, it gets `409 username_taken`. The client then offers sign-in with the same username.
+A repeated signup does not give the same result. If a client sends a signup again after a lost response, it gets `409 username_taken`. The client then offers sign-in with the same username.
 
 | Table | Main columns |
 |---|---|
 | `users` | `id uuid`, `username_display`, `username_canonical` (unique), `username_skeleton` (unique), `email` (nullable), `email_verified_at`, `pending_email` (nullable), `password_hash` (nullable, so a passkey-only account is possible later), `created_at` |
 | `sessions` | See section 4 |
+| `known_devices` | `token_hash` (primary key), `user_id`, `last_sign_in_at` (for the cap per identifier, section 6) |
 | `email_tokens` | `token_hash` (primary key), `user_id`, `purpose` (`verify` or `reset`), `email` (the target address), `expires_at` |
 | `roles`, `user_roles` | See section 7 |
-| `security_events` | See bead OtherTongue-8ul.1 |
+| `security_events` | See bead OtherTongue-uei.17 |
 | `webauthn_credentials`, `webauthn_ceremonies` | Later, with passkeys (section 8) |
 
 ### 10. API contract (first draft)
@@ -205,8 +211,8 @@ These paths let `builder-web` and `builder-rust` work in parallel. The OpenAPI f
 | `POST /api/auth/logout` | none | `204` | `401` |
 | `POST /api/auth/logout-all` | none | `204` | `401` |
 | `GET /api/auth/session` | none | `200` with `user_id`, `username`, `roles` | `401` |
-| `POST /api/auth/password` | `current_password`, `new_password` | `204`, new session cookie | `401`, `403 step_up_failed`, `422 weak_password`, `429` |
-| `POST /api/auth/email` | `email`, `current_password` | `202` | `401`, `403 step_up_failed`, `429`, `503 email_unavailable` |
+| `POST /api/auth/password` | `current_password`, `new_password` | `204`, new session cookie | `401`, `403 step_up_failed`, `422 weak_password`, `429`, `503 busy` |
+| `POST /api/auth/email` | `email`, `current_password` | `202` | `401`, `403 step_up_failed`, `429`, `503 busy`, `503 email_unavailable` |
 | `POST /api/auth/email/verify` | `token` | `204` | `400 invalid_token` |
 | `POST /api/auth/reset/request` | `username` or `email` | `202` always | `429`, `503 email_unavailable` |
 | `POST /api/auth/reset/confirm` | `token`, `new_password` | `204`, new session cookie | `400 invalid_token`, `422 weak_password`, `429` |
@@ -258,7 +264,8 @@ Every non-`GET` path above can also return `403 bad_origin` and `415`. `POST /ap
   - Passkey implementation: a bead that depends on the `othertongue.net` deployment and on OtherTongue-uei.6.
   - OtherTongue-uei.14: human decision on account recovery (Q2).
   - OtherTongue-uei.15: API versioning.
-  - OtherTongue-8ul.1: security audit log and admin action log before Phase 5.
+  - OtherTongue-uei.17: security event log in Phase 2.
+  - OtherTongue-8ul.1: append-only admin action log before Phase 5.
   - `legal-privacy` reviews email storage and `user_agent_summary` before G2.
   - `docs/configuration.md` (OtherTongue-uei.7) lists the SMTP, origin and session settings.
 
