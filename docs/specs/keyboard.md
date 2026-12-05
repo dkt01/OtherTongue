@@ -6,7 +6,7 @@
 - **Bead:** OtherTongue-6l7.2 (parent epic OtherTongue-6l7, Phase 3)
 - **Selected design:** [design/keyboard/](../../design/keyboard/README.md), approved by the human on 2026-12-05
 - **Background:** [Spike 0003](../spikes/0003-keyboard.md), [Spike 0002 fonts](../spikes/0002-fonts.md), [ADR-0001](../adr/0001-technology-stack.md), [plan](../plan.md)
-- **Review:** skeptic round 1 on PR #13 (4 majors, 11 minors). This version includes the fixes.
+- **Review:** skeptic rounds 1 and 2 on PR #13. This version includes the fixes.
 
 ## 0. What the approval covers
 
@@ -50,14 +50,14 @@ The approval does **not** cover the caret, selections, `setRangeText`, `inputmod
 | Part | Location | DOM? | Owns |
 |---|---|---|---|
 | Keyboard engine (internal module) | `packages/lang-te/src/engine/` | No | Edit types, caret and selection splice, backspace, the `Composer` and `KeyboardLayout` interfaces |
-| Telugu keyboard entry | `packages/lang-te`, export `@othertongue/lang-te/keyboard` | No | Telugu composition rules, layout data (pages, sign row), key names, key availability |
+| Telugu keyboard entry | `packages/lang-te`, export `@othertongue/lang-te/keyboard` | No | Telugu composition rules, layout data (pages, sign row), key names, key availability. It also re-exports the engine API (`applyKey`, `applyBackspace`, `applyEdit` and the types). `apps/web` imports the engine only through this export. |
 | Telugu text entry | `packages/lang-te`, export `@othertongue/lang-te/text` | No | Normalization, akshara segmenter, answer comparison, romanized matching |
 | Keyboard controller | `apps/web/src/lib/keyboard/controller.svelte.ts` | Yes | Current target field, panel visibility, current page, context |
-| Field attachment | `apps/web/src/lib/keyboard/keyboardTarget.ts` | Yes | Connects one native `<input>` or `<textarea>` to the controller |
+| Field attachment | `apps/web/src/lib/keyboard/keyboardTarget.ts` | Yes | Connects one native `<input>` or `<textarea>` to the controller. Registers the field and its toggle as one field group. |
 | Keyboard dock | `apps/web/src/lib/keyboard/KeyboardDock.svelte` | Yes | Mount point in the app shell. Loads the panel on first need. |
 | Keyboard panel | `apps/web/src/lib/keyboard/KeyboardPanel.svelte`, `Key.svelte` | Yes | Rendering, pointer and key events, hold-to-repeat |
 | UI message catalog | `apps/web/src/lib/i18n/` (made in KB-5a if it does not exist) | No | UI text (section 8.1) |
-| Keyboard mode setting | App settings store (prerequisite P-1) | n/a | `auto` or `system`. The keyboard reads it. Only the per-field toggle and the desktop hide button write it. |
+| Keyboard mode setting | App settings store (prerequisite P-1) | n/a | `auto` or `system`, and the desktop hidden state. The keyboard reads the mode. Only the desktop hide button writes (the hidden state). The per-field toggle writes nothing persistent. |
 
 Rules:
 
@@ -175,18 +175,42 @@ export interface KeyboardTargetOptions {
 The attachment does these things:
 
 1. It sets `inputmode="none"` when the panel is the input method for this field (section 5.1). Otherwise it sets `inputmode="text"`.
-2. On `focusin`, it makes the field the controller target and asks the dock to show the panel.
-3. On `focusout`, it reads `event.relatedTarget`. If the new focus is in the field or in the panel, it keeps the target. Otherwise it clears the target and closes the panel. Do not use a timer.
-4. A pointer press on a panel key does not move focus (pointer `preventDefault`, as in the prototype). KB-0 checks this on iOS Safari.
-5. It listens to `compositionstart` and `compositionend` and keeps an `isComposing` flag for the field.
-6. It listens to `input` on the field and to `selectionchange` on the document. On each, it tells the controller to recompute `context`. Then a caret move by tap, arrow key or paste updates the sign row and the unavailable keys.
-7. On destroy, it removes all listeners and clears the target if needed.
+2. On `focusin`, it makes the field the controller target and asks the dock to show the panel. If another field was the target, this is a handover: the panel stays open.
+3. It registers the field group: the field and its per-field toggle button (section 5.1). The feature puts the toggle directly after the field in DOM order. The attachment finds it through `aria-controls` or a `data-keyboard-toggle` attribute.
+4. It adds `aria-describedby` text to the field: "Press Alt+Down to use the Telugu keyboard." (from the message catalog). The text is visually hidden.
+5. On Alt+ArrowDown in the field, it opens the panel if needed and moves focus to the panel's roving tab stop (section 7.2). This is the keyboard way from the field into the panel. Escape in the panel goes back (section 7.2).
+6. On `focusout` of the field, it runs the focus-leave check (section 4.1.1). It also sets `isComposing` to false.
+7. A pointer press on a panel key does not move focus (pointer `preventDefault`, as in the prototype). KB-0 checks this on iOS Safari and on desktop browsers (Q12).
+8. It listens to `compositionstart` and `compositionend` and keeps an `isComposing` flag for the field.
+9. It listens to `input` on the field and to `selectionchange` (Q13 decides document or element). On each, it tells the controller to recompute `context`. Then a caret move by tap, arrow key or paste updates the sign row and the unavailable keys.
+10. On destroy, it removes all listeners and clears the target if needed.
 
-Test: Tab from the field into the panel. Press Enter on a key. The field value changes.
+#### 4.1.1 Focus-leave check
+
+The field and the panel root both run the same check on `focusout`. Do not use a timer.
+
+| `relatedTarget` (new focus) | Result |
+|---|---|
+| In the same field group (field or its toggle) | Keep the target. Keep the panel. |
+| In the panel | Keep the target. Keep the panel. |
+| Another attached field | Handover. The new field's `focusin` sets the target. The panel stays open. |
+| Anything else, or `null` while `document.hasFocus()` is true | Clear the target. Close the panel. |
+| `null` while `document.hasFocus()` is false (the user switched app or window) | Keep the target. When the window gets focus again, the browser restores focus and the check runs again on the next `focusout`. |
+
+Tests (KB-5a):
+
+1. Focus the field. Press Alt+Down. Focus is on a panel key. Press Enter. The field value changes.
+2. Focus a panel key. Press Tab out of the panel to a non-field button. The target clears and the panel closes.
+3. Focus a panel key. Move focus to a second attached field. The target is the second field. The panel stays open.
+4. Focus field A. Tab to the toggle. The target and the panel stay.
+5. Focus field A. Click field B. The panel stays open and the target is B.
 
 ### 4.2 How a key reaches the field
 
-1. The panel calls `controller.press(keyDef)`.
+1. The panel calls `controller.press(keyDef)` from one of two events:
+   - `pointerdown` on a key, with `preventDefault`. This is the path for touch, pen and mouse.
+   - `click` on a key, only if no `pointerdown` on that key came first. This is the path for Enter and Space on a focused key and for assistive technology that sends only `click`. The key sets a flag on `pointerdown` and clears it on the next `click`.
+   - Test: one mouse click inserts exactly one character. One Enter on a focused key inserts exactly one character.
 2. If the field `isComposing` flag is true, the controller does not change the field. It shows a short visible message, "Finish the word in your system keyboard first", and announces the same text. Keys never fail silently.
 3. The controller reads `EditState` from the target (`value`, `selectionStart`, `selectionEnd`).
 4. The controller calls `applyKey` or `applyBackspace`.
@@ -244,11 +268,11 @@ The Enter key label follows the target's `enterkeyhint`: `done` shows a check ma
 |---|---|---|
 | Hide key (touch) | Bottom row of the panel, touch devices only | Closes the panel. Blurs the field. Nothing is left with a dead field and no keyboard. A new tap on the field opens the panel again. |
 | Hide button (fine pointer) | Panel header | Collapses the panel. Focus stays in the field. Physical keys still work. The hidden state persists. |
-| Per-field toggle "Telugu keyboard" | Next to each attached field, in both modes | Switches this field between the panel and the OS keyboard. It sets `inputmode`, blurs the field and focuses it again in the same tap handler. This ends any open IME composition, and the OS applies the new `inputmode`. KB-0 checks that the refocus opens or closes the OS keyboard on iOS and Android. |
+| Per-field toggle "Telugu keyboard" | A button directly after each attached field, in both modes. It is part of the field group (section 4.1.1). | Switches this field, for the current focus only, between the panel and the OS keyboard. It writes no setting. The next focus of the field uses the mode setting again. Steps in one tap handler: set `isComposing` to false; set `inputmode`; blur the field; focus it again. The handler sets a controller flag so the focus-leave check does not close the panel during the blur. This ends any open IME composition, and the OS applies the new `inputmode`. KB-0 checks that the refocus opens or closes the OS keyboard on iOS and Android. |
 
 Detection: use `matchMedia('(pointer: coarse)')` and listen for changes. Do not use the user-agent string.
 
-Physical keyboard on a touch device (for example an iPad with a Magic Keyboard): `(pointer: coarse)` can stay true. Proposal (Q10): if a physical `keydown` that types a character reaches the field while the panel is open on a coarse-pointer device, collapse the panel for this focus. The per-field toggle brings it back.
+Physical keyboard on a touch device (for example an iPad with a Magic Keyboard): `(pointer: coarse)` can stay true. Proposal (Q10): if a physical `keydown` that types a character reaches the field while the panel is open on a coarse-pointer device, collapse the panel for this focus. The per-field toggle brings it back. If the user then detaches the keyboard while the field keeps focus, the panel stays collapsed until the next tap on the field or the toggle (Q14).
 
 ### 5.2 Coexistence rules
 
@@ -263,7 +287,7 @@ Physical keyboard on a touch device (for example an iPad with a Magic Keyboard):
 
 1. The dock is fixed to the bottom of the viewport. It uses `env(safe-area-inset-bottom)`.
 2. When the panel opens, the dock adds bottom padding to the scroll container equal to the panel height. Then it scrolls the target field into view. The focused field must not be hidden (WCAG 2.4.11).
-3. In landscape on a short screen, the panel uses at most 50% of the viewport height. Key height shrinks to the minimum in section 7.5, then the rows stay at that size.
+3. In landscape on a short screen, the panel uses at most 50% of the viewport height. Key height shrinks to the minimum in section 7.5, then the rows stay at that size. KB-6 builds this rule, because it depends on the key rows.
 4. On desktop, the panel has a maximum width of 720 px and is centred, as in the prototype.
 
 ## 6. Input normalization and answer comparison
@@ -289,14 +313,28 @@ Reason: browsers with Unicode data older than 15.1 split a conjunct such as `మ
 
 Rules (applied to NFC text):
 
-1. An akshara starts at a consonant or an independent vowel.
-2. After a consonant: virama, optional ZWJ or ZWNJ, consonant continues the same akshara (a conjunct).
-3. A vowel sign, a final virama (with optional ZWNJ) and the modifiers ం ః ఁ attach to the akshara before them.
-4. An independent vowel takes only modifiers.
-5. Any other code point (space, Latin letter, digit, punctuation) is one segment by itself.
-6. A combining mark with no base (for example at the start) is one segment by itself.
+1. A base starts a new segment. A base is a consonant, an independent vowel, or any code point that is not a combining mark (space, Latin letter, digit, punctuation).
+2. Consonant + virama + consonant stays in one segment (a conjunct). Consonant + virama + ZWJ + consonant also stays in one segment.
+3. Consonant + virama + ZWNJ ends the segment after the ZWNJ. The next consonant starts a new segment.
+4. Every combining mark (General Category Mn or Mc: vowel signs, virama, ం ః ఁ, U+0C55, U+0C56, nukta U+0C3C) attaches to the segment before it. This applies after an independent vowel too.
+5. A ZWJ or ZWNJ that does not follow a virama attaches to the segment before it.
+6. A combining mark or joiner at the start of the string is one segment by itself.
 
-KB-4 tests the segmenter with fixed expected arrays. The tests do not depend on the ICU version of the runtime.
+Fixed test arrays (KB-4). The tests do not call `Intl.Segmenter` and do not depend on the ICU version of the runtime.
+
+| Input | Expected `aksharas()` |
+|---|---|
+| `తమ్ముడు` | `["త", "మ్ము", "డు"]` |
+| `క్ష` | `["క్ష"]` |
+| `స్త్రీ` | `["స్త్రీ"]` |
+| `క్‍ష` (ZWJ) | `["క్‍ష"]` |
+| `క్‌ష` (ZWNJ) | `["క్‌", "ష"]` |
+| `ఇష్టం` | `["ఇ", "ష్టం"]` |
+| `అి` (vowel sign after independent vowel) | `["అి"]` |
+| `ఆః` | `["ఆః"]` |
+| `ిక` (mark at start) | `["ి", "క"]` |
+| `నా కు` | `["నా", " ", "కు"]` |
+| `amma` | `["a", "m", "m", "a"]` |
 
 ### 6.3 Comparing a Telugu answer
 
@@ -345,8 +383,8 @@ Each quiz type sets `allowRomanized`. Proposal (Q2): typing quizzes in the digit
 ### 7.2 Focus and keyboard operation
 
 1. A pointer press on a key calls `preventDefault` on `pointerdown`. Focus stays in the field. The caret stays in place.
-2. The panel is one tab stop. Inside it, arrow keys move focus between keys (roving `tabindex`). Home and End go to the start and end of a row.
-3. Enter or Space on a focused key presses it. The text goes to the target field. The target stays set while focus is in the panel (section 4.1, item 3).
+2. The panel is one tab stop. Inside it, arrow keys move focus between keys (roving `tabindex`). Home and End go to the start and end of a row. From the field, Alt+ArrowDown moves focus to this tab stop (section 4.1, item 5). The panel is rendered in the app shell, so normal Tab order from the field does not reach it.
+3. Enter or Space on a focused key presses it. The text goes to the target field. The target stays set while focus is in the panel (section 4.1.1).
 4. Escape moves focus back to the target field.
 5. Focus is always visible: a 2 px outline with 3:1 contrast against the key and the panel.
 6. When the panel closes, focus does not move unless it was in the panel. Then it goes back to the target field, except for the touch hide key (section 5.1).
@@ -408,10 +446,10 @@ Each quiz type sets `allowRomanized`. Proposal (Q2): typing quizzes in the digit
 | Code added to the initial app shell (controller, dock, attachment) | 2 KiB JS gzip | Existing initial budget (60 KiB JS) |
 | `lang-te/text` (normalization, segmenter, comparison) | 3 KiB JS gzip, in the route chunk that uses it | CI |
 | First panel open, chunk in the precache, 4x CPU throttle | 150 ms from focus to visible panel, median of 10 runs | Playwright on Chromium only (KB-11) |
-| Key press to updated field, 4x CPU throttle | 16 ms (one frame), median of 10 runs | Playwright on Chromium only (KB-11) |
+| Key press to updated field, 4x CPU throttle | 16 ms (one frame), median of 10 runs | Measured inside the page: `performance.now()` from `pointerdown` to after `setRangeText`. Chromium only. Report only, no gate, until 20 CI runs show the median under 8 ms. Then a follow-up bead turns the gate on. |
 | Memory | No per-key DOM rebuild. Only the sign row and the unavailable states change with context. | Code review |
 
-Note: CPU throttling works only in Chromium (DevTools protocol). WebKit runs the functional tests but not the timing tests. CI gates on the median, not on a single run.
+Note: CPU throttling works only in Chromium (DevTools protocol). WebKit runs the functional tests but not the timing tests. CI gates the first-open time on the median, not on a single run.
 
 Rules:
 
@@ -455,6 +493,8 @@ Vitest runs with no layout engine. Tests of positions and computed colours belon
 
 ### 12.2 Property tests (fast-check, new dev dependency, decision H-1)
 
+If the human rejects fast-check (H-1), use the fallback in Q15: a small seeded random generator in the test helpers, with no shrinking. The properties stay the same.
+
 `keysFor(word)` turns a word into key presses. Build it from a hand-written table of code point to key. Do not build it from the composer or from the layout data. Then the round-trip test does not test the code against itself. If a corpus word contains a code point with no key, skip the word. The test prints the number of skipped words and the code points.
 
 | Property | Statement |
@@ -477,7 +517,7 @@ Depends on the Playwright, offline and axe harness (OtherTongue-uei.2).
 2. Touch emulation (Pixel-class Chromium with `hasTouch`, iPhone-class WebKit): tap keys. Check `inputmode="none"` in `auto` mode. Check that the field keeps focus. Tap the hide key. Check that the panel closes and the field has no focus.
 3. Physical keyboard: type Latin text into the field. Check that the panel does not change it.
 4. IME: dispatch `compositionstart`, then press a panel key. Check that the field does not change and that the message shows. Dispatch `compositionend`. Check that panel keys work again.
-5. Keyboard only: Tab into the panel, move with arrows, press Enter on keys, press Escape. Check the field value and focus.
+5. Keyboard only: in the field press Alt+Down, move with arrows, press Enter on keys, press Escape. Check the field value and focus. Tab out of the panel and check that the panel closes.
 6. Offline: install the service worker, go offline, reload, open a keyboard field. The panel loads.
 7. axe: no violations with the panel open, in light, dark, `forced-colors` and `prefers-contrast: more`.
 8. Contrast: read computed colours of keys and glyphs. Check 4.5:1 for glyphs and 3:1 for the focus outline.
@@ -485,6 +525,8 @@ Depends on the Playwright, offline and axe harness (OtherTongue-uei.2).
 10. Caret move: type a word, move the caret with an arrow key to after a consonant. Check that the sign row shows.
 11. Reduced motion: emulate it. No animation runs.
 12. Screenshots of the panel in light and dark, phone and desktop, for the Review Packet.
+
+KB-7 writes groups 7, 8 and 9 (axe, contrast, sign row). KB-11 runs them in its suite and does not copy them.
 
 The tests use a playground page at `/#/dev/keyboard`. It exists only in builds with `VITE_PLAYGROUND=1` (the e2e build). Production builds do not include it.
 
@@ -511,6 +553,15 @@ The tests use a playground page at `/#/dev/keyboard`. It exists only in builds w
 | Q9 | If a screen reader does not announce a `setRangeText` change while focus is in the field, do we also announce accepted keys in that case? | Yes, with the same live region as 7.3, item 2. Decide after KB-13. |
 | Q10 | On a touch device with a physical keyboard (iPad with Magic Keyboard), `(pointer: coarse)` can stay true. Is the panel over a physical keyboard wanted? | No. Collapse the panel on the first physical character key (section 5.1). |
 | Q11 | v1 keeps the engine inside `lang-te`, not as its own package. Accept? | Yes. Move it to its own package when a second language exists. |
+| Q14 | iPad: the user detaches the physical keyboard while the field keeps focus and the panel is collapsed. What happens? | The panel stays collapsed until the next tap on the field or the toggle. No detach event exists to react to. |
+| Q15 | If you reject fast-check (H-1), what replaces it? | A seeded random generator in the test helpers (about 20 lines), with no shrinking. Failures print the seed and the key sequence. |
+
+### Technical (answer in the named bead)
+
+| ID | Question | Where |
+|---|---|---|
+| Q12 | Desktop: is `preventDefault` on `pointerdown` enough to keep focus in the field, or is a `mousedown` handler also needed (Firefox, Safari)? | KB-0 (desktop browsers), then KB-11 |
+| Q13 | Listen to `selectionchange` on the document (all engines) or on the field element (newer engines only)? | KB-5a. Proposal: listen on the document and filter by `document.activeElement === target`. |
 
 ### For the native speaker
 
@@ -550,7 +601,8 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 - **Description:** Make a throwaway page in `spikes/keyboard-input/`. It has one `<input inputmode="none">`, a few buttons that edit it with `setRangeText`, and the per-field toggle (blur and refocus). The human opens it on an iPhone and an Android phone over the LAN.
 - **Acceptance criteria:**
   - Each item 2 to 4 in section 14 is marked confirmed or refuted, with device, OS and browser version.
-  - The check records: no OS keyboard opens; focus stays in the field after a button press; the caret is at the right place; the field fires an `input` event.
+  - The check records: no OS keyboard opens; focus stays in the field after a button press; the caret is at the right place; a dispatched `InputEvent` reaches a listener on the field and the field value matches.
+  - The same page is also opened in desktop Chrome, Firefox and Safari to answer Q12.
   - If an item fails, the architect updates this spec before KB-5a starts.
 - **Depends on:** Spec
 
@@ -585,7 +637,7 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
   - A failing property prints the shrunk key sequence.
   - The round-trip property passes for every corpus word that has keys. The test prints the skipped count.
   - `keysFor` does not import the composer or the layout.
-- **Depends on:** KB-2, H-1
+- **Depends on:** KB-2, H-1 (if H-1 is rejected: the Q15 fallback)
 
 ### KB-4: Normalization, akshara segmenter and answer comparison
 
@@ -606,8 +658,10 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 - **Acceptance criteria:**
   - A test field with `bind:value` updates when the controller applies an edit.
   - The caret is at `edit.caret` after each edit. `inputType` follows section 4.2, step 6.
-  - `focusout` into the panel keeps the target. `focusout` elsewhere clears it.
-  - While `isComposing` is true, keys do not change the field and the message shows.
+  - All 5 tests in section 4.1.1 pass. The panel root runs the same focus-leave check as the field.
+  - One click and one Enter on a key each insert exactly one character (section 4.2, step 1).
+  - While `isComposing` is true, keys do not change the field and the message shows. `focusout` and the toggle reset `isComposing`.
+  - `apps/web` imports the engine only through `@othertongue/lang-te/keyboard`.
   - `context` updates on `input` and `selectionchange`.
   - The panel module is not in the initial chunk (Vite manifest check). The shell grows by 2 KiB JS gzip or less.
 - **Depends on:** KB-1, KB-0
@@ -615,10 +669,10 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 ### KB-5b: Panel placement and dev playground
 
 - **Area:** builder-web
-- **Description:** Add the placement rules in section 5.3 (safe area, scroll padding, scroll into view, landscape height cap). Add the `/#/dev/keyboard` playground behind `VITE_PLAYGROUND`.
+- **Description:** Add placement rules 1, 2 and 4 in section 5.3 (safe area, scroll padding, scroll into view, desktop width). Add the `/#/dev/keyboard` playground behind `VITE_PLAYGROUND`. Rule 3 (landscape height cap) belongs to KB-6.
 - **Acceptance criteria:**
   - A production build does not contain the playground (build output check).
-  - The focused field stays visible above the panel at 320 x 568 portrait and 568 x 320 landscape (Playwright screenshot in the PR).
+  - The focused field stays visible above the panel at 320 x 568 portrait and 568 x 320 landscape. Manual screenshots in the PR are enough. KB-11 adds the automatic check.
 - **Depends on:** KB-5a
 
 ### KB-6: Keyboard panel UI
@@ -630,6 +684,7 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
   - Unavailable keys get `aria-disabled="true"`.
   - Key glyphs use the Noto Sans Telugu stack and `lang="te"`.
   - The touch hide key closes the panel and blurs the field.
+  - Key heights follow section 7.5. The landscape height cap (section 5.3, rule 3) works at 568 x 320.
   - Screenshots in light and dark, phone and desktop, are in the PR.
 - **Depends on:** KB-2, KB-5a, KB-5b
 
@@ -676,10 +731,10 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 ### KB-11: End-to-end tests for the keyboard
 
 - **Area:** qa
-- **Description:** Write the Playwright tests in section 12.3 against the playground page. Record the timing traces in section 9 on Chromium.
+- **Description:** Write the Playwright tests in section 12.3 against the playground page. Reuse the KB-7 tests for groups 7 to 9. Add the automatic placement check from KB-5b. Record the timings in section 9 on Chromium.
 - **Acceptance criteria:**
   - All test groups in section 12.3 run in CI. Functional tests run on Chromium and WebKit.
-  - Timing tests run on Chromium only. The median of 10 runs meets section 9 at 4x CPU throttle.
+  - Timing tests run on Chromium only. The first-open median of 10 runs meets section 9 at 4x CPU throttle. The key-press time is reported, not gated.
   - The tests pass offline after the service worker installs.
 - **Depends on:** KB-7, KB-8, KB-10, OtherTongue-uei.2
 
@@ -715,4 +770,4 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 
 ### Dependencies for features that use the keyboard
 
-The typing-quiz, dictionary-search and digital-writing beads depend on KB-4 and KB-8. They attach the keyboard with `keyboardTarget` and compare answers with `compareAnswer`. They are not part of this list.
+The typing-quiz, dictionary-search and digital-writing beads depend on KB-4, KB-7 and KB-8. They attach the keyboard with `keyboardTarget` and compare answers with `compareAnswer`. They are not part of this list.
