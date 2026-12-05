@@ -1,0 +1,3 @@
+# MMS clips are CC-BY-NC-4.0 evaluation material. Keep them local (see samples/NOTICE.md).
+samples/mms/
+__pycache__/
