@@ -49,7 +49,7 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 ## 6. Open the PR
 1. Commit with a Conventional Commit message that ends with `Refs: <id>`.
 2. `git push -u origin bead/<id>-<slug>`
-3. `gh pr create --draft --label "agent: working" --base <base> --title "<plain-English title> (<short id>)" --body "<draft packet>"`. The PR stays a draft until step 8. Write the title as `docs/factory.md` section 5 says: plain English, no Conventional Commit prefix. Use the `/review-packet` skill to make the body. If the PR must not merge until the native speaker answers, add `--label "needs native speaker"` to this command and add the `Native speaker` row (`/review-packet` section 2b).
+3. `gh pr create --draft --label "agent: working" --base <base> --title "<plain-English title> (<short id>)" --body "<draft packet>"`. The PR stays a draft until step 8. Write the title as `docs/factory.md` section 5 says: plain English, no Conventional Commit prefix. Use the `/review-packet` skill to make the body. If the PR asks the native speaker a question, add the `Native speaker` row (`/review-packet` section 2b). If the PR must not merge until the native speaker answers, also add `--label "needs native speaker"` to this command.
 
 ## 7. Review panel and fix loop
 1. Run `/review-panel <pr-number>`.

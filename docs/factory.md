@@ -93,20 +93,20 @@ A PR moves to "Ready for human review" only when all of these are true:
 
 To move it: `gh pr ready <n>`, then `gh pr edit <n> --remove-label "agent: working" --add-label "ready for human"`, then set the Status row.
 
-**Native speaker input.** Add the label `needs native speaker` only when the PR must not merge until the native speaker answers. Do not add it for questions that can be answered after the merge.
+**Native speaker input.** Add the label `needs native speaker` only when the PR must not merge until the native speaker answers. Do not add it for questions that the native speaker can answer after the merge.
 
 - The label does not replace the state label. Keep one of `agent: working` or `ready for human` on the PR.
-- A PR that adds or changes Telugu lesson content needs the label (hard rule 7). Exception: `agent-checked` dictionary items show an "unverified" badge (`docs/plan.md` section 3.4), so they do not need it.
+- A PR that adds or changes Telugu lesson content must not merge until a native speaker verifies it, so it needs the label (hard rule 7). Exception: `agent-checked` dictionary items show an "unverified" badge (`docs/plan.md` section 3.4), so they do not need it.
 - Questions that can wait go in a bead. Do not add the label for them.
-- The Review Packet gets a `Native speaker` row when the PR asks the native speaker anything. The row says what is asked, where the questions are, and `blocks merge` (with the label) or `after merge` (without the label).
+- The Review Packet gets a `Native speaker` row when the PR asks the native speaker a question. The row says what is asked, where the questions are, and `blocks merge` (with the label) or `after merge` (without the label).
 - The label does not stop the move to "Ready for human review". The human waits for the answers before the merge.
-- The agent that applies the answers removes the label. If the PR is ready, the agent first runs `gh pr ready <n> --undo`. The human can also remove the label.
+- The agent that applies the answers, or moves them to a bead, removes the label and the `Native speaker` row. If a question's merge status changes, update the label and the row in the same commit. If the PR is ready, the agent first runs `gh pr ready <n> --undo`. The human can also remove the label.
 
 If an agent must push more commits after that (for example, to fix a review comment from the human), it moves the PR back first: `gh pr ready <n> --undo` and swap the labels again. Do not leave a PR marked ready while agents change it.
 
 ### Review Packet (top of every PR)
 
-The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Native speaker` row only when the PR needs native speaker input. The `/review-packet` skill has the full rules.
+The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Native speaker` row when the PR asks the native speaker a question. The `/review-packet` skill has the full rules.
 
 ````markdown
 ## Review Packet
