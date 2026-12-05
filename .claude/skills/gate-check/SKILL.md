@@ -1,0 +1,64 @@
+---
+name: gate-check
+description: Collect evidence for a phase gate (G0–G6), get the skeptic's case against advancing, and write a gate report for the human to approve or send back. Use when a phase looks complete or when asked to check a gate. Argument is the phase number.
+---
+
+# /gate-check <phase-number>
+
+The human decides the gate. This skill gives the human the evidence in one page.
+
+## 1. Find the gate and its phase
+1. `bd list --label gate --label phase-<n> --json` → the gate bead. `bd show <gate-id>` → acceptance criteria.
+2. Find the phase epic (the bead the gate depends on). `bd show <epic-id>`.
+3. List the epic's children and their status: `bd list --parent <epic-id> --all`.
+
+## 2. Collect evidence for each criterion
+For each acceptance criterion of the gate, find hard evidence:
+- merged PRs (`gh pr list --state merged --search "<bead ids>"`),
+- passing CI on `main` (`gh run list --branch main --limit 5`),
+- documents (ADRs with status Accepted, spike reports, review sheets with answers),
+- test results, screenshots, measured numbers (performance, bundle size),
+- human answers recorded in beads (`bd show`) or files.
+
+Mark each criterion **MET** (with links), **NOT MET** (with what is missing), or **PARTLY MET**.
+
+Also list:
+- open beads in the phase (not done), with their status;
+- open `human` beads;
+- open bugs P0 and P1 (`bd list --type bug --status open`).
+
+## 3. Case against advancing
+Run the `skeptic` agent:
+
+```
+Gate G<n> check. Read docs/gates/G<n>-report.md (draft) and the beads it lists.
+Write "The case against advancing" as your agent file says: the 3 to 5 strongest
+reasons, each with evidence and the smallest action that removes it. Then say
+whether you think they should block the gate.
+```
+
+## 4. Factory health
+Add the numbers for this phase (from `gh` and `bd`):
+- PRs merged; PRs merged with no fix round after the panel;
+- defects found after merge vs found by the panel;
+- beads closed per week;
+- any agent prompt changes made in this phase and why.
+
+## 5. Write the report
+Write `docs/gates/G<n>-report.md`:
+
+```
+# Gate G<n> report — Phase <n>: <name>
+Date · Gate bead <id> · Recommendation: ADVANCE | ADVANCE WITH CONDITIONS | DO NOT ADVANCE
+
+## Criteria
+| Criterion | Status | Evidence |
+## Open work in this phase
+## Case against advancing (skeptic)
+## Factory health
+## Decision for the human
+- To approve: `bd human respond <gate-id> --response "approved"` (or close the gate bead).
+- To send back: comment on the gate bead with what must change.
+```
+
+Commit the report on a branch and open a PR, or give the path if the human asks for a local report only. Do not close the gate bead yourself.
