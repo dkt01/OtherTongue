@@ -1,0 +1,67 @@
+---
+name: review-panel
+description: Run the factory review panel on a pull request or branch. Chooses reviewer agents from the changed files, runs them in parallel, merges and ranks their findings, and posts one summary comment on the PR. Use when asked to review a PR, run the panel, or before handing a PR to the human. Argument is a PR number or branch name.
+---
+
+# /review-panel <pr-number | branch>
+
+Follow `docs/factory.md`. Reviewers report. They do not change files.
+
+## 1. Collect the change
+- For a PR: `gh pr view <n> --json number,title,body,baseRefName,headRefName,files` and `gh pr diff <n> --name-only`.
+- For a branch: `git diff --name-only origin/main...<branch>`.
+- Find the bead id in the PR title, body or commits (`Refs: <id>`). Run `bd show <id>` for the acceptance criteria.
+
+## 2. Choose reviewers
+Always: `code-quality`, `skeptic`.
+
+Add a reviewer when a changed path matches:
+
+| Path or content | Reviewer |
+|---|---|
+| `apps/api/**`, `**/migrations/**`, `*.rs`, `Cargo.toml` | `architect-backend` |
+| `apps/web/**`, `apps/site/**`, `packages/**`, `*.svelte`, `*.ts` | `architect-frontend` |
+| auth, session, permission, token, password, crypto; `infra/**`; `Dockerfile`; `.github/workflows/**`; `.claude/hooks/**`, `.claude/settings.json`; new or changed dependencies; error reporting; telemetry | `security` |
+| `docs/legal/**`; telemetry; licences; fonts; TTS models; new third-party data | `legal-privacy` |
+| `content/**` | `linguist` |
+| `*.md`, `.claude/agents/**`, `.claude/skills/**`, user-facing strings | `docs-proofreader` |
+| UI files with a design in `design/<id>/` | `ux-designer` |
+| New behavior without new tests | `qa` |
+
+If only docs changed, use `docs-proofreader` and `skeptic` only.
+
+## 3. Run the reviewers in parallel
+Start all the reviewers in one message with the Agent tool. Give each one the same short brief:
+
+```
+Review PR #<n> (<title>) in repo <owner/repo>. Base <base>, head <head>.
+Bead <id>. Acceptance criteria: <list>.
+Read the diff yourself (gh pr diff <n>). Read nearby code as needed.
+Report in the finding format from docs/factory.md section 4. End with the VERDICT line.
+Stay in your role. Do not change files.
+```
+
+## 4. Merge the findings
+1. Remove duplicates. Keep the most severe copy. Credit all reviewers who found it.
+2. Sort: BLOCKER, MAJOR, MINOR, NIT. Inside each level, sort by file.
+3. Check each BLOCKER and MAJOR yourself against the diff. If a finding is wrong, move it to a "Rejected" list with one line of reason. Do not drop findings silently.
+4. Panel verdict: PASS if there are no BLOCKER and no MAJOR findings left. Otherwise CHANGES REQUESTED.
+
+## 5. Post and report
+Post one PR comment (`gh pr comment <n> --body-file <file>`) in this format:
+
+```
+## Review panel — <PASS | CHANGES REQUESTED>
+Reviewers: <list with each verdict>
+
+### Blockers
+- [reviewer] file:line — problem. Fix: ...
+### Majors
+### Minors
+### Nits (collapsed)
+<details>...</details>
+### Rejected findings
+- [reviewer] <finding> — rejected because ...
+```
+
+Then report the verdict and the counts to the caller.
