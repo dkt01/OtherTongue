@@ -67,15 +67,15 @@ Note: send the bundle only after the human decides bead OtherTongue-3nu (Parler 
    The command prints the bundle ID (for example `TTS-20261205-ABCD`). It refuses to run if the folder already has a `rate-key.json`.
 
 2. Open `rate-bundle.html` on 1 iPhone and 1 Android phone. Play 2 clips. Press **Save results (JSON)**. If a step fails, do not send the bundle.
-3. Send `rate-bundle.html` to the speaker. It works offline and holds all the audio.
+3. Send `rate-bundle.html` to the speaker. It works offline and holds all the audio. Ask the speaker to send back the **JSON** file. The CSV file is only for people to read; `score` does not read it.
 4. Keep `rate-key.json`. Send it to the speaker only after you receive the results, if the speaker wants to see the voices.
-5. Score the results:
+5. Score the JSON results:
 
    ```bash
    python -I generate.py score --results tts-ratings-<id>-<date>.json --key "$HOME/Documents/OtherTongue-review/tts-<date>/rate-key.json"
    ```
 
-   The command stops if the bundle IDs of the two files are different.
+   The command stops if the bundle IDs of the two files are different. It prints the figures for rules 1–3 and 6, and a proposed choice by rule 4 (see the decision rule in the spike doc). It marks a model INCOMPLETE if clips have no score, and it reports duplicate ranking places. You apply the wrong-word exception and check the proposal.
 
 ### Bundle contents
 

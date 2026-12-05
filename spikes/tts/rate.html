@@ -70,7 +70,7 @@
 <main>
   <h1>Rate Telugu computer voices</h1>
   <p class="muted">Test ID: <span class="code" id="bundle-id">-</span></p>
-  <p id="opus-warn" class="card flag-warn" hidden>This browser cannot play the audio files (Ogg Opus). Please use Chrome, Firefox, Edge, or a newer Safari, and tell us which phone or computer did not work.</p>
+  <p id="opus-warn" class="card flag-warn" hidden>This browser cannot play the audio files (Ogg Opus). Please use Chrome, Firefox, Edge, or a newer Safari, and tell us which phone or computer did not work. On an iPhone, update iOS or use a computer.</p>
   <nav aria-label="Sections">
     <button type="button" id="tab-rate" aria-pressed="true">1. Rate clips</button>
     <button type="button" id="tab-voices" aria-pressed="false">2. Device voice check</button>
@@ -88,7 +88,7 @@
       </li>
       <li>If something is wrong, write a short note ("says ల not ళ", "cut off at the end", "sounds like Hindi").</li>
       <li>If the <b>written word</b> is wrong (a typo, or not what people say), write that in the note. Then score the voice for how it says the <b>correct</b> word.</li>
-      <li>At the end, rank the voices from best to worst. Then press <b>Save results</b> and send the file to us.</li>
+      <li>At the end, rank the voices from best to worst. Then press <b>Save results (JSON)</b> and send that file to us.</li>
     </ol>
     <p class="muted">The clips are in a random order. Each clip has a code only, so you do not know which voice made it. Some clips repeat the same word with a different voice: that is correct. Your scores stay in this browser until you save them. Nothing goes on the internet.</p>
 
@@ -110,6 +110,7 @@
       <button type="button" class="primary" id="save-json">Save results (JSON)</button>
       <button type="button" id="save-csv">Save results (CSV)</button>
     </div>
+    <p class="muted">Send us the <b>JSON</b> file. The CSV file is only for reading in a spreadsheet.</p>
     <details>
       <summary>Cannot save a file? Copy the text instead.</summary>
       <p class="muted">Select all of the text below. Copy it and paste it into a message to us.</p>
@@ -155,6 +156,7 @@
     </div>
     <textarea id="voice-report" rows="5" readonly hidden></textarea>
   </section>
+  <footer class="muted" style="margin-top:2rem;border-top:1px solid var(--line);padding-top:.5rem">Some clips were made with SYSPIN Telugu TTS (CC-BY-4.0) and Meta MMS-TTS (CC-BY-NC-4.0, evaluation only).</footer>
 </main>
 
 <script src="clips.js"></script>

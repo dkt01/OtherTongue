@@ -374,7 +374,10 @@ def build(rng, models: list[str]) -> tuple[dict, dict]:
                 key_clips[code] = {"model": model, "item": item["id"]}
     rng.shuffle(clips)
     # Repeats: only clips of shippable models, placed well after the first copy.
-    pool = [c for c in clips if key_clips[c["code"]]["model"] not in ANCHORS]
+    # Choose originals only from the first part, so each repeat can be REPEAT_MIN_GAP
+    # or more clips after its original. Later inserts only make the gaps larger.
+    head = clips[: max(len(clips) - REPEAT_MIN_GAP, 0)]
+    pool = [c for c in head if key_clips[c["code"]]["model"] not in ANCHORS]
     for orig in rng.sample(pool, min(REPEATS, len(pool))):
         code = new_code()
         rep = {"code": code, "item": orig["item"], "src": orig["src"]}
@@ -458,7 +461,11 @@ def cmd_bundle(out: Path) -> None:
 
 
 def cmd_score(results: Path, key_path: Path) -> None:
-    """Apply the decision rule in docs/spikes/0001-tts.md to one results file."""
+    """Print the figures for the decision rule in docs/spikes/0001-tts.md.
+
+    It applies rules 1-3 and 6 and proposes a choice by rule 4. The human applies
+    the wrong-word exception (notes on low clips) and checks the choice.
+    """
     import statistics
 
     res = json.loads(results.read_text(encoding="utf-8"))
@@ -471,34 +478,50 @@ def cmd_score(results: Path, key_path: Path) -> None:
         if "repeat_of" in k:
             continue
         r = by_code.get(code, {})
-        s = stats.setdefault(k["model"], {"correct": [], "natural": [], "low": []})
+        s = stats.setdefault(k["model"], {"expected": 0, "correct": [], "natural": [], "low": []})
+        s["expected"] += 1
         if r.get("correct"):
             s["correct"].append(r["correct"])
             if r["correct"] <= 2:
                 s["low"].append(f"{k['item']}:{r.get('note', '')}")
         if r.get("natural"):
             s["natural"].append(r["natural"])
-    diffs = []
+    pairs = differing = 0
     for code, k in key["clips"].items():
         if "repeat_of" in k:
             a, b = by_code.get(code, {}), by_code.get(k["repeat_of"], {})
-            for f in ("correct", "natural"):
-                if a.get(f) and b.get(f):
-                    diffs.append(abs(a[f] - b[f]))
-    ranks = {key["voices"].get(lbl, lbl): rank for lbl, rank in (res.get("ranking") or {}).items()}
+            fields = [f for f in ("correct", "natural") if a.get(f) and b.get(f)]
+            if fields:
+                pairs += 1
+                differing += any(abs(a[f] - b[f]) > 1 for f in fields)
+    raw_rank = res.get("ranking") or {}
+    ranks = {key["voices"].get(lbl, lbl): rank for lbl, rank in raw_rank.items()}
     print(f"bundle {key['bundle_id']}")
+    passing = []
     for m in sorted(stats, key=lambda m: ranks.get(m, 99)):
         s = stats[m]
+        n = len(s["correct"])
         med_c = statistics.median(s["correct"]) if s["correct"] else None
         med_n = statistics.median(s["natural"]) if s["natural"] else None
+        complete = n == s["expected"]
         ok = m not in ANCHORS and med_c is not None and med_c >= 4 and not s["low"]
-        print(f"{m:10} rank {ranks.get(m, '-')}  n={len(s['correct'])}  median correct {med_c}  "
-              f"median natural {med_n}  clips<=2: {len(s['low'])}  {'QUALIFIES' if ok else 'no'}")
+        if ok and complete:
+            passing.append((-(med_n or 0), ranks.get(m, 99), m))
+        verdict = "baseline" if m in ANCHORS else ("passes 1-3" if ok else "fails 1-3")
+        print(f"{m:10} rank {ranks.get(m, '-')}  n={n}/{s['expected']}{'' if complete else ' INCOMPLETE'}  "
+              f"median correct {med_c}  median natural {med_n}  clips<=2: {len(s['low'])}  {verdict}")
         for low in s["low"]:
-            print(f"    low: {low}")
-    big = sum(d > 1 for d in diffs)
-    print(f"repeat pairs: {len(diffs)} score pairs, {big} differ by more than 1 point"
-          + ("  -> ratings are noisy: ask for a second session" if big > 2 else ""))
+            print(f"    low (check the note for a wrong written word): {low}")
+    places = list(raw_rank.values())
+    dups = sorted({p for p in places if places.count(p) > 1})
+    if dups:
+        print(f"ranking: duplicate places {dups} -> rule 4 tie-break is not reliable")
+    print(f"repeat pairs: {pairs}, {differing} differ by more than 1 point in either field"
+          + ("  -> ratings are noisy: ask for a second session" if differing > 2 else ""))
+    if passing:
+        print(f"rule 4 proposal: {sorted(passing)[0][2]} (higher median natural, then ranking). The human checks it.")
+    else:
+        print("rule 4 proposal: none (no complete model passes rules 1-3)")
 
 
 def main() -> None:

@@ -18,7 +18,7 @@ The repository licence (BSD-3-Clause) does **not** cover the files in this folde
 1. The licensor credit line. The model cards have a licence tag only; the card text is empty. The exact name to credit (organisation, institute, funder) is not confirmed.
 2. The licence of the training data. The cards do not name the dataset or its terms.
 
-The TTS ADR must resolve both items before any SYSPIN audio ships in a content pack.
+The TTS ADR must resolve both items before any SYSPIN audio ships in a content pack. Bead OtherTongue-iq3.19 tracks this work. Unverified lead for the licensor: the SYSPIN project site / IISc Bengaluru.
 
 ## `mms/`: not in git
 
