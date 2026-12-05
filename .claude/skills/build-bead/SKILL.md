@@ -49,7 +49,7 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 ## 6. Open the PR
 1. Commit with a Conventional Commit message that ends with `Refs: <id>`.
 2. `git push -u origin bead/<id>-<slug>`
-3. `gh pr create --base <base> --title "<plain-English title> (<short id>)" --body "<draft packet>"`. Write the title as `docs/factory.md` section 5 says: plain English, no Conventional Commit prefix. Use the `/review-packet` skill to make the body.
+3. `gh pr create --draft --label "agent: working" --base <base> --title "<plain-English title> (<short id>)" --body "<draft packet>"`. The PR stays a draft until step 8. Write the title as `docs/factory.md` section 5 says: plain English, no Conventional Commit prefix. Use the `/review-packet` skill to make the body.
 
 ## 7. Review panel and fix loop
 1. Run `/review-panel <pr-number>`.
@@ -58,6 +58,7 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 
 ## 8. Hand off
 1. Run `/review-packet <pr-number>` again so the packet shows the final panel results.
-2. Do not merge. Do not close the bead until the acceptance criteria are met.
-3. Report: PR URL, risk tier, panel verdict, and the "Human, look at these" list.
-4. After the human merges: `git worktree remove ../OtherTongue-wt/<id>` and `bd close <id>`.
+2. Check that CI passes on the latest commit (`gh pr checks <pr-number>`). Then mark the PR ready, as `docs/factory.md` section 5 says: `gh pr ready <pr-number>`, swap the label `agent: working` for `ready for human`, and set the packet Status row to `Ready for human review`.
+3. Do not merge. Do not close the bead until the acceptance criteria are met.
+4. Report: PR URL, risk tier, panel verdict, and the "Human, look at these" list.
+5. After the human merges: `git worktree remove ../OtherTongue-wt/<id>` and `bd close <id>`.

@@ -76,6 +76,23 @@ If you find no problems, say so. Do not invent findings to look useful.
 
 Do not put a Conventional Commit prefix (`feat:`, `docs(factory):`) in a PR title. Use those prefixes in commit messages only.
 
+**Ready for human review.** Every agent PR is in one of two states. The human reviews only PRs in the second state.
+
+| State | GitHub | Label | Packet Status row |
+|---|---|---|---|
+| Agents still working | Draft | `agent: working` | `In progress — <what is left>` |
+| Ready for human review | Ready for review | `ready for human` | `Ready for human review` |
+
+A PR moves to "Ready for human review" only when all of these are true:
+
+1. All CI checks pass on the latest commit.
+2. The review panel is done: the verdict is PASS, or the fix-round limit is reached and the remaining findings are listed in the packet.
+3. The Review Packet is final for the latest commit.
+
+To move it: `gh pr ready <n>`, then `gh pr edit <n> --remove-label "agent: working" --add-label "ready for human"`, then set the Status row.
+
+If an agent must push more commits after that (for example, to fix a review comment from the human), it moves the PR back first: `gh pr ready <n> --undo` and swap the labels again. Do not leave a PR marked ready while agents change it.
+
 ### Review Packet (top of every PR)
 
 The packet must be fast to scan on GitHub. Use this layout exactly. The `/review-packet` skill has the full rules.
@@ -85,6 +102,7 @@ The packet must be fast to scan on GitHub. Use this layout exactly. The `/review
 
 | | |
 |---|---|
+| **Status** | In progress — <what is left> / Ready for human review |
 | **Risk** | low / medium / high — <reason, one line> |
 | **Bead** | <id> — <title> |
 
