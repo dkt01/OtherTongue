@@ -13,17 +13,19 @@ Other forces:
 
 - **Offline first.** The app must show Telugu text with no network. See [ADR-0002](0002-offline-storage-and-sync.md).
 - **Privacy.** The app must not call a third-party font service at run time.
-- **Low-end phones.** Font bytes add to the first load.
+- **Low-power phones.** Font bytes add to the first load.
 - **Real-world reading.** Learners must read Telugu as it appears on posters, signs, newspapers and handwriting, not only in one clean UI font.
 - **Licences.** The project is open source. Each font must allow embedding, self-hosting and subsetting.
 
-[Spike 0002](../spikes/0002-fonts.md) (bead OtherTongue-iq3.8) compared 21 OFL Telugu families. The agent could not see rendered output. The human checked the test sheet (`spikes/fonts/test-sheet.html`) by eye on 2026-12-05. The human agreed with the recommendation, and found that the conjunct rows look right in Noto Sans Telugu and in the real-world fonts. The human then asked for a blocky display face for film titles. The spike added Chathura ExtraBold for this.
+[Spike 0002](../spikes/0002-fonts.md) (bead OtherTongue-iq3.8) compared 21 OFL Telugu families. The agent could not see rendered output. The human checked the test sheet (`spikes/fonts/test-sheet.html`) by eye on 2026-12-05. The human agreed with the recommendation. The human found that the conjunct rows look right in Noto Sans Telugu and in the real-world fonts. The human then asked for a blocky display face for film titles. The spike added Chathura ExtraBold for this.
 
 ## Decision
 
-Use **Noto Sans Telugu**, self-hosted and subset with all OpenType layout features kept, as the primary font. Use five **real-world lesson fonts** (NTR, Timmana or Tenali Ramakrishna, Suravaram, Lakki Reddy, Chathura 800), loaded only in the lessons that use them.
+Use **Noto Sans Telugu**, self-hosted and subset with all OpenType layout features kept, as the primary font. Use five **real-world lesson fonts** (NTR, Timmana or Tenali Ramakrishna, Suravaram, Lakki Reddy, Chathura 800) only in the lessons that use them.
 
 ### Sources of each decision
+
+"Review" means the review panel of this ADR asked for it (PR #21, run 1).
 
 | # | Decision | Source |
 |---|---|---|
@@ -32,16 +34,18 @@ Use **Noto Sans Telugu**, self-hosted and subset with all OpenType layout featur
 | D3 | Chathura renders small. Scale it up with `size-adjust`. | Human confirmed the small size; [spike 0002](../spikes/0002-fonts.md), "Recommendation", item 5 |
 | D4 | Variable font with the weight axis only; subset ranges and features; WOFF2; caching; fallback stack; `font-display: swap`; line height; CI checks (sections below) | [Spike 0002](../spikes/0002-fonts.md), "Recommendation" and "Self-hosting and subsetting" |
 | D5 | The subset includes U+25CC, U+200C and U+200D | [Keyboard spec](../specs/keyboard.md) section 8.3; [spike 0002](../spikes/0002-fonts.md) |
+| D6 | OFL 1.1 compliance: licence files, kept name records, Reserved Font Name result | Review (legal-privacy), Reserved Font Name check of 2026-12-05 |
+| D7 | Pinned source commit, recorded font hashes, CSP `font-src 'self'` | Review (security) |
 
 ### Primary font
 
 | Item | Decision |
 |---|---|
 | Family | Noto Sans Telugu (Google), OFL 1.1 |
-| Axes | Variable, weight axis only (wght 100-900). Regular, medium and bold come from one file. Remove the `wdth` axis: the app does not need it, and the spike did not verify `wdth` in Safari. |
-| Size | About 36 KB WOFF2 for the Google Telugu subset (spike 0002). Check the real subset against this number. |
+| Axes | Variable, weight axis only (wght 100-900). Regular, medium and bold come from one file. Remove the `wdth` axis. The app does not need it, and the spike did not verify `wdth` in Safari. |
+| Size | Spike 0002 gives about 36 KB WOFF2. That figure is the Google Telugu subset of a static regular instance. The variable file with the full weight axis is larger. Bead OtherTongue-uei.12 measures the real subset. |
 | Use | All Telugu text in the UI, lessons, dictionary and keyboard |
-| Delivery | Served from the app origin. In the Workbox precache, so it works offline from the first visit after install. |
+| Delivery | Served from the app origin. In the Workbox precache, so it works offline after the first visit. |
 
 ### Real-world lesson fonts
 
@@ -53,10 +57,10 @@ Use **Noto Sans Telugu**, self-hosted and subset with all OpenType layout featur
 | Lakki Reddy | Handwriting-like text | 106.7 KB |
 | Chathura, ExtraBold 800 only | Blocky film titles and title cards | 35.0 KB |
 
-All five together are about 0.45 MB. Rules:
+All five together are about 0.46 MB with Tenali Ramakrishna, or about 0.48 MB with Timmana. Rules:
 
 1. Load a real-world font only in a lesson that uses it. Never load one in the app shell.
-2. Ship each real-world font with the content pack of the lesson that uses it, so the lesson works offline. ADR-0002 gives the pack and cache rules. See Q3 for where the file is stored.
+2. Ship each real-world font with the content pack of the lesson that uses it, so the lesson works offline. The pack manifest lists the font file with its size and SHA-256 ([ADR-0002](0002-offline-storage-and-sync.md), "Content packs"). See Q3 for where the file is stored.
 3. If a real-world font is not available, show the text in the primary font stack.
 4. Use real-world fonts for lesson examples only. Do not use them for UI text, instructions or body text.
 
@@ -69,27 +73,61 @@ Chathura has a small body height. At the same `font-size`, it looks much smaller
 3. Set a minimum rendered size of 1.5rem (after the adjustment) in the lesson style.
 4. Add a CI check. It renders a test word in Chathura and in Noto Sans Telugu. It fails if the Chathura word is more than 15 % smaller.
 
+### Licences (OFL 1.1)
+
+All seven families use the SIL Open Font Licence 1.1. The licence lets the project use, embed, subset and redistribute the fonts, with these conditions:
+
+1. Do not sell a font file by itself.
+2. Include the copyright notice and the licence with every copy of the font, also with a subset (condition 2).
+3. Do not use a Reserved Font Name for a changed version. A subset is a changed version.
+4. A changed version stays under OFL 1.1.
+
+Reserved Font Name check (legal-privacy, 2026-12-05):
+
+| Family | Reserved Font Names | OFL.txt |
+|---|---|---|
+| Noto Sans Telugu | None | [ofl/notosanstelugu/OFL.txt](https://github.com/google/fonts/blob/main/ofl/notosanstelugu/OFL.txt) |
+| Lakki Reddy | None | [ofl/lakkireddy/OFL.txt](https://github.com/google/fonts/blob/main/ofl/lakkireddy/OFL.txt) |
+| Chathura | None | [ofl/chathura/OFL.txt](https://github.com/google/fonts/blob/main/ofl/chathura/OFL.txt) |
+| NTR | Only the names of its Latin source fonts | [ofl/ntr/OFL.txt](https://github.com/google/fonts/blob/main/ofl/ntr/OFL.txt) |
+| Timmana | Only the names of its Latin source fonts | [ofl/timmana/OFL.txt](https://github.com/google/fonts/blob/main/ofl/timmana/OFL.txt) |
+| Tenali Ramakrishna | Only the names of its Latin source fonts | [ofl/tenaliramakrishna/OFL.txt](https://github.com/google/fonts/blob/main/ofl/tenaliramakrishna/OFL.txt) |
+| Suravaram | Only the names of its Latin source fonts | [ofl/suravaram/OFL.txt](https://github.com/google/fonts/blob/main/ofl/suravaram/OFL.txt) |
+
+No reserved name is the name of a font that the app ships. So the subsets keep their family names. If the subset build ever renames a family, check the reserved names again.
+
+Licence rules for the project:
+
+1. Commit each family's `OFL.txt` next to its font files.
+2. Add a `NOTICE` file next to the fonts. It says that the fonts use OFL 1.1, and that the project's BSD-3-Clause licence does not cover them.
+3. Ship the Noto Sans Telugu licence with the app shell.
+4. Ship the licence of each real-world font with every pack that contains that font.
+5. Show all font licences on a Licences screen in the app.
+
 ### Subsetting
 
-1. Get the TTF files from the `google/fonts` repository. Do not use the Google Fonts CSS API.
-2. Before you ship a subset, read the family's `OFL.txt`. If it has a Reserved Font Name, give the subset a different name (OFL 1.1 rule). The spike did not check this. Bead OtherTongue-uei.12 checks it for Noto Sans Telugu.
-3. Subset with `pyftsubset` (fonttools) or `glyphhanger`. Keep these code points:
+1. Get the TTF files from the `google/fonts` repository. Pin one commit of that repository.
+2. Record the commit and the SHA-256 of each source file in the repository.
+3. Do not use the Google Fonts CSS API.
+4. Subset with `pyftsubset` (fonttools) or `glyphhanger`. Keep these code points:
    - Telugu block U+0C00-0C7F
    - ZWNJ and ZWJ, U+200C-200D
    - Basic Latin
    - Dotted circle U+25CC (the keyboard shows vowel signs on it)
    - Punctuation
-4. Keep all OpenType layout features (`--layout-features='*'`). If a feature is dropped, conjuncts break. Never drop `pres`, `blws`, `abvs`, `psts`, `half`, `vatu`, `akhn`, `rphf` or `locl`.
-5. Output WOFF2.
-6. Do the same steps for each real-world font.
+5. Keep all OpenType layout features (`--layout-features='*'`). If a feature is dropped, conjuncts break. Never drop `pres`, `blws`, `abvs`, `psts`, `half`, `vatu`, `akhn`, `rphf` or `locl`.
+6. Keep the name records 0 (copyright), 13 (licence description) and 14 (licence URL). Also keep the family and style names (records 1 to 6). With `pyftsubset`, use `--name-IDs=0,1,2,3,4,5,6,13,14`.
+7. Output WOFF2.
+8. Do the same steps for each real-world font.
 
-### CSS
+### CSS and headers
 
 1. Use `font-display: swap` for every `@font-face`.
 2. Use this stack for Telugu text: `"Noto Sans Telugu", "Nirmala UI", "Gautami", sans-serif`. See Q5.
 3. Put `lang="te"` on every element that contains Telugu text.
 4. Set `line-height` to 1.8 or more for Telugu text. Tall vowel signs (ై, ొ, ో, ౌ) can touch the line above in a tighter line height.
 5. Do not call Google Fonts or another font service at run time.
+6. Send the Content Security Policy directive `font-src 'self'`.
 
 ### Text handling
 
@@ -100,7 +138,9 @@ Fonts do not change string rules. Never split a Telugu string by code unit. Use 
 1. Render the test words with the subset and with the full font. Compare them. This finds lost conjuncts.
 2. Read the character map of the primary subset. Fail if U+25CC, U+200C or U+200D is missing (bead OtherTongue-6l7.13).
 3. Compare the rendered height of Chathura with Noto Sans Telugu (see "Chathura size").
-4. Check the WOFF2 size of each subset against a budget (see Q4).
+4. Check that each subset keeps name records 0, 13 and 14.
+5. Check that the SHA-256 of each source font matches the recorded value.
+6. Check the WOFF2 size of each subset against a budget (see Q4).
 
 ## Options considered
 
@@ -108,12 +148,12 @@ Fonts do not change string rules. Never split a Telugu string by code unit. Use 
 
 | Option | Advantages | Disadvantages |
 |---|---|---|
-| **Noto Sans Telugu (chosen)** | Smallest Telugu file in the group (about 36 KB); variable weight; widest tool support; most-tested shaping; human checked conjuncts | Plain look |
+| **Noto Sans Telugu (chosen)** | Smallest Telugu file in the group (about 36 KB, static regular); variable weight; widest tool support; most-tested shaping; human checked conjuncts | Plain look |
 | Anek Telugu | Modern; variable weight and width | 55.9 KB; less tested shaping. Spike fallback if Noto looks too plain. |
 | Hind Guntur | Clean UI sans | 71.5 KB; static weights, so more files |
 | Noto Serif Telugu | Calm book text | Serif is less clear for UI on small screens. Optional later for a long-reading mode. |
-| System fonts only | Zero bytes | Shaping and look change by device; some devices have no Telugu font |
-| Google Fonts at run time | No build step | Fails offline; sends user requests to a third party |
+| System fonts only | Zero bytes | Shaping and look change by device. Some devices have no Telugu font. |
+| Google Fonts at run time | No build step | Fails offline. Sends user requests to a third party. |
 
 ### Blocky title face
 
@@ -130,29 +170,36 @@ The spike also tested Mandali, Gurajada, Ramabhadra, Sree Krushnadevaraya, Ramar
 
 - **Good:**
   - Telugu text renders the same on all devices, offline, with no third-party request.
-  - The primary font adds about 36 KB to the first load.
+  - The primary font is the only font in the first load.
   - Learners see Telugu in five real-world styles.
-  - All fonts are OFL 1.1. The project can embed, subset and redistribute them.
+  - All fonts are OFL 1.1. The project can embed, subset and redistribute them under the conditions above.
 - **Bad:**
-  - The real-world fonts are older (2010-2012) and have older shaping tables. Rare conjuncts can fail in them. The human checked the test sheet rows. Content with rare conjuncts must still be checked in the lesson font.
+  - The real-world fonts are older (2010-2012) and have older shaping tables. Rare conjuncts can fail in them. The human checked the test sheet rows. Check content with rare conjuncts in its lesson font.
   - The build needs a font subsetting step (Python fonttools or glyphhanger) and new CI checks.
   - Chathura needs a size rule and a CI check that other fonts do not need.
   - Each real-world font adds 35 KB to 171 KB to the content pack of a lesson that uses it.
+  - Licence files must travel with the fonts.
 - **Follow-up:**
   - Bead OtherTongue-uei.12: self-host and subset Noto Sans Telugu.
   - Bead OtherTongue-6l7.13: CI check for U+25CC, U+200C and U+200D.
-  - Beads to create when this ADR is accepted: subset and package the real-world fonts with content packs; Chathura `size-adjust` and its CI check; subset-against-full-font render test; font size budget in CI.
+  - When this ADR is accepted, create these beads:
+    - Subset the real-world fonts and package them with content packs.
+    - Add the Chathura `size-adjust` and its CI check.
+    - Add the render test that compares each subset with its full font.
+    - Add the font size budget and the name-record check to CI.
+    - Add the Licences screen, the `OFL.txt` files and the `NOTICE` file.
 
 ## Open questions for the human
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | Signage font: Timmana or Tenali Ramakrishna? The human decision keeps both open. The spike says to choose after an eye check. | Choose by eye on the test sheet. If there is no clear preference, choose Tenali Ramakrishna: its file is smaller (153.4 KB against 171.0 KB). |
+| Q1 | Signage font: Timmana or Tenali Ramakrishna? The human decision keeps both open. The spike says to choose after an eye check. | Choose by eye on the test sheet. If there is no clear preference, choose Tenali Ramakrishna. Its file is smaller (153.4 KB against 171.0 KB). |
 | Q2 | Does a native speaker or a Telugu designer confirm that the real-world fonts look like real posters, signs, newspapers and handwriting? Spike 0002 asks for this. | Yes, after merge. Make a bead for the native speaker. It does not block this ADR, because the human already did the eye check. |
-| Q3 | Where does the app store a real-world font file? The spike says "add them to the content pack" and "cache on first use". | Store each font file in Cache Storage, in the same cache as the pack audio (one cache for each pack version, ADR-0002). The service worker answers with `CacheFirst`. This keeps one rule for binary pack files. |
-| Q4 | Font size budget. The spike gives sizes but no budget. | Primary font subset: 40 KB WOFF2 or less, checked in CI. Each real-world font: 180 KB or less. Fail the build if a subset is larger. |
-| Q5 | Fallback stack. The spike stack has Windows fonts (Nirmala UI, Gautami), but no Apple Telugu font. | Keep the spike stack. Before you add Apple font names, test them on an iPhone and a Mac. The fallback is used only if the self-hosted font fails to load. |
+| Q3 | Where does the app store a real-world font file? The spike says "add them to the content pack" and "cache on first use". | Use one shared Cache Storage cache for fonts, keyed by the SHA-256 of the file. Two packs that use the same font then share one copy. The pack install checks the hash before `cache.put`. Pack clean-up deletes a font only when no `ready` pack lists it. |
+| Q4 | Font size budget. The spike gives sizes but no budget. | Set the budgets after bead OtherTongue-uei.12 measures the real variable subset. Use the measured size plus 10 % for the primary font. Use 180 KB for each real-world font. Fail the build if a subset is larger. |
+| Q5 | Fallback stack. The spike stack has Windows fonts (Nirmala UI, Gautami), but no Apple Telugu font. | Keep the spike stack. Before you add Apple font names, test them on an iPhone and a Mac. The fallback shows only if the self-hosted font fails to load. |
 | Q6 | English UI text font. The spike does not say which font shows English text. The subset keeps Basic Latin, so Noto Sans Telugu can show it. | Use the system UI font stack for English text. Use Noto Sans Telugu only on `lang="te"` text. This adds no font bytes for English. |
+| Q7 | Did your conjunct check of the real-world fonts include the Chathura conjunct rows, or only its look? | If you checked only its look, check the Chathura conjunct rows on the test sheet before you accept this ADR. |
 
 ## Revisit when
 
