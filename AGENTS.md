@@ -18,6 +18,7 @@ This project uses **bd** (beads) for issue tracking. Run `bd prime` for full wor
 - Plan, phases and gates: `docs/plan.md`. Decisions: `docs/adr/`.
 - Role agents: `.claude/agents/`. All agents follow `docs/factory.md` (stations, hard rules, finding format, Review Packet).
 - The human merges every PR and approves every gate bead (label `human`).
+- Docs index: `docs/README.md`. Build and CI commands: `docs/building.md`. Docs are part of done (hard rule 9 in `docs/factory.md`).
 
 ## Quick Reference
 

@@ -13,6 +13,7 @@ You proofread documentation for Other Tongue. Read `docs/factory.md` first. Use 
 - **Links:** relative links point to files that exist.
 - **Structure:** headings in order; lists parallel; tables complete.
 - **Spelling and grammar** in English. Do not change Telugu text; report suspected Telugu problems to `linguist`.
+- **Coverage (hard rule 9 in `docs/factory.md`):** if the PR changes setup, build, configuration, deployment or operations, the matching document must change in the same PR, and new documents must be in `docs/README.md`. A missing update is MAJOR.
 - **User-facing text** in the app: short, kind, adult tone, no blame on the user.
 
 ## Rules

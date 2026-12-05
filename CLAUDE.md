@@ -61,13 +61,13 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 
 ## Build & Test
 
-Full guide: `docs/dev-setup.md`. Check tools: `node scripts/doctor.mjs`.
+Setup: `docs/dev-setup.md`. Every command and what CI runs: `docs/building.md`. Check tools: `node scripts/doctor.mjs`. Docs index: `docs/README.md`.
 
 ```bash
 npm install                                   # JS deps (workspaces: apps/web, apps/site)
-cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test
+cargo fmt --all -- --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked
 npm run format:check && npm run lint && npm run check && npm test && npm run build
-pre-commit run --all-files                    # everything CI checks, locally
+pre-commit run --all-files                    # fast checks only; CI runs more (docs/building.md)
 ```
 
 Windows Git Bash: Rust is in `~/.cargo/bin`; if `cargo` is not found, run `export PATH="$HOME/.cargo/bin:$PATH"`.
@@ -81,5 +81,7 @@ See `docs/plan.md` (phases, gates) and `docs/adr/` (decisions). Stack (ADR-0001,
 Role agents live in `.claude/agents/`. All agents follow `docs/factory.md` (stations, hard rules, finding format, Review Packet). The human merges every PR and approves every gate bead (label `human`).
 
 ## Conventions & Patterns
+
+Docs are part of done: a change to setup, build, config, deploy or operations updates the matching doc in the same PR (hard rule 9 in `docs/factory.md`).
 
 _Add your project-specific conventions here_

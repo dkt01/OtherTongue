@@ -38,23 +38,25 @@ Send the agent: the bead id, the worktree path, and the base branch. Do not past
 
 ## 4. Quality gates
 In the worktree, run every gate that applies. All must pass before the PR opens.
-- Rust: `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`
-- Web: `npm run format:check`, `npm run lint`, `npm run check`, `npm test`, `npm run test:e2e`
-- Hooks: `node --test .claude/hooks/test/hooks.test.mjs` (if hooks changed)
+- Rust and web: every command in the "Check and test" table of `docs/building.md`, the same commands that CI runs (including `npm run build` and the bundle budget).
+- End-to-end tests: `npm run test:e2e`, when that script exists.
 - Content: the content schema validator (when it exists)
 - `pre-commit run --all-files` (when it exists)
 
-## 5. Open the PR
+## 5. Docs
+Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, configuration, deployment or operations, update the matching document in the same branch. Add any new document to `docs/README.md`. Say which docs changed in the Review Packet ("What changed").
+
+## 6. Open the PR
 1. Commit with a Conventional Commit message that ends with `Refs: <id>`.
 2. `git push -u origin bead/<id>-<slug>`
-3. `gh pr create --base <base> --title "<title> (<id>)" --body "<draft packet>"`. Use the `/review-packet` skill to make the body.
+3. `gh pr create --base <base> --title "<plain-English title> (<short id>)" --body "<draft packet>"`. Write the title as `docs/factory.md` section 5 says: plain English, no Conventional Commit prefix. Use the `/review-packet` skill to make the body.
 
-## 6. Review panel and fix loop
+## 7. Review panel and fix loop
 1. Run `/review-panel <pr-number>`.
 2. If the verdict is CHANGES REQUESTED, send the BLOCKER and MAJOR findings to the same builder agent. Re-run the gates. Push.
 3. Run the panel again. Do a maximum of 2 fix rounds. If blockers remain after round 2, add label `human` to the bead with a note. Stop.
 
-## 7. Hand off
+## 8. Hand off
 1. Run `/review-packet <pr-number>` again so the packet shows the final panel results.
 2. Do not merge. Do not close the bead until the acceptance criteria are met.
 3. Report: PR URL, risk tier, panel verdict, and the "Human, look at these" list.

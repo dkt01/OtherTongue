@@ -48,6 +48,10 @@ GitHub joins lines that have no blank line between them, and it adds a plain lin
 6. Put file paths, commands and code in backticks.
 7. Delete a section that does not apply (for example Screenshots for a docs-only PR). Do not write "n/a" lines.
 
+### Check the PR title
+
+The title must follow `docs/factory.md` section 5: plain English, imperative, 12 words or fewer, bead id without the `OtherTongue-` prefix in parentheses, no Conventional Commit prefix. If it does not, fix it with `gh pr edit <n> --title "..."`.
+
 ### Check before you publish
 
 Read the body as plain text. Confirm that:

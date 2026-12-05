@@ -25,6 +25,7 @@ Add a reviewer when a changed path matches:
 | `docs/legal/**`; telemetry; licences; fonts; TTS models; new third-party data | `legal-privacy` |
 | `content/**` | `linguist` |
 | `*.md`, `.claude/agents/**`, `.claude/skills/**`, user-facing strings | `docs-proofreader` |
+| Setup, build, config or deploy files: `package.json`, `Cargo.toml`, `rust-toolchain.toml`, `.nvmrc`, `.github/**`, `.pre-commit-config.yaml`, `scripts/**`, `infra/**`, `Dockerfile`, `compose*.yml`, `.env.example`, `apps/api/src/config.rs`, `apps/web/vite.config.ts`, `apps/site/astro.config.mjs`, `deny.toml`, `clippy.toml`, `eslint.config.*`, `.prettierrc.json`, `.prettierignore`, `.claude/hooks/**` | `docs-proofreader` (doc coverage: hard rule 9 in `docs/factory.md`) |
 | UI files with a design in `design/<id>/` | `ux-designer` |
 | New behavior without new tests | `qa` |
 
