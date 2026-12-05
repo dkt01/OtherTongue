@@ -53,12 +53,21 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 
 ## 7. Review panel and fix loop
 1. Run `/review-panel <pr-number>`.
-2. If the verdict is CHANGES REQUESTED, send the BLOCKER and MAJOR findings to the same builder agent. Re-run the gates. Push.
-3. Run the panel again. Do a maximum of 2 fix rounds. If blockers remain after round 2, add label `human` to the bead with a note. Stop.
+2. If the verdict is CHANGES REQUESTED, send the BLOCKER and MAJOR findings to the same builder agent. Also send the MINOR findings that are cheap to fix. Re-run the gates. Push.
+3. Each fix round ends with a new panel run. Panel run 1 is the first panel. Fix round 1 leads to panel run 2, and fix round 2 leads to panel run 3. Do a maximum of 2 fix rounds.
+4. Panel runs 2 and 3 use a smaller set. Include the `skeptic`. Include each reviewer who reported a BLOCKER or MAJOR in the previous run. Include each reviewer whose row in the `/review-panel` section 2 table matches a file or content that the fix changed.
+5. If blockers remain after fix round 2, add label `human` to the bead with a note. Stop.
 
 ## 8. Hand off
 1. Run `/review-packet <pr-number>` again so the packet shows the final panel results.
 2. Check that CI passes on the latest commit (`gh pr checks <pr-number>`). Then mark the PR ready, as `docs/factory.md` section 5 says: `gh pr ready <pr-number>`, swap the label `agent: working` for `ready for human`, and set the packet Status row to `Ready for human review`.
 3. Do not merge. Do not close the bead until the acceptance criteria are met.
 4. Report: PR URL, risk tier, panel verdict, and the "Human, look at these" list.
-5. After the human merges: `git worktree remove ../OtherTongue-wt/<id>` and `bd close <id>`.
+5. After the human merges: `git worktree remove ../OtherTongue-wt/<id>` and `bd close <id>`. On Windows, `git worktree remove` can fail on long `node_modules` paths. If the folder stays, run `git worktree list` and confirm that the folder is not listed. From the main repository folder, run `Remove-Item -Recurse -Force ..\OtherTongue-wt\<id>` in PowerShell. This deletes the folder and all files in it. Then run `git worktree prune`.
+6. After the human merges, list the Python venvs, model downloads and caches that the bead created outside the worktree. Delete them. Check free disk space with `Get-PSDrive C` in PowerShell.
+
+## 9. Working with agents
+1. A subagent runs to the end and then reports. It cannot pause to wait for the orchestrator, and it cannot start reviewer agents. Give it the full task. Run the review panel yourself.
+2. A message to an agent that is running arrives at its next step, or after it finishes. After you send a late instruction, check that its next report covers it. Check the branch too: run `git fetch origin`, then `git log origin/<branch>`.
+3. Run reviewers in the background. Work on other beads while they run.
+4. Tell each reviewer to read the branch with `gh pr diff` or `git show`. Do not check out the branch, because the working tree is shared.
