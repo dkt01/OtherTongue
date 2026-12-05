@@ -53,12 +53,18 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 
 ## 7. Review panel and fix loop
 1. Run `/review-panel <pr-number>`.
-2. If the verdict is CHANGES REQUESTED, send the BLOCKER and MAJOR findings to the same builder agent. Re-run the gates. Push.
-3. Run the panel again. Do a maximum of 2 fix rounds. If blockers remain after round 2, add label `human` to the bead with a note. Stop.
+2. If the verdict is CHANGES REQUESTED, send the BLOCKER and MAJOR findings to the same builder agent. Also send the MINOR findings that are cheap to fix. Re-run the gates. Push.
+3. Run the panel again. In round 2, run only the `skeptic` and the reviewers who reported a BLOCKER or MAJOR in round 1. Do a maximum of 2 fix rounds. If blockers remain after round 2, add label `human` to the bead with a note. Stop.
 
 ## 8. Hand off
 1. Run `/review-packet <pr-number>` again so the packet shows the final panel results.
 2. Check that CI passes on the latest commit (`gh pr checks <pr-number>`). Then mark the PR ready, as `docs/factory.md` section 5 says: `gh pr ready <pr-number>`, swap the label `agent: working` for `ready for human`, and set the packet Status row to `Ready for human review`.
 3. Do not merge. Do not close the bead until the acceptance criteria are met.
 4. Report: PR URL, risk tier, panel verdict, and the "Human, look at these" list.
-5. After the human merges: `git worktree remove ../OtherTongue-wt/<id>` and `bd close <id>`.
+5. After the human merges: `git worktree remove ../OtherTongue-wt/<id>` and `bd close <id>`. On Windows, `node_modules` paths can be too long for `git worktree remove`. If the folder stays, delete it with PowerShell `Remove-Item -Recurse -Force`, then run `git worktree prune`.
+6. Delete heavy files that the bead made outside the repo: Python venvs, model downloads, caches. Check free disk space (`Get-PSDrive C`).
+
+## 9. Working with agents
+1. A subagent runs to the end and then reports. It cannot pause to wait for the orchestrator, and it cannot start reviewer agents. Give it the full task. Run the review panel yourself.
+2. A message to an agent that is running arrives at its next step, or after it finishes. After you send a late instruction, check that its next report covers it. Check the branch too (`git log origin/<branch>`).
+3. Run reviewers in the background. Work on other beads while they run.
