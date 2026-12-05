@@ -37,10 +37,10 @@ The test sheet loads fonts from Google Fonts. This is allowed in the spike page 
 | Ponnala | A. A. Darbha | Display | OFL | 107.5 KB | No | Display face. Poster look. |
 | Lakki Reddy | A. A. Darbha | Handwriting | OFL | 106.7 KB | No | Handwriting-like. |
 | Gidugu, Mallanna, Dhurjati | P. K. Guttula | Sans | OFL | 84.2 / 123.4 / 184.0 KB | No | General print sans. Little extra value over the fonts above. |
-
-The test sheet renders 19 families. The sheet has no font named "real-world" by official label. The "real-world" tag in the table is the author's guess from the Google category and the font name. **Not verified:** how close each font is to real signage, posters or newspapers. The human must judge this by eye. A native speaker or a Telugu designer should confirm.
 | Chathura | Appaji Ambarisha Darbha | Display, geometric | OFL | 35.0 KB (ExtraBold 800) | No (5 static weights: 100, 300, 400, 700, 800) | Square, blocky letterforms at ExtraBold. Matches the blocky style of many film title cards and posters. |
 | Ravi Prakash | Appaji Ambarisha Darbha | Display | OFL | 78.2 KB | No | Heavy title face. Film titles and posters. |
+
+The test sheet renders 21 families (Chathura and Ravi Prakash added after human review). The sheet has no font named "real-world" by official label. The "real-world" tag in the table is the author's guess from the Google category and the font name. **Not verified:** how close each font is to real signage, posters or newspapers. The human must judge this by eye. A native speaker or a Telugu designer should confirm.
 
 ## Shaping problems seen
 
