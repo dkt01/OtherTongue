@@ -53,20 +53,45 @@ try {
   rmSync(dir, { recursive: true, force: true });
 }
 
-// 3. npm advisories in all packages, including build-time ones.
+// 3. npm advisories in all packages, including build-time ones. Compare them
+//    with the accepted list, so a new advisory (or a fixed one) updates the issue.
 //    `npm audit` exits non-zero when it finds advisories, so read its JSON output.
-// A fixed command string: npm is a .cmd file on Windows and needs a shell.
+//    A fixed command string: npm is a .cmd file on Windows and needs a shell.
 const audit = spawnSync('npm audit --json', { encoding: 'utf8', shell: true });
-const counts = JSON.parse(audit.stdout || '{}').metadata?.vulnerabilities ?? {};
-const found = Object.entries(counts).filter(
-  ([level, n]) => level !== 'total' && level !== 'info' && n > 0,
-);
-if (found.length) {
-  lines.push(
-    `- npm audit (all packages): ${found.map(([level, n]) => `${n} ${level}`).join(', ')}. Compare with "Known advisories" in \`docs/dependencies.md\`.`,
-  );
+let report;
+try {
+  report = JSON.parse(audit.stdout);
+} catch {
+  throw new Error(`npm audit did not return JSON: ${audit.stderr || audit.stdout}`);
+}
+if (report.error || !report.vulnerabilities) {
+  throw new Error(`npm audit failed: ${report.error?.summary ?? report.message ?? 'no results'}`);
+}
+const accepted = JSON.parse(readFileSync('scripts/npm-audit-accepted.json', 'utf8'));
+const current = new Map();
+for (const vuln of Object.values(report.vulnerabilities)) {
+  for (const via of vuln.via) {
+    if (typeof via === 'object' && via.url) {
+      current.set(via.url.split('/').pop(), `${via.name} (${via.severity})`);
+    }
+  }
+}
+const added = [...current].filter(([id]) => !(id in accepted));
+const fixed = Object.keys(accepted).filter((id) => !id.startsWith('_') && !current.has(id));
+if (added.length || fixed.length) {
+  outdated = true;
+  for (const [id, what] of added) {
+    lines.push(
+      `- **npm advisory (new):** ${id}: ${what}. Review it, then fix it or accept it in \`scripts/npm-audit-accepted.json\`.`,
+    );
+  }
+  for (const id of fixed) {
+    lines.push(
+      `- **npm advisory (no longer reported):** ${id}. Remove it from \`scripts/npm-audit-accepted.json\` and \`docs/dependencies.md\`.`,
+    );
+  }
 } else {
-  lines.push('- npm audit (all packages): no advisories.');
+  lines.push(`- npm audit (all packages): ${current.size} advisories, all in the accepted list.`);
 }
 
 console.log(
@@ -89,6 +114,7 @@ if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `outdat
  */
 function revUpgrades(before, after) {
   const revs = (text) => [...text.matchAll(/^\s+rev:\s*(\S+)/gm)].map((m) => m[1]);
+  // Release tags only: a suffix such as -rc1 is not accepted.
   const plain = /^v?[\w.-]+$/;
   const added = revs(after);
   return revs(before).flatMap((from, i) => {

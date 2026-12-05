@@ -1,7 +1,8 @@
 name: Toolchain check
 
 # Weekly check for versions that Dependabot does not update (the Rust toolchain
-# and the pre-commit hook revisions), plus an npm audit summary.
+# and the pre-commit hook revisions), and npm advisories that are not in
+# scripts/npm-audit-accepted.json.
 # It keeps one tracking issue up to date: it opens or updates the issue when
 # something is out of date, and closes it when everything is current.
 # It does not change code; make updates in a normal PR.
@@ -45,6 +46,7 @@ jobs:
         with:
           name: report
           path: report.md
+          retention-days: 1
 
   report:
     name: Update tracking issue
@@ -73,5 +75,5 @@ jobs:
               gh issue create --title "$title" --label dependencies --body-file report.md
             fi
           elif [ -n "$number" ]; then
-            gh issue close "$number" --comment "All versions are current as of $(date -u +%F)."
+            gh issue close "$number" --comment "All versions are current and no new npm advisories as of $(date -u +%F)."
           fi

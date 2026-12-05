@@ -23,9 +23,9 @@ The workflow `.github/workflows/toolchain-check.yml` runs every Monday. It runs 
 
 - the pinned Rust version and the latest stable version;
 - newer pre-commit hook revisions (upgrades only);
-- a summary of `npm audit` for all packages, including build-time packages.
+- npm advisories (all packages, including build-time packages) that are not in `scripts/npm-audit-accepted.json`, and accepted advisories that are no longer reported.
 
-If something is out of date, the workflow opens one issue, or updates the open issue. When everything is current, it closes the issue.
+If something is out of date or an npm advisory changed, the workflow opens one issue, or updates the open issue. When everything is current, it closes the issue. If `npm audit` fails (for example, the registry is down), the workflow fails and does not change the issue.
 
 To run the check now, open the Actions tab, select **Toolchain check**, then select **Run workflow**. To run it on your computer, use `node scripts/toolchain-check.mjs`. You need network access and `pre-commit`.
 
@@ -37,7 +37,7 @@ GitHub stops scheduled workflows after 60 days with no repository activity. If t
 |---|---|---|
 | `npm audit --omit=dev --audit-level=moderate` | CI, every PR | Moderate or higher advisories in packages that ship to users |
 | `cargo deny check advisories` | CI, every PR | Any advisory or unmaintained crate (see `deny.toml`) |
-| `npm audit` (all packages) | Toolchain check, weekly | Does not fail. The issue shows the counts. |
+| `npm audit` (all packages) | Toolchain check, weekly | Does not fail. Opens the issue when an advisory is not in `scripts/npm-audit-accepted.json`. |
 
 Dependabot alerts are a repository setting. A maintainer turns them on in **Settings → Code security**.
 
@@ -51,6 +51,8 @@ Dependabot alerts are a repository setting. A maintainer turns them on in **Sett
 
 ## Known advisories
 
+To accept a new advisory: review it with a human, add its ID to `scripts/npm-audit-accepted.json`, and add a row to this table.
+
 | Advisory | Package path | Impact | Status |
 |---|---|---|---|
-| `glob` ≤ 14.0.5 and `minimatch` 7.0.0–11.0.7 (moderate) | `vite-plugin-pwa` → `workbox-build` → `glob` → `minimatch` (build time only) | None at run time. The packages run only during `npm run build`, on patterns from our own config. `npm audit --omit=dev` reports 0 advisories. | Accepted (2026-12-05). A fixed `glob` (15.x) exists, but `workbox-build` 7.4.1 requires `glob` 11. Resolved when `workbox-build` moves to a fixed `glob` and `vite-plugin-pwa` takes that version. The weekly toolchain check shows when the count changes. Do not use `npm audit fix --force`: it downgrades `vite-plugin-pwa` to 1.1.0. |
+| `glob` ≤ 14.0.5 and `minimatch` 7.0.0–11.0.7 (moderate): GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 | `vite-plugin-pwa` → `workbox-build` → `glob` → `minimatch` (build time only) | None at run time. The packages run only during `npm run build`, on patterns from our own config. `npm audit --omit=dev` reports 0 advisories. | Accepted (2026-12-05). A fixed `glob` (15.x) exists, but `workbox-build` 7.4.1 requires `glob` 11. Resolved when `workbox-build` moves to a fixed `glob` and `vite-plugin-pwa` takes that version. The advisory IDs are in `scripts/npm-audit-accepted.json`. The weekly toolchain check opens the issue when they are no longer reported. Do not use `npm audit fix --force`: it downgrades `vite-plugin-pwa` to 1.1.0. |
