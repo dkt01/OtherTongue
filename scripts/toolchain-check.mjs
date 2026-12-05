@@ -55,10 +55,8 @@ try {
 
 // 3. npm advisories in all packages, including build-time ones.
 //    `npm audit` exits non-zero when it finds advisories, so read its JSON output.
-const audit = spawnSync('npm', ['audit', '--json'], {
-  encoding: 'utf8',
-  shell: process.platform === 'win32',
-});
+// A fixed command string: npm is a .cmd file on Windows and needs a shell.
+const audit = spawnSync('npm audit --json', { encoding: 'utf8', shell: true });
 const counts = JSON.parse(audit.stdout || '{}').metadata?.vulnerabilities ?? {};
 const found = Object.entries(counts).filter(
   ([level, n]) => level !== 'total' && level !== 'info' && n > 0,
