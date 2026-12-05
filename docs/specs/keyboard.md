@@ -18,7 +18,7 @@ The approved prototype has no real text field. Its output is a `div`, and the te
 
 The approval does **not** cover the caret, selections, `setRangeText`, `inputmode="none"`, focus in a real `<input>`, or coexistence with OS keyboards. This spec designs those parts. Bead KB-0 checks the riskiest of them on real phones before any production UI work starts.
 
-One accessibility fix changes a binding behaviour of the approved design. In the prototype, the sign row hides when the character before the caret is not a consonant or a virama. This spec keeps the sign keys on the panel and shows them as unavailable (section 7.1, item 6). If the keys left the page, a keyboard user would lose focus. The human must approve this change (Q17). Until the human approves it, KB-6 must not start.
+The sign row keeps the approved auto-hide (human decision on Q17, 2026-12-05). When the row hides while a sign key has focus, focus moves to a defined key (section 7.2, item 11).
 
 ## 1. Goals
 
@@ -134,7 +134,7 @@ export interface KeyboardLayout {
   lang: string;                    // BCP 47, "te"
   pages: KeyboardPage[];           // order = tab order
   defaultPage: string;             // "consonants"
-  optionalRows: { context: string[]; keys: KeyDef[] }[]; // sign row: available in context ["after-consonant", "after-virama"]. Always rendered (section 7.1, item 6).
+  optionalRows: { context: string[]; keys: KeyDef[] }[]; // sign row: available in context ["after-consonant", "after-virama"]. Hidden in other contexts (section 7.2, item 11).
   bottomRow: KeyDef[];
 }
 ```
@@ -201,6 +201,7 @@ The field and the panel root both run the same check on `focusout`. Do not use a
 | In the panel | Keep the target. Keep the panel. |
 | Another attached field | Handover. The new field's `focusin` sets the target. The panel stays open. |
 | Anything else, or `null` while `document.hasFocus()` is true | Clear the target. Close the panel. |
+| Any value while the controller flag `panelUpdating` is set | Keep the target. Keep the panel. The panel's own re-render (the sign row hides, section 7.2, item 11) caused the blur. |
 | `null` while `document.hasFocus()` is false (the user switched app or window) | Keep the target. When the window gets focus again, the browser restores focus and the check runs again on the next `focusout`. |
 
 Tests (KB-5a):
@@ -212,6 +213,7 @@ Tests (KB-5a):
 5. Focus field A. Click field B. The panel stays open and the target is B.
 6. Focus the field. Tap a gap between two keys. Tap the panel padding. After each tap, the field has focus and the panel is open.
 7. Focus the field. Tab to the toggle. Press Enter. Focus is on the first key of the panel. Press Enter. The field value changes.
+8. Focus the ి sign key after క. Press Enter. The sign row hides. The target stays set and the panel stays open.
 
 ### 4.2 How a key reaches the field
 
@@ -312,15 +314,14 @@ These keys never collapse the panel: Tab, Shift+Tab, the arrow keys, Home, End, 
 
 1. The dock is fixed to the bottom of the viewport. It uses `env(safe-area-inset-bottom)`.
 2. When the panel opens, the dock adds bottom padding to the scroll container equal to the panel height. Then it scrolls the target field into view. The focused field must not be hidden (WCAG 2.4.11).
-3. Height cap, in all orientations and at all zoom levels. Use `visualViewport.height` (H), and listen to its `resize` event.
+3. Height cap, in all orientations and at all zoom levels: 50% of `visualViewport.height` (H). Listen to the `resize` event of `visualViewport`.
+   - Note: re-evaluate on device in KB-0 and KB-14 (human decision 2026-12-05).
    - While the panel is open, the dock sets a class on the app shell that makes a sticky app header `position: static`. Then a tall header at 400% zoom scrolls away and cannot cover the field. When the panel closes, the header is sticky again.
-   - Reserve (R) = the target field height (for a `<textarea>`, at most 3 lines) + 16 px.
-   - Cap = the larger of `0.5 × H` and `H − R`.
    - If the panel is taller than the cap, key heights shrink first, down to the minimum in section 7.5.
-   - If the panel is still taller than the cap, the key area scrolls vertically inside the panel. The header row (page buttons, message line) and the bottom row stay fixed. The sign row is sticky at the top of the scroll area.
+   - If the panel is still taller than the cap, the key area scrolls vertically inside the panel. The header row (page buttons, message line) and the bottom row stay fixed. The sign-row slot is sticky at the top of the scroll area.
    - When a key gets keyboard focus in the scroll area, scroll it into view (`block: 'nearest'`).
+   - The page keeps the other 50% of H. Rule 2 scrolls the field into view above the panel. If the field is taller than that space (for example a 3-line `<textarea>` on a short screen), the dock scrolls the field so that the line with the caret is visible above the panel. The field is never fully hidden (WCAG 2.4.11).
    - KB-6 builds this rule, because it depends on the key rows.
-   - Reason for the `H − R` term: on a tall phone in portrait, a strict 50% cap makes the keys scroll, but the field is visible with a taller panel. On short screens and at 400% zoom, the 50% term applies. The `H − R` term keeps the whole field visible. The 50% term is a floor on the panel height, so the page gets the smaller of `0.5 × H` and R. If R is larger than `0.5 × H` (a tall field on a short screen), the dock scrolls the field so that its top line, with the caret, is visible above the panel. The field is never fully hidden (WCAG 2.4.11).
 4. On desktop, the panel has a maximum width of 720 px and is centred, as in the prototype.
 
 ## 6. Input normalization and answer comparison
@@ -415,21 +416,10 @@ Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digit
 3. The accessible name of a character key is the English name, then the visible glyph (WCAG 2.5.3, Label in Name). Example: క has the name "ka క". The ి sign key has the name "vowel sign i ి". Markup: `<span class="visually-hidden">ka </span><span lang="te">క</span>`. On sign keys, the dotted circle U+25CC is in its own `aria-hidden="true"` span, so it is not in the name. A speech-input user can say the glyph ("tap క") or the English name.
 4. Function keys with an icon (space, backspace, Enter, hide) have an English name only. They show no text, so 2.5.3 does not apply.
 5. If no Telugu voice is installed, the screen reader still reads the English part first. For the glyph, it then reads the Unicode name (for example "Telugu letter ka"), a placeholder word, or nothing. The key stays usable, because the English part comes first. KB-13a records the result for NVDA and TalkBack.
-6. Unavailable keys. If the composer does not accept a key in the current context, the key gets `aria-disabled="true"` and the unavailable style (7.4, item 4). The key stays in the DOM and stays focusable. A press on it does nothing except the message in 7.3, item 5. This rule also applies to the sign row. The sign keys are always rendered. If the character before the caret is not a consonant or a virama, the sign keys are unavailable. Then focus never leaves the page because a key disappears (Q17).
-7. Hint for the sign row. If the sign keys are unavailable and the message line shows no message, the message line shows "Type a consonant first". The hint span is a sibling of the `role="status"` element, not a child. So the status region does not announce the hint each time it shows or hides. Item 9 gives the DOM layout. The sign row is a `role="group"` with `aria-label` "Vowel signs". While the hint shows, the group has `aria-describedby` set to the hint.
+6. Unavailable keys. If the composer does not accept a key in the current context, the key gets `aria-disabled="true"` and the unavailable style (7.4, item 4). The key stays in the DOM and stays focusable. A press on it does nothing except the message in 7.3, item 5. Example: the virama key at the start of the field. The sign row does not use this state. It hides as in the approved design (7.2, item 11).
+7. The sign row is a `role="group"` with `aria-label` "Vowel signs". It shows only when the character before the caret is a consonant or a virama (binding behaviour, Q17).
 8. Page buttons. The vowels and consonants page buttons are `<button>` elements with `aria-pressed`. Do not use `role="tablist"`. Tab semantics expect the arrow keys to move between the tabs only, but here the arrow keys move in the whole key grid (7.2, item 4). The selected page button has a cue that is different from focus (7.4, item 6).
-9. Message line. The panel header has one message line. It is a plain container with a fixed height, so keys do not move when a message shows. It has two sibling children:
-
-   ```html
-   <div class="message-line">
-     <span role="status"><!-- messages from 7.3, item 5 --></span>
-     <span id="sign-hint" hidden>Type a consonant first</span>
-   </div>
-   ```
-
-   - The `role="status"` span is in the DOM, empty, from the time the panel mounts. It shows visible text.
-   - The hint span shows only while the status span is empty and the sign keys are unavailable.
-   - The container itself has no live-region role.
+9. Message line. The panel header has one message line. It is a container with a fixed height, so keys do not move when a message shows. Its only child is a `<span role="status">`. The span is in the DOM, empty, from the time the panel mounts. It shows visible text. The container itself has no live-region role.
 10. The text field has `lang="te"`. The field label comes from the feature.
 
 ### 7.2 Focus and keyboard operation
@@ -437,7 +427,7 @@ Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digit
 1. A pointer press anywhere on the panel does not move focus. The panel root calls `preventDefault` on `pointerdown` and `mousedown` (section 4.1, item 7). Focus stays in the field. The caret stays in place.
 2. The panel is one tab stop (roving `tabindex`). The first time focus goes into the panel, the tab stop is the first character key of the current page (క on the consonants page, అ on the vowels page). After that, the tab stop is the last focused key.
 3. There are two ways from the field into the panel: Alt+ArrowDown in the field (section 4.1, item 5) and the toggle (section 7.6). The panel is rendered in the app shell, so normal Tab order from the field does not reach it.
-4. The arrow keys move focus in a grid. The grid rows, from top to bottom: the header row (page buttons, then the desktop hide button), the sign row (one or two rows, section 7.5), the page rows, the bottom row.
+4. The arrow keys move focus in a grid. The grid rows, from top to bottom: the header row (page buttons, then the desktop hide button), the sign row (one or two rows, section 7.5, only while it shows), the page rows, the bottom row. While the sign row is hidden, Up and Down skip its slot.
    - Left and Right move to the previous or next key in the same row. They stop at the ends of the row. They do not wrap.
    - Up and Down move to the key in the row above or below whose horizontal centre is nearest to the centre of the current key. If two keys are equally near, use the left key. They stop at the top row and the bottom row.
    - Home and End move to the first and last key of the row. Ctrl+Home and Ctrl+End move to the first and last key of the panel.
@@ -449,6 +439,13 @@ Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digit
 8. A key that the user presses while focus is in the panel never collapses or closes the panel. The only exceptions are the hide key and the hide button (section 5.1).
 9. Focus is always visible: a 2 px outline with a 2 px offset. It has 3:1 contrast against the key and against the panel (colours in 7.4).
 10. If the panel closes while focus is in the panel (hide key, or hide button from the keyboard), focus moves to the field's toggle. Focus never goes to `body`. If the panel closes while focus is outside the panel, focus does not move.
+11. Sign row hides while a sign key has focus. This happens after Enter or Space on a vowel sign key, or after a caret move. The controller does these steps in this order:
+    1. It sets the flag `panelUpdating`. The focus-leave check keeps the target and the panel while the flag is set (section 4.1.1).
+    2. It moves focus to the defined key: the first character key of the current page (క on the consonants page). This is the same key as the first roving tab stop (item 2). A user who typed a sign usually types a consonant next, and the consonants page starts with క.
+    3. It hides the sign row. The slot keeps its height (7.4, item 1).
+    4. It clears `panelUpdating` after the update is in the DOM (Svelte `tick()`).
+    5. It announces the move (7.3, item 7).
+    - Note: the focus moves before the row hides, so the browser never removes a focused element.
 
 ### 7.3 Announcements
 
@@ -461,16 +458,15 @@ Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digit
 
    | Event | Message |
    |---|---|
-   | Press on an unavailable sign key | "Type a consonant first" |
    | Press on another unavailable key | "not available here" |
    | Backspace at offset 0 | "nothing to delete" |
    | Key press while an IME composition is open | "Finish the word in your system keyboard first" (section 4.2, step 2) |
 6. A message stays visible until the next key press. To announce the same message again, clear the text and set it again in the next animation frame.
-7. When the sign keys change between available and unavailable, do not announce it. The keys stay in the same place (7.4, item 1).
+7. When the sign row shows or hides and focus is not in the sign row, do not announce it. When the row hides while a sign key has focus (7.2, item 11), announce the key name, then "vowel signs hidden". Example: "vowel sign i, vowel signs hidden". The screen reader then reads the newly focused key ("ka క") by itself.
 
 ### 7.4 Visual and motion
 
-1. The sign row always shows its keys, available or unavailable. Its height is fixed: one or two key rows (7.5). Keys do not move under the finger.
+1. The sign-row slot always keeps its height: one or two key rows (7.5), also while the row is hidden. Keys do not move under the finger.
 2. Colours. These values replace the prototype values where they are different. KB-7 tests every pair in this table in Playwright, from computed colours. Ratios are WCAG contrast ratios.
 
    | Pair | Light | Ratio | Dark | Ratio | Minimum |
@@ -536,7 +532,7 @@ Test (KB-7): Playwright reads the bounding box of every key at 320 x 568, 360 x 
 |---|---|---|---|
 | Key glyph | క, ◌ి | Layout data in `lang-te` | Telugu. Element has `lang="te"`. |
 | Key name (first part of the accessible name; the glyph follows, section 7.1, item 3) | "ka", "vowel sign i", "virama" | Names table in `lang-te` | English in v1 |
-| UI text | "Telugu keyboard", "Vowels", "Consonants", "Space", "Backspace", "Hide keyboard", "Telugu keys", "Vowel signs", "Alt+Down: Telugu keys", "Type a consonant first", "not available here", "nothing to delete", "deleted", "deleted character", "deleted N characters", "Finish the word in your system keyboard first" | App message catalog in `apps/web` (KB-5a) | UI language. v1 has English only. |
+| UI text | "Telugu keyboard", "Vowels", "Consonants", "Space", "Backspace", "Hide keyboard", "Telugu keys", "Vowel signs", "Alt+Down: Telugu keys", "vowel signs hidden", "not available here", "nothing to delete", "deleted", "deleted character", "deleted N characters", "Finish the word in your system keyboard first" | App message catalog in `apps/web` (KB-5a) | UI language. v1 has English only. |
 
 ### 8.2 Names table
 
@@ -562,7 +558,7 @@ Test (KB-7): Playwright reads the bounding box of every key at 320 x 568, 360 x 
 | `lang-te/text` (normalization, segmenter, comparison) | 3 KiB JS gzip, in the route chunk that uses it | CI |
 | First panel open, chunk in the precache, 4x CPU throttle | 150 ms from focus to visible panel, median of 10 runs | Playwright on Chromium only (KB-11) |
 | Key press to updated field, 4x CPU throttle | 16 ms (one frame), median of 10 runs | Measured inside the page: `performance.now()` from `pointerdown` to after `setRangeText`. Chromium only. Report only, no gate, until 20 CI runs show the median under 8 ms. Then a follow-up bead turns the gate on. |
-| Memory | No per-key DOM rebuild. Only the unavailable states (including the sign row) change with context. | Code review |
+| Memory | No per-key DOM rebuild. Only the sign-row visibility and the unavailable states change with context. | Code review |
 
 Note: CPU throttling works only in Chromium (DevTools protocol). WebKit runs the functional tests but not the timing tests. CI gates the first-open time on the median, not on a single run.
 
@@ -637,7 +633,7 @@ Depends on the Playwright, offline and axe harness (OtherTongue-uei.2). The "Eng
 | 3 | Physical keyboard | Chromium, Firefox, WebKit | Type Latin text into the field. Check that the panel does not change it. On a coarse-pointer emulation, check that Tab, the arrow keys, Escape and Alt+Down do not collapse the panel, and that one character key does (Q10). |
 | 4 | IME | Chromium, Firefox, WebKit | Dispatch `compositionstart`. Press a panel key. Check that the field does not change and that the message line shows the message. Check that the `role="status"` element existed before the message. Dispatch `compositionend`. Check that panel keys work again. |
 | 5 | Keyboard only | Chromium, Firefox | In the field, press Alt+Down. Move with the arrow keys in all four directions, Home, End, Ctrl+Home and Ctrl+End (7.2, item 4). Press Enter on keys. Press Escape. Check the field value and focus. Tab out of the panel. Check that the panel closes. |
-| 6 | Sign-row focus (blocker test) | Chromium, Firefox | In an empty field, press Alt+Down. Press Enter on క. Move focus to the ి sign key. Press Enter. Check: focus is still on the ి key, the key has `aria-disabled="true"`, the panel is open, and the field value is "కి". Press Enter again. Check: the field value does not change, and the message line shows "Type a consonant first". |
+| 6 | Sign-row focus (focus move when the row hides) | Chromium, Firefox | In an empty field, press Alt+Down. Press Enter on క. Move focus to the ి sign key. Press Enter. Check: the field value is "కి", the sign row is hidden, its slot height did not change, focus is on క (the first key of the consonants page), the panel is open, the target is still set, and the live region says "vowel sign i, vowel signs hidden". Press Enter. Check: the field value is "కిక". |
 | 7 | Toggle | Chromium, Firefox | Tab from the field to the toggle. Check `aria-controls`, `aria-expanded` and a 44 x 44 px box. Press Enter. Check that focus is on the first key. With the panel open, press Enter on the toggle again. Check that focus is on the first key and `aria-expanded` stays `true`. Use the desktop hide button from the keyboard. Check that focus is on the toggle and `aria-expanded` is `false`. On a fine-pointer profile, check that the Alt+Down hint is visible. |
 | 8 | Gap tap | Chromium, Firefox, WebKit | Focus the field. Tap the centre of a gap between two keys. Tap the panel padding. Check that the field keeps focus and the panel stays open. |
 | 9 | Drag off, then Enter | Chromium, Firefox | Press a key with the pointer. Move the pointer off the key. Release it. Focus that key from the keyboard. Press Enter. Check that exactly one character is inserted. |
@@ -645,8 +641,8 @@ Depends on the Playwright, offline and axe harness (OtherTongue-uei.2). The "Eng
 | 11 | Offline | Chromium | Install the service worker. Go offline. Reload. Open a keyboard field. The panel loads. |
 | 12 | axe | Chromium | No violations with the panel open, in light, dark, `forced-colors` and `prefers-contrast: more`. |
 | 13 | Contrast | Chromium | Read the computed colours. Check every pair in the table in section 7.4, item 2, in both themes. |
-| 14 | Sign row stable | Chromium, Firefox, WebKit | Type a consonant. Check that the sign keys become available and that no key bounding box moved. |
-| 15 | Caret move | Chromium, Firefox, WebKit | Type a word. Move the caret with an arrow key to after a consonant. Check that the sign keys become available. |
+| 14 | Sign row stable | Chromium, Firefox, WebKit | Type a consonant. Check that the sign row shows and that no key bounding box outside the sign row moved. Type a vowel sign. Check that the sign row hides and that no key bounding box moved. |
+| 15 | Caret move | Chromium, Firefox, WebKit | Type a word. Move the caret with an arrow key to after a consonant. Check that the sign row shows. |
 | 16 | Key size | Chromium | The key-size test in section 7.5. |
 | 17 | Height cap and focus not obscured (2.4.11) | Chromium, Firefox | At 320 x 256 (400% zoom on 1280 x 1024) and at 568 x 320: focus the field. Check that the panel height is at most the cap in section 5.3 and that the field bounding box is not fully covered by the panel. Move focus to a key in the scroll area. Check that the key is in view. Repeat at 320 x 256 with a sticky app header 80 px high: the header is static while the panel is open, and the field is not covered by the header or the panel. Repeat with a 3-line `<textarea>`: the line with the caret is visible. |
 | 18 | Reduced motion | Chromium | Emulate it. No animation runs. |
@@ -672,7 +668,7 @@ KB-13a tests, for NVDA and for TalkBack:
 3. Q9: with focus in the field, the test records whether the screen reader reads the `setRangeText` change, the live region, or both.
 4. Click-only path: a TalkBack double-tap on a key and NVDA browse-mode Enter on a key each insert exactly one character.
 5. TalkBack: from the field, the user reaches a panel key in 3 swipes or fewer (section 7.6, item 9).
-6. The sign-row focus test (12.3, group 6) with each screen reader. The screen reader keeps its place on the key.
+6. The sign-row focus test (12.3, group 6) with each screen reader. After a sign key, the screen reader says "vowel signs hidden", then reads the focused key క. The next Enter types క.
 
 ### 12.5 Platform policy
 
@@ -691,7 +687,7 @@ Decision of the human (2026-12-05, bead OtherTongue-uei.10): only automated test
 
 ### Decided by the human (2026-12-05)
 
-The human approved the proposal for each question below. The proposal is now the decision.
+The human approved the proposal for each question below, except Q17. The proposal is now the decision. For Q17, the human rejected the proposal and selected the fallback.
 
 | ID | Question | Decision |
 |---|---|---|
@@ -708,6 +704,7 @@ The human approved the proposal for each question below. The proposal is now the
 | Q11 | v1 keeps the engine inside `lang-te`, not as its own package. Accept? | Yes. Move it to its own package when a second language exists. |
 | Q14 | iPad: the user detaches the physical keyboard while the field keeps focus and the panel is collapsed. What happens? | The panel stays collapsed until the next tap on the field or the toggle. No detach event exists to react to. |
 | Q15 | If fast-check is rejected in the future, what replaces it? | A seeded random generator in the test helpers (about 20 lines), with no shrinking. Failures print the seed and the key sequence. |
+| Q17 | The approved design hides the sign row when the character before the caret is not a consonant or a virama. A hidden key takes keyboard and screen-reader focus with it. Should the sign keys always show, as unavailable keys? | No. Keep auto-hide; focus moves to the first character key of the current page, క on the consonants page (fallback). Section 7.2, item 11 gives the steps. |
 
 ### Technical (answer in the named bead)
 
@@ -721,7 +718,6 @@ The human approved the proposal for each question below. The proposal is now the
 | ID | Question | Proposal |
 |---|---|---|
 | Q16 | Do Telugu digits ౦-౯ and ASCII digits 0-9 compare as equal in answers and in dictionary search? A learner can type either form. v1 has no Telugu digit keys (Q4), but paste and OS keyboards can send them. | Yes. `normalizeTelugu` replaces ౦-౯ with 0-9 (section 6.1, step 6). The field keeps what the user typed. If a quiz teaches the Telugu digits, that quiz sets its own rule. |
-| Q17 | The approved design hides the sign row when the character before the caret is not a consonant or a virama. A hidden key takes keyboard and screen-reader focus with it. Approve the change: the sign keys always show, and they show as unavailable in that context (section 7.1, item 6)? | Yes. The keys keep their place, so nothing moves under the finger. The hint "Type a consonant first" tells the learner why the keys are dimmed. Fallback if the human rejects it: the row hides as in the prototype. If a sign key has focus when the row hides, focus moves to the first key of the current page. Drawback: a TalkBack or switch user loses their place after each sign. |
 
 ### Still open: for the native speaker
 
@@ -756,7 +752,6 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 | P-2 | Self-host and subset Noto Sans Telugu (spike 0002) | builder-web | phase-2 | none (to create) |
 | H-1 | Decide: accept fast-check as a dev dependency (Q8) | human | human | Decided 2026-12-05: accepted. Do not create this bead. |
 | H-2 | Decide: do Telugu and ASCII digits compare as equal (Q16) | human | human | Spec |
-| H-3 | Decide: approve the always-shown sign row with unavailable keys (Q17) | human | human | Spec |
 | OtherTongue-uei.10 | Automate screen-reader tests: NVDA on Windows 11 and TalkBack on Android 13 over ADB | qa | phase-2 | Exists. KB-11 and KB-13a depend on it. |
 
 ### KB-0: Device check of inputmode, focus and caret
@@ -826,7 +821,7 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 - **Acceptance criteria:**
   - A test field with `bind:value` updates when the controller applies an edit.
   - The caret is at `edit.caret` after each edit. `inputType` follows section 4.2, step 6.
-  - Tests 1 to 6 in section 4.1.1 pass. Test 7 (toggle) belongs to KB-8. The panel root runs the same focus-leave check as the field.
+  - Tests 1 to 6 in section 4.1.1 pass. Test 7 (toggle) belongs to KB-8. Test 8 (sign row hides) belongs to KB-6. The panel root runs the same focus-leave check as the field.
   - The click rules in section 4.2, step 1 have unit tests. One click, one touch tap, one Enter, and Enter after a mouse drag off each insert exactly one character.
   - The panel root calls `preventDefault` on `pointerdown` and `mousedown`.
   - The live regions are in the DOM from app start. Two equal announcements in a row are both announced. Backspace announcements follow section 7.3, items 3 and 4. The `announceInField` flag exists and defaults to `true`.
@@ -848,18 +843,19 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 ### KB-6: Keyboard panel UI
 
 - **Area:** builder-web
-- **Description:** Build `KeyboardPanel.svelte` and `Key.svelte` from the layout data. Include the header row (page buttons, message line, desktop hide button), the sign row (always rendered, one or two rows by width, section 7.5), the bottom row (space, backspace, Enter, hide on touch), hold-to-repeat and light and dark themes.
+- **Description:** Build `KeyboardPanel.svelte` and `Key.svelte` from the layout data. Include the header row (page buttons, message line, desktop hide button), the sign row (auto-hide with a fixed-height slot, one or two rows by width, section 7.5), the bottom row (space, backspace, Enter, hide on touch), hold-to-repeat and light and dark themes.
 - **Acceptance criteria:**
   - The panel matches the binding behaviour list in `design/keyboard/README.md`.
-  - Unavailable keys get `aria-disabled="true"` and the unavailable style (section 7.4, item 4). Sign keys stay rendered in every context.
+  - Unavailable keys get `aria-disabled="true"` and the unavailable style (section 7.4, item 4).
+  - The sign row hides as in the approved design. If a sign key has focus when it hides, the steps in section 7.2, item 11 run. Test 8 in section 4.1.1 passes.
   - The sign row has two rows below a panel width of 480 px and one row at 480 px or more (section 7.5).
-  - The message line has `role="status"` and is in the DOM from panel mount. It shows the hint "Type a consonant first" when the sign keys are unavailable.
+  - The message line contains a `role="status"` span that is in the DOM from panel mount (section 7.1, item 9).
   - The height cap in section 5.3, rule 3 works in portrait and landscape. The key area scrolls inside the cap when needed.
   - Key glyphs use the Noto Sans Telugu stack and `lang="te"`.
   - The touch hide key closes the panel and moves focus to the toggle.
   - Key heights follow section 7.5.
   - Screenshots in light and dark, phone and desktop, are in the PR.
-- **Depends on:** KB-2, KB-5a, KB-5b, H-3
+- **Depends on:** KB-2, KB-5a, KB-5b
 
 ### KB-7: Keyboard accessibility
 
@@ -869,7 +865,7 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
   - Each item in sections 7.1 to 7.5 has a test or a checked line in the PR.
   - axe reports no violations on the playground page with the panel open.
   - Playwright checks every colour pair in section 7.4, item 2, in light and dark, from computed colours.
-  - Playwright checks that keys do not move when the sign keys change state.
+  - Playwright checks that keys do not move when the sign row shows or hides.
   - The sign-row focus test (section 12.3, group 6) passes in Chromium and Firefox.
   - The key-size test (section 7.5) passes.
   - Each key's accessible name contains its visible glyph, with `lang="te"` on the glyph.
