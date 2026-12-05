@@ -14,3 +14,5 @@ An ADR records one important decision, why we made it, and what it costs.
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-technology-stack.md) | Technology stack and repository layout | Accepted |
+| [0004](0004-authentication-and-sessions.md) | Authentication, sessions and roles | Proposed |
+| [0005](0005-hosting-deployment-and-tls.md) | Hosting, deployment and TLS | Proposed |
