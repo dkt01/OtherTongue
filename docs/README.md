@@ -6,7 +6,7 @@
 |---|---|
 | Set up a development machine | [dev-setup.md](dev-setup.md) |
 | Build, test, and what CI runs | [building.md](building.md) |
-| Dependency updates | `dependencies.md` (planned: bead OtherTongue-iq3.15) |
+| Dependency updates and advisories | [dependencies.md](dependencies.md) |
 | How to contribute | [../CONTRIBUTING.md](../CONTRIBUTING.md) |
 | Writing style (STE100) | [writing-guide.md](writing-guide.md) |
 
