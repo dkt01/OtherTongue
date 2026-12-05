@@ -30,7 +30,7 @@ Do not list items that CI already proves.
 
 ## 4. Write
 
-Use the template in `docs/factory.md` section 5 exactly: a two-row table (Risk, Bead), then one `###` heading for each section.
+Use the template in `docs/factory.md` section 5 exactly: a three-row table (Status, Risk, Bead), then one `###` heading for each section.
 
 Check off an acceptance criterion only if there is evidence (a test name, a screenshot, a command output). Put each criterion that is not met in "Not tested" with the reason.
 
@@ -47,6 +47,11 @@ GitHub joins lines that have no blank line between them, and it adds a plain lin
 5. Keep each bullet to one or two short lines. Put long detail in a PR comment and link to it.
 6. Put file paths, commands and code in backticks.
 7. Delete a section that does not apply (for example Screenshots for a docs-only PR). Do not write "n/a" lines.
+
+### Set the Status row
+
+- `In progress — <what is left>` (for example, `In progress — review panel round 1`) while the PR is a draft.
+- `Ready for human review` only when the PR meets the three conditions in `docs/factory.md` section 5. The caller marks the PR ready at the same time.
 
 ### Check the PR title
 
