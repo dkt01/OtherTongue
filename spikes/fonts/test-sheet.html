@@ -7,7 +7,7 @@
 <!-- SPIKE ONLY: this page loads fonts from Google Fonts. The app must self-host fonts. No font files are committed. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;700&family=Noto+Serif+Telugu:wght@400;700&family=Anek+Telugu:wght@400;700&family=Mandali&family=Ramabhadra&family=NTR&family=Gidugu&family=Suravaram&family=Tenali+Ramakrishna&family=Ramaraja&family=Sree+Krushnadevaraya&family=Peddana&family=Timmana&family=Gurajada&family=Mallanna&family=Ponnala&family=Dhurjati&family=Hind+Guntur:wght@400;700&family=Lakki+Reddy&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;700&family=Noto+Serif+Telugu:wght@400;700&family=Anek+Telugu:wght@400;700&family=Mandali&family=Ramabhadra&family=NTR&family=Gidugu&family=Suravaram&family=Tenali+Ramakrishna&family=Ramaraja&family=Sree+Krushnadevaraya&family=Peddana&family=Timmana&family=Gurajada&family=Mallanna&family=Ponnala&family=Dhurjati&family=Hind+Guntur:wght@400;700&family=Lakki+Reddy&family=Chathura:wght@400;800&family=Ravi+Prakash&display=swap">
 <style>
 :root{--bg:#fbf9f5;--fg:#1d1b18;--mut:#5b5650;--card:#fff;--line:#d9d3ca;--acc:#0b5f73;--hit:#fff3c4}
 :root[data-theme=dark]{--bg:#16140f;--fg:#f1ede6;--mut:#b3ada3;--card:#201d17;--line:#3c372e;--acc:#7fd0e3;--hit:#4a3d10}
@@ -61,18 +61,21 @@ const FONTS=[
 ['Mallanna','Sans, round.'],
 ['Dhurjati','Sans, strong stroke.'],
 ['Ponnala','Display. Real-world: film poster.'],
-['Lakki Reddy','Handwriting style. Real-world: handwriting.']
+['Lakki Reddy','Handwriting style. Real-world: handwriting.'],
+['Chathura','Square, geometric display, shown at ExtraBold (800). Real-world: blocky film titles.',800],
+['Ravi Prakash','Heavy display. Real-world: film titles and posters.']
 ];
 const C=['క','ఖ','గ','చ','జ','ట','డ','త','ద','న','ప','బ','మ','య','ర','ల','వ','శ','స','హ'];
 const VS=['','ా','ి','ీ','ు','ూ','ృ','ె','ే','ై','ొ','ో','ౌ','ం','ః'];
 const VOW='అ ఆ ఇ ఈ ఉ ఊ ఋ ఎ ఏ ఐ ఒ ఓ ఔ'.split(' ');
 const CONJ='క్ష శ్ర స్త్ర ద్ధ ఙ్క క్క త్త ప్ర బ్ర గ్ర ద్ర న్న మ్మ ల్ల య్య స్థ ష్ట ణ్ణ త్వ జ్ఞ క్ర్య స్త్య న్మ ర్థ'.split(' ');
-const WORDS=['నువ్వు అంటే నాకు చాలా ఇష్టం','అమ్మ','నాన్న','అక్క','చెల్లి','అన్నయ్య','తమ్ముడు','తాతయ్య','అమ్మమ్మ','నానమ్మ','మామయ్య','అత్తయ్య','పెద్దనాన్న','పెద్దమ్మ','పిన్ని','బాబాయ్','వదిన','మరదలు','కూతురు','అల్లుడు','మనమరాలు','భార్య','భర్త','మెుగుడు'];
+const WORDS=['ఆత్రేయ','నువ్వు అంటే నాకు చాలా ఇష్టం','అమ్మ','నాన్న','అక్క','చెల్లి','అన్నయ్య','తమ్ముడు','తాతయ్య','అమ్మమ్మ','నానమ్మ','మామయ్య','అత్తయ్య','పెద్దనాన్న','పెద్దమ్మ','పిన్ని','బాబాయ్','వదిన','మరదలు','కూతురు','అల్లుడు','మనమరాలు','భార్య','భర్త','మెుగుడు'];
 const PARA='తెలుగు భారతదేశంలో అత్యధికంగా మాట్లాడే భాషలలో ఒకటి. స్నేహితులతో, కుటుంబంతో మాట్లాడటానికి ఇది చాలా ఉపయోగపడుతుంది.';
 const out=document.getElementById('out');
-for(const [n,d] of FONTS){
+for(const [n,d,w] of FONTS){
  const s=document.createElement('section');s.className='font';
  s.style.setProperty('--f',"'"+n+"'");
+ if(w)s.style.fontWeight=String(w);
  const hits=a=>a.map(x=>`<span>${x}</span>`).join('');
  const cons=['క','గ','త','న','మ','శ','హ'].map(c=>VS.map(v=>c+v).join(' ')).join('<br>');
  s.innerHTML=`<h2>${n}</h2><p class="meta">${d}</p>

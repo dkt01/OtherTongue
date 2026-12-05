@@ -39,6 +39,8 @@ The test sheet loads fonts from Google Fonts. This is allowed in the spike page 
 | Gidugu, Mallanna, Dhurjati | P. K. Guttula | Sans | OFL | 84.2 / 123.4 / 184.0 KB | No | General print sans. Little extra value over the fonts above. |
 
 The test sheet renders 19 families. The sheet has no font named "real-world" by official label. The "real-world" tag in the table is the author's guess from the Google category and the font name. **Not verified:** how close each font is to real signage, posters or newspapers. The human must judge this by eye. A native speaker or a Telugu designer should confirm.
+| Chathura | Appaji Ambarisha Darbha | Display, geometric | OFL | 35.0 KB (ExtraBold 800) | No (5 static weights: 100, 300, 400, 700, 800) | Square, blocky letterforms at ExtraBold. Matches the blocky style of many film title cards and posters. |
+| Ravi Prakash | Appaji Ambarisha Darbha | Display | OFL | 78.2 KB | No | Heavy title face. Film titles and posters. |
 
 ## Shaping problems seen
 
@@ -64,8 +66,9 @@ No problem was seen directly (see "Limits"). Documented risks:
 2. **Timmana** or **Tenali Ramakrishna** for signage (pick one after the eye check).
 3. **Suravaram** for newspaper text.
 4. **Lakki Reddy** for handwriting-like text.
+5. **Chathura ExtraBold (800)** for blocky film titles and title cards. Added after human review: many films use square, geometric title lettering (example: ఆత్రేయ in a blocky poster face). Ship only the 800 weight.
 
-Total extra weight is about 0.4 MB if all four are shipped. Each loads only when a lesson needs it.
+Total extra weight is about 0.45 MB if all five are shipped. Each loads only when a lesson needs it.
 
 **Self-hosting and subsetting (offline PWA):**
 1. Download the TTF from the `google/fonts` repository. Check each `OFL.txt` for Reserved Font Names.
@@ -74,6 +77,12 @@ Total extra weight is about 0.4 MB if all four are shipped. Each loads only when
 4. Serve from the app origin. Add the files to the service worker precache for the primary font. Cache the real-world fonts on first use in a lesson, and add them to the content pack so they work offline.
 5. Use `font-display: swap`, `lang="te"` on all Telugu text, and a system fallback of `Noto Sans Telugu, "Nirmala UI", "Gautami", sans-serif`. Do not call Google Fonts at run time. This keeps the app private and offline.
 6. Add a CI test that renders the test words with the subset and compares them with the full font. This catches lost conjuncts.
+
+## Human review (2026-12-05)
+
+- The human agrees with the recommendation.
+- The conjunct rows look right in Noto Sans Telugu and in the real-world fonts.
+- The human asked for a blocky display face, as used on film posters and title cards. Chathura ExtraBold and Ravi Prakash were added to the test sheet (with the word ఆత్రేయ). Chathura ExtraBold is the closest open-licence match for square, geometric title lettering. Licences checked in `google/fonts` METADATA.pb (both OFL); sizes are the Google Telugu-subset WOFF2 Content-Length.
 
 ## Questions for the human
 
