@@ -133,7 +133,7 @@ Each gate is a beads issue flagged with `bd human`, and all beads of the next ph
 - Light onboarding (first-run tour, optional help, "new feature unlocked" notices).
 - In-app issue report (basic) → GitHub Issues; triage agent labels.
 
-**Gate G3:** about 5 alpha users (incl. the speaker) finish the Core track start-to-finish · Lighthouse PWA/perf/a11y targets met on a low-end Android phone · no open accessibility bug beads at BLOCKER or MAJOR · a human runs a scripted screen-reader checklist of the Core track screens on each platform they have (one screen reader per platform) · no P0/P1 bugs open · speaker approves lesson content.
+**Gate G3:** about 5 alpha users (incl. the speaker) finish the Core track start-to-finish · Lighthouse PWA/perf/a11y targets met on a low-end Android phone · no open bug beads with label `accessibility` at P0 or P1 · automated screen-reader tests of the Core track pass on NVDA (Windows 11) and TalkBack (Android 13, driven over ADB) · manual checks (VoiceOver, JAWS, braille) are advisory and do not block · no P0/P1 bugs open · speaker approves lesson content.
 
 ### Phase 4 — References, feedback, beta channel
 - Interactive family tree diagram for relationship terms (incl. in-laws, speaker-gender switch; 3 design options from ux-designer first); interactive script combiner (consonant + vowel sign + conjunct → glyph + sound); interactive numbers guide.
