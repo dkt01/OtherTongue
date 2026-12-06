@@ -1,6 +1,6 @@
 # ADR-0007: Content licence and source-use policy
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-05). The human accepted this ADR in chat: "I accept that ADR as well."
 - **Date:** 2026-12-05
 - **Deciders:** Project owner (human approver); legal-privacy
 - **Bead:** OtherTongue-i3w.9 (proposal). The human decides in OtherTongue-i3w.10.
@@ -25,7 +25,7 @@ These facts affect the decision:
 
 ## Decision
 
-The human answered every open question on 2026-12-05 (see "Questions and decisions"). The answers agree with the recommendation below. The status stays Proposed until the human accepts the ADR.
+The human answered every open question on 2026-12-05 (see "Questions and decisions"). The answers agree with the recommendation below. The human accepted the ADR on 2026-12-05.
 
 1. **License the project's own content under CC BY-SA 4.0.** This covers text, data and generated audio in `content/` and in content packs. The code stays BSD-3-Clause.
 2. **Store no verbatim third-party quotes until a lawyer reviews risk R1.** A citation is evidence that people use a word. Every example sentence is written by the project. The human chose this (Q2, option 2). The human is not consulting a lawyer yet (Q6), so R1 stays open and this rule stays in force.
