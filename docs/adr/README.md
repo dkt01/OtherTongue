@@ -18,3 +18,4 @@ An ADR records one important decision, why we made it, and what it costs.
 | [0003](0003-telugu-fonts.md) | Telugu fonts | Accepted |
 | [0004](0004-authentication-and-sessions.md) | Authentication, sessions and roles | Accepted |
 | [0005](0005-hosting-deployment-and-tls.md) | Hosting, deployment and TLS | Accepted |
+| [0007](0007-content-licence-and-source-use.md) | Content licence and source-use policy | Accepted |
