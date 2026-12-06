@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pinni",
+  "language": "te",
+  "script": "పిన్ని",
+  "romanization_iso15919": "pinni",
+  "romanization_casual": ["pinni"],
+  "gloss_en": ["mother's younger sister", "father's younger brother's wife"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Mother's sister (younger)",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Mother's sister (younger)/ Father's sister-in-law (younger)\". Seed Telugu: పిన్ని. Seed romanization: Pinni."
+    }
+  ],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

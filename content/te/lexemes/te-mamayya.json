@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-mamayya",
+  "language": "te",
+  "script": "మామయ్య",
+  "romanization_iso15919": "māmayya",
+  "romanization_casual": ["mamayya"],
+  "gloss_en": ["maternal uncle (mother's brother)", "father-in-law", "father's sister's husband"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Mother's brother",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Mother's brother/ Father's brother-in-law/ Father-in- law\". Seed Telugu: మామయ్య. Seed romanization: Mamayya."
+    }
+  ],
+  "note": "Several kin paths. The kin rules (bead i3w.18) hold the exact paths.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

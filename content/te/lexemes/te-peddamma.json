@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-peddamma",
+  "language": "te",
+  "script": "పెద్దమ్మ",
+  "romanization_iso15919": "peddamma",
+  "romanization_casual": ["peddamma", "pedhamma"],
+  "gloss_en": ["mother's older sister", "father's older brother's wife"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Father's sister-in-law",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Father's sister-in-law/ Mother's sister (older)\". Seed Telugu: పెద్దమ్మ. Seed romanization: Pedhamma."
+    }
+  ],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

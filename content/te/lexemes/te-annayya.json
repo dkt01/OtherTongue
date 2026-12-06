@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-annayya",
+  "language": "te",
+  "script": "అన్నయ్య",
+  "romanization_iso15919": "annayya",
+  "romanization_casual": ["annayya", "annaya"],
+  "gloss_en": ["older brother"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "synonyms": ["te-anna"],
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Brother (older)",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Brother (older)\". Seed Telugu: అన్నయ్య. Seed romanization: Annaya."
+    }
+  ],
+  "questions": ["pending-annayya-romanization"],
+  "note": "Seed row has two words (అన్నయ్య and అన్న). Two lexemes linked by synonyms (ADR-0008 section 3). Seed romanization \"Annaya\" has one y; the script has doubled య్య.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

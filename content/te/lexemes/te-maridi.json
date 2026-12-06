@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-maridi",
+  "language": "te",
+  "script": "మరిది",
+  "romanization_iso15919": "maridi",
+  "romanization_casual": ["maridi"],
+  "gloss_en": ["husband's younger brother", "younger male cousin"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Husband's brother's wife (younger)",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Husband's brother's wife (younger)/ Mammayya's son (younger)\". Seed Telugu: మరిది. Seed romanization: Maridi."
+    }
+  ],
+  "questions": ["pending-maridi-seed-gloss"],
+  "note": "Seed gloss \"Husband's brother's wife (younger)\" is wrong (batch 1 D10: ignore that part). The speaker's answer is not applied here (bead i3w.4).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

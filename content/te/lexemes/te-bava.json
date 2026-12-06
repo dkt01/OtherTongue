@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bava",
+  "language": "te",
+  "script": "బావా",
+  "romanization_iso15919": "bāvā",
+  "romanization_casual": ["bava"],
+  "gloss_en": ["older sister's husband", "wife's older brother"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Sister's husband",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Sister's husband/ Husband's brother (older)/ Mammayya's brother (older)\". Seed Telugu: బావా. Seed romanization: Bava."
+    }
+  ],
+  "questions": ["pending-bava-script", "pending-bava-seed-gloss"],
+  "note": "Seed script బావా has a long final vowel. The word బావ and the call form బావా may be mixed up. Seed gloss has \"Mammayya's brother (older)\", probably a slip for the son of మామయ్య or అత్తయ్య; the seed gloss has no wife's older brother (batch 1 D8).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-mogudu",
+  "language": "te",
+  "script": "మెుగుడు",
+  "romanization_iso15919": "meuguḍu",
+  "romanization_casual": ["mogudu"],
+  "gloss_en": ["husband"],
+  "part_of_speech": "noun",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "synonyms": ["te-bhartha"],
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Husband",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Husband\". Seed Telugu: మెుగుడు. Seed romanization: Mogudu."
+    }
+  ],
+  "questions": ["pending-mogudu-spelling", "pending-bhartha-mogudu-register"],
+  "note": "Seed script మెుగుడు uses ె+ు in place of ొ. The usual spelling is మొగుడు (content/fixtures/kinship-terms.json). Text copied as received; the ISO form follows the letters as received. Register is a proposal: batch 1 C2 did not say if the word is rude.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

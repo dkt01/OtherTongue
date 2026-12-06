@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-koduku",
+  "language": "te",
+  "script": "కోడుకు",
+  "romanization_iso15919": "kōḍuku",
+  "romanization_casual": ["koduku"],
+  "gloss_en": ["son"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Son",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Son\". Seed Telugu: కోడుకు. Seed romanization: Koduku."
+    }
+  ],
+  "questions": ["pending-koduku-spelling"],
+  "note": "Seed script కోడుకు has ో. The usual spelling is కొడుకు with short ొ (content/fixtures/kinship-terms.json). Text copied as received.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

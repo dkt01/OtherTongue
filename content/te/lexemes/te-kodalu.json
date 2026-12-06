@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-kodalu",
+  "language": "te",
+  "script": "కోడులు",
+  "romanization_iso15919": "kōḍulu",
+  "romanization_casual": ["kodalu"],
+  "gloss_en": ["daughter-in-law"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Daughter-in-law",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Daughter-in-law\". Seed Telugu: కోడులు. Seed romanization: Kodalu."
+    }
+  ],
+  "questions": ["pending-kodalu-spelling"],
+  "note": "Seed script కోడులు has ు in the third syllable. The usual spelling is కోడలు, with అ. The seed romanization \"Kodalu\" has a. Text copied as received.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

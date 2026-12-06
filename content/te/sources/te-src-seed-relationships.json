@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-seed-relationships",
+  "language": "te",
+  "source_type": "native-speaker",
+  "title": "Seed word list: Relationships, from the native speaker ns-1",
+  "url": null,
+  "accessed": "2026-12-05",
+  "locator": "content/seed/raw/Relationships.md",
+  "note": "Raw list as received. Not covered by the repository licence until the speaker gives written permission (ADR-0007, Q3)."
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-maradhalu",
+  "language": "te",
+  "script": "మరదలు",
+  "romanization_iso15919": "maradalu",
+  "romanization_casual": ["maradhalu", "maradalu"],
+  "gloss_en": ["wife's younger sister", "younger female cousin"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Sister-in-law (younger)",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Sister-in-law (younger)/Brother's wife (younger)/ A guy's mammayya's daughter (younger)\". Seed Telugu: మరదలు. Seed romanization: Maradhalu."
+    }
+  ],
+  "questions": ["pending-maradalu-seed-gloss"],
+  "note": "Seed gloss has \"Brother's wife (younger)\" and \"mammayya\" (a typo for Mamayya). Batch 1 D9 asks about the younger brother's wife and the answer is \"correct\" without detail.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

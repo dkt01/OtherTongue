@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bhartha",
+  "language": "te",
+  "script": "భర్త",
+  "romanization_iso15919": "bharta",
+  "romanization_casual": ["bhartha", "bharta"],
+  "gloss_en": ["husband"],
+  "part_of_speech": "noun",
+  "register": "formal",
+  "regions": [],
+  "region_notes": null,
+  "synonyms": ["te-mogudu"],
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Husband",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Husband\". Seed Telugu: భర్త. Seed romanization: Bhartha."
+    }
+  ],
+  "questions": ["pending-bhartha-mogudu-register"],
+  "note": "Seed row has two words (భర్త and మెుగుడు). Two lexemes linked by synonyms. Batch 1 C2: \"భర్త is more formal\".",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
