@@ -331,7 +331,7 @@ These keys never collapse the panel: Tab, Shift+Tab, the arrow keys, Home, End, 
 `normalizeTelugu(s: string, opts?: { foldDigits?: boolean }): string` applies these steps in this order. `foldDigits` defaults to `true`.
 
 1. Unicode NFC. Example: U+0C46 U+0C56 becomes U+0C48 (ై).
-2. Remove U+200C (ZWNJ) and U+200D (ZWJ). They change the glyph shape, not the word. This step is a proposal until the native speaker answers Q-N5.
+2. Remove U+200C (ZWNJ) and U+200D (ZWJ). They change the glyph shape, not the word. The native speaker confirmed this step (Q-N5, 2026-12-06).
 3. Remove invisible format characters: U+200B (zero width space), U+FEFF (byte order mark), U+200E and U+200F (direction marks), U+00AD (soft hyphen). Some OS keyboards and paste sources add them. They are never part of a word.
 4. Replace each run of white space with one U+0020. Trim both ends.
 5. Remove trailing `.`, `?`, `!`, `,` and U+0964 / U+0965 (danda marks).
@@ -719,14 +719,18 @@ The human approved the proposal for each question below, except Q17. Q16 adds a 
 
 ### Still open: for the native speaker
 
-| ID | Question |
-|---|---|
-| Q-N1 | Do learners need ఌ ౡ ౘ ౙ ౚ ఀ on the keys? Is ఱ still taught? |
-| Q-N2 | Check the English and Telugu names of every key (for example పొల్లు for virama, సున్నా for anusvara). |
-| Q-N3 | Is the key order on each page the order learners know (వర్ణమాల)? |
-| Q-N4 | If a learner leaves out ఁ (candrabindu), is the answer still correct? If yes, list it as an accepted form in the content, or add a normalization rule. |
-| Q-N5 | Is it correct to treat a word with ZWNJ (visible virama) and the same word with a conjunct as the same answer? |
-| Q-N6 | Should the sign ృ be on the sign row (కృష్ణ, ప్రకృతి)? The approved sign row does not have it. Today the learner types ృ with the ఋ key on the vowels page. |
+First answers from the native speaker on 2026-12-06 (`content/review/2026-12-05-seed-batch.md`). "Unknown" means the speaker does not know. KB-12 must find a second source for those items, for example a Telugu teacher or school textbooks.
+
+| ID | Question | Answer (2026-12-06) |
+|---|---|---|
+| Q-N1 | Do learners need ఌ ౡ ౘ ౙ ౚ ఀ on the keys? Is ఱ still taught? | No. Do not put them on the keys. |
+| Q-N2 | Check the English and Telugu names of every key (for example పొల్లు for virama, సున్నా for anusvara). | Unknown. Still open. |
+| Q-N3 | Is the key order on each page the order learners know (వర్ణమాల)? | Unknown. Still open. |
+| Q-N4 | If a learner leaves out ఁ (candrabindu), is the answer still correct? If yes, list it as an accepted form in the content, or add a normalization rule. | Unknown. The speaker sees ఁ only in old books. |
+| Q-N5 | Is it correct to treat a word with ZWNJ (visible virama) and the same word with a conjunct as the same answer? | Both forms are common. Treat them as the same answer (section 8, step 2 stays). |
+| Q-N6 | Should the sign ృ be on the sign row (కృష్ణ, ప్రకృతి)? The approved sign row does not have it. Today the learner types ృ with the ఋ key on the vowels page. | Unknown. Still open. |
+
+The speaker also said: most people type Telugu in Roman letters today, and Telugu keyboards are not common. Bead OtherTongue-6l7.22 records this for the product plan.
 
 ## 14. Unverified items
 
