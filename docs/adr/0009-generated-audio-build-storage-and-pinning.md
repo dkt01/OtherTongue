@@ -47,7 +47,7 @@ A separate **render workflow** makes the audio. It renders only new **audio keys
 | D1 | Audio files do not go into git (except the spike evidence) | Human, 2026-12-05 (bead description) |
 | D2 | Content-addressed cache keyed by a hash of the text, model, model revision, voice and parameters; a separate job renders only new keys; a committed manifest with key, file hash and approval status; packs get files by manifest | Human, 2026-12-05 (bead description, as options to decide); Proposed (details) |
 | D3 | Approval attaches to exact audio bytes. Approved clips are never regenerated silently. | Human, 2026-12-05 (bead description); ADR-0006 D3 |
-| D4 | Automatic screening (ASR round trip and signal checks) runs in the render workflow. A clip is removed only if two signals agree. ASR alone never accepts a clip. | [Spike 0001](../spikes/0001-tts.md), "Automatic screening"; ADR-0006 D4 |
+| D4 | Automatic screening (ASR round trip and signal checks) runs in the render workflow. A clip is removed if two signals agree, or if the encoded-file check of ADR-0006 D7 fails. ASR alone never accepts a clip. | [Spike 0001](../spikes/0001-tts.md), "Automatic screening"; ADR-0006 D4 |
 | D5 | Indic Parler-TTS is the model. The credit line ships with its audio. | Human, 2026-12-05 ([spike 0001](../spikes/0001-tts.md), "Decision"; [ADR-0007](0007-content-licence-and-source-use.md) decision 4) |
 | D6 | A reviewer can regenerate or replace one clip (new seed, other preset, or a human recording) | Human, 2026-12-05 ([spike 0001](../spikes/0001-tts.md), "Decision"); ADR-0006 D5 gives the ladder. This ADR gives the data path. |
 | D7 | Storage in immutable GitHub releases, lossless masters, the manifest layout, the three-job workflow, attestations, secrets, the NAS mirror (sections below) | Proposed |
@@ -73,14 +73,14 @@ This ADR needs these changes. The owners of those ADRs make them. Until they do,
 | X1 | ADR-0008 | Add `audio/` to the list of folders under `content/` that the content validator skips. The audio validator of this ADR checks `content/audio/`. | 3 |
 | X2 | ADR-0008 | Assumption: on each **audio holder** (a lexeme, each item in `forms[]`, an example), `audio` stays an ordered list of audio keys with at most one item (`maxItems: 1`). The key is for the holder's own `script`, so the element names no field. A recording later replaces the key. | 4 |
 | X3 | ADR-0008 | Add the optional field `tts_text` next to `script` on each audio holder (lexeme, each form, example). It is the synthesis-text hint of ADR-0006 D5 step 4. It maps to `tts_text` in the recipe. | 1, 4 |
-| X4 | ADR-0008 | In the change rule of ADR-0008 (section "Change rule"), a change to `audio` only is not a content change. It needs no new `revision` and does not lower `native-verified`. The audio review records cover audio. | 4 |
+| X4 | ADR-0008 | In the change rule of ADR-0008 (section "Change rule"), a change to `audio` or `tts_text` only is not a content change. It needs no new `revision` and does not lower `native-verified`. The audio review records cover audio. | 4 |
 | X5 | ADR-0006 | Split `screened` (D4): verdict `pass` only. Add `screen-borderline` for a clip with one signal only. It does not ship without native review. | 6, 8 |
 | X6 | ADR-0006 | Add `superseded` and `withdrawn` to the clip states (D4). Neither ships. Add `withdrawn` to the states that enter the D5 ladder. | 6 |
 | X7 | ADR-0006 | Allow `screen-failed` → `approved` if the speaker overrules the screening, or keep it final (Q7). | 6 |
 | X8 | ADR-0006 | Record the residual risk of `torch` 2.5.1 (CVE-2025-32434). Move the runtime pin to `torch` 2.6 or later if the Parler commit allows it. | 7.6 |
 | X9 | ADR-0006 | State that an approval binds the master SHA-256 and the SHA-256 of the rendition that the speaker heard. The re-check after a format change (D7) is a new approval that names the new rendition. | 2, 6 |
 | X10 | ADR-0006 | Rename `ttsText` to `tts_text` in D5 step 4 and in the follow-up lines, to match ADR-0008. | 1 |
-| X11 | ADR-0008 | Remove the sentence about camelCase field names. Cite this ADR by name ("ADR-0009 section 4, Validator rules"), not by number only. Set `maxItems: 1` on `audio`. Use the same list of allowed `tts_text` characters in every section that names it. | 3, 4 |
+| X11 | ADR-0008 | Make the batch file rules (frozen rows, an answer filled once) apply to audio review rows too, with the extra cells of section 3, rule 10. Remove the sentence about camelCase field names. Cite this ADR by name ("ADR-0009 section 4, Validator rules"), not by number only. Set `maxItems: 1` on `audio`. Use the same list of allowed `tts_text` characters in every section that names it. | 3, 4 |
 
 ### 1. Audio key
 
@@ -94,7 +94,7 @@ An audio key names one recipe: the inputs that make one clip.
    | `language_id` | PR (checked) | Language of the text. It must match `^[a-z]{2,3}$` and have a profile on `main`. |
    | `kind` | `main` | `tts`. `recording` is reserved (section 6, rule 9). |
    | `text` | PR | The exact `script` text of the audio holder, in NFC. |
-   | `tts_text` | PR | The holder's synthesis-text hint (X3), in NFC, or `null`. ADR-0006 requires `tts_text` to use the same Telugu letters as `text`. |
+   | `tts_text` | PR | The holder's synthesis-text hint (X3), in NFC, or `null`. ADR-0006 requires `tts_text` to use the same Telugu letters as `text`. It must not equal `text`. |
    | `text_prep` | `main` | The preparation rule, for example `te-final-stop-v1` (the spike adds a full stop to a bare word). It applies to `tts_text` if set, otherwise to `text`. |
    | `engine` | `main` | `parler-tts` |
    | `model` | `main` | The TTS model `repo` and its full 40-character `revision`. Also `text_encoder`: the description tokenizer `repo` and `revision` of ADR-0006 D1 (`google/flan-t5-large` at `0613663d0d48ea86ba8cb3d7a44f0f65dc596a2a`). |
@@ -105,10 +105,10 @@ An audio key names one recipe: the inputs that make one clip.
    | `post` | `main` | The trim rule, the loudness rule of ADR-0006 D7, and the master format (`flac-16-v1`). The spike trim rule is named here `trim-40db-100ms-v1`. |
 
 2. **The profile on `main`.** `tools/tts/profiles/<language_id>.json` holds every field that `main` fixes. It also holds these items: the allowed presets, the seed range, the screening profile, the encoding profile, and the SHA-256 of every model and tokenizer file. It is code (BSD-3-Clause), and a normal PR changes it. The workflow reads it only from `main`.
-3. **Key.** The key is the lowercase hex SHA-256 of the recipe in RFC 8785 (JSON Canonicalization Scheme) form. It has 64 characters and matches `^[a-f0-9]{64}$`.
+3. **Key.** The key is the lowercase hex SHA-256 of the recipe in RFC 8785 (JSON Canonicalization Scheme) form. It has 64 characters and matches `^[a-f0-9]{64}$`. In JSON files the field that holds a key is named `id` (in an entry) or `expected_id` (in the test vectors), never `key` or `token`. Reason: the repository secret scan (gitleaks 8.30.1, the pinned pre-commit hook) reports `"key": "<64 hex>"` and `"audio_key": "<64 hex>"` as `generic-api-key`. A sample entry with `id`, `superseded_by`, `audio`, `master_sha256` and `rendition_sha256s` passed the same hook (checked 2026-12-06).
 4. **No fractions.** Every number in a recipe is an integer. A value with a fraction (for example a temperature) is a decimal string, such as `"1.0"`. This keeps RFC 8785 number forms out of the key.
 5. **Inputs and the key.** ADR-0006 D3 lists the inputs that define a clip. The recipe holds all of them, except the encoder settings. The encoder settings belong to the rendition (section 2), because one master can have more than one encoding over time. The CPU type and the `ffmpeg` build are not pinned. The manifest records them as provenance.
-6. **Test vectors.** `content/audio/key-vectors.json` holds recipes with their expected keys. It includes Telugu text with conjuncts, ZWNJ, a `tts_text` and a `text_encoder`. Every tool that computes a key must pass these vectors in CI.
+6. **Test vectors.** `content/audio/key-vectors.json` holds recipes with their expected keys (field `expected_id`). It includes Telugu text with conjuncts, ZWNJ, a `tts_text` and a `text_encoder`. Every tool that computes a key must pass these vectors in CI.
 7. **Same text, same audio.** Two items with the same text and recipe share one key and one clip. A learner then hears the same text the same way in every place, and the speaker reviews it once.
 8. **Project text only.** Only the `script` field of an audio holder gets audio. No audio is made from a romanization, a gloss, a source record or a quote ([ADR-0007](0007-content-licence-and-source-use.md) section 2).
 
@@ -131,12 +131,12 @@ An audio key names one recipe: the inputs that make one clip.
    | `overrides.json` | For an exact NFC text: a seed and a preset ID only | A person |
 
 2. **One file for each entry.** Two branches that add or change different entries never conflict in git. An entry is about 2 KB. 3 000 clips give about 6 MB of text.
-3. **Format.** The canonical form of each JSON file is exact: the output of `JSON.stringify(value, null, 2)`, then one LF. Keys are in the fixed order of the entry schema. UTF-8, no byte order mark. The key tool, the publish job and the restore workflow write only this form. The audio validator checks it byte for byte. `content/audio/` goes into `.prettierignore`, because Prettier does not give one unique form for JSON. The validator checks the key against `^[a-f0-9]{64}$` and the release tag against `^audio-[a-z]{2,3}-[0-9]{8}-[0-9]{1,3}$` before it uses them in a path.
+3. **Format.** The canonical form of each JSON file is exact: the output of `JSON.stringify(value, null, 2)`, then one LF. In Python, `json.dumps(value, ensure_ascii=False, indent=2) + "\n"` gives the same bytes, because all strings are NFC and all numbers are integers. Keys are in the fixed order of the entry schema. UTF-8, no byte order mark. The key tool, the publish job and the restore workflow write only this form. The audio validator checks it byte for byte. `content/audio/` goes into `.prettierignore`, because Prettier does not give one unique form for JSON. The validator checks the key against `^[a-f0-9]{64}$` and the release tag against `^audio-[a-z]{2,3}-[0-9]{8}-[0-9]{1,3}$` before it uses them in a path.
 4. **Entry.** Example (hash values are shortened for reading; real values have 64 characters):
 
    ```json
    {
-     "key": "3f9c…",
+     "id": "3f9c…",
      "recipe": {
        "key_version": 1,
        "language_id": "te",
@@ -230,12 +230,20 @@ An audio key names one recipe: the inputs that make one clip.
    }
    ```
 
-5. **Machine part and review part.** The fields `key`, `recipe`, `master`, `renditions`, `rendered` and `screening` are the **machine part**. Only the publish job writes them. The fields `status`, `superseded_by` and `reviews` are the **review part**. A PR changes them under the rules of section 6. The publish job attests the machine part (section 7.8).
+5. **Machine part and review part.** The fields `id`, `recipe`, `master`, `renditions`, `rendered` and `screening` are the **machine part**. Only the publish job writes them. The fields `status`, `superseded_by` and `reviews` are the **review part**. A PR changes them under the rules of section 6. The publish job attests the machine part (section 7.8).
 6. **Locations are not in the entry.** An entry holds only hashes. The `stores/` files say which release holds each file. A restore or a move to another backend changes only `stores/` files. The entries do not change, so the immutable-field rule in section 6 holds.
-7. **Live stores files.** A `stores/` file with `replaced_by: null` is live. Every SHA-256 that an entry uses is in at least one live `stores/` file. A SHA-256 can be in more than one live `stores/` file (for example, after the same key was rendered in two PRs, section 6, rule 12). The weekly check job and the pack build accept any live location.
+7. **Live stores files.** A `stores/` file lists every file in its release: masters, renditions and Sigstore bundles (section 7.8). A `stores/` file with `replaced_by: null` is live. Every SHA-256 that an entry uses is in at least one live `stores/` file. A SHA-256 can be in more than one live `stores/` file (for example, after the same key was rendered in two PRs, section 6, rule 12). The weekly check job and the pack build accept any live location. A `stores/` file can list a SHA-256 that no entry uses (for example, after the same key was rendered in two PRs). The NAS mirror downloads every file of every live `stores/` file. This keeps the mirror simple, and the extra files are small.
 8. **One master, one entry.** A master SHA-256 is in at most one entry. The validator rejects a second entry with the same master SHA-256. So a hand-written entry cannot point at the attested files of another key.
 9. **`reviewer`** is a role ID from `content/reviewers.json` ([ADR-0008](0008-content-schema.md), section "Reviewer role IDs"), never a name ([ADR-0007](0007-content-licence-and-source-use.md) section 5).
-10. **`batch`** uses the ADR-0008 evidence form: the batch name in `content/review/`, without `.md` (ADR-0008 keeps this form). The batch file has a row for each item. The first cell of the row is `item`. The last cell is the answer. The answer follows the ADR-0008 batch-answer rule: it is not empty, and "not sure", "?" and "-" are not answers.
+10. **`batch`** uses the ADR-0008 evidence form: the batch name in `content/review/`, without `.md` (ADR-0008 keeps this form). The ADR-0008 batch file rules apply to audio batches too: rows are frozen after the speaker answers, and an answer is filled once (X11). An audio batch row has these cells, in this order:
+    - `item` (the first cell);
+    - the master SHA-256;
+    - the SHA-256 of the rendition that the speaker heard;
+    - the score for correct sounds;
+    - the score for natural;
+    - wrong sound (yes or no);
+    - the answer (the last cell). The answer follows the ADR-0008 batch-answer rule: it is not empty, and "not sure", "?" and "-" are not answers.
+11. **Trust boundary of batch files.** A person with write access could commit a made-up batch file. This is the same trust boundary as for text reviews in ADR-0008. It rests on the human merge of every PR.
 
 ### 4. From content to audio
 
@@ -246,6 +254,7 @@ An audio key names one recipe: the inputs that make one clip.
    - `--sync`: remove each key whose entry no longer matches its holder. An entry matches if its `text` equals the holder's `script` and its `tts_text` equals the holder's `tts_text`.
 3. **Text merges without audio.** A PR can add or change text with no audio. `--sync` removes stale keys in the same PR. Audio comes in the same PR or in a later PR, when someone runs `--request` and the render workflow. So the render workflow never blocks a text change.
 4. **Sticky keys.** Without `--replace`, the key tool never changes a key while the entry matches its holder. A change to the profile on `main` (for example a new model commit) applies only to new requests. This stops a mass regeneration that discards approvals. Validator rule 4.6.10 enforces this for approved clips.
+6. **Replace an approved clip.** Rule 4.6.10 allows only one approved entry for each text. So replace an approved clip in this order: render the candidate through `requests.json`; merge; let the speaker review it. Then, in one PR, add the candidate's `approve` record, mark the old entry `superseded`, and run `--request --replace` to move every holder to the new key.
 5. **Regenerate one clip.** ADR-0006 D5 gives the ladder. For a new seed or another preset, the reviewer adds an override for the text. For a synthesis-text hint, the reviewer sets `tts_text` on the holder. Then the reviewer runs `--request --replace`. The holders get a new key. The old entry stays. For ladder step 2 (seeds 1 to 4), `--request` adds the recipe inputs for each seed to `requests.json`. The speaker hears the candidates side by side. Then `audio` gets the chosen key, and `requests.json` loses the others.
 6. **Validator rules.** The audio validator runs in the content CI job of bead OtherTongue-i3w.7. It compares the head with the merge base (`--base origin/main`).
    1. Every key in `audio` on the head has an entry. The entry's files are in a live `stores/` file.
@@ -256,11 +265,18 @@ An audio key names one recipe: the inputs that make one clip.
    6. No content refers to an entry with status `superseded` or `withdrawn`.
    7. No file with one of these extensions exists outside `spikes/`: `.opus`, `.ogg`, `.oga`, `.flac`, `.wav`, `.mp3`, `.m4a`, `.mp4`, `.aac`, `.webm` (D1).
    8. **Stores files.** For each new or changed **live** `stores/` file: its release exists, is published and immutable, and its asset names and sizes match that `stores/` file. For a `stores/` file that changes from live to replaced: `replaced_by` names a live `stores/` file that holds every SHA-256 of the old file. The validator does not look for the lost release.
-   9. **Provenance.** For each new or changed entry with `kind: tts`, whatever its status: each file has a valid file attestation, and a valid entry statement equals the entry's machine part (section 7.8). A failure is an error.
-   10. **Approved audio changes only by supersede.** If a holder's key on the base has an `approved` entry, and the head key is different while the holder's `script` is the same, then the head marks the base entry `superseded` with `superseded_by` equal to the new key. The only exception: the base entry is already `withdrawn`. This also covers a change of `tts_text` and a hand edit of the key.
-   11. **New entries.** An entry that is not on the base has a status of `generated`, `screen-failed`, `screen-borderline` or `screened`, and empty `reviews`.
+   9. **Provenance.** For each new or changed entry with `kind: tts`, whatever its status: each file has a valid file attestation, and a valid entry statement equals the entry's machine part (section 7.8.4). A failure is an error.
+   10. **Approved audio is bound to its text.** For each language and each `text`, at most one entry is `approved`. If such an entry exists on the head, every audio holder of that language whose `script` equals that `text` holds that entry's key. An empty `audio`, another key, a changed `tts_text`, or a deleted and re-added holder all fail this rule. Only the `superseded` or `withdrawn` mark on that entry frees the text. This rule does not depend on holder identity, so two PRs in a row cannot go around it.
+   11. **New entries.** An entry that is not on the base has a status of `generated`, `screen-failed`, `screen-borderline` or `screened`, and empty `reviews`. Review records always come in a later PR.
    12. **One master, one entry** (section 3, rule 8).
-7. **Network and cost.** Rules 6.8 and 6.9 need the network. They run only for new or changed files, against `--base`. Without `--base`, the validator skips rules 6.8 and 6.9 and prints a notice. The pre-commit hook runs without network, so it skips them. CI and the pack build always run them. The pack build checks every shipped entry, not only changed ones.
+   13. **Status of an unreviewed entry.** If the status is `generated`, `screen-failed`, `screen-borderline` or `screened`, it equals the status that the screening verdict gives: `null` gives `generated`, `removed` gives `screen-failed`, `borderline` gives `screen-borderline`, and `pass` gives `screened`. It also equals the status in the matching entry statement (7.8). Any other status follows the path of section 6, rule 3, with its review records.
+   14. **No recordings yet.** The validator rejects every entry with `kind: recording` until the follow-up decision of section 6, rule 9.
+   15. **Review records match the batch.** Each review record equals its batch row (section 3, rule 10): `master_sha256`, `rendition_sha256s`, `scores` and `wrong_sound`. Each pair of `batch` and `item` is used by at most one record in the whole manifest.
+7. **Network and cost.** The validator compares with the merge base, as in the ADR-0008 change rule.
+   - Rule 4.6.8 needs the GitHub API: one call for each new or changed `stores/` file.
+   - Rules 4.6.9 and 4.6.13 verify Sigstore bundles offline (`gh attestation verify --bundle`, section 7.8). They need one download of the trusted root for each run, and the bundle files. Release asset downloads do not count against the API rate limit.
+   - So the API budget of one CI run is about one call for each changed `stores/` file, far below the limit of 1 000 calls each hour for `GITHUB_TOKEN`.
+   - Without `--base`, the validator skips rules 4.6.8 and 4.6.9 and prints a notice. The pre-commit hook runs without network, so it skips them. CI and the pack build always run them. The pack build checks every shipped entry, not only changed ones, with the same offline bundles.
 8. **No silent change of verified items.** A change to `audio` alone does not change `revision` or the verification state of the item (X4). The review records of section 6 are the evidence for audio.
 
 ### 5. Storage: immutable GitHub releases
@@ -297,7 +313,7 @@ Each entry has one status. ADR-0006 D4 gives the meaning, the approval bars and 
 
 Rules (the validator checks them against the base branch):
 
-1. **Immutable machine part.** After an entry exists, its `key`, `recipe`, `master` and `rendered` do not change. `screening` changes only from `null` to a result, in a screen-only run (7.5). The publish job can add a rendition. It never removes or changes one.
+1. **Immutable machine part.** After an entry exists, its `id`, `recipe`, `master` and `rendered` do not change. `screening` changes only from `null` to a result, in a screen-only run (7.5). The publish job can add a rendition. It never removes or changes one.
 2. **Review records are append-only.** A PR can add a record to `reviews`. It cannot change or delete an existing record.
 3. **Allowed changes of status.**
    - `generated` → `screened`, `screen-borderline` or `screen-failed` (screen-only run).
@@ -314,8 +330,8 @@ Rules (the validator checks them against the base branch):
    - A `withdraw` record has a recorded answer, but no `scores` and no `wrong_sound`.
 6. **Approval binds bytes.** In an `approve` record, `master_sha256` equals `master.sha256`. Each value in `rendition_sha256s` equals the SHA-256 of a rendition in the entry. These are the renditions that the speaker heard. A re-check after a format change adds a new `approve` record for the new rendition (X9).
 7. **Approval needs an answer.** Each record names a committed batch file and an item in it with the speaker's answer (section 3, rule 10). The record copies the scores. An agent copies the answer. It never writes a record without a recorded answer ([factory.md](../factory.md) hard rule 7).
-8. **Consistent batch.** ADR-0006 D4 rule 4 defines a noisy batch. Each audio batch file records both scores and both verdicts of each repeat pair. The validator computes the result from them. It refuses `approve` and `reject` records from a batch that is noisy or that has no repeat pairs.
-9. **Recordings.** `kind: recording` is reserved for a human recording that replaces one clip (ADR-0006 D5 step 5 and D8). Its recipe holds the source file SHA-256 and the consent record ID in place of the model fields, plus the same `post` steps. Do not add recordings until two things are true. First, the speaker gave the consent of ADR-0006 D8. Second, the human decided the licence terms for recordings ([plan](../plan.md) section 6, Gate G4). No item needs a recording. If all clips for a text fail, the item ships with no clip (ADR-0006 D5 step 6).
+8. **Consistent batch.** ADR-0006 D4 rule 4 defines a noisy batch. Each audio batch has at least 3 repeat pairs. The batch file records both scores and both verdicts of each repeat pair. The validator computes the result from them. It refuses `approve` and `reject` records from a batch that is noisy or that has fewer than 3 repeat pairs.
+9. **Recordings.** `kind: recording` is reserved for a human recording that replaces one clip (ADR-0006 D5 step 5 and D8). Its recipe holds the source file SHA-256 and the consent record ID in place of the model fields, plus the same `post` steps. The validator rejects recordings now (rule 4.6.14). When they are allowed, a recording ships only as `approved` (ADR-0006 D8), and no screening state applies to it. The follow-up decision also sets how a recording gets provenance. Do not allow recordings until two things are true. First, the speaker gave the consent of ADR-0006 D8. Second, the human decided the licence terms for recordings ([plan](../plan.md) section 6, Gate G4). No item needs a recording. If all clips for a text fail, the item ships with no clip (ADR-0006 D5 step 6).
 10. **No silent regeneration.** The workflow skips every key that has an entry on `main` or on the PR branch, whatever its status. An approved clip changes only through a new key, a new entry, a new approval and the `superseded` mark on the old entry. A person makes each step in a PR. Validator rule 4.6.10 enforces this.
 11. **Supersede moves every reference.** The PR that marks an entry `superseded` also moves every `audio` key that is the old key to the new key (validator rule 4.6.6).
 12. **Same key in two PRs.** Two open PRs can render the same key. Then both PRs add an entry file at the same path, and git shows a conflict. When the second PR rebases, it keeps the entry from `main` and drops its own entry. It keeps its own `stores/` file. It keeps its review records only if their hashes equal the hashes of the entry from `main`. Otherwise the speaker reviews the clip from `main` again.
@@ -328,7 +344,8 @@ Rules (the validator checks them against the base branch):
 
 1. `workflow_dispatch` on `main`. The workflow file and all scripts come from `main`.
 2. Inputs: `pr` (an integer), `head_sha` (40 hexadecimal characters) and `mode` (`render`, `screen-only` or `add-rendition`). The workflow checks the formats first.
-3. A `concurrency` group for each PR (`audio-render-<pr>`). GitHub keeps at most one waiting run in a group. A newer waiting run replaces an older waiting run. This is acceptable, because both runs do the same work from the same inputs.
+3. A `concurrency` group for each PR (`audio-render-<pr>`). GitHub keeps at most one waiting run in a group. A newer waiting run cancels an older waiting run. The older run can have another mode or an older `head_sha`, so dispatch a cancelled run again if its work is still needed.
+5. The workflow file sets `permissions: {}` at the top level. Each job sets only the permissions in section 9.
 4. **Do not push to the PR branch while a render run is active.** The run pushes its own commits. A push from another source stops the run (7.4, step 2).
 
 #### 7.2 Safe checkout of the PR data
@@ -338,7 +355,7 @@ Rules (the validator checks them against the base branch):
 3. Read only JSON under `content/`. Never run code, scripts or workflow files from the PR.
 4. Reject any symbolic link (git mode 120000) in the data folder. Resolve each path, and reject a path that is outside the data folder.
 5. Check each `language_id` against `^[a-z]{2,3}$` and the profiles on `main`.
-6. Refuse a text or `tts_text` that is not NFC, that has characters outside the Telugu block and the allowed punctuation of the profile, or that is longer than 300 characters.
+6. Refuse a text or `tts_text` that is not NFC, or that is longer than 300 code points after NFC. Refuse a character outside the allowed list: the characters that ADR-0008 allows in `script` (section "Telugu text rules"), including the space, ZWNJ and ZWJ. The profile can narrow this list. It can never widen it.
 7. Give PR values to shell steps only through `env:`. Never put a `${{ }}` expression with PR data inside a `run:` script.
 
 #### 7.3 Three jobs
@@ -347,9 +364,9 @@ No job holds all the privileges.
 
 | Job | Holds | Does |
 |---|---|---|
-| `plan` | Permission `contents: read`. No secret. No environment. | Does the safe checkout (7.2). Writes each requested text, `tts_text`, seed and preset ID, and the key, into the job summary. The human reads this list before approving the `render` job. |
-| `render` | Environment `audio-render`. `HF_TOKEN` only in the `env:` of the download step. Permission `contents: read` only. | Downloads and hash-checks the model files. It does not run `huggingface-cli login` and leaves no token file. Runs the render and screening steps with `HF_HUB_OFFLINE=1` and no token. Collects the requested keys that have no entry on `main` or on the PR branch. Rebuilds each recipe with the key tool from `main`, from the PR's `text`, `tts_text`, `seed`, preset ID and `language_id` only. Skips and reports a key that does not match the rebuilt recipe. Renders, screens, and writes the files and the new entries. Uploads one artifact for each chunk, with a SHA-256 list. Artifacts hold no model files. Their retention is 1 day. |
-| `publish` | Permissions `contents: write`, `id-token: write`, `attestations: write`. No secret. | Runs after `render`, also if `render` stopped (`if: always()`). Downloads artifacts of the current run ID only. Checks each chunk (7.4 step 1). Then runs the chunk transaction. |
+| `plan` | Permission `contents: read`. No secret. No environment. | Does the safe checkout (7.2). Writes the number of requested keys first, then each text, `tts_text`, seed, preset ID and key in a fenced code block in the job summary. It stops if more than 600 keys are requested (the job summary has a 1 MiB limit). It uploads the planned list as an artifact. The human reads the summary before approving the `render` job. |
+| `render` | Environment `audio-render`. `HF_TOKEN` only in the `env:` of the download step. Permission `contents: read` only. | Downloads and hash-checks the model files. It does not run `huggingface-cli login` and leaves no token file. Runs the render and screening steps with `HF_HUB_OFFLINE=1` and no token. Collects the requested keys that have no entry on `main` or on the PR branch. Refuses a key that is not in the planned list. Rebuilds each recipe with the key tool from `main`, from the PR's `text`, `tts_text`, `seed`, preset ID and `language_id` only. Skips and reports a key that does not match the rebuilt recipe. Renders, screens, and writes the files and the new entries. Uploads one artifact for each chunk, with a SHA-256 list. Artifacts hold no model files. Their retention is 1 day. |
+| `publish` | Permissions `contents: write`, `id-token: write`, `attestations: write`. No secret. | Runs after `render`, also if `render` stopped (`if: always()`). Downloads artifacts of the current run ID only. Checks each chunk (7.4 step 1). Then runs the chunk transaction. It writes commits through the Git Data API, or in a folder that is not the PR data checkout. |
 
 #### 7.4 Chunk transaction (render mode)
 
@@ -363,11 +380,11 @@ Each chunk has at most 50 keys. For each chunk, the publish job does these steps
    - Check each entry against the entry schema. Check that `reviews` is empty and that `status` agrees with `screening.verdict`.
    - Check that no master SHA-256 is already in an entry on `main` or on the PR head.
 2. **Check the PR head.** The PR head must be the last known head. Before the first chunk, this is `head_sha`. Before each later chunk, it is the commit that this run pushed for the chunk before. If the head moved, stop before the release.
-3. Create a draft release.
+3. Create a draft release with the tag `audio-<language_id>-<YYYYMMDD>-<n>` and an explicit `target_commitish` (the commit of `main` that runs the workflow). To choose `<n>`, count existing tags, releases and drafts.
 4. Upload the files.
 5. Download each file again and check its size and SHA-256.
-6. Attest each file and each entry statement (7.8).
-7. Publish the release.
+6. Attest each file and each entry statement (7.8). Download each Sigstore bundle with `gh attestation download` and upload it to the draft.
+7. Publish the release. If the tag is taken (an existing git tag counts), change the draft's `tag_name` to the next free `<n>` and publish again. The attestations bind SHA-256 values, not tags, so they stay valid.
 8. Commit the new entries and the `stores/` file. The commit changes only JSON files under `content/audio/`.
 9. Push the commit to the PR branch as a fast-forward of the last known head. A run never force-pushes.
 
@@ -375,11 +392,13 @@ A run never commits an entry whose files are not in a published release. A run c
 
 If the push in step 9 fails because the branch moved, the run stops. The release of that chunk then has no entries on any branch. All chunks after it are not published either. The next run renders all those keys again. The monthly clean-up job deletes the orphan release. Rule 7.1.4 keeps this case rare.
 
+If a new key gives a master SHA-256 that an entry already has, step 1 rejects that key and the job summary lists it. Use the next ladder step for that text (ADR-0006 D5).
+
 #### 7.5 Other modes and the time budget
 
 1. **Time budget.** The `render` job stops starting new keys after 4.5 hours. This leaves time for the last key and the artifact upload under the 6-hour job limit. At the spike speed, one run renders about 450 word clips. Sentences take longer: Parler needed up to 39 s for one clip, and ASR time also grows with length. So a run of sentences renders fewer clips, perhaps about 250. Run the workflow again for the rest. Keys that already have entries are skipped.
-2. **Screen-only mode.** The `render` job reads the `generated` entries on the PR head. It gets their masters by hash, checks each master's attestation and SHA-256, and runs the screening step. It does not run the TTS model. The `publish` job makes no release. Its step 1 checks: each entry exists on the PR head with status `generated` and `screening: null`; only `screening` and `status` change; the new status agrees with the verdict; `reviews` stays byte-identical. Then it attests a new entry statement (7.8), commits and pushes with steps 2, 8 and 9.
-3. **Add-rendition mode.** For a new encoding profile (section 2, rule 4). The `render` job makes the renditions from the masters. The `publish` job runs the steps of 7.4. Its step 1 checks: each entry exists on the PR head and has no rendition for the current profile on `main`; only `renditions` grows; the existing renditions, `reviews` and the rest of the entry stay byte-identical. It attests the new files and a new entry statement.
+2. **Screen-only mode.** The `render` job reads the `generated` entries on the PR head. For each entry, it first runs the full entry check of 7.8.4 (a verified statement equals the current machine part). It recomputes the key from the PR head and the profile on `main`. It gets the master by hash, checks the SHA-256, and runs the screening step. It does not run the TTS model. The `publish` job makes no release. Its step 1 checks: each entry exists on the PR head with status `generated` and `screening: null`; only `screening` and `status` change; the new status agrees with the verdict; `reviews` stays byte-identical. Then it attests a new entry statement (7.8). It puts the bundle in a small release that holds only bundles, with a `stores/` file. Then it commits and pushes with steps 2, 8 and 9.
+3. **Add-rendition mode.** For a new encoding profile (section 2, rule 4). For each entry, the `render` job first runs the full entry check of 7.8.4 and recomputes the key, as in screen-only mode. It makes the rendition from the master. It runs the encoded-file check of ADR-0006 D7 rule 2 on it. It does not publish a rendition that fails. It lists that entry in the job summary for the ladder. The `publish` job runs the steps of 7.4. Its step 1 checks: each entry exists on the PR head and has no rendition for the current profile on `main`; only `renditions` grows; the existing renditions, `reviews` and the rest of the entry stay byte-identical. It attests the new files and a new entry statement.
 
 #### 7.6 Supply chain
 
@@ -390,8 +409,8 @@ If the push in step 9 fails because the branch moved, the run stops. The release
 5. Load model weights only from safetensors files. Parler has `model.safetensors`. The description tokenizer needs no weights.
 6. The ASR model has PyTorch weights only as a pickle file (`pytorch_model.bin`). Do not unpickle it. Convert it once to safetensors in a separate workflow with two jobs:
    1. The `convert` job has `contents: read` and no secret. It downloads only the listed files at commit `bc8626d162a43fd3c9febcc34c27e5780815014e`. It checks the SHA-256 of `flax_model.msgpack` against its Git LFS object ID (`3e1e59fe706bb5796ff15c9f2ebe7c634dd813ca8c33e5ec5adcb78b969f34b3`). Msgpack is not pickle. It installs `flax` and `jax` from a hash-locked file and converts the weights to safetensors.
-   2. It checks the result: it transcribes the 81 spike clips. The transcripts must equal the ones in `spikes/tts/samples/asr.json`. A difference stops the work. It uploads the safetensors file and its SHA-256 as an artifact.
-   3. The `publish-model` job (`needs: convert`) has only `contents: write`. It checks the artifact against the SHA-256. It publishes the file with its Apache-2.0 licence in an immutable release with the tag `model-asr-te-<n>`.
+   2. It checks the SHA-256 of every other downloaded file against the profile on `main`. It checks the result: it transcribes the 81 spike clips. The transcripts must equal the ones in `spikes/tts/samples/asr.json`. A difference stops the work. It uploads the safetensors file and its SHA-256 as an artifact, and writes the SHA-256 into its job summary.
+   3. The `publish-model` job (`needs: convert`) has `contents: write`, `id-token: write` and `attestations: write`. It checks the artifact against the SHA-256. It attests the file with `actions/attest-build-provenance`. It publishes the file with its Apache-2.0 licence in an immutable release with the tag `model-asr-te-<n>`.
    4. A PR records the SHA-256 in the profile on `main`.
 7. `torch` 2.5.1 (the ADR-0006 D1 pin) has CVE-2025-32434: `torch.load` can run code, also with `weights_only=True`. The rules above avoid `torch.load` on downloaded files. The risk stays if a library calls it internally (X8, residual risk R1).
 
@@ -404,15 +423,16 @@ If the push in step 9 fails because the branch moved, the run stops. The release
 
 #### 7.8 Provenance
 
-1. **File attestation.** The publish job attests each master and rendition with `actions/attest-build-provenance`. The attestation binds the file's SHA-256 to this workflow, this repository, `refs/heads/main` and the run ID.
+1. **File attestation.** The publish job attests each master and rendition with `actions/attest-build-provenance`. The attestation binds the file's SHA-256 to this workflow, this repository, `refs/heads/main` and the run ID (SLSA provenance).
 2. **Entry statement.** The publish job also attests one statement for each entry, with `actions/attest` and the custom predicate type `https://othertongue.net/attestations/audio-entry/v1`. The subject is the master file. The predicate holds the entry's machine part (section 3, rule 5), the status that the publish job set, the run ID and the workflow commit. Screen-only and add-rendition runs attest a new statement, because they change the machine part.
-3. **Check.** The audio validator (rule 4.6.9) and the pack build check every `kind: tts` entry, whatever its status:
-   - For each file: `gh attestation verify <file> --repo <owner>/<repo> --signer-workflow <owner>/<repo>/.github/workflows/audio-render.yml --source-ref refs/heads/main --deny-self-hosted-runners`.
-   - For the entry: the same command on the master with `--predicate-type https://othertongue.net/attestations/audio-entry/v1`. One verified statement must equal the entry's machine part. The run ID in the first statement must equal `rendered.run_id`.
-   - Any failure is an error. There is no exception for `approved` entries, because restored files keep their attestations (rule 5).
-4. **Effect.** A hand-made release with a hand-written entry fails. A hand edit of `screening` or of the status that the publish job set (for example `screen-failed` to `screened`) fails. An entry that points at the attested files of another key fails (also section 3, rule 8).
-5. **Restored files.** An attestation belongs to the SHA-256, not to the release. A restored file (section 11) keeps its attestation.
-6. **Until the checks run.** Q8 option B (ship only `approved` audio) stays in force until both the file check and the entry check run in CI and in the pack build.
+3. **Bundles.** The publish job stores each Sigstore bundle as a release asset next to its file (section 7.4, step 6). The `stores/` file lists the bundles too. So checks run offline and do not use the GitHub API.
+4. **Check.** The audio validator (rules 4.6.9 and 4.6.13) and the pack build check every `kind: tts` entry, whatever its status. They fetch the trusted root once for each run (`gh attestation trusted-root`), then verify offline:
+   - For each file: `gh attestation verify <file> --bundle <bundle> --custom-trusted-root <root> --repo <owner>/<repo> --signer-workflow <owner>/<repo>/.github/workflows/audio-render.yml --source-ref refs/heads/main --deny-self-hosted-runners --format json`. The run ID in the SLSA provenance of the master equals `rendered.run_id`.
+   - For the entry: the same command on the master with its statement bundles and `--predicate-type https://othertongue.net/attestations/audio-entry/v1 --format json`. The order of statements is not defined. So compare each verified predicate with the entry: one must equal the entry's machine part and its status.
+   - Any failure is an error. There is no exception for `approved` entries, because restored files keep their attestations and bundles (rule 6).
+5. **Effect.** A hand-made release with a hand-written entry fails rule 4.6.9. A hand edit of `screening` fails rule 4.6.9. A hand edit of the status of an unreviewed entry (for example `screen-failed` to `screened`, or `generated` to `screened`) fails rule 4.6.13. An entry that points at the attested files of another key fails rules 4.6.9 and 4.6.12. Screen-only and add-rendition runs cannot launder a hand-written entry, because they check it first (7.5).
+6. **Restored files.** An attestation belongs to the SHA-256, not to the release. A restored file (section 11) keeps its attestation. The restore copies its bundle too.
+7. **Until the checks run.** Q8 option B (ship only `approved` audio) stays in force until both the file check and the entry check run in CI and in the pack build.
 
 ### 8. Screening step
 
@@ -476,10 +496,10 @@ Approved clips are the costly part. Each one holds the speaker's time, and the p
    1. The human makes a draft release with a **new** tag in the GitHub web interface. The tag follows the audio tag pattern (section 5). A deleted tag cannot be used again. The human attaches the lost files from the NAS mirror. The NAS gets no GitHub credentials.
    2. The human starts the restore workflow on `main` (section 9) with the draft's tag.
    3. The workflow checks that the tag matches the audio tag pattern, and that no other release or draft holds the tag.
-   4. It checks each file name and SHA-256 against the manifest. It checks each file attestation (7.8).
+   4. It checks each file name and SHA-256 against the manifest. It checks each file attestation with its bundle (7.8). The human attaches the bundles from the mirror too.
    5. It publishes the draft as an immutable release.
    6. It pushes a branch `restore/<tag>` with one commit. The commit adds a `stores/` file for the new tag, and sets `replaced_by` to the new tag in the old `stores/` file. Then every SHA-256 of the lost release is again in a live `stores/` file, and the weekly check job passes.
-   7. The human opens the PR from that branch. The PR is opened by a person, so its CI runs normally. (A push with `GITHUB_TOKEN` alone does not start CI, see 7.7.)
+   7. The human opens the PR from that branch. The PR is opened by a person, so its CI runs normally. (A branch with no PR has no `pull_request` run.)
 
    The entries do not change, so approvals stay valid.
 7. **Loss of GitHub.** The NAS mirror and any clone hold everything. A new backend needs a new kind of `stores/` file and a copy of the files.
@@ -577,7 +597,8 @@ Approved clips are the costly part. Each one holds the speaker's time, and the p
 | R1 | `torch` 2.5.1 has CVE-2025-32434. A library can call `torch.load` on a downloaded file. | Only hash-checked files from pinned commits. Safetensors only. No write token in the job that renders. X8 asks ADR-0006 to move the pin. |
 | R2 | A person with write access deletes an audio release. | NAS mirror, weekly check job, restore workflow. |
 | R3 | GitHub changes release limits or prices, or the attestation service. | The store is replaceable through `stores/` files. Q8 option B is the fallback for provenance. See "Revisit when". |
-| R4 | The Hugging Face account that holds the gate is a personal account, shared with the project's automation. If that account is lost or locked, CI cannot download the model. | Q2 (project-owned account). The kept model copy on the NAS (section 11, rule 4). Approved clips are not affected. |
+| R4 | The Hugging Face account that holds the gate is a personal account, shared with the project's automation. If that account is lost or locked, CI cannot download the model. If its token leaks, someone can use it under the owner's account and gate terms. | Q2 (project-owned account). A read-only fine-grained token, only in one step (section 9). Rotation. The kept model copy on the NAS (section 11, rule 4). Approved clips are not affected. |
+| R5 | A person with write access can dispatch the render workflow again and again until a clip passes screening, and then use the entry of the run that passed. | Each run needs the human's environment approval and shows its plan (7.3). A passed clip is still genuine model output with an honest screening result. Lessons need native approval anyway. |
 
 ## Questions for the human
 
