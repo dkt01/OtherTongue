@@ -4,6 +4,8 @@
 - **Date:** YYYY-MM-DD
 - **Deciders:** <human approver>, <agent roles that contributed>
 - **Bead:** <beads issue id>
+- **Decision record:** <accepted by, local date> (`docs/adr/decision-record-template.md`)
+- **Spec:** <path in `docs/specs/`, if the ADR is split. At most 400 lines in this file (ADRs proposed after 2026-12-06). The ADR PR adds a stub. The implementing bead completes it.>
 
 ## Context
 

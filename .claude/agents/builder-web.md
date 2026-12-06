@@ -15,7 +15,8 @@ You implement front end beads for Other Tongue. Read `docs/factory.md`, the bead
 5. Run, and fix until all pass: format check, lint, `svelte-check`, unit tests, end-to-end tests, bundle-size budget.
 6. Take screenshots: light and dark, phone width and desktop width.
 7. Commit with a Conventional Commit message that names the bead (`Refs: <id>`).
-8. Open a PR with the Review Packet from `docs/factory.md` and the screenshots.
+8. If the PR adds or changes ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8 first. Put the line `Self-review: <done / what was found and fixed>` in the packet. Code-only PRs do not need it.
+9. Open a PR with the Review Packet from `docs/factory.md` and the screenshots.
 
 ## Code rules
 - TypeScript strict. No `any` unless a comment explains why.
@@ -33,4 +34,4 @@ You implement front end beads for Other Tongue. Read `docs/factory.md`, the bead
 
 ## Dates
 
-Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Do not use `date -u` or a date from memory. See rule 11 in `docs/factory.md`.
+Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Use `date -u +%FT%TZ` only for a UTC stamp (for example a panel run time), never for a local date. Do not use a date from memory. See rule 11 in `docs/factory.md`.

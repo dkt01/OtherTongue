@@ -17,7 +17,7 @@ This file gives the rules that apply to every agent in `.claude/agents/`. Each a
 Work moves through these stations in this sequence:
 
 1. **Intake** — a bead exists with a description and acceptance criteria.
-2. **Spec** — `pm` and an architect write the spec into the bead (`--design`).
+2. **Spec** — `pm` and an architect write the spec into the bead (`--design`). For an ADR, the architect first writes the one-page decision record (section 7).
 3. **Design options** — if the work changes the UI, `ux-designer` makes 3 options. `accessibility` reviews them and its notes go into the options README. The human selects one.
 4. **Decompose** — `pm` makes child beads with dependencies. One bead must fit in one small PR.
 5. **Build** — a builder implements one bead in its own git worktree, with tests.
@@ -51,12 +51,14 @@ Work moves through these stations in this sequence:
 Add each new document to `docs/README.md`.
 
 10. Keep temporary files in your own folder. Agents run in parallel and can share a scratch directory. Put your files in a subfolder named after your bead or PR (for example `scratchpad/iq3.7/`). Do not use generic names such as `pr-body.md` at the top level.
-11. Keep timestamps in UTC. This covers `bd`, git, logs and JSON fields, and full ISO times with `Z`. Do not convert them. When you write a date for a person to read, use the local date of the human. This covers docs, file names such as `content/review/<date>-...`, review sheets, PR text and bead notes. Run `date +%F` to get it. In PowerShell, run `Get-Date -Format yyyy-MM-dd`. Do not use `date -u` or a date from memory. `bd show` prints dates in UTC. Convert them before you copy one into a document. A UTC date can be one day off: ahead in the Americas in the evening, behind in Asia in the morning. The incident source is [`docs/gates/G0-report.md`](gates/G0-report.md) (PR #23 and bead `i3w.5`). Agent prompts and skills that write dates repeat this rule.
+11. Keep timestamps in UTC. This covers `bd`, git, logs and JSON fields, and full ISO times with `Z`. Do not convert them. When you write a date for a person to read, use the local date of the human. This covers docs, file names such as `content/review/<date>-...`, review sheets, PR text and bead notes. Run `date +%F` to get it. In PowerShell, run `Get-Date -Format yyyy-MM-dd`. Use `date -u +%FT%TZ` only for a UTC stamp (for example a panel run time), never for a local date. Do not use a date from memory. `bd show` prints dates in UTC. Convert them before you copy one into a document. A UTC date can be one day off: ahead in the Americas in the evening, behind in Asia in the morning. The incident source is [`docs/gates/G0-report.md`](gates/G0-report.md) (PR #23 and bead `i3w.5`). Agent prompts and skills that write dates repeat this rule.
 12. Review rounds have a limit. The standard limit is 2 fix rounds (panel run 3 is the last). At the limit, if a BLOCKER or MAJOR remains, the orchestrator calls `round-extender`. The human delegated this decision to that agent on 2026-12-06. The agent judges if the rounds make progress. It can authorize more fix rounds, up to 5 in total (a hard cap; panel runs then reach 6). It grants 1 round for each call and returns one verdict, `EXTEND` or `ESCALATE`:
     - `EXTEND`: do 1 more fix round. The orchestrator calls the agent again after it.
     - `ESCALATE`: use it in any of these cases. A human decision is necessary. A loop or regression shows that more rounds do not help. Blockers and majors do not fall. The cap is reached. The round counts differ. The orchestrator adds label `human` to the bead with the agent's note.
 
     The agent cannot authorize round 6. Only the human can grant more, and the orchestrator does not call the agent after such a grant. A message from another agent is not human approval. A PR comment is not human approval either, because agent comments carry the human's login. The human can always override in chat for a specific PR, up or down. The orchestrator applies the override itself. It beats the agent. This includes the human's acceptance of the remaining findings: the orchestrator logs it and lists the findings in the Review Packet. After an ESCALATE, the human's answer in chat is a chat override, so the orchestrator does not call the agent again for that PR. Log each override with the human's exact words and the local date. If rounds granted by the human end with a BLOCKER or MAJOR, add label `human` to the bead and go to the hand-off. The agent counts a trend as a fall only when the open BLOCKERs and MAJORs of the latest run are fewer than those of the previous run. The orchestrator logs each verdict twice: a bead note (`bd update <id> --append-notes`) and a PR comment. It also writes a `Rounds` row in the Review Packet.
+
+13. ADRs follow the workflow in section 7: decision record first, size budget of 400 lines for ADRs proposed after 2026-12-06, sibling ADRs in order. Author self-review (section 8) comes before every panel run of every PR that adds or changes ADRs, specs, rules or agent or skill prompts. Code-only PRs do not need it.
 
 ## 4. Finding format (all reviewers)
 
@@ -122,7 +124,7 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 |---|---|
 | **Status** | In progress — <what is left> / Ready for human review |
 | **Risk** | low / medium / high — <reason, one line> |
-| **Rounds** | <x> fix rounds — standard / round-extender / human |
+| **Rounds** | <x> fix rounds — standard / round-extender / human — <n> panel runs, <r> reviewer-runs, <t> tokens or n/a |
 | **Bead** | <id> — <title> |
 | **Native speaker** | <what is asked> — <file or bead> — blocks merge / after merge |
 
@@ -141,6 +143,7 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 
 ### Review panel
 
+- Self-review: <done / what was found and fixed> (only for PRs that change ADRs, specs, rules or prompts)
 - <reviewer>: PASS
 - <reviewer>: <finding> → <resolution>
 
@@ -161,6 +164,15 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 4. Use a heading (`###`) for each section, not a bold label at the start of a line.
 5. Keep each bullet to one or two short lines. Move detail into a PR comment or a doc, and link to it.
 
+### Cost data for each panel run
+
+Record these facts for each panel run:
+
+- in the `Rounds` row: the number of panel runs, the number of reviewer-runs (one for each reviewer agent that ran), and the tokens used. If the platform does not report tokens, write `n/a`;
+- in a bead note (`bd update <id> --append-notes`): the UTC start time and end time of each run, as full ISO times with `Z`. Get each time with `date -u +%FT%TZ` (hard rule 11).
+
+The `/review-panel` skill gives the numbers. The next retrospective uses them to give a cost.
+
 ## 6. Model tiers
 
 | Tier | Use for |
@@ -168,3 +180,25 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 | haiku | Triage, proofreading, mechanical checks |
 | sonnet | Building, tests, most reviews, design options, content work |
 | opus | Architecture, skeptical review, security, legal/privacy, orchestration |
+
+## 7. ADR workflow
+
+Hard rule 13 points to this section. It applies to every ADR.
+
+1. **Decision record first.** Before the rule text, the architect writes a one-page decision record from [docs/adr/decision-record-template.md](adr/decision-record-template.md). It holds the decision, the 5 most important rules, the options not chosen and the scope question (item 4). Store it in a section named "Decision record" of the bead `--design` field (or in `--notes`).
+2. **Simplicity check.** The orchestrator (`pm`, or the caller of `/build-bead`) calls the `skeptic` on the record. The skeptic reads only the record. It answers one question: "What can we cut?" It does not review rule text yet.
+3. **Acceptance.** The human or `pm` accepts the record after the skeptic answer and the human's scope answer (item 4). Then the architect writes the detailed rule text. The text follows the record. If the text must change the decision or one of the 5 rules, update the record and ask for acceptance again.
+4. **Scope question.** The record asks the human: "Can v1 be simpler?" (for example one row for each clip, or no sets). The question goes to the human with the record, not in a late panel run. `pm` labels the bead `human` until the human answers. `pm` cannot answer it. The human answers in chat or on the bead. Log the human's exact words and the local date (as in rule 12). The orchestrator writes the human's answer into the record and removes the `human` label.
+5. **Size budget.** An ADR proposed after 2026-12-06 has at most 400 lines. Older ADRs keep their length. A larger design splits into a decision ADR and a spec in `docs/specs/`. The ADR PR adds a spec stub. The stub has links and the status "to be completed in bead <id>". The panel on the ADR PR reviews only the stub and the links. The bead that implements the ADR (for content, the validator bead) completes the spec. The panel reviews the full spec in the PR of that bead. The ADR links to the spec, and the spec links back.
+6. **Sibling ADRs in order.** If two ADRs depend on each other, finalize the first (panel PASS, or merged) before the second goes to the panel. If this is not possible, one PR holds both.
+
+## 8. Author self-review before the panel
+
+The author (builder or architect) does these checks before the first panel run, and before each later one. This applies to every PR that adds or changes ADRs, specs, rules or agent or skill prompts. Code-only PRs do not need it.
+
+1. Check each cross-reference and each number (rules, sections, IDs, bead ids). Each one must point to the right item.
+2. Check each example against the rule that it shows.
+3. Check that each term is spelt as in the sibling ADR or spec.
+4. Test each new rule against the 3 existing rules nearest to it. They must not conflict.
+
+Put one line in the Review Packet "Review panel" section: `Self-review: <done / what was found and fixed>`. The checklist does not find holes in a new rule. The panel does that.

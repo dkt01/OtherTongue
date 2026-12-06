@@ -11,7 +11,8 @@ Follow `docs/factory.md`. Do the steps in sequence. Stop and report if a step fa
 1. Run `bd show <id>`. The bead must have a description and acceptance criteria. If not, stop. Ask `pm` to complete it.
 2. If the bead has label `human`, or depends on an open bead, stop and report the blocker.
 3. If the bead changes UI and no selected design exists in `design/<id>/`, stop. Run `ux-designer` first. Then run `accessibility` on its options and add its notes to `design/<id>/README.md`. Then make a bead with label `human` that asks the human to select an option, and wait.
-4. Run `bd update <id> --claim`.
+4. If the bead is an ADR bead, stop unless its `--design` field (or `--notes`) has a section "Decision record" that is accepted, has a skeptic answer and has the human's scope answer. If one is missing, tell the orchestrator (`pm`, or the caller) to do these steps in order. The architect writes the record. The orchestrator runs `skeptic` on it. The orchestrator asks the human the scope question. See `docs/factory.md` section 7.
+5. Run `bd update <id> --claim`.
 
 ## 2. Make a worktree
 1. Choose the base branch: `main`, unless the bead notes name a different base (for a stacked PR).
@@ -35,6 +36,9 @@ Choose the builder from the files the bead changes:
 | Tests only | `qa` |
 
 Send the agent: the bead id, the worktree path, and the base branch. Do not paste what it can read for itself. If the bead needs two areas, split it into two beads with `pm` first.
+
+## 3b. Author self-review
+This step applies to every PR that adds or changes ADRs, specs, rules or agent or skill prompts. Code-only PRs skip it. Before the first panel run, and before each later one, make the author (the builder, the architect, or you for docs-only beads) do the self-review in `docs/factory.md` section 8. The checks are: cross-references and numbers, each example against its rule, each term as in the sibling ADR or spec, and each new rule against its 3 nearest rules. Check that the builder reports it. For an ADR, also check the decision record, the 400-line limit and the order of sibling ADRs (`docs/factory.md` section 7).
 
 ## 4. Quality gates
 In the worktree, run every gate that applies. All must pass before the PR opens.
@@ -60,7 +64,7 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
    - `EXTEND`: do 1 more fix round with a panel run, as in steps 2 to 4. If a BLOCKER or MAJOR remains, call the agent again. The total is never more than 5 fix rounds.
    - `ESCALATE`: add label `human` to the bead with the agent's note. Go to section 8.
    - If the human gives a chat override for this PR (more rounds, or acceptance of the remaining findings), apply it yourself and do not call the agent again for this PR. Log the human's exact words and the local date. List accepted findings in the packet. If human-granted rounds end with a BLOCKER or MAJOR, add label `human` and go to section 8. After a human grant past 5 rounds, do not call the agent.
-   - Write the `Rounds` row of the Review Packet (`docs/factory.md` section 5).
+   - Write the `Rounds` row of the Review Packet (`docs/factory.md` section 5). Put the totals in the row: panel runs, reviewer-runs and tokens (or `n/a`). Put the UTC start and end times in a bead note (`bd update <id> --append-notes`). Take them from the `/review-panel` report.
 
 ## 8. Hand off
 1. Run `/review-packet <pr-number>` again so the packet shows the final panel results.

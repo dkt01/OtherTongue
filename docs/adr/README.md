@@ -8,6 +8,10 @@ An ADR records one important decision, why we made it, and what it costs.
 2. An agent can write an ADR with status **Proposed**. Only the human approver changes the status to **Accepted**.
 3. Do not edit an accepted ADR to change the decision. Write a new ADR that supersedes it.
 4. Write in Simplified Technical English (STE100): short sentences, active voice, one instruction in each sentence.
+5. An ADR proposed after 2026-12-06 has at most 400 lines. Older ADRs keep their length. If the design is larger, split it into a decision ADR and a spec. The ADR PR adds a spec stub in `docs/specs/` with links and the status "to be completed in bead <id>". The bead that implements the ADR (for content, the validator bead) completes the spec. The ADR and the spec link to each other.
+6. If two ADRs depend on each other, finalize the first (panel PASS, or merged) before the second goes to the panel. If this is not possible, one PR holds both.
+7. Run the author self-review (`docs/factory.md` section 8) before each panel run of a PR that adds or changes ADRs.
+8. Before you write the rule text, write a one-page decision record from [decision-record-template.md](decision-record-template.md). The skeptic checks what can be cut. The scope question "Can v1 be simpler?" goes to the human with the record. After both answers, the human or `pm` accepts it. See `docs/factory.md` section 7. This applies to every ADR.
 
 ## Index
 
