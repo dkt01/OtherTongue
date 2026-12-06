@@ -34,8 +34,8 @@ Source: ISO 15919:2001 "Transliteration of Devanagari and related Indic scripts 
 5. A conjunct is the letters one after the other. Example: మ్మ is `mma`. క్ష is `kṣa`. జ్ఞ is `jña`.
 6. A word that ends in a virama ends in a consonant. Example: బాబాయ్ is `bābāy`.
 7. Lower case only. A proper name may use an initial capital in prose, not in the data field.
-8. Use `ṁ` for every anusvara (ం), also before a nasal-class consonant. Do not change it to `n` or `m` by position. Reason: the validator (i3w.14) can then check the script against the romanization with a table. A position-dependent rule would need a second pass. See question R7.
-9. Separator rule (unverified, to check against the standard): ISO 15919 has a mark that splits two letters that would read as one sign. Sources disagree on the mark: a middle dot (`a·i`) or a colon (`a:i`, `k:h`). Cases: independent అ then ఇ against ఐ (`ai`); and క్హ (`k:h`) against ఖ (`kh`). No seed word needs it, but the synthetic row S9 in section 6 does. Do not state the mark as fact. Read the standard before the validator (i3w.14) emits it.
+8. Use `ṁ` for every anusvara (ం), also before a nasal-class consonant. Do not change it to `n` or `m` by position. This is the "simplified nasalization option" of ISO 15919. The standard also has a "strict option" that writes the class nasal (`ṅ ñ ṇ n m`) before a stop. The project does not use the strict option. Reason: the validator (i3w.14) can then check the script against the romanization with a table. A position-dependent rule would need a second pass. See question R7.
+9. Separator rule: ISO 15919 uses a colon to resolve ambiguity, for example `ba:i` against `bai`. The UNGEGN notes on ISO 15919 give this rule (fetched 2026-12-05, source list in section 8). Use `a:i` for independent అ then ఇ against ఐ (`ai`), and `k:h` for క్హ against ఖ (`kh`). The middle dot is not the ISO mark. No seed word needs the colon, but the synthetic row S9 does. The Telugu text of the standard was not read, so the Telugu cases are applied by analogy (unverified).
 
 ### 2.2 Vowels
 
@@ -50,7 +50,7 @@ Source: ISO 15919:2001 "Transliteration of Devanagari and related Indic scripts 
 | ఋ | ృ | r̥ | Rare. Sanskrit words only. |
 | ౠ | ౄ | r̥̄ | Very rare. |
 | ఎ | ె | e | Short. |
-| ఏ | ే | ē | Long. ISO 15919 calls `ē` optional where length does not contrast. Telugu contrasts it, so write it. |
+| ఏ | ే | ē | Long. ISO 15919 has a "uniform vowel option" that marks long e and o, and a "non-uniform option" that does not. Telugu has short and long e and o, so use the uniform option and write `ē` and `ō`. The UN system differs (`ĕ`/`e`, `ŏ`/`o`). |
 | ఐ | ై | ai | |
 | ఒ | ొ | o | Short. |
 | ఓ | ో | ō | Long. Write the macron for the same reason. |
@@ -80,7 +80,7 @@ Notes:
 
 1. చ is `c`, not `ch`. ఛ is `ch`. This is the most common error in hand-made romanizations ("chelli" for చెల్లి is the casual form, `celli` is the ISO form).
 2. ఱ (ṟ, old "bandi ra") is in old books only. The native speaker says do not teach it (Q-N1). The validator accepts it.
-3. Archaic and obsolete letters: ౘ `ĉ`, ౙ `ẑ`, ఴ `ḻ`, ౚ `ḏ` (marks as in the Wikipedia table; unverified against the standard). Do not use them in new data.
+3. Archaic and obsolete letters: ౘ `ĉ`, ౙ `ẑ`, ఴ `ḻ`, ౚ `ḏ` (marks from the Wikipedia Telugu script page, fetched as raw wikitext 2026-12-05; the standard's own table was not read, so these marks are unverified against ISO 15919). The Unicode chart (version 18.0) names them: U+0C58 TSA, U+0C59 DZA, U+0C34 LLLA, U+0C5A RRRA. U+0C58, U+0C59 and U+0C5A are listed under "historic phonetic variants". The chart says the exact sound of U+0C5A (ౚ) is not known. Do not use them in new data.
 4. క్ష (`kṣa`) and జ్ఞ (`jña`) are conjuncts. They are not letters.
 
 ### 2.4 Signs
@@ -89,7 +89,7 @@ Notes:
 |---|---|---|---|
 | ం | anusvara (సున్న) | ṁ | Always `ṁ`, also at word end. Example: పాదం is `pādaṁ`. |
 | ః | visarga | ḥ | Sanskrit words only. |
-| ఁ | candrabindu (arasunna) | m̐ | Old books. See question Q-N4 in batch 1: the native speaker does not know it. Do not require it in answers. |
+| ఁ | candrabindu (arasunna) | m̐ | Old books. The Unicode chart calls it arasunna. UNGEGN says it marked a historic nasal sound, now obsolete. The native speaker does not know it (Q-N4 in batch 1). Do not require it in answers. |
 | ్ | virama | (none) | Removes the inherent vowel. |
 | ౖ | AI length mark | (part of ై) | NFC joins ె + ౖ (U+0C46 U+0C56) into ై (U+0C48). Do not write it alone. |
 | ౕ | length mark | (part of ే ో) | NFC joins ే + ౕ into ో (U+0C4B). NFC does not join ె + ౕ (U+0C46 U+0C55) into ే (U+0C47): it stays two code points. The validator maps U+0C46 U+0C55 to `ē` and warns that U+0C47 is the right form. |
@@ -319,7 +319,7 @@ All rows are `agent-checked` for the ISO column. The casual column is a proposal
 | S6 | పఞ్చ | pañca | pancha, panca | five (ñ; synthetic) | |
 | S7 | లక్ష | lakṣa | laksha, laksa | 100,000 (conjunct kṣ; synthetic) | R15 |
 | S8 | జ్ఞాపకం | jñāpakaṁ | gnapakam, jnapakam | memory (conjunct jñ; synthetic) | R15 |
-| S9 | అి (independent అ + ి) | a·i or a:i (unverified) | none | vowel sign after an independent vowel; separator not decided (2.1 rule 9) | |
+| S9 | అి (independent అ + ి) | a:i (by analogy, unverified for Telugu) | none | vowel sign after an independent vowel; colon separator, 2.1 rule 9 | |
 | S10 | ఘనం | ghanaṁ | ghanam, ganam | solid (gh; synthetic) | |
 | S11 | క్‌ష (ZWNJ after virama) | kṣa | ksha | ZWNJ is removed first (keyboard.md 6.1) | |
 
@@ -362,15 +362,22 @@ Access date for every URL: 2026-12-05.
 | Source | Used for | Notes |
 |---|---|---|
 | [Wikipedia: ISO 15919](https://en.wikipedia.org/wiki/ISO_15919) | Vowel, consonant, anusvara, visarga, candrabindu marks. | The page has no Telugu prose. The page says `ē` is optional. The mapping for signs was inferred from the table. |
-| [Wikipedia: Telugu script](https://en.wikipedia.org/wiki/Telugu_script) | Vowel signs, archaic letters, sign table. | The page was read to character 100000 of about 118000. |
+| [Wikipedia: Telugu script](https://en.wikipedia.org/wiki/Telugu_script) | Vowel signs, archaic letters, sign table. | Fetched 2026-12-05 as raw wikitext (full text). Gives the ISO marks for ౘ ౙ ఴ ౚ and ఱ, and the "dantya ca" names. |
 | [Wikipedia: Romanisation of Telugu](https://en.wikipedia.org/wiki/Romanisation_of_Telugu) | ISO 15919 and other schemes (UN, ITRANS, Rice). | No section on chat spelling. |
 | [Google Input Tools: transliteration](https://www.google.com/inputtools/services/features/transliteration.html) | Fuzzy phonetic input: people type a best guess, the tool shows candidates. | Official page. The Telugu examples ("nenu", "miru") come from two third-party typing sites, not from Google. |
 | `content/review/2026-12-05-seed-batch.md` | Native speaker answers A8 to A12, C1, C7, E2, E3, and the keyboard comment. | Primary source for casual forms. |
 | `content/seed/raw/*.md` | Source spellings for the test table. | |
 
-**Not verified:**
+**Fetched 2026-12-05 (this PR, second source check):**
 
-- The full text of ISO 15919:2001 was not read (paid standard). Section 2.1 rule 9 (middle dot) and the rule for `ṁ` are from memory and the Wikipedia tables.
+- [Wikipedia ISO 15919, raw wikitext](https://en.wikipedia.org/w/index.php?title=ISO_15919&action=raw) and [Telugu script, raw wikitext](https://en.wikipedia.org/w/index.php?title=Telugu_script&action=raw) and [Romanisation of Telugu, raw wikitext](https://en.wikipedia.org/w/index.php?title=Romanisation_of_Telugu&action=raw): step 3 of the fetch fallback, curl with a project user-agent. They confirm `ṁ`, `m̐`, `ṟ`, `ḷ`, and the simplified and strict nasalization options.
+- [Unicode chart U+0C00 to U+0C7F](https://www.unicode.org/charts/PDF/U0C00.pdf) (Unicode 18.0): code points and names. U+0C48 is U+0C46 U+0C56. The chart names arasunna and sunna.
+- [UNGEGN: Telugu](https://arhiiv.eki.ee/wgrs/rom1_te.htm): the UN system table. It marks the candrabindu "now obsolete" and uses `ĕ`, `ŏ`, `chha`.
+- [UNGEGN: Hindi, Marathi and Nepali, ISO 15919 notes (PDF)](https://transliteration.eki.ee/pdf/Hindi-Marathi-Nepali.pdf): the colon separator, the vowel options and the nasalization options. This is a Devanagari document. The rules are general to ISO 15919.
+
+**Still not verified:**
+
+- The full text of ISO 15919:2001 was not read (paid standard). The Telugu-specific marks for ౘ ౙ ఴ ౚ come from Wikipedia only. The colon rule is confirmed for Devanagari only.
 - No public study of Telugu chat romanization was found. The accept sets in 4.3 are the agent's proposal, based on the seed lists and the native speaker's answer to E3. A corpus check is open work (for example a sample of public Telugu social media posts, with consent and privacy review). This is not a task for this bead.
 - The Google Input Tools help page for Telugu did not give a vowel table. The `ee`, `oo`, `aa` forms are not confirmed by an official source.
 
