@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-potta",
+  "language": "te",
+  "script": "పొట్ట",
+  "romanization_iso15919": "poṭṭa",
+  "romanization_casual": ["potta"],
+  "gloss_en": ["stomach"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Stomach",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Potta."
+    }
+  ],
+  "questions": ["pending-potta-kadupu"],
+  "note": "Question: is పొట్ట the stomach or belly, and when do people say కడుపు instead?",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

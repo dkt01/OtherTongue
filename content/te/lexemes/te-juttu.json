@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-juttu",
+  "language": "te",
+  "script": "జుట్టు",
+  "romanization_iso15919": "juṭṭu",
+  "romanization_casual": ["juttu"],
+  "gloss_en": ["hair"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Hair",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Juttu."
+    }
+  ],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

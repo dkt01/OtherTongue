@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-peddananna",
+  "language": "te",
+  "script": "పెద్దనాన్న",
+  "romanization_iso15919": "peddanānna",
+  "romanization_casual": ["peddananna", "pedhanana"],
+  "gloss_en": ["father's older brother", "mother's older sister's husband"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Father's brother (older)",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Father's brother (older)/ Mother's brother-in-law (older)\". Seed Telugu: పెద్దనాన్న. Seed romanization: Pedhanana."
+    }
+  ],
+  "questions": ["pending-peddananna-romanization"],
+  "note": "Seed romanization \"Pedhanana\" has one n and the script has న్న. Reading of the seed gloss; D3 confirms.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

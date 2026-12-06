@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akka",
+  "language": "te",
+  "script": "అక్క",
+  "romanization_iso15919": "akka",
+  "romanization_casual": ["akka"],
+  "gloss_en": ["older sister"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Sister (older)",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Sister (older)\". Seed Telugu: అక్క. Seed romanization: Akka."
+    }
+  ],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

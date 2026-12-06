@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bujam",
+  "language": "te",
+  "script": "బుజం",
+  "romanization_iso15919": "bujaṁ",
+  "romanization_casual": ["bujam"],
+  "gloss_en": ["shoulder"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Shoulder",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Bujam."
+    }
+  ],
+  "questions": ["spec-rom-R5"],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1,
+  "note": "Question R5: is the shoulder written బుజం (seed) or భుజం, and do people use the bh sound?"
+}

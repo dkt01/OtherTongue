@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-nanamma",
+  "language": "te",
+  "script": "నానమ్మ",
+  "romanization_iso15919": "nānamma",
+  "romanization_casual": ["nanamma"],
+  "gloss_en": ["paternal grandmother", "father's mother"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Grandmother (Paternal)",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Grandmother (Paternal)\". Seed Telugu: నానమ్మ. Seed romanization: Nanamma."
+    }
+  ],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
