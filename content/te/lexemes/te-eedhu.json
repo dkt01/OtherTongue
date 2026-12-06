@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఏడు",
   "romanization_iso15919": "ēḍu",
-  "romanization_casual": ["eedhu"],
+  "romanization_casual": ["edu"],
   "gloss_en": ["seven"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -25,7 +25,7 @@
     }
   ],
   "questions": [],
-  "note": "Batch 1 A10 (answered): the speaker wrote \"Edu\". The seed spelling Eedhu is kept as received. Bead i3w.4 applies the answer.",
+  "note": "Batch 1 A10 (answered): the speaker wrote \"Edu\", so edu is the casual form. The seed spelling eedhu is search-only (search_spellings). The script is unchanged.",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -33,5 +33,6 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 1,
+  "search_spellings": ["eedhu"]
 }
