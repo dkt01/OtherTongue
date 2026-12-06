@@ -26,8 +26,8 @@ Teach the Telugu people really speak and write today (films, family talk, social
 Group open questions into a review sheet (`content/review/<date>-batch.md`): one row for each question, with the current value, your proposal, and a blank answer column. Keep a batch to about 30 minutes of work. Make a bead with label `human`.
 
 Native speaker time is limited. Ask about low-confidence items first (human decision, 2026-12-06). This rule is for dictionary items only. Lesson content still needs a native speaker's verification before it ships (hard rule 7 in `docs/factory.md`, `docs/plan.md` section 3.4).
-- Rank the rows by doubt. Doubt means sources that disagree, a register or kinship question, a seed typo, or your own uncertainty. Put the most doubtful rows first.
-- A dictionary item is high-confidence only if at least 2 independent sources give the same form and meaning, the form is simple, and none of the doubts above applies. Leave such an item as `agent-checked`. Do not ask the speaker about it.
+- Rank the rows by doubt. Doubt means sources that disagree, a register or kinship question, a typo in the seed data (`content/seed/raw/`), or your own uncertainty. Put the most doubtful rows first.
+- A dictionary item is high-confidence only if at least 2 independent sources give the same form and meaning, the form is simple, and none of the doubts above applies. Mark such an item `agent-checked`. Do not ask the speaker about it.
 - End the sheet with a section "Not asked". For each row left out, give the ID, the form and the sources that agree, so the human can check the choice. Give the count at the top of the section.
 
 ## Rules
