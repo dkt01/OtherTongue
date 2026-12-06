@@ -192,7 +192,7 @@ Rules:
 ### Shared devices and sign-out
 
 1. **Session expired, then another user signs in.** The app closes the database of user A. If the outbox of user A is empty, the app deletes that database. If it is not empty, the app keeps only the outbox events and the device ID of user A. User A's events sync when user A signs in again. Then the app opens the database of user B.
-2. **Maximum age.** A database that waits for its user has a maximum age. After that age, the app deletes it. The value follows the retention decision in Q6.
+2. **Maximum age.** A database that waits for its user has a maximum age. After that age, the app deletes it. The value is 18 months (Q6).
 3. **Sign-out.** If the outbox is empty, delete the database of the user. If the outbox is not empty, ask the user to confirm the loss of unsynced events. Delete the database only after the user confirms.
 4. **Cancelled sign-out.** If the user cancels, the user stays signed in. Nothing is deleted.
 5. **What sign-out deletes.** The user database, including `kv`. No Cache Storage cache holds personal data now (see "Service worker caching"). If a later feature adds one, sign-out deletes it too. Content packs and their caches stay, because they hold no personal data.
@@ -206,7 +206,7 @@ Rules:
 4. Deletion also reaches the backups. Deleted rows leave the backups when the backup rotation removes the last backup that holds them. The hosting ADR gives the rotation.
 5. After that rotation, the server deletes the tombstone.
 6. After a restore from a backup, apply all tombstones again before the server accepts requests.
-7. The retention period for inactive accounts is open question Q6.
+7. The retention period for inactive accounts is 18 months, with warning emails (Q6).
 
 ### Service worker caching
 
@@ -265,7 +265,7 @@ Rules:
 - **Follow-up:**
   - Bead OtherTongue-6l7.1 (install prompt) implements D7.
   - Bead OtherTongue-0qc: data export of the event log.
-  - Bead OtherTongue-i3w.3 (label `human`): retention period (Q6).
+  - Bead OtherTongue-i3w.3 (label `human`): retention period (Q6, decided: 18 months).
   - The hosting ADR ([ADR-0005](0005-hosting-deployment-and-tls.md), PR #22) records the TLS stages.
   - [docs/plan.md](../plan.md) Phase 2 says "HTTP first, TLS switch documented". It is out of date after D6. A later PR must update it. PR #22 also proposes this change.
   - Bead OtherTongue-uei.13 (label `human`): the local CA scope and `othertongue.net` before Gate G2 (Q7).
@@ -278,20 +278,20 @@ Rules:
   - Bead OtherTongue-uei.2 covers the Playwright offline tests in CI.
   - The TTS ADR must check that iOS Safari plays the chosen audio format offline from Cache Storage. Spike 0001 chose Opus. Spike 0004 says to keep an AAC fallback in the plan until this is tested.
 
-## Open questions for the human
+## Questions and decisions
 
-Each question has a recommendation. The spike or the review left these choices open.
+Each question has a recommendation. The human answered all of them on 2026-12-05.
 
-| # | Question | Recommendation |
-|---|---|---|
-| Q1 | Client clock skew. A device with a wrong clock puts its events in the wrong place in the `(occurredAt, id)` order. Options: (a) accept it; (b) the server limits `occurredAt` and stores both values; (c) hybrid logical clock. | (b), as spike 0004 section 5.2 recommends. Upper limit: `received_at` + 5 min. Lower limit (new in this ADR, not in the spike): the account creation time minus 1 day. Keep the value that the client sent for the idempotency check. |
-| Q2 | Signing key for content packs. Who holds the Ed25519 private key? Where does CI sign? How do we rotate and revoke the key? | Keep the private key as a GitHub Actions secret in a protected environment. The environment needs a required reviewer (the human) and runs only on `main`. Never expose the key to pull request workflows. Keep an offline, encrypted backup of the key. To revoke a key, remove its public key from the app shell list and ship a new release. |
-| Q3 | `persist()` timing. Bead OtherTongue-6l7.1 calls it after install. Spike 0004 also says "or after the first lesson". Do we also call it after the first lesson for users who do not install (for example desktop Chrome)? Is Firefox a target browser? | Yes, call it after the first lesson and again on the first start as an installed app. Chrome and Safari show no prompt. Firefox can show a permission prompt (not verified). If Firefox is a target, call it only after install on Firefox. |
-| Q4 | Rebuild time budget. When do we add snapshots of derived state? | Add snapshots when a full rebuild takes more than 100 ms on the reference phone. Measure in Playwright with CPU throttling. |
-| Q5 | Pack file size limit. Is 2 MiB for each pack file correct for the reference phone? | Keep 2 MiB now. Change it after the memory measurement on the reference phone. |
-| Q6 | Retention. How long does the server keep the event log of an inactive account? Bead OtherTongue-i3w.3 (label `human`). | As in bead OtherTongue-i3w.3: delete the account data after N months with no sign-in, with an email warning first. The human picks N. |
-| Q7 | The scope of the local CA in D6 (test devices only, or alpha users too) and the move to `othertongue.net` before Gate G2. This ADR does not ask the question again. See bead OtherTongue-uei.13 and ADR-0005 Q8 ([ADR-0005](0005-hosting-deployment-and-tls.md), PR #22). | Follow the decision in bead OtherTongue-uei.13. If alpha users ever change origin, apply the rule in "TLS and the origin": the old origin stays and syncs until its outbox is empty. |
-| Q8 | Server rate limits and event quota for sync. | Start with 60 push requests each minute for each user. Start with 60 pull requests each minute for each user. Allow 10 000 events each day for each user. Apply a limit for each IP address only to routes that need no sign-in, because many users can share one IP address behind a NAT. Tune the values after the alpha. The sync bead sets the final values. |
+| # | Question | Recommendation | Human decision (2026-12-05) |
+|---|---|---|---|
+| Q1 | Client clock skew. A device with a wrong clock puts its events in the wrong place in the `(occurredAt, id)` order. Options: (a) accept it; (b) the server limits `occurredAt` and stores both values; (c) hybrid logical clock. | (b), as spike 0004 section 5.2 recommends. Upper limit: `received_at` + 5 min. Lower limit (new in this ADR, not in the spike): the account creation time minus 1 day. Keep the value that the client sent for the idempotency check. | Agreed. |
+| Q2 | Signing key for content packs. Who holds the Ed25519 private key? Where does CI sign? How do we rotate and revoke the key? | Keep the private key as a GitHub Actions secret in a protected environment. The environment needs a required reviewer (the human) and runs only on `main`. Never expose the key to pull request workflows. Keep an offline, encrypted backup of the key. To revoke a key, remove its public key from the app shell list and ship a new release. | Agreed. |
+| Q3 | `persist()` timing. Bead OtherTongue-6l7.1 calls it after install. Spike 0004 also says "or after the first lesson". Do we also call it after the first lesson for users who do not install (for example desktop Chrome)? Is Firefox a target browser? | Yes, call it after the first lesson and again on the first start as an installed app. Chrome and Safari show no prompt. Firefox can show a permission prompt (not verified). If Firefox is a target, call it only after install on Firefox. | Agreed. Firefox, Chrome and mobile Safari are target browsers. Call `persist()` after the first lesson and on the first start as an installed app. On Firefox, call it only after install. |
+| Q4 | Rebuild time budget. When do we add snapshots of derived state? | Add snapshots when a full rebuild takes more than 100 ms on the reference phone. Measure in Playwright with CPU throttling. | Agreed. |
+| Q5 | Pack file size limit. Is 2 MiB for each pack file correct for the reference phone? | Keep 2 MiB now. Change it after the memory measurement on the reference phone. | Agreed. |
+| Q6 | Retention. How long does the server keep the event log of an inactive account? Bead OtherTongue-i3w.3 (label `human`). | As in bead OtherTongue-i3w.3: delete the account data after N months with no sign-in, with an email warning first. The human picks N. | **18 months with no sign-in** (an active session that syncs counts as sign-in). Then the server deletes the account data. The server sends a warning email 30 days before, 7 days before and on the day of deletion. Backups keep the data for up to 6 more months (ADR-0005). This replaces the earlier "no automatic deletion for now" decision. |
+| Q7 | The scope of the local CA in D6 (test devices only, or alpha users too) and the move to `othertongue.net` before Gate G2. This ADR does not ask the question again. See bead OtherTongue-uei.13 and ADR-0005 Q8 ([ADR-0005](0005-hosting-deployment-and-tls.md), PR #22). | Follow the decision in bead OtherTongue-uei.13. If alpha users ever change origin, apply the rule in "TLS and the origin": the old origin stays and syncs until its outbox is empty. | Agreed. Superseded by bead OtherTongue-uei.13: real Let's Encrypt certificates on `othertongue.net` from the first build, no local CA. |
+| Q8 | Server rate limits and event quota for sync. | Start with 60 push requests each minute for each user. Start with 60 pull requests each minute for each user. Allow 10 000 events each day for each user. Apply a limit for each IP address only to routes that need no sign-in, because many users can share one IP address behind a NAT. Tune the values after the alpha. The sync bead sets the final values. | Agreed. |
 
 ## Revisit when
 
