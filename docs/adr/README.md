@@ -16,3 +16,5 @@ An ADR records one important decision, why we made it, and what it costs.
 | [0001](0001-technology-stack.md) | Technology stack and repository layout | Accepted |
 | [0002](0002-offline-storage-and-sync.md) | Offline storage, content packs and event sync | Proposed |
 | [0003](0003-telugu-fonts.md) | Telugu fonts | Proposed |
+| [0004](0004-authentication-and-sessions.md) | Authentication, sessions and roles | Proposed |
+| [0005](0005-hosting-deployment-and-tls.md) | Hosting, deployment and TLS | Proposed |
