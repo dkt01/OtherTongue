@@ -1,0 +1,315 @@
+# ADR-0002: Offline storage, content packs and event sync
+
+- **Status:** Proposed
+- **Date:** 2026-12-05
+- **Deciders:** Project owner (human approver); architect-frontend, architect-backend
+- **Bead:** OtherTongue-iq3.23
+
+## Context
+
+Other Tongue must work with no network. The app must run well on low-power phones ([ADR-0001](0001-technology-stack.md)). iOS Safari is a target browser, because the spike found that its storage rules are the strictest ([spike 0004](../spikes/0004-offline-sync.md) section 6). See [docs/plan.md](../plan.md) section 1.
+
+In this ADR, the **reference phone** is the low-end Android phone of Gate G3 ([plan](../plan.md) section 4, Phase 3).
+
+[ADR-0001](0001-technology-stack.md) (accepted) gives the sync model in two lines:
+
+1. Content (words, lessons, audio) ships as versioned, read-only content packs. The client keeps them in IndexedDB through Dexie.
+2. User data (progress, review results, reports) is an append-only event log. Each event has a client-generated ID, so the server ignores duplicates.
+
+[docs/plan.md](../plan.md) section 1 adds two points: content packs are **signed**, and the app needs **no CRDTs**, because content is read-only and user events are only appended.
+
+[Spike 0004](../spikes/0004-offline-sync.md) (bead OtherTongue-iq3.10) built a prototype of this model with Dexie. Its 19 tests pass. The main acceptance test makes 250 events offline, restarts the app twice, loses one response and one request, and then syncs. The result has no lost events and no duplicates. The spike also found these forces:
+
+- **HTTPS is necessary.** Service workers and `crypto.subtle` work only in a secure context (HTTPS or `localhost`). Over plain HTTP, the PWA has no offline mode and no install.
+- **Safari can delete all site data.** If tracking prevention is on, Safari deletes script-written storage of a site after 7 days of Safari use with no visit to the site. Unsynced events are then lost. Home Screen web apps have their own day counter. WebKit says it does not expect to delete their first-party data. This is **not verified** on current iOS.
+- **Quota is not the risk.** The estimated data (about 1 MiB of lexemes and about 14 MiB of audio for 3 000 clips) is far below the quotas of Chrome and Safari. Eviction is the risk.
+- **Memory on low-end phones.** The prototype parses a whole pack file with one `JSON.parse`. A large pack file uses a lot of memory.
+- **The test database is not a real browser.** `fake-indexeddb` does not show quota errors, eviction, or a tab that stops inside a transaction.
+
+## Decision
+
+Keep read-only, signed content packs and a per-user, append-only event log in Dexie on IndexedDB. Sync the log with push-then-pull when the device is online, and ask learners to install the PWA so that the browser keeps their data.
+
+### Sources of each decision
+
+Each row below is a decision. The "Source" column gives where it was decided. "Spike 0004" means the spike proposed it and this ADR adopts it. "Review" means the review panel of this ADR asked for it (PR #21, run 1). The human approves these rows when the human accepts this ADR.
+
+| # | Decision | Source |
+|---|---|---|
+| D1 | Dexie on IndexedDB for content packs, events, outbox, settings and sync state | [ADR-0001](0001-technology-stack.md) |
+| D2 | Content packs are versioned and read-only | [ADR-0001](0001-technology-stack.md), [plan](../plan.md) section 1 |
+| D3 | Content pack manifests are signed | [plan](../plan.md) section 1; mechanism in [spike 0004](../spikes/0004-offline-sync.md) section 8, item 2 |
+| D4 | User data is an append-only event log with client-generated IDs. The server ignores duplicates. | [ADR-0001](0001-technology-stack.md) |
+| D5 | No CRDT library | [plan](../plan.md) section 1; [spike 0004](../spikes/0004-offline-sync.md) section 9, item 10 |
+| D6 | TLS from the first build that users touch. Start with self-signed certificates from a local CA, so DNS is not needed yet. | Human, bead OtherTongue-sup (comment of 2026-12-05); project memory `tls-passkeys-decided-2026-12-05-tls-from`. Q7 (bead OtherTongue-uei.13) asks if the human wants to change this. |
+| D7 | Prompt learners to install the PWA so that their data persists | Human, bead OtherTongue-sup; bead OtherTongue-6l7.1 |
+| D8 | Pack install, event schema, sync protocol, conflict rules, storage handling and service worker caching (sections below) | [Spike 0004](../spikes/0004-offline-sync.md) sections 2 to 8 |
+| D9 | Integrity checks for audio and font files, server limits on push, one database for each user, signature format, key custody | Review (security, skeptic, legal-privacy) |
+
+### TLS and the origin (D6)
+
+1. The human decision (bead OtherTongue-sup) is TLS from the first build that users touch, with self-signed certificates from a local CA first.
+2. [ADR-0005](0005-hosting-deployment-and-tls.md) (PR #22, not merged) proposes `othertongue.net` before Gate G2. [docs/plan.md](../plan.md) Phase 6 still puts `othertongue.net` DNS and TLS at launch.
+3. The scope of the local CA is open: test devices only, or alpha users too. See Q7 and bead OtherTongue-uei.13.
+4. IndexedDB data does not move between origins. If users ever move from one origin to another (for example from a LAN host name to `othertongue.net`), keep the old origin running. It must sync until its outbox is empty.
+
+### Local databases
+
+Use two kinds of Dexie database:
+
+| Database | Tables | Contents |
+|---|---|---|
+| `ot-content` (one for each device) | `packs`, `packItems`, `activePacks`, `device` | Pack versions with their state: `staging`, `ready` or `retired`. Content items keyed by pack version and stable item ID. The pointer from each pack ID to its active version. The `device` table holds the current user pointer. |
+| `ot-user-<userId>` (one for each user who signed in on the device) | `events`, `outbox`, `kv` | The local copy of the user's event log; IDs of events that the server has not acknowledged; device ID, sync cursor, last sync time, `persist()` result and app settings |
+
+Rules:
+
+1. The `device` table in `ot-content` holds `currentUserId`: the user who last signed in on this device. The app sets it at sign-in.
+2. The app opens only the database of `currentUserId`. With no network, the app continues as that user.
+3. The app pushes events only in a session of the user who owns them.
+4. The app never shows, folds or pushes the events of another user.
+5. The `deviceId` is a random UUID for each install. Use it only for sync and idempotency. Do not use it for analytics or tracking.
+
+### Content packs
+
+1. **Manifest.** Each pack has a JSON manifest with these fields: `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion` and `files`. A detached signature file comes with the manifest (see "Signature").
+2. **Files list.** `files` lists every audio and font file of the pack. Each entry has `path`, `byteLength` and `sha256`.
+3. **Fetch.** The app fetches the manifest and its signature with `cache: 'no-store'`. Then it fetches the pack file.
+4. **Verify before write.** The app checks the signature over the raw manifest bytes first. It parses only bytes that it verified. Then it checks that `packId` and `version` in the signed manifest are the pack and version it asked for. Then it checks the size and the SHA-256 of the pack file. If one check fails, the app writes nothing and keeps the old version.
+5. **Compatibility.** If the app version is lower than `minAppVersion`, the app refuses the pack. If the app cannot read `schemaVersion`, the app refuses the pack. In both cases, it keeps the old version.
+6. **Stage items.** The app writes items in chunks of 500 rows with state `staging`.
+7. **Stage files.** The app fetches each file in `files`. It checks the size and the SHA-256 of each file before `cache.put`. If one check fails, the install stops and the old version stays active. The app fills the cache of the new version **before** the switch.
+8. **Switch.** First, the app checks that every file in `files` is in the cache. Then, in one transaction, the app counts the staged items, marks the new version `ready`, marks the old version `retired`, and moves the `activePacks` pointer. IndexedDB transactions are atomic, so the switch is all or nothing.
+9. **Read.** Screens read content only through the pointer, in one read transaction. A screen sees the old version or the new version, never a mix.
+10. **Cache names.** Every pack cache name starts with the reserved prefix `ot-pack-`. Pack code never opens, changes or deletes a cache without this prefix. The Workbox precache uses other names, so pack clean-up cannot delete it.
+11. **Recover.** At app start, `recoverPacks` first deletes `staging` rows from an interrupted install. Then it deletes each `ot-pack-` cache that has no `ready` or `staging` pack version (an orphan cache). If the human accepts the shared font cache in [ADR-0003](0003-telugu-fonts.md) Q3, that cache follows its own clean-up rule.
+12. **Clean up.** The app deletes a `retired` version when no screen reads it. It deletes the rows first, in one transaction. Then it deletes the cache of that version. Cache Storage is not part of an IndexedDB transaction. If the app stops between the two steps, `recoverPacks` deletes the orphan cache at the next start.
+13. **One pack task at a time.** Install, recover and clean-up run inside one Web Lock: `navigator.locks.request('packs', ...)`. Two tabs cannot then change packs at the same time.
+14. **Versions.** If the version is the same as the active version, the app does nothing. If the version is lower than the highest version that this device installed, the app refuses it.
+15. **Stable item IDs.** An item ID must not change between pack versions. Events refer to content by item ID. An item ID matches `^[a-z0-9-]{1,64}$`.
+16. **Size.** Keep each pack file below 2 MiB. Split a large language into more than one pack (for example, one pack for each unit).
+17. **Telugu text.** Pack text is stored and returned byte-exact. The spike tested conjuncts and virama sequences.
+
+### Signature
+
+1. **Algorithm.** Ed25519. The spike did not verify WebCrypto Ed25519 support on all target browsers. If a target browser does not have it, use an audited JavaScript library (for example `@noble/ed25519`).
+2. **Signed bytes.** The signature is a detached file next to the manifest. It covers the ASCII prefix `othertongue-pack-manifest-v1`, one zero byte, and the raw bytes of the manifest file. The prefix stops the use of a pack signature for another purpose. The app verifies the raw bytes before it parses them.
+3. **Public keys.** The app shell has a list of public keys: the current key and the next key. A key rotation then does not lock out old clients.
+4. **Rollback.** The app shell has a minimum version for each pack. The app also keeps the highest installed version of each pack in IndexedDB. It refuses a pack version below either value. An attacker cannot then send an old, signed pack that has a known error.
+5. **Threat model.** The signature protects against a changed mirror, CDN or separate pack store. It does not protect against a compromised app server, because that server also sends the app shell and its public keys.
+6. **Key custody.** See open question Q2.
+
+### User event log
+
+Each event has this shape:
+
+```ts
+interface UserEvent {
+  id: string;          // UUIDv7, made on the client; the idempotency key
+  userId: string;      // must equal the session user; the server checks
+  deviceId: string;    // random UUID for each install; sync and idempotency only
+  type: string;        // 'lesson.started' | 'lesson.completed' | 'lesson.reset' | 'srs.reviewed' | ...
+  v: number;           // payload schema version for this type
+  occurredAt: string;  // client clock, ISO 8601 UTC; can be wrong
+  payload: object;     // item IDs, scores and enum values only
+  serverSeq?: number;  // set by the server; for each user; strictly increasing
+}
+```
+
+Rules:
+
+1. Events are immutable. To undo, append a new event (for example `lesson.reset`).
+2. Use UUIDv7 for event IDs. Do not use `crypto.randomUUID()`. UUIDv7 sorts by time, and the spike generator needs only `crypto.getRandomValues`.
+3. `appendEvent` writes the event row and the outbox row in one transaction. An event is never stored without an outbox row.
+4. Payloads contain only item IDs, numbers (for example scores) and enum values. Do not put free text in a payload. This keeps personal data to a minimum. The schema for each `(type, v)` gives the range of each number (for example, a score from 0 to 100).
+5. If a payload needs the content version, add `packVersion` to the payload.
+6. An old client skips event types and payload versions that it does not know. It must not crash.
+7. The event log is personal data. Only its owner can read it. Data export includes it (bead OtherTongue-0qc).
+
+### Sync protocol
+
+| Item | Decision |
+|---|---|
+| Push | `POST /api/v1/sync/events` with `{ events: UserEvent[] }`. The response is `{ accepted: id[], duplicates: id[], rejected: {id, reason}[] }`. HTTP 200 for a processed batch, also if some events are rejected. |
+| Pull | `GET /api/v1/sync/events?after=<cursor>&limit=<n>`. The response is `{ events, cursor, hasMore }`. Pull has no user parameter. The server takes the user from the session. |
+| Content type | The server accepts only `application/json`. It rejects other content types with HTTP 415. |
+| Schema check | The server checks each event against the schema for its `(type, v)`. It rejects extra fields and values out of range (permanent). It rejects unknown types and unknown versions as `unknown_type_or_version` (retryable). |
+| Limits | Push: 100 events or fewer in a batch. Pull: 500 events or fewer in a page. Event: 4 KiB or less. |
+| Server limits | The server has a request body limit, rate limits and an event quota for each user ([spike 0004](../spikes/0004-offline-sync.md) section 9, item 9). The body limit starts at 512 KiB. Q8 gives the starting rate limits and quota. |
+| Limit reached | If a rate limit or the quota is reached, the server answers the whole request with HTTP 429 and `Retry-After`. It never puts these events in `rejected`. The client keeps its outbox and waits for the `Retry-After` time. |
+| Order | Push first, then pull. The client gets its own events back with `serverSeq`. Put-by-ID merges them. |
+| Outbox | The client deletes an outbox row only after the server returns `accepted` or `duplicate` for that ID. |
+| Cursor | The per-user `serverSeq` high-water mark. The client stores it in the same transaction as the pulled events. It only moves forward. |
+| Server sequence | Each user has a counter column (`users.event_seq`). The push transaction increments it with `UPDATE ... RETURNING`. The row lock serializes pushes for one user. **Do not use a global `bigserial` as the cursor.** If you do, a pull can skip an event from a transaction that commits later. |
+| Atomicity | The server applies one push in one database transaction. |
+| Idempotency | Same user, same ID, same content: `duplicate` (acknowledged). Same ID with other content: `id_conflict` (rejected). IDs are unique for each user, not globally. The server compares the `occurredAt` that the client sent, not a changed value (see Q1). |
+| Rejected events | There are two kinds of rejection reason. **Permanent** (`id_conflict`, invalid payload): the event leaves the outbox and stays in the local log with a `rejected` mark. The fold does not use it. The UI shows the count. **Retryable** (`unknown_type_or_version`, for example after a server rollback): the event stays in the outbox. The client sends it again at the next sync. |
+| Retry | On a network error or HTTP 5xx, keep the outbox. Then back off: 2 s, 4 s and up to 5 min, with jitter. |
+| Busy (HTTP 429 or 503) | Keep the outbox. If the response has `Retry-After`, wait at least that time. If it does not, back off as for HTTP 5xx. This matches [ADR-0004](0004-authentication-and-sessions.md) (PR #22). |
+| Sign-in expired (HTTP 401) | Stop sync. Keep the outbox. Ask the user to sign in. |
+| Deleted account (HTTP 410 `account_deleted`) | Stop sync. Delete the database of that user on the device. See "Account deletion". |
+| App too old | The server can refuse an app version that is too old. The app then shows "Update needed". The hosting or API ADR gives the mechanism. |
+| Triggers | App start; the `online` event; 5 s after a new event (debounced); every 5 min while the page is visible. |
+| One sync at a time | Wrap `sync` in `navigator.locks.request('sync', ...)`. The protocol is correct without the lock. The lock only saves work. |
+| Background Sync API | Do not depend on it. It is not on iOS. |
+
+Other server rules:
+
+1. A teacher view gets summaries from the server. It never gets the raw event log of a learner.
+2. The server never trusts progress that a client computed for another user.
+3. The PostgreSQL table in spike 0004 section 4 is a proposal. The backend ADR or the sync bead confirms it.
+
+### Derived state and conflict rules
+
+Events do not conflict, because events are only added and each ID is unique. The app solves meaning-level conflicts in a pure fold.
+
+`rebuildProgress(events)` removes duplicate IDs and rejected events. Then it sorts by `(occurredAt, id)` and folds. It never uses arrival order or `serverSeq`. Every device gets the same result from the same set of events.
+
+| Data | Rule |
+|---|---|
+| Lesson completion, best score | Order does not matter: `max(score)` and a count of completions |
+| Reset ("redo from scratch") | Order matters: use the total order `(occurredAt, id)` |
+| Settings that sync (future) | Last writer wins by `(occurredAt, id)` |
+| SRS reviews (future) | Replay reviews in `(occurredAt, id)` order. The scheduler must be a pure function of the review history. |
+
+Rules:
+
+1. At app start, the app rebuilds derived state from all events.
+2. If the rebuild becomes too slow, keep a snapshot of the derived state with the last event key. Then fold only newer events. Open question Q4 sets the time budget.
+3. Client clock skew can put events in the wrong order. Open question Q1 picks the rule.
+
+### Storage durability and eviction
+
+1. **Install prompt** (human decision, bead OtherTongue-sup; feature bead OtherTongue-6l7.1). After the first lesson, if the app is not installed, show a gentle prompt. The user can dismiss it. Show the install steps for the platform. On iOS, show Share, then Add to Home Screen. Remember a dismissal.
+2. **Prompt wording.** Say that installing helps the device keep progress. Do not promise that data is permanent. The browser can still delete it.
+3. **Persistent storage.** Call `navigator.storage.persist()` after the user installs the app. Do not call it on the first page load. Store the result. Show the result in settings. See Q3 for a call after the first lesson.
+4. **Sync often.** The outbox is the only data at risk. The app can download content packs again.
+5. **Eviction detection.** At start, check that `ot-content` has the active pack pointers and the user database exists. If they are missing and there is evidence of earlier use, show this message: "This browser cleared the app's offline data. Synced progress is safe. Activity that was not synced may be lost." Evidence of earlier use is a session that was already valid at app start, with no user database. A session from a sign-in after app start does not count. Then download the packs again.
+6. **Whole-origin eviction.** Eviction deletes all data of the origin. So the app handles only the "all data gone" case.
+7. **Quota.** Show `navigator.storage.estimate()` in settings. Catch `QuotaExceededError` on every pack write. If it occurs, stop the install and keep the old version. Then tell the user.
+8. **Private browsing.** If `persist()` fails and the quota is small, warn the user that progress does not stay on this device. The spike did not verify private-browsing behaviour.
+
+### Shared devices and sign-out
+
+1. **Session expired, then another user signs in.** The app closes the database of user A. If the outbox of user A is empty, the app deletes that database. If it is not empty, the app keeps only the outbox events and the device ID of user A. User A's events sync when user A signs in again. Then the app opens the database of user B.
+2. **Maximum age.** A database that waits for its user has a maximum age. After that age, the app deletes it. The value is 18 months (Q6).
+3. **Sign-out.** If the outbox is empty, delete the database of the user. If the outbox is not empty, ask the user to confirm the loss of unsynced events. Delete the database only after the user confirms.
+4. **Cancelled sign-out.** If the user cancels, the user stays signed in. Nothing is deleted.
+5. **What sign-out deletes.** The user database, including `kv`. No Cache Storage cache holds personal data now (see "Service worker caching"). If a later feature adds one, sign-out deletes it too. Content packs and their caches stay, because they hold no personal data.
+6. **Limit.** A database that waits for a sign-in stays on the device. A person with access to the browser developer tools can read it. The UI never shows it to another user.
+
+### Account deletion
+
+1. Append-only describes the sync model. It does not stop deletion.
+2. Account deletion removes all `user_events` rows of the user.
+3. The server keeps a tombstone for each deleted account: the user ID and the deletion date only. The tombstone makes the API return HTTP 410 `account_deleted` to each device of that user. The device then deletes that user's database.
+4. Deletion also reaches the backups. Deleted rows leave the backups when the backup rotation removes the last backup that holds them. The hosting ADR gives the rotation.
+5. After that rotation, the server deletes the tombstone.
+6. After a restore from a backup, apply all tombstones again before the server accepts requests.
+7. The retention period for inactive accounts is 18 months, with warning emails (Q6).
+
+### Service worker caching
+
+| Content | Where | Strategy |
+|---|---|---|
+| App shell (HTML, JS, CSS, icons) | Workbox precache (vite-plugin-pwa) | Precache with revision hashes. The new service worker waits. The app shows "Update ready". It reloads when the user taps it. |
+| Primary font | Workbox precache, with the app shell | See [ADR-0003](0003-telugu-fonts.md). |
+| Real-world lesson fonts | Cache Storage, filled during pack install with the hash check above | See [ADR-0003](0003-telugu-fonts.md), Q3. The service worker answers with `CacheFirst`. |
+| All `/api/` routes | No cache | `NetworkOnly`. Exclude `/api/` from the `navigateFallback`. The server sends `Cache-Control: no-store`. User data goes only through the outbox. |
+| Pack manifests | No service worker cache | App code fetches with `cache: 'no-store'`. |
+| Pack files (JSON) | IndexedDB, written by app code | See "Content packs". Do not keep a second copy in Cache Storage. |
+| Audio | Cache Storage, one cache for each pack version (for example `ot-pack-audio-te-core-v2`) | App code fills it during pack install, with the hash check above. If the old version has a file with the same SHA-256, copy it from the old cache. Do not download it again. The service worker answers with `CacheFirst` and the Workbox `RangeRequestsPlugin`. Delete the cache with its retired version. **Do not use** the Workbox `ExpirationPlugin` here, because it deletes audio that the learner needs offline. |
+| Landing site (Astro) | None | Normal HTTP cache. It is not in the PWA scope. |
+
+### Sync state in the UI
+
+`syncStatus()` gives `pending`, `rejected`, `cursor` and `lastSuccessAt`. The UI shows one of these states: offline, syncing, all synced (with the time), N waiting, N rejected. The ux-designer writes the wording and the layout (follow-up).
+
+### Tests
+
+1. Port the spike tests to Vitest in `apps/web`. Keep the four mutation checks from the spike. Each one must make a test fail.
+2. Add Playwright offline tests: no network, reload, and sync after the network comes back.
+3. Add tests for two users on one device: user B never sees user A's events, and user A's outbox survives.
+4. Add tests for a pack file or audio file with a wrong hash: the old version stays active.
+5. Test on real devices: eviction detection on iOS, a quota error, and a tab closed during a pack install.
+6. Measure peak memory during a pack install on the reference phone.
+
+## Options considered
+
+| Option | Advantages | Disadvantages |
+|---|---|---|
+| **Read-only content packs plus an append-only event log in Dexie (chosen)** | Simple; no conflicts at the event level; idempotent sync; small bundle; spike tests pass | The app must have its own sync code. Derived state must be a pure fold. |
+| CRDT library (Yjs, Automerge) | General merge of shared documents | Other Tongue has no shared editing; larger bundle; harder to review |
+| Server-authoritative REST with no local log | Least client code | No offline use |
+| Whole-database replication (RxDB, PouchDB with CouchDB) | Ready-made sync | Extra server; larger bundle; second database next to PostgreSQL |
+| Background Sync API for retries | Sync after the tab closes | Chromium only; not on iOS |
+| Pack files in Cache Storage instead of IndexedDB | One storage API for all files | No atomic version switch; no queries; a second copy doubles storage |
+| One local database for all users | Simpler code | A second user on the device can see or lose the first user's data |
+
+## Consequences
+
+- **Good:**
+  - All lessons and progress work with no network.
+  - Retries are safe. A lost request or a lost response does not lose or duplicate an event.
+  - A failed or interrupted pack install never breaks the active version. This includes its audio and font files.
+  - Every device computes the same progress from the same events.
+  - Two users on one device do not see each other's data.
+  - The same model works for more languages: a new language is more content packs.
+- **Bad:**
+  - TLS is necessary on every deploy that users touch, also on the NAS (D6).
+  - A learner who uses Safari in a tab, not installed, can lose unsynced events after 7 days of Safari use without a visit. The install prompt reduces this risk. It does not remove it. The spike did not verify that iOS keeps the data of an installed app.
+  - Derived state must stay a pure function of the events. Features that need server-side state need a new ADR.
+  - The event log grows (estimate: about 4.5 MiB a year for an active learner).
+  - Pack signing needs a private key and a release step to sign manifests.
+  - A user database that waits for its user's next sign-in stays readable in the browser developer tools.
+- **Follow-up:**
+  - Bead OtherTongue-6l7.1 (install prompt) implements D7.
+  - Bead OtherTongue-0qc: data export of the event log.
+  - Bead OtherTongue-i3w.3 (label `human`): retention period (Q6, decided: 18 months).
+  - The hosting ADR ([ADR-0005](0005-hosting-deployment-and-tls.md), PR #22) records the TLS stages.
+  - [docs/plan.md](../plan.md) Phase 2 says "HTTP first, TLS switch documented". It is out of date after D6. A later PR must update it. PR #22 also proposes this change.
+  - Bead OtherTongue-uei.13 (label `human`): the local CA scope and `othertongue.net` before Gate G2 (Q7).
+  - When this ADR is accepted, create these beads:
+    - Port the spike code to `apps/web` with Vitest, with one database for each user.
+    - Add the sync API in `apps/api` with the per-user counter, the schema check and the server limits.
+    - Sign pack manifests in the content build, with the key custody in Q2.
+    - Add the sync state UI (ux-designer options first).
+    - Add eviction and quota handling.
+  - Bead OtherTongue-uei.2 covers the Playwright offline tests in CI.
+  - The TTS ADR must check that iOS Safari plays the chosen audio format offline from Cache Storage. Spike 0001 chose Opus. Spike 0004 says to keep an AAC fallback in the plan until this is tested.
+
+## Questions and decisions
+
+Each question has a recommendation. The human answered all of them on 2026-12-05.
+
+| # | Question | Recommendation | Human decision (2026-12-05) |
+|---|---|---|---|
+| Q1 | Client clock skew. A device with a wrong clock puts its events in the wrong place in the `(occurredAt, id)` order. Options: (a) accept it; (b) the server limits `occurredAt` and stores both values; (c) hybrid logical clock. | (b), as spike 0004 section 5.2 recommends. Upper limit: `received_at` + 5 min. Lower limit (new in this ADR, not in the spike): the account creation time minus 1 day. Keep the value that the client sent for the idempotency check. | Agreed. |
+| Q2 | Signing key for content packs. Who holds the Ed25519 private key? Where does CI sign? How do we rotate and revoke the key? | Keep the private key as a GitHub Actions secret in a protected environment. The environment needs a required reviewer (the human) and runs only on `main`. Never expose the key to pull request workflows. Keep an offline, encrypted backup of the key. To revoke a key, remove its public key from the app shell list and ship a new release. | Agreed. |
+| Q3 | `persist()` timing. Bead OtherTongue-6l7.1 calls it after install. Spike 0004 also says "or after the first lesson". Do we also call it after the first lesson for users who do not install (for example desktop Chrome)? Is Firefox a target browser? | Yes, call it after the first lesson and again on the first start as an installed app. Chrome and Safari show no prompt. Firefox can show a permission prompt (not verified). If Firefox is a target, call it only after install on Firefox. | Agreed. Firefox, Chrome and mobile Safari are target browsers. Call `persist()` after the first lesson and on the first start as an installed app. On Firefox, call it only after install. |
+| Q4 | Rebuild time budget. When do we add snapshots of derived state? | Add snapshots when a full rebuild takes more than 100 ms on the reference phone. Measure in Playwright with CPU throttling. | Agreed. |
+| Q5 | Pack file size limit. Is 2 MiB for each pack file correct for the reference phone? | Keep 2 MiB now. Change it after the memory measurement on the reference phone. | Agreed. |
+| Q6 | Retention. How long does the server keep the event log of an inactive account? Bead OtherTongue-i3w.3 (label `human`). | As in bead OtherTongue-i3w.3: delete the account data after N months with no sign-in, with an email warning first. The human picks N. | **18 months with no sign-in** (an active session that syncs counts as sign-in). Then the server deletes the account data. The server sends a warning email 30 days before, 7 days before and on the day of deletion. Backups keep the data for up to 6 more months (ADR-0005). This replaces the earlier "no automatic deletion for now" decision. |
+| Q7 | The scope of the local CA in D6 (test devices only, or alpha users too) and the move to `othertongue.net` before Gate G2. This ADR does not ask the question again. See bead OtherTongue-uei.13 and ADR-0005 Q8 ([ADR-0005](0005-hosting-deployment-and-tls.md), PR #22). | Follow the decision in bead OtherTongue-uei.13. If alpha users ever change origin, apply the rule in "TLS and the origin": the old origin stays and syncs until its outbox is empty. | Agreed. Superseded by bead OtherTongue-uei.13: real Let's Encrypt certificates on `othertongue.net` from the first build, no local CA. |
+| Q8 | Server rate limits and event quota for sync. | Start with 60 push requests each minute for each user. Start with 60 pull requests each minute for each user. Allow 10 000 events each day for each user. Apply a limit for each IP address only to routes that need no sign-in, because many users can share one IP address behind a NAT. Tune the values after the alpha. The sync bead sets the final values. | Agreed. |
+
+## Revisit when
+
+- The app needs shared or collaborative editing.
+- A full rebuild of derived state exceeds the budget in Q4, even with snapshots.
+- WebKit or Chromium changes its storage or eviction policy.
+- Real-device tests show that iOS deletes the data of an installed PWA.
+- The Background Sync API becomes available on iOS Safari.
+- The app must change its origin.
+
+## Links
+
+- [Spike 0004: Offline content packs and event sync](../spikes/0004-offline-sync.md) and its prototype in [`spikes/offline-sync/`](../../spikes/offline-sync/)
+- Bead OtherTongue-iq3.10 (spike 0004)
+- Bead OtherTongue-sup (human decision: TLS early, install prompt)
+- Bead OtherTongue-6l7.1 (install prompt feature)
+- Bead OtherTongue-i3w.3 (retention, human decision)
+- Bead OtherTongue-0qc (data export)
+- [ADR-0001: Technology stack](0001-technology-stack.md)
+- [ADR-0005: Hosting, deployment and TLS](0005-hosting-deployment-and-tls.md) (PR #22)
+- [docs/plan.md](../plan.md) section 1
