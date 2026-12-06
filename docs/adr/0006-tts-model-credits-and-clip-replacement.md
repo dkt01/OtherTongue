@@ -121,7 +121,7 @@ Rules:
 1. **No ASR-only acceptance.** ASR screening can remove a clip. It can sort clips for review. It cannot approve a clip. The spike showed that ASR misses stress errors.
 2. The screening rule starts as in the spike: remove a clip only if CER is above 0.5 **and** a signal check fails or the length ratio is outside 0.5–2.0. The ASR model is [vasista22/whisper-telugu-medium](https://huggingface.co/vasista22/whisper-telugu-medium) at commit `bc8626d162a43fd3c9febcc34c27e5780815014e` (Apache-2.0). It is pinned like the TTS model. It runs at build time only and never ships.
 3. Each clip must meet both bars for `approved`. The "correct sounds" bar is 4, as in spike rule 2. The "natural" bar is 3, because the Parler median was 3. Q1 asks the human to confirm the bars.
-4. **Consistency check.** Each production review batch has 3 hidden repeat pairs, as in the spike. A pair disagrees if its two scores differ by more than 1 point, or if one copy is `approved` and the other is `rejected`. If 2 or more of the 3 pairs disagree, do not use the batch. Ask for a second session.
+4. **Consistency check.** Each production review batch has 3 hidden repeat pairs, as in the spike. A pair disagrees if either score ("correct sounds" or "natural") differs by more than 1 point between the two copies, or if one copy is `approved` and the other is `rejected`. So a pair that crosses the approval bar disagrees, even with a 1-point difference. This rule has not been tried on real review sessions (Q1). If 2 or more of the 3 pairs disagree, do not use the batch. Ask for a second session.
 5. The reviewer is `ns-1` or another native speaker with an opaque ID ([ADR-0007](0007-content-licence-and-source-use.md) section 5). The clip record stores the opaque ID only.
 6. Lesson audio ships only in state `approved`. This follows [pedagogy](../pedagogy.md) principle 7: a native speaker checks all lesson audio.
 7. If the written text is wrong, fix the content first. Then make the clip again. Do not rate a clip against wrong text.
@@ -145,11 +145,11 @@ Candidates from steps 2 to 4 do not count toward the limit in D6. Only the first
 
 The amended spike rule 3 asks for this limit. Q3 asks the human to confirm the numbers.
 
-1. **Block limit.** For each preset, put the reviewed first-attempt clips into blocks of 50, in review order. The blocks do not overlap. Count the bad clips in each block. A bad clip is `screen-failed` or has "correct sounds" 2 or lower, so `screen-failed` clips count. A `rejected` clip with "correct sounds" 3 does not count here (rule 5 reports it). The limit is reached in either case:
+1. **Block limit.** For each preset, put the first-attempt clips into blocks of 50, in review order. A `screen-failed` clip has no native review. It takes its place in the order of the review batch it was screened for. The blocks do not overlap. Count the bad clips in each block. A bad clip is `screen-failed` or has "correct sounds" 2 or lower, so `screen-failed` clips count. A `rejected` clip with "correct sounds" 3 does not count here (rule 5 reports it). The limit is reached in either case:
    - A block has 13 or more bad clips (26 %).
-   - After at least 200 clips, the total share of bad clips for the preset is above 15 %.
+   - After at least 200 clips, the total share of bad clips for the preset is above 15 %. Check this at the end of each block.
 
-   When the limit is reached, look at the bad clips (about 30 minutes). Look for a pattern, for example a word shape or a sentence length. If you find one, pause new generation with that preset. Then decide: a new preset, a text hint rule, a new pin or a new ADR. If you find no pattern, continue and record the look.
+   When the limit is reached, look at the bad clips (about 30 minutes). Look for a pattern, for example a word shape or a sentence length. If you find one, pause new generation with that preset. Then decide: a new preset, a text hint rule, a new pin or a new ADR. If you find no pattern, continue and record the look. After such a look, check the total share again only after 200 more clips. This stops repeated looks at the same data. The block check continues for each block.
 
    Figures (agent calculation, 2026-12-06; exact binomial for one block, simulation for the totals over 3 000 clips):
 
@@ -166,7 +166,7 @@ The amended spike rule 3 asks for this limit. Q3 asks the human to confirm the n
 4. **No-audio limit.** At most 5 % of the items in a pack can ship with no audio (ladder step 6). Count only items that have an audio slot. Every lesson dialogue line must have audio. If a line has no approved clip, rewrite the line. Above the limit, fix more items with content fixes, presets or hints. If the pack is still above the limit, the human decides: ship it with the gap shown, or move the items to a later pack. Recordings can close the gap, but the pack does not wait for them.
 5. The pack build prints these counts: clips for each state, the share of bad clips, the share of `rejected` clips, ladder steps used, items with no audio. The limit in rule 1 uses bad clips only. The share of `rejected` clips shows the review cost. The counts go into the Review Packet of the content PR.
 
-**New voice or new pin.** A new default preset, a new speaker, or a new model pin needs a native rating first. Use the spike method: a blind set of at least 20 clips, with 3 repeat pairs. Include words and lesson-length lines. It passes if the median "correct sounds" is 4 or higher and at most 3 clips of 20 are bad (the spike rate). A set of 20 is small. Treat a narrow pass or a narrow fail as a reason to rate 20 more.
+**New voice or new pin.** A new default preset, a new speaker, or a new model pin needs a native rating first. Use the spike method: a blind set of at least 20 clips, with 3 repeat pairs. Include words and lesson-length lines. Report the share of `rejected` clips too. It passes if the median "correct sounds" is 4 or higher and at most 3 clips of 20 are bad (the spike rate). A set of 20 is small. Treat a narrow pass or a narrow fail as a reason to rate 20 more.
 
 ### D7. Post-processing and encoding
 
@@ -181,7 +181,7 @@ The amended spike rule 3 asks for this limit. Q3 asks the human to confirm the n
 Rules:
 
 1. Use the same steps for synthetic clips and human recordings.
-2. **Check the encoded file.** Decode the encoded file and measure it again. The true peak must be −1 dBTP or lower. Integrated loudness must be within 1 LU of the target, with one exception: a clip whose true peak is at the limit (−1.5 ± 0.5 dBTP) passes with a lower loudness. Peaky clips (single words, plosives) reach the peak limit before the loudness target, so they need this exception. If a check fails, the build stops for that clip. Short clips (under 0.4 s) skip the loudness check, but keep the peak check. The pipeline bead measures the gap between peak and loudness on the 27 spike clips, so the share of clips that use the exception is known.
+2. **Check the encoded file.** Decode the encoded file and measure it again. The true peak must be −1 dBTP or lower. Integrated loudness must be within 1 LU of the target, with one exception: a clip whose true peak is at the limit (−1.5 ± 0.5 dBTP) passes with a lower loudness, down to a floor of −23 LUFS. A clip below the floor fails. Peaky clips (single words, plosives) reach the peak limit before the loudness target, so they need this exception. If a check fails, the build stops for that clip. Short clips (under 0.4 s) skip the loudness check, but keep the peak check. The pipeline bead measures the gap between peak and loudness on the 27 spike clips, so the share of clips that use the exception is known. It also measures how far the encoding moves the true peak on those clips. A synthetic clip that fails a check goes to ladder step 2 (new seed). A recording that fails goes back to the reviewer, who decides on a new take or step 6.
 3. **Device test before the first production review batch.** A failed test forces a format change, and a format change makes new bytes. So test first, then review. On one iPhone with the installed PWA, do these steps:
    1. Install a pack.
    2. Go offline.
@@ -208,7 +208,7 @@ Size: the spike clips used 3.2–4.7 KB each. 3 000 word clips need about 14 MiB
    - How long the project keeps the raw files, and how the speaker asks for deletion (rule 5, Q8).
    - The speaker can withdraw consent to the use of their voice at any time. Then the project stops using the clips in new packs and removes them from current packs. The project cannot recall copies that people already have, and it cannot remove the clips from git history.
 
-   The human writes the final consent wording (Q9). Keep the consent private, outside git and beads (as in bead OtherTongue-wuc). The clip record stores only an opaque consent record ID (for example `rc-1`). Keep the consent record as long as any clip from that speaker is published, so that the project can show the permission.
+   The human writes the final consent wording (Q9). Keep the consent private, outside git and beads (as in bead OtherTongue-wuc). The clip record stores only an opaque consent record ID (for example `rc-1`). Keep the consent record as long as any clip from that speaker is published, so that the project can show the permission. A clip in git history counts as published, because anyone can still get it from a public commit. So in practice keep the record for as long as the repository is public.
 
 3. **Anonymity.** `ns-1` asked not to be named. A recording can still identify `ns-1` to people who know the voice. The speaker decides if this is acceptable. If not, use only ladder steps 2–4 and 6.
 4. **Never publish raw recordings.** Publish only the processed clip (D7). Keep the raw source file private, outside the public repository.
@@ -226,7 +226,7 @@ The device voice (`speechSynthesis`) speaks only text that is not in a pack: use
    - "No": hide the speak button and say why.
    - "I cannot hear audio": hide the speak button. Do not ask again until the learner changes the setting.
 4. Start speech only from a user gesture (iOS needs it).
-5. The speak button has an accessible name that includes the text it speaks (the naming rules in D12 rule 5 apply).
+5. The speak button has an accessible name that includes the text it speaks (the naming rules in D12 rule 5 apply). In a quiz, D12 rule 5 wins: the name does not include the text, because that would give the answer away.
 6. Pack items never use the device voice, also when they have no clip. The quality of the device voice is not reviewed.
 7. The spike did not test device voices on phones. The front-end bead for runtime speech tests one Android phone and one iPhone first.
 
@@ -260,7 +260,7 @@ The ux-designer writes the wording and the layout. This ADR sets only the rules.
 ### D12. Learners who cannot use audio
 
 1. **No task needs sound.** Every exercise that plays a clip has a text-only version, or a skip with no penalty.
-2. Script and meaning always show for an item. Romanization shows by default and is always available in one action. Audio is never the only way to get them.
+2. Script and meaning are always available for an item. Romanization shows by default and is always available in one action. In a listening exercise or a quiz, they show after the answer, or in the text-only version (rule 1). Audio is never the only way to get them.
 3. An item with no clip shows the text "No audio for this word". Do not show an empty or disabled play button with no text.
 4. The pack build refuses a listening-only exercise whose item has no clip.
 5. Clips play only when the learner presses a button. Do not autoplay. Name the play button as follows:
@@ -343,7 +343,7 @@ The human answers these questions. The ADR stays Proposed until then.
 
 | # | Question | Recommendation | Human decision |
 |---|---|---|---|
-| Q1 | Are the per-clip bars right? `approved`: "correct sounds" 4 or higher and "natural" 3 or higher. The ADR does not know how many clips these bars reject. The 11 % spike figure counts only "correct sounds" 2 or lower. Please count how many of the 27 Parler spike clips meet both bars. The raw ratings stay with you, outside git. Until then, the rejection rate is **unknown**. | Yes. They match spike rule 2 and the Parler median for "natural". If many clips fail only the "natural" bar, lower it to 2 for dictionary words. | Open |
+| Q1 | Are the per-clip bars right? `approved`: "correct sounds" 4 or higher and "natural" 3 or higher. The ADR does not know how many clips these bars reject. The 11 % spike figure counts only "correct sounds" 2 or lower. Please count how many of the 27 Parler spike clips meet both bars. The raw ratings stay with you, outside git. Until then, the rejection rate is **unknown**. The bars also drive the repeat-pair rule (D4 rule 4): a pair whose copies fall on both sides of a bar disagrees. That rule has not been tried on real sessions. | Yes. They match spike rule 2 and the Parler median for "natural". If many clips fail only the "natural" bar, lower it to 2 for dictionary words. | Open |
 | Q2 | Can a `screened` clip (signal and ASR checks pass, no native rating) ship on a dictionary item that already shows the "unverified" label? Lessons always need `approved` clips. | Yes, with the label covering the audio too. This keeps the dictionary covered while review catches up. Choose "no" if wrong stress in the dictionary is not acceptable. | Open |
 | Q3 | Are the limits right? Model limit (D6 rule 1), with false alarms for a model with 11 % bad clips over 3 000 clips: (a) sliding window, 10 of 50, a trip is a 30-minute look: false alarm in almost every run (93 % by clip 1 000); finds a 30 % model in one window 96 %. (b) Sliding window, 13 of 50: false alarm in about 53 % of runs; finds a 30 % model in one window 78 %. (c) Blocks of 50 with 13 or more bad, plus a total above 15 % after 200 clips: false alarm in about 17 % of runs; finds a 15 % model in about 96 % of runs. Ship limits: 0 % bad clips shipped; at most 5 % of the items in a pack with no audio. The spike gave 11 % bad clips on words and short phrases only. The rate for lesson-length sentences is not measured (D6 rule 2). | (c), and a trip is a 30-minute look, not an automatic pause. Keep the ship limits. Review all limits after the sentence batch and after the first 200 reviewed clips. | Open |
 | Q4 | What is the minimum iOS version? WebM Opus needs iOS 17.5. Ogg Opus needs iOS 18.4. | iOS 17.5. Every iPhone that runs iOS 17 can also run iOS 18. If you choose iOS 16 or earlier, the format must be AAC (option C). Cost: packs about 50 % larger, a format the speaker has not rated, and a new rating batch. | Open |
