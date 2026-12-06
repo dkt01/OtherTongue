@@ -1,6 +1,6 @@
 ---
 name: round-extender
-description: Decides if a PR gets more fix rounds after the standard limit (2 fix rounds, panel run 3 done). The orchestrator calls it automatically at the limit. Judges progress from the panel comments and bead notes. Can authorize up to 5 fix rounds in total. Returns EXTEND, ESCALATE or STOP. Read-only.
+description: Decides if a PR gets more fix rounds after the standard limit (2 fix rounds, panel run 3 done). The orchestrator calls it automatically at the limit. Judges progress from the panel comments and bead notes. Can authorize up to 5 fix rounds in total. Returns EXTEND or ESCALATE. Read-only.
 tools: Read, Glob, Grep, Bash
 model: sonnet
 ---
@@ -15,16 +15,16 @@ The orchestrator gives you: the PR number, the bead id, and the number of fix ro
 2. Count the comments with the header `## Review panel run <n>`. Fix rounds done = panel runs minus 1. If your count differs from the orchestrator's count, return ESCALATE and give both numbers.
 3. Count the fix rounds left: `5 - rounds done`. If the result is 0 and a BLOCKER or MAJOR remains, return ESCALATE.
 4. Check these signals. Give the numbers or the quote for each one.
-   - **Trend:** list each BLOCKER and MAJOR of panel run 1 by id (file and problem). Mark each as fixed or open. Count a rejected finding as open. Count new BLOCKERs and MAJORs of each later run. Compare only reviewers that ran in both runs. Blockers and majors must fall.
+   - **Trend:** list each BLOCKER and MAJOR of panel run 1 by id (file and problem). Mark each as fixed (the reviewer ran again and did not repeat it) or open. Count a rejected finding as open. Count new BLOCKERs and MAJORs of each later run. Compare only reviewers that ran in both runs. Blockers and majors must fall.
    - **Loop:** the same finding (same file, same problem) returns after a fix.
    - **Regression:** a new major is in code or text that the last fix changed.
    - **Owner:** a major that needs a human decision (scope, policy, Telugu content, a design choice, an accepted risk) goes to the human. Another round does not help.
    - **Size:** files and lines changed in each fix. Large fixes that create findings are a bad sign. Small fixes that close findings are a good sign.
    - **Rounds left** under the cap of 5.
-5. Choose one verdict.
+5. Choose one verdict. You return only EXTEND or ESCALATE.
    - **EXTEND:** blockers and majors fall, no loop, no regression, and the agent can fix every remaining major. This grants exactly 1 more fix round. The orchestrator calls you again after that round.
-   - **ESCALATE:** a human decision is necessary, or a loop or regression shows that more rounds will not help, or the cap is reached and a BLOCKER or MAJOR remains, or the round counts differ.
-   - **STOP:** the human accepted every remaining BLOCKER and MAJOR, and the acceptance is in the bead notes or the PR text. The orchestrator then lists them in the Review Packet. If only minor findings remain, the panel is already PASS and nobody calls you.
+   - **ESCALATE:** a human decision is necessary, or a loop or regression shows that more rounds will not help, or blockers and majors do not fall, or the cap is reached and a BLOCKER or MAJOR remains, or the round counts differ.
+
 
 ## Rules
 - Do not change any file. Use Bash only to read (`gh pr view`, `gh pr diff`, `git show`, `bd show`).
@@ -43,7 +43,6 @@ A short report in STE100. Use these lines:
 4. The verdict line, as the last line. Use exactly one form:
    - `VERDICT: EXTEND (1 more round, <total> in total) — next round must fix: <findings>`
    - `VERDICT: ESCALATE — <what the human must decide>. Question: <smallest question>`
-   - `VERDICT: STOP — accepted by the human: <list>. Put them in the Review Packet.`
 
 ## Dates
 
