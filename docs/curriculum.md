@@ -1,6 +1,6 @@
 # Curriculum outline
 
-Status: draft by the linguist agent, 2026-12-06. Bead: OtherTongue-i3w.29. Not approved. The speaker and the human review it later (beads i3w.31 to i3w.33, gate G1). Nothing here is `native-verified`.
+Status: draft by the linguist agent, 2026-12-06 (revised after panel run 1). Bead: OtherTongue-i3w.29. Not approved. The speaker and the human review it later (beads i3w.31 to i3w.33, gate G1). Nothing here is `native-verified`.
 
 This document has the Core track. Bead OtherTongue-i3w.30 adds the Applied, Advanced and Digital-writing tracks to this file.
 
@@ -8,13 +8,14 @@ This document has the Core track. Bead OtherTongue-i3w.30 adds the Applied, Adva
 
 | Input | What it gives |
 |---|---|
-| [pedagogy.md](pedagogy.md) section 8 and 9 | The 15 design principles. This outline cites them as P1 to P15 (the numbered list in section 9). |
-| Human decision, 2026-12-06 (pedagogy.md section 8, item 2) | Hybrid path. Speech comes first. Script and reading are part of the main path. The script also has its own separate path. |
+| [pedagogy.md](pedagogy.md) sections 8 and 9 | The 15 design principles. This outline cites them as P1 to P15 (the numbered list in section 9). |
+| Human decision, 2026-12-06 (pedagogy.md section 8, item 2) | Hybrid path. Speech comes first. Script and reading are part of the main path. The script also has its own separate path. This is a rule for this outline, not a question. |
 | Human decision, 2026-12-06 (pedagogy.md section 10, item 2) | Content under CC BY-NC is reference only. Do not copy or adapt it. All lesson text here is original. |
-| [specs/keyboard.md](specs/keyboard.md) section 6.4 | Recall quizzes in the early Core track accept romanized answers. Typing quizzes in the Digital-writing track need script. |
-| [specs/romanization.md](specs/romanization.md) | ISO 15919 is the canonical romanization. Casual spellings are accepted variants. |
+| [specs/keyboard.md](specs/keyboard.md) sections 6.4 and 13 (Q2) | Q2: "Digital-writing typing quizzes: script only. Early Core recall quizzes: romanized allowed." Section 6.4 says each quiz type sets `allowRomanized`. The spec does not say where "early" ends. |
+| [specs/keyboard.md](specs/keyboard.md) section 13 (Q-N1, Q-N4, Q-N6) | Q-N1: the rare letters ఌ ౡ ౘ ౙ ౚ ఀ do not go on the keys, and ఱ is not taught. Q-N4: the speaker sees ఁ only in old books. Q-N6 (the sign ృ) is still open. |
+| [specs/romanization.md](specs/romanization.md) | ISO 15919 is the canonical romanization. Casual spellings are accepted variants. ణ is `ṇ`. ఋ is `r̥` (rare, Sanskrit words). Section 2.3, note 2: ఱ is not taught. |
 | [plan.md](plan.md) Phase 1 and Phase 3 | The Core track is shared by all learners: sounds, script and basic grammar. Gate G3 asks about 5 alpha users to finish it. |
-| [../content/plans/core-entry-list.md](../content/plans/core-entry-list.md) | The 255 candidate entries in 8 topics. Units use them by topic code (NUM, FAM, BOD, FOO, GRT, PHR, VRB, WRD). |
+| [../content/plans/core-entry-list.md](../content/plans/core-entry-list.md) | The 255 candidate entries in 8 topics. Units use them by row code (NUM, FAM, BOD, FOO, GRT, PHR, VRB, WRD). The codes refer to the list as it is on main on 2026-12-06. Lessons use content IDs later, when the corpus beads add the entries. |
 
 ## 2. Assumptions
 
@@ -23,297 +24,396 @@ Every assumption is open until the speaker or the human answers. Each unit marks
 | ID | Assumption | Who decides |
 |---|---|---|
 | A1 | The learner knows English and no Telugu. The learner has a phone and can play audio. | Human |
-| A2 | One unit takes 5 to 8 sessions of 10 to 15 minutes (P9). The session length is a design guess. The Core track then takes about 16 weeks at 5 sessions each week. This is an estimate, not a promise. Do not show it to learners as a guarantee (P14). | Human |
-| A3 | Letter order follows the sound groups (velar, palatal, retroflex, dental, labial), because the keyboard and the standard chart use it. It is not ordered by how often a letter occurs. We did not measure letter frequency. | Speaker, human |
-| A4 | A unit teaches only the letters that appear in the words of that unit and the earlier units. The first words use letters in the order of the chart, so some useful words wait until later. We did not check which words each letter set gives. | Linguist, in a later bead |
-| A5 | Rare letters are not taught in the Core track: ఋ ౠ ఌ ౡ, and the archaic consonants. The speaker said learners do not need the rare letters (romanization.md, Q-N1). They stay in the script reference. | Speaker (done for the rare vowels) |
-| A6 | Telugu digits ౦ to ౯ are taught as recognition only, in the numbers unit. Real use mixes Telugu and Western digits, and we have not checked which is common in signs, films and phones. | Speaker |
-| A7 | The first lessons use the spoken register of Krishna District (the speaker's speech). Where the speech of Telangana or other regions differs, a short note says so. We have no source for most regional differences. | Speaker |
-| A8 | Recall quizzes accept romanized answers up to and including unit 8 (keyboard.md section 6.4). From unit 9, recall quizzes need script for items whose letters the learner has met. The unit where the switch happens is our proposal. | Human |
-| A9 | Audio comes first in every unit. The audio is made with the TTS option chosen at gate G0, or recorded by the speaker. We assume the speaker records the first units. | Human, speaker |
-| A10 | A learner can leave the main path and take the script path alone (section 4). The reverse is also allowed. The app does not block either. | Human |
+| A2 | One unit takes 5 to 8 sessions of 10 to 15 minutes (P9). The session length and the session count are design guesses. 16 units take 80 to 128 sessions. At 5 sessions each week this is 16 to 26 weeks (4 to 6 months). Gate G3 needs about 5 alpha users to finish the Core track, so the track length sets the G3 date. Our recommendation: keep the units, and define a first slice (units 1 to 8) that users can finish earlier. The human decides this at G1 (question H1). Do not tell learners a duration (P14). | Human |
+| A3 | Letter order follows the sound groups (velar, palatal, retroflex, dental, labial). The keyboard and the standard chart use this order. The speaker has not confirmed that learners know it (keyboard.md Q-N3 is open). We did not measure letter frequency. | Speaker, human |
+| A4 | A unit teaches only the letters that appear in the words of that unit and the earlier units. We do not fix the letter set for each unit here. A later linguist bead chooses it from the final word lists. Each unit adds at most 8 new letters (a proposal). | Linguist, later bead |
+| A5 | Rare letters. ఌ ౡ ౘ ౙ ౚ ఀ and ఱ are not taught (keyboard.md Q-N1). ఋ and ౠ are Sanskrit-only. We propose recognition only for ఋ and for the sign ృ (it appears in words such as కృష్ణ). The speaker has not answered for ఋ ౠ ృ (Q-N6 is open). ణ is a common letter and is taught in the normal consonant units. ఙ and ఞ are the rare nasals. We propose recognition only for them. | Speaker |
+| A6 | Telugu digits ౦ to ౯ are taught as recognition only, in the numbers units. Real use mixes Telugu and Western digits. We have not checked which is common in signs, films and phones. keyboard.md Q16 says ASCII and Telugu digits compare as equal in answers, unless a quiz sets `requireTeluguDigits`. | Speaker |
+| A7 | The first lessons use the spoken register of Krishna District (the speaker's speech). Where speech in Telangana or other regions differs, a short note says so. We have no source for most regional differences. | Speaker |
+| A8 | Script input in units 9 to 16. Recall quizzes accept romanized answers in the early Core track (keyboard.md Q2). Typing script needs the on-screen keyboard, and typing quiz practice belongs to the Digital-writing track. Our recommendation: keep romanized recall for the whole Core track, and test script in units 9 to 16 with choice-based items (recognition, matching, order). The typing preview stays optional. The human decides where "early" ends (question H2). A per-unit switch needs a change to keyboard.md 6.4, because the flag is set per quiz type today. Bead OtherTongue-mny (design A or B) also affects romanized recall. With design B, accept sets overlap, so the collision rule in romanization.md 4.1 and a quiz pool definition are needed first. | Human |
+| A9 | Audio comes first in every unit. The audio uses the TTS option chosen at gate G0, or recordings by the speaker. We assume the speaker records and checks the audio of the Core track. Rough estimate: about 60 letter items, 255 list rows and about 150 dialogue lines make about 450 audio items. At 1 to 2 minutes for each item (record and check), this is about 8 to 15 hours of speaker time. This is a guess with no source. | Human, speaker |
+| A10 | The script path is open to every learner. A learner can take it with no speech lessons, and the reverse. This follows the human decision on the hybrid path. The app does not block either. | Decided (rule) |
 | A11 | The order of the units for speech follows need (greet, introduce, ask, buy, eat), not grammar rules (P1, P11, P13). | Human |
 | A12 | Grammar is shown after the learner has met three to five examples (P4, a design guess). In the Core track it stays short. Depth goes to the Advanced track. | Human |
+| A13 | Tracing a letter with a finger is an addition to the plan. It is not in plan.md. Every tracing item has a non-gesture alternative (matching or order), so learners who cannot trace can finish the unit. | Human, accessibility reviewer |
+| A14 | Telugu words in this outline come from the core entry list and the seed. The linguist did not check them with a speaker. Every unit waits for the speaker before it is final. | Speaker |
 
 ## 3. Shape of the Core track
 
 The Core track has 16 units in 4 stages. Each unit has two strands:
 
-- **Speech strand.** Audio dialogue, key sentences, vocabulary from the core list. This strand is the main path (P1, P11).
+- **Speech strand.** Audio dialogue, key sentences and vocabulary from the core list. This strand is the main path (P1, P11).
 - **Script strand.** Letters, signs and reading practice. The words of the speech strand give the reading practice (P6).
 
-A learner who follows the main path does both strands in order. A learner who takes the script path follows the script strands only, with the same words (section 4).
+A learner on the main path does both strands in order. A learner on the script path follows the script strands only, with the same words (section 4).
 
 | Stage | Units | Goal of the stage |
 |---|---|---|
-| A. First sounds and sentences | 1 to 3 | Say and understand about 20 useful sentences. Know the vowels. |
+| A. First sounds and sentences | 1 to 3 | Say and understand a first set of useful sentences. Know the vowels. |
 | B. Reading begins | 4 to 8 | Read common words in script. Know the consonants, vowel signs and special signs. |
-| C. Real words in script | 9 to 12 | Read and write conjuncts. Use basic sentences about self, food and family. |
-| D. Everyday use | 13 to 16 | Use verbs in the present, past and future. Handle time, money, numbers and a short text. |
+| C. Real words in script | 9 to 12 | Read stacked conjuncts. Use basic sentences about food and requests. |
+| D. Everyday use | 13 to 16 | Use a small set of verbs in the present, past and future. Handle time, money, numbers and a short text. |
 
 ### How script is taught beside speech
 
 1. **Sound before shape.** The learner hears a sound and says it before the letter appears. This follows the speech-first decision.
-2. **Words are the carrier.** A letter appears first in a word the learner already says. The learner sees the word in script and in ISO 15919 and, where useful, in a casual romanization. Early on, script is shown beside romanization. The romanization fades out as the learner learns the letters (A8).
-3. **Four skills are separate (P6).** Each letter has a listening item, a reading item, a speaking item and a writing item. Writing in the early units means choosing or tracing. Typing needs the keyboard. It starts in the Digital-writing track.
+2. **Words carry the letters.** A letter appears first in a word the learner already says. Early on, the word also shows its romanization. The romanization fades as the learner learns the letters. Unit 5 shows ISO 15919 only inside contrast drills (for example ṭ and t).
+3. **Four skills are separate (P6).** Each letter has a listening item, a reading item, a speaking item and a writing item. Writing in the early units means choosing, matching or tracing (A13). Typing starts as a preview and continues in the Digital-writing track.
 4. **Review is automatic (P8).** Each letter, word and phrase enters the review schedule when met. Quizzes ask the learner to recall, not only to see the answer again (P7).
-5. **Reading is graded.** Unit 4 gives the first full words. Unit 8 gives words with all the signs. Unit 16 gives a short real text, such as a sign, a menu or a message.
+5. **Reading is graded.** Unit 4 gives the first full words in script. Unit 8 gives words with all the common signs. Unit 16 gives a short text.
 6. **Register is marked on every item (P1).** Where the textbook form and the spoken form differ, the unit teaches the spoken form and notes the other (for example అమ్మ and తల్లి).
 7. **Fonts.** Plan Phase 3 asks for font variety in script lessons. Units 4, 8 and 16 show the same word in at least two fonts. We did not choose the fonts.
 
 ## 4. Separate script path
 
-The script path is a view of the Core track. It uses the script strand of units 2 to 12 and the reading step of unit 16. It does not need a separate content set.
+The script path is a view of the Core track. It uses the script strands. It does not need a separate content set.
 
 | Script path step | Core units used | Result |
 |---|---|---|
-| S1. Vowels | 2 | Recognise and sound the vowels. |
-| S2. Consonants | 3, 5, 6 | Recognise and sound the consonants. |
-| S3. Vowel signs (guninthalu) | 4 | Read a consonant with each vowel sign. |
-| S4. Special signs | 8 | Read ం, ః and the virama. Read doubled consonants. |
-| S5. Conjuncts (vattulu) | 9, 10 | Read common conjuncts. |
-| S6. Reading practice | 11, 12, 16 | Read short words and a real text. |
+| S1. Vowels | 2 | Recognise and sound the vowel letters. |
+| S2. First consonants | 3 | Recognise and sound the first consonants. |
+| S3. Vowel signs, ం and doubling | 4 | Read a consonant with each vowel sign. Read ం and doubled consonants. |
+| S4. The rest of the consonants | 5, 6, 7 | Recognise and sound all common consonants. Units 6 and 7 add reading of number and kin words. |
+| S5. Special signs and rare letters | 8 | Read ః and the visible virama. Recognise ఋ and ృ. |
+| S6. Stacked conjuncts | 9, 10 | Read common stacked conjuncts and vattu shapes. |
+| S7. Reading practice | 11, 12, 13, 16 | Read short words, sentences and a text. |
 
-The script path shows each word with its meaning and audio. It does not ask the learner to speak the sentences of the speech strand. A learner on this path hears the audio of each word. Plan Phase 4 adds an interactive script combiner. That is outside this outline.
+The script path shows each word with its meaning and audio. It does not ask the learner to speak the sentences of the speech strand. Plan Phase 4 adds an interactive script combiner. That is outside this outline.
 
 ## 5. Quiz types
 
-Plan Phase 3 names these types: recognition, recall, listening and typing. Core units use them as follows.
+Plan Phase 3 names four types: recognition, recall, listening and typing. Core units use them as follows.
 
 | Type | What the learner does | Core use |
 |---|---|---|
 | Recognition | Pick the right answer from choices (a letter, a word, a meaning). | All units. |
-| Recall | Give the answer from memory. The answer is a word or a letter name. | All units. Romanized answers are accepted up to unit 8 (A8). Later, script is needed for words made of known letters. |
-| Listening | Hear a sound, word or sentence. Pick or give what it is. | All units. Mandatory in units 1 to 3. |
+| Recall | Give the answer from memory. The answer is a word or a letter name. | All units. Romanized answers are accepted in the early Core track. Where "early" ends is open (A8). |
+| Listening | Hear a sound, word or sentence. Pick or give what it is. | All units. Required in units 1 to 3. |
 | Typing | Type a Telugu answer with the on-screen keyboard. | Only a preview in units 12 and 16. Full typing practice belongs to the Digital-writing track. |
-| Matching | Pair letters with sounds, or words with meanings. | Script strands. This type is our addition. It is not in the plan. |
-| Order | Put words or letters in order. | Units 10 to 16. This type is our addition. |
+| Matching | Pair letters with sounds, or words with meanings. | Script strands. Our addition (not in the plan). |
+| Order | Put words or letters in order. | Units 10 to 16. Our addition (not in the plan). |
+| Tracing | Trace a letter with a finger. | Letter units. Our addition (A13). Always has a non-gesture alternative. |
 
 For recall quizzes the app compares the answer as keyboard.md section 6 describes. A romanized answer matches the ISO 15919 form or a listed casual spelling.
 
 ## 6. Units
 
-Each unit has: goals, speech strand, script strand, corpus topics, quiz types, pedagogy principles and assumptions. Core-list codes (for example `GRT-01`) refer to rows in the core entry list. The rows are candidates. A candidate is not in the corpus until a collector bead adds it and the speaker checks it.
+Each unit has goals, a speech strand, a script strand, corpus topics, quiz types, principles and assumptions. Core-list codes (for example `GRT-01`) refer to rows in the core entry list. The rows are candidates. A candidate is not in the corpus until a collector bead adds it and the speaker checks it. Telugu words in this section come from the list or the seed. They are unverified (A14).
 
 ### Stage A. First sounds and sentences
 
 #### Unit 1. Hello and my name
 
-- **Goals.** Greet someone. Say and ask a name. Say "yes", "no", "OK", "thank you", "sorry". Say 3 to 5 sentences on day one (P11).
-- **Speech strand.** Dialogue: two people meet. Key sentences: GRT-01 to GRT-06 (greetings and "I am fine"), GRT-08 and GRT-09 (thanks), GRT-11 and GRT-12 (sorry), PHR-01 and PHR-02 (name), PHR-22 to PHR-25 (OK, yes, no, there is not). Address and respect words (GRT-13 to GRT-15: ఏమండీ, అండి, గారు) get a short note. Note on the pair ఎలా ఉన్నారు and ఎలా ఉన్నావు (polite and informal, GRT-04 and GRT-05).
-- **Script strand.** None required. All words appear in script beside ISO 15919. The learner hears and repeats. The learner meets the shape of Telugu script and its direction (left to right), and nothing else.
-- **Corpus topics.** GRT, PHR (from the list above).
+- **Goals.**
+  - Greet someone and say goodbye.
+  - Say and ask a name.
+  - Say "yes", "no", "OK", "thank you" and "sorry".
+  - Say a set of 3 to 5 sentences in the first session (P11).
+- **Speech strand.** A dialogue: two people meet.
+  - First session (day one): GRT-01 (నమస్కారం), PHR-01 and PHR-02 (name), GRT-08 or GRT-09 (thanks), PHR-23 (అవును).
+  - Later sessions: GRT-02 to GRT-07 (greetings, "how are you", "I am fine", "what is the news"), GRT-11 and GRT-12 (sorry), GRT-16 (స్వాగతం), PHR-22, PHR-24 and PHR-25 (OK, no, there is not), GRT-19 to GRT-22 and GRT-24 (goodbyes, "take care", "never mind").
+  - Short note on the address words GRT-13 to GRT-15 (ఏమండీ, అండి, గారు).
+  - Short note on the pair GRT-04 and GRT-05 (polite and informal "how are you").
+  - GRT-17 (శుభోదయం) waits for the speaker (core list question 9). Do not teach it as speech before then.
+  - This unit holds about 25 items. It needs 8 sessions or a split into two units (question H3).
+- **Script strand.** None required. All words appear in script beside romanization. The learner hears and repeats. The learner meets the shape of the script and its direction (left to right).
+- **Corpus topics.** GRT, PHR.
 - **Quiz types.** Listening, recognition, recall (romanized answers accepted).
 - **Principles.** P1, P2, P6, P7, P8, P11, P12.
-- **Assumptions.** A1, A7, A9. Register of "thank you": ధన్యవాదాలు is formal and థాంక్స్ is casual. The list marks the register and the speaker checks it.
+- **Assumptions.** A1, A7, A9. The list marks the register of the thanks words (GRT-08 and GRT-09). The speaker checks it.
 
-#### Unit 2. Vowels and length
+#### Unit 2. Vowels and help phrases
 
-- **Goals.** Hear and say the short and long vowels (అ ఆ, ఇ ఈ, ఉ ఊ, ఎ ఏ, ఒ ఓ) and the diphthongs (ఐ ఔ). Tell short from long in a word. Know the Telugu vowel letters.
-- **Speech strand.** Family words that show vowel contrast and are very common: అమ్మ, నాన్న, అక్క, అన్న, తమ్ముడు, చెల్లి, తాత, అమ్మమ్మ, నానమ్మ (from the seed, in the family topic). Pronouns నేను, నువ్వు, మీరు, వాడు, ఆమె (WRD-01 to WRD-05). A dialogue: "who is this?" with PHR-15 (ఎవరు?).
-- **Script strand.** The vowel letters అ to ఔ, taught by sound pair (short and long). Matching, listening and a first reading of the vowel letters inside words. We use ఎ/ఏ and ఒ/ఓ in minimal pairs. Teach ISO 15919 `ē` and `ō` for the long forms (romanization.md section 2.2).
-- **Corpus topics.** FAM (seed words), WRD (pronouns).
-- **Quiz types.** Listening (which vowel do you hear), matching (sound to letter), recognition, recall with romanization.
+- **Goals.**
+  - Hear and say the short and long vowels and the diphthongs.
+  - Know the vowel letters.
+  - Say a few phrases that keep a conversation going.
+- **Speech strand.** Family words from the seed (అమ్మ, నాన్న, అక్క, అన్న, తమ్ముడు, చెల్లి, తాత, అమ్మమ్మ, నానమ్మ). Help phrases PHR-03 to PHR-09 (I do not know, I know, I do not understand, I understood, say it again, speak slowly, do you know Telugu). The learner learns words when needed (pedagogy.md section 4).
+- **Script strand.** The independent vowel letters అ ఆ ఇ ఈ ఉ ఊ ఎ ఏ ఒ ఓ ఐ ఔ. An independent vowel letter stands at the start of a word. After a consonant the learner meets the sign instead (unit 4). So this unit gives listening and recognition of vowels at the start of words. Use `ē` and `ō` for the long vowels (romanization.md section 2.2). Pairs that differ by vowel length wait for unit 4, when the signs make them readable.
+- **Corpus topics.** FAM (seed words), PHR.
+- **Quiz types.** Listening (which vowel do you hear), matching (sound to letter), recognition, tracing (A13), recall with romanization.
 - **Principles.** P1, P6, P7, P8, P12.
-- **Assumptions.** A3, A5. Minimal pairs need the speaker's check. We have not made them.
+- **Assumptions.** A5, A13.
 
 #### Unit 3. Who, what, where: asking and pointing
 
-- **Goals.** Ask and answer simple questions. Point to things and places. Say "I", "you", "this", "that", "here", "there".
-- **Speech strand.** Question words PHR-12 to PHR-17 (ఏంటి, ఎందుకు, ఎప్పుడు, ఎవరు, ఎలా, ఏది) and PHR-11 (ఎక్కడ ఉంది?). Pointing words WRD-09 to WRD-12 (ఇది, అది, ఇక్కడ, అక్కడ). Help phrases: PHR-03 to PHR-09 (I do not know, I do not understand, say it again, speak slowly, do you know Telugu). These phrases let the learner keep a conversation going. This follows the MTC idea of learning words when needed (pedagogy.md section 4).
-- **Script strand.** Consonants of the first group, taught by sound with the inherent vowel: క గ చ జ ట డ త ద ప బ. These are the unaspirated stops. The learner reads them inside words from units 1 to 3, and learns the aspirated forms in unit 5. The learner also meets న మ ర ల వ య (nasals and semivowels), because the words of this unit need them. The exact set is open (A3, A4).
+- **Goals.**
+  - Ask and answer simple questions.
+  - Point to things and places.
+  - Say "I", "you", "this", "that", "here" and "there".
+- **Speech strand.** Pronouns WRD-01 to WRD-08. Question words PHR-12 to PHR-17 and PHR-11 (ఎక్కడ ఉంది?). Pointing words WRD-09 to WRD-12. That is 19 items. The unit has no other speech content. It may need 8 sessions.
+- **Script strand.** The first consonants, with the inherent vowel అ. At most 8 new letters (A4). The set comes from the words of units 1 to 3. We do not fix it here. We propose to start with letters of the unaspirated stop and nasal rows (A3). The learner reads each letter inside a word they already say.
 - **Corpus topics.** PHR, WRD.
-- **Quiz types.** Listening, recognition, recall (romanized accepted), matching (letter to sound).
+- **Quiz types.** Listening, recognition, recall (romanized accepted), matching (letter to sound), tracing (A13).
 - **Principles.** P1, P6, P7, P8, P10, P11.
-- **Assumptions.** A3, A4, A8. We have not checked that all words above use only these letters. They do not. Where a word uses a later letter, the word shows script with romanization and is not a reading item.
+- **Assumptions.** A3, A4, A8. Not every word of the unit uses letters that the learner knows. Those words show script with romanization and are not reading items.
 
 ### Stage B. Reading begins
 
-#### Unit 4. Vowel signs (guninthalu)
+#### Unit 4. Vowel signs, anusvara and doubling
 
-- **Goals.** Read a consonant with every vowel sign (ా ి ీ ు ూ ె ే ొ ో ై ౌ). See how a letter changes. Read first real words in script.
-- **Speech strand.** Everyday words that the learner already says, now read as script: members of FAM, WRD (ఇల్లు, గది, తలుపు, మంచం), and GRT words from unit 1. New speech: ఇది, అది with objects of the home (WRD-13 to WRD-16). A dialogue: showing a house.
-- **Script strand.** The 11 vowel signs on the unit 3 consonants. The table క కా కి కీ కు కూ కె కే కొ కో కై కౌ is the model. Mark that a consonant with no sign has the inherent vowel అ. Reading steps: letter with sign, 2-letter word, 3-letter word.
+- **Goals.**
+  - Read a consonant with every vowel sign (ా ి ీ ు ూ ె ే ొ ో ై ౌ).
+  - Read ం (anusvara) and doubled consonants.
+  - Read the first real words in script.
+- **Speech strand.** Home words WRD-13 to WRD-16 (ఇల్లు, గది, తలుపు, మంచం). Words from units 1 to 3 that need ం or doubling are read here (for example అమ్మ, అక్క, అన్న, ఇల్లు, మంచం). A dialogue: showing a house.
+- **Script strand.**
+  - The vowel signs on the consonants known from unit 3, and on 4 more letters (A4).
+  - A consonant with no sign has the inherent vowel అ. Show the rule after several examples (P4).
+  - The anusvara ం. ISO 15919 writes it as `ṁ` (romanization.md section 2.1).
+  - Doubled consonants (for example క్క, త్త, మ్మ) as one shape. The learner reads each as the same sound twice.
+  - Pairs that differ by vowel length (for example the signs ి and ీ). The speaker supplies the pairs (question S7). We did not make them.
+  - Reading steps: letter with sign, 2-letter word, 3-letter word. Show each word in two fonts.
 - **Corpus topics.** WRD (home), FAM.
-- **Quiz types.** Recognition, matching (sign to sound), recall (romanized accepted), listening (which syllable).
+- **Quiz types.** Recognition, matching (sign to sound), recall (romanized accepted), listening (which syllable), tracing (A13).
 - **Principles.** P1, P4, P6, P7, P8, P10.
-- **Assumptions.** A4, A12. The text "a consonant has the inherent vowel" is a rule shown after the learner has met several examples (P4).
+- **Assumptions.** A4, A12, A13.
 
 #### Unit 5. The rest of the consonants
 
-- **Goals.** Know all common consonants, including aspirates (ఖ ఘ ఛ ఝ ఠ ఢ థ ధ ఫ భ), the nasals, the sibilants (శ ష స), హ and ళ. Tell డ from ద, ట from త, and ళ from ల. Know that న and ణ, and ఱ, are rare or special (A5).
-- **Speech strand.** Food words and phrases: FOO-01 to FOO-08 (rice, water, milk, curd, buttermilk, ghee, salt, chilli), FOO-32 and FOO-33 (tea, coffee). Phrases PHR-20 and PHR-21 (నాకు కావాలి, నాకు వద్దు), PHR-28 (బాగుంది). A dialogue: asking for water and tea.
-- **Script strand.** The consonants not met in unit 3. Group by the sound chart. Retroflex and dental pairs (ట/త, డ/ద) get listening drills, because English speakers hear them as one. Use only romanizations of ISO 15919 and the casual spellings in romanization.md (for example `th` and `dh` for త and ద).
+- **Goals.**
+  - Know the common consonants: the aspirates (ఖ ఘ ఛ ఝ ఠ ఢ థ ధ ఫ భ), the nasals న ణ మ, the sibilants (శ ష స), హ and ళ.
+  - Tell డ from ద, ట from త, and ళ from ల.
+- **Speech strand.** Food words: FOO-01 to FOO-08 (cooked rice, water, milk, curd, buttermilk, ghee, salt, chilli powder or spice), FOO-32 and FOO-33 (tea, coffee). Phrases PHR-20 and PHR-21 (నాకు కావాలి, నాకు వద్దు). A dialogue: asking for water and tea.
+- **Script strand.** The consonants not met in unit 3. The unit adds at most 8 new letters in each group of sessions (A4), so it may take 8 sessions. ణ is taught as a normal letter (ISO `ṇ`). ఙ and ఞ are shown for recognition only (A5). ఱ is not taught. Retroflex and dental pairs (ట/త, డ/ద) get listening drills, because English speakers hear them as one. ISO 15919 appears only inside the contrast drills. Elsewhere, show the casual spellings from romanization.md (for example `th` and `dh` for త and ద).
 - **Corpus topics.** FOO, PHR.
-- **Quiz types.** Listening (contrast pairs), matching, recognition, recall (romanized accepted).
+- **Quiz types.** Listening (contrast pairs), matching, recognition, recall (romanized accepted), tracing (A13).
 - **Principles.** P1, P6, P7, P8, P10, P12.
-- **Assumptions.** A3, A5. Which words are collected for FOO depends on bead i3w.41. Examples above are candidates.
+- **Assumptions.** A3, A4, A5. The food rows depend on bead i3w.41.
 
 #### Unit 6. Numbers 1 to 20 and counting
 
-- **Goals.** Say and understand numbers 1 to 20. Count things and people. Ask "how many?" and "how much?".
-- **Speech strand.** Numbers 1 to 12 from the seed. NUM-01 to NUM-07 (13 to 19). Counting people (NUM-23 to NUM-26, ఇద్దరు and so on), NUM-29 (ఒక), NUM-30 and NUM-31 (ఎన్ని, ఎంత). Dialogue: buying two or three things.
-- **Script strand.** Reading number words. A brief recognition of Telugu digits ౧ ౨ ౩ and so on (A6). Letter practice with the new consonants and signs in the number words.
+- **Goals.**
+  - Say and understand numbers 1 to 20.
+  - Count things and people.
+  - Ask "how many?" and "how much?".
+- **Speech strand.** Numbers 1 to 12 from the seed. NUM-01 to NUM-07 (13 to 19). Counting people NUM-23 to NUM-26 (ఇద్దరు, ముగ్గురు, నలుగురు, ఐదుగురు). NUM-29 (ఒక), NUM-30 and NUM-31 (ఎన్ని, ఎంత). A dialogue: buying two or three things.
+- **Script strand.** Read number words. Recognise the digits ౧ to ౯ (A6).
 - **Corpus topics.** NUM.
 - **Quiz types.** Listening (dictation of a number, choose the digit), recognition, recall (romanized accepted), matching (word to digit).
-- **Principles.** P1, P3 (Applied track handles scenes), P6, P7, P8, P11.
-- **Assumptions.** A6. The spoken forms of 15 and 19 need the speaker's answer (core entry list, questions 3). Write the unit after the speaker answers.
+- **Principles.** P1, P6, P7, P8, P11.
+- **Assumptions.** A6. The spoken forms of 15 (the row note in NUM-03) and 19 (core list question 3) need the speaker. Finish the unit after the speaker answers.
 
 #### Unit 7. People and family
 
-- **Goals.** Name close relatives. Use the right word for the speaker's gender and the relative's side. Know a few address words.
-- **Speech strand.** Close kin from the seed and the FAM topic: parents, siblings, grandparents, children, wife and husband, friend, neighbours, and the common address words FAM-05, FAM-06 (పాప, బాబు). Kinship is taught with kin paths in the app (`M.B`, `F.eB`, and so on), as docs/specs/kinship.md defines. Show cross-cousin and in-law terms as a short culture note only. The full table is in the family tree reference (Phase 4).
-- **Script strand.** Reading kin terms. Letters from units 3 to 5 appear again here with the double consonants in అమ్మ, అక్క and అన్న. These doubled letters are a preview of unit 8.
+- **Goals.**
+  - Name close relatives.
+  - Use the right word for the speaker's gender and the relative's side.
+  - Know a few address words.
+- **Speech strand.** Close kin from the seed and the FAM topic: FAM-01 to FAM-15, FAM-17, FAM-19, FAM-21, FAM-22 and FAM-33 to FAM-35 (family, relatives, sibling). The app teaches kinship with kin paths (`M.B`, `F.eB`), as docs/specs/kinship.md defines. FAM-23 to FAM-32 (aunt, uncle, cross-cousin and in-law terms) appear as a short culture note only. The full table is in the family tree reference (Phase 4).
+- **Script strand.** Reading kin terms with the letters of units 3 to 5.
 - **Corpus topics.** FAM.
 - **Quiz types.** Recognition, recall (romanized accepted), listening, matching (term to kin path).
 - **Principles.** P1, P6, P7, P8, P12. P12 matters most: the unit has notes on politeness, kinship and region.
-- **Assumptions.** A7. The meaning of some terms depends on the speaker's gender and side (kinship.md). The unit follows the speaker's answers to the kinship questions. The unit does not teach in-law terms in depth.
+- **Assumptions.** A7. The meaning of some terms depends on the speaker's gender and side (kinship.md). The unit follows the speaker's answers to the kinship questions.
 
-#### Unit 8. Special signs and doubled consonants
+#### Unit 8. More signs and reading fluency
 
-- **Goals.** Read and write ం (anusvara), ః (visarga), the virama ్ and doubled consonants. Read a word that ends in a vowel sign or a consonant. Say words such as అమ్మ, అన్నం, పెళ్ళి, ముఖం.
-- **Speech strand.** Body words BOD-01 to BOD-16 (తల, ముఖం, చెవి, నోరు and so on) with the seed's body words. A phrase: PHR-18 (ఏమైంది?) and the unit's dialogue "what happened?" Add a short body-part game in the quiz.
-- **Script strand.** ం ః ్ (the signs). Read doubled consonants (క్క, గ్గ, ట్ట, త్త, ద్ద, ప్ప, మ్మ, ల్ల). Teach ళ్ళ and ళ్ల as variants (the core list uses ళ్ళ; romanization.md has the rule). Show ISO 15919 `ṁ` for ం everywhere, as romanization.md section 2.1 requires.
+- **Goals.**
+  - Read ః (visarga), the visible virama and the sign ృ in the few common words that have them.
+  - Read words of all the common shapes.
+  - Name the parts of the body.
+- **Speech strand.** Body words BOD-01 to BOD-18 (తల, ముఖం, చెవి, నోరు, ఎముక, రక్తం and the rest) with the seed's body words. A phrase: PHR-18 (ఏమైంది?). A dialogue: "what happened?". A body-part game in the quiz.
+- **Script strand.**
+  - Reading words that end in a vowel sign or ం (the shapes taught in unit 4).
+  - The sign ః and the visible virama. The learner sees them in a few words. This strand is short.
+  - ఋ and ృ for recognition only (A5).
+  - ళ్ళ and ళ్ల as variants. The core list uses ళ్ళ. romanization.md has the rule.
+  - Show each word in at least two fonts.
 - **Corpus topics.** BOD, PHR.
 - **Quiz types.** Recognition, recall (romanized accepted), matching, listening.
 - **Principles.** P1, P4, P6, P7, P8, P10.
-- **Assumptions.** A5, A8. This is the last unit where romanized recall is the default. Core entry list gaps for the nasal ఁ (arasunna) are not covered; ask the speaker.
+- **Assumptions.** A5, A8. ఁ is not taught: the speaker sees it only in old books (keyboard.md Q-N4).
 
 ### Stage C. Real words in script
 
-#### Unit 9. Conjuncts I: doubled and nasal clusters
+#### Unit 9. Stacked conjuncts I
 
-- **Goals.** Read the common conjuncts. Know that the virama joins two consonants. Read the clusters that come from nasal plus stop (ంద, ంట, ంత) and from doubling.
-- **Speech strand.** Food and the home: FOO-09 to FOO-20 (sugar, oil, dal, curry, vegetables, roti, idli, dosa, pickle, biryani), FOO-34 (భోజనం). Dialogue: ordering a meal. Phrases GRT-20 (ఉంటాను) and GRT-24 (పర్వాలేదు) as everyday leave-taking and replies.
-- **Script strand.** Conjunct forms made by stacking or by the shape of the second letter. Teach in groups: doubled, nasal+stop (ంక ంగ ంచ ంజ ంట ండ ంత ంద ంప ంబ), then the most common others (స్త, ష్ట, ప్ర, క్ష, శ్ర). Use a chart and the combiner idea of Phase 4. Do not teach all possible conjuncts.
-- **Corpus topics.** FOO, GRT.
-- **Quiz types.** Recognition (which conjunct is in the word), matching (conjunct to its parts), recall (script required for known letters; A8), listening.
+- **Goals.**
+  - Read true stacked conjuncts, where the second consonant takes a smaller shape (vattu) below or beside the first.
+  - Read common conjunct words in food talk.
+- **Speech strand.** FOO-09 to FOO-20 (sugar, oil, dal, thin dal soup (the form is an open question, core list question 8), curry, vegetables, roti, idli, dosa, chutney, pickle, biryani) and FOO-34 (భోజనం). A dialogue: ordering a meal.
+- **Script strand.** Conjunct forms. Teach them in groups of similar shape. Start with those that appear in the unit's words (for example స్త, ప్ర, క్ష, శ్ర, ష్ట). Do not teach every possible conjunct. The list of "most common conjuncts" is our proposal. It is not a frequency count. Doubling and the anusvara are taught in unit 4.
+- **Corpus topics.** FOO.
+- **Quiz types.** Recognition (which conjunct is in the word), matching (conjunct to its parts), recall (romanized accepted, A8), listening.
 - **Principles.** P1, P4, P6, P7, P8, P10.
-- **Assumptions.** A4, A8. The list of "most common conjuncts" is our proposal. It is not a frequency count. Corpus counts could improve it.
+- **Assumptions.** A4, A8.
 
-#### Unit 10. Conjuncts II and reading
+#### Unit 10. Stacked conjuncts II and loan words
 
-- **Goals.** Read words with less common conjuncts. Read short sentences. Know loan words: ఫ్రెండ్, టీచర్, ఫోన్ and so on, which carry English sounds and conjuncts.
-- **Speech strand.** First sentences with verbs. Present and polite forms of ఉండు (VRB-01), వెళ్ళు (VRB-02), వచ్చు (VRB-03), చేయు (VRB-04). Sentences: "I am", "there is", "there is no" (ఉంది, లేదు). Pronouns again (WRD-01 to WRD-08). Dialogue: "Where are you going?".
-- **Script strand.** More conjuncts in context. English loan words in script (FOO-16 to FOO-24, FOO-32 and FOO-33 have loans). Read a short sentence from the speech strand with no romanization.
-- **Corpus topics.** VRB, WRD, FOO.
-- **Quiz types.** Recognition, recall (script), order (put sentence words in order), listening.
+- **Goals.**
+  - Read words with less common conjuncts.
+  - Read short sentences.
+  - Read English loan words in Telugu script.
+- **Speech strand.** The first sentences with verbs: ఉండు, వెళ్ళు, వచ్చు, చేయు (VRB-01 to VRB-04) in spoken forms. Patterns: "I am", "there is", "there is no". Loan words from the list: FAM-16 (ఫ్రెండ్), FAM-18 (టీచర్), FAM-20 (డాక్టర్), FOO-24 (చికెన్), FOO-26 (టమాటా). A dialogue: "Where are you going?".
+- **Script strand.** More conjuncts in context. Read short sentences from the speech strand with no romanization.
+- **Corpus topics.** VRB, FAM, FOO.
+- **Quiz types.** Recognition, recall (romanized accepted, A8), order (put the sentence words in order), listening.
 - **Principles.** P1, P4, P6, P7, P10, P11.
-- **Assumptions.** A4, A8, A12. The spoken forms of verbs (ఉన్నాను, ఉంది) are the target. The citation forms (ఉండు, వెళ్ళు) are shown as dictionary forms and as the base for the pattern, not as speech (P1).
+- **Assumptions.** A8, A12. The spoken forms of verbs are the target. The citation forms are shown as dictionary forms (P1). The speaker confirms the spoken forms.
 
 #### Unit 11. Food and eating
 
-- **Goals.** Talk about meals. Say what you eat and drink. Say "I am hungry", "it is good", "I do not want it". Ask for food politely.
-- **Speech strand.** FOO-21 to FOO-31 (egg, fish, meat, chicken, onion, tomato, potato, chilli, fruit, banana, mango). Verbs తిను, తాగు (VRB-05, VRB-06), వండు (VRB-35). Phrases PHR-27 (ఆకలేస్తోంది) and the open question on the spoken form of "I am hungry" (core entry list question 11). Dialogue: at a table with family.
-- **Script strand.** Reading a simple menu. Read a printed shop sign. Read a word list with conjuncts. The learner meets a handwritten and a printed font.
+- **Goals.**
+  - Talk about meals.
+  - Say what you eat and drink.
+  - Say "I am hungry", "it is good" and "I do not want it".
+  - Ask for food politely.
+- **Speech strand.** FOO-21 to FOO-31 (egg, fish, meat, chicken, onion, tomato, potato, chilli, fruit, banana, mango). Verbs తిను, తాగు, వండు (VRB-05, VRB-06, VRB-35). Phrases PHR-27 (ఆకలేస్తోంది; the spoken form is open, core list question 11), PHR-28 (బాగుంది) and PHR-30 (అయిందా?). A dialogue: at a table with family.
+- **Script strand.** Read a menu-style list and a printed shop sign. Read words with the conjuncts of units 9 and 10.
 - **Corpus topics.** FOO, VRB, PHR.
-- **Quiz types.** Recognition (menu to picture), recall (script), listening, matching.
-- **Principles.** P1, P3 (preview), P6, P7, P8, P12 (note on food words that differ by region).
-- **Assumptions.** A7. The core entry list has open region questions (FOO-12 చారు or రసం, FOO-27 బంగాళదుంప or ఆలుగడ్డ). The unit follows the speaker's answers.
+- **Quiz types.** Recognition (menu to meaning), recall (romanized accepted, A8), listening, matching.
+- **Principles.** P1, P6, P7, P8, P12 (note on food words that differ by region).
+- **Assumptions.** A7, A8. Open region questions: FOO-12 (చారు or రసం) and FOO-27 (బంగాళదుంప or ఆలుగడ్డ). The unit follows the speaker.
 
-#### Unit 12. Asking and requesting; a first typing preview
+#### Unit 12. Requests and a first typing preview
 
-- **Goals.** Make polite requests. Use "please", "wait", "help me", "let us go". Read short requests in script. Type 3 to 5 short words with the on-screen keyboard (a preview only).
-- **Speech strand.** GRT-10 (దయచేసి), PHR-26 (ఆగండి), PHR-29 (వెళ్దాం), PHR-31 (సహాయం చేయండి), PHR-32 and PHR-33 (చాలా, కొంచెం). Verbs కొను, అమ్ము, ఇవ్వు, తీసుకొను (VRB-11, VRB-12, VRB-15, VRB-16). Imperative forms: casual and polite. Dialogue: asking a stranger for help.
-- **Script strand.** Reading practice with whole sentences. First typing: the learner types words whose letters are known, with the on-screen keyboard. Typing quizzes in the Core track are optional previews. The keyboard spec (section 6.4 and Q2) says typing quizzes belong in the Digital-writing track.
+- **Goals.**
+  - Make polite requests.
+  - Say "please", "wait", "help me" and "let us go".
+  - Read short requests in script.
+  - Type 3 to 5 short words with the on-screen keyboard (a preview).
+- **Speech strand.** GRT-10 (దయచేసి), GRT-23 (శుభాకాంక్షలు), PHR-26 (ఆగండి), PHR-29 (వెళ్దాం), PHR-31 (సహాయం చేయండి), PHR-32 and PHR-33 (చాలా, కొంచెం). Verbs VRB-11, VRB-12, VRB-15, VRB-16 (give, take, buy, sell). Imperative forms: casual and polite. A dialogue: asking a stranger for help.
+- **Script strand.** Reading whole sentences. The typing preview is optional. keyboard.md Q2 puts typing quizzes in the Digital-writing track.
 - **Corpus topics.** GRT, PHR, VRB.
-- **Quiz types.** Recognition, recall (script), order, listening, typing (preview).
-- **Principles.** P1, P6, P7, P8, P10, P11, P12 (politeness and the form of the imperative).
-- **Assumptions.** A8, A12. The place of the typing preview is our proposal.
+- **Quiz types.** Recognition, recall (romanized accepted, A8), order, listening, typing (preview).
+- **Principles.** P1, P5 (preview), P6, P7, P8, P10, P11, P12 (politeness and the imperative).
+- **Assumptions.** A8, A12. The place of the typing preview is our proposal (question H6).
 
 ### Stage D. Everyday use
 
 #### Unit 13. Time, days and places
 
-- **Goals.** Say the time of day. Say "today", "tomorrow", "yesterday", "now". Name common places. Ask "what time is it?".
-- **Speech strand.** WRD-17 to WRD-28 (village or town, school, money, work, day, morning, evening, night, now, today, tomorrow, yesterday), PHR-19 (ఎన్ని గంటలు?). Days of the week and months are in the second pass of the core list. They are not in the first 255 candidates. Dialogue: making a plan.
-- **Script strand.** Read time and place words, signs and simple schedules. Reading of days of the week in script.
-- **Corpus topics.** WRD, PHR.
-- **Quiz types.** Recognition, recall (script), listening, order.
-- **Principles.** P1, P3 (preview), P6, P7, P8, P12.
-- **Assumptions.** A7. The word for "morning" (పొద్దున్న or ఉదయం, WRD-22) is an open question for the speaker (core entry list question 12). Days and months need a collector bead.
+- **Goals.**
+  - Say the time of day.
+  - Say "today", "tomorrow", "yesterday" and "now".
+  - Name two common places.
+  - Ask "what time is it?".
+- **Speech strand.** WRD-17 and WRD-18 (ఊరు, బడి), WRD-21 to WRD-28 (day, morning, evening, night, now, today, tomorrow, yesterday), PHR-19 (ఎన్ని గంటలు?), GRT-18 (శుభరాత్రి). Days of the week and months are in the second pass of the core list, not in the 255 rows. They wait for a collector bead. A dialogue: making a plan.
+- **Script strand.** Read time and place words, and simple schedules.
+- **Corpus topics.** WRD, PHR, GRT.
+- **Quiz types.** Recognition, recall (romanized accepted, A8), listening, order.
+- **Principles.** P1, P6, P7, P8, P12.
+- **Assumptions.** A7. The word for "morning" (WRD-22) is an open question for the speaker (core list question 12). WRD-18 (బడి or స్కూలు) is open too (question 13).
 
-#### Unit 14. Verbs: present, past, future
+#### Unit 14. A small set of verbs: present, past, future
 
-- **Goals.** Use the present, past and future of common verbs. Say "I go", "I went", "I will go". Use the polite and the casual endings. Use negative forms.
-- **Speech strand.** VRB-02 to VRB-40 in the spoken forms. Group them: movement (వెళ్ళు, వచ్చు, నడుచు, పరిగెత్తు), talk (చెప్పు, అడుగు, మాట్లాడు, పిలుచు), body use (కూర్చొను, నిలబడు, పడుకొను, లేచు), and daily acts (చదువు, రాయు, నేర్చుకొను, ఆడు, పాడు). Use substitution drills of small size (P10). State the pattern after 3 to 5 examples (P4).
-- **Script strand.** Read and write verb endings (ాను, ావు, ాడు, ింది, ారు, ండి). Tell the endings apart in script. Reading sentences of two clauses.
-- **Corpus topics.** VRB.
-- **Quiz types.** Recognition, recall (script), order, listening, matching (pronoun to ending). Short substitution drills.
+- **Goals.**
+  - Use 8 to 10 common verbs in the present, past and future.
+  - Say "I go", "I went" and "I will go".
+  - Use the polite and the casual forms.
+  - Use a negative form.
+- **Speech strand.** A small set of high-frequency verbs from VRB. Our candidate set is ఉండు, వెళ్ళు, వచ్చు, చేయు, తిను, తాగు, చూడు, చెప్పు and ఇవ్వు (VRB-01 to VRB-07, VRB-09, VRB-11). The speaker confirms the set (question S8). The other VRB rows (about 25) move to the Applied and Advanced tracks, or to extra vocabulary in units 10 to 13. WRD-20 (పని) is taught here with the verbs. Use small substitution drills (P10). State the pattern after 3 to 5 examples (P4).
+- **Script strand.** Read and write the verb endings that the speaker lists. We do not publish an endings list here. The speaker supplies it (question S9). Reading sentences of two clauses.
+- **Corpus topics.** VRB, WRD.
+- **Quiz types.** Recognition, recall (romanized accepted, A8), order, listening, matching (pronoun to ending). Short substitution drills.
 - **Principles.** P1, P4, P6, P7, P8, P10.
-- **Assumptions.** A12. The forms of the citation list (VRB-01 to VRB-40) are not spoken forms. The speaker confirms the common conjugations in a later bead. The unit stays small: depth is in the Advanced track.
+- **Assumptions.** A2, A12. The list rows are citation forms, not spoken forms. The speaker confirms the spoken conjugations. Depth goes to the Advanced track.
 
 #### Unit 15. Big numbers, money and shopping
 
-- **Goals.** Say and understand numbers to 1000. Ask a price. Understand a price in spoken form. Say money amounts.
-- **Speech strand.** NUM-08 to NUM-22 (tens plus units, 99, 101, 110, 150, 200 to 900, 1000), NUM-27 and NUM-28 (సగం, పావు). Phrases PHR-10 (ఇది ఎంత?), PHR-20 (నాకు కావాలి). Word WRD-19 (డబ్బు). Dialogue: bargaining at a shop.
-- **Script strand.** Read prices and number words. Compare written forms (రెండు వందలు) with spoken forms (రెండొందలు). Digits ౧ to ౯ appear again in price tags (A6).
+- **Goals.**
+  - Say and understand numbers to 1000.
+  - Ask a price.
+  - Understand a price in spoken form.
+- **Speech strand.** NUM-08 to NUM-22 (tens plus units, 99, 101, 110, 150, 200 to 900, 1000), NUM-27 and NUM-28 (సగం, పావు). PHR-10 (ఇది ఎంత?), PHR-20 (నాకు కావాలి). WRD-19 (డబ్బు). A dialogue: at a shop.
+- **Script strand.** Read prices and number words. Compare written forms (for example రెండు వందలు) with spoken forms (for example రెండొందలు). Digits ౧ to ౯ appear again on price tags (A6).
 - **Corpus topics.** NUM, PHR, WRD.
-- **Quiz types.** Listening (dictation), recognition, recall (script), matching, order.
-- **Principles.** P1, P3 (preview), P6, P7, P8, P12.
-- **Assumptions.** A6, A7. The core entry list has open questions on 200 to 900 (NUM-14 to NUM-21, question 1) and on 90 (తొంభై or తొంబై, question 2). The unit waits for those answers. The spoken form is the target (P1), and the written form is a variant.
+- **Quiz types.** Listening (dictation), recognition, recall (romanized accepted, A8), matching, order.
+- **Principles.** P1, P6, P7, P8, P12.
+- **Assumptions.** A6, A7. The core list has open questions on 200 to 900 (question 1) and on 90 (question 2). The unit waits for them. The spoken form is the target (P1). The written form is a variant.
 
-#### Unit 16. Reading real text and Core check
+#### Unit 16. Reading a short text and the Core check
 
-- **Goals.** Read a short real-life text: a sign, a menu, a message, a short family note. Review all letters. Show what the learner can do on each skill.
-- **Speech strand.** A long dialogue that uses the phrases from units 1 to 15. A review quiz mixes all topics, with spaced items due. Culture note: how people mix English and Telugu in speech and in text.
-- **Script strand.** Reading of a short text of 3 to 5 lines in at least two fonts (printed and handwriting style) and, if available, a photo of a sign. The text is original. It must not copy a source. The text uses only letters and conjuncts taught in units 2 to 10.
+- **Goals.**
+  - Read a short text: a sign, a menu or a message.
+  - Review all letters.
+  - See the result for each skill.
+- **Speech strand.** A long dialogue that uses phrases from units 1 to 15. A review quiz mixes all topics, with spaced items due. Culture note: how people mix English and Telugu in speech and in text.
+- **Script strand.** A short text of 3 to 5 lines, shown in at least two fonts. The text is original and made up for the lesson. It may be styled as a sign or a menu. Do not use a photo of a real sign unless its licence allows it (a human check). The text uses only letters and conjuncts taught in units 2 to 10.
 - **Corpus topics.** All Core topics (NUM, FAM, BOD, FOO, GRT, PHR, VRB, WRD).
-- **Quiz types.** Recognition, recall (script), listening, typing (preview), order. A skill report: listening, speaking, reading and writing are shown separately (P6, P14).
-- **Principles.** P1, P6, P7, P8, P14.
-- **Assumptions.** A2, A8, A9. Gate G3 asks about 5 alpha users to finish the Core track, so unit 16 is the end test of the track. It does not state a proficiency level (P14).
+- **Quiz types.** Recognition, recall (romanized accepted, A8), listening, typing (preview), order. A skill report shows listening, speaking, reading and writing separately (P6, P14).
+- **Principles.** P1, P5 (preview), P6, P7, P8, P14.
+- **Assumptions.** A2, A8, A9. Unit 16 is the end of the track for gate G3. It does not state a proficiency level (P14).
 
 ## 7. Coverage of the core entry list
 
-| Topic | Units | Notes |
-|---|---|---|
-| GRT (24) | 1, 9, 12 | Formal "good morning" (GRT-17) is an open question. Do not teach it as speech until the speaker answers. |
-| PHR (33) | 1, 3, 5, 8, 10, 11, 12, 13, 15 | Help phrases come early (unit 3). |
-| FAM (35) | 2, 7 | Unit 7 uses kin paths. Rows on in-law and cousin terms stay in the Phase 4 reference. |
-| NUM (31) | 6, 15 | Unit 6 is 13 to 19 and counting. Unit 15 is 21 to 1000. |
-| BOD (18) | 8 | The seed gives the first 21 words. The list adds 18. |
-| FOO (34) | 5, 9, 10, 11 | Spread over four units. |
-| VRB (40) | 10, 12, 14 | Spoken forms before citation forms. |
-| WRD (40) | 2, 3, 4, 10, 13, 15 | Pronouns early. Colours and adjectives (WRD-29 to WRD-40) have no unit yet. |
+Every row of the 255 is placed below, or listed as a gap.
 
-**Gap.** Colours, size words and weather words (WRD-29 to WRD-40) have no unit in this outline. They fit into units 4, 11 and 13 as extra vocabulary, or into the Applied track. The human decides. The outline also has no unit for the 7 body words and other second-pass items in the core entry list. A later bead can place them.
+| Topic | Units | Rows and notes |
+|---|---|---|
+| GRT (24) | 1, 12, 13 | GRT-01 to GRT-09, GRT-11 to GRT-16, GRT-19 to GRT-22 and GRT-24 in unit 1. GRT-10 and GRT-23 in unit 12. GRT-18 in unit 13. GRT-17 waits for the speaker. |
+| PHR (33) | 1, 2, 3, 5, 8, 11, 12, 13, 15 | PHR-01, 02, 22 to 25 in unit 1. PHR-03 to 09 in unit 2. PHR-11 to 17 in unit 3. PHR-20 and 21 in unit 5 (and 20 again in unit 15). PHR-18 in unit 8. PHR-27, 28, 30 in unit 11. PHR-26, 29, 31 to 33 in unit 12. PHR-19 in unit 13. PHR-10 in unit 15. |
+| FAM (35) | 2, 7, 10 | Seed words in unit 2. FAM-01 to FAM-15, 17, 19, 21, 22, 33 to 35 in unit 7. FAM-16, 18, 20 (loans) in unit 10. FAM-23 to FAM-32 (kin and in-law terms) are a culture note in unit 7. The full table is in Phase 4. |
+| NUM (31) | 6, 15 | NUM-01 to 07, 23 to 26, 29 to 31 in unit 6. NUM-08 to 22, 27, 28 in unit 15. |
+| BOD (18) | 8 | BOD-01 to BOD-18. The seed adds 21 more words. |
+| FOO (34) | 5, 9, 10, 11 | FOO-01 to 08, 32, 33 in unit 5. FOO-09 to 20, 34 in unit 9. FOO-24 and 26 also in unit 10 as loans. FOO-21 to 31 in unit 11. |
+| VRB (40) | 10, 11, 12, 14 | VRB-01 to 04 in unit 10. VRB-05, 06, 35 in unit 11. VRB-11, 12, 15, 16 in unit 12. A set of 9 in unit 14. About 25 rows have no unit. |
+| WRD (40) | 3, 4, 13, 14, 15 | WRD-01 to 12 in unit 3. WRD-13 to 16 in unit 4. WRD-17, 18, 21 to 28 in unit 13. WRD-20 in unit 14. WRD-19 in unit 15. WRD-29 to 40 have no unit. |
+
+**Gaps.**
+
+- Colours, size and weather words (WRD-29 to WRD-40) have no unit. They fit into units 4, 11 and 13 as extra vocabulary, or into the Applied track (question H5).
+- About 25 VRB rows have no unit (see unit 14).
+- The second-pass items of the core list have no unit. They are 7 body words, 3 family words, 6 food words, 6 greeting items, 1 phrase, 6 verbs, 17 other words, and the numbers lakh, crore and ordinals. A later bead can place them.
 
 ## 8. Links to pedagogy principles
 
 | Principle (pedagogy.md section 9) | Where the Core track applies it |
 |---|---|
-| P1. Speech people use today comes first | Every speech strand. The spoken form is the target and the textbook form is a note. |
-| P2. Core track: sounds, script, basic grammar | The whole track. |
-| P3. Applied track: conversation and media | Scene previews in units 6, 11, 13 and 15. The Applied track continues them (bead i3w.30). |
-| P4. Explain a rule after 3 to 5 examples | Units 4, 8, 9, 10, 14. |
+| P1. Speech people use today | Every speech strand. The spoken form is the target and the textbook form is a note. |
+| P2. Core track: sounds, script, grammar | The whole track. |
+| P3. Applied track: conversation | A short dialogue in most units. The Applied track continues them (bead i3w.30). |
+| P4. Rule after 3 to 5 examples | Units 4, 9, 10, 14. |
 | P5. Digital-writing track | The typing preview in units 12 and 16. The track itself is bead i3w.30. |
 | P6. Four skills are separate | Each letter and word has listening, reading, speaking and writing items. Unit 16 shows four results. |
 | P7. Retrieval over re-reading | Recall quizzes in every unit. |
 | P8. Spaced review for every item | Every letter, word and phrase enters review when met. Unit 16 mixes due items. |
 | P9. Short daily sessions | A2: 10 to 15 minutes. |
-| P10. Drills in small amounts | Units 3, 4, 5, 9, 12, 14. |
-| P11. Start speaking early | Unit 1 on day one. Unit 3 gives help phrases. |
-| P12. Culture is part of the lesson | Units 1, 7, 11, 12, 13, 15. |
+| P10. Drills in small amounts | Units 3, 4, 5, 8, 9, 10, 12, 14. |
+| P11. Start speaking early | Unit 1 on day one. Units 3, 6, 10 and 12 also use it. |
+| P12. Culture is part of the lesson | Units 1, 2, 5, 7, 11, 12, 13, 15. |
 | P13. Set goals by task | The units follow tasks. Choice of goal is part of the Applied track. |
-| P14. Claim only what we measure | Unit 16 report. No ILR levels and no promise of fluency. |
+| P14. Claim only what we measure | The unit 16 report. No ILR levels and no promise of fluency or duration. |
 | P15. Record what we could not verify | All assumptions and open questions are in this file. |
 
 ## 9. Open questions
 
-For the human (gate G1):
+### For the human (gate G1)
 
-1. A2: is 16 weeks at 5 sessions each week, with units of 5 to 8 sessions, an acceptable size for the Core track?
-2. A8: does the switch from romanized to script recall at unit 9 suit you?
-3. A10: should the script path be open to learners with no speech lessons?
-4. Section 7 gap: where do colours and size words go?
-5. Should unit 12 have a typing preview, or should typing wait for the Digital-writing track?
+| # | Question | Our recommendation | Answer |
+|---|---|---|---|
+| H1 | A2 and gate G3: 16 units take 16 to 26 weeks at 5 sessions each week. Gate G3 needs alpha users to finish the Core track. Do we keep the full track for G3, finish a first slice (units 1 to 8) first, or cut the track? | Keep the units. Define units 1 to 8 as a first slice. Decide the G3 scope at G1. | |
+| H2 | A8: how do learners answer script items in units 9 to 16? Typing is in the Digital-writing track. A per-unit `allowRomanized` needs a change to keyboard.md 6.4. | Keep romanized recall for the whole Core track. Test script with recognition, matching and order. | |
+| H3 | Unit 1 holds about 25 items. Keep one unit of 8 sessions, or split it? | Split into "hello and name" and "goodbyes and politeness". | |
+| H4 | Unit 14: how much of the verb set to teach in the Core track? | 8 to 10 verbs. The rest goes to the Applied and Advanced tracks. | |
+| H5 | Section 7 gaps: where do colours, size words and the rest of the verbs go? | Applied track. | |
+| H6 | Unit 12: keep a typing preview in the Core track, or wait for the Digital-writing track? | Keep an optional preview. | |
+| H7 | A13: add tracing (a gesture item, with a non-gesture alternative)? | Yes, with the alternative. | |
+| H8 | Bead OtherTongue-mny (design A or B for casual romanization). The answer changes how romanized recall works in the Core track. | The human chooses. | |
 
-For the speaker (beads i3w.31 to i3w.33):
+### For the speaker (beads i3w.31 to i3w.33)
 
-1. A3 and A4: does the letter order (stops first, then the rest) work? Which 10 words would you teach first to read?
-2. A6: are Telugu digits common in signs, films and phones?
-3. A5: are the rare letters correctly left out of the Core track?
-4. Unit 2: give 5 to 8 pairs of words that differ only by vowel length (short and long), for listening drills.
-5. Unit 8: is ఁ (arasunna) needed?
-6. Unit 14: which verb endings are the common spoken ones in your speech (present, past, future, negative)?
-7. The open core-list questions that the units wait on: numbers 15 and 19, 200 to 900, 90; "I am hungry"; "morning"; "good morning".
+| # | Question | Current value | Our proposal | Answer |
+|---|---|---|---|---|
+| S1 | Does the order of the letters (velar, palatal, retroflex, dental, labial) match what learners know? (keyboard.md Q-N3 is also open.) | A3 as written | Use the order | |
+| S2 | Which 10 words would you teach first to read in script? | None | The speaker lists them | |
+| S3 | Are Telugu digits common in signs, films and phones? | Recognition only (A6) | Keep recognition only | |
+| S4 | ఋ and ౠ: should learners see them? Is the sign ృ needed for words such as కృష్ణ? (Q-N6 is open.) | Recognition only | Keep recognition only | |
+| S5 | ణ: is it a normal letter in your speech and writing? ఙ and ఞ: recognition only? | ణ normal. ఙ and ఞ recognition only | As proposed | |
+| S6 | In which order do you teach ం (anusvara) and doubled consonants? Unit 4 teaches them together with the vowel signs. | In unit 4 | As proposed | |
+| S7 | Give 5 to 8 pairs of words that differ only by vowel length, for unit 4. | None made | The speaker supplies them | |
+| S8 | Is the candidate verb set of unit 14 the right set to teach first? | VRB-01 to 07, 09, 11 | Confirm or change | |
+| S9 | Verb endings. Fill the table below with the spoken forms of your speech. | None published | The speaker supplies the forms | |
+| S10 | The open core-list questions that units wait on: 200 to 900 (question 1), 90 (question 2), 19 (question 3), thin dal soup (question 8), "good morning" (question 9), "I am hungry" (question 11), "morning" (question 12), school (question 13). | See the core list | See the core list | |
+
+Verb endings table for S9. The speaker fills each blank.
+
+| Person and number | Present | Past | Future | Negative | Register (casual, neutral or formal) |
+|---|---|---|---|---|---|
+| I | | | | | |
+| we | | | | | |
+| you (informal) | | | | | |
+| you (polite) | | | | | |
+| he, she, it | | | | | |
+| they | | | | | |
