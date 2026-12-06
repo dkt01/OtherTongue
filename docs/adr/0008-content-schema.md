@@ -9,7 +9,7 @@
 
 Gate G1 needs an approved content schema. The schema is the contract between these parties: the people and agents who write content, the validator, the content-pack build and the app. It is hard to change after the first content pack ships. Events refer to content by item ID ([ADR-0002](0002-offline-storage-and-sync.md), content packs, rule 15).
 
-These inputs set the forces:
+These inputs give the requirements and the limits:
 
 1. [docs/plan.md](../plan.md) section 2 lists the lexeme fields and the three verification states.
 2. [docs/specs/kinship.md](../specs/kinship.md) defines the kin path notation and the storage fields that Phase 4 needs (section 6). It leaves the final field names to this ADR. Question B2-01 is still open with the native speaker. B2-01 asks what `e` and `y` compare in spouse paths.
@@ -20,17 +20,17 @@ These inputs set the forces:
 7. Many agents write content in parallel worktrees. Merge conflicts in content files cost review time.
 8. The project runs on one NAS. Content is data in git. People review it like code ([ADR-0001](0001-technology-stack.md)). No database is the source of truth for content.
 9. More languages come later (plan section 4, Phase 7). The back end design rule 4 in `.claude/agents/architect-backend.md` says: every table that holds language content has a language ID.
-10. Two proposed ADRs need fields from this ADR. ADR-0006 (PR #38) needs a synthesis-text hint field. ADR-0009 (PR #41) needs the place of `audio[]`, the text fields that have audio, and a validator skip for `content/audio/`. This ADR defines these fields (section 6).
+10. Two proposed ADRs need fields from this ADR. ADR-0006 (PR #38) needs a synthesis-text hint field. ADR-0009 (PR #41) needs the place of `audio[]`, the text fields that have audio, and a validator skip for `content/audio/`. This ADR defines these fields (section 6). Section 6 also lists the changes that PR #41 needs.
 
 ## Decision
 
 Store content as **one JSON file for each item**, in **one folder for each language** under `content/`. Validate it with a **TypeScript validator that uses JSON Schema (Ajv)**. The validator uses the same Telugu text code as the app. Store verification **inside each item**. A verification has **evidence that points to a review batch and to an item in that batch**, with the **aspects** and **targets** that the answer confirms.
 
-The sections below give the details. Section 15 has full examples.
+Sections 1 to 15 below are the details of this decision. Section 15 has full examples.
 
 | # | Decision | Section |
 |---|---|---|
-| D1 | One JSON file for each item. One folder for each language and record type. The validator skips some folders (section 1). | 1 |
+| D1 | One JSON file for each item. One folder for each language and record type. The validator skips six named folders (section 1). | 1 |
 | D2 | Item IDs match `^[a-z0-9-]{1,64}$`. They start with the language code. They are unique in the whole repository. They never change. The file name is the ID. | 2 |
 | D3 | Lexeme fields, with three spelling lists: `romanization_casual[]` (quiz and search), `search_spellings[]` (search only) and `accepted_spellings[]` (extra Telugu spellings for `compareAnswer`). | 3, 4 |
 | D4 | Example sentences are their own records. Lexemes refer to them by ID. | 5 |
@@ -67,12 +67,12 @@ content/
 Rules:
 
 1. **Format.** Use JSON, UTF-8 without a byte order mark, and LF line ends. Prettier formats the files. Prettier already runs on JSON in pre-commit.
-2. **One item in one file.** The file name is `<id>.json`. The folder must match the record `type`.
+2. **One item in one file.** The file name is `<id>.json`. The folder must match the record `type`. Exception: the language record is always `content/<lang>/language.json`.
 3. **Literal Telugu.** Write Telugu characters as they are. Do not write `\u0C..` escapes. Then diffs stay readable for the reviewer. The validator checks the raw bytes for escapes of code points above U+007F.
 4. **Language folders.** A language folder is a folder directly under `content/` that has a `language.json`. Its name must match `^[a-z]{2,3}$`. The name is the ISO 639 language code (`te`). The app UI uses the BCP 47 tag that `language.json` gives.
 5. **Skip list.** The schema checks skip `audio/`, `fixtures/`, `plans/`, `review/`, `seed/` and `schema/`. The validator runs the ADR-0009 audio checks on `audio/` (section 14). Any other folder under `content/` that is not a language folder is an error. This catches a typo such as `content/tel/`.
 6. **Language field.** Every record has `language`. It must equal the folder name. So every record that holds language content has a language ID (back end design rule 4).
-7. **Language record.** `content/<lang>/language.json` has these fields: `schema_version`; `type` (`language`); `id` (the language code); `bcp47` (`te-IN`); `name_en` (`Telugu`); `script_code` (ISO 15924, `Telu`); `canonical_romanization` (`iso15919`). The language record ID has no prefix. It is the only exception to the prefix rule in section 2.
+7. **Language record.** `content/<lang>/language.json` has these fields: `schema_version`; `type` (`language`); `id` (the language code); `language` (equal to the folder name); `bcp47` (`te-IN`); `name_en` (`Telugu`); `script_code` (ISO 15924, `Telu`); `canonical_romanization` (`iso15919`). The language record ID has no prefix. It is the only exception to the prefix rule and to the file name rule in section 2.
 8. **Tag list.** `content/tags.json` has `schema_version` and `tags[]`. Each tag has `id` and `label_en`. A tag ID matches `^[a-z0-9-]{1,32}$`. Tags are the same for all languages.
 
 ## 2. Common fields and the item ID rule
@@ -105,17 +105,23 @@ Every record has these fields.
 
 1. Before the first content pack ships, a person can delete an item.
 2. After an item ships, keep its file. Set `superseded_by` to the ID of the item that replaces it. Lexemes, forms, examples and kin rules can have `superseded_by`.
-3. The target of `superseded_by` has the same type and language. The target does not have `superseded_by` itself. So chains and cycles are not possible.
-4. No reference points to a superseded item. Examples: `examples`, `synonyms`, `terms`, `candidates`. The validator reports such a reference as an error.
-5. The pack ships a superseded item as an alias stub: `{ "id", "superseded_by" }`. The app then maps old events to the new item.
-6. The pack build bead adds a committed list of shipped IDs. Form IDs are in the list. After that, the validator reports an error if a shipped ID has no record or form.
+3. The target of `superseded_by` has the same language. These targets are allowed:
+   - a lexeme, example or kin rule points to a record of the same type;
+   - a form points to a form of the same lexeme, to a form of another lexeme, or to a lexeme;
+   - a lexeme points to a lexeme or to a form (for example, a word that turned out to be a form of another word).
+4. The target does not have `superseded_by` itself. So chains and cycles are not possible.
+5. When a lexeme gets `superseded_by`, every shipped form of that lexeme also gets its own `superseded_by`.
+6. A superseded record or form is frozen. Only its `superseded_by` value can change. A superseded form is not a quiz target, and coverage (section 10) does not require it.
+7. No reference points to a superseded item. Examples: `examples`, `synonyms`, `terms`, `candidates`. The validator reports such a reference as an error.
+8. The pack ships a superseded item or form as an alias stub: `{ "id", "superseded_by" }`. The app then maps old events to the new item.
+9. The pack build bead adds the committed file `content/shipped-ids.json`. Each entry has an ID (record or form) and `first_pack` (the pack ID and version that shipped it first). The file is append-only: the validator compares it with the base and rejects a removed or changed entry. The validator also reports an error if a shipped ID has no record or form.
 
 ## 3. Lexeme fields
 
 | Field | Type | Required | Rule |
 |---|---|---|---|
 | `script` | string | yes | The word in the native script of the language (Telugu for `te`). NFC (section 12). The name comes from plan section 2. It holds the text, not the name of a writing system. |
-| `romanization_iso15919` | string | yes | The canonical ISO 15919 form (romanization spec section 2). The validator makes the ISO form from `script` by rule. It reports an error if the two are different (bead i3w.14). |
+| `romanization_iso15919` | string | yes | The standard ISO 15919 form (romanization spec section 2). The validator makes the ISO form from `script` by rule. It reports an error if the two are different (bead i3w.14). |
 | `romanization_casual` | string[] | yes, 1 or more | The casual spellings that quizzes accept and that search finds. The first item is the preferred display form. Use lower-case ASCII letters, space, hyphen and apostrophe only. Romanization spec section 5 gives the content rules. |
 | `search_spellings` | string[] | no | Spellings that search finds but quizzes do not accept. Latin or Telugu. Use this list for a seed spelling that the speaker marked wrong. Examples: `carman`, `eedhu`, `gorllu`, and the seed script కోడుకు. |
 | `accepted_spellings` | string[] | no | Other Telugu-script spellings of the same word. `compareAnswer` accepts them as `variant` (keyboard spec 6.3, rule 3). Example: అంటే and అన్టే. |
@@ -173,7 +179,7 @@ Each item in `forms[]` has these fields.
 | `audio` | string[] | no | Audio keys for the form `script` (section 6). |
 | `tts_text` | string or null | no | Synthesis-text hint for the form `script` (section 6). |
 | `note` | string | no | Same rule as the lexeme. |
-| `superseded_by` | string | no | The ID of another form of the same lexeme (section 2). |
+| `superseded_by` | string | no | A form or a lexeme that replaces this form (section 2). |
 
 A form has no own `verification`. The lexeme verification covers each form through targets (section 10).
 
@@ -190,10 +196,13 @@ A form has no own `verification`. The lexeme verification covers each form throu
 | `finite` | A finite verb form with person, number and tense. |
 | `negative` | A negative finite verb form. |
 | `imperative` | A command form. |
-| `infinitive` | The infinitive, for example తిన. |
+| `infinitive` | The infinitive, for example తిన. It is formal or written. Speech uses other forms more. |
 | `verbal-noun` | The verbal noun, for example తినడం. |
 | `conjunctive-participle` | The form that joins two actions, for example తిని. |
 | `relative-participle` | The adjective form of a verb. |
+| `conditional` | The "if" form of a verb, for example తింటే. |
+| `hortative` | The "let us" form, for example తిందాం. |
+| `purposive` | The "in order to" form, for example తినడానికి. |
 
 **Feature keys and values.**
 
@@ -201,17 +210,17 @@ A form has no own `verification`. The lexeme verification covers each form throu
 |---|---|
 | `person` | `1`, `2`, `3` |
 | `number` | `sg`, `pl` |
-| `gender` | `m`, `non-m`, `f`, `n` |
-| `humanness` | `human`, `non-human` (plural agreement) |
+| `gender` | Verbs: `m`, `non-m`. Nouns and pronouns: `m`, `f`, `n`. |
+| `humanness` | `human`, `non-human`. Use it on third person plural verb forms: the verb agrees with a human or a non-human subject. |
 | `clusivity` | `incl`, `excl` (for example మనం against మేము) |
-| `tense` | `past`, `non-past`, `future` |
-| `aspect` | `simple`, `progressive`, `habitual`, `perfect` |
-| `mood` | `indicative`, `imperative`, `hortative`, `conditional`, `permissive` |
+| `tense` | `past`, `non-past`, `future`. For Telugu, a form such as తింటాను is `non-past` (it means "I eat" or "I will eat"). Telugu data does not use `future`. Other languages can. |
+| `aspect` | `simple`, `progressive`, `perfect` |
+| `mood` | `indicative`, `imperative`, `prohibitive` (for example తినకు), `hortative`, `conditional`, `permissive` |
 | `polarity` | `pos`, `neg` |
-| `politeness` | `plain`, `polite`, `honorific` |
+| `politeness` | `plain`: the నువ్వు level. `polite`: the మీరు level, or the imperative with -ండి. `honorific`: a third person form with -రు, or a term with గారు. |
 | `case` | `nom`, `obl`, `acc`, `dat`, `gen`, `inst`, `loc`, `abl`, `soc`, `voc` |
 
-The linguist can add a kind, a key or a value. This is an additive change (section 13). The human decides the first list of kinds (question H8).
+An imperative form has `person` `2`. The linguist can add a kind, a key or a value. This is an additive change (section 13). The human decides the first list of kinds (question H8).
 
 ## 5. Example sentence records
 
@@ -225,10 +234,10 @@ An example is a record with `type` `example`, in `content/<lang>/examples/`. It 
 | `translation_en` | string | yes | A natural English translation. |
 | `literal_en` | string | no | A word-by-word gloss. |
 | `register` | enum | yes | Same values as the lexeme. |
-| `regions`, `region_notes` | | no | Same rules as the lexeme. |
-| `audio`, `tts_text` | | no | Audio for the sentence `script` (section 6). |
-| `tags`, `sources`, `questions`, `note`, `superseded_by` | | no | Same rules as the lexeme. |
-| `verification`, `revision` | | yes | Same rules as the lexeme. |
+| `regions`, `region_notes` | enum[], string or null | no | Same rules as the lexeme. |
+| `audio`, `tts_text` | string[], string or null | no | Audio for the sentence `script` (section 6). |
+| `tags`, `sources`, `questions`, `note`, `superseded_by` | as in the lexeme | no | Same rules as the lexeme. |
+| `verification`, `revision` | object, integer | yes | Same rules as the lexeme. |
 
 The project writes every example sentence (ADR-0007, decision 2). No record type has a `quote` field. The validator rejects a `quote` key anywhere. The message names ADR-0007.
 
@@ -237,10 +246,18 @@ The project writes every example sentence (ADR-0007, decision 2). No record type
 ADR-0009 (PR #41) defines the audio key, the manifest in `content/audio/`, clip storage and clip approval. ADR-0006 (PR #38) defines the replacement ladder. This section defines only the fields in content items. Both ADRs depend on these fields.
 
 1. **Text fields with audio.** Three fields can have audio: the lexeme `script`, each form `script`, and the example `script`. The lexeme, each form and each example have their own `audio` and `tts_text` fields.
-2. **`audio`.** An ordered list of audio keys for the `script` of the same object. The first key is the preferred clip. A second key exists only for another clip of the same text, for example a human recording (ADR-0006 D5, step 5). The key format belongs to ADR-0009. The key tool of ADR-0009 writes the keys.
-3. **`tts_text`.** An optional NFC string, or null. It is the synthesis-text hint of ADR-0006 D5, step 4. The model reads it in place of `script`. The display text does not change. It must have the same Telugu letters as `script`, in the same order. Only spaces and the punctuation `.`, `,`, `?`, `!` and `-` can be different. The validator checks this. The ADR-0009 recipe field `ttsText` takes its value from `tts_text`. (Content files use snake_case. The ADR-0009 manifest uses camelCase.)
+2. **`audio`.** A list of audio keys for the `script` (and `tts_text`) of the same object. The object gives the field, so the key needs no field name. Now the list has at most one key (`maxItems: 1`). A human recording (ADR-0006 D5, step 5) replaces the key. A later change to allow more keys is an additive change. The key format belongs to ADR-0009. The key tool of ADR-0009 writes the keys.
+3. **`tts_text`.** An optional NFC string, or null. It is the synthesis-text hint of ADR-0006 D5, step 4. The model reads it in place of `script`. The display text does not change. It must have the same Telugu letters as `script`, in the same order. Only spaces and the punctuation `.`, `,`, `?`, `!` and `-` can be different (the same list as section 12, rule 5). The validator checks this. The ADR-0009 recipe field `ttsText` takes its value from `tts_text`. (Content files use snake_case. The ADR-0009 manifest uses camelCase.)
 4. **Change rule exemption.** A change to `audio` or `tts_text` is not a content change (section 10). It does not change `revision`. It does not reopen a verified aspect, and it needs no new text evidence. Clip approval follows ADR-0006 and ADR-0009.
-5. **Audio checks.** The validator runs the checks of ADR-0009, section 4, rule 5 in the same CI job (section 14, check 13).
+5. **Audio checks.** The validator runs the ADR-0009 audio checks ("From content to audio", validator rules) in the same CI job (section 14, check 13).
+
+**Dependencies on ADR-0009 (PR #41).** This ADR replaces the X2 shape `{ field, key }` of ADR-0009 with the list in rule 2. PR #41 needs these changes:
+
+1. X2: `audio[]` holds keys only. The object that holds `audio` gives the text field.
+2. "From content to audio", validator rules 1 and 2, and the rule 6.2 check: compare the manifest entry with the `script` and the `tts_text` of the same object (lexeme, form or example).
+3. The validator rejects a second key until a later ADR allows it.
+4. The key tool option `--sync` also drops a key whose recipe `ttsText` differs from the `tts_text` of the object.
+5. Cross-references: reviewer role IDs are in section 11 of this ADR, and the change rule is in section 10.
 
 ## 7. Kin rule records
 
@@ -251,35 +268,38 @@ A kin rule is a record with `type` `kin-rule`, in `content/<lang>/kin/`. One rul
 | Field | Type | Required | Rule |
 |---|---|---|---|
 | `paths` | string[] | yes, 1 or more | Paths in the grammar of kinship spec section 2.2. Also required when `basis` is `open`: then the path is known and the term is open. |
-| `speaker` | enum | yes | `male`, `female`, `any`. A path whose first step is `W` needs `male`. A path whose first step is `H` needs `female`. |
+| `speaker` | enum | yes | `male`, `female`, `any`. Kin validator rule 3 gives the limits for `W` and `H` steps. |
 | `rel_age_to_speaker` | enum | yes | `older`, `younger`, `any`. The age of the last person on the path compared with the ego (kinship spec section 3). |
-| `terms` | string[] | yes | Lexeme IDs, in the order of the speaker's everyday preference (kinship spec 4.4). Empty only if `basis` is `open`. |
+| `terms` | object[] | yes | One object for each term: `id` (a lexeme ID) and `use` (required: `reference`, `address` or `both`). The order is the speaker's everyday preference (kinship spec 4.4). Empty only if `basis` is `open`. |
 | `candidates` | string[] | no | Lexeme IDs that the seed suggests but no answer confirms. Only if `basis` is `open`. |
-| `use` | enum | no | `reference`, `address` or `both`. The default is `both`. Use `reference` if people do not call the relative by the term. A call form that differs from the term goes in the lexeme `forms[]` with kind `vocative`. |
 | `basis` | enum | yes | `native-answer`, `seed`, `agent-inferred`, `open`. The kinship fixture value `batch1` maps to `native-answer`. So the value works for every batch. |
-| `sources`, `questions`, `note`, `superseded_by` | | no | Same rules as the lexeme. |
-| `verification`, `revision` | | yes | Same rules as the lexeme. |
+| `sources`, `questions`, `note`, `superseded_by` | as in the lexeme | no | Same rules as the lexeme. |
+| `verification`, `revision` | object, integer | yes | Same rules as the lexeme. |
 
 Validator rules for kin rules:
 
 1. Every path parses. No path has an `e` or `y` prefix on `S` or `D`. No path is `M.S` or `F.D`.
 2. Every path is in normal form. It has none of the reducible patterns of kinship spec section 2.4 (`F.W`, `M.H`, `W.H`, `H.W`).
-3. The path is valid for the `speaker` value (see the `speaker` row).
+3. Each `W` step follows a male person. Each `H` step follows a female person (kinship spec section 2.3). The atom before the step gives the sex: `F`, `B`, `S`, `H` are male; `M`, `Z`, `D`, `W` are female. For the first step, `speaker` gives the sex of the ego. Then `speaker` must be `male` before `W` and `female` before `H`, not `any`.
 4. A leading prefix and `rel_age_to_speaker` do not contradict. Example: `eB` with `younger` is an error. `eB` with `any` or `older` is correct.
-5. `terms` and `candidates` refer to lexemes of the same language.
-6. **No duplicate meaning.** First, the validator rewrites a leading prefix into the age condition (kinship spec section 3). So `eB` with `any` becomes `B` with `older`. Then two rules must not have the same path with overlapping `speaker` sets and overlapping age sets. Example: `B`/`any`/`older` and `B`/`male`/`older` overlap. Give each speaker gender its own rule instead.
-7. `basis` `native-answer` needs one or more evidence items (section 10). `basis` `agent-inferred` or `open` needs one or more `questions`.
+5. `terms[].id` and `candidates` refer to lexemes of the same language.
+6. **Address and reference.** Each term has `use`. Use `reference` if people do not call the relative by the term (for example భర్త and మొగుడు, question to confirm). A call form that differs from the term goes in the lexeme `forms[]` with kind `vocative`. A lexeme that kin rules use can have a `vocative` form only if one of its kin rule terms has `use` `address` or `both`.
+7. A kin path target in evidence or `reopened` must be one of the rule's `paths`.
+8. **No duplicate meaning.** First, the validator rewrites a leading prefix into the age condition (kinship spec section 3). So `eB` with `any` becomes `B` with `older`. Then two rules must not have the same path with overlapping `speaker` sets and overlapping age sets. Example: `B`/`any`/`older` and `B`/`male`/`older` overlap. Give each speaker gender its own rule instead.
+9. `basis` `native-answer` needs one or more evidence items (section 10). `basis` `agent-inferred` or `open` needs one or more `questions`. A rule with `basis` `agent-inferred` has no evidence that covers `kin-path`.
 
-**Fixture join.** The kinship fixture uses term IDs such as `kin.amma`. The lexemes use IDs such as `te-amma`. The resolver test joins them by script: the fixture term `telugu` equals the lexeme `script`. The test does not depend on an ID convention. Bead i3w.18 writes the rules from the kinship spec tables and the batch answers, not from the fixture.
+**Fixture join.** The kinship fixture uses term IDs such as `kin.amma`. The lexemes use IDs such as `te-amma`. The resolver test joins them by script: the fixture term `telugu` equals the lexeme `script`. The test does not depend on an ID convention. So two lexemes that kin rules use must not have the same `script` (question H11). Bead i3w.18 writes the rules from the kinship spec tables and the batch answers, not from the fixture.
 
 **`rel_age_to_speaker` and B2-01 (question H1).** B2-01 is still open with the speaker. This ADR fixes the field names. It does not fix what `e` and `y` mean after `W` or `H`. Kinship spec section 2.1 asks for this. The recommendation:
 
 1. Keep the field name `rel_age_to_speaker` and the meaning in kinship spec section 3. It compares the last person on the path with the ego.
 2. For a sibling step directly after `W` or `H`, the meaning of `e` and `y` is **provisional**. The data uses the working choice of the kinship spec: the age is compared with the spouse.
-3. Each of the 8 spouse's-sibling rules (`W.eB`, `W.yB`, `W.eZ`, `W.yZ`, `H.eB`, `H.yB`, `H.eZ`, `H.yZ`) has `basis` `agent-inferred` and `questions: ["B2-01"]`. The term comes from a batch answer, but the age reference is an inference. The evidence item still records the answer.
-4. The validator gives a warning for each prefix directly after `W` or `H`: "provisional prefix, see B2-01".
-5. A rule with an open question cannot be `native-verified` (section 10). So no spouse's-sibling rule becomes verified before the speaker answers.
-6. Every possible answer fits the schema with no schema change:
+3. Each of the 8 spouse's-sibling rules (`W.eB`, `W.yB`, `W.eZ`, `W.yZ`, `H.eB`, `H.yB`, `H.eZ`, `H.yZ`) has `basis` `agent-inferred`. The age reference is an inference for all 8.
+4. Each rule lists every open question that applies to it. All 8 have `B2-01`. The fixture and kinship spec section 9 add more: `H.eB` has `B2-03`, `W.yB` has `B2-02`, `H.yZ` and `H.eZ` have `B2-12`.
+5. A rule has an evidence item only for a batch row that names its path. The answer covers `kin-term` only, never `kin-path`, because the age reference is open (section 10). Do not claim that one answer covers all 8 rules.
+6. The validator gives a warning for each prefix directly after `W` or `H`: "provisional prefix, see B2-01". For a `native-verified` rule, this is an error.
+7. A rule with an open question cannot be `native-verified` (section 10). So no spouse's-sibling rule becomes verified before the speaker answers.
+8. Every possible answer fits the schema with no schema change:
    - The age is compared with the spouse. Keep the 8 paths. The warning goes away.
    - The age is compared with the ego. Rewrite each rule to the path with no prefix, and set `rel_age_to_speaker`. Example: `W.B` with `older`. Bead i3w.22 makes this data change.
    - The term depends on both ages. Use a prefixed path and `rel_age_to_speaker` together. Example: `W.eB` with `younger`.
@@ -328,9 +348,9 @@ Validator rules for sources:
 
 ADR-0007 section 5 says this: a region label comes from the linguist's cited sources. It never comes from what `ns-1` speaks. A region label is at state or zone level only.
 
-1. `regions[]` holds controlled values only: `telangana`, `coastal-andhra`, `rayalaseema`. So no field can hold a district name.
+1. `regions[]` holds controlled values only: `telangana`, `coastal-andhra`, `rayalaseema`. So no field can hold a district name. A value means "a source shows the word in use in this region". It does not mean "only in this region".
 2. `region_notes` is free text for a detail, for example "rare in Telangana". It must not name a district or a town. The validator rejects the word "district" and the names on a deny list in the validator.
-3. If `regions[]` or `region_notes` is not empty, `sources[]` has one or more citations with `supports` that contains `region`. Each such citation points to a source whose `source_type` is not `native-speaker`.
+3. If `regions[]` or `region_notes` is not empty, `sources[]` has one or more citations with `supports` that contains `region`. Each such citation points to a source whose `source_type` is not `native-speaker`. A form has no `sources[]`. So a region claim on a form needs a region citation in the `sources[]` of its lexeme.
 4. The speaker's home region is not a region claim for an entry. An entry with no cited region source has no region claim.
 
 ## 10. Verification
@@ -353,26 +373,36 @@ Plan section 2 lists `verification` and `reviewer` as two fields. This ADR puts 
 |---|---|---|---|
 | `batch` | string | yes | The file name of a batch in `content/review/`, without `.md`. |
 | `item` | string | yes | The row ID in the batch, for example `D8`. |
-| `reviewer` | string | yes | The native speaker role that answered, for example `ns-1`. |
+| `reviewer` | string | yes | The native speaker role that answered, for example `ns-1`. It must be a role of kind `native-speaker` for the record's language. |
 | `covers` | enum[] | yes | The aspects that the answer confirms (table below). |
-| `targets` | string[] | for per-target aspects | The form IDs, the lexeme ID or the kin paths that the answer confirms. |
-| `revision` | integer | yes | The item revision that the answer confirms. This is the revision after the PR applies the answer. |
+| `targets` | string[] | for per-target aspects | The form IDs, the lexeme ID or the kin paths that the answer confirms. Each target must be valid for one or more aspects in `covers`. Other targets are an error. |
+| `revision` | integer | yes | The record revision that the answer confirms. This is the revision after the PR applies the answer. It is never higher than the record `revision`. |
 
-**Reopened item.** It has `aspect` (an aspect value), `targets` (for per-target aspects) and `revision` (the item revision that made the change).
+**Reopened item.** It has `aspect` (an aspect value), `targets` (for per-target aspects) and `revision` (the record revision that made the change). The `revision` is never higher than the record `revision`.
 
-**Aspects.** An answer often confirms one part of an item. Example: batch 1 item A1 confirms the spelling of కొడుకు. It does not confirm the casual romanizations. Each aspect owns a set of fields. A native speaker does not check the fields outside all aspects.
+**Aspects.** An answer usually confirms one part of an item. Example: batch 1 item A1 confirms the spelling of కొడుకు. It does not confirm the casual romanizations. Each aspect owns a set of fields. A native speaker does not check the fields outside all aspects.
 
 | Aspect | Fields | Per target | Targets |
 |---|---|---|---|
-| `script` | lexeme `script`, `accepted_spellings`, `search_spellings` | no | none |
+| `script` | lexeme `script`, `accepted_spellings` | no | none |
 | `meaning` | `gloss_en`, `part_of_speech` | no | none |
-| `register` | `register`, `regions`, `region_notes` (lexeme and forms) | no | none |
+| `register` | `register` of the lexeme, its forms, or the example | no | none |
 | `romanization` | `romanization_casual` of the lexeme and of each form | yes | The lexeme ID and every form ID |
-| `forms` | each form: `kind`, `features`, `script`, `accepted_spellings`, `search_spellings`, `gloss_en` | yes | Every form ID |
+| `forms` | each form: `kind`, `features`, `script`, `accepted_spellings`, `gloss_en` | yes | Every form ID |
 | `text` | an example's `script`, `translation_en`, `literal_en` | no | none |
-| `kin` | a kin rule's `paths`, `speaker`, `rel_age_to_speaker`, `terms` and their order, `use` | yes | Every path in `paths` |
+| `kin-term` | a kin rule's `terms` (IDs, order and `use`) | yes | Every path in `paths` |
+| `kin-path` | a kin rule's `paths`, `speaker`, `rel_age_to_speaker` (which relative the rule means) | yes | Every path in `paths` |
 
-These fields are outside all aspects: `romanization_iso15919` (the validator checks it against `script`), `examples`, `synonyms`, `tags`, `sources`, `audio`, `tts_text`, `note`, `questions`, `candidates`, `basis`, `superseded_by`. A change to them needs no new answer.
+These fields are outside all aspects:
+
+- `romanization_iso15919` (the validator checks it against `script`);
+- `search_spellings` (search help only, never a quiz answer);
+- `regions` and `region_notes` (section 9: a cited source that is not the speaker supports them, never a speaker answer);
+- `examples`, `synonyms`, `tags`, `sources`, `audio`, `tts_text`, `note`, `questions`, `candidates`, `basis`, `superseded_by`.
+
+A change to these fields needs no new answer. (Closing a question has its own rule below.)
+
+A change to `speaker` or `rel_age_to_speaker` touches `kin-path` for every path. A change to `terms` touches `kin-term` for every path. An added path is a new target with no coverage. A removed path removes the target.
 
 **Coverage.** An aspect, or one target of an aspect, is **covered** if both conditions are true:
 
@@ -385,33 +415,44 @@ These fields are outside all aspects: `romanization_iso15919` (the validator che
 |---|---|---|
 | `draft` | Any author: the corpus-collector, the linguist, a seed conversion bead or a human. New items start here. | Schema only. `reviewer` is null. |
 | `agent-checked` | The linguist agent, after its checklist. A human maintainer can also set it. | `reviewer` is a role of kind `agent` or `maintainer`. A lexeme has one or more `sources`. A kin rule has `sources`, or `basis` `agent-inferred` with `questions`. |
-| `native-verified` | Recommendation (question H7): only a human maintainer writes this state. Agents record the answer as evidence. They leave the state at `agent-checked`. The validator lists the items that are ready. The maintainer runs `npm run content:promote -- <ids>`. The command checks the rules below. Then it writes the state and `promoted_by`. | All of the rules below. |
+| `native-verified` | Recommendation (question H7): only a human maintainer writes this state, with `npm run content:promote -- <ids>`. Agents record the answer as evidence and leave the state at `agent-checked`. An agent must not run `content:promote` and must not write `native-verified` (factory hard rule 7). A reviewer reports a PR in which an agent does so as a BLOCKER. | The rules below, and the promotion rule in the change rule. |
 
 **Rules for `native-verified`.**
 
 1. `reviewer` is a role of kind `native-speaker` for the record's language.
 2. `promoted_by` is a role of kind `maintainer`. The validator cannot check who made a commit. The human checks this at merge.
-3. `evidence` has one or more items. For each item, the `batch` file exists in `content/review/`. The batch file has a table row whose first cell is the `item` ID. The last cell of that row (the answer) is not empty. It is not "not sure", "?" or "-" (case does not matter). Batch files must keep this layout. Bead i3w.20 and later batch beads follow it.
+3. `evidence` has one or more items. Each item meets the batch file rules below.
 4. Every required aspect and target is covered:
-   - lexeme: `script`, `meaning`, `register`; `romanization` for the lexeme ID and every form ID; `forms` for every form ID;
-   - example: `text`;
-   - kin rule: `kin` for every path.
+   - lexeme: `script`, `meaning`, `register`; `romanization` for the lexeme ID and every form ID; `forms` for every form ID. Superseded forms are not required;
+   - example: `text` and `register`;
+   - kin rule: `kin-term` and `kin-path` for every path.
 5. `questions` is empty.
 6. A lexeme has one or more `sources`.
-7. A seed list is not evidence. The speaker wrote the seed lists, but they had errors (plan section 2). Only an answer in a review batch counts.
+7. A kin rule has no provisional prefix (section 7, B2-01 rule 6).
+8. A seed list is not evidence. The speaker wrote the seed lists, but they had errors (plan section 2). Only an answer in a review batch counts.
 
 Effect: most seed lexemes stay `agent-checked` until batch 3 (bead i3w.25). Batch 3 asks about forms, registers and casual romanizations. This effect is intended. G1 needs the seed corpus `native-verified`. So batch 3 must ask about every seed lexeme and every form (question H2).
 
-**Change rule.** In CI, the validator compares each changed file with the merge base (`--base origin/main`). A local run without a base skips these checks and prints a notice.
+**Batch file rules.** The batch files in `content/review/` are the only proof behind evidence. So the validator checks them too.
 
-1. A **content change** is a difference in the parsed JSON outside `revision`, `verification`, `audio` and `tts_text`. A change of format only is not a content change.
+1. Each batch question is a table row. The first cell is the row ID. Row IDs are unique in one batch file.
+2. The last cell is the answer. For evidence, the answer is not empty. It is not "not sure", "?" or "-" (case does not matter).
+3. A batch row has a cell "Item IDs" with the IDs of the records that the question is about (lexeme, example or kin rule IDs). An evidence item is valid only if the record ID is in that cell. New batch beads (i3w.20 and later) add this column. Bead i3w.4 adds it to batch 1 when it records the batch 1 evidence.
+4. Change rule for batch files: a row that is in the base keeps its row ID and its answer cell unchanged. It cannot be removed. A PR can add rows, and it can add or fill the "Item IDs" cell.
+
+**Change rule.** In CI, the validator compares each changed file with a base commit (section 14 gives the base for each event). A local run without a base skips these checks and prints a notice.
+
+1. A **content change** is a difference in the parsed JSON outside these JSON pointers: `/revision`, `/verification`, `/audio`, `/tts_text`, `/forms/*/audio`, `/forms/*/tts_text`. The validator compares `forms[]` items by `id`, not by position. A change of format only is not a content change.
 2. A new file starts at `revision` 1. A content change needs `revision` = base `revision` + 1.
 3. `evidence` and `reopened` are append-only. The head keeps every base item unchanged.
-4. A PR can change a field of an aspect (for a target) that base evidence covers. Then the head must do one of these:
-   - add a new evidence item (a `batch` and `item` pair that is not in the base) that covers the aspect and target, with `revision` = head `revision`; or
-   - add a `reopened` item for the aspect and target, with `revision` = head `revision`.
-5. After these steps, the coverage rules apply. A `native-verified` item whose coverage fails is an error. The PR must set the state to `agent-checked` or `draft`. So no verified content can change silently.
-6. A record with `superseded_by` keeps its last state.
+4. **Reopen on every change.** For a file that is in the base: each change to a field of an aspect adds a `reopened` item for that aspect (and for each changed target), with `revision` = head `revision`. This applies in every state, also when no evidence covers the aspect yet.
+5. **New evidence.** Each evidence item that the PR adds has `revision` = head `revision`. Its `batch` and `item` pair is not already in the record.
+6. **Closing a question.** A PR that removes a question ID from `questions` must also add evidence:
+   - for a batch question ID (for example `B2-01`), an evidence item whose `item` is that row ID and whose answer meets the batch file rules;
+   - for a `pending-*` ID, new evidence, or a batch question ID in its place.
+7. **Promotion.** If the head state is `native-verified` and the base file is missing or not `native-verified`, then only `/verification/state`, `/verification/reviewer` and `/verification/promoted_by` can differ from the base. So a promotion is its own PR. It cannot create a file, add evidence or change content in the same PR.
+8. After these steps, the coverage rules apply. A `native-verified` item whose coverage fails is an error. The PR must set the state to `agent-checked` or `draft`. So no verified content can change silently.
+9. A record with `superseded_by` keeps its last state.
 
 **What ships.** These rules are for the content pack bead:
 
@@ -449,9 +490,9 @@ These rules apply to every Telugu-script string: `script`, `tts_text`, `accepted
 2. The string has none of these characters: U+200B, U+FEFF, U+200E, U+200F, U+00AD. Each is an error.
 3. U+200C (ZWNJ) and U+200D (ZWJ) give a warning, not an error. Keyboard spec 6.1 step 2 removes them in the compare.
 4. The string has no space at the start or the end. It has no run of two or more spaces.
-5. A lexeme `script` or a form `script` has only Telugu block characters (U+0C00 to U+0C7F) and spaces. An example `script`, a `phrase` lexeme and `tts_text` can also have `.`, `,`, `?` and `!`.
+5. A lexeme `script` or a form `script` has only Telugu block characters (U+0C00 to U+0C7F) and spaces. An example `script` and a `phrase` lexeme can also have `.`, `,`, `?` and `!`. `tts_text` can have `.`, `,`, `?`, `!` and `-` (the same list as section 6, rule 3).
 6. Romanization strings are NFC. `romanization_casual` and Latin `search_spellings` use only lower-case ASCII letters, space, hyphen and apostrophe. Two casual spellings of one item must not be equal after `normalizeLatin` (keyboard spec 6.4).
-7. A casual spelling of one lexeme or form can equal a casual spelling of another lexeme or form after `normalizeLatin`. Then the validator gives a warning (romanization spec section 5, rule 3). Example: `kallu` for కళ్ళు (eyes) and for కల్లు (toddy). It is not an error until the human decides the quiz pool (bead mny).
+7. A casual spelling of one lexeme or form can equal a casual spelling of another lexeme or form after `normalizeLatin`. Then the validator gives a warning (romanization spec section 5, rule 3). Example: `kallu` for కళ్ళు (eyes) and for కల్లు (toddy). It is not an error until the human decides the quiz pool (bead mny). There is no warning between a lexeme and its own form, or between two forms of one lexeme, if their `script` is the same (for example the imperative తిను and the headword తిను). These rules apply to `tts_text` and the spelling lists of forms in the same way as to the lexeme.
 
 ## 13. Schema version and schema changes
 
@@ -463,7 +504,7 @@ These rules apply to every Telugu-script string: `script`, `tts_text`, `accepted
    - a forward migration script in `packages/content-tools/migrations/` (for example `0001-to-0002.ts`);
    - a backward script (`0002-to-0001.ts`) if the change loses no data, with a test that runs forward, then backward, and gets the same files. If the change loses data, the PR says so and has no backward script. Git keeps the old files;
    - the changed files, made by the script in the same PR;
-   - a new ADR that supersedes the changed part of this ADR.
+   - a new ADR that replaces the changed part of this ADR.
 
    An open PR that has content files must run the migration script again after a rebase onto the change.
 
@@ -479,34 +520,41 @@ These rules apply to every Telugu-script string: `script`, `tts_text`, `accepted
 
 **Commands.**
 
-- `npm run content:validate` checks all content. The option `--base <ref>` turns on the change rule (section 10). Each error gives the file, the item ID, the field and the problem. At the end, the validator prints the count of items by state, by type and by tag. The G1 report uses this output (bead i3w.12). The validator also lists the items that are ready for `native-verified`.
+- `npm run content:validate` checks all content. The option `--base <ref>` turns on the change rule (section 10). With a base, the validator also prints each item whose state becomes `native-verified` (question H10). Each error gives the file, the item ID, the field and the problem. At the end, the validator prints the count of items by state, by type and by tag. The G1 report uses this output (bead i3w.12). The validator also lists the items that are ready for `native-verified`.
 - `npm run content:promote -- <ids>` writes `native-verified` for ready items (section 10, question H7).
 
 **CI job.**
 
 1. Job ID `content`, name **Content (schema, validate)**, in `.github/workflows/ci.yml`.
-2. It runs on every pull request and on every push to `main`, with no path filter.
-3. It uses `fetch-depth: 0` for the merge base. It installs only the needed workspaces (`npm ci --workspace packages/content-tools --workspace packages/lang-te --include-workspace-root`). It runs `npm run content:validate -- --base origin/main`.
-4. The change rule compares with the merge base. Two PRs can each pass and still conflict after both merge. So branch protection must require branches to be up to date before merge, or use a merge queue. The human sets this (question H9).
-5. Bead i3w.13 adds the job and a pre-commit hook `content-validate` for files under `content/`. That bead also updates `docs/building.md`.
+2. It runs on every pull request and on every push to `main`, with no path filter. `content` is a required check in branch protection.
+3. It uses `fetch-depth: 0`. It installs only the needed workspaces (`npm ci --workspace packages/content-tools --workspace packages/lang-te --include-workspace-root`).
+4. The base for the change rule depends on the event:
+   - `pull_request`: the checkout is the test merge commit of the PR and `main`. The base is its first parent (`--base HEAD^1`), the tip of `main` when GitHub made the merge commit.
+   - `push` to `main`: `--base ${{ github.event.before }}`, the commit before the push. (`origin/main` is the head itself on a push, so it is not a base.)
+   - `merge_group` (only if the human picks a merge queue): add the `merge_group:` trigger, and use `--base ${{ github.event.merge_group.base_sha }}`.
+5. Concurrency: cancel an older run only for pull requests (`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`). Every push to `main` runs to the end.
+6. Stale base: two PRs can each pass and still conflict after both merge, for example two edits of one record that both add 1 to `revision`. The push run on `main` then fails, but the bad commit is already on `main`. To stop this before merge, branch protection must require up-to-date branches, or the repository must use a merge queue. The human decides (question H9).
+7. Bead i3w.13 adds the job and a pre-commit hook `content-validate` for files under `content/`. That bead also updates `docs/building.md`.
+
+**Notes for beads i3w.11 and i3w.12.** Add `packages/content-tools` and `packages/lang-te` to the root `workspaces` in `package.json`. Node type stripping needs the `.ts` extension in each relative import (`import { x } from './rules.ts'`). Set `allowImportingTsExtensions` and `noEmit` in the TypeScript configuration for type checks.
 
 **Checks.**
 
 | # | Check | Bead |
 |---|---|---|
 | 1 | JSON Schema for each record type. Unknown fields are errors (`additionalProperties: false`). | i3w.11 |
-| 2 | Folder layout and skip list (section 1). The file name equals the ID. The folder matches the type. `language` equals the folder. | i3w.11 |
+| 2 | Folder layout and skip list (section 1). The file name equals the ID (except `language.json`). The folder matches the type. `language` equals the folder. | i3w.11 |
 | 3 | ID pattern, language prefix, type prefix, form ID prefix, unique across the repository (forms included). | i3w.12 |
 | 4 | References resolve to the right type and language: `examples`, `synonyms` (both ways), `terms`, `candidates`, `sources[].source`, `tags`, `reviewer`, `promoted_by`, evidence `reviewer`, `superseded_by`. No reference to a superseded item. No chains. | i3w.12 |
 | 5 | Telugu and romanization text rules (section 12), and the `tts_text` letter rule (section 6). | i3w.12 |
-| 6 | Kin path grammar and the kin rule rules (section 7). | i3w.12 |
-| 7 | Verification, coverage and evidence in batch files (section 10). | i3w.12 |
+| 6 | Kin path grammar and the kin rule rules (section 7). Kin-term lexemes have unique scripts (H11). | i3w.12 |
+| 7 | Verification, coverage, evidence and the batch file rules (section 10). | i3w.12 |
 | 8 | No `quote` key anywhere. Source rules (section 8). Region rules (section 9). | i3w.12 |
-| 9 | Change rule against the merge base (section 10). | i3w.12 or a child bead |
+| 9 | Change rule against the base (section 10), for content files, batch files and `content/shipped-ids.json` (section 2). | i3w.12 or a child bead |
 | 10 | The ISO 15919 form equals the transliteration of `script`. | i3w.14 |
 | 11 | Raw files have no `\u` escapes above U+007F (section 1). | i3w.11 |
 | 12 | All files have the same `schema_version` (section 13). | i3w.11 |
-| 13 | Audio checks of ADR-0009, section 4, rule 5 (keys in the manifest, same text, key hash, status rules). | The ADR-0009 beads |
+| 13 | Audio checks of ADR-0009 ("From content to audio", validator rules: keys in the manifest, same text, key hash, status rules). The audio key list has at most one key (section 6). | The ADR-0009 beads |
 
 ## 15. Full examples
 
@@ -514,9 +562,9 @@ These examples show the format. They are not content. Their verification states 
 
 ### 15.1 Noun: కన్ను (eye), with the seed plural
 
-The seed list gives కళ్ళు for "Eye". Batch 1 item B1 confirms that కళ్ళు is "eyes" and కన్ను is "eye". B1 does not confirm the register, the casual romanizations or the oblique form. So the state stays `agent-checked`. An open question also blocks `native-verified`: the linguist thinks that people in Telangana use the plural కండ్లు.
+The seed list gives కళ్ళు for "Eye". Batch 1 item B1 confirms that కళ్ళు is "eyes" and కన్ను is "eye". B1 does not confirm the register, the casual romanizations or the oblique form. So the state stays `agent-checked`. An open question also blocks `native-verified`: the linguist asks about కండ్లు. Is it a variant or another plural? Is it a matter of region or of register? Also, కన్నులు can be a literary plural. No region goes into the data without a cited source (section 9).
 
-The casual list has no `kanu`. It is also a spelling of the verb root కను, so it would collide. The validator gives a warning for `kallu`, because కల్లు (toddy) has the same casual spelling.
+The casual list has no `kanu`. It is also a spelling of the verb root కను, so it would collide. So `kanu` is in `search_spellings`. The plural oblique కళ్ళ is not in the list yet. The validator gives a warning for `kallu`, because కల్లు (toddy) has the same casual spelling.
 
 `content/te/lexemes/te-kannu.json`:
 
@@ -529,7 +577,7 @@ The casual list has no `kanu`. It is also a spelling of the verb root కను,
   "script": "కన్ను",
   "romanization_iso15919": "kannu",
   "romanization_casual": ["kannu"],
-  "search_spellings": [],
+  "search_spellings": ["kanu"],
   "accepted_spellings": [],
   "gloss_en": ["eye"],
   "part_of_speech": "noun",
@@ -546,11 +594,12 @@ The casual list has no `kanu`. It is also a spelling of the verb root కను,
     {
       "id": "te-kannu-oblique",
       "kind": "oblique",
-      "features": { "case": "obl" },
+      "features": { "number": "sg", "case": "obl" },
       "script": "కంటి",
       "romanization_iso15919": "kaṁṭi",
       "romanization_casual": ["kanti"],
-      "gloss_en": ["eye (before another noun, as in eye doctor)"]
+      "gloss_en": ["eye (before another noun, as in eye doctor)"],
+      "note": "Singular oblique. The plural oblique కళ్ళ is not listed yet."
     }
   ],
   "register": "neutral",
@@ -569,7 +618,7 @@ The casual list has no `kanu`. It is also a spelling of the verb root కను,
       "note": "The seed gives the plural కళ్ళు for Eye. Seed spelling: Kallu."
     }
   ],
-  "questions": ["pending-kandlu-region"],
+  "questions": ["pending-kandlu"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -633,7 +682,7 @@ Note: the negative `tinanu` and the past `tinnanu` differ only by a double lette
     {
       "id": "te-tinu-nonpast-1sg",
       "kind": "finite",
-      "features": { "person": "1", "number": "sg", "tense": "non-past", "aspect": "habitual", "polarity": "pos" },
+      "features": { "person": "1", "number": "sg", "tense": "non-past", "polarity": "pos" },
       "script": "తింటాను",
       "romanization_iso15919": "tiṁṭānu",
       "romanization_casual": ["tintanu", "thintanu"],
@@ -660,7 +709,7 @@ Note: the negative `tinanu` and the past `tinnanu` differ only by a double lette
     {
       "id": "te-tinu-imp-sg",
       "kind": "imperative",
-      "features": { "number": "sg", "mood": "imperative", "politeness": "plain" },
+      "features": { "person": "2", "number": "sg", "mood": "imperative", "politeness": "plain" },
       "script": "తిను",
       "romanization_iso15919": "tinu",
       "romanization_casual": ["tinu", "thinu"],
@@ -669,7 +718,7 @@ Note: the negative `tinanu` and the past `tinnanu` differ only by a double lette
     {
       "id": "te-tinu-imp-pl",
       "kind": "imperative",
-      "features": { "number": "pl", "mood": "imperative", "politeness": "polite" },
+      "features": { "person": "2", "number": "pl", "mood": "imperative", "politeness": "polite" },
       "script": "తినండి",
       "romanization_iso15919": "tinaṁḍi",
       "romanization_casual": ["tinandi", "thinandi"],
@@ -680,7 +729,8 @@ Note: the negative `tinanu` and the past `tinnanu` differ only by a double lette
       "kind": "infinitive",
       "script": "తిన",
       "romanization_iso15919": "tina",
-      "romanization_casual": ["tina", "thina"]
+      "romanization_casual": ["tina", "thina"],
+      "note": "Formal or written."
     },
     {
       "id": "te-tinu-conj-participle",
@@ -696,7 +746,16 @@ Note: the negative `tinanu` and the past `tinnanu` differ only by a double lette
       "script": "తినడం",
       "romanization_iso15919": "tinaḍaṁ",
       "romanization_casual": ["tinadam", "thinadam"],
+      "accepted_spellings": ["తినటం"],
       "gloss_en": ["eating"]
+    },
+    {
+      "id": "te-tinu-purposive",
+      "kind": "purposive",
+      "script": "తినడానికి",
+      "romanization_iso15919": "tinaḍāniki",
+      "romanization_casual": ["tinadaniki", "thinadaniki"],
+      "gloss_en": ["to eat (in order to eat)"]
     }
   ],
   "register": "neutral",
@@ -741,7 +800,7 @@ Note: the negative `tinanu` and the past `tinnanu` differ only by a double lette
 
 ### 15.3 Kin rule: బావ for a man's wife's older brother
 
-Batch 1 item D8 confirms the term: "always wife's older brother for man". D8 does not say if the brother is older than the wife or older than the man. So the age reference is an inference (`agent-inferred`), and B2-01 blocks `native-verified`. The lexeme `te-bava` is not shown.
+Batch 1 item D8 confirms the term: "always wife's older brother for man". D8 does not say if the brother is older than the wife or older than the man. So the age reference is an inference (`agent-inferred`), and B2-01 blocks `native-verified`. The evidence covers `kin-term` only, not `kin-path`. The lexeme `te-bava` is not shown.
 
 `content/te/kin/te-kin-bava-w-eb.json`:
 
@@ -754,13 +813,12 @@ Batch 1 item D8 confirms the term: "always wife's older brother for man". D8 doe
   "paths": ["W.eB"],
   "speaker": "male",
   "rel_age_to_speaker": "any",
-  "terms": ["te-bava"],
+  "terms": [{ "id": "te-bava", "use": "both" }],
   "candidates": [],
-  "use": "both",
   "basis": "agent-inferred",
   "sources": [{ "source": "te-src-seed-relationships", "locator": "Relationships.md, row Bava" }],
   "questions": ["B2-01"],
-  "note": "D8 confirms the term. The prefix e is provisional: older than the wife or older than the man is open (B2-01).",
+  "note": "D8 confirms the term only. The prefix e is provisional: older than the wife or older than the man is open (B2-01).",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -770,7 +828,7 @@ Batch 1 item D8 confirms the term: "always wife's older brother for man". D8 doe
         "batch": "2026-12-05-seed-batch",
         "item": "D8",
         "reviewer": "ns-1",
-        "covers": ["kin"],
+        "covers": ["kin-term"],
         "targets": ["W.eB"],
         "revision": 1
       }
@@ -894,7 +952,7 @@ This block shows the shape only. The batch 3 names are placeholders. Do not copy
   - Most seed lexemes stay `agent-checked` until batch 3. G1 needs batch 3 to cover every seed lexeme and every form.
   - Many small files. A reader needs the validator summary to see the whole corpus.
   - The `covers` and `targets` choice is a judgment call. The linguist makes it. The human checks it in the PR.
-  - The human runs `content:promote` for each verified batch (if H7 is accepted).
+  - The human runs `content:promote` and merges one promotion PR for each verified batch (if H7 is accepted).
   - The validator depends on `@othertongue/lang-te/text`, which does not exist yet. Bead i3w.12 must build the normalizer first or at the same time.
 - **Follow-up:**
   - Keyboard spec 6.3 rule 3: accepted forms come from `accepted_spellings[]` (and the form kinds of H8). Change after acceptance.
@@ -915,9 +973,11 @@ This block shows the shape only. The batch 3 names are placeholders. Do not copy
 | H4 | Region labels: beads i3w.4 and i3w.23 say "Krishna District". ADR-0007 section 5 says region labels come from cited sources, never from what `ns-1` speaks. | Infer no region from the speaker. Beads i3w.4 and i3w.23 drop the region. A region claim needs a cited source that is not the native speaker (section 9). |
 | H5 | Respect forms (మామగారు, the గారు suffix from C6) are not a register value. Add a `politeness` field on the lexeme now? | Wait. Use `forms[]` with `features.politeness` and `note` until then. A new field later is an additive change. |
 | H6 | Kin rule model: (a) every rule is an explicit record, or (b) a derivation record type and a resolver step (section 7)? | (a). It is the simplest model. It matches the resolver and the fixture queries. Each rule gets its own answer. |
-| H7 | Who writes `native-verified`? Hard rule 7 says agents do not mark content `native-verified`. (a) Only a human maintainer writes it, with `content:promote`. (b) Change hard rule 7 so that an agent can write it when it records an answer. | (a). It follows hard rule 7 as written. The cost is one command for each batch. |
+| H7 | Who writes `native-verified`? Hard rule 7 says agents do not mark content `native-verified`. (a) Only a human maintainer writes it, with `content:promote`. (b) Change hard rule 7 so that an agent can write it when it records an answer. | (a). It meets hard rule 7, with a human step added. The cost is one command and one promotion PR for each batch (change rule 7). |
 | H8 | Form kinds and `compareAnswer`: which forms count as a correct answer for the headword? | `accepted_spellings[]` and forms of kind `short` and `colloquial`. Not `plural`, `finite`, `negative` or other verb forms. Ask the linguist about `vocative`. Accept the first list of form kinds in section 4. |
-| H9 | Branch protection: require branches to be up to date before merge, or use a merge queue (section 14)? | Require up-to-date branches. It is a setting with no new tool. |
+| H9 | Branch protection: require branches to be up to date before merge, or use a merge queue (section 14)? | Require up-to-date branches. It is a setting with no new tool. Cost: many agent PRs run in parallel, so each merge makes the other open PRs out of date. Each must update and run CI again before it can merge. If this churn costs too much, use a merge queue (it needs the `merge_group:` trigger, section 14). |
+| H10 | Should the validator print every item whose state becomes `native-verified` in a PR, so the Review Packet shows the list to the human? | Yes. The human then sees each promotion at merge. |
+| H11 | Must the scripts of kin-term lexemes be unique? The resolver test joins fixture terms to lexemes by script (section 7). | Yes, among lexemes that kin rules use. The validator reports two such lexemes with the same `script` as an error. |
 
 ## Revisit when
 
