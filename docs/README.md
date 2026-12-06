@@ -26,6 +26,7 @@
 | Plan, phases and gates | [plan.md](plan.md) |
 | Architecture decisions | [adr/](adr/README.md) |
 | Spike reports | [spikes/](spikes/) |
+| Kinship: path notation, term rules, open questions | [specs/kinship.md](specs/kinship.md) |
 | Software factory rules (agents) | [factory.md](factory.md) |
 
 When you add a document, add it to this index in the same PR.

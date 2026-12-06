@@ -1,0 +1,956 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "note": "Hand-written expected term table. The kinship resolver test loads this file. Do not generate it from kinship data. Spec: docs/specs/kinship.md.",
+  "terms": [
+    {
+      "id": "kin.amma",
+      "telugu": "అమ్మ",
+      "iso15919": "amma",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Amma"
+    },
+    {
+      "id": "kin.nanna",
+      "telugu": "నాన్న",
+      "iso15919": "nānna",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Nanna"
+    },
+    {
+      "id": "kin.akka",
+      "telugu": "అక్క",
+      "iso15919": "akka",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Akka"
+    },
+    {
+      "id": "kin.chelli",
+      "telugu": "చెల్లి",
+      "iso15919": "celli",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Chelli"
+    },
+    {
+      "id": "kin.annayya",
+      "telugu": "అన్నయ్య",
+      "iso15919": "annayya",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Annaya"
+    },
+    {
+      "id": "kin.anna",
+      "telugu": "అన్న",
+      "iso15919": "anna",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Anna"
+    },
+    {
+      "id": "kin.thammudu",
+      "telugu": "తమ్ముడు",
+      "iso15919": "tammuḍu",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Thammudu"
+    },
+    {
+      "id": "kin.tatayya",
+      "telugu": "తాతయ్య",
+      "iso15919": "tātayya",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Thathayya"
+    },
+    {
+      "id": "kin.tata",
+      "telugu": "తాత",
+      "iso15919": "tāta",
+      "in_seed": false,
+      "seed_telugu": null,
+      "seed_romanization": null
+    },
+    {
+      "id": "kin.ammamma",
+      "telugu": "అమ్మమ్మ",
+      "iso15919": "ammamma",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Ammamma"
+    },
+    {
+      "id": "kin.nanamma",
+      "telugu": "నానమ్మ",
+      "iso15919": "nānamma",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Nanamma"
+    },
+    {
+      "id": "kin.mamayya",
+      "telugu": "మామయ్య",
+      "iso15919": "māmayya",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Mamayya"
+    },
+    {
+      "id": "kin.attayya",
+      "telugu": "అత్తయ్య",
+      "iso15919": "attayya",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Athayya"
+    },
+    {
+      "id": "kin.peddananna",
+      "telugu": "పెద్దనాన్న",
+      "iso15919": "peddanānna",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Pedhanana"
+    },
+    {
+      "id": "kin.peddamma",
+      "telugu": "పెద్దమ్మ",
+      "iso15919": "peddamma",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Pedhamma"
+    },
+    {
+      "id": "kin.pinni",
+      "telugu": "పిన్ని",
+      "iso15919": "pinni",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Pinni"
+    },
+    {
+      "id": "kin.babai",
+      "telugu": "బాబాయ్",
+      "iso15919": "bābāy",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Babai"
+    },
+    {
+      "id": "kin.vadina",
+      "telugu": "వదిన",
+      "iso15919": "vadina",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Vadina"
+    },
+    {
+      "id": "kin.bava",
+      "telugu": "బావ",
+      "iso15919": "bāva",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Bava"
+    },
+    {
+      "id": "kin.maradalu",
+      "telugu": "మరదలు",
+      "iso15919": "maradalu",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Maradhalu"
+    },
+    {
+      "id": "kin.maridi",
+      "telugu": "మరిది",
+      "iso15919": "maridi",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Maridi"
+    },
+    {
+      "id": "kin.bavamaridi",
+      "telugu": "బావమరిది",
+      "iso15919": "bāvamaridi",
+      "in_seed": false,
+      "seed_telugu": null,
+      "seed_romanization": null
+    },
+    {
+      "id": "kin.koduku",
+      "telugu": "కొడుకు",
+      "iso15919": "koḍuku",
+      "in_seed": true,
+      "seed_telugu": "కోడుకు",
+      "seed_romanization": "Koduku"
+    },
+    {
+      "id": "kin.kodalu",
+      "telugu": "కోడలు",
+      "iso15919": "kōḍalu",
+      "in_seed": true,
+      "seed_telugu": "కోడులు",
+      "seed_romanization": "Kodalu"
+    },
+    {
+      "id": "kin.kuthuru",
+      "telugu": "కూతురు",
+      "iso15919": "kūturu",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Kuthuru"
+    },
+    {
+      "id": "kin.alludu",
+      "telugu": "అల్లుడు",
+      "iso15919": "alluḍu",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Alludu"
+    },
+    {
+      "id": "kin.manavadu",
+      "telugu": "మనవడు",
+      "iso15919": "manavaḍu",
+      "in_seed": true,
+      "seed_telugu": "మనవడ",
+      "seed_romanization": "Manavadu"
+    },
+    {
+      "id": "kin.manavaralu",
+      "telugu": "మనవరాలు",
+      "iso15919": "manavarālu",
+      "in_seed": false,
+      "seed_telugu": null,
+      "seed_romanization": null
+    },
+    {
+      "id": "kin.manamaralu",
+      "telugu": "మనమరాలు",
+      "iso15919": "manamarālu",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Manamaralu"
+    },
+    {
+      "id": "kin.bharya",
+      "telugu": "భార్య",
+      "iso15919": "bhārya",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Bharya"
+    },
+    {
+      "id": "kin.bhartha",
+      "telugu": "భర్త",
+      "iso15919": "bharta",
+      "in_seed": true,
+      "seed_telugu": null,
+      "seed_romanization": "Bhartha"
+    },
+    {
+      "id": "kin.mogudu",
+      "telugu": "మొగుడు",
+      "iso15919": "moguḍu",
+      "in_seed": true,
+      "seed_telugu": "మెుగుడు",
+      "seed_romanization": "Mogudu"
+    },
+    {
+      "id": "kin.aadapaduchu",
+      "telugu": "ఆడపడుచు",
+      "iso15919": "āḍapaḍucu",
+      "in_seed": false,
+      "seed_telugu": null,
+      "seed_romanization": null
+    }
+  ],
+  "rows": [
+    {
+      "id": "r001",
+      "paths": ["M"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.amma"],
+      "basis": "seed",
+      "cites": ["seed"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r002",
+      "paths": ["F"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.nanna"],
+      "basis": "seed",
+      "cites": ["seed"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r003",
+      "paths": ["eZ"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.akka"],
+      "basis": "seed",
+      "cites": ["seed"],
+      "questions": ["B2-08"],
+      "note": ""
+    },
+    {
+      "id": "r004",
+      "paths": ["yZ"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.chelli"],
+      "basis": "seed",
+      "cites": ["seed"],
+      "questions": ["B2-08"],
+      "note": ""
+    },
+    {
+      "id": "r005",
+      "paths": ["eB"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.annayya", "kin.anna"],
+      "basis": "batch1",
+      "cites": ["A9", "C4", "seed"],
+      "questions": ["B2-08"],
+      "note": "Speaker prefers annayya. Both are common."
+    },
+    {
+      "id": "r006",
+      "paths": ["yB"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.thammudu"],
+      "basis": "seed",
+      "cites": ["seed"],
+      "questions": ["B2-08"],
+      "note": ""
+    },
+    {
+      "id": "r007",
+      "paths": ["F.F", "M.F"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.tatayya", "kin.tata"],
+      "basis": "batch1",
+      "cites": ["C5", "seed"],
+      "questions": ["B2-09"],
+      "note": "Speaker prefers tatayya. Both are common. The answer does not say if the word is the same for both sides."
+    },
+    {
+      "id": "r008",
+      "paths": ["M.M"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.ammamma"],
+      "basis": "seed",
+      "cites": ["seed"],
+      "questions": ["B2-09"],
+      "note": ""
+    },
+    {
+      "id": "r009",
+      "paths": ["F.M"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.nanamma"],
+      "basis": "seed",
+      "cites": ["seed"],
+      "questions": ["B2-09"],
+      "note": ""
+    },
+    {
+      "id": "r010",
+      "paths": ["S"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.koduku"],
+      "basis": "batch1",
+      "cites": ["A1", "seed"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r011",
+      "paths": ["D"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.kuthuru"],
+      "basis": "seed",
+      "cites": ["seed"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r012",
+      "paths": ["S.W"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.kodalu"],
+      "basis": "batch1",
+      "cites": ["A2", "D13"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r013",
+      "paths": ["D.H"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.alludu"],
+      "basis": "batch1",
+      "cites": ["D12"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r014",
+      "paths": ["S.S", "D.S"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.manavadu"],
+      "basis": "batch1",
+      "cites": ["A3", "seed"],
+      "questions": ["B2-10"],
+      "note": ""
+    },
+    {
+      "id": "r015",
+      "paths": ["S.D", "D.D"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.manavaralu", "kin.manamaralu"],
+      "basis": "batch1",
+      "cites": ["D17"],
+      "questions": ["B2-10"],
+      "note": "Both forms are used. The order shows no preference."
+    },
+    {
+      "id": "r016",
+      "paths": ["W"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.bharya"],
+      "basis": "seed",
+      "cites": ["seed"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r017",
+      "paths": ["H"],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.bhartha", "kin.mogudu"],
+      "basis": "batch1",
+      "cites": ["C2", "seed"],
+      "questions": ["B2-11"],
+      "note": "Bhartha is more formal (C2). Register of mogudu is not answered."
+    },
+    {
+      "id": "r018",
+      "paths": ["M.B", "F.Z.H"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.mamayya"],
+      "basis": "batch1",
+      "cites": ["D1"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r019",
+      "paths": ["W.F"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.mamayya"],
+      "basis": "batch1",
+      "cites": ["D1"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r020",
+      "paths": ["H.F"],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.mamayya"],
+      "basis": "batch1",
+      "cites": ["D1"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r021",
+      "paths": ["F.Z", "M.B.W"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.attayya"],
+      "basis": "batch1",
+      "cites": ["D2"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r022",
+      "paths": ["W.M"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.attayya"],
+      "basis": "batch1",
+      "cites": ["D2"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r023",
+      "paths": ["H.M"],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.attayya"],
+      "basis": "batch1",
+      "cites": ["D2"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r024",
+      "paths": ["F.eB", "M.eZ.H"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.peddananna"],
+      "basis": "batch1",
+      "cites": ["D3"],
+      "questions": ["B2-13"],
+      "note": ""
+    },
+    {
+      "id": "r025",
+      "paths": ["M.eZ", "F.eB.W"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.peddamma"],
+      "basis": "batch1",
+      "cites": ["D4"],
+      "questions": ["B2-13"],
+      "note": ""
+    },
+    {
+      "id": "r026",
+      "paths": ["F.yB", "M.yZ.H"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.babai"],
+      "basis": "batch1",
+      "cites": ["D5"],
+      "questions": ["B2-13"],
+      "note": ""
+    },
+    {
+      "id": "r027",
+      "paths": ["M.yZ", "F.yB.W"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.pinni"],
+      "basis": "batch1",
+      "cites": ["D6"],
+      "questions": ["B2-13"],
+      "note": ""
+    },
+    {
+      "id": "r028",
+      "paths": ["eB.W"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.vadina"],
+      "basis": "batch1",
+      "cites": ["D7"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r029",
+      "paths": ["M.B.D", "F.Z.D"],
+      "speaker": "any",
+      "rel_age_to_speaker": "older",
+      "terms": ["kin.vadina"],
+      "basis": "batch1",
+      "cites": ["D7"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r030",
+      "paths": ["W.eZ"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.vadina"],
+      "basis": "batch1",
+      "cites": ["D7", "D16"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r031",
+      "paths": ["H.eZ"],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.vadina"],
+      "basis": "batch1",
+      "cites": ["D7"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r032",
+      "paths": ["eZ.H"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.bava"],
+      "basis": "batch1",
+      "cites": ["D8"],
+      "questions": ["B2-02"],
+      "note": ""
+    },
+    {
+      "id": "r033",
+      "paths": ["M.B.S", "F.Z.S"],
+      "speaker": "any",
+      "rel_age_to_speaker": "older",
+      "terms": ["kin.bava"],
+      "basis": "batch1",
+      "cites": ["D8"],
+      "questions": ["B2-02"],
+      "note": ""
+    },
+    {
+      "id": "r034",
+      "paths": ["W.eB"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.bava"],
+      "basis": "batch1",
+      "cites": ["D8"],
+      "questions": [],
+      "note": "Speaker: always the wife's older brother for a man."
+    },
+    {
+      "id": "r035",
+      "paths": ["H.eB"],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.bava"],
+      "basis": "batch1",
+      "cites": ["D8"],
+      "questions": ["B2-02"],
+      "note": ""
+    },
+    {
+      "id": "r036",
+      "paths": ["yZ.H"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": [],
+      "basis": "open",
+      "cites": ["D8"],
+      "questions": ["B2-01"],
+      "note": "Term for the younger sister's husband is not answered."
+    },
+    {
+      "id": "r037",
+      "paths": ["yZ.H"],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": [],
+      "basis": "open",
+      "cites": ["D8"],
+      "questions": ["B2-01"],
+      "note": "Term for the younger sister's husband is not answered."
+    },
+    {
+      "id": "r038",
+      "paths": ["M.B.D", "F.Z.D"],
+      "speaker": "male",
+      "rel_age_to_speaker": "younger",
+      "terms": ["kin.maradalu"],
+      "basis": "batch1",
+      "cites": ["D9"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r039",
+      "paths": ["W.yZ"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.maradalu"],
+      "basis": "batch1",
+      "cites": ["D9", "D16"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r040",
+      "paths": ["yB.W"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.maradalu"],
+      "basis": "batch1",
+      "cites": ["D9", "seed"],
+      "questions": [],
+      "note": "D9 asks it as a question. The speaker answered correct."
+    },
+    {
+      "id": "r041",
+      "paths": ["yB.W"],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.maradalu"],
+      "basis": "seed",
+      "cites": ["seed"],
+      "questions": ["B2-06"],
+      "note": "The seed gloss has no speaker gender."
+    },
+    {
+      "id": "r042",
+      "paths": ["M.B.D", "F.Z.D"],
+      "speaker": "female",
+      "rel_age_to_speaker": "younger",
+      "terms": [],
+      "basis": "open",
+      "cites": ["D9"],
+      "questions": ["B2-05"],
+      "note": "D9 gives this term for a man only."
+    },
+    {
+      "id": "r043",
+      "paths": ["H.yB"],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.maridi"],
+      "basis": "batch1",
+      "cites": ["D10"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r044",
+      "paths": ["M.B.S", "F.Z.S"],
+      "speaker": "female",
+      "rel_age_to_speaker": "younger",
+      "terms": ["kin.maridi"],
+      "basis": "batch1",
+      "cites": ["D10"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r045",
+      "paths": ["M.B.S", "F.Z.S"],
+      "speaker": "male",
+      "rel_age_to_speaker": "younger",
+      "terms": [],
+      "basis": "open",
+      "cites": ["D10"],
+      "questions": ["B2-05"],
+      "note": "D10 gives maridi for a woman only. The seed gloss has no speaker gender.",
+      "candidates": ["kin.maridi"]
+    },
+    {
+      "id": "r046",
+      "paths": ["W.yB"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.bavamaridi"],
+      "basis": "batch1",
+      "cites": ["D11"],
+      "questions": ["B2-07"],
+      "note": ""
+    },
+    {
+      "id": "r047",
+      "paths": [],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.bavamaridi"],
+      "basis": "open",
+      "cites": ["D11"],
+      "questions": ["B2-07"],
+      "note": "No path is known for a female speaker."
+    },
+    {
+      "id": "r048",
+      "paths": ["H.yZ"],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.aadapaduchu"],
+      "basis": "batch1",
+      "cites": ["D16"],
+      "questions": ["B2-12"],
+      "note": ""
+    },
+    {
+      "id": "r049",
+      "paths": ["Z.S"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.alludu"],
+      "basis": "batch1",
+      "cites": ["D12"],
+      "questions": ["B2-03"],
+      "note": ""
+    },
+    {
+      "id": "r050",
+      "paths": ["B.S"],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.alludu"],
+      "basis": "batch1",
+      "cites": ["D12"],
+      "questions": ["B2-03"],
+      "note": ""
+    },
+    {
+      "id": "r051",
+      "paths": ["Z.D"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.kodalu"],
+      "basis": "batch1",
+      "cites": ["D13"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r052",
+      "paths": ["B.D"],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.kodalu"],
+      "basis": "batch1",
+      "cites": ["D13"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r053",
+      "paths": ["B.S"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.koduku"],
+      "basis": "batch1",
+      "cites": ["D14"],
+      "questions": [],
+      "note": ""
+    },
+    {
+      "id": "r054",
+      "paths": ["B.D"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.kuthuru"],
+      "basis": "agent-inferred",
+      "cites": ["D14"],
+      "questions": ["B2-04"],
+      "note": "Proposal by analogy with D14."
+    },
+    {
+      "id": "r055",
+      "paths": ["Z.S"],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.koduku"],
+      "basis": "agent-inferred",
+      "cites": ["D14"],
+      "questions": ["B2-04"],
+      "note": "Proposal by analogy with D14."
+    },
+    {
+      "id": "r056",
+      "paths": ["Z.D"],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.kuthuru"],
+      "basis": "agent-inferred",
+      "cites": ["D14"],
+      "questions": ["B2-04"],
+      "note": "Proposal by analogy with D14."
+    },
+    {
+      "id": "r057",
+      "paths": ["F.B.S", "M.Z.S"],
+      "speaker": "any",
+      "rel_age_to_speaker": "older",
+      "terms": ["kin.annayya", "kin.anna"],
+      "basis": "batch1",
+      "cites": ["D15"],
+      "questions": ["B2-13"],
+      "note": ""
+    },
+    {
+      "id": "r058",
+      "paths": ["F.B.S", "M.Z.S"],
+      "speaker": "any",
+      "rel_age_to_speaker": "younger",
+      "terms": ["kin.thammudu"],
+      "basis": "batch1",
+      "cites": ["D15"],
+      "questions": ["B2-13"],
+      "note": ""
+    },
+    {
+      "id": "r059",
+      "paths": ["F.B.D", "M.Z.D"],
+      "speaker": "any",
+      "rel_age_to_speaker": "older",
+      "terms": ["kin.akka"],
+      "basis": "batch1",
+      "cites": ["D15"],
+      "questions": ["B2-13"],
+      "note": ""
+    },
+    {
+      "id": "r060",
+      "paths": ["F.B.D", "M.Z.D"],
+      "speaker": "any",
+      "rel_age_to_speaker": "younger",
+      "terms": ["kin.chelli"],
+      "basis": "batch1",
+      "cites": ["D15"],
+      "questions": ["B2-13"],
+      "note": ""
+    }
+  ],
+  "not_applicable": [
+    {
+      "term": "kin.bharya",
+      "speaker": "female",
+      "reason": "The path W is for a male speaker. The model does not cover same-sex marriage."
+    },
+    {
+      "term": "kin.bhartha",
+      "speaker": "male",
+      "reason": "The path H is for a female speaker. The model does not cover same-sex marriage."
+    },
+    {
+      "term": "kin.mogudu",
+      "speaker": "male",
+      "reason": "The path H is for a female speaker. The model does not cover same-sex marriage."
+    },
+    {
+      "term": "kin.aadapaduchu",
+      "speaker": "male",
+      "reason": "D16 gives this term for a woman only."
+    }
+  ]
+}
