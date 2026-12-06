@@ -8,7 +8,7 @@ This document defines two things:
 1. The canonical romanization of Telugu script: ISO 15919 (`romanization_iso15919`).
 2. The casual romanizations that people type (`romanization_casual[]`), and which of them a learner may type and still be correct.
 
-The content model is in [plan.md](plan.md) section 2. The answer comparison code is in [keyboard.md](keyboard.md) section 6. Users of these rules: the lexeme data (beads i3w.23, i3w.24), the validator (i3w.14), search and quizzes (Q2), and the optional romanized keyboard features (6l7.21, 6l7.22).
+The content model is in [plan.md](../plan.md) section 2. The answer comparison code is in [keyboard.md](keyboard.md) section 6. Users of these rules: the lexeme data (beads i3w.23, i3w.24), the validator (i3w.14), search and quizzes (Q2), and the optional romanized keyboard features (6l7.21, 6l7.22).
 
 ## 1. Why two kinds of romanization
 
@@ -23,7 +23,7 @@ The ISO form is not "what people type". Do not show the ISO form alone to a begi
 
 ## 2. Canonical form: ISO 15919
 
-Source: ISO 15919:2001 "Transliteration of Devanagari and related Indic scripts into Latin characters". The standard text is paid. The tables below match the open summaries at [Wikipedia: ISO 15919](https://en.wikipedia.org/wiki/ISO_15919), [Wikipedia: Telugu script](https://en.wikipedia.org/wiki/Telugu_script) and [Wikipedia: Romanisation of Telugu](https://en.wikipedia.org/wiki/Romanisation_of_Telugu) (all read 2026-12-05). The standard itself was not read. Treat the points marked "unverified" as open.
+Source: ISO 15919:2001 "Transliteration of Devanagari and related Indic scripts into Latin characters". The tables below match open summaries on [Wikipedia: ISO 15919](https://en.wikipedia.org/wiki/ISO_15919), [Wikipedia: Telugu script](https://en.wikipedia.org/wiki/Telugu_script) and [Wikipedia: Romanisation of Telugu](https://en.wikipedia.org/wiki/Romanisation_of_Telugu) (all read 2026-12-05). The standard text is paid and was not read. Treat the points marked "unverified" as open.
 
 ### 2.1 General rules
 
@@ -35,7 +35,7 @@ Source: ISO 15919:2001 "Transliteration of Devanagari and related Indic scripts 
 6. A word that ends in a virama ends in a consonant. Example: బాబాయ్ is `bābāy`.
 7. Lower case only. A proper name may use an initial capital in prose, not in the data field.
 8. Use `ṁ` for every anusvara (ం), also before a nasal-class consonant. Do not change it to `n` or `m` by position. Reason: the validator (i3w.14) can then check the script against the romanization with a table. A position-dependent rule would need a second pass. See question R7.
-9. The middle dot rule (unverified): ISO 15919 uses `·` to split two letters that would read as one, for example `a·i` (independent అ then ఇ) against `ai` (ఐ). No seed word needs it. Add it only if a word needs it, after reading the standard.
+9. Separator rule (unverified, to check against the standard): ISO 15919 has a mark that splits two letters that would read as one sign. Sources disagree on the mark: a middle dot (`a·i`) or a colon (`a:i`, `k:h`). Cases: independent అ then ఇ against ఐ (`ai`); and క్హ (`k:h`) against ఖ (`kh`). No seed word needs it, but the synthetic row S9 in section 6 does. Do not state the mark as fact. Read the standard before the validator (i3w.14) emits it.
 
 ### 2.2 Vowels
 
@@ -80,7 +80,7 @@ Notes:
 
 1. చ is `c`, not `ch`. ఛ is `ch`. This is the most common error in hand-made romanizations ("chelli" for చెల్లి is the casual form, `celli` is the ISO form).
 2. ఱ (ṟ, old "bandi ra") is in old books only. The native speaker says do not teach it (Q-N1). The validator accepts it.
-3. Archaic and obsolete letters: ౘ `ĉ`, ౙ `ẑ`, ఴ `ḻ`, ౚ `ḏ` (marks as in the Wikipedia table). Do not use them in new data.
+3. Archaic and obsolete letters: ౘ `ĉ`, ౙ `ẑ`, ఴ `ḻ`, ౚ `ḏ` (marks as in the Wikipedia table; unverified against the standard). Do not use them in new data.
 4. క్ష (`kṣa`) and జ్ఞ (`jña`) are conjuncts. They are not letters.
 
 ### 2.4 Signs
@@ -91,7 +91,8 @@ Notes:
 | ః | visarga | ḥ | Sanskrit words only. |
 | ఁ | candrabindu (arasunna) | m̐ | Old books. See question Q-N4 in batch 1: the native speaker does not know it. Do not require it in answers. |
 | ్ | virama | (none) | Removes the inherent vowel. |
-| ౕ ౖ | length marks | (part of ే ై) | NFC joins them to the vowel sign. Do not write them alone. |
+| ౖ | AI length mark | (part of ై) | NFC joins ె + ౖ (U+0C46 U+0C56) into ై (U+0C48). Do not write it alone. |
+| ౕ | length mark | (part of ే ో) | NFC joins ే + ౕ into ో (U+0C4B). NFC does not join ె + ౕ (U+0C46 U+0C55) into ే (U+0C47): it stays two code points. The validator maps U+0C46 U+0C55 to `ē` and warns that U+0C47 is the right form. |
 
 ### 2.5 Checking that a form is canonical
 
@@ -103,7 +104,7 @@ A romanization is canonical if a table-driven transliteration of the NFC script 
 |---|---|---|
 | ISO 15919 | `tammuḍu` | Data field `romanization_iso15919`. |
 | Casual, English-like | `thammudu`, `tammudu` | `romanization_casual[]`. Search and quiz answers. |
-| Source spelling | what the native speaker wrote in the seed list | Always keep it as a casual form, even if wrong (it may still be a common spelling). Mark a spelling that is plainly wrong in `questions`. |
+| Source spelling | what the native speaker wrote in the seed list | Keep it in the data for search (listed in `sources[]` with the note "seed spelling"). A spelling that the native speaker marked wrong (A8, A10, A11) is search-only: it is not in the quiz accept set (section 5, rule 2). Put any doubt in `questions`. The field `questions` comes from the linguist agent rules. Plan section 2 does not list it yet (see bead mny). |
 
 ## 4. Casual romanization rules
 
@@ -113,7 +114,11 @@ The rules below describe what people type. They are agent knowledge, built from 
 
 Casual spelling is not a code. Many spellings stand for one word. The app must accept any spelling that a Telugu speaker could reasonably type for that word. The app must not accept a spelling for a different word.
 
-So the rule for the learner is: the typed answer is correct if it matches the **accept set** of the word. The accept set is every spelling that the unit table (section 4.3) allows for the ISO form, plus every spelling in `romanization_casual[]`.
+So the rule for the learner is: the typed answer is correct if it matches the **accept set** of the word. The accept set is every spelling that the unit table (section 4.3) allows for the ISO form, plus every spelling in `romanization_casual[]` that is not search-only.
+
+**Collision rule.** Many accept sets overlap. Example: `kalu` is a spelling of కళ్ళు (eyes) and of కాలు (leg). `palu` is a spelling of పళ్ళు (teeth) and of పాలు (milk). Under the double-letter rule (4.4), `velu` is a spelling of వేళ్ళు (fingers) and of వేలు (finger). `mokalu` is a spelling of మోకాళ్ళు (knees) and of మోకాలు (knee). So: **a typed form that is in the accept set of another lexeme in the quiz pool is not correct.** The quiz shows a hint instead ("this spelling also fits another word"). This rule makes the accept sets safe for plural against singular pairs (batch 1, answers B1 to B6).
+
+**Pool.** The pool is the set of lexemes that the quiz can show in the same session or lesson. Neither keyboard.md 6.3 nor 6.4 says whether a quiz compares an answer with one lexeme or with a pool. The agent proposes the pool: all lexemes of the lesson, plus every lexeme in the same category, plus the singular and plural of the target. This is an open decision for the human (bead mny). Until then, authors must not list a spelling that is in the accept set of a sibling word (section 5, rule 3).
 
 ### 4.2 Normalization before the compare
 
@@ -132,14 +137,14 @@ The compare uses `normalizeLatin` from [keyboard.md](keyboard.md) section 6.4: N
 | ISO | Preferred | Also accepted | Note |
 |---|---|---|---|
 | a | a | | |
-| ā | aa | a | "aa" and "a" both common. A word-final ā (బావా) may also end in `aa`. |
+| ā | aa | a | "aa" and "a" both common. Shortening is allowed, subject to the collision rule (4.1). |
 | i | i | | |
 | ī | ee | i, ii | |
 | u | u | | |
 | ū | oo | u, uu | |
 | r̥ | ru | ri, [ruu] | R14 |
 | e | e | ye (word start) | ఎనిమిది is `enimidi` and `yenimidi` (source). See R4. |
-| ē | e | ee | ఏడు is `edu`. The source wrote `eedhu`. |
+| ē | e | ee, ye (word start) | ఏడు is `edu`. `yedu` is common (pending R2). The source wrote `eedhu` (search-only). |
 | ai | ai | ei, ay (word end), ayi (word end) | `iravai`, `iravay`, `iravayi`. See R3. |
 | o | o | wo (word start) | ఒకటి `okati`. |
 | ō | o | oo | |
@@ -152,6 +157,8 @@ The compare uses `normalizeLatin` from [keyboard.md](keyboard.md) section 6.4: N
 | k, g | k, g | | |
 | kh, gh | kh, gh | k, g | |
 | ṅ, ñ | n | ng, ny | Only in Sanskrit-origin words. |
+| jñ (జ్ఞ) | gn | gny, jn, gna | జ్ఞాపకం is typed `gnapakam` (pending R15). |
+| kṣ (క్ష) | ksh | x, ksha, ks | Pending R15. |
 | c | ch | c | `charmam`, `carmam`. |
 | ch | chh | ch | |
 | j | j | | |
@@ -181,21 +188,24 @@ The compare uses `normalizeLatin` from [keyboard.md](keyboard.md) section 6.4: N
 
 | ISO | Preferred | Also accepted | Note |
 |---|---|---|---|
-| ṁ at word end | m | mu | `padam`, `pādam`. `bangaramu` is old-fashioned (section 5). |
-| ṁ before a consonant | n | m, ng (before k or g) | `rendu`, `bangaram`, `gontu`. |
+| ṁ at word end | m | | `padam`, `pādam`. |
+| ṁ before a labial (ప ఫ బ భ మ) | m | n | `sampada` (సంపద). |
+| ṁ before a dental or retroflex (త థ ద ధ న ట ఠ డ ఢ ణ) | n | m | `rendu`, `gontu`. |
+| ṁ before a velar (క ఖ గ ఘ) | ng | n, m | `bangaram` or `bamgaram`. |
+| ṁ before other consonants | n | m | |
 | ḥ | h | | |
 | m̐ | m | n | Not required. |
 
 ### 4.4 Structure rules
 
-1. **Double letters.** A written double consonant (క్క, మ్మ, ళ్ళ) may be typed as one letter or two. `thammudu` and `thamudu` both count. `kallu` and `kalu` both count. Do not accept three or more of the same letter in a row.
-2. **Long and short vowels.** A learner may leave out vowel length (`aa` as `a`, `oo` as `u` or `o`). A learner may add length (`ee`, `oo`, `aa`) to any vowel that is long in the ISO form. The app does not accept a doubled letter for a vowel that is short in the ISO form. Example: `kaalu` is right for కాలు. `kaalu` is wrong for కలు. Reason: the short and the long form can be two words (పది `padi` and పాది `paadi`).
+1. **Double letters.** A written double consonant (క్క, మ్మ, ళ్ళ) may be typed as one letter or two. `thammudu` and `thamudu` both count. `kallu` and `kalu` both count, subject to the collision rule (4.1). Do not accept three or more of the same letter in a row.
+2. **Long and short vowels.** A learner may shorten a long vowel (`aa` as `a`, `oo` as `u` or `o`), **unless** the shortened form is in the accept set of another lexeme in the pool (collision rule, 4.1). A learner may add length (`ee`, `oo`, `aa`) to any vowel that is long in the ISO form. The app does not accept a doubled letter for a vowel that is short in the ISO form. Example: `kaalu` is right for కాలు and wrong for కలు. The word-final ā of బావా (`bāvā`) may be typed `aa`. The short word-final a of బావ (`bāva`) may not be typed `aa`. Example pair: పదం `padam` and పాదం `paadam` (or `padam`): both words share the spelling `padam`, so `padam` is not correct for either in a pool that has both, and `paadam` is correct only for పాదం.
 3. **e and o.** ఎ and ఏ both type as `e`. ఒ and ఓ both type as `o`. The long form may use `ee` and `oo`. Do not use `ee` for a short ఎ.
 4. **ai and ei.** ఐ and ై type as `ai`, `ei`, or (at word end) `ay` or `ayi`. Example: ఇరవై `iravai`.
 5. **aa and a.** See the vowel table. This is the most common difference between two people's spelling.
-6. **th, t, dh, d.** Both dental and retroflex sounds are typed with `t` and `d`. The "h" forms mark either aspirated sounds (థ ధ) or only a habit for the dental sounds త ద (E3). The app does not guess. Both `tammudu` and `thammudu` are listed. The ISO form keeps all four classes apart (`ṭ`, `t`, `ḍ`, `d`).
+6. **th, t, dh, d.** Both dental and retroflex sounds are typed with `t` and `d`. The h forms stand for the aspirated sounds థ and ధ. Some people also type h for త and ద (E3). The app does not guess. Both `tammudu` and `thammudu` are listed. The ISO form keeps all four classes apart (`ṭ`, `t`, `ḍ`, `d`).
 7. **Word breaks.** Spaces and hyphens are ignored in the compare. A compound that the script writes as one word may be typed as one or two words.
-8. **Apostrophe and dot.** Ignored in the compare (for example `ammay'i`).
+8. **Apostrophe.** Ignored in the compare (for example `ammay'i`). A dot is not ignored: `normalizeLatin` (keyboard.md 6.4 rule 3) does not remove it. A change to ignore dots is a proposal for keyboard.md, not part of this PR.
 9. **Final -u.** The script keeps the final -ు. A learner may type it. The casual list does not include forms without it, because the sound is there in careful speech. See R8.
 10. **Regional spelling.** Do not make a separate list for Telangana, coastal Andhra or Rayalaseema. Where the word is different, make a different lexeme or a `forms[]` item with `region_notes`. The native speaker speaks the Krishna district dialect (E2). Other regions need another speaker.
 
@@ -205,17 +215,17 @@ The content author writes `romanization_casual[]`. There are two designs.
 
 **Design A: listed forms only.** This is what [keyboard.md](keyboard.md) section 6.4 says today (rule 4 and rule 5: "Only listed romanizations count"). The author must list every accepted form. A word with three doubled consonants and two vowels can need 20 or more forms.
 
-**Design B: listed forms plus the unit table (recommended).** The compare also builds a pattern from the ISO form and the unit table in section 4.3. A typed answer is correct if it matches the pattern or equals a listed form. The pattern is part of `lang-te`. The list `romanization_casual[]` then holds only the forms that the pattern cannot give: source spellings, odd spellings, and the preferred forms for display.
+**Design B: listed forms plus the unit table (the agent's recommendation).** The compare also builds a pattern from the ISO form and the unit table in section 4.3. A typed answer is correct if it matches the pattern or equals a listed form. The pattern is part of `lang-te`. The list `romanization_casual[]` then holds only the forms that the pattern cannot give: source spellings, odd spellings, and the preferred forms for display.
 
-The agent recommends design B. It is more work in code. It gives learners the behaviour that plan.md section 2 asks for ("learners are not punished for th vs t"). It needs a change to keyboard.md section 6.4 (rule 5 would become "Latin-to-Telugu transliteration is not done, but the pattern match is"). That change is outside this bead. A follow-up bead is made for the human to decide (label `human`).
+The agent recommends design B. Design B costs more code. It gives the behavior that plan.md section 2 describes ("learners are not punished for th vs t"). Plan.md section 2 says "accept any listed romanization", which is design A. So B needs a change to plan.md section 2 and to keyboard.md 6.4 (rule 5). B has a cost: the accept sets overlap (4.1), so B needs the collision rule and a pool. The follow-up bead is mny (label `human`). The human decides.
 
 Even with design A, the list must follow section 5.
 
 ## 5. Contents of `romanization_casual[]` for a lexeme
 
 1. Put the preferred display form first. It uses the "Preferred" column of 4.3 with the speaker's choice for the doubtful units.
-2. Add the spelling that the native speaker wrote in the seed list. Mark it `source` in the content file. Keep it even when it looks wrong. Put a wrong-looking one in `questions`.
-3. Add at most three more forms. Choose the ones people most likely type: the "t" and the "th" form of త, the short-vowel form of ā, ī, ū, and the form without doubled letters.
+2. Add the spelling that the native speaker wrote in the seed list. Record it in `sources[]` as "seed spelling". Keep it in the data for search. If the native speaker marked it wrong (carman, eedhu, gorllu), it is search-only and is not in the quiz accept set. Put a wrong-looking form in `questions`.
+3. Do not list a spelling that is also in the accept set of a sibling word (for example `kalu` for కళ్ళు, because of కాలు). Add at most three more forms. Choose the ones people most likely type: the "t" and the "th" form of త, the short-vowel form of ā, ī, ū, and the form without doubled letters.
 4. Do not add an old-fashioned form here. A form such as `bangaramu` (బంగారము) belongs in `forms[]` with `register: old-fashioned`, with its own script. A learner who types the old-fashioned romanization for the modern word is not correct (it is another form).
 5. Do not "repair" a living colloquial form into a textbook form. Example: ఒక్కటి and ఒకటి are two forms of the word for "one" (C1: personal preference or pronunciation). Keep both. Each has its own romanization.
 
@@ -235,21 +245,21 @@ All rows are `agent-checked` for the ISO column. The casual column is a proposal
 | 1 | కొడుకు | koḍuku | koduku (s) | son | |
 | 2 | కోడలు | kōḍalu | kodalu, koodalu | daughter-in-law | |
 | 3 | మనవడు | manavaḍu | manavadu (s) | grandson | |
-| 4 | చెయ్యి | ceyyi | cheyyi (s), cheyi | hand | R13 |
-| 5 | చేయి | cēyi | cheyi, cheeyi | hand (other spelling) | R13 |
+| 4 | చెయ్యి | ceyyi | cheyyi (s), cheyi | hand (spoken form; one lexeme with row 5) | R13 |
+| 5 | చేయి | cēyi | cheyi, cheeyi | hand (written, neutral form; one lexeme with row 4) | R13 |
 | 6 | ముప్పై | muppai | muppai, muppayi | 30 | R3 |
 | 7 | బుగ్గ | bugga | bugga (s) | cheek | |
-| 8 | బావ | bāva | bava, baava | brother-in-law | |
+| 8 | బావ | bāva | bava, baava | brother-in-law (provisional gloss, see note) | |
 | 9 | బావా | bāvā | bavaa, baavaa, bava | brother-in-law (vocative) | |
-| 10 | చర్మం | carmaṁ | charmam, carmam, carman (s) | skin | |
+| 10 | చర్మం | carmaṁ | charmam, carmam; carman (s, search-only) | skin | |
 | 11 | అన్నయ్య | annayya | annayya, annaya (s), anayya | older brother | |
-| 12 | ఏడు | ēḍu | edu, eedu, eedhu (s) | seven | R2 |
+| 12 | ఏడు | ēḍu | edu, eedu, yedu; eedhu (s, search-only) | seven | R2 |
 | 13 | గోరు | gōru | goru, gooru | nail (one) | |
-| 14 | గోర్లు | gōrlu | gorlu, goorlu, gorllu (s) | nails | |
+| 14 | గోర్లు | gōrlu | gorlu, goorlu; gorllu (s, search-only) | nails (colloquial plural) | |
 | 15 | కన్ను | kannu | kannu, kanu | eye | |
-| 16 | కళ్ళు | kaḷḷu | kallu (s), kalu | eyes | |
+| 16 | కళ్ళు | kaḷḷu | kallu (s) | eyes | |
 | 17 | పన్ను | pannu | pannu, panu | tooth | |
-| 18 | పళ్ళు | paḷḷu | pallu (s), palu | teeth | |
+| 18 | పళ్ళు | paḷḷu | pallu (s) | teeth | |
 | 19 | మోకాలు | mōkālu | mokalu, mokaalu | knee | |
 | 20 | మోకాళ్ళు | mōkāḷḷu | mokallu (s), mokaallu | knees | |
 | 21 | పెదవి | pedavi | pedavi | lip | |
@@ -286,16 +296,40 @@ All rows are `agent-checked` for the ISO column. The casual column is a proposal
 | 52 | వెండి | veṁḍi | vendi (s) | silver | |
 | 53 | తమ్ముడు | tammuḍu | thammudu (s), tammudu | younger brother | |
 | 54 | తాతయ్య | tātayya | thathayya (s), tatayya, taatayya | grandfather | |
-| 55 | మామయ్య | māmayya | mamayya (s), maamayya | mother's brother, father-in-law | |
-| 56 | అత్తయ్య | attayya | athayya (s), attayya | father's sister, mother-in-law | |
+| 55 | మామయ్య | māmayya | mamayya (s), maamayya | mother's brother, father-in-law (provisional gloss) | |
+| 56 | అత్తయ్య | attayya | athayya (s), attayya | father's sister, mother-in-law (provisional gloss) | |
 | 57 | పెద్దనాన్న | peddanānna | peddananna, pedhanana (s) | father's older brother | |
-| 58 | బాబాయ్ | bābāy | babai (s), babay, baabai | father's younger brother | R3 |
-| 59 | మరదలు | maradalu | maradalu, maradhalu (s) | wife's younger sister | |
+| 58 | బాబాయ్ | bābāy | babai (s), babay, baabai | father's younger brother (colloquial short form of row 65) | R3 |
+| 59 | మరదలు | maradalu | maradalu, maradhalu (s) | wife's younger sister (provisional gloss) | |
 | 60 | ఇష్టం | iṣṭaṁ | ishtam, istam (s) | liking | R6 |
 | 61 | నువ్వు | nuvvu | nuvvu (s), nuvu | you (informal) | |
 | 62 | భార్య | bhārya | bhaarya, bharya (s) | wife | |
 | 63 | మొగుడు | moguḍu | mogudu | husband (informal) | R10 |
 | 64 | ఆడపడుచు | āḍapaḍucu | aadapaduchu, adapaduchu | husband's sister | |
+| 65 | బాబాయి | bābāyi | babayi, babai | father's younger brother (standard spelling) | R3 |
+| 66 | గోళ్ళు | gōḷḷu | gollu, goollu | nails (neutral plural) | R16 |
+| 67 | సంపద | saṁpada | sampada, sanpada | wealth (labial anusvara) | |
+| 68 | పదం | padaṁ | padam | word | |
+| 69 | పాదం | pādaṁ | paadam, padam (see 4.1) | foot (same row as 48) | |
+| S1 | దుఃఖం | duḥkhaṁ | dukham, duhkham | sorrow (visarga; synthetic) | |
+| S2 | ఆఁ | ām̐ | aam | candrabindu (synthetic) | |
+| S3 | ఋతువు | r̥tuvu | rutuvu, rituvu | season (vocalic r; synthetic) | R14 |
+| S4 | ఔషధం | auṣadhaṁ | aushadham, oushadham | medicine (au, ṣ, dh; synthetic) | |
+| S5 | వాఙ్మయం | vāṅmayaṁ | vaangmayam, vanmayam | literature (ṅ; synthetic) | |
+| S6 | పఞ్చ | pañca | pancha, panca | five (ñ; synthetic) | |
+| S7 | లక్ష | lakṣa | laksha, laksa | 100,000 (conjunct kṣ; synthetic) | R15 |
+| S8 | జ్ఞాపకం | jñāpakaṁ | gnapakam, jnapakam | memory (conjunct jñ; synthetic) | R15 |
+| S9 | అి (independent అ + ి) | a·i or a:i (unverified) | none | vowel sign after an independent vowel; separator not decided (2.1 rule 9) | |
+| S10 | ఘనం | ghanaṁ | ghanam, ganam | solid (gh; synthetic) | |
+| S11 | క్‌ష (ZWNJ after virama) | kṣa | ksha | ZWNJ is removed first (keyboard.md 6.1) | |
+
+Rows S1 to S11 are synthetic. They test the rules. They are not for teaching. No native speaker is needed for them, but the casual forms are still proposals.
+
+Note on rows 4 and 5: చేయి and చెయ్యి are one word, "hand". చేయి is the written and neutral form. చెయ్యి is the spoken form (shortened vowel, doubled య). The data has one lexeme with two `forms[]` items and a register on each. The agent guesses the registers. R13 asks the speaker.
+
+Note on rows 8, 55, 56 and 59: the kin glosses are provisional and too narrow. బావ is also an older male cross-cousin and a sister's husband. మామయ్య is also the husband of father's sister. అత్తయ్య is also the wife of mother's brother. మరదలు is also a younger female cross-cousin and wife's younger sister. The kin paths are in `docs/specs/kinship.md` (PR #30).
+
+Note on rows 4 and 5, 14 and 66: గోర్లు is the colloquial plural of గోరు. గోళ్ళు is the neutral plural. Keep both (R16).
 
 Rows 13 to 14, 19 to 24 and 47 hold the singular and plural pairs that the native speaker confirmed (B1 to B6). Row 47 uses భుజం, not the seed spelling బుజం (R5).
 
@@ -308,11 +342,18 @@ The code is not part of this bead. These tests belong with it (beads i3w.14, 6l7
 1. **Canonical:** for each row of section 6, `toIso15919(telugu)` equals the ISO column.
 2. **Idempotent and total:** `toIso15919` of NFC text with ZWNJ or ZWJ gives the same string as without them. It returns an error, not a guess, for a Latin letter or a digit inside a word.
 3. **Accepted:** for each row and each item in the Casual column, `matchRomanized(item, row)` is true. The ISO form with marks, and the ISO form without marks, are also true.
-4. **Same word, other spellings** (design B only): `thammudu`, `tammudu`, `thamudu`, `tamudu` all match row 53. `bavaa` matches rows 8 and 9.
-5. **Rejected:** `kaalu` does not match కలు (short a). `thammudu` does not match తమ్ముళ్ళు. `padi` does not match పాది. `gorlu` does not match `gorru`. An empty string does not match.
+4. **Same word, other spellings** (design B only): `thammudu`, `tammudu`, `thamudu`, `tamudu` all match row 53. `bavaa` matches row 9 (బావా) only, not row 8 (బావ).
+5. **Rejected:**
+   - `kaalu` does not match కలు (short a).
+   - `thammudu` does not match తమ్ముళ్ళు.
+   - An empty string does not match.
+   - Collision pairs, with both lexemes in the pool: `kalu` is not correct for కళ్ళు or కాలు. `palu` is not correct for పళ్ళు or పాలు. `velu` is not correct for వేళ్ళు or వేలు. `mokalu` is not correct for మోకాళ్ళు or మోకాలు. The result is a hint, not `wrong`.
+   - Shortening with a collision: `padam` is not correct for పదం or పాదం when both are in the pool. `paadam` is correct for పాదం only.
+   - A search-only spelling (`carman`, `eedhu`, `gorllu`) finds the word in search and is not correct in a quiz.
 6. **Normalization:** `Thammudu`, ` thammudu `, `tham-mudu` and `tham'mudu` match row 53.
 7. **Source spelling kept:** every `(s)` item is in the data, even when the native speaker corrected the script.
-8. **Typo detector:** the pair మెుగుడు (U+0C46 U+0C41) is not NFC-equal to మొగుడు (U+0C4A). The validator warns on the first and suggests the second. See R10.
+8. **Anusvara by position:** `sampada` and `sanpada` match row 67. `rendu` and `remdu` match row 27.
+9. **Typo detector:** the pair మెుగుడు (U+0C46 U+0C41) is not NFC-equal to మొగుడు (U+0C4A). The validator warns on the first and suggests the second. See R10.
 
 ## 8. Sources
 
@@ -340,18 +381,20 @@ The native speaker answers these in batch 3. Nothing here is `native-verified`. 
 | # | Question | Current value | Proposal | Your answer |
 |---|---|---|---|---|
 | R1 | How do people type ట in ఒకటి: "okati" or "okathi"? Is "th" used for ట as well as త? | Both in the list | Keep both | |
-| R2 | Is the ఏ in ఏడు typed "edu", "eedu" or "yedu"? Does anyone type "ye" for ఏ? | edu, eedu | Keep the first two | |
-| R3 | Word-final ై (ఇరవై, నలభై, బాబాయ్): do people type "ai", "ayi" or "ay"? Example: "iravai", "iravayi". | ai, ayi, ay | Keep all three | |
+| R2 | Is the ఏ in ఏడు typed "edu", "eedu" or "yedu"? Does anyone type "ye" for ఏ? | edu, eedu, yedu | Keep all three | |
+| R3 | Word-final ై (ఇరవై, నలభై): do people type "ai", "ayi" or "ay"? Example: "iravai", "iravayi". Separate question: for బాబాయ్ and బాబాయి, which spelling is standard in script, and how do people type it ("babai", "babayi")? | ai, ayi, ay; babai, babay, babayi | Keep all; బాబాయి standard, బాబాయ్ colloquial | |
 | R4 | Do people type "ye" for a word-initial ఎ (ఎనిమిది: "yenimidi")? Is the source "Yanabai" for ఎనభై a real spelling? | ye, e | Keep "ye" as an accepted form. Treat "yanabai" as a source spelling only. | |
 | R5 | బుజం (seed) or భుజం (shoulder)? Which do people write? Is the "bh" sound used? | భుజం | భుజం, with బుజం as a casual form | |
 | R6 | ఇష్టం: do people type "ishtam" or "istam"? (C7 asked this and the answer did not say.) | both | Keep both, "ishtam" first | |
 | R7 | Before a consonant, do people type the anusvara (ం) as "n" or "m"? Example: రెండు "rendu" or "remdu"; బంగారం "bangaram" or "bamgaram". | n first, m also | Keep both | |
 | R8 | Do people drop the final "u" when they type (తమ్ముడు as "thammud", నువ్వు as "nuvv")? | not accepted | Do not accept | |
 | R9 | Is "w" used for వ ("nuwwu", "wanda")? | accepted | Keep, rare | |
-| R10 | The seed has మెుగుడు (ె + ు). We think it is మొగుడు (ొ). Correct? Is the word "moguḍu" or "mogudu" in speech? | మొగుడు | మొగుడు | |
+| R10 | The seed has మెుగుడు (ె + ు). We think it is మొగుడు (ొ). Correct? Is the word "moguḍu" or "mogudu" in speech? Does మొగుడు mean only "husband", or also "male"? | మొగుడు | మొగుడు | |
 | R11 | Long vowels: do people type "aa" "ee" "oo", or single letters, or both? Examples: "moodu" or "mudu"; "paadam" or "padam". | both | Both | |
 | R12 | Is "kanureppa" one word or two ("kanu reppa")? | one word | one word | |
-| R13 | చెయ్యి and చేయి: the same hand word, or two forms? Do people type "cheyyi", "cheyi", "cheeyi"? (A4 said "correct" without the choice.) | both lexemes | Keep both | |
+| R13 | చేయి and చెయ్యి: we think they are one word "hand": చేయి written and neutral, చెయ్యి spoken. Correct? How do people type each ("cheyyi", "cheyi", "cheeyi")? | one lexeme, two forms | One lexeme | |
+| R15 | How do people type జ్ఞ (జ్ఞాపకం: "gnapakam", "jnapakam") and క్ష (లక్ష: "laksha", "laksa")? | gn, gny, jn; ksh, ks | Keep these | |
+| R16 | Nails: గోర్లు or గోళ్ళు? Which do people say? Is one of them rough or old? | గోర్లు colloquial, గోళ్ళు neutral | Keep both | |
 | R14 | Do you type words from Sanskrit with ఋ (like ఋతువు "rutuvu" or "ritu")? Is it needed? | ru, ri | Low priority | |
 
-Notes for the sheet writer: R1 to R4 and R7 take about 5 minutes together if the speaker reads each example aloud. Add these 14 rows to the batch 3 sheet (`content/review/<date>-batch.md`). Add the C7 question once, as R6.
+Notes for the sheet writer: R1 to R4 and R7 take about 5 minutes together if the speaker reads each example aloud. Add these 16 rows to the batch 3 sheet (`content/review/<date>-batch.md`). Add the C7 question once, as R6.
