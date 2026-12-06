@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "common.json",
+  "title": "Shared definitions (ADR-0008)",
+  "$defs": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]{1,64}$" },
+    "languageCode": { "type": "string", "pattern": "^[a-z]{2,3}$" },
+    "tagId": { "type": "string", "pattern": "^[a-z0-9-]{1,32}$" },
+    "roleId": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "text": { "type": "string", "minLength": 1 },
+    "textList": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "textListNonEmpty": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+    "idList": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+    "register": {
+      "enum": ["colloquial", "neutral", "formal", "literary", "old-fashioned", "slang", "vulgar"]
+    },
+    "region": { "enum": ["telangana", "coastal-andhra", "rayalaseema"] },
+    "regions": { "type": "array", "items": { "$ref": "#/$defs/region" } },
+    "regionNotes": { "type": ["string", "null"] },
+    "audio": { "type": "array", "maxItems": 1, "items": { "$ref": "#/$defs/text" } },
+    "ttsText": { "type": ["string", "null"] },
+    "questionId": {
+      "type": "string",
+      "pattern": "^(B[0-9]+-[0-9]{2,3}[a-z]?|spec-(rom|kin|kbd)-[A-Za-z0-9-]{1,16}|pending-[a-z0-9-]{1,48})$"
+    },
+    "questions": { "type": "array", "items": { "$ref": "#/$defs/questionId" } },
+    "partOfSpeech": {
+      "enum": [
+        "noun",
+        "pronoun",
+        "verb",
+        "adjective",
+        "adverb",
+        "numeral",
+        "postposition",
+        "conjunction",
+        "interjection",
+        "particle",
+        "phrase"
+      ]
+    },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source"],
+      "properties": {
+        "source": { "$ref": "#/$defs/id" },
+        "locator": { "type": "string" },
+        "supports": {
+          "type": "array",
+          "items": { "enum": ["existence", "meaning", "form", "register", "region"] }
+        },
+        "note": { "type": "string" }
+      }
+    },
+    "sources": { "type": "array", "items": { "$ref": "#/$defs/citation" } },
+    "aspect": {
+      "enum": [
+        "script",
+        "meaning",
+        "register",
+        "romanization",
+        "forms",
+        "text",
+        "kin-term",
+        "kin-use",
+        "kin-path"
+      ]
+    },
+    "perTargetAspect": { "enum": ["romanization", "forms", "kin-term", "kin-use", "kin-path"] },
+    "targets": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "evidenceItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["batch", "item", "reviewer", "covers", "revision"],
+      "properties": {
+        "batch": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+        "item": {
+          "type": "string",
+          "pattern": "^(B[0-9]+-[0-9]{2,3}[a-z]?|A[0-9]+-[0-9]{3}|[A-Z][0-9]{1,2}[a-z]?)$"
+        },
+        "reviewer": { "$ref": "#/$defs/roleId" },
+        "covers": { "type": "array", "items": { "$ref": "#/$defs/aspect" } },
+        "targets": { "$ref": "#/$defs/targets" },
+        "revision": { "$ref": "#/$defs/revision" }
+      },
+      "if": {
+        "required": ["covers"],
+        "properties": {
+          "covers": { "type": "array", "contains": { "$ref": "#/$defs/perTargetAspect" } }
+        }
+      },
+      "then": { "required": ["targets"] }
+    },
+    "reopenedItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aspect", "revision"],
+      "properties": {
+        "aspect": { "$ref": "#/$defs/aspect" },
+        "targets": { "$ref": "#/$defs/targets" },
+        "revision": { "$ref": "#/$defs/revision" }
+      },
+      "if": {
+        "required": ["aspect"],
+        "properties": { "aspect": { "$ref": "#/$defs/perTargetAspect" } }
+      },
+      "then": { "required": ["targets"] }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "reviewer", "promoted_by", "evidence", "reopened"],
+      "properties": {
+        "state": { "enum": ["draft", "agent-checked", "native-verified"] },
+        "reviewer": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+        "promoted_by": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidenceItem" } },
+        "reopened": { "type": "array", "items": { "$ref": "#/$defs/reopenedItem" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "state": { "const": "draft" } }, "required": ["state"] },
+          "then": {
+            "properties": { "reviewer": { "type": "null" }, "promoted_by": { "type": "null" } }
+          }
+        },
+        {
+          "if": { "properties": { "state": { "const": "agent-checked" } }, "required": ["state"] },
+          "then": {
+            "properties": { "reviewer": { "type": "string" }, "promoted_by": { "type": "null" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "state": { "const": "native-verified" } },
+            "required": ["state"]
+          },
+          "then": {
+            "properties": { "reviewer": { "type": "string" }, "promoted_by": { "type": "string" } }
+          }
+        }
+      ]
+    },
+    "formFeatures": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "person": { "enum": ["1", "2", "3"] },
+        "number": { "enum": ["sg", "pl"] },
+        "gender": { "enum": ["m", "f", "n", "non-m"] },
+        "humanness": { "enum": ["human", "non-human"] },
+        "clusivity": { "enum": ["incl", "excl"] },
+        "tense": { "enum": ["past", "non-past", "future"] },
+        "aspect": { "enum": ["progressive", "perfect"] },
+        "mood": {
+          "enum": [
+            "indicative",
+            "imperative",
+            "prohibitive",
+            "hortative",
+            "conditional",
+            "permissive"
+          ]
+        },
+        "polarity": { "enum": ["pos", "neg"] },
+        "politeness": { "enum": ["plain", "polite", "honorific"] },
+        "case": { "enum": ["nom", "obl", "acc", "dat", "gen", "inst", "loc", "abl", "soc", "voc"] }
+      }
+    },
+    "formKind": {
+      "enum": [
+        "plural",
+        "oblique",
+        "case",
+        "vocative",
+        "short",
+        "colloquial",
+        "finite",
+        "negative",
+        "imperative",
+        "infinitive",
+        "verbal-noun",
+        "conjunctive-participle",
+        "relative-participle",
+        "conditional",
+        "hortative",
+        "purposive"
+      ]
+    },
+    "form": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "script", "romanization_iso15919", "romanization_casual"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "$ref": "#/$defs/formKind" },
+        "features": { "$ref": "#/$defs/formFeatures" },
+        "script": { "$ref": "#/$defs/text" },
+        "romanization_iso15919": { "$ref": "#/$defs/text" },
+        "romanization_casual": { "$ref": "#/$defs/textListNonEmpty" },
+        "search_spellings": { "$ref": "#/$defs/textList" },
+        "accepted_spellings": { "$ref": "#/$defs/textList" },
+        "gloss_en": { "$ref": "#/$defs/textList" },
+        "register": { "$ref": "#/$defs/register" },
+        "regions": { "$ref": "#/$defs/regions" },
+        "region_notes": { "$ref": "#/$defs/regionNotes" },
+        "audio": { "$ref": "#/$defs/audio" },
+        "tts_text": { "$ref": "#/$defs/ttsText" },
+        "note": { "type": "string" },
+        "superseded_by": { "$ref": "#/$defs/id" }
+      }
+    }
+  }
+}
