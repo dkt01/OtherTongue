@@ -9,7 +9,6 @@
 | Dependency updates and advisories | [dependencies.md](dependencies.md) |
 | How to contribute | [../CONTRIBUTING.md](../CONTRIBUTING.md) |
 | Writing style (STE100) | [writing-guide.md](writing-guide.md) |
-| Language-teaching research and curriculum principles | [pedagogy.md](pedagogy.md) |
 
 ## For people who run the app
 
@@ -27,6 +26,7 @@
 | Plan, phases and gates | [plan.md](plan.md) |
 | Architecture decisions | [adr/](adr/README.md) |
 | Spike reports | [spikes/](spikes/) |
+| Language-teaching research and curriculum principles | [pedagogy.md](pedagogy.md) |
 | Software factory rules (agents) | [factory.md](factory.md) |
 
 When you add a document, add it to this index in the same PR.
