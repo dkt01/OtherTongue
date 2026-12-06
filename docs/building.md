@@ -57,9 +57,23 @@ pre-commit runs the fast checks. CI runs the full checks for code and dependenci
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change; whole tree) | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
 
-The four CI job names other than `Content (schema, validate)` are required checks on `main`. `Content (schema, validate)` is not required yet. [ADR-0008](adr/0008-content-schema.md) section 14 (CI job, rule 7) names three conditions: branch protection requires up-to-date branches and applies to administrators too (question H9); batch 1 and batch 2 have their `**Batch:**` and `**Reviewer:**` header lines (bead i3w.4, or i3w.12 if i3w.4 has not merged); and the validator is green on `main`. A human then adds it to the branch ruleset.
+The four CI job names other than `Content (schema, validate)` are required checks on `main`. `Content (schema, validate)` is not required yet. [ADR-0008](adr/0008-content-schema.md) section 14 (CI job, rule 7) names three conditions for it:
 
-On a pull request the job works out the base as the first parent of the merge commit. On a push to `main` the base is the commit before the push, and fails if that commit is missing or not an ancestor of `HEAD`. The validator has no `--base` option yet (the change rule comes with bead i3w.12), so the job exports the base as `CONTENT_BASE` and does not pass it. To recover after a failed push run, run `npm run content:validate -- --base <last good SHA>`. Do not rename a job unless you also change the branch ruleset.
+- Branch protection requires up-to-date branches and applies to administrators too (question H9).
+- Batch 1 and batch 2 have their `**Batch:**` and `**Reviewer:**` header lines (bead i3w.4, or i3w.12 if i3w.4 has not merged).
+- The validator is green on `main`.
+
+When all three hold, a human adds the job to the branch ruleset.
+
+On a pull request the job works out the base as the first parent of the merge commit. On a push to `main` the base is the commit before the push. The job fails if that commit is missing or is not an ancestor of `HEAD`.
+
+The validator has no `--base` option yet. The change rule comes with bead i3w.12. Until then the job exports the base as `CONTENT_BASE` and does not pass it. No local recovery command exists for a failed push run until i3w.12 adds `--base`.
+
+Each push to `main` has its own concurrency group, so a later push does not cancel or replace an earlier run. On a pull request, a new run cancels the older run for the same ref.
+
+The pre-commit hook `content-validate` checks the whole tree, but it skips `content/seed/` and `content/plans/`.
+
+Do not rename a job unless you also change the branch ruleset.
 
 ## Reproduce a CI failure on your machine
 

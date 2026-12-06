@@ -9,9 +9,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # Cancel an older run only for pull requests: every push to main runs to the end
-  # (ADR-0008 section 14, CI job rule 5).
+  # One group per push commit, so no push run is cancelled or replaced by a later push.
+  # A pull request run is cancelled when a newer run starts for the same ref.
+  # (ADR-0008 section 14, CI job rule 5.)
+  group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Job names are stable: branch protection refers to them.
@@ -90,6 +91,7 @@ jobs:
   content:
     name: Content (schema, validate)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -99,7 +101,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      # packages/lang-te does not exist yet (bead i3w.14). Add its --workspace flag then.
+      # packages/lang-te does not exist yet. Bead i3w.12 adds it; add `--workspace packages/lang-te` to the npm ci command below then.
       - run: npm ci --workspace packages/content-tools --include-workspace-root
       - name: Choose the base commit for the change rule
         id: base
@@ -113,11 +115,11 @@ jobs:
           else
             # Fail closed: a first push or a force push has no usable base.
             if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-              echo "::error::No base commit (first push). Run the validator by hand with --base <last good SHA>."
+              echo "::error::No base commit (first push). No local recovery command exists until bead i3w.12 adds --base."
               exit 1
             fi
             if ! git merge-base --is-ancestor "$BEFORE" HEAD; then
-              echo "::error::$BEFORE is not an ancestor of HEAD (force push?). Run the validator by hand with --base <last good SHA>."
+              echo "::error::$BEFORE is not an ancestor of HEAD (force push?). No local recovery command exists until bead i3w.12 adds --base."
               exit 1
             fi
             echo "sha=$BEFORE" >> "$GITHUB_OUTPUT"
