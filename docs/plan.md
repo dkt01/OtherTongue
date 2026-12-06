@@ -40,7 +40,7 @@ Search and quizzes accept any listed romanization, so learners are not punished 
 - Singular vs plural: కళ్ళు = eyes (eye = కన్ను); పళ్ళు = teeth (tooth = పన్ను); గోర్లు = nails; మోకాళ్ళు = knees. Store both forms.
 - Kinship glosses to confirm: Bava, Maridi, Maradalu, Vadina, Alludu all depend on the speaker's gender and cross/parallel relation (e.g. "Husband's brother's wife (younger)" for Maridi looks wrong; for a woman, maridi = husband's younger brother). Grandfather has maternal/paternal variants too (Thatayya used for both?).
 - Register: ఒక్కటి (colloquial/emphatic) vs ఒకటి (standard); మొగుడు (casual, can sound rough) vs భర్త; వంద vs నూరు.
-- The relationships "Sketch" PDF attachment is not in the archive; ask for it.
+- The relationships "Sketch" PDF never existed (an error when the list was converted to markdown; native speaker, 2026-12-06).
 
 ---
 
@@ -166,7 +166,7 @@ Extract the Telugu module into a language-module interface; Hindi pilot next (sh
 6. Pilot one real bead through the full pipeline; tune agent prompts; then G0.
 
 ## 6. Open questions (decide at the named gate)
-- Minimum user age (G5). · Email provider for password reset (G2). · Which open Telugu TTS model and its licence (G0). · Licence terms for any optional human recordings contributed later (G4). · Content licence (e.g. CC BY-SA for the corpus, BSD-3 for code) (G1). · The missing kinship sketch PDF (P1).
+- Minimum user age (G5). · Email provider for password reset (G2). · Which open Telugu TTS model and its licence (G0). · Licence terms for any optional human recordings contributed later (G4). · Content licence (e.g. CC BY-SA for the corpus, BSD-3 for code) (G1).
 
 ## 7. Verification
 - **Per PR:** CI (fmt, clippy, tests, svelte-check, Vitest, Playwright incl. offline + axe, content-schema validation, bundle-size budget, cargo-deny, gitleaks) + review panel + your merge.
