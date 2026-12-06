@@ -378,11 +378,12 @@ Fixed test arrays (KB-4). The tests do not call `Intl.Segmenter` and do not depe
 export type AnswerResult =
   | { kind: 'exact' }
   | { kind: 'variant'; matched: string; otherForms?: string[] } // matched a listed accepted form; otherForms is set on a romanized match that is not the main form (section 6.4, rule 7)
+  | { kind: 'ambiguous'; siblings: string[]; inTarget: boolean } // romanized input is in the accept set of another lexeme in the pool (section 6.4, rule 8); not correct
   | { kind: 'near'; expected: string; diff: AksharaDiff[] } // one akshara wrong, missing or extra
   | { kind: 'wrong'; expected: string; diff: AksharaDiff[] }
   | { kind: 'wrong-script' };                           // Latin answer where script is required
 
-export function compareAnswer(input: string, expected: string, accepted: string[], opts: { allowRomanized: boolean; romanizations: string[]; requireTeluguDigits?: boolean }): AnswerResult;
+export function compareAnswer(input: string, expected: string, accepted: string[], opts: { allowRomanized: boolean; romanizations: string[]; otherAcceptSets?: { id: string; romanizations: string[] }[]; requireTeluguDigits?: boolean }): AnswerResult;
 ```
 
 Rules:
@@ -404,13 +405,19 @@ Rules:
 1. If the normalized input contains Latin letters and no Telugu letters, use the romanized path.
 2. If `allowRomanized` is false, return `wrong-script`. The quiz tells the learner to use Telugu script.
 3. If `allowRomanized` is true, normalize the input and each listed romanization with `normalizeLatin`: NFKD, remove combining marks, lowercase, remove spaces, hyphens and apostrophes.
-4. Compare with `romanization_iso15919` and every `romanization_casual[]` value of the lexeme. A match returns `variant`.
+4. Compare with `romanization_iso15919` and every `romanization_casual[]` value of the lexeme that is not search-only. The caller builds `opts.romanizations` from these. A match returns `variant`.
 5. Do not transliterate Latin to Telugu in v1. Only listed romanizations count (design A, decided 2026-12-06). The ISO form is also accepted because it is stored data.
 6. If the input mixes Telugu and Latin letters, return `wrong`.
-7. Display (human decision 2026-12-06). The main display form is the first item of `romanization_casual[]`. The UI shows this form by default, not the ISO form. If the input matches a listed form that is not the main form, return `variant` with `matched` set to the listed form and `otherForms` set to the other listed forms, main form first. The UI shows them with the correct mark. If the input matches the main form, `otherForms` is not set. The UI may show the ISO form on request.
-8. Same-word and other-word matches: a form that is listed for the target never collides with the target's other forms. A form that is in the accept set of another lexeme in the same quiz pool is not correct (pool rule, [romanization.md](romanization.md) section 4.1). The pool itself is still open (bead mny follow-up).
+7. Display (human decision 2026-12-06). The main display form is the first item of `romanization_casual[]`. The UI shows this form by default, not the ISO form. The UI may show the ISO form on request.
+   - `matched` is the listed form that the input normalized to. If no listed form matches and the ISO form does, `matched` is the ISO form.
+   - If the input matches the main form, `otherForms` is not set.
+   - If the input matches any other form (a listed alternative, or the ISO form), return `variant` with `otherForms` set. `otherForms` has the main form first, then the other listed forms. It does not have the typed form. It does not have a search-only form (romanization.md section 5, rule 2).
+   - Example 1, a listed alternative: for తమ్ముడు the list is `thammudu`, `tammudu`. The learner types `tammudu`. `matched` is `tammudu` and `otherForms` is `["thammudu"]`. The UI shows `thammudu` as the main form.
+   - Example 2, the ISO form typed in full: for గొంతు the list is `gontu`, `gonthu`. The learner types `goṁtu`. No listed form matches, so `matched` is `goṁtu` and `otherForms` is `["gontu", "gonthu"]`. This counts as a non-main match.
+   - The UI shows the other forms in the feedback message.
+8. Forms of one lexeme never conflict with each other. A form in the accept set of another lexeme in the quiz pool is not correct (romanization.md section 4.1). The quiz passes the accept sets of the other lexemes in the pool as `otherAcceptSets`. If the input matches any of them, return `ambiguous`. `siblings` has the ids of the matching lexemes. `inTarget` is true if the input also matches the target's own set (a true collision). The UI shows a hint, not `wrong`. The pool itself is still open (bead mny).
 
-Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digital-writing track require script. Recall quizzes in the early Core track allow romanized answers.
+Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digital-writing track require script. Recall quizzes in the Core track allow casual romanized answers (curriculum.md A8, H2).
 
 ## 7. Accessibility (WCAG 2.2 AA)
 
@@ -697,7 +704,7 @@ The human approved the proposal for each question below, except Q17. Q16 adds a 
 | ID | Question | Decision |
 |---|---|---|
 | Q1 | On desktop in `auto` mode, does the panel show by default on a Telugu field? | Yes. The user can hide it. The hidden state persists. |
-| Q2 | Which quiz types accept romanized answers? | Digital-writing typing quizzes: script only. Early Core recall quizzes: romanized allowed. |
+| Q2 | Which quiz types accept romanized answers? | Digital-writing typing quizzes: script only. Core recall quizzes: casual romanization allowed. Decided via H2 (curriculum.md), 2026-12-06. |
 | Q3 | How does a `near` answer (one akshara wrong, 3 or more aksharas) score? | Counts as wrong for spaced repetition. The UI shows the diff and says "almost". |
 | Q4 | Digits page and word suggestions: v1 or later? | Later. One bead each after v1. |
 | Q5 | Latin-to-Telugu transliteration on a physical keyboard: v1 or later? | Later. It needs romanization rules from Phase 1. |
