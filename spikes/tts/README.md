@@ -2,6 +2,8 @@
 
 This folder makes Telugu audio samples with open TTS models. It also has a blind rating page for the native speaker. The results are in [docs/spikes/0001-tts.md](../../docs/spikes/0001-tts.md).
 
+The clips in `samples/` are evidence for the TTS decision. They stay in git. Product audio does not go into git: [ADR-0009](../../docs/adr/0009-generated-audio-build-storage-and-pinning.md) (proposed) gives how it is made and stored.
+
 | File | Purpose |
 |---|---|
 | `generate.py` | Makes the samples, the page data, the single-file bundle and the score. |
