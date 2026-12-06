@@ -21,4 +21,4 @@ An ADR records one important decision, why we made it, and what it costs.
 | [0006](0006-tts-model-credits-and-clip-replacement.md) | Text-to-speech model, credits and clip replacement | Accepted |
 | [0007](0007-content-licence-and-source-use.md) | Content licence and source-use policy | Accepted |
 | [0008](0008-content-schema.md) | Content schema for lexemes, kin terms, sources and verification | Accepted |
-| [0009](0009-generated-audio-build-storage-and-pinning.md) | Generated audio: build, storage and pinning | Proposed |
+| [0009](0009-generated-audio-build-storage-and-pinning.md) | Generated audio: build, storage and pinning | Accepted |

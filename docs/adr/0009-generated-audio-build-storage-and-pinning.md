@@ -1,6 +1,6 @@
 # ADR-0009: Generated audio: build, storage and pinning
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-06). The human approved this ADR in chat and agreed with the recommendation for Q1 to Q11.
 - **Date:** 2026-12-06
 - **Deciders:** Project owner (human approver); architect-backend
 - **Bead:** OtherTongue-i3w.1
@@ -40,7 +40,7 @@ A separate **render workflow** makes the audio. It renders only new **audio keys
 
 ### Sources of each decision
 
-"Proposed" means that this ADR proposes it. The human accepts or changes it with this ADR.
+The human accepted this ADR on 2026-12-06 with the recommendations below.
 
 | # | Decision | Source |
 |---|---|---|
@@ -696,19 +696,19 @@ Section 6, rule 8 (pairs and noise) is not a warning at any time. It decides whi
 
 ## Questions for the human
 
-| # | Question | Recommendation |
-|---|---|---|
-| Q1 | Where do the audio files live? | A: immutable GitHub release assets, with the NAS mirror as the second copy. |
-| Q2 | Which Hugging Face account gives the CI token? ADR-0006 Q6 asks if a project account is wanted at all. | For CI, yes. Make a project-owned Hugging Face account. Accept the Parler gate there. Use a fine-grained read token from it. A token from the personal account in CI ties a personal account to the project's automation. |
-| Q3 | Keep the private copy of the model and tokenizer files (ADR-0006 D1 rule 3) on the NAS, as section 11 says? | Yes. Keep it in a separate, private folder and in the off-NAS copy. Never publish it. |
-| Q4 | How does the publish job push to the PR branch? | Start with `GITHUB_TOKEN`, and approve the waiting CI run by hand. Move to a GitHub App token with `contents: write` on this repository only, if the manual step costs too much time. |
-| Q5 | Keep lossless masters? | Yes. They cost about 250 MB for 3 000 clips. A format change (ADR-0006 D7) then needs only a short re-check of the same speech, not a new render and a full review. |
-| Q6 | Does the human approve each render run (environment reviewer)? Do agents get a separate bot identity? | Yes to both. The approval is one click for each run, as for the signing environment in ADR-0002 Q2. Agents start runs with a separate bot identity, not the human's account. Then GitHub does not let an agent approve its own run. |
-| Q7 | Can the speaker overrule the screening and approve a `screen-failed` clip (X7)? | Yes. The spike gave the removed clips to the human for listening, and the speaker is the authority. ADR-0006 D5 currently sends these clips up the ladder instead. |
-| Q8 | How does the project trust audio that no native speaker has reviewed? (A) file attestations and entry statements, checked in CI and in the pack build (7.8); (B) ship only `approved` audio. | A, but ship only `approved` audio until both the file check and the entry check run in CI and in the pack build. Then allow `screened` audio in the dictionary as ADR-0006 D4 says. |
-| Q9 | Which answers can give no record (section 6, rule 8, step 4)? Is any of them a lost "no"? | In this design none is. A `reject` or `withdraw` gives a record whatever the scores, the noise or the other row of a pair say. An `approve` or `pick` row whose scores miss a bar, or whose wrong sound is `yes`, counts as the negative verdict of its row and gives that record. The cases with no record are all lost approvals or no answer: a skipped row, two or more `pick` rows that meet the bars in one set, a row with the standing verdict `approve` in a noisy batch, and a pair with one such row and one skipped row. The cost goes the other way. One `reject` or `withdraw` on one row of a pair, or one low score on an `approve` row, is final and bars the recipe (step 5). If the human or a reviewer finds any case in which a "no" gives no record, Q8 option B (ship only `approved` audio) stays in force until that case is closed. |
-| Q10 | Should a high-scoring candidate that is not picked in a set be barred for good (a `reject` record)? The speaker may mean "I like it, but not this one" (section 6, rule 8, step 5). | Yes, for v1. The bar costs one recipe, and a new seed gives another candidate. The other choice is a new verdict that leaves the recipe free. That needs a new record kind and more rules, and a candidate that is not picked and not barred can come back in every set. If the human prefers it, change this ADR before the validator is built. |
-| Q11 | Should a rendition that fails a format re-check be able to withdraw the whole entry and bar its recipe (section 6, rule 5)? A tired low score then costs an approved clip, though only the new rendition failed. | Yes, for v1. A format change is rare (ADR-0006 D7), and the speaker hears the same speech again. Keep each re-check batch small, and let the speaker rest before it. The other choice is a record that fails only the rendition. It needs a new verdict and a rule on the entry status, so decide it before the first format change. |
+| # | Question | Recommendation | Human decision (2026-12-06) |
+|---|---|---|---|
+| Q1 | Where do the audio files live? | A: immutable GitHub release assets, with the NAS mirror as the second copy. | Agreed. |
+| Q2 | Which Hugging Face account gives the CI token? ADR-0006 Q6 asks if a project account is wanted at all. | For CI, yes. Make a project-owned Hugging Face account. Accept the Parler gate there. Use a fine-grained read token from it. A token from the personal account in CI ties a personal account to the project's automation. | Agreed. |
+| Q3 | Keep the private copy of the model and tokenizer files (ADR-0006 D1 rule 3) on the NAS, as section 11 says? | Yes. Keep it in a separate, private folder and in the off-NAS copy. Never publish it. | Agreed. |
+| Q4 | How does the publish job push to the PR branch? | Start with `GITHUB_TOKEN`, and approve the waiting CI run by hand. Move to a GitHub App token with `contents: write` on this repository only, if the manual step costs too much time. | Agreed. |
+| Q5 | Keep lossless masters? | Yes. They cost about 250 MB for 3 000 clips. A format change (ADR-0006 D7) then needs only a short re-check of the same speech, not a new render and a full review. | Agreed. |
+| Q6 | Does the human approve each render run (environment reviewer)? Do agents get a separate bot identity? | Yes to both. The approval is one click for each run, as for the signing environment in ADR-0002 Q2. Agents start runs with a separate bot identity, not the human's account. Then GitHub does not let an agent approve its own run. | Agreed. |
+| Q7 | Can the speaker overrule the screening and approve a `screen-failed` clip (X7)? | Yes. The spike gave the removed clips to the human for listening, and the speaker is the authority. ADR-0006 D5 currently sends these clips up the ladder instead. | Agreed. |
+| Q8 | How does the project trust audio that no native speaker has reviewed? (A) file attestations and entry statements, checked in CI and in the pack build (7.8); (B) ship only `approved` audio. | A, but ship only `approved` audio until both the file check and the entry check run in CI and in the pack build. Then allow `screened` audio in the dictionary as ADR-0006 D4 says. | Agreed. |
+| Q9 | Which answers can give no record (section 6, rule 8, step 4)? Is any of them a lost "no"? | In this design none is. A `reject` or `withdraw` gives a record whatever the scores, the noise or the other row of a pair say. An `approve` or `pick` row whose scores miss a bar, or whose wrong sound is `yes`, counts as the negative verdict of its row and gives that record. The cases with no record are all lost approvals or no answer: a skipped row, two or more `pick` rows that meet the bars in one set, a row with the standing verdict `approve` in a noisy batch, and a pair with one such row and one skipped row. The cost goes the other way. One `reject` or `withdraw` on one row of a pair, or one low score on an `approve` row, is final and bars the recipe (step 5). If the human or a reviewer finds any case in which a "no" gives no record, Q8 option B (ship only `approved` audio) stays in force until that case is closed. | Agreed. |
+| Q10 | Should a high-scoring candidate that is not picked in a set be barred for good (a `reject` record)? The speaker may mean "I like it, but not this one" (section 6, rule 8, step 5). | Yes, for v1. The bar costs one recipe, and a new seed gives another candidate. The other choice is a new verdict that leaves the recipe free. That needs a new record kind and more rules, and a candidate that is not picked and not barred can come back in every set. If the human prefers it, change this ADR before the validator is built. | Agreed. |
+| Q11 | Should a rendition that fails a format re-check be able to withdraw the whole entry and bar its recipe (section 6, rule 5)? A tired low score then costs an approved clip, though only the new rendition failed. | Yes, for v1. A format change is rare (ADR-0006 D7), and the speaker hears the same speech again. Keep each re-check batch small, and let the speaker rest before it. The other choice is a record that fails only the rendition. It needs a new verdict and a rule on the entry status, so decide it before the first format change. | Agreed. |
 
 ## Revisit when
 
