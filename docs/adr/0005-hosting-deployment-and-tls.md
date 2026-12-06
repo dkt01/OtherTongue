@@ -1,6 +1,6 @@
 # ADR-0005: Hosting, deployment and TLS
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-05)
 - **Date:** 2026-12-05
 - **Deciders:** Project owner (human approver); architect-backend
 - **Bead:** OtherTongue-iq3.24

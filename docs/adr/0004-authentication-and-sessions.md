@@ -1,6 +1,6 @@
 # ADR-0004: Authentication, sessions and roles
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-05)
 - **Date:** 2026-12-05
 - **Deciders:** Project owner (human approver); architect-backend
 - **Bead:** OtherTongue-iq3.24
@@ -315,7 +315,7 @@ Every non-`GET` path above can also return `403 bad_origin` and `415`. `POST /ap
 | Q1 | Which email provider sends reset, verification and notice mail? Bead OtherTongue-uei.20. | G2 (plan section 6) | The comparison in bead OtherTongue-uei.20 recommends Zoho ZeptoMail, with Amazon SES (EU) second. `legal-privacy` checks the terms. | **Zoho ZeptoMail.** Still to choose: the data centre (EU or India). |
 | Q2 | Minimum password length: 15, 12 or 8 characters? | Before the password bead starts | 15 while the password is the only factor (NIST SP 800-63B rev. 4). Confirm the NIST figure first; the spike marks it unverified. | **12 characters.** This is below the NIST figure of 15, so keep the breached-password check and the rate limits. |
 | Q3 | How do we check breached passwords: a local list, the Have I Been Pwned range API, or no check? | Before the password bead starts | A local list of common breached passwords in the image. The range API sends part of a hash to a third party and needs the network. | Agreed: a local list in the image. |
-| Q4 | Can usernames contain ZWNJ (used in Telugu text to choose a glyph form)? | After merge (native speaker) | Keep the spike rule (reject) until the native speaker answers. | **Usernames may contain Unicode (UTF-8) characters**, Telugu included, under the rules in section 1 (one script, normalization, confusable check). The reply did not name ZWNJ and ZWJ. They stay rejected, because they are invisible characters. Tell us if a username must allow them. |
+| Q4 | Can usernames contain ZWNJ (used in Telugu text to choose a glyph form)? | After merge (native speaker) | Keep the spike rule (reject) until the native speaker answers. | **Usernames may contain Unicode (UTF-8) characters**, Telugu included, under the rules in section 1 (one script, normalization, confusable check). ZWNJ and ZWJ stay rejected, because they are invisible characters (human confirmed, 2026-12-05). |
 | Q5 | Do we request discoverable credentials (`residentKey: "preferred"`) through `webauthn-rs-core`? | After OtherTongue-uei.6 | Decide from the Android results of test T11 (spike section 4.3). | Agreed: decide from the Android test results. |
 | Q6 | Do you accept the new order (password first, passkeys later) against ADR-0001 and plan.md? G2 asks for passkeys on iOS, Android and desktop. The app runs on `othertongue.net` from the first build (ADR-0005 D2), so passkeys can ship before G2. | At acceptance of this ADR | Accept. Update plan.md Phase 2 and G2 in a separate PR. | **Accepted.** Password first, passkeys later. The domain and certificate come first, because passkeys need them. A separate PR updates plan.md Phase 2 and G2 (bead created). |
 | Q7 | Is this ADR acceptable as the interim auth API contract (section 10) until utoipa generates the OpenAPI file? | At acceptance of this ADR | Yes. The first auth bead replaces it with the generated file. | Agreed. |
