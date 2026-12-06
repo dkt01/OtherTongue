@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-mokallu",
+  "language": "te",
+  "script": "మోకాళ్ళు",
+  "romanization_iso15919": "mōkāḷḷu",
+  "romanization_casual": ["mokallu"],
+  "gloss_en": ["knees"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Knee",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Mokallu."
+    }
+  ],
+  "note": "Seed script is the plural (knees). Batch 1 B4 confirmed: one knee is మోకాలు. Bead i3w.4 adds the singular.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
