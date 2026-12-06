@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-manavadu",
+  "language": "te",
+  "script": "మనవడ",
+  "romanization_iso15919": "manavaḍa",
+  "romanization_casual": ["manavadu"],
+  "gloss_en": ["grandson"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Grandson",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Grandson\". Seed Telugu: మనవడ. Seed romanization: Manavadu."
+    }
+  ],
+  "note": "Seed script మనవడ ends in అ, not ు. The seed romanization \"Manavadu\" ends in u. Text copied as received. The usual spelling is మనవడు; answered in batch 1 A3; bead i3w.4 applies it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

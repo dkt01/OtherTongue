@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-nanna",
+  "language": "te",
+  "script": "నాన్న",
+  "romanization_iso15919": "nānna",
+  "romanization_casual": ["nanna"],
+  "gloss_en": ["father"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Father",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Father\". Seed Telugu: నాన్న. Seed romanization: Nanna."
+    }
+  ],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

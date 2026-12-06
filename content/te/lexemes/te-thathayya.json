@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-thathayya",
+  "language": "te",
+  "script": "తాతయ్య",
+  "romanization_iso15919": "tātayya",
+  "romanization_casual": ["thathayya", "tatayya"],
+  "gloss_en": ["grandfather"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Grandfather",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Grandfather\". Seed Telugu: తాతయ్య. Seed romanization: Thathayya."
+    }
+  ],
+  "note": "Batch 1 C5 says తాత is also used. It is not in the seed, so it has no entry yet (bead i3w.18 or the next batch).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
