@@ -104,6 +104,7 @@ To move it: `gh pr ready <n>`, then `gh pr edit <n> --remove-label "agent: worki
 - The label does not replace the state label. Keep one of `agent: working` or `ready for human` on the PR.
 - A PR that adds or changes Telugu lesson content must not merge until a native speaker verifies it, so it needs the label (hard rule 7). Exception: `agent-checked` dictionary items show an "unverified" badge (`docs/plan.md` section 3.4), so they do not need it.
 - Questions that can wait go in a bead. Do not add the label for them.
+- Native speaker time is limited. Agents that prepare a batch ask about low-confidence items first, leave high-confidence items `agent-checked`, and say in the sheet how many rows they left out (human decision, 2026-12-06). The `linguist` agent file has the steps.
 - The Review Packet gets a `Native speaker` row when the PR asks the native speaker a question. The row says what is asked, where the questions are, and `blocks merge` (with the label) or `after merge` (without the label).
 - The label does not stop the move to "Ready for human review". The human waits for the answers before the merge.
 - The agent that applies the answers, or moves them to a bead, removes the label and the `Native speaker` row. If a question's merge status changes, update the label and the row in the same commit. If the PR is ready, the agent first runs `gh pr ready <n> --undo`. The human can also remove the label.
