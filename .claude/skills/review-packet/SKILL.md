@@ -35,6 +35,8 @@ Do not list items that CI already proves.
 
 Use the template in `docs/factory.md` section 5 exactly: a four-row table (Status, Risk, Rounds, Bead), plus a `Native speaker` row when the PR needs native speaker input, then one `###` heading for each section.
 
+Put one line `Self-review: <done / what was found and fixed>` in the "Review panel" section. It reports the author self-review (`docs/factory.md` section 8). Fill the `Rounds` row with the cost data of each panel run: reviewer-runs, UTC start and end times, tokens if reported.
+
 Check off an acceptance criterion only if there is evidence (a test name, a screenshot, a command output). Put each criterion that is not met in "Not tested" with the reason.
 
 Keep any line that the existing body has above the packet (for example "Stacked on #1"). Put that line first, then a blank line, then the packet.

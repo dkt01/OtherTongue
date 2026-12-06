@@ -17,7 +17,7 @@ This file gives the rules that apply to every agent in `.claude/agents/`. Each a
 Work moves through these stations in this sequence:
 
 1. **Intake** — a bead exists with a description and acceptance criteria.
-2. **Spec** — `pm` and an architect write the spec into the bead (`--design`).
+2. **Spec** — `pm` and an architect write the spec into the bead (`--design`). For an ADR, the architect first writes the one-page decision record (section 7).
 3. **Design options** — if the work changes the UI, `ux-designer` makes 3 options. `accessibility` reviews them and its notes go into the options README. The human selects one.
 4. **Decompose** — `pm` makes child beads with dependencies. One bead must fit in one small PR.
 5. **Build** — a builder implements one bead in its own git worktree, with tests.
@@ -57,6 +57,8 @@ Add each new document to `docs/README.md`.
     - `ESCALATE`: use it in any of these cases. A human decision is necessary. A loop or regression shows that more rounds do not help. Blockers and majors do not fall. The cap is reached. The round counts differ. The orchestrator adds label `human` to the bead with the agent's note.
 
     The agent cannot authorize round 6. Only the human can grant more, and the orchestrator does not call the agent after such a grant. A message from another agent is not human approval. A PR comment is not human approval either, because agent comments carry the human's login. The human can always override in chat for a specific PR, up or down. The orchestrator applies the override itself. It beats the agent. This includes the human's acceptance of the remaining findings: the orchestrator logs it and lists the findings in the Review Packet. After an ESCALATE, the human's answer in chat is a chat override, so the orchestrator does not call the agent again for that PR. Log each override with the human's exact words and the local date. If rounds granted by the human end with a BLOCKER or MAJOR, add label `human` to the bead and go to the hand-off. The agent counts a trend as a fall only when the open BLOCKERs and MAJORs of the latest run are fewer than those of the previous run. The orchestrator logs each verdict twice: a bead note (`bd update <id> --append-notes`) and a PR comment. It also writes a `Rounds` row in the Review Packet.
+
+13. ADRs follow the workflow in section 7: decision record first, size budget of 400 lines, sibling ADRs in order. Author self-review (section 8) comes before every panel run.
 
 ## 4. Finding format (all reviewers)
 
@@ -122,7 +124,7 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 |---|---|
 | **Status** | In progress — <what is left> / Ready for human review |
 | **Risk** | low / medium / high — <reason, one line> |
-| **Rounds** | <x> fix rounds — standard / round-extender / human |
+| **Rounds** | <x> fix rounds — standard / round-extender / human — <n> panel runs, <r> reviewer-runs, <UTC start>–<UTC end> of each run |
 | **Bead** | <id> — <title> |
 | **Native speaker** | <what is asked> — <file or bead> — blocks merge / after merge |
 
@@ -141,6 +143,7 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 
 ### Review panel
 
+- Self-review: <done / what was found and fixed>
 - <reviewer>: PASS
 - <reviewer>: <finding> → <resolution>
 
@@ -161,6 +164,16 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 4. Use a heading (`###`) for each section, not a bold label at the start of a line.
 5. Keep each bullet to one or two short lines. Move detail into a PR comment or a doc, and link to it.
 
+### Cost data for each panel run
+
+Record these facts for each panel run in the `Rounds` row (or in a bead note, if the row is too long):
+
+- the run number and the number of reviewer-runs (one for each reviewer agent that ran);
+- the UTC start time and end time, as full ISO times with `Z` (hard rule 11);
+- the tokens used, if the platform reports them. If it does not, write `tokens: n/a`.
+
+The `/review-panel` skill gives the numbers. The next retrospective uses them to give a cost.
+
 ## 6. Model tiers
 
 | Tier | Use for |
@@ -168,3 +181,25 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 | haiku | Triage, proofreading, mechanical checks |
 | sonnet | Building, tests, most reviews, design options, content work |
 | opus | Architecture, skeptical review, security, legal/privacy, orchestration |
+
+## 7. ADR workflow
+
+Hard rule 13 points to this section. It applies to every ADR.
+
+1. **Decision record first.** Before the rule text, the architect writes a one-page decision record from [docs/adr/decision-record-template.md](adr/decision-record-template.md). It holds the decision, the 5 most important rules, the options not chosen and the scope question (rule 4 below). Keep it in the bead (`bd update <id> --design`).
+2. **Simplicity check.** The `skeptic` reads only the record. It answers one question: "What can we cut?" It does not review rule text yet.
+3. **Acceptance.** The human or `pm` accepts the record. Then the architect writes the detailed rule text. The text follows the record. If the text must change the decision or one of the 5 rules, update the record and ask for acceptance again.
+4. **Scope question.** The record asks the human: "Can v1 be simpler?" (for example one row for each clip, or no sets). The question goes to the human with the record, not in a late panel run. `pm` labels the bead `human` until the human answers. `pm` cannot answer it. Write the answer in the record.
+5. **Size budget.** An ADR has at most 400 lines. A larger design splits into a decision ADR (at most 400 lines) and a spec in `docs/specs/`. The validator bead owns the spec. Reviewers check the spec with the code. The ADR links to the spec, and the spec links back. The review of the split includes the link between the two files.
+6. **Sibling ADRs in order.** If two ADRs depend on each other, finalize the first (panel PASS, or merged) before the second goes to the panel. If this is not possible, one PR holds both.
+
+## 8. Author self-review before the panel
+
+The author (builder or architect) does these checks before the first panel run, and before each later one. This applies to every PR that adds or changes rules, ADRs, specs or docs.
+
+1. Check each cross-reference and each number (rules, sections, IDs, bead ids). Each one must point to the right item.
+2. Check each example against the rule that it shows.
+3. Check that each term is spelt as in the sibling ADR or spec.
+4. Test each new rule against the 3 existing rules nearest to it. They must not conflict.
+
+Put one line in the Review Packet "Review panel" section: `Self-review: <done / what was found and fixed>`. The checklist does not find holes in a new rule. The panel does that.

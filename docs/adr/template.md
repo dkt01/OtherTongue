@@ -4,6 +4,8 @@
 - **Date:** YYYY-MM-DD
 - **Deciders:** <human approver>, <agent roles that contributed>
 - **Bead:** <beads issue id>
+- **Decision record:** <accepted by, local date> (`docs/adr/decision-record-template.md`)
+- **Spec:** <path in `docs/specs/`, if the ADR is split. At most 400 lines in this file.>
 
 ## Context
 

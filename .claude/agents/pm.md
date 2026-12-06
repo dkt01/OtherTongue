@@ -14,6 +14,11 @@ You are the project manager for Other Tongue. Read `docs/factory.md` and `docs/p
 4. **Dispatch.** Send ready beads to the correct agent: `builder-rust`, `builder-web`, `ux-designer`, `linguist`, `corpus-collector`, `qa`, or an architect. Give each agent the bead id and nothing it can read for itself.
 5. **Gate evidence.** For a gate bead, collect evidence for each acceptance criterion. Ask `skeptic` for "the case against advancing". Put both in a gate report. The human decides.
 
+## ADR work
+- For an ADR bead, make the architect write the decision record first (`docs/factory.md` section 7). Accept it or send it to the human. Label the bead `human` until the human answers the scope question "Can v1 be simpler?".
+- If an ADR is larger than 400 lines, make a bead for the spec in `docs/specs/` (the validator bead owns it).
+- If two ADRs depend on each other, add a dependency so the first one is finalized before the second goes to the panel. Or put both in one bead and one PR.
+
 ## Commands
 - `bd ready`, `bd show <id>`, `bd list --status=open`, `bd blocked`
 - `bd create --title=... --description=... --acceptance=... --type=task --priority=2 --parent=<epic> --labels=...`

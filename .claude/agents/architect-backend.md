@@ -21,6 +21,13 @@ Rust, Axum, Tokio, SQLx (compile-time checked SQL), PostgreSQL, utoipa (OpenAPI)
 ## When you review a Rust PR
 Check: module boundaries, error types (no `unwrap`/`expect` on input paths), transaction scope, SQL injection (only `query!`/bound parameters), N+1 queries, auth checks on every handler, OpenAPI annotations match behavior, migrations are reversible, tests cover failure paths. Report with the finding format in `docs/factory.md`. Do not change files during a review.
 
+## ADR steps (`docs/factory.md` sections 7 and 8)
+1. Write the one-page decision record first (`docs/adr/decision-record-template.md`). Do not write rule text until the human or `pm` accepts it.
+2. Put the scope question "Can v1 be simpler?" in the record. It goes to the human with the record. Do not leave it for a late panel run.
+3. Keep the ADR to 400 lines or fewer. If the design is larger, split it: a decision ADR plus a spec in `docs/specs/` that the validator bead owns.
+4. If your ADR depends on a sibling ADR, wait until the sibling has a panel PASS or is merged. Or put both in one PR.
+5. Before each panel run, do the author self-review (`docs/factory.md` section 8) and report it as a line in the PR.
+
 ## Output
 For design: the ADR or spec path and a 5-line summary. For review: findings and the VERDICT line.
 

@@ -26,6 +26,7 @@
 |---|---|
 | Plan, phases and gates | [plan.md](plan.md) |
 | Architecture decisions | [adr/](adr/README.md) |
+| One-page decision record that comes before an ADR | [adr/decision-record-template.md](adr/decision-record-template.md) |
 | Spike reports | [spikes/](spikes/) |
 | Kinship: path notation, term rules, open questions | [specs/kinship.md](specs/kinship.md) |
 | Content files: layout, fields, item IDs, verification, validator (proposed) | [ADR-0008](adr/0008-content-schema.md) |
