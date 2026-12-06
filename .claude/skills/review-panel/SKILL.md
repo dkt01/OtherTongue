@@ -33,7 +33,7 @@ Add a reviewer when a changed path matches:
 
 If the PR holds an ADR that depends on a sibling ADR, check the sibling. It must have a panel PASS or be merged. Or the same PR must hold both (`docs/factory.md` section 7). If not, do not run the panel. Tell the caller.
 
-For an ADR, check also these points. The ADR's "Decision record" field names the bead and the acceptance. An ADR proposed after 2026-12-06 has 400 lines or fewer, or is split with a spec stub.
+For an ADR, check also these points. The ADR's "Decision record" field names the bead and the acceptance. An ADR proposed after 2026-12-06 has 400 lines or fewer. If the design is larger, a spec stub exists and the ADR links to it.
 
 If only docs changed, use `docs-proofreader` and `skeptic` only. Add `accessibility` if its row matches.
 

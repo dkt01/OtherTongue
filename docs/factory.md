@@ -143,7 +143,7 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 
 ### Review panel
 
-- Self-review: <done / what was found and fixed>
+- Self-review: <done / what was found and fixed> (only for PRs that change ADRs, specs, rules or prompts)
 - <reviewer>: PASS
 - <reviewer>: <finding> → <resolution>
 
@@ -188,7 +188,7 @@ Hard rule 13 points to this section. It applies to every ADR.
 1. **Decision record first.** Before the rule text, the architect writes a one-page decision record from [docs/adr/decision-record-template.md](adr/decision-record-template.md). It holds the decision, the 5 most important rules, the options not chosen and the scope question (item 4). Store it in a section named "Decision record" of the bead `--design` field (or in `--notes`).
 2. **Simplicity check.** The orchestrator (`pm`, or the caller of `/build-bead`) calls the `skeptic` on the record. The skeptic reads only the record. It answers one question: "What can we cut?" It does not review rule text yet.
 3. **Acceptance.** The human or `pm` accepts the record after the skeptic answer and the human's scope answer (item 4). Then the architect writes the detailed rule text. The text follows the record. If the text must change the decision or one of the 5 rules, update the record and ask for acceptance again.
-4. **Scope question.** The record asks the human: "Can v1 be simpler?" (for example one row for each clip, or no sets). The question goes to the human with the record, not in a late panel run. `pm` labels the bead `human` until the human answers. `pm` cannot answer it. The orchestrator writes the human's answer into the record and removes the `human` label.
+4. **Scope question.** The record asks the human: "Can v1 be simpler?" (for example one row for each clip, or no sets). The question goes to the human with the record, not in a late panel run. `pm` labels the bead `human` until the human answers. `pm` cannot answer it. The human answers in chat or on the bead. Log the human's exact words and the local date (as in rule 12). The orchestrator writes the human's answer into the record and removes the `human` label.
 5. **Size budget.** An ADR proposed after 2026-12-06 has at most 400 lines. Older ADRs keep their length. A larger design splits into a decision ADR and a spec in `docs/specs/`. The ADR PR adds a spec stub. The stub has links and the status "to be completed in bead <id>". The panel on the ADR PR reviews only the stub and the links. The bead that implements the ADR (for content, the validator bead) completes the spec. The panel reviews the full spec in the PR of that bead. The ADR links to the spec, and the spec links back.
 6. **Sibling ADRs in order.** If two ADRs depend on each other, finalize the first (panel PASS, or merged) before the second goes to the panel. If this is not possible, one PR holds both.
 
