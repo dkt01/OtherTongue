@@ -33,5 +33,6 @@
 | Curriculum outline | [curriculum.md](curriculum.md) |
 | Evidence: is the 1903 edition of Brown's dictionary public domain? (result: proof fails; use the 1852 edition) | [legal/brown-1903-public-domain.md](legal/brown-1903-public-domain.md) |
 | Software factory rules (agents) | [factory.md](factory.md) |
+| Retrospective: why PRs #36 to #44 needed so many review rounds (with proposed changes) | [retro/2026-12-adr-review-cycles.md](retro/2026-12-adr-review-cycles.md) |
 
 When you add a document, add it to this index in the same PR.
