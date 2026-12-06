@@ -25,10 +25,10 @@ These facts affect the decision:
 
 ## Decision
 
-Recommendation (the human decides):
+The human answered every open question on 2026-12-05 (see "Questions and decisions"). The answers agree with the recommendation below. The status stays Proposed until the human accepts the ADR.
 
 1. **License the project's own content under CC BY-SA 4.0.** This covers text, data and generated audio in `content/` and in content packs. The code stays BSD-3-Clause.
-2. **Store no verbatim third-party quotes until a lawyer reviews risk R1.** A citation is evidence that people use a word. Every example sentence is written by the project. This is option 2 of Q2. The human can choose option 1 instead: short quotes under the limits of section 2.
+2. **Store no verbatim third-party quotes until a lawyer reviews risk R1.** A citation is evidence that people use a word. Every example sentence is written by the project. The human chose this (Q2, option 2). The human is not consulting a lawyer yet (Q6), so R1 stays open and this rule stays in force.
 3. **Credit the native speaker without a name.**
 4. **Credit Indic Parler-TTS wherever audio ships.** Use the approved line from `NOTICE.md`.
 
@@ -40,12 +40,12 @@ The sections below give the details for each decision above.
 |---|---|---|
 | Entries, glosses, forms, romanizations, kinship data, lessons, example sentences written by the project | CC BY-SA 4.0 | Includes database rights (CC 4.0 section 4). |
 | Audio generated from project text | CC BY-SA 4.0, to the extent that the project has rights in it | Plus the Parler credit line. See section 6. |
-| Third-party quotations | None stored under the recommendation. If the human chooses Q2 option 1: **not licensed by the project.** The owner keeps all rights. | Under option 1, we use quotes under quotation or fair-dealing rules. A fork must check that its own use is lawful. |
+| Third-party quotations | None stored (Q2 option 2). If quotes are allowed later: **not licensed by the project.** The owner keeps all rights. | If allowed later, we use quotes under quotation or fair-dealing rules. A fork must check that its own use is lawful. |
 | Imported open data (for example Wiktionary) | Its own licence. Only CC BY-SA 4.0, CC BY 4.0, CC0 or public domain. | Record the source and licence in the entry. Wiktionary rules are in section 4. |
 | Code in `content/` (validators, scripts) | BSD-3-Clause | Same as the rest of the repository. |
 | Raw seed lists in `content/seed/raw/` | CC BY-SA 4.0, **after** the native speaker gives written permission | See below and Q3. |
 
-**Raw seed lists.** The files have been public since commit `87cce15`. The root LICENSE is BSD-3-Clause, so a reader can think that it covers them. It does not, until the speaker gives permission. Proposed follow-up (not in this PR): add a one-line notice in `content/seed/raw/`: "These files are not covered by the repository licence. Do not reuse them until the notice changes." The human can instead make the permission (Q3) a precondition of accepting this ADR.
+**Raw seed lists.** The files have been public since commit `87cce15`. The root LICENSE is BSD-3-Clause, so a reader can think that it covers them. It does not, until the speaker gives permission. Proposed follow-up (not in this PR): add a one-line notice in `content/seed/raw/`: "These files are not covered by the repository licence. Do not reuse them until the notice changes." The human's answer to Q3 does not record a written permission yet, so the notice is still needed.
 
 Required files and text (follow-up work after acceptance):
 
@@ -59,13 +59,13 @@ Attribution text for reusers (TASL: title, author, source, licence):
 
 > "Other Tongue Telugu corpus" by the Other Tongue contributors, https://github.com/dkt01/OtherTongue, licensed under CC BY-SA 4.0. Audio generated with Indic Parler-TTS (credit line in NOTICE.md).
 
-"Other Tongue contributors" is not a legal entity. Each contributor licenses their own contribution. See Q7.
+"Other Tongue contributors" is not a legal entity. Each contributor licenses their own contribution (Q7, option a, human decision 2026-12-05).
 
 ### 2. Quotations: default and limits
 
-**Default (recommended): no verbatim quotes.** Do not store a quote in the repository. A `quote` field in a public repository is published from its first commit, not only when a content pack ships. Record the citation (section 3) as evidence. Write a project sentence that shows the same word or form.
+**Rule (human decision, Q2 option 2): no verbatim quotes.** Do not store a quote in the repository. A `quote` field in a public repository is published from its first commit, not only when a content pack ships. Record the citation (section 3) as evidence. Write a project sentence that shows the same word or form.
 
-**If the human chooses Q2 option 1,** these limits apply. The numbers are project caution, not a legal threshold. No law measures quotation by word count. A short quote can still take "the heart" of a work and be unlawful. A quote is more likely to be lawful if it is short, needed for the purpose, and credited.
+**If quotes are ever allowed** (a later change to Q2, after a lawyer reviews R1), these limits apply. The human found them reasonable (Q5). They are not used now. The numbers are project caution, not a legal threshold. No law measures quotation by word count. A short quote can still take "the heart" of a work and be unlawful. A quote is more likely to be lawful if it is short, needed for the purpose, and credited.
 
 Counting (proposal):
 
@@ -110,7 +110,7 @@ Every source record has these fields. The content schema ADR (bead OtherTongue-i
 | `published` | if known | Year, full date for news, or year and month for a social post. |
 | `author` | if known | Studio, publisher, news outlet, writer or organization. Never a private individual. |
 | `locator` | if known | Timestamp (`01:12:30`), page, verse or section. |
-| `quote` | no | Only if the human chooses Q2 option 1. It must follow section 2. A validator checks the length. |
+| `quote` | no | Not used now (Q2 option 2). The validator rejects it. If quotes are allowed later, it must follow section 2. |
 | `licence` | if known | Licence of the source, for example `CC-BY-SA-4.0`, `public-domain`, `all-rights-reserved`. |
 | `note` | no | Free text. Do not put personal data in it. |
 
@@ -148,7 +148,16 @@ Allowed open sources:
 - **Public-domain works**, for example C. P. Brown's Telugu dictionary. Mark old forms as `old-fashioned`. A digitized copy can have its own terms, even when the old text is public domain. Read the terms of the site that you use. Do not bulk-extract from a site whose terms forbid it. Known copies (checked 2026-12-05):
   - The Digital South Asia Library (DSAL) copy is the 1903 second edition. DSAL labels it CC BY-NC-ND 2.0. Do not use it: item 7 forbids NC and ND terms. (A CC label on a scan of a public-domain text may not bind, but we follow it.)
   - The Internet Archive has scans of the 1852 first edition with the Public Domain Mark 1.0. Brown died in 1884. Prefer these scans.
-  - Other people revised the 1903 edition. Do not use it until their dates of death are checked (life plus 60 years in India). See Q9.
+  - Other people revised the 1903 edition. Human decision (Q9): use the 1903 edition only if it is proven public domain. Until then, use the 1852 edition. See "Proof for the 1903 edition" below.
+
+**Proof for the 1903 edition.** The legal-privacy agent collects the evidence in a bead. The human approves it. The proof must give:
+
+1. The edition details from the title page and preface of the 1903 edition: title, publisher, place, year, and the name of every reviser or editor.
+2. For each named person, the date of death from a reliable source (for example a library authority record), with a link.
+3. A result: every person died before 1 January 1956. This meets life plus 70 years (UK, EU) and life plus 60 years (India). Use the stricter rule, because forks can be in any country. In the US, a work published in 1903 is public domain.
+4. A copy of the scan that is not under NC or ND terms (not the DSAL copy).
+
+If one person's date of death is unknown, the proof fails. Use the 1852 edition.
 - **Datasets under CC0, CC BY 4.0 or CC BY-SA 4.0.**
 
 ### 5. Credit for the anonymous native speaker
@@ -163,7 +172,7 @@ The speaker asked to stay anonymous (seed batch item E4).
 - **Region labels:** the linguist labels region ([linguist](../../.claude/agents/linguist.md), item 5). A region label comes from the linguist's cited sources. It never comes from "what `ns-1` speaks". Give region at state or zone level only (for example Telangana, coastal Andhra, Rayalaseema). Region labels on entries that `ns-1` reviewed must not point to the speaker's district.
 - **Licence right:** CC 4.0 section 3(a)(1)(A)(i) and 3(a)(3) let a licensor ask for a pseudonym or for no name. So anonymous credit is compatible with CC BY-SA 4.0. Reusers must keep the credit text above.
 - **Permission:** the speaker owns the rights in their word lists and corrections, to the extent that rights exist. A plain word list has little copyright, but its selection can. Get a short written permission to license them under CC BY-SA 4.0. Store it privately, not in git. See Q3.
-- **Existing exposure:** answer E2 in the seed batch file gives the speaker's district and state. It has been in the public repository since commit `bedfa06` (PR #23). The project owner's name is public in LICENSE. A change to the file now does not remove E2 from git history. See Q4 for the choice.
+- **Existing exposure:** answer E2 in the seed batch file gives the speaker's district and state. It has been in the public repository since commit `bedfa06` (PR #23). The project owner's name is public in LICENSE. A change to the file now does not remove E2 from git history. The human accepted this exposure (Q4): E2 stays, with no history rewrite. The region-label rule above still applies.
 
 ### 6. Compatibility with the TTS model licence
 
@@ -187,7 +196,7 @@ The speaker asked to stay anonymous (seed batch item E4).
 | ships our content or audio | keep the CC BY-SA 4.0 notice and the contributor and speaker credits. Share its changes to the content under CC BY-SA 4.0. It should keep the Parler credit line (section 6). |
 | sells the app | do so freely. CC BY-SA 4.0 allows commercial use. |
 | keeps its own added content proprietary | keep that content separate from ours. Content mixed into our entries is an adaptation and must be CC BY-SA 4.0. Code that displays content does not become CC BY-SA. |
-| ships third-party quotes (only if Q2 option 1) | check its own legal basis. Our licence does not cover them. A commercial fork or a fork in India has more risk. The simple path: drop every `quote` field. |
+| ships third-party quotes (only if quotes are allowed later) | check its own legal basis. Our licence does not cover them. A commercial fork or a fork in India has more risk. The simple path: drop every `quote` field. |
 
 ## Options considered
 
@@ -212,13 +221,14 @@ The speaker asked to stay anonymous (seed batch item E4).
   - The corpus shows less real-world text. Learners see project sentences, not film lines.
   - ShareAlike can stop some reusers who want to mix the corpus with closed content.
   - The repository has two licences. Contributors must know which one applies.
-  - The speaker's district stays in public git history unless the human chooses a history rewrite (Q4).
+  - The speaker's district stays in public git history (Q4, accepted by the human).
 - **Follow-up.** Create one bead for each item after the human accepts:
   - Add `content/LICENSE`, `content/NOTICE.md`, a README licence section and a content clause in `CONTRIBUTING.md`.
   - Add a notice in `content/seed/raw/`: "These files are not covered by the repository licence. Do not reuse them until the notice changes." Remove it when the speaker gives permission.
-  - Add a quote check to the content-schema validator: no `quote` field (default), or the length limits of section 2 (Q2 option 1). Bead OtherTongue-i3w.7 or a child.
+  - Add a quote check to the content-schema validator: reject any `quote` field (Q2 option 2). Bead OtherTongue-i3w.7 or a child.
   - Update `.claude/agents/corpus-collector.md` and `.claude/agents/linguist.md` to cite this ADR (quotes, region labels).
-  - Get the native speaker's written permission (private record).
+  - Record the native speaker's written permission to license their contributions under CC BY-SA 4.0, and choose where the map from `ns-1` to the person is kept. Both stay private, outside git and beads. The human's Q3 answer ("partner in developing the project") does not settle either point.
+  - Prove or disprove that the 1903 Brown edition is public domain (section 4, "Proof for the 1903 edition"). Until then, use the 1852 edition only.
   - Put the Parler gate-text check into ADR-0006 (bead OtherTongue-i3w.5).
   - Teacher content licence for Phase 5 (private and shared lessons).
 
@@ -226,8 +236,8 @@ The speaker asked to stay anonymous (seed batch item E4).
 
 | # | Risk | Law or licence | Level | Smallest fix |
 |---|---|---|---|---|
-| R1 | Film and song quotes are not clearly lawful in India for a public app. | Copyright Act 1957 s. 52 | High (Q2 option 1); Low (default) | Default: no verbatim quotes. **Lawyer** before any quote enters the repository. |
-| R2 | A song-line quote draws a takedown from a music label. | Copyright law, all countries | Medium (Q2 option 1); Low (default) | Default: no quotes. Under option 1: 1 short line per song, no refrain, no audio. Takedown process (R8). |
+| R1 | Film and song quotes are not clearly lawful in India for a public app. | Copyright Act 1957 s. 52 | Low now (no quotes, Q2); High if quotes are allowed | No verbatim quotes. R1 stays open: the human is not consulting a lawyer yet (Q6). **Lawyer** before any quote enters the repository. |
+| R2 | A song-line quote draws a takedown from a music label. | Copyright law, all countries | Low now (no quotes, Q2); Medium if quotes are allowed | No quotes. If allowed later: 1 short line per song, no refrain, no audio. Takedown process (R8). |
 | R3 | A quote or citation identifies a private social media user. | GDPR, UK GDPR, CCPA/CPRA, DPDP Act | Medium | No quotes and no URLs for private individuals (section 4). |
 | R4 | The speaker's identity becomes public through credits, git, region labels or the district in E2. | Privacy (speaker's own wish); GDPR if in scope | Medium | Opaque reviewer ID; owner commits; region labels from sources at state or zone level; Q4 decision on E2. |
 | R5 | No written permission from the speaker to license the seed lists, which are already public. | Copyright (selection of a list) | Low | Notice in `content/seed/raw/` now; short written permission, stored privately. |
@@ -237,20 +247,21 @@ The speaker asked to stay anonymous (seed batch item E4).
 | R9 | AI-written example sentences may have no copyright. Our licence then has no effect on them. | US Copyright Office, Copyright and AI Part 2 (January 2025); UK CDPA s. 9(3) and India s. 2(d)(vi) give computer-generated works to the person who arranges or causes them | Low | Accept. The licence label is harmless. Human selection and edits can add authorship (case by case). |
 | R10 | A future maintainer encrypts content packs. | CC BY-SA 4.0 s. 2(a)(5)(C) | Low | This ADR forbids it. Signing stays allowed. |
 
-## Open questions for the human
+## Questions and decisions
 
-1. **Q1. Licence choice.** Accept CC BY-SA 4.0 (option A)? Or choose CC BY 4.0 (B) for simpler reuse, or CC0 (C)? The choice of B or C means that we cannot import Wiktionary data.
-2. **Q2. Verbatim quotes at all?** Option 2 (recommended until a lawyer reviews R1): store no verbatim quotes. Keep only citations as evidence. Ship project sentences only. Option 1 (your override): allow quotes within the limits of section 2. Note: a quote in the public repository is published from its first commit, not only when a content pack ships. The recommendation changed from option 1 to option 2 after the skeptic review, because the ADR's own risk analysis (R1 High) favors option 2.
-3. **Q3. Speaker permission and the ID map.** Will you ask the speaker for a short written permission to license their contributions under the content licence? Is the permission a precondition of accepting this ADR? Where will you keep the permission and the map from `ns-1` to the person? A suggestion: the owner's password manager, not the repository and not a bead.
-4. **Q4. The district in E2.** Answer E2 has been public since commit `bedfa06`. Choose one:
-   - (a) Accept the exposure. It is a weak identifier alone. Cost: none. Risk: someone who knows the project owner can combine facts.
-   - (b) Accept the history, but change E2 in the current file to a broader region (for example "coastal Andhra"). Cost: one small commit. Effect: removes the casual view only. History, forks and clones keep E2.
-   - (c) Rewrite git history to remove E2. Cost: a force push to `main` (only the human can do this); every commit SHA after `bedfa06` changes; PR links and open branches break and need a rebase; GitHub keeps the old PR refs (`refs/pull/23/head`) until GitHub support purges them; existing clones, forks and mirrors keep E2.
-5. **Q5. Quote limits (only if Q2 option 1).** Are the numbers in section 2 acceptable (25 aksharas or 12 romanized words; 12 aksharas or 6 words for songs; per-work caps)? They are project caution, not a legal threshold. Lower numbers mean less risk and less real-world flavor.
-6. **Q6. Lawyer.** Will you get a lawyer's review (India and your home country) of section 2 and R1? Under Q2 option 1, get it before the first quote enters the repository. Under option 2, get it before Gate G6.
-7. **Q7. Licensor and copyright holder.** "Other Tongue contributors" is not a legal entity, so it cannot be the licensor. Choose one: (a) each contributor licenses their own contribution, and the attribution names "the Other Tongue contributors" (the Wikipedia model; no paperwork); (b) contributors assign rights to the project owner or sign a contributor licence agreement (one licensor; more paperwork; fewer contributors). The code LICENSE names the project owner.
-8. **Q8. In-app review by the speaker.** If the speaker reviews in the app, the server links reviews to an account with a username and maybe an email (ADR-0004). Is it acceptable that the server holds this link as personal data, under the privacy policy, while content packs carry only `ns-1`? Or does the speaker keep sending answers to the owner outside the app?
-9. **Q9. C. P. Brown's dictionary source.** The DSAL copy (1903 edition) is labeled CC BY-NC-ND 2.0, so this ADR excludes it. Do you accept the 1852 first edition from the Internet Archive (Public Domain Mark) as the only Brown source? Or do you want the 1903 edition after a check of the revisers' dates of death?
+All questions are answered. The human can now accept this ADR, or send it back.
+
+| # | Question | Recommendation | Human decision (2026-12-05) |
+|---|---|---|---|
+| Q1 | Licence for content: CC BY-SA 4.0 (A), CC BY 4.0 (B) or CC0 (C)? B and C block Wiktionary imports. | A: CC BY-SA 4.0 for content; BSD-3-Clause for code. | **A.** CC BY-SA 4.0 for content, BSD-3-Clause for code. |
+| Q2 | Verbatim quotes? Option 1: short quotes under section 2. Option 2: citations as evidence, no verbatim quotes. A quote in the public repository is published from its first commit. | Option 2 until a lawyer reviews R1. | **Option 2.** Citations as evidence, no verbatim quotes. |
+| Q3 | Written permission from the speaker to license their contributions? Where do the permission and the map from `ns-1` to the person stay? | Ask for a short written permission. Keep both private, for example in the owner's password manager. | "The native speaker is a partner in developing the project." This is not a written permission. **Still open:** the written permission and the location of the ID map (follow-up). |
+| Q4 | Answer E2 (district) is public since `bedfa06`. (a) Accept the exposure. (b) Change E2 from now on; history keeps it. (c) Rewrite history: force push to `main`, new SHAs, broken PR links, old PR refs and clones keep E2. | No recommendation; the cost of each choice is listed. | **(a) Accept the exposure.** E2 stays in git history. No history rewrite. Region labels still come from cited sources, never from what `ns-1` speaks (section 5). |
+| Q5 | Are the quote limits in section 2 acceptable? | Yes, as project caution, not a legal threshold. | "Those limits are reasonable." Under Q2 option 2 they are not used now. They apply only if quotes are allowed later. |
+| Q6 | Lawyer's review of section 2 and R1? | Before any quote enters the repository, or before Gate G6. | **Not yet.** R1 stays open. Option 2 of Q2 stays in force until a lawyer reviews R1. |
+| Q7 | Who is the licensor? (a) Each contributor licenses their own contribution; attribution names "the Other Tongue contributors". (b) Assignment to the owner or a contributor licence agreement. | (a) | **(a).** |
+| Q8 | If the speaker reviews in the app, the server links reviews to an account (personal data under the privacy policy). Content packs carry only `ns-1`. Acceptable? | Yes, with packs that carry only `ns-1`. | "This is acceptable." |
+| Q9 | Brown's dictionary: 1852 first edition (Internet Archive, Public Domain Mark) only, or the 1903 edition after a check? DSAL's 1903 copy is CC BY-NC-ND 2.0 and is excluded. | 1852 only, unless the 1903 check passes. | **Use the 1903 edition only if it is definitively proven public domain. Otherwise use the 1852 edition.** Default: 1852 until the proof in section 4 passes. |
 
 ## Sources checked
 
