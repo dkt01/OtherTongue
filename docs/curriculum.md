@@ -1,6 +1,6 @@
 # Curriculum outline
 
-Status: draft by the linguist agent, 2026-12-06 (revised after panel run 1 and after the human's answers of 2026-12-06: unit 1 split into two units, lessons recounted so that a lesson with reviews fits in 15 minutes, romanization display rule). Bead: OtherTongue-i3w.29. Not approved. The speaker and the human review it later (beads i3w.31 to i3w.33, gate G1). Nothing here is `native-verified`.
+Status: draft by the linguist agent, 2026-12-06. It was revised after panel run 1 and after the human's answers of 2026-12-06. Unit 1 is split into two units. The lessons are recounted, so that a lesson with reviews fits in 15 minutes. The romanization display rule is added. Bead: OtherTongue-i3w.29. Not approved. The speaker and the human review it later (beads i3w.31 to i3w.33, gate G1). Nothing here is `native-verified`.
 
 Part 1 (sections 1 to 9) has the Core track. Part 2 (sections 10 to 17) has the Applied, Advanced and Digital-writing tracks (bead OtherTongue-i3w.30). Part 2 starts after the Core open questions.
 
@@ -62,12 +62,12 @@ A learner on the main path does both strands in order. A learner on the script p
 3. **Four skills are separate (P6).** Each letter has a listening item and a reading item. Speaking items ask the learner to listen and repeat. They are not scored. Writing in the Core track means choosing, matching or tracing (A13), and the typing preview. Typing practice continues in the Digital-writing track.
 4. **Review is automatic (P8).** Each letter, word and phrase enters the review schedule when met. Quizzes ask the learner to recall, not only to see the answer again (P7).
 5. **Reading is graded.** Unit 5 gives the first full words in script. Unit 9 gives words with all the common signs. Unit 17 gives a short text.
-6. **Register is marked on every item (P1).** Where the textbook form and the spoken form differ, the unit teaches the spoken form and notes the other (for example అమ్మ and తల్లి).
+6. **Register is marked on every item (P1).** Where the textbook form and the spoken form differ, the unit teaches the spoken form. It notes the other form (for example అమ్మ and తల్లి).
 7. **Fonts.** Plan Phase 3 asks for font variety in script lessons. Units 5, 9 and 17 show the same word in at least two fonts. We did not choose the fonts.
 
 ### Letter budget (units 3 to 10)
 
-This is a proposal (A3, A4). It orders letters by the words of each unit. It does not follow the chart order. Every consonant is taught in a unit that has a word that uses it, with two exceptions. ణ has no core-list word. త, ల and ప are taught in unit 4 with తల (BOD-01, a unit 9 word, read early) and are used in unit 5 words (తలుపు, ఇల్లు). The cap is 8 consonants for each unit. Vowel letters and signs are counted separately. There are 34 consonants. We teach 28 and show 6 for recognition only (ఘ ఝ ఠ ఢ ఙ ఞ). ఋ, ౠ and ృ are recognition only.
+This is a proposal (A3, A4). It orders letters by the words of each unit. It does not follow the chart order. Every consonant is taught in a unit that has a word that uses it, with two exceptions. First, ణ has no core-list word. Second, త, ల and ప are taught in unit 4 with తల (BOD-01, a unit 9 word, read early). They are used in unit 5 words (తలుపు, ఇల్లు). The cap is 8 consonants for each unit. Vowel letters and signs are counted separately. There are 34 consonants. We teach 28 and show 6 for recognition only (ఘ ఝ ఠ ఢ ఙ ఞ). ఋ, ౠ and ృ are recognition only.
 
 | Unit | New letters | New consonants | Total taught |
 |---|---|---|---|
@@ -82,7 +82,7 @@ This is a proposal (A3, A4). It orders letters by the words of each unit. It doe
 
 ### Reading plan (units 4 to 10)
 
-For each unit: the words read in script, and the words shown as audio plus romanization only. The linguist checked each word letter by letter against the letter budget. A word is read in script only if all its consonants are taught, it has no true conjunct (a doubled consonant is allowed from unit 5), and it has no visible virama. The lists below are the unit's own speech words and the words of earlier units. They are not complete lists of all words that become readable.
+For each unit: the words read in script, and the words shown as audio plus romanization only. The linguist checked each word letter by letter against the letter budget. A word is read in script only if all its consonants are taught. It must have no true conjunct (a doubled consonant is allowed from unit 5). It must have no visible virama. The lists below are the unit's own speech words and the words of earlier units. They are not complete lists of all words that become readable.
 
 | Unit | Read in script | Audio and romanization only |
 |---|---|---|
@@ -229,7 +229,17 @@ Each unit has goals, a speech strand, a script strand, corpus topics, quiz types
   - Read the 8 new consonants ళ జ య ట ఫ శ భ స.
   - Tell ళ from ల by ear.
 - **Speech strand.** FOO-01 to FOO-08, FOO-17, FOO-23, FOO-32 to FOO-34 (cooked rice, water, milk, curd, buttermilk, ghee, salt, chilli powder or spice, dosa, meat, tea, coffee, meal). PHR-20 and PHR-21 (నాకు కావాలి, నాకు వద్దు). A dialogue: asking for water and tea.
-- **Script strand.** Each new letter is taught in a word of this unit: ళ in నీళ్ళు, జ in మజ్జిగ, య in నెయ్యి, ట in టీ, ఫ in కాఫీ, శ in దోశ, భ in భోజనం, స in మాంసం. ళ and ల get a listening contrast drill. ఱ is not taught. Show the casual spellings from romanization.md.
+- **Script strand.** Each new letter is taught in a word of this unit:
+  - ళ in నీళ్ళు
+  - జ in మజ్జిగ
+  - య in నెయ్యి
+  - ట in టీ
+  - ఫ in కాఫీ
+  - శ in దోశ
+  - భ in భోజనం
+  - స in మాంసం
+
+  ళ and ల get a listening contrast drill. ఱ is not taught. Show the casual spellings from romanization.md.
 - **Corpus topics.** FOO, PHR.
 - **Quiz types.** Listening, matching, recognition, recall (casual form accepted), tracing (A13).
 - **Principles.** P1, P6, P7, P8, P10, P12.
@@ -296,7 +306,11 @@ Each unit has goals, a speech strand, a script strand, corpus topics, quiz types
   - Read conjuncts in words the learner already says.
   - Read the new consonant థ.
 - **Speech strand.** FOO-09 to FOO-16 and FOO-18 to FOO-20 (sugar, oil, dal, thin dal soup (the form is an open question, core list question 8), curry, vegetables, roti, idli, pickle, biryani). A dialogue: ordering a meal.
-- **Script strand.** Conjunct forms, drawn from words the learner already says. Each word uses only letters from the letter budget. Words from earlier units: క్షమించండి (GRT-11), స్వాగతం (GRT-16), జాగ్రత్త (GRT-22), నమస్కారం (GRT-01), నమస్తే (GRT-02), ధన్యవాదాలు (GRT-08), శుభాకాంక్షలు (GRT-23, read ahead from unit 13), అర్థమైంది (PHR-06, teaches థ), పద్నాలుగు (NUM-02), తండ్రి (FAM-02), స్త్రీ (FAM-10), స్నేహితుడు (FAM-14), మాస్టారు (FAM-19), రక్తం (BOD-18). Words of this unit: ఇడ్లీ and బిర్యానీ. Teach the conjuncts in groups of similar shape. Do not teach every possible conjunct. The group list is our proposal, not a frequency count. Doubling and the anusvara are taught in unit 5. రాత్రి and సాయంత్రం are new words in unit 14, so they are not used here.
+- **Script strand.** Conjunct forms, drawn from words the learner already says. Each word uses only letters from the letter budget.
+
+  Words from earlier units: క్షమించండి (GRT-11), స్వాగతం (GRT-16), జాగ్రత్త (GRT-22), నమస్కారం (GRT-01), నమస్తే (GRT-02), ధన్యవాదాలు (GRT-08), శుభాకాంక్షలు (GRT-23, read ahead from unit 13), అర్థమైంది (PHR-06, teaches థ), పద్నాలుగు (NUM-02), తండ్రి (FAM-02), స్త్రీ (FAM-10), స్నేహితుడు (FAM-14), మాస్టారు (FAM-19), రక్తం (BOD-18). 
+
+  Words of this unit: ఇడ్లీ and బిర్యానీ. Teach the conjuncts in groups of similar shape. Do not teach every possible conjunct. The group list is our proposal, not a frequency count. Doubling and the anusvara are taught in unit 5. రాత్రి and సాయంత్రం are new words in unit 14, so they are not used here.
 - **Corpus topics.** FOO, GRT.
 - **Quiz types.** Recognition (which conjunct is in the word), matching (conjunct to its parts), recall (casual romanization accepted, A8), listening.
 - **Principles.** P1, P4, P6, P7, P8, P10.
@@ -512,6 +526,8 @@ Part 1 (sections 1 to 9) is the Core track. Part 2 (sections 10 to 17) has the t
 | Human decision, 2026-12-06 (pedagogy.md section 10, item 2) | Content under CC BY-NC is reference only. All lesson text is original. |
 | Native speaker, 2026-12-06 ([specs/romanization.md](specs/romanization.md) section 1) | Most people type Telugu in Roman letters today. Telugu keyboards are not common. |
 
+### Assumptions for Part 2
+
 | ID | Assumption | Who decides |
 |---|---|---|
 | T1 | The lesson rule of A15 applies to every unit in Part 2. A lesson with due reviews carries at most 3 new items and takes at most 15 minutes. Lesson counts below are estimates from that rule. We did not time any lesson. | Human |
@@ -551,7 +567,8 @@ The Applied track teaches the speech of daily life. Each unit has one scene (a d
 - **Lessons.** About 11 lessons (27 VRB rows plus the 6 second-pass verbs make 33 items, 3 new items for each lesson, T1).
 - **Needs first.** Core units 11 to 15 (verbs in the present, past and future).
 - **Goals.**
-  - Use the 27 VRB rows that have no Core unit: VRB-08, 10, 13, 14, 17 to 34, and 36 to 40.
+  - Use the 27 VRB rows that have no Core unit.
+  - These rows are VRB-08, 10, 13, 14, 17 to 34, and 36 to 40.
   - Use each verb in a short sentence, in the pattern of unit 15.
 - **Content.** Small substitution drills (P10) with a verb group in each lesson: movement, daily routine, speech and thought, work and study (our grouping, a proposal). A short scene for each group. The second-pass verbs (6) fit here.
 - **Needs speaker.** The list rows are citation forms. The speaker gives the spoken forms and the common conjugations of each verb (the same job as S8 and S9). We do not publish endings.
@@ -797,7 +814,7 @@ The Advanced track explains how Telugu works. Each unit follows P4: the learner 
 
 The Digital-writing track teaches the learner to write Telugu on a screen. It has two parts. Part A (DW1 to DW6) teaches typing in script with the on-screen keyboard. Part B (DW7 to DW10) teaches the Roman-letter spellings that people type every day. It also shows how the app uses them. Part B has no typed Roman-letter answers: it uses reading, recognition and matching items.
 
-The on-screen keyboard stays in scope (human decision on bead 6l7.22). The speaker said that most people type Telugu in Roman letters today. So the track teaches both, and it says so to the learner (P1, P5).
+The on-screen keyboard stays in scope (human decision on bead OtherTongue-6l7.22). The speaker said that most people type Telugu in Roman letters today. So the track teaches both, and it says so to the learner (P1, P5).
 
 ### Rules from keyboard.md that the track follows
 
@@ -807,7 +824,7 @@ The on-screen keyboard stays in scope (human decision on bead 6l7.22). The speak
 | Core recall quizzes allow casual romanization. | Section 6.4 and Q2 | This track does not change the Core rule. Part B has no typed Roman answers. It uses reading, recognition and matching items. |
 | A mix of Telugu and Latin letters is `wrong`. | Section 6.4, rule 6 | Typing quizzes tell the learner that mixed input is wrong. |
 | The panel has two pages (vowels and consonants), a sign row and a bottom row. | design/keyboard/README.md and section 3.3 | Lessons name keys by function and glyph. They give no key position, because polish and the device checks (KB-0, KB-14) can change the layout. |
-| The sign row shows after a consonant or a virama. A sign key sends the independent vowel, and the composer turns it into a sign. | Section 3.4 | DW2 teaches this: the learner presses a sign key after a consonant. |
+| The sign row shows after a consonant or a virama. A sign key sends the independent vowel, and the composer turns it into a sign. | keyboard.md section 3.3, section 7.1 item 7 and Q17 | DW2 teaches this: the learner presses a sign key after a consonant. |
 | One backspace removes one code point and undoes one key press. | design/keyboard/README.md | DW1 teaches backspace. |
 | The virama key joins consonants. ZWNJ and ZWJ keys exist. The compare removes ZWNJ and ZWJ, so a word with a visible virama and the same word as a conjunct count as the same answer. | Section 6.1, step 2, and Q-N5 | DW4 teaches the virama key. It does not ask the learner to type ZWNJ or ZWJ. |
 | A near answer (one akshara wrong, 3 or more aksharas) counts as wrong. The UI shows the difference and says "almost". | Q3 | DW5 uses this feedback. |
@@ -850,7 +867,7 @@ The keyboard spec is "Proposed" and its device checks are open (keyboard.md sect
   - Type a consonant, then a sign, with the sign row.
   - Know that the sign row hides after a sign and when no consonant is before the caret.
   - Start a word with a vowel after a space, with a key from the vowels page.
-  - Type words of units 5 and 6 that have no doubled consonant, for example గది, తలుపు, పాలు, కాఫీ. The spelling of కాఫీ is open until the word-list bead rechecks it (section 2), so we do not use it as a model answer before that.
+  - Type words of units 5 and 6 that have no doubled consonant, for example గది, తలుపు, పాలు, కాఫీ. The spelling of కాఫీ is open until the word-list bead rechecks it (section 3). Do not use it as a model answer before that.
 - **Content.** Typing items from the reading plan (section 3). Spelling traps are short and long vowels (ి and ీ), and ొ and ో.
 - **Needs speaker.** The vowel-length pairs of S7. Which spelling traps matter most. Which words of units 5 and 6 start with a vowel and are natural examples for the goal "Start a word with a vowel after a space" (S21).
 - **Assumptions.** T7.
@@ -914,7 +931,7 @@ The keyboard spec is "Proposed" and its device checks are open (keyboard.md sect
   - Know the common patterns: `th` for త, `dh` for ద, double letters that people often leave out, `aa` or `a` for ా, `ee` or `i` for ీ.
   - Read a word in casual spelling and find its script form.
 - **Content.** The unit table in romanization.md section 4.3 is the source. Each lesson has 6 to 8 words, each shown in script, in the main casual form and in the other listed forms. The app accepts only the listed forms (design A, romanization.md section 4.5). The lessons say this.
-- **Needs speaker.** Which casual spellings people really type. The speaker gave the first examples (`th` and `dh`, optional double letters). The full list for each word is a content job (romanization.md section 5) and is open for the speaker (S11, asked by the content bead of this unit).
+- **Needs speaker.** Which casual spellings people really type. The speaker gave the first examples (`th` and `dh`, optional double letters). The full list for each word is a content job (romanization.md section 5). It is open for the speaker (S11). The content bead of this unit asks S11.
 - **Assumptions.** A8, T5.
 
 #### Unit DW8. Reading and choosing in casual spelling
@@ -938,7 +955,7 @@ The keyboard spec is "Proposed" and its device checks are open (keyboard.md sect
   - Search the dictionary by script, by casual spelling and by English.
   - Fix a search that finds nothing: try another spelling.
 - **Content.** Search tasks in the app. This unit depends on the dictionary feature, so we cannot finish it before that feature exists.
-- **Needs speaker.** The speaker verifies the Telugu text of the search tasks (T5). Whether search accepts a spelling that no list holds is a product question (bead 6l7.22).
+- **Needs speaker.** The speaker verifies the Telugu text of the search tasks (T5). Whether search accepts a spelling that no list holds is a product question (bead OtherTongue-6l7.22).
 - **Assumptions.** T2.
 
 #### Unit DW10. Write a short message, and the Digital-writing check
@@ -949,7 +966,7 @@ The keyboard spec is "Proposed" and its device checks are open (keyboard.md sect
   - Type a model message of 2 or 3 sentences in script with the on-screen keyboard. The learner hears it (dictation) or copies it from the screen.
   - Choose a good reply to a message in casual spelling.
   - See the result: the count of typing items done and the share typed correct (P14).
-- **Content.** Typing items in script. Each message is a model that we write. It uses only words from earlier units. The learner does not write a free message. A free message cannot be scored as right or wrong. The typing check takes script only (T6).
+- **Content.** Typing items in script. Each message is a model that we write. It uses only words from earlier units. The learner does not write a free message. A free message cannot be scored as right or wrong. The typing check takes script only (T6; keyboard.md section 6.4, rule 2, and Q2).
 - **Needs speaker.** The speaker verifies the Telugu text and checks that the model messages sound natural, not like a textbook (T5).
 - **Assumptions.** A15, T6.
 
@@ -1001,7 +1018,7 @@ The Digital-writing track agrees with [specs/keyboard.md](specs/keyboard.md) on 
 - The sign and virama keys (3.4).
 - The joiner rule (6.1, Q-N5).
 - "Near is wrong" (Q3).
-- Digit equality (Q16), with no Telugu digit typing in v1 (section 2).
+- Digit equality (Q16), with no Telugu digit typing in v1 (keyboard.md section 2).
 - No rare letters on the keys (Q-N1).
 
 ## 15. Where the Core gaps go
@@ -1016,7 +1033,7 @@ The Part 1 gaps (section 7) have these homes.
 | Second-pass body words (7) | AP7 |
 | Second-pass family words (3) | AP2 |
 | Second-pass food words (6) | AP3 |
-| Second-pass greeting items (6) and 1 phrase | AP3 and AP6 (a proposal). A later bead places them. |
+| Second-pass greeting items (6) and 1 phrase | AP6 (greeting items) and AP3 (polite refusals only, if the speaker agrees). This is a proposal. A later bead places them. |
 | Second-pass verbs (6) | AP1 |
 | Second-pass other words (14) and the days of the week | AP8 |
 | Numbers lakh and crore, and ordinals | AD11 |
