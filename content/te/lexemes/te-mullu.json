@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-mullu",
+  "language": "te",
+  "script": "ముల్లు",
+  "romanization_iso15919": "mullu",
+  "romanization_casual": ["mullu"],
+  "gloss_en": ["thorn"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["plants"],
+  "sources": [
+    {
+      "source": "te-src-seed-plants",
+      "locator": "Plants.md, row Thorn",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: Mullu."
+    }
+  ],
+  "questions": [],
+  "note": "The same word can also mean a pointer or a hand of a clock. The seed gloss \"Thorn\" is not wrong.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

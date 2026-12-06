@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-yaabai",
+  "language": "te",
+  "script": "యాభై",
+  "romanization_iso15919": "yābhai",
+  "romanization_casual": ["yaabai"],
+  "gloss_en": ["fifty"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-seed-numbers",
+      "locator": "Numbers.md, row 50",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: Yaabai."
+    }
+  ],
+  "questions": ["pending-te-casual-dh-bh"],
+  "note": "Script has భ (bh); the seed romanization has b.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

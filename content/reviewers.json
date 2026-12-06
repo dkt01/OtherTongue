@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "reviewers": [
+    {
+      "id": "ns-1",
+      "kind": "native-speaker",
+      "languages": ["te"]
+    },
+    {
+      "id": "linguist",
+      "kind": "agent",
+      "languages": ["te"]
+    },
+    {
+      "id": "maintainer-1",
+      "kind": "maintainer",
+      "languages": ["te"]
+    }
+  ]
+}

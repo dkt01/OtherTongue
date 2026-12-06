@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bangaram",
+  "language": "te",
+  "script": "బంగారం",
+  "romanization_iso15919": "baṁgāraṁ",
+  "romanization_casual": ["bangaram"],
+  "gloss_en": ["gold"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-seed-things",
+      "locator": "Things.md, row Gold",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: Bangaram."
+    }
+  ],
+  "questions": [],
+  "note": "Also used as an endearment (\"darling\"). This is not claimed as a gloss here.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

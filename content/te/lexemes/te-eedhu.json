@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-eedhu",
+  "language": "te",
+  "script": "ఏడు",
+  "romanization_iso15919": "ēḍu",
+  "romanization_casual": ["eedhu"],
+  "gloss_en": ["seven"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-seed-numbers",
+      "locator": "Numbers.md, row 7",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: Eedhu."
+    }
+  ],
+  "questions": [],
+  "note": "Batch 1 A10 (answered): the speaker wrote \"Edu\". The seed spelling Eedhu is kept as received. Bead i3w.4 applies the answer.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

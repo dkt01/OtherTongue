@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-aravai",
+  "language": "te",
+  "script": "అరవై",
+  "romanization_iso15919": "aravai",
+  "romanization_casual": ["aravai"],
+  "gloss_en": ["sixty"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-seed-numbers",
+      "locator": "Numbers.md, row 60",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: Aravai."
+    }
+  ],
+  "questions": [],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

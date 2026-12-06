@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-nalabai",
+  "language": "te",
+  "script": "నలభై",
+  "romanization_iso15919": "nalabhai",
+  "romanization_casual": ["nalabai"],
+  "gloss_en": ["forty"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-seed-numbers",
+      "locator": "Numbers.md, row 40",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: Nalabai."
+    }
+  ],
+  "questions": ["pending-te-casual-dh-bh"],
+  "note": "Script has భ (bh); the seed romanization has b.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

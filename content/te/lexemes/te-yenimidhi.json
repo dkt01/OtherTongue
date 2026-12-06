@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-yenimidhi",
+  "language": "te",
+  "script": "ఎనిమిది",
+  "romanization_iso15919": "enimidi",
+  "romanization_casual": ["yenimidhi"],
+  "gloss_en": ["eight"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-seed-numbers",
+      "locator": "Numbers.md, row 8",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: Yenimidhi."
+    }
+  ],
+  "questions": ["pending-te-casual-dh-bh"],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

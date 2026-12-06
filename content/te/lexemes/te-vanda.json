@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-vanda",
+  "language": "te",
+  "script": "వంద",
+  "romanization_iso15919": "vaṁda",
+  "romanization_casual": ["vanda"],
+  "gloss_en": ["one hundred", "hundred"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": ["te-nooru"],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-seed-numbers",
+      "locator": "Numbers.md, row 100 (first of two words, వంద/నూరు)",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: Vanda."
+    }
+  ],
+  "questions": [],
+  "note": "The seed row has two words, వంద/నూరు. Batch 1 C3 (answered): both are common. Linked as synonyms.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
