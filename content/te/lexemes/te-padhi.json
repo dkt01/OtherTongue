@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-padhi",
+  "language": "te",
+  "script": "పది",
+  "romanization_iso15919": "padi",
+  "romanization_casual": ["padhi"],
+  "gloss_en": ["ten"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-seed-numbers",
+      "locator": "Numbers.md, row 10",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: Padhi."
+    }
+  ],
+  "questions": ["pending-te-casual-dh-bh"],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1,
+  "note": "Pending question pending-te-casual-dh-bh (stated once, here; other entries point to it): when people type Telugu in Latin letters, do they write ద as d or dh, and భ as b or bh? Seed entries use dh (padhi, thommidhi, yenimidhi) and b (nalabai, yaabai, yanabai) as received. te-yanabai also has its own question, pending-te-yanabai-rom, which covers its b. This differs from batch 1 E3, which asked in general and got only \"yes, they use them\", so it did not settle which spelling is the main casual form for each word."
+}

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-gonthu",
+  "language": "te",
+  "script": "గొంతు",
+  "romanization_iso15919": "goṁtu",
+  "romanization_casual": ["gonthu"],
+  "gloss_en": ["throat"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Throat",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Gonthu."
+    }
+  ],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

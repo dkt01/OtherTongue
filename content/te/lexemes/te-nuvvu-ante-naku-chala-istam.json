@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-nuvvu-ante-naku-chala-istam",
+  "language": "te",
+  "script": "నువ్వు అంటే నాకు చాలా ఇష్టం",
+  "romanization_iso15919": "nuvvu aṁṭē nāku cālā iṣṭaṁ",
+  "romanization_casual": ["nuvvu ante naku chala istam"],
+  "gloss_en": ["I like you very much"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-seed-phrases",
+      "locator": "Phrases.md, row I like you very much",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: nuvvu ante naku chala istam."
+    }
+  ],
+  "questions": [
+    "pending-te-nuvvu-ante-gloss",
+    "pending-te-ishtam-spelling",
+    "pending-te-nuvvu-register"
+  ],
+  "note": "Batch 1 C7 (answered): the speaker called it \"Romantic\". The English gloss \"like\" may be too weak (perhaps \"I love you\"). The question about istam or ishtam got no answer. Register is set to neutral because batch 1 C7 was about tone, not register. Guess, not checked: colloquial, because నువ్వు is the plain, close-friend or intimate level. Pending question pending-te-nuvvu-register: is this phrase colloquial or neutral, and is it used outside romance?",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

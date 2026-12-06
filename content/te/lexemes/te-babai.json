@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-babai",
+  "language": "te",
+  "script": "బాబాయ్",
+  "romanization_iso15919": "bābāy",
+  "romanization_casual": ["babai"],
+  "gloss_en": ["father's younger brother", "mother's younger sister's husband"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Father's brother (younger)",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Father's brother (younger)/ Mother's brother-in-law (younger)\". Seed Telugu: బాబాయ్. Seed romanization: Babai."
+    }
+  ],
+  "note": "Reading of the seed gloss; D5 confirms.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pedaalu",
+  "language": "te",
+  "script": "పెదాలు",
+  "romanization_iso15919": "pedālu",
+  "romanization_casual": ["pedaalu"],
+  "gloss_en": ["lips"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Lips",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Pedaalu."
+    }
+  ],
+  "note": "Plural. Batch 1 B5 was answered: one lip is పెదవి. Bead i3w.4 adds the singular.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

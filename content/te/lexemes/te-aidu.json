@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-aidu",
+  "language": "te",
+  "script": "ఐదు",
+  "romanization_iso15919": "aidu",
+  "romanization_casual": ["aidu"],
+  "gloss_en": ["five"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-seed-numbers",
+      "locator": "Numbers.md, row 5",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: Aidu."
+    }
+  ],
+  "questions": ["pending-te-aidu-ayidu"],
+  "note": "Question: is అయిదు also used, and which do people write? Not yet asked.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
