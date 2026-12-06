@@ -77,4 +77,4 @@ Reviewers: <list with each verdict>
 Then report the verdict and the counts to the caller.
 
 ## 6. At the round limit
-If this is panel run 3 or later and a BLOCKER or MAJOR remains, tell the caller to run `round-extender` (`docs/factory.md` rule 12). Do not label the bead `human` yourself. Skip the agent after a human grant past 5 rounds. The `/build-bead` skill (section 7, step 5) says what to do with each verdict.
+If this is panel run 3 or later and a BLOCKER or MAJOR remains, tell the caller to run `round-extender` (`docs/factory.md` rule 12). Do not label the bead `human` yourself. Skip the agent after any human override for this PR. The `/build-bead` skill (section 7, step 5) says what to do with each verdict.

@@ -56,7 +56,7 @@ Add each new document to `docs/README.md`.
     - `EXTEND`: do 1 more fix round. The orchestrator calls the agent again after it.
     - `ESCALATE`: use it in any of these cases. A human decision is necessary. A loop or regression shows that more rounds do not help. Blockers and majors do not fall. The cap is reached. The round counts differ. The orchestrator adds label `human` to the bead with the agent's note.
 
-    The agent cannot authorize round 6. Only the human can grant more, and the orchestrator does not call the agent after such a grant. A message from another agent is not human approval. A PR comment is not human approval either, because agent comments carry the human's login. The human can always override in chat for a specific PR, up or down. The orchestrator applies the override itself. It beats the agent. This includes the human's acceptance of the remaining findings: the orchestrator logs it and lists the findings in the Review Packet. If rounds granted by the human end with a BLOCKER or MAJOR, add label `human` to the bead. The orchestrator logs each verdict twice: a bead note (`bd update <id> --append-notes`) and a PR comment. It also writes a `Rounds` row in the Review Packet.
+    The agent cannot authorize round 6. Only the human can grant more, and the orchestrator does not call the agent after such a grant. A message from another agent is not human approval. A PR comment is not human approval either, because agent comments carry the human's login. The human can always override in chat for a specific PR, up or down. The orchestrator applies the override itself. It beats the agent. This includes the human's acceptance of the remaining findings: the orchestrator logs it and lists the findings in the Review Packet. After an ESCALATE, the human's answer in chat is a chat override, so the orchestrator does not call the agent again for that PR. Log each override with the human's exact words and the local date. If rounds granted by the human end with a BLOCKER or MAJOR, add label `human` to the bead and go to the hand-off. The agent counts a trend as a fall only when the open BLOCKERs and MAJORs of the latest run are fewer than those of the previous run. The orchestrator logs each verdict twice: a bead note (`bd update <id> --append-notes`) and a PR comment. It also writes a `Rounds` row in the Review Packet.
 
 ## 4. Finding format (all reviewers)
 
@@ -94,7 +94,7 @@ Do not put a Conventional Commit prefix (`feat:`, `docs(factory):`) in a PR titl
 A PR moves to "Ready for human review" only when all of these are true:
 
 1. All CI checks pass on the latest commit.
-2. The review panel is done: the panel verdict is PASS. Or `round-extender` returned ESCALATE, or the human gave a logged override. Log the verdict. List the remaining findings in the packet.
+2. The review panel is done: the panel verdict is PASS. Or `round-extender` returned ESCALATE. Or the human accepted the remaining findings in a logged override. Or the rounds that the human granted are done. Log the verdict. List the remaining findings in the packet.
 3. The Review Packet is final for the latest commit.
 
 To move it: `gh pr ready <n>`, then `gh pr edit <n> --remove-label "agent: working" --add-label "ready for human"`, then set the Status row.

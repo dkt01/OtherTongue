@@ -15,7 +15,7 @@ The orchestrator gives you: the PR number, the bead id, and the number of fix ro
 2. Count the comments with the header `## Review panel run <n>`. Fix rounds done = panel runs minus 1. If your count differs from the orchestrator's count, return ESCALATE and give both numbers.
 3. Count the fix rounds left: `5 - rounds done`. If the result is 0 and a BLOCKER or MAJOR remains, return ESCALATE.
 4. Check these signals. Give the numbers or the quote for each one.
-   - **Trend:** give each BLOCKER and MAJOR of panel run 1 a number (R1, R2, ...), then name its file and problem. Mark each as fixed (the reviewer ran again and did not repeat it) or open. Count a rejected finding as open. Count new BLOCKERs and MAJORs of each later run. Compare only reviewers that ran in both runs. Blockers and majors must fall.
+   - **Trend:** give each BLOCKER and MAJOR of panel run 1 a number (R1, R2, ...), then name its file and problem. Mark each as fixed (the reviewer ran again and did not repeat it) or open. Count a rejected finding as open. Count new BLOCKERs and MAJORs of each later run. Compare only reviewers that ran in both runs. Blockers and majors must fall. Fall means the open BLOCKERs and MAJORs of the latest run are fewer than those of the previous run.
    - **Loop:** the same finding (same file, same problem) returns after a fix.
    - **Regression:** a new major is in code or text that the last fix changed.
    - **Owner:** a major that needs a human decision (scope, policy, Telugu content, a design choice, an accepted risk) goes to the human. Another round does not help.

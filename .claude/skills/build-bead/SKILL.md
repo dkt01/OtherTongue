@@ -59,7 +59,7 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 5. After panel run 3, if a BLOCKER or MAJOR remains, do not label `human` yet. Run the `round-extender` agent with the PR number, the bead id and the number of fix rounds done (`docs/factory.md` rule 12). Log its verdict as a bead note (`bd update <id> --append-notes`) and as a PR comment.
    - `EXTEND`: do 1 more fix round with a panel run, as in steps 2 to 4. If a BLOCKER or MAJOR remains, call the agent again. The total is never more than 5 fix rounds.
    - `ESCALATE`: add label `human` to the bead with the agent's note. Go to section 8.
-   - If the human gives a chat override for this PR (more rounds, or acceptance of the remaining findings), apply it yourself, log it and do not call the agent. List accepted findings in the packet. If human-granted rounds end with a BLOCKER or MAJOR, add label `human`. After a human grant past 5 rounds, do not call the agent.
+   - If the human gives a chat override for this PR (more rounds, or acceptance of the remaining findings), apply it yourself and do not call the agent again for this PR. Log the human's exact words and the local date. List accepted findings in the packet. If human-granted rounds end with a BLOCKER or MAJOR, add label `human` and go to section 8. After a human grant past 5 rounds, do not call the agent.
    - Write the `Rounds` row of the Review Packet (`docs/factory.md` section 5).
 
 ## 8. Hand off
