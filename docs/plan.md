@@ -70,6 +70,7 @@ Search and quizzes accept any listed romanization, so learners are not punished 
 | `security` | Opus | Threat models, auth/session review, dependency audit, abuse cases | Security consultant |
 | `legal-privacy` | Opus | Privacy policy, terms, minors/abuse policy, license compliance, telemetry review | Legal liability reviewer |
 | `docs-proofreader` | Haiku | STE100 compliance, clarity, broken links | Documentation proofreader |
+| `round-extender` | Sonnet | At the review-round limit, decides if a PR gets more fix rounds (5 maximum), needs the human, or stops (`docs/factory.md` rule 12) | (added 2026-12-06) |
 | `linguist` + `corpus-collector` | Sonnet | Collector proposes entries from contemporary sources, with citations; linguist cross-checks forms/register/kinship and prepares batches for native review | Language sample collector |
 
 Each agent file states: purpose, inputs, required output format, tools allowed (e.g. reviewers are read-only), and the "definition of done" for its station.
