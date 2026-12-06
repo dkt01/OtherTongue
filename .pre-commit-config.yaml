@@ -54,3 +54,10 @@ repos:
         language: system
         files: ^\.claude/(hooks/|settings\.json$)
         pass_filenames: false
+      - id: content-validate
+        name: content validate
+        entry: npm run --silent content:validate
+        language: system
+        files: ^content/
+        exclude: ^content/(seed|plans)/
+        pass_filenames: false
