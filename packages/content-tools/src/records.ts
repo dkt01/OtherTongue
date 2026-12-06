@@ -1,0 +1,124 @@
+/** Loose shapes of the content records, after the JSON Schema check has passed. */
+
+export interface Citation {
+  source: string;
+  supports?: string[];
+}
+export interface Evidence {
+  batch: string;
+  item: string;
+  reviewer: string;
+  covers: string[];
+  targets?: string[];
+  revision: number;
+}
+export interface Reopened {
+  aspect: string;
+  targets?: string[];
+  revision: number;
+}
+export interface Verification {
+  state: 'draft' | 'agent-checked' | 'native-verified';
+  reviewer: string | null;
+  promoted_by: string | null;
+  evidence: Evidence[];
+  reopened: Reopened[];
+}
+export interface Form {
+  id: string;
+  kind: string;
+  script: string;
+  romanization_iso15919: string;
+  romanization_casual: string[];
+  search_spellings?: string[];
+  accepted_spellings?: string[];
+  regions?: string[];
+  region_notes?: string | null;
+  tts_text?: string | null;
+  superseded_by?: string;
+}
+export interface Base {
+  type: string;
+  id: string;
+  language: string;
+  superseded_by?: string;
+}
+export interface Lexeme extends Base {
+  script: string;
+  romanization_casual: string[];
+  romanization_iso15919: string;
+  search_spellings?: string[];
+  accepted_spellings?: string[];
+  part_of_speech: string;
+  forms?: Form[];
+  regions?: string[];
+  region_notes?: string | null;
+  examples?: string[];
+  synonyms?: string[];
+  tts_text?: string | null;
+  tags?: string[];
+  sources?: Citation[];
+  questions?: string[];
+  verification: Verification;
+  revision: number;
+}
+export interface Example extends Base {
+  script: string;
+  romanization_casual: string[];
+  romanization_iso15919: string;
+  search_spellings?: string[];
+  accepted_spellings?: string[];
+  regions?: string[];
+  region_notes?: string | null;
+  tts_text?: string | null;
+  tags?: string[];
+  sources?: Citation[];
+  questions?: string[];
+  verification: Verification;
+  revision: number;
+}
+export interface KinRule extends Base {
+  paths: string[];
+  speaker: 'male' | 'female' | 'any';
+  rel_age_to_speaker: 'older' | 'younger' | 'any';
+  terms: { id: string; use: 'reference' | 'address' | 'both' }[];
+  candidates?: string[];
+  basis: 'native-answer' | 'seed' | 'agent-inferred' | 'open';
+  sources?: Citation[];
+  questions?: string[];
+  verification: Verification;
+  revision: number;
+}
+export interface Source extends Base {
+  source_type: string;
+  url: string | null;
+  author?: string;
+}
+export interface Role {
+  id: string;
+  kind: 'native-speaker' | 'agent' | 'maintainer';
+  languages: string[];
+}
+
+export type AnyRecord = Lexeme | Example | KinRule | Source | Base;
+
+/** A record that passed the schema, with its place in the content folder. */
+export interface Loaded<T extends Base = Base> {
+  file: string;
+  rec: T;
+}
+
+export interface Corpus {
+  lexemes: Loaded<Lexeme>[];
+  examples: Loaded<Example>[];
+  kinRules: Loaded<KinRule>[];
+  sources: Loaded<Source>[];
+  languages: Loaded<Base>[];
+  roles: Role[];
+  tags: Set<string>;
+  /** Every record by ID, across all types. */
+  byId: Map<string, Loaded>;
+  /** IDs of records that failed the structural checks. Cross checks do not report a missing target for them. */
+  skippedIds: Set<string>;
+  batches: import('./batches.ts').BatchSet;
+}

@@ -1,0 +1,141 @@
+import type { Citation, Corpus, Form } from './records.ts';
+import type { Report } from './report.ts';
+
+/** Hosts that ADR-0007 section 4 excludes: private messages and known pirate sites. Starter list; add as found. */
+const DENY_HOSTS = [
+  // private-message hosts
+  'wa.me',
+  'web.whatsapp.com',
+  'api.whatsapp.com',
+  'chat.whatsapp.com',
+  't.me',
+  'telegram.me',
+  'm.me',
+  'messenger.com',
+  // known pirate hosts
+  'movierulz.com',
+  'tamilrockers.com',
+  'ibomma.com',
+  'filmyzilla.com',
+  'thepiratebay.org',
+];
+
+/** Place names that a region note must not hold (ADR-0008 section 9, rule 2). Starter list; add as found. */
+const PLACE_NAMES = [
+  'hyderabad',
+  'secunderabad',
+  'warangal',
+  'karimnagar',
+  'nizamabad',
+  'khammam',
+  'adilabad',
+  'nalgonda',
+  'mahbubnagar',
+  'medak',
+  'rangareddy',
+  'vijayawada',
+  'visakhapatnam',
+  'vizag',
+  'guntur',
+  'nellore',
+  'tirupati',
+  'kurnool',
+  'anantapur',
+  'kadapa',
+  'chittoor',
+  'rajahmundry',
+  'kakinada',
+  'srikakulam',
+  'vizianagaram',
+  'ongole',
+  'eluru',
+];
+
+export function hostDenied(url: string): string | null {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return null; // the schema pattern reports a bad URL
+  }
+  return DENY_HOSTS.find((d) => host === d || host.endsWith(`.${d}`)) ?? null;
+}
+
+/** The place name or the word "district" in a region note, if any. */
+export function regionNoteProblem(note: string): string | null {
+  const lower = note.toLowerCase();
+  if (/\bdistricts?\b/.test(lower)) return 'region_notes must not name a district';
+  const hit = PLACE_NAMES.find((p) => new RegExp(`\\b${p}\\b`).test(lower));
+  return hit === undefined ? null : `region_notes must not name a district or town ("${hit}")`;
+}
+
+/** Find a key `quote` at any depth. Returns the field path, or null. */
+export function findQuoteKey(value: unknown, path = ''): string | null {
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      const hit = findQuoteKey(value[i], `${path}[${i}]`);
+      if (hit !== null) return hit;
+    }
+  } else if (typeof value === 'object' && value !== null) {
+    for (const [k, v] of Object.entries(value)) {
+      const here = path === '' ? k : `${path}.${k}`;
+      if (k === 'quote') return here;
+      const hit = findQuoteKey(v, here);
+      if (hit !== null) return hit;
+    }
+  }
+  return null;
+}
+
+/** Check 8, source and region rules (the `quote` key is found in the file pass). */
+export function checkSources(corpus: Corpus, r: Report): void {
+  for (const { file, rec } of corpus.sources) {
+    if (rec.source_type === 'native-speaker' || rec.source_type === 'social') {
+      if (rec.author !== undefined) {
+        r.error(file, rec.id, 'author', `a ${rec.source_type} source has no author`);
+      }
+    }
+    if (rec.source_type === 'native-speaker' && rec.url !== null) {
+      r.error(file, rec.id, 'url', 'a native-speaker source has url null');
+    }
+    if (rec.url !== null) {
+      const denied = hostDenied(rec.url);
+      if (denied !== null) {
+        r.error(file, rec.id, 'url', `host ${denied} is on the deny list (ADR-0007 section 4)`);
+      }
+    }
+  }
+
+  const sourceType = new Map(corpus.sources.map((s) => [s.rec.id, s.rec.source_type]));
+  const hasRegionCitation = (cites: Citation[] | undefined): boolean =>
+    (cites ?? []).some(
+      (c) =>
+        (c.supports ?? []).includes('region') &&
+        sourceType.has(c.source) &&
+        sourceType.get(c.source) !== 'native-speaker',
+    );
+
+  const claim = (x: { regions?: string[]; region_notes?: string | null }) =>
+    (x.regions ?? []).length > 0 || (x.region_notes ?? '') !== '';
+
+  const checkNote = (file: string, id: string, field: string, note: string | null | undefined) => {
+    if (typeof note === 'string') {
+      const p = regionNoteProblem(note);
+      if (p !== null) r.error(file, id, field, p);
+    }
+  };
+
+  for (const { file, rec } of [...corpus.lexemes, ...corpus.examples]) {
+    const forms: Form[] = rec.type === 'lexeme' ? ((rec as { forms?: Form[] }).forms ?? []) : [];
+    checkNote(file, rec.id, 'region_notes', rec.region_notes);
+    forms.forEach((f, i) => checkNote(file, rec.id, `forms[${i}].region_notes`, f.region_notes));
+    if ((claim(rec) || forms.some(claim)) && !hasRegionCitation(rec.sources)) {
+      r.error(
+        file,
+        rec.id,
+        'sources',
+        'a region claim needs a citation with supports "region" to a source that is not a native-speaker source',
+      );
+    }
+  }
+}
