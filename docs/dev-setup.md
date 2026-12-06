@@ -44,3 +44,16 @@ Quick start:
 - `pre-commit run --all-files` runs the fast checks. CI runs more checks.
 
 Never commit real setting values. Put examples in `.env.example`.
+
+## 5. Optional: Playwright browser for research agents
+
+The `corpus-collector` and `linguist` agents can read web pages in a browser when a plain fetch is blocked. See `.claude/skills/fetch-source/SKILL.md`. The browser comes from the Playwright MCP server. It is not in the repo. Add it to your own Claude Code config:
+
+```bash
+claude mcp add --scope local playwright -- npx -y @playwright/mcp@0.0.86 --isolated "--blocked-origins=http://localhost:*;http://127.0.0.1:*;http://[::1]:*"
+```
+
+- Keep the version pinned. Change it only on purpose.
+- `--isolated` keeps the browser profile in memory, so no cookies stay on disk.
+- `--blocked-origins` stops the browser from opening your local servers. It does not cover private network addresses such as your router. The agents are told never to open them.
+- Without this server, the agents stop after the curl step and list the pages they could not read.
