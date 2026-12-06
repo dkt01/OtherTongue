@@ -9,7 +9,7 @@ This document defines how the content model stores Telugu kin terms. It gives th
 - Plan section 2 says kinship is a graph, not a word list. A kin **path** and a **speaker gender** give one or more **terms**.
 - The sources are `content/seed/raw/Relationships.md` (the seed list) and the batch 1 answers, parts C and D, in `content/review/2026-12-05-seed-batch.md`.
 - The speaker is from Krishna District, Andhra Pradesh. Every term here is coastal Andhra usage until a second speaker says otherwise. Telangana and Rayalaseema usage is not known.
-- Do not add a fact that is not in the seed list or a batch answer. Write each gap as a question (section 8).
+- Do not add a fact that is not in the seed list or a batch answer. Write each gap as a question (section 9).
 - The seed list has spelling errors. The fixture uses the spelling that batch 1 part A confirmed (for example కొడుకు, కోడలు, మనవడు). The fixture keeps the seed spelling in `seed_telugu`.
 
 ## 2. Path notation
@@ -66,8 +66,8 @@ A resolver must reduce a path before it looks up a term. Apply these rules until
 
 | Pattern | Result | Reason |
 |---|---|---|
-| `F.W` | `M` | Version 1 assumes one marriage for each parent (section 7). |
-| `M.H` | `F` | Version 1 assumes one marriage for each parent (section 7). |
+| `F.W` | `M` | Version 1 assumes one marriage for each parent (section 8). |
+| `M.H` | `F` | Version 1 assumes one marriage for each parent (section 8). |
 | `W.H`, `H.W` | the ego | A spouse of a spouse is the ego. |
 
 The resolver does not reduce other patterns. Phase 4 can add more rules if a native speaker confirms them.
@@ -219,7 +219,23 @@ The family tree needs two lookups.
 
 Phase 4 needs these storage fields: for a rule, `paths[]`, `speaker`, `rel_age_to_speaker`, `terms[]` (ordered), `basis`, `sources[]` and `verification`. The ADR for the content schema (OtherTongue-i3w.7) decides the final names. The kinship data bead (OtherTongue-i3w.18) fills them from this document. Bead i3w.18 must not read the fixture. The fixture is the independent check, so the data and the check do not share a source.
 
-## 7. Limits of this version
+## 7. Outside sources (fetched 2026-12-05)
+
+Use these sources only to sharpen questions. They do not override the speaker.
+
+| Source | What it says | Effect |
+|---|---|---|
+| [Wikipedia: Dravidian kinship](https://en.wikipedia.org/wiki/Dravidian_kinship) | Dravidian systems separate cross cousins (possible spouses) from parallel cousins (treated as siblings). It gives అత్తయ్య as father's sister and mother-in-law, and మామయ్య as mother's brother and father-in-law. | Agrees with P1, P3, P4, D1, D2 and D15. No row changes. |
+| [Wiktionary: మరదలు](https://en.wiktionary.org/wiki/%E0%B0%AE%E0%B0%B0%E0%B0%A6%E0%B0%B2%E0%B1%81) | Wife's younger sister, or younger brother's wife. | Agrees with the rows for a man (D9). |
+| [Wiktionary: వదిన](https://en.wiktionary.org/wiki/%E0%B0%B5%E0%B0%A6%E0%B0%BF%E0%B0%A8) | Older brother's wife. Spouse's older sister. The entry says she can be "older or younger than oneself" (a note about custom). Older female cross cousin. | Agrees with D7. The age note supports B2-01: it shows that the spouse's-sibling age can be compared with the spouse or with oneself. |
+| [Wiktionary: బావ](https://en.wiktionary.org/wiki/%E0%B0%AC%E0%B0%BE%E0%B0%B5) | Sister's husband. No age and no cousin sense. | Not a conflict. The cousin and spouse's-brother senses come only from the speaker (D8). |
+| [Wiktionary: అల్లుడు](https://en.wiktionary.org/wiki/%E0%B0%85%E0%B0%B2%E0%B1%8D%E0%B0%B2%E0%B1%81%E0%B0%A1%E0%B1%81) | Son-in-law. No nephew sense. | Supports the `agent-inferred` basis of the `Z.S` and `B.S` rows (B2-04). |
+
+Wiktionary has no English entry for బావమరిది, మరిది or ఆడపడుచు. The Wikipedia page does not list బావ, మరదలు or వదిన. These terms rest on the speaker alone.
+
+No row disagrees with a source. No row changed.
+
+## 8. Limits of this version
 
 - One region. Krishna District only.
 - No half-siblings, step relatives, adoption or same-sex marriage. Step and half relations need a new atom or edge type. The normalization rules `F.W` to `M` and `M.H` to `F` assume one marriage and must change then.
@@ -227,7 +243,7 @@ Phase 4 needs these storage fields: for a rule, `paths[]`, `speaker`, `rel_age_t
 - No terms for the spouse's more distant relatives (for example the spouse of the spouse's sibling). See B2-15.
 - No address forms other than the call form బావా.
 
-## 8. Open questions for native-review batch 2
+## 9. Open questions for native-review batch 2
 
 Bead OtherTongue-i3w.20 turns these into the batch 2 review sheet. The IDs match the `questions` field in the fixture.
 
@@ -235,7 +251,7 @@ The order follows what blocks bead i3w.18. B2-01 blocks every spouse's-sibling r
 
 | ID | Question | Related items | Current value in the fixture |
 |---|---|---|---|
-| B2-01 | Your wife's brother is younger than you but older than your wife. Do you call him బావ or బావమరిది? Ask the mirror case for a woman: her husband's brother is younger than her but older than her husband. Ask the same for the wife's and the husband's sisters. | D8 | The age is compared with the spouse (provisional) |
+| B2-01 | Your wife's brother is younger than you but older than your wife. Do you call him బావ or బావమరిది? Ask the mirror case for a woman: her husband's brother is younger than her but older than her husband. Ask the same for the wife's and the husband's sisters. A Wiktionary note on వదిన also leaves the age reference open. | D8 | The age is compared with the spouse (provisional) |
 | B2-02 | What does a man call his younger sister's husband (`yZ.H`)? What does a woman call him? Does బావమరిది also mean him? Does a woman use బావమరిది? For which path? | D8, D11 | open. బావమరిది for `W.yB`, man only |
 | B2-03 | Does a woman use బావ for `eZ.H`, for an older cross cousin (`M.B.S`, `F.Z.S`) and for `H.eB`? The answer to D8 explained only the man's case. | D8 | బావ, from the unqualified D8 line |
 | B2-04 | అల్లుడు for `Z.S` (man) and `B.S` (woman): do you use it for these relatives in everyday speech? D12 asked a second question: is "brother's son" only for a woman? The answer did not cover it. | D12 | agent-inferred |
