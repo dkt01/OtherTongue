@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-seed-people",
+  "language": "te",
+  "source_type": "native-speaker",
+  "title": "Seed word list: People, from the native speaker ns-1",
+  "url": null,
+  "accessed": "2026-12-04",
+  "locator": "content/seed/raw/People.md",
+  "note": "Raw list as received. Not covered by the repository licence until the speaker gives written permission (ADR-0007, Q3). Date is the commit date of the list in this repository."
+}

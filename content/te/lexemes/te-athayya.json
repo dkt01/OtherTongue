@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-athayya",
+  "language": "te",
+  "script": "అత్తయ్య",
+  "romanization_iso15919": "attayya",
+  "romanization_casual": ["athayya", "attayya"],
+  "gloss_en": ["paternal aunt (father's sister)", "mother-in-law", "mother's brother's wife"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Mother's sister-in-law",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Mother's sister-in-law/ Mother-in-law/ Father's sister\". Seed Telugu: అత్తయ్య. Seed romanization: Athayya."
+    }
+  ],
+  "note": "Several kin paths. The kin rules (bead i3w.18) hold the exact paths. Seed romanization \"Athayya\" has one t; the script has doubled త్త. Reading of the seed gloss; D2 confirms.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

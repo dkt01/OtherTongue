@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-cheyyi",
+  "language": "te",
+  "script": "చెయ్య",
+  "romanization_iso15919": "ceyya",
+  "romanization_casual": ["cheyyi"],
+  "gloss_en": ["hand"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Hand",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Cheyyi."
+    }
+  ],
+  "questions": ["spec-rom-R13"],
+  "note": "A4 answered: the seed script చెయ్య is a typo for చెయ్యి; the romanization Cheyyi is right; bead i3w.4 applies it. spec-rom-R13 asks only whether చేయి is also used and how people type it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

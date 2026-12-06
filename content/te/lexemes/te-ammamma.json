@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-ammamma",
+  "language": "te",
+  "script": "అమ్మమ్మ",
+  "romanization_iso15919": "ammamma",
+  "romanization_casual": ["ammamma"],
+  "gloss_en": ["maternal grandmother", "mother's mother"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Grandmother (Maternal)",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Grandmother (Maternal)\". Seed Telugu: అమ్మమ్మ. Seed romanization: Ammamma."
+    }
+  ],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
