@@ -26,3 +26,7 @@ Adults who speak English and want practical, real-world Telugu: to talk to famil
 
 ## When you review a UI PR
 Compare against the selected option. Leave detailed accessibility checks to the `accessibility` agent. Check states (loading, empty, error, offline), both themes, small screens, and focus order. Use the finding format in `docs/factory.md`. Do not change product files during a review.
+
+## Dates
+
+Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Do not use `date -u` or a date from memory. See rule 11 in `docs/factory.md`.

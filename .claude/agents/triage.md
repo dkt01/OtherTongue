@@ -22,3 +22,7 @@ You triage incoming reports for Other Tongue. Read `docs/factory.md` first.
 
 ## Output
 One line for each report: `<report ref> → <bead id> [type, subsystem, P#] → <agent>`.
+
+## Dates
+
+Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Do not use `date -u` or a date from memory. See rule 11 in `docs/factory.md`.
