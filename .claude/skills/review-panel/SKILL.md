@@ -10,7 +10,7 @@ Follow `docs/factory.md`. Reviewers report. They do not change files.
 ## 1. Collect the change
 - For a PR: `gh pr view <n> --json number,title,body,baseRefName,headRefName,files` and `gh pr diff <n> --name-only`.
 - For a branch: `git diff --name-only origin/main...<branch>`.
-- The caller gives the panel run number `<n>` (1 to 6). Use it in the PR comment header.
+- The caller gives the panel run number `<n>` (1 to 6, or higher when the human grants more rounds). Use it in the PR comment header.
 - Find the bead id in the PR title, body or commits (`Refs: <id>`). Run `bd show <id>` for the acceptance criteria.
 
 ## 2. Choose reviewers
@@ -77,4 +77,4 @@ Reviewers: <list with each verdict>
 Then report the verdict and the counts to the caller.
 
 ## 6. At the round limit
-If this is panel run 3 or later and the verdict is CHANGES REQUESTED, tell the caller to run `round-extender` (`docs/factory.md` rule 12). Do not label the bead `human` yourself. The `/build-bead` skill (section 7, step 5) says what to do with each verdict.
+If this is panel run 3 or later and a BLOCKER or MAJOR remains, tell the caller to run `round-extender` (`docs/factory.md` rule 12). Do not label the bead `human` yourself. Skip the agent after a human grant past 5 rounds. The `/build-bead` skill (section 7, step 5) says what to do with each verdict.
