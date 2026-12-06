@@ -8,7 +8,7 @@
   "romanization_casual": ["bhartha", "bharta"],
   "gloss_en": ["husband"],
   "part_of_speech": "noun",
-  "register": "formal",
+  "register": "neutral",
   "regions": [],
   "region_notes": null,
   "synonyms": ["te-mogudu"],
@@ -21,8 +21,8 @@
       "note": "Seed English: \"Husband\". Seed Telugu: భర్త. Seed romanization: Bhartha."
     }
   ],
-  "questions": ["pending-bhartha-mogudu-register"],
-  "note": "Seed row has two words (భర్త and మెుగుడు). Two lexemes linked by synonyms. Batch 1 C2: \"భర్త is more formal\".",
+  "questions": ["B2-11"],
+  "note": "Seed row has two words (భర్త and మెుగుడు). Two lexemes linked by synonyms. Register is the default, not from the seed. Batch 1 C2 says \"భర్త is more formal\"; bead i3w.4 applies it. Batch 2 B2-11 asks more.",
   "verification": {
     "state": "draft",
     "reviewer": null,

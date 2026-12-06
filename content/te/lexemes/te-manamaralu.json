@@ -20,8 +20,8 @@
       "note": "Seed English: \"Granddaughter\". Seed Telugu: మనమరాలు. Seed romanization: Manamaralu."
     }
   ],
-  "questions": ["pending-manamaralu-spelling"],
-  "note": "Seed script మనమరాలు. The usual form is మనవరాలు (batch 1 D17: the speaker says both are used). మనవరాలు has no entry yet.",
+  "questions": ["B2-10b"],
+  "note": "Seed script మనమరాలు. The usual form is మనవరాలు (batch 1 D17: the speaker says both are used; bead i3w.4 applies it). మనవరాలు has no entry yet. Batch 2 B2-10b asks which is more common.",
   "verification": {
     "state": "draft",
     "reviewer": null,

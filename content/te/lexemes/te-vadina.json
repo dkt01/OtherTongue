@@ -6,7 +6,11 @@
   "script": "వదిన",
   "romanization_iso15919": "vadina",
   "romanization_casual": ["vadina"],
-  "gloss_en": ["older brother's wife", "older female cousin"],
+  "gloss_en": [
+    "sister-in-law (older)",
+    "maternal uncle's daughter (older cousin)",
+    "wife's older sister"
+  ],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
@@ -20,8 +24,7 @@
       "note": "Seed English: \"Sister-in-law (older)/ Maternal uncle's daughter (older cousin)/ Wife's sister (older)\". Seed Telugu: వదిన. Seed romanization: Vadina."
     }
   ],
-  "questions": ["pending-vadina-seed-gloss"],
-  "note": "Seed gloss says only \"Maternal uncle's daughter\" for the cousin. Batch 1 D7 gives the daughter of మామయ్య or అత్తయ్య, so the seed gloss is too narrow.",
+  "note": "Seed gloss copied as received. It says only \"Maternal uncle's daughter\" for the cousin; batch 1 D7 gives the daughter of మామయ్య or అత్తయ్య and more meanings; bead i3w.4 applies it.",
   "verification": {
     "state": "draft",
     "reviewer": null,

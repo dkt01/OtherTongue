@@ -20,8 +20,7 @@
       "note": "Seed English: \"Grandson\". Seed Telugu: మనవడ. Seed romanization: Manavadu."
     }
   ],
-  "questions": ["pending-manavadu-spelling"],
-  "note": "Seed script మనవడ ends in అ, not ు. The seed romanization \"Manavadu\" ends in u. Text copied as received. The usual spelling is మనవడు.",
+  "note": "Seed script మనవడ ends in అ, not ు. The seed romanization \"Manavadu\" ends in u. Text copied as received. The usual spelling is మనవడు; answered in batch 1 A3; bead i3w.4 applies it.",
   "verification": {
     "state": "draft",
     "reviewer": null,

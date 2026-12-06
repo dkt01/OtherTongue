@@ -21,8 +21,7 @@
       "note": "Seed English: \"Brother (older)\". Seed Telugu: అన్నయ్య. Seed romanization: Annaya."
     }
   ],
-  "questions": ["pending-annayya-romanization"],
-  "note": "Seed row has two words (అన్నయ్య and అన్న). Two lexemes linked by synonyms (ADR-0008 section 3). Seed romanization \"Annaya\" has one y; the script has doubled య్య.",
+  "note": "Seed row has two words (అన్నయ్య and అన్న). Two lexemes linked by synonyms (ADR-0008 section 3). Seed romanization \"Annaya\" has one y; the script has doubled య్య. Answered in batch 1 A9 (double y correct, either is common); bead i3w.4 applies it.",
   "verification": {
     "state": "draft",
     "reviewer": null,

@@ -6,7 +6,7 @@
   "script": "అల్లుడు",
   "romanization_iso15919": "alluḍu",
   "romanization_casual": ["alludu"],
-  "gloss_en": ["son-in-law", "sister's son (man speaking)", "brother's son (woman speaking)"],
+  "gloss_en": ["son-in-law", "brother's son", "brother-in-law's son"],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
@@ -20,8 +20,8 @@
       "note": "Seed English: \"Son-in-law/ Brother's son/ Brother-in-law's son\". Seed Telugu: అల్లుడు. Seed romanization: Alludu."
     }
   ],
-  "questions": ["pending-alludu-seed-gloss"],
-  "note": "Seed gloss \"Brother's son/ Brother-in-law's son\" lacks the speaker gender. Batch 1 D12 confirms the first sentence only.",
+  "questions": ["B2-14a", "B2-14b"],
+  "note": "Seed gloss copied as received. \"Brother's son/ Brother-in-law's son\" lacks the speaker gender. Batch 1 D12 gives the speaker-gender meanings; bead i3w.4 applies it. Batch 2 B2-14 asks about the seed gloss.",
   "verification": {
     "state": "draft",
     "reviewer": null,
