@@ -102,14 +102,14 @@ pre-commit runs the fast checks. CI runs the full checks for code and dependenci
 The four CI job names other than `Content (schema, validate)` are required checks on `main`. `Content (schema, validate)` is not required yet. [ADR-0008](adr/0008-content-schema.md) section 14 (CI job, rule 7) names three conditions for it:
 
 - The branch ruleset requires up-to-date branches and applies to administrators too (question H9).
-- Batch 1 and batch 2 have their `**Batch:**` and `**Reviewer:**` header lines (bead i3w.4, or i3w.12 if i3w.4 has not merged).
+- Batch 1 and batch 2 have their `**Batch:**` and `**Reviewer:**` header lines (added in the PR for bead i3w.12).
 - The validator is green on `main`.
 
 When all three hold, a human adds the job to the branch ruleset.
 
 On a pull request the job works out the base as the first parent of the merge commit. On a push to `main` the base is the commit before the push. The job fails if that commit is missing or is not an ancestor of `HEAD`.
 
-The validator has no `--base` option yet. The change rule comes with bead i3w.12. Until then the job sets `CONTENT_BASE`, but the validator does not read it. No local recovery command exists for a failed push run until i3w.12 adds `--base`.
+The validator has no `--base` option yet. The change rule comes with bead OtherTongue-i3w.53. Until then the job sets `CONTENT_BASE`, but the validator does not read it. No local recovery command exists for a failed push run until bead OtherTongue-i3w.53 adds `--base`.
 
 Each push to `main` has its own concurrency group, so a later push does not cancel or replace an earlier run. On a pull request, a new run cancels the older run for the same ref.
 

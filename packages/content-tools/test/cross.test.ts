@@ -479,7 +479,12 @@ describe('check 6: kin paths and rules', () => {
     r = runWith((t) => (rec(t, kin).questions = []));
     expectError(r.errors, kin, 'questions', /agent-inferred.*questions/);
     r = runWith((t) => (evidence(t, kin).covers = ['kin-term', 'kin-path']));
-    expectError(r.errors, kin, 'verification.evidence', /no evidence that covers kin-path/);
+    expectError(
+      r.errors,
+      kin,
+      'verification.evidence',
+      /must not have evidence that covers kin-path/,
+    );
   });
 
   it('a vocative form needs an address term', () => {

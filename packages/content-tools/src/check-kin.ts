@@ -88,7 +88,7 @@ export function checkKin(corpus: Corpus, r: Report): void {
         file,
         id,
         'verification.evidence',
-        'a rule with basis "agent-inferred" has no evidence that covers kin-path',
+        'a rule with basis "agent-inferred" must not have evidence that covers kin-path; change basis to native-answer',
       );
     }
 
