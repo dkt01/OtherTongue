@@ -51,7 +51,7 @@ Work moves through these stations in this sequence:
 Add each new document to `docs/README.md`.
 
 10. Keep temporary files in your own folder. Agents run in parallel and can share a scratch directory. Put your files in a subfolder named after your bead or PR (for example `scratchpad/iq3.7/`). Do not use generic names such as `pr-body.md` at the top level.
-11. Run `date +%F` to get the local date. In PowerShell, run `Get-Date -Format yyyy-MM-dd`. Do not use `date -u`. Do not use a date from memory. `bd show` prints dates in UTC. Do not copy them as the local date. A UTC date can be one day off: ahead in the Americas in the evening, behind in Asia in the morning. The incident source is [`docs/gates/G0-report.md`](gates/G0-report.md) (PR #23 and bead `i3w.5`). Agent prompts and skills that write dates repeat this rule.
+11. Keep timestamps in UTC. This covers `bd`, git, logs and JSON fields, and full ISO times with `Z`. Do not convert them. When you write a date for a person to read, use the local date of the human. This covers docs, file names such as `content/review/<date>-...`, review sheets, PR text and bead notes. Run `date +%F` to get it. In PowerShell, run `Get-Date -Format yyyy-MM-dd`. Do not use `date -u` or a date from memory. `bd show` prints dates in UTC. Convert them before you copy one into a document. A UTC date can be one day off: ahead in the Americas in the evening, behind in Asia in the morning. The incident source is [`docs/gates/G0-report.md`](gates/G0-report.md) (PR #23 and bead `i3w.5`). Agent prompts and skills that write dates repeat this rule.
 
 ## 4. Finding format (all reviewers)
 
