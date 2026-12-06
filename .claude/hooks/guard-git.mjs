@@ -83,7 +83,11 @@ for (const tokens of segments) {
       else if (!t[j].startsWith('-')) g.push(t[j]);
     }
     const ext = (g[0] === 'extension' || g[0] === 'ext') && g[1] === 'exec' ? 2 : 0;
-    if (g[ext] === 'alias' && g[ext + 1] === 'set' && g.slice(ext + 2).some((a) => /stack|merge/.test(a)))
+    if (
+      g[ext] === 'alias' &&
+      g[ext + 1] === 'set' &&
+      g.slice(ext + 2).some((a) => /stack|merge/.test(a))
+    )
       block('do not make a gh alias for stack or merge commands.');
     if (g[ext] === 'stack' && g[ext + 1] === 'merge')
       block('agents must not merge stacked pull requests (gh stack merge). The human merges.');
