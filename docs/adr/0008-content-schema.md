@@ -459,7 +459,7 @@ A change to `speaker` or `rel_age_to_speaker` touches `kin-path` for every path.
 5. `questions` is empty.
 6. The native speaker is the source of a `native-verified` item. The evidence (rule 3) is the citation, so `sources` can be empty. If a third-party source also supports the item, `sources` lists it (question H15).
 7. A kin rule has no provisional prefix (section 7, B2-01 rule 6).
-8. A seed list is not evidence. The speaker wrote the seed lists, but they had errors (plan section 2). Only an answer in a review batch counts.
+8. A seed list is not evidence. The speaker wrote the seed lists, but they had errors (plan section 2). Only an answer in a review batch counts. The linguist agent also proofreads material from the speaker (seed lists and answers). A possible error is flagged for the speaker: the linguist adds a `questions` entry and a row in the next review batch. The linguist does not change the text by itself.
 9. A kin rule: every lexeme in `terms[].id` is itself `native-verified`. So the validator fails a PR that lowers the state of a term lexeme until the PR also lowers the state of each `native-verified` rule that uses it.
 
 Effect: most seed lexemes stay `agent-checked` until batch 3 (bead i3w.25). Batch 3 asks about forms, registers and casual romanizations, with the main spelling of each. Batches 2 and 3 also ask, for each kin term, if people use it to address the relative or only to refer to them (`kin-use`). This effect is intended. G1 needs the seed corpus `native-verified`. So batch 3 must ask about every seed lexeme and every form (question H2).
