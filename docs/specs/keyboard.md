@@ -383,7 +383,7 @@ export type AnswerResult =
   | { kind: 'wrong'; expected: string; diff: AksharaDiff[] }
   | { kind: 'wrong-script' };                           // Latin answer where script is required
 
-export function compareAnswer(input: string, expected: string, accepted: string[], opts: { allowRomanized: boolean; romanizations: string[]; otherAcceptSets?: { id: string; romanizations: string[] }[]; requireTeluguDigits?: boolean }): AnswerResult;
+export function compareAnswer(input: string, expected: string, accepted: string[], opts: { allowRomanized: boolean; romanizations: string[]; iso?: string; otherAcceptSets?: { id: string; romanizations: string[] }[]; requireTeluguDigits?: boolean }): AnswerResult;
 ```
 
 Rules:
@@ -405,7 +405,7 @@ Rules:
 1. If the normalized input contains Latin letters and no Telugu letters, use the romanized path.
 2. If `allowRomanized` is false, return `wrong-script`. The quiz tells the learner to use Telugu script.
 3. If `allowRomanized` is true, normalize the input and each listed romanization with `normalizeLatin`: NFKD, remove combining marks, lowercase, remove spaces, hyphens and apostrophes.
-4. Compare with `romanization_iso15919` and every `romanization_casual[]` value of the lexeme that is not search-only. The caller builds `opts.romanizations` from these. A match returns `variant`.
+4. Compare with `romanization_iso15919` and every `romanization_casual[]` value of the lexeme that is not search-only. The caller builds `opts.romanizations` as the casual list in the stored order, so the first item is the main form. The caller passes the ISO form separately as `opts.iso`. The caller never passes a search-only form. A match returns `variant`.
 5. Do not transliterate Latin to Telugu in v1. Only listed romanizations count (design A, decided 2026-12-06). The ISO form is also accepted because it is stored data.
 6. If the input mixes Telugu and Latin letters, return `wrong`.
 7. Display (human decision 2026-12-06). The main display form is the first item of `romanization_casual[]`. The UI shows this form by default, not the ISO form. The UI may show the ISO form on request.
@@ -413,9 +413,11 @@ Rules:
    - If the input matches the main form, `otherForms` is not set.
    - If the input matches any other form (a listed alternative, or the ISO form), return `variant` with `otherForms` set. `otherForms` has the main form first, then the other listed forms. It does not have the typed form. It does not have a search-only form (romanization.md section 5, rule 2).
    - Example 1, a listed alternative: for తమ్ముడు the list is `thammudu`, `tammudu`. The learner types `tammudu`. `matched` is `tammudu` and `otherForms` is `["thammudu"]`. The UI shows `thammudu` as the main form.
-   - Example 2, the ISO form typed in full: for గొంతు the list is `gontu`, `gonthu`. The learner types `goṁtu`. No listed form matches, so `matched` is `goṁtu` and `otherForms` is `["gontu", "gonthu"]`. This counts as a non-main match.
+   - Example 2, the ISO form typed in full: for గొంతు the list is `gontu`, `gonthu`. The learner types `goṁtu`. No listed form matches, so `matched` is `goṁtu` and `otherForms` is `["gontu", "gonthu"]`. This counts as a non-main match. The typed `goṁtu` normalizes to `gomtu`, not `gontu`, so only the ISO form matches.
    - The UI shows the other forms in the feedback message.
-8. Forms of one lexeme never conflict with each other. A form in the accept set of another lexeme in the quiz pool is not correct (romanization.md section 4.1). The quiz passes the accept sets of the other lexemes in the pool as `otherAcceptSets`. If the input matches any of them, return `ambiguous`. `siblings` has the ids of the matching lexemes. `inTarget` is true if the input also matches the target's own set (a true collision). The UI shows a hint, not `wrong`. The pool itself is still open (bead mny).
+8. Forms of one lexeme never conflict with each other. A form in the accept set of another lexeme in the quiz pool is not correct (romanization.md section 4.1). The quiz passes the accept sets of the other lexemes in the pool as `otherAcceptSets`. If the input matches any of them, return `ambiguous`. `siblings` has the ids of the matching lexemes. `inTarget` is true if the input also matches the target's own set (a true collision). The UI shows a hint, not `wrong`. The pool itself is still open (bead OtherTongue-4nt, label `human`: the human decides what a quiz pool is).
+   - Recommendation in bead OtherTongue-4nt (the human decides): the quiz does not score `ambiguous` as correct or wrong. The learner can answer again. The quiz may show the Telugu word.
+   - True collision: if the pool has పదం and పాదం, `padam` typed for పదం matches the sets of both words. The result is `ambiguous` with `inTarget` true. The learner types `paadam` for పాదం, or the Telugu word.
 
 Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digital-writing track require script. Recall quizzes in the Core track allow casual romanized answers (curriculum.md A8, H2).
 
@@ -816,6 +818,7 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 - **Acceptance criteria:**
   - One unit test exists for each rule in sections 6.1 to 6.4. This includes the format characters U+200B, U+FEFF, U+200E, U+200F and U+00AD.
   - The panel-versus-IME fixture gives `exact` (section 6.3, rule 8).
+  - The tests in romanization.md section 7, tests 5 and 6, pass: the main form and the alternatives (`otherForms`), and the hint cases. The `otherAcceptSets` and `ambiguous` contract (section 6.4, rule 8) is tested, including `siblings` and `inTarget`.
   - `AksharaDiff` has a text form for the UI (section 6.3, rule 7).
   - The digit step (section 6.1, step 6) and the `requireTeluguDigits` flag (section 6.3, rule 1) work. The digit tests in section 6.3, rule 9 pass.
   - Segmenter tests use fixed expected arrays, including `మ్ము`, `క్ష`, `స్త్ర` and a ZWNJ case. They do not call `Intl.Segmenter`.
