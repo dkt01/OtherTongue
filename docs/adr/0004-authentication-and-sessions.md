@@ -219,7 +219,7 @@ Bead OtherTongue-uei.17 records invite use in the security log.
 
 Auth tables hold no language content, so they have no `language_id`. Each migration has a reversible down step.
 
-The API deletes an account after 18 months with no sign-in (D8). Before it deletes, it sends the three warning emails of D8. These emails go to the verified email address only. An account with no verified email gets no warning (open question for the human: delete it anyway, or keep it until the owner adds an email?). The warning emails are not security notices. They use the reset and verification email budget. The privacy policy must state the period.
+The API deletes an account after 18 months with no sign-in (D8). Before it deletes, it sends the three warning emails of D8. These emails go to the verified email address only. A sign-in is the only activity: a sign-in with a password, a passkey or a recovery code resets the 18 months. A session lasts at most 90 days, so a person who uses the app signs in again within that time. An account with no verified email gets no warning email. The sign-in response for such an account carries a notice flag, and the app shows a notice on every sign-in: the account is deleted after 18 months with no sign-in, and an email address gives a warning first. The API then deletes the account at 18 months, as for every other account (human decision, 2026-12-05, bead OtherTongue-uei.25). The warning emails are not security notices. They use the reset and verification email budget. The privacy policy must state the period.
 
 A repeated signup does not give the same result. If a client sends a signup again after a lost response, it gets `409 username_taken`. The client then offers sign-in with the same username.
 
@@ -245,7 +245,7 @@ These paths let `builder-web` and `builder-rust` work in parallel. The OpenAPI f
 | `POST /api/auth/login` | `username`, `password` | `200`, session cookie | `401 invalid_credentials`, `429`, `503 busy` |
 | `POST /api/auth/logout` | none | `204` | `401` |
 | `POST /api/auth/logout-all` | none | `204` | `401` |
-| `GET /api/auth/session` | none | `200` with `user_id`, `username`, `roles`, `recovery_codes_left` | `401` |
+| `GET /api/auth/session` | none | `200` with `user_id`, `username`, `roles`, `recovery_codes_left`, `deletion_notice` (true when the account has no verified email) | `401` |
 | `POST /api/auth/password` | `current_password`, `new_password` | `204`, new session cookie | `401`, `403 step_up_failed`, `422 weak_password`, `429`, `503 busy` |
 | `POST /api/auth/email` | `email`, `current_password` | `202` | `401`, `403 step_up_failed`, `429`, `503 busy`, `503 email_unavailable` |
 | `POST /api/auth/email/verify` | `token` | `204` | `400 invalid_token` |
