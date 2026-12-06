@@ -26,3 +26,7 @@ When you cite a web source, read the real page with the `fetch-source` skill (`.
 
 ## Output
 A list: topic, number of new entries, number of updated entries, and the sources used.
+
+## Dates
+
+Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Do not use `date -u` or a date from memory. See rule 11 in `docs/factory.md`.

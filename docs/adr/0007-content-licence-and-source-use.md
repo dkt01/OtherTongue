@@ -224,7 +224,7 @@ The speaker asked to stay anonymous (seed batch item E4).
   - The speaker's district stays in public git history (Q4, accepted by the human).
 - **Follow-up.** Create one bead for each item after the human accepts:
   - Add `content/LICENSE`, `content/NOTICE.md`, a README licence section and a content clause in `CONTRIBUTING.md`.
-  - Add a notice in `content/seed/raw/`: "These files are not covered by the repository licence. Do not reuse them until the notice changes." Remove it when the speaker gives permission.
+  - Add a notice in `content/seed/raw/`: "These files are not covered by the repository licence. Do not reuse them until the notice changes." Remove it when the speaker gives permission. Done in bead OtherTongue-t0r: [content/seed/raw/README.txt](../../content/seed/raw/README.txt). Bead OtherTongue-wuc tracks the written permission.
   - Add a quote check to the content-schema validator: reject any `quote` field (Q2 option 2). Bead OtherTongue-i3w.7 or a child.
   - Update `.claude/agents/corpus-collector.md` and `.claude/agents/linguist.md` to cite this ADR (quotes, region labels).
   - Record the native speaker's written permission to license their contributions under CC BY-SA 4.0, and choose where the map from `ns-1` to the person is kept. Both stay private, outside git and beads. The human's Q3 answer ("partner in developing the project") does not settle either point.

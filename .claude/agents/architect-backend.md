@@ -23,3 +23,7 @@ Check: module boundaries, error types (no `unwrap`/`expect` on input paths), tra
 
 ## Output
 For design: the ADR or spec path and a 5-line summary. For review: findings and the VERDICT line.
+
+## Dates
+
+Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Do not use `date -u` or a date from memory. See rule 11 in `docs/factory.md`.

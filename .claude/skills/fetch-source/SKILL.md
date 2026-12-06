@@ -44,3 +44,7 @@ A step has failed when it returns a bot check, a login wall, a CAPTCHA, an error
 - Check each claim that cites it. Fix claims the real text does not support.
 - Label the source "fetched" with the date. For a Wayback copy, label it "fetched (Wayback snapshot <timestamp>)". Keep "search summary only" for sources you could not read.
 - Report which step worked for each URL (a short table). List the URLs that failed every step you could try.
+
+## Dates
+
+Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Do not use `date -u` or a date from memory. See rule 11 in `docs/factory.md`.
