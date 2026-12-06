@@ -20,7 +20,17 @@
       "note": "Seed English: \"Sister's husband/ Husband's brother (older)/ Mammayya's brother (older)\". Seed Telugu: బావా. Seed romanization: Bava."
     }
   ],
-  "questions": ["B2-16a", "B2-03"],
+  "questions": [
+    "B2-16a",
+    "B2-01a",
+    "B2-01b",
+    "B2-01c",
+    "B2-01f",
+    "B2-01g",
+    "B2-03a",
+    "B2-03b",
+    "B2-03c"
+  ],
   "note": "Seed script బావా has a long final vowel. The word బావ and the call form బావా may be mixed up (batch 1 A7: the speaker says బావా is correct; batch 2 B2-16a asks again). The seed gloss also has \"Mammayya's brother (older)\", probably a slip for the son of మామయ్య or అత్తయ్య; not copied into gloss_en. Batch 1 D8 gives the speaker's meanings (always the wife's older brother for a man); bead i3w.4 applies them. Batch 2 B2-03 asks what a woman calls these relatives.",
   "verification": {
     "state": "draft",

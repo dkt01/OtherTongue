@@ -24,6 +24,7 @@
       "note": "Seed English: \"Sister-in-law (older)/ Maternal uncle's daughter (older cousin)/ Wife's sister (older)\". Seed Telugu: వదిన. Seed romanization: Vadina."
     }
   ],
+  "questions": ["B2-01a", "B2-01d", "B2-01e", "B2-01h", "B2-01i"],
   "note": "Seed gloss copied as received. It says only \"Maternal uncle's daughter\" for the cousin; batch 1 D7 gives the daughter of మామయ్య or అత్తయ్య and more meanings; bead i3w.4 applies it.",
   "verification": {
     "state": "draft",

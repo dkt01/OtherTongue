@@ -9,7 +9,7 @@
   "gloss_en": [
     "sister-in-law (younger)",
     "brother's wife (younger)",
-    "mamayya's daughter (younger)"
+    "mamayya's daughter (younger, man speaking)"
   ],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -24,8 +24,8 @@
       "note": "Seed English: \"Sister-in-law (younger)/Brother's wife (younger)/ A guy's mammayya's daughter (younger)\". Seed Telugu: మరదలు. Seed romanization: Maradhalu."
     }
   ],
-  "questions": ["B2-07"],
-  "note": "Seed gloss copied as received; \"mammayya\" in the seed is a typo for Mamayya. Batch 1 D9 asks about the younger brother's wife and the answer is \"correct\" without detail; bead i3w.4 applies it. Batch 2 B2-07 asks what a woman calls her younger brother's wife.",
+  "questions": ["B2-07", "B2-01a", "B2-01d", "B2-01e"],
+  "note": "Seed gloss copied as received, except that the spelling mammayya is corrected to mamayya; the seed said \"A guy's mammayya's daughter\", so the speaker limit (man speaking) is kept in the gloss. Batch 1 D9 asks about the younger brother's wife and the answer is \"correct\" without detail; bead i3w.4 applies it. Batch 2 B2-07 asks what a woman calls her younger brother's wife.",
   "verification": {
     "state": "draft",
     "reviewer": null,

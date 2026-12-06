@@ -20,6 +20,7 @@
       "note": "Seed English: \"Husband's brother's wife (younger)/ Mammayya's son (younger)\". Seed Telugu: మరిది. Seed romanization: Maridi."
     }
   ],
+  "questions": ["B2-01a", "B2-01f", "B2-01g"],
   "note": "Seed gloss copied only in part. The first seed meaning \"Husband's brother's wife (younger)\" is left out of gloss_en because batch 1 D10 says to ignore it (the speaker's meaning is husband's younger brother for a woman, and a younger male cousin). Bead i3w.4 applies D10.",
   "verification": {
     "state": "draft",
