@@ -9,14 +9,14 @@ This folder makes Telugu audio samples with open TTS models. It also has a blind
 | `samples/NOTICE.md` | Licence of the clips. The repository licence does not cover them. |
 | `samples/metrics.json` | Speed, size, model commits and signal checks for each model and clip. |
 | `rate.html` | Blind rating page, ranking question and device voice check. |
-| `clips.js` | Generated. Repo copy of the clip list (SYSPIN only, because MMS clips are not in git). |
+| `clips.js` | Generated. Repo copy of the clip list (all models, without the clips that screening removed). Not blind. |
 | `rate-key.js` | Generated. The key for `clips.js`. The page loads it only when you press **Reveal**. |
 
 ## Set up (Windows, CPU only)
 
 Note: you need this venv only for `synth`. The `page`, `bundle` and `score` commands use only the Python standard library. Any Python 3.10 or later works for them.
 
-Note: Python 3.14 does not work with the TTS packages. Use `uv` to make a Python 3.11 venv outside the repo. The model files go to the Hugging Face cache, also outside the repo (about 0.8 GB for SYSPIN and MMS, plus 3.8 GB for Parler).
+Note: Python 3.14 does not work with the TTS packages. Use `uv` to make a Python 3.11 venv outside the repo. The model files go to the Hugging Face cache, also outside the repo (about 0.7 GB for SYSPIN, 3.8 GB for Parler and 3.1 GB for the screening ASR model).
 
 ```bash
 uv venv --python 3.11 "$TEMP/tts-venv"
@@ -33,13 +33,25 @@ export HF_HOME="$TEMP/hf-cache"   # optional: keep downloads in one place
 Run from `spikes/tts/`:
 
 ```bash
-"$PY" -I generate.py synth --models syspin-f,syspin-m,mms
+"$PY" -I generate.py synth --models syspin-f,syspin-m,parler
+"$PY" -I generate.py asr
+python -I generate.py report --removed-dir "$HOME/Documents/OtherTongue-review/tts-<date>/removed"
 python -I generate.py page
 ```
 
 - Each run gives the same audio (fixed seeds).
+- `synth` trims leading and trailing silence with one rule for every model (frames 40 dB below the loudest frame; 100 ms kept at each end). `metrics.json` has the length before and after.
 - `generate.py` pins the Hugging Face commit of each model (`revision`). The committed samples were made before the pins existed, with unpinned `main`. `metrics.json` records the commit that `main` pointed to at that time.
-- The MMS clips stay on your disk only. `.gitignore` keeps them out of git (CC-BY-NC, see `samples/NOTICE.md`).
+- Meta MMS was dropped on 2026-12-05. It is not in `generate.py` or in the bundle. `.gitignore` still blocks `samples/mms/`.
+
+### Automatic screening
+
+`asr` transcribes each clip with an open Telugu speech recognizer (`vasista22/whisper-telugu-medium`, Apache-2.0, evaluation only; download 3.1 GB). `report` writes `samples/screening.md` and can copy the removed clips to a folder for the human to listen to.
+
+- A clip is removed only if two signals agree: high character error rate (CER) of the transcript, and a failed signal check or a duration outlier.
+- A clip with only one signal stays in the set. `screening.md` lists it as borderline.
+- `page` and `bundle` leave out the removed clips. The key lists them, and `score` counts each one as a failure (see the decision rule in the spike doc).
+- The thresholds are constants in `generate.py` (`CER_HIGH`, `DUR_RATIO_LOW`, `DUR_RATIO_HIGH`). If you change them, run `report`, `page` and `bundle` again. You do not need to run `asr` again.
 
 ### Indic Parler-TTS (gated)
 
@@ -49,7 +61,7 @@ The model page needs a Hugging Face login. You must accept the gate conditions. 
 2. Use a Hugging Face account that the project owns, not a personal account.
 3. Accept the conditions.
 4. Log in: `"$TEMP/tts-venv/Scripts/hf.exe" auth login`. Or set `HF_TOKEN` for one shell.
-5. Run `"$PY" -I generate.py synth --models parler`. The download is 3.8 GB. Estimated time: 10–40 s per clip, so about 5–20 minutes for 27 clips (not measured).
+5. Run `"$PY" -I generate.py synth --models parler`. The download is 3.8 GB. Measured: 6–39 s per clip (mean 12 s) on 4 CPU threads, about 5 minutes for 27 clips.
 6. Run `python -I generate.py page` again.
 
 `PARLER_SPEAKER` changes the voice (default `Lalitha`; the card also recommends `Prakash`). `PARLER_REPO` changes the model (no pinned commit then). The code path was smoke-tested with `parler-tts/parler-tts-tiny-v1` only.
@@ -79,9 +91,8 @@ Note: send the bundle only after the human decides bead OtherTongue-3nu (Parler 
 
 ### Bundle contents
 
-- Every clip of each shippable model (SYSPIN, and Parler if it ran).
-- 5 MMS clips only, as a reference voice (anchors).
-- 5 repeated clips with new codes, to check if the scores are consistent.
+- Every clip of each model (Parler, SYSPIN female, SYSPIN male) that screening did not remove.
+- 3 repeated clips with new codes, at least 15 clips after the first copy, to check if the scores are consistent. Repeats come only from clips that stay in the set.
 - A ranking question: each voice says the same 2 phrases, with a label such as "Voice 2".
 
 ### Phones on the same Wi-Fi (optional)

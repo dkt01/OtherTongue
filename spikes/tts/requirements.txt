@@ -8,3 +8,6 @@ huggingface-hub==0.36.2
 numpy==2.4.6
 soundfile==0.14.0
 imageio-ffmpeg==0.8.2
+# sentencepiece 0.2.1+ needs protobuf 6+; descript-audiotools needs protobuf <5.
+sentencepiece==0.2.0
+protobuf==4.25.9
