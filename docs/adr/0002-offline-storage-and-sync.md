@@ -1,6 +1,6 @@
 # ADR-0002: Offline storage, content packs and event sync
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-05)
 - **Date:** 2026-12-05
 - **Deciders:** Project owner (human approver); architect-frontend, architect-backend
 - **Bead:** OtherTongue-iq3.23

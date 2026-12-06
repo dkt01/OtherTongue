@@ -1,18 +1,18 @@
 # Gate G0 report — Phase 0: Foundation & factory bootstrap
 
-Date: 2026-12-05 · Gate bead: OtherTongue-v7v · Recommendation: **ADVANCE WITH CONDITIONS**
+Date: 2026-12-05 · Gate bead: OtherTongue-v7v · Recommendation: **ADVANCE**
 
-The conditions are two actions only the human can do, and three small follow-ups. See "Decision for the human".
+The human decided the open items on 2026-12-05. See "Decision for the human".
 
 ## Criteria
 
 | Criterion | Status | Evidence |
 |---|---|---|
-| ADRs approved by the human | **PARTLY MET** | ADR-0001 is Accepted (#1). ADR-0002 and ADR-0003 (#21) and ADR-0004 and ADR-0005 (#22) were reviewed, answered by the human and merged. Their `Status` field still says `Proposed`. The ADR rules say only the human changes it to `Accepted`. See decision 1 below, and check the open items in "Open work" first. |
-| CI green and required on PRs | **MET** | CI is green on `main` (latest completed runs: success). The repository ruleset `main` (id 28803094, active, no bypass actors) requires a pull request, blocks force pushes and deletion, and requires the four CI jobs by name. The names match `.github/workflows/ci.yml`. Caveats: required approvals is 0 and "up to date" is off. Agents work through the same GitHub account as the human, so "the human merges every PR" rests on the guard hook (`.claude/hooks/guard-git.mjs`) and trust, not on GitHub. See decision 2. |
+| ADRs approved by the human | **MET** | ADR-0001 is Accepted (#1). ADR-0002 to ADR-0005 (#21, #22) were reviewed, answered by the human and merged. The human accepted them on 2026-12-05, and this PR sets their `Status` to `Accepted (2026-12-05)`. Open items inside them are listed under "Open work". |
+| CI green and required on PRs | **MET** | CI is green on `main` (latest completed runs: success). The repository ruleset `main` (id 28803094, active, no bypass actors) requires a pull request, blocks force pushes and deletion, and requires the four CI jobs by name. The names match `.github/workflows/ci.yml`. Caveats: required approvals is 0 and "up to date" is off. Agents work through the same GitHub account as the human, so "the human merges every PR" rests on the guard hook (`.claude/hooks/guard-git.mjs`) and trust, not on GitHub. The human cannot approve in GitHub, because agents commit as the human's own account. The human accepts this. |
 | One bead delivered through the pipeline with a useful Review Packet | **MET** | Pilot bead `iq3.12` (#20): worktree, builder, review panel, fix round, Review Packet, human merge. Later PRs (#21, #22, #24) used the same flow with 3, 4 and 1 panel runs. The pilot changed the process (fewer reviewers in later rounds, clean-up after merge). |
 | Spike reports read and decisions recorded | **MET** | Five spikes in `docs/spikes/`. Fonts: ADR-0003. Offline and sync: ADR-0002. Passkeys and sign-in: ADR-0004. Keyboard: `docs/specs/keyboard.md` (#13). TTS: spike 0001 "Decision" (#24). Open: the phone and desktop voice check of spike 0001 (bead `iq3.7` stays open); passkey device tests wait for `othertongue.net` (ADR-0004 D2). |
-| TTS approach chosen | **MET** | Human decision 2026-12-05: Indic Parler-TTS, with the credit line in `spikes/tts/samples/NOTICE.md`. Evidence: the native speaker's blind ratings (Parler rank 1, 24 of 27 clips OK; both SYSPIN voices fail). There is **no TTS ADR** yet; see follow-up 3. |
+| TTS approach chosen | **MET** | Human decision 2026-12-05: Indic Parler-TTS, with the credit line in `spikes/tts/samples/NOTICE.md`. Evidence: the native speaker's blind ratings (Parler rank 1, 24 of 27 clips OK; both SYSPIN voices fail). There is **no TTS ADR** yet; see follow-up 1. |
 
 ## Documentation
 
@@ -23,7 +23,7 @@ Due by G0 (table under hard rule 9 in `docs/factory.md`):
 | `docs/dev-setup.md` | MET | Exists. `doctor.mjs` was checked on Windows only (PR #8). |
 | `docs/building.md` | MET | Exists. It names the four CI jobs, and the names match `.github/workflows/ci.yml`. |
 | `docs/dependencies.md` | MET | Exists (#11). |
-| ADRs for decisions with long-term effect | PARTLY MET | Five ADRs exist. TTS has no ADR (follow-up 3). |
+| ADRs for decisions with long-term effect | PARTLY MET | Five ADRs exist. TTS has no ADR (follow-up 1). |
 
 Documents due later (`configuration.md`, `deploy.md` at G2; `operations.md` at G6) are not due yet. The ADRs already list what they must hold.
 
@@ -39,10 +39,9 @@ Open `human` beads outside Phase 0, listed so nothing is lost: `uei.27` (ZeptoMa
 
 Open items inside the merged ADRs (not beads of Phase 0):
 
-- ADR-0004 Q4: usernames accept Unicode. ZWNJ and ZWJ stay rejected. This is the author's reading of "UTF-8 characters". The human has not confirmed it.
 - ADR-0005 Q1: still to check: CPU architecture, whether NAS ports 80 and 443 are free, whether the router WAN address is public (CGNAT), and the Xfinity inbound port 80 behaviour (unverified).
 - ADR-0005 D4a and the Caddy deSEC plugin: not yet tested with the scoped token (`uei.5`).
-- `plan.md` still names DuckDNS, "HTTP first" and the old passkey order. A bead exists for the update (`plan.md` PR after merges).
+- `plan.md` named DuckDNS, "HTTP first" and the old passkey order. A separate PR updates it.
 - Follow-up minors in `uei.18` and `uei.19`.
 
 No open bugs (P0 or P1).
@@ -51,10 +50,10 @@ No open bugs (P0 or P1).
 
 The skeptic found no blocker. Its strongest finding was an error in this report: the draft said `main` had no branch protection, but a ruleset exists. It is corrected above. The skeptic's other points:
 
-1. ADRs 0002 to 0005 still say `Proposed`, although you answered and merged them. Only the status line is out of date (decision 1).
+1. ADRs 0002 to 0005 said `Proposed`, although the human answered and merged them. Fixed in this PR after the human accepted them.
 2. The UTC date slip happened again (bead `i3w.5` shows 2026-12-06). Bead `i3w.4` fixes only the #23 content. A new bead covers the cause.
 3. No record proves that you, and not an agent, did the merges, because all PRs show the same account. This is trust-based (see criterion 2).
-4. `plan.md` still says DuckDNS and "HTTP first". A bead exists.
+4. `plan.md` still said DuckDNS and "HTTP first". A separate PR updates it.
 
 Verified OK by the skeptic: the four job names match `building.md` and the ruleset; CI runs on all PRs (no path filters); the documents due at G0 exist; the Parler licence reasoning is written down; the TTS ADR bead exists. The skeptic's view: none of this blocks the gate.
 
@@ -72,17 +71,19 @@ Numbers come from `gh` and `bd`. They are rough: the factory does not record the
 
 ## Decision for the human
 
-Before you approve, do these two things:
+The human made these decisions on 2026-12-05:
 
-1. **Accept ADRs 0002 to 0005.** Each file has `Status: Proposed`. You merged them after answering every question. If you accept them, change the status line in each file and in `docs/adr/README.md` to `Accepted (date)`, or tell me to do it for you.
-2. **Confirm or correct ADR-0004 Q4** (ZWNJ and ZWJ in usernames).
+- Accept ADRs 0002 to 0005 (done in this PR).
+- ADR-0004 Q4: ZWNJ and ZWJ stay rejected in usernames (recorded in ADR-0004).
+- No required approving review: agents commit as the human's account, so GitHub does not allow the human to approve. The guard hook and the human's merge are the control.
+- DuckDNS is not needed: deSEC and its scoped tokens replace it (ADR-0005 D4, D4a).
 
-One question for you, not a condition: do you want the ruleset to require 1 approving review? Agents and you share one GitHub account, so a review rule would need a second account (for example a bot or a collaborator). Today the hook is the only barrier to an agent merging. The skeptic asks this.
+Nothing else blocks the gate.
 
 Follow-ups that do not block the gate:
 
-3. Write a TTS ADR (ADR-0006): Parler as the build-time model, the credit line, how to regenerate a bad clip, and the maximum share of low clips. The bead is `OtherTongue-i3w.5`. It must exist before the first audio pack ships.
-4. Agents must use the local date, not UTC (a bead exists; the slip happened twice).
-5. Phase 1 starts with the content schema (`i3w.*`). `i3w.4` applies the native speaker's answers.
+1. Write a TTS ADR (ADR-0006): Parler as the build-time model, the credit line, how to regenerate a bad clip, and the maximum share of low clips. The bead is `OtherTongue-i3w.5`. It must exist before the first audio pack ships.
+2. Agents must use the local date, not UTC (a bead exists; the slip happened twice).
+3. Phase 1 starts with the content schema (`i3w.*`). `i3w.4` applies the native speaker's answers.
 
 To approve: `bd human respond OtherTongue-v7v --response "approved"` (or close the gate bead). To send back: comment on the gate bead with what must change.
