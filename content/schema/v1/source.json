@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "source.json",
+  "title": "Source record (ADR-0008 section 8)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "id",
+    "language",
+    "source_type",
+    "title",
+    "url",
+    "accessed"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.json#/$defs/schemaVersion" },
+    "type": { "const": "source" },
+    "id": { "$ref": "common.json#/$defs/id" },
+    "language": { "$ref": "common.json#/$defs/languageCode" },
+    "source_type": {
+      "enum": [
+        "film",
+        "series",
+        "song",
+        "news",
+        "social",
+        "forum",
+        "book",
+        "dictionary",
+        "website",
+        "dataset",
+        "native-speaker",
+        "project"
+      ]
+    },
+    "title": { "$ref": "common.json#/$defs/text" },
+    "url": { "type": ["string", "null"], "pattern": "^https://[^\\s]+$" },
+    "accessed": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "published": {
+      "type": "string",
+      "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$"
+    },
+    "author": { "$ref": "common.json#/$defs/text" },
+    "locator": { "type": "string" },
+    "licence": { "$ref": "common.json#/$defs/text" },
+    "note": { "type": "string" }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tags.json",
+  "title": "Tag list (ADR-0008 section 1, rule 8)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "tags"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schema_version": { "$ref": "common.json#/$defs/schemaVersion" },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label_en"],
+        "properties": {
+          "id": { "$ref": "common.json#/$defs/tagId" },
+          "label_en": { "$ref": "common.json#/$defs/text" }
+        }
+      }
+    }
+  }
+}
