@@ -25,7 +25,7 @@
     }
   ],
   "questions": ["pending-te-casual-dh-bh"],
-  "note": "Script has భ (bh); the seed romanization has b.",
+  "note": "Script has భ (bh); the seed romanization has b. See the note on te-padhi for pending-te-casual-dh-bh.",
   "verification": {
     "state": "draft",
     "reviewer": null,
