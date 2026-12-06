@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-paadham",
+  "language": "te",
+  "script": "పాదం",
+  "romanization_iso15919": "pādaṁ",
+  "romanization_casual": ["paadham"],
+  "gloss_en": ["foot"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Foot",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Paadham."
+    }
+  ],
+  "questions": ["pending-paadham-register"],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-kaali-vellu",
+  "language": "te",
+  "script": "కాలి వేళ్ళు",
+  "romanization_iso15919": "kāli vēḷḷu",
+  "romanization_casual": ["kaali vellu"],
+  "gloss_en": ["toes"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Toes",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Kaali vellu."
+    }
+  ],
+  "note": "Plural, literally fingers of the foot. Batch 1 B6 confirmed: one finger or toe is వేలు. Bead i3w.4 adds the singular.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

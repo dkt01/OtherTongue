@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-chethi-vellu",
+  "language": "te",
+  "script": "చేతి వేళ్ళు",
+  "romanization_iso15919": "cēti vēḷḷu",
+  "romanization_casual": ["chethi vellu"],
+  "gloss_en": ["fingers"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Fingers",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Chethi vellu."
+    }
+  ],
+  "note": "Plural, literally fingers of the hand. Batch 1 B6 confirmed: one finger is వేలు. Bead i3w.4 adds the singular.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

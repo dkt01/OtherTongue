@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pallu-teeth",
+  "language": "te",
+  "script": "పళ్ళు",
+  "romanization_iso15919": "paḷḷu",
+  "romanization_casual": ["pallu"],
+  "gloss_en": ["tooth"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Tooth",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Pallu."
+    }
+  ],
+  "note": "Seed script is the plural (teeth). Batch 1 B2 confirmed: one tooth is పన్ను. పళ్ళు is also fruits, so the ID has a suffix. Bead i3w.4 adds the singular.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

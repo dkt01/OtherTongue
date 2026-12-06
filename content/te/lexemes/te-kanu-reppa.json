@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-kanu-reppa",
+  "language": "te",
+  "script": "కనురెప్ప",
+  "romanization_iso15919": "kanureppa",
+  "romanization_casual": ["kanu reppa"],
+  "gloss_en": ["eyelash"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Eyelash",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Kanu reppa."
+    }
+  ],
+  "questions": ["pending-eyelash-eyelid"],
+  "note": "The seed romanization has a space that the script does not have.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

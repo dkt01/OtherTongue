@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-kaalu",
+  "language": "te",
+  "script": "కాలు",
+  "romanization_iso15919": "kālu",
+  "romanization_casual": ["kaalu"],
+  "gloss_en": ["leg"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Leg",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Kaalu."
+    }
+  ],
+  "note": "Everyday speech also uses కాలు for the foot.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

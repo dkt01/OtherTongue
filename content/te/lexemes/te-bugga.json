@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bugga",
+  "language": "te",
+  "script": "బుగ్గా",
+  "romanization_iso15919": "buggā",
+  "romanization_casual": ["bugga"],
+  "gloss_en": ["cheek"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Cheek",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Bugga."
+    }
+  ],
+  "note": "Batch 1 A6 was answered; i3w.4 applies it. Seed script has a long ా that the seed romanization does not have.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

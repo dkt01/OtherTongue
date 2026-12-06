@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-carman",
+  "language": "te",
+  "script": "చర్మం",
+  "romanization_iso15919": "carmaṁ",
+  "romanization_casual": ["carman"],
+  "gloss_en": ["skin"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Skin",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Carman."
+    }
+  ],
+  "note": "Batch 1 A8 was answered: the seed romanization Carman is a typo, the speaker's spelling is Charmam. Bead i3w.4 applies it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
