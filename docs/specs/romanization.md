@@ -1,6 +1,6 @@
 # Telugu romanization rules
 
-**Status:** draft by the Telugu linguist agent, 2026-12-05. Bead: OtherTongue-i3w.2.
+**Status:** draft by the Telugu linguist agent, 2026-12-05. Bead: OtherTongue-i3w.2. Revised 2026-12-06 (bead OtherTongue-aev): design A is decided, see 4.5.
 **Verification:** `agent-checked` at most. No rule here is `native-verified`. Open questions are in section 9. They go to the native speaker in batch 3 (bead OtherTongue-i3w.25).
 
 This document defines two things:
@@ -16,10 +16,15 @@ The native speaker says that most people type Telugu in English letters. Telugu 
 
 | Field | Purpose | Rule |
 |---|---|---|
-| `romanization_iso15919` | One exact, reversible spelling. Used for display, the validator and the audit trail. | Section 2. One value. Made from the script by rule. |
-| `romanization_casual[]` | The spellings people really type. Used for search and for typed quiz answers. | Section 4. A list. The first item is the preferred form. |
+| `romanization_iso15919` | One exact, reversible spelling. Stored and canonical. Used for the validator, search and the audit trail. It is not the default display form. | Section 2. One value. Made from the script by rule. |
+| `romanization_casual[]` | The spellings people really type. Used for search and for typed quiz answers. | Section 4. A list. The first item is the main display form. |
 
-The ISO form is not "what people type". Do not show the ISO form alone to a beginner. Show the preferred casual form first and the ISO form on request.
+The ISO form is not "what people type". Human decision 2026-12-06: macrons and dots are not common for native speakers who write on messaging apps, and the ISO form is much like what a machine translator gives. So:
+
+- **Main display form.** The first item of `romanization_casual[]`. The app shows this form to learners by default, in lessons, the dictionary and quiz feedback.
+- **ISO form.** Stored and canonical for data, the validator and search. The app does not show it by default. It may show it on request (for example in a detail view).
+- **Other forms shown on an alternative.** When a learner types a valid listed form that is not the main form, the app accepts it and also shows the other listed forms (the main form first). Example: the learner types `tammudu` for తమ్ముడు and the main form is `thammudu`. The app marks the answer correct and shows `thammudu` and the other listed forms. The learner then sees how other people write the word.
+- **Which spelling is the main one** for each word is a question for the native speaker (R17, batch 3).
 
 ## 2. Canonical form: ISO 15919
 
@@ -103,7 +108,7 @@ A romanization is canonical if a table-driven transliteration of the NFC script 
 | Kind | Example for తమ్ముడు | Where used |
 |---|---|---|
 | ISO 15919 | `tammuḍu` | Data field `romanization_iso15919`. |
-| Casual, English-like | `thammudu`, `tammudu` | `romanization_casual[]`. Search and quiz answers. |
+| Casual, English-like | `thammudu`, `tammudu` | `romanization_casual[]`. Search and quiz answers. The first item is the main display form. |
 | Source spelling | what the native speaker wrote in the seed list | Keep it in the data for search (listed in `sources[]` with the note "seed spelling"). A spelling that the native speaker marked wrong (A8, A10, A11) is search-only: it is not in the quiz accept set (section 5, rule 2). Put any doubt in `questions`. The field `questions` comes from the linguist agent rules. Plan section 2 does not list it yet (see bead mny). |
 
 ## 4. Casual romanization rules
@@ -114,11 +119,11 @@ The rules below describe what people type. They are agent knowledge, built from 
 
 Casual spelling is not a code. Many spellings stand for one word. The app must accept any spelling that a Telugu speaker could reasonably type for that word. The app must not accept a spelling for a different word.
 
-So the rule for the learner is: the typed answer is correct if it matches the **accept set** of the word. The accept set is every spelling that the unit table (section 4.3) allows for the ISO form, plus every spelling in `romanization_casual[]` that is not search-only.
+So the rule for the learner is: the typed answer is correct if it matches the **accept set** of the word. The accept set is every spelling in `romanization_casual[]` that is not search-only, plus the ISO form (with or without marks, see 4.2). The app does not make other spellings from the unit table (design A, decided 2026-12-06, see 4.5).
 
-**Collision rule.** Many accept sets overlap. Example: `kalu` is a spelling of కళ్ళు (eyes) and of కాలు (leg). `palu` is a spelling of పళ్ళు (teeth) and of పాలు (milk). Under the double-letter rule (4.4), `velu` is a spelling of వేళ్ళు (fingers) and of వేలు (finger). `mokalu` is a spelling of మోకాళ్ళు (knees) and of మోకాలు (knee). So: **a typed form that is in the accept set of another lexeme in the quiz pool is not correct.** The quiz shows a hint instead ("this spelling also fits another word"). This rule makes the accept sets safe for plural against singular pairs (batch 1, answers B1 to B6).
+**Collision rule (the pool rule).** Accept sets of different lexemes can overlap, because an author can list a form that fits two words, and because the compare removes marks (4.2). Example: `kalu` is a spelling of కళ్ళు (eyes) and of కాలు (leg). `palu` is a spelling of పళ్ళు (teeth) and of పాలు (milk). `velu` can be a spelling of వేళ్ళు (fingers) and of వేలు (finger). `mokalu` is a spelling of మోకాళ్ళు (knees) and of మోకాలు (knee). So: **a typed form that is in the accept set of another lexeme in the quiz pool is not correct.** The quiz shows a hint instead ("this spelling also fits another word"). This rule keeps the accept sets safe for plural against singular pairs (batch 1, answers B1 to B6). It also applies between the main form and the other forms of one lexeme: all of them belong to the same word, so they never collide with each other.
 
-**Pool.** The pool is the set of lexemes that the quiz can show in the same session or lesson. Neither keyboard.md 6.3 nor 6.4 says whether a quiz compares an answer with one lexeme or with a pool. The agent proposes the pool: all lexemes of the lesson, plus every lexeme in the same category, plus the singular and plural of the target. This is an open decision for the human (bead mny). Until then, authors must not list a spelling that is in the accept set of a sibling word (section 5, rule 3).
+**Pool.** The pool is the set of lexemes that the quiz can show in the same session or lesson. Neither keyboard.md 6.3 nor 6.4 says whether a quiz compares an answer with one lexeme or with a pool. The agent proposes the pool: all lexemes of the lesson, plus every lexeme in the same category, plus the singular and plural of the target. This is still open for the human (bead mny). Until then, authors must not list a spelling that is in the accept set of a sibling word (section 5, rule 3).
 
 ### 4.2 Normalization before the compare
 
@@ -130,7 +135,9 @@ The compare uses `normalizeLatin` from [keyboard.md](keyboard.md) section 6.4: N
 
 ### 4.3 Unit table: what may stand for each ISO unit
 
-"Preferred" is the form to show first. "Also accepted" are other forms that people type. A form in square brackets is rare or uncertain (see the question in the last column). The table applies to the learner's answer and to the content author's list.
+**Use of this table (design A).** The app does not use this table to accept answers. The table helps the content author and the validator (i3w.14). The author uses it to write the list `romanization_casual[]`. A tool may use it to suggest candidate forms and to warn about a listed form that no unit of the table can make from the ISO form. Only the forms that are in the list, and the ISO form, are correct answers.
+
+"Preferred" is the form that the author puts first, as the main display form, unless the native speaker says otherwise (R17). "Also accepted" are other forms that people type, and that the author may list. A form in square brackets is rare or uncertain (see the question in the last column).
 
 **Vowels**
 
@@ -198,34 +205,30 @@ The compare uses `normalizeLatin` from [keyboard.md](keyboard.md) section 6.4: N
 
 ### 4.4 Structure rules
 
-1. **Double letters.** A written double consonant (క్క, మ్మ, ళ్ళ) may be typed as one letter or two. `thammudu` and `thamudu` both count. `kallu` and `kalu` both count, subject to the collision rule (4.1). Do not accept three or more of the same letter in a row.
-2. **Long and short vowels.** A learner may shorten a long vowel (`aa` as `a`, `oo` as `u` or `o`), **unless** the shortened form is in the accept set of another lexeme in the pool (collision rule, 4.1). A learner may add length (`ee`, `oo`, `aa`) to any vowel that is long in the ISO form. The app does not accept a doubled letter for a vowel that is short in the ISO form. Example: `kaalu` is right for కాలు and wrong for కలు. The word-final ā of బావా (`bāvā`) may be typed `aa`. The short word-final a of బావ (`bāva`) may not be typed `aa`. Example pair: పదం `padam` and పాదం `paadam` (or `padam`): both words share the spelling `padam`, so `padam` is not correct for either in a pool that has both, and `paadam` is correct only for పాదం.
-3. **e and o.** ఎ and ఏ both type as `e`. ఒ and ఓ both type as `o`. The long form may use `ee` and `oo`. Do not use `ee` for a short ఎ.
+1. **Double letters.** A written double consonant (క్క, మ్మ, ళ్ళ) may be typed as one letter or two. The author lists the forms that people type, for example `thammudu` and `thamudu`. A single-letter form can collide with another word (4.1), for example `kalu`. Do not list three or more of the same letter in a row.
+2. **Long and short vowels.** The author may list a shortened long vowel (`aa` as `a`, `oo` as `u` or `o`), **unless** the shortened form is in the accept set of another lexeme in the pool (collision rule, 4.1). The author may list added length (`ee`, `oo`, `aa`) for a vowel that is long in the ISO form. The author does not list a doubled letter for a vowel that is short in the ISO form. Example: `kaalu` is right for కాలు and wrong for కలు. The word-final ā of బావా (`bāvā`) may be listed as `aa`. The short word-final a of బావ (`bāva`) is not listed with `aa`. Example pair: పదం `padam` and పాదం `paadam` (or `padam`): both words share the spelling `padam`, so `padam` is not correct for either in a pool that has both, and `paadam` is correct only for పాదం.
+3. **e and o.** ఎ and ఏ both type as `e`. ఒ and ఓ both type as `o`. The long form may be listed with `ee` and `oo`. Do not list `ee` for a short ఎ.
 4. **ai and ei.** ఐ and ై type as `ai`, `ei`, or (at word end) `ay` or `ayi`. Example: ఇరవై `iravai`.
 5. **aa and a.** See the vowel table. This is the most common difference between two people's spelling.
-6. **th, t, dh, d.** Both dental and retroflex sounds are typed with `t` and `d`. The h forms stand for the aspirated sounds థ and ధ. Some people also type h for త and ద (E3). The app does not guess. Both `tammudu` and `thammudu` are listed. The ISO form keeps all four classes apart (`ṭ`, `t`, `ḍ`, `d`).
+6. **th, t, dh, d.** Both dental and retroflex sounds are typed with `t` and `d`. The h forms stand for the aspirated sounds థ and ధ. Some people also type h for త and ద (E3). The app does not guess. The author lists both `tammudu` and `thammudu`. The ISO form keeps all four classes apart (`ṭ`, `t`, `ḍ`, `d`).
 7. **Word breaks.** Spaces and hyphens are ignored in the compare. A compound that the script writes as one word may be typed as one or two words.
 8. **Apostrophe.** Ignored in the compare (for example `ammay'i`). A dot is not ignored: `normalizeLatin` (keyboard.md 6.4 rule 3) does not remove it. A change to ignore dots is a proposal for keyboard.md, not part of this PR.
-9. **Final -u.** The script keeps the final -ు. A learner may type it. The casual list does not include forms without it, because the sound is there in careful speech. See R8.
+9. **Final -u.** The script keeps the final -ు. The casual list does not include forms without it, because the sound is there in careful speech. See R8.
 10. **Regional spelling.** Do not make a separate list for Telangana, coastal Andhra or Rayalaseema. Where the word is different, make a different lexeme or a `forms[]` item with `region_notes`. The native speaker speaks the Krishna district dialect (E2). Other regions need another speaker.
 
-### 4.5 The two ways to apply the rules
+### 4.5 How the rules apply: design A (decided 2026-12-06)
 
-The content author writes `romanization_casual[]`. There are two designs.
+The content author writes `romanization_casual[]`. The app accepts only the listed forms (and the ISO form). This is design A, and it is what [keyboard.md](keyboard.md) section 6.4 says (rule 4 and rule 5: "Only listed romanizations count"). The author must list every form that should count. A word with three doubled consonants and two vowels can need 20 or more forms, so the list follows section 5 and the tooling can suggest forms from the unit table (4.3).
 
-**Design A: listed forms only.** This is what [keyboard.md](keyboard.md) section 6.4 says today (rule 4 and rule 5: "Only listed romanizations count"). The author must list every accepted form. A word with three doubled consonants and two vowels can need 20 or more forms.
+**Decision.** Human, 2026-12-06: "Follow design A, but show other forms if the user gives an alternative rather than the main." The earlier design B (the app builds an accept pattern from the unit table) is dropped. It is not in the code plan, and no test needs it.
 
-**Design B: listed forms plus the unit table (the agent's recommendation).** The compare also builds a pattern from the ISO form and the unit table in section 4.3. A typed answer is correct if it matches the pattern or equals a listed form. The pattern is part of `lang-te`. The list `romanization_casual[]` then holds only the forms that the pattern cannot give: source spellings, odd spellings, and the preferred forms for display.
-
-The agent recommends design B. Design B costs more code. It gives the behavior that plan.md section 2 describes ("learners are not punished for th vs t"). Plan.md section 2 says "accept any listed romanization", which is design A. So B needs a change to plan.md section 2 and to keyboard.md 6.4 (rule 5). B has a cost: the accept sets overlap (4.1), so B needs the collision rule and a pool. The follow-up bead is mny (label `human`). The human decides.
-
-Even with design A, the list must follow section 5.
+**Display.** The first item of the list is the main display form (section 1). When the learner types a listed form that is not the main form, the answer is correct and the app shows the other listed forms.
 
 ## 5. Contents of `romanization_casual[]` for a lexeme
 
-1. Put the preferred display form first. It uses the "Preferred" column of 4.3 with the speaker's choice for the doubtful units.
+1. Put the main display form first. It is the casual spelling that most native speakers type on a messaging app, not the ISO form. Start from the "Preferred" column of 4.3. The native speaker chooses the main form per word (R17). Until then it is a proposal.
 2. Add the spelling that the native speaker wrote in the seed list. Record it in `sources[]` as "seed spelling". Keep it in the data for search. If the native speaker marked it wrong (carman, eedhu, gorllu), it is search-only and is not in the quiz accept set. Put a wrong-looking form in `questions`.
-3. Do not list a spelling that is also in the accept set of a sibling word (for example `kalu` for కళ్ళు, because of కాలు). Add at most three more forms. Choose the ones people most likely type: the "t" and the "th" form of త, the short-vowel form of ā, ī, ū, and the form without doubled letters.
+3. Do not list a spelling that is also in the accept set of a sibling word (for example `kalu` for కళ్ళు, because of కాలు). The list is the full accept set, so add every form that people type. Choose first the ones people most likely type: the "t" and the "th" form of త, the short-vowel form of ā, ī, ū, and the form without doubled letters. The app shows these forms when a learner types one of them instead of the main form.
 4. Do not add an old-fashioned form here. A form such as `bangaramu` (బంగారము) belongs in `forms[]` with `register: old-fashioned`, with its own script. A learner who types the old-fashioned romanization for the modern word is not correct (it is another form).
 5. Do not "repair" a living colloquial form into a textbook form. Example: ఒక్కటి and ఒకటి are two forms of the word for "one" (C1: personal preference or pronunciation). Keep both. Each has its own romanization.
 
@@ -342,18 +345,19 @@ The code is not part of this bead. These tests belong with it (beads i3w.14, 6l7
 1. **Canonical:** for each row of section 6, `toIso15919(telugu)` equals the ISO column.
 2. **Idempotent and total:** `toIso15919` of NFC text with ZWNJ or ZWJ gives the same string as without them. It returns an error, not a guess, for a Latin letter or a digit inside a word.
 3. **Accepted:** for each row and each item in the Casual column, `matchRomanized(item, row)` is true. The ISO form with marks, and the ISO form without marks, are also true.
-4. **Same word, other spellings** (design B only): `thammudu`, `tammudu`, `thamudu`, `tamudu` all match row 53. `bavaa` matches row 9 (బావా) only, not row 8 (బావ).
-5. **Rejected:**
+4. **Listed forms only (design A):** a spelling that is not in the Casual column of the row, and is not the ISO form, does not match. Example: if row 53 lists `thammudu` and `tammudu` only, then `thamudu` does not match. `bavaa` matches row 9 (బావా) only, not row 8 (బావ).
+5. **Main form and alternatives:** the main display form is the first item of the Casual column. When the typed form is a listed item but not the first, the result is correct and carries the other listed forms (main form first). When the typed form is the first item, the result is correct and carries no extra forms.
+6. **Rejected:**
    - `kaalu` does not match కలు (short a).
    - `thammudu` does not match తమ్ముళ్ళు.
    - An empty string does not match.
    - Collision pairs, with both lexemes in the pool: `kalu` is not correct for కళ్ళు or కాలు. `palu` is not correct for పళ్ళు or పాలు. `velu` is not correct for వేళ్ళు or వేలు. `mokalu` is not correct for మోకాళ్ళు or మోకాలు. The result is a hint, not `wrong`.
    - Shortening with a collision: `padam` is not correct for పదం or పాదం when both are in the pool. `paadam` is correct for పాదం only.
    - A search-only spelling (`carman`, `eedhu`, `gorllu`) finds the word in search and is not correct in a quiz.
-6. **Normalization:** `Thammudu`, ` thammudu `, `tham-mudu` and `tham'mudu` match row 53.
-7. **Source spelling kept:** every `(s)` item is in the data, even when the native speaker corrected the script.
-8. **Anusvara by position:** `sampada` and `sanpada` match row 67. `rendu` and `remdu` match row 27.
-9. **Typo detector:** the pair మెుగుడు (U+0C46 U+0C41) is not NFC-equal to మొగుడు (U+0C4A). The validator warns on the first and suggests the second. See R10.
+7. **Normalization:** `Thammudu`, ` thammudu `, `tham-mudu` and `tham'mudu` match row 53.
+8. **Source spelling kept:** every `(s)` item is in the data, even when the native speaker corrected the script.
+9. **Anusvara by position:** `sampada` and `sanpada` match row 67 because both are listed. `rendu` and `remdu` match row 27 because both are listed.
+10. **Typo detector:** the pair మెుగుడు (U+0C46 U+0C41) is not NFC-equal to మొగుడు (U+0C4A). The validator warns on the first and suggests the second. See R10.
 
 ## 8. Sources
 
@@ -403,5 +407,6 @@ The native speaker answers these in batch 3. Nothing here is `native-verified`. 
 | R15 | How do people type జ్ఞ (జ్ఞాపకం: "gnapakam", "jnapakam") and క్ష (లక్ష: "laksha", "laksa")? | gn, gny, jn; ksh, ks | Keep these | |
 | R16 | Nails: గోర్లు or గోళ్ళు? Which do people say? Is one of them rough or old? | గోర్లు colloquial, గోళ్ళు neutral | Keep both | |
 | R14 | Do you type words from Sanskrit with ఋ (like ఋతువు "rutuvu" or "ritu")? Is it needed? | ru, ri | Low priority | |
+| R17 | For each word, which casual spelling is the main one that learners see first? Example: తమ్ముడు as "thammudu" or "tammudu"; ఇష్టం as "ishtam" or "istam". The app shows this form by default and shows the others when a learner types another listed form. (Human decision 2026-12-06.) | First item of each list in section 6 | Proposal in the Casual column; you correct it word by word in batch 3 | |
 
-Notes for the sheet writer: R1 to R4 and R7 take about 5 minutes together if the speaker reads each example aloud. Add these 16 rows to the batch 3 sheet (`content/review/<date>-batch.md`). Add the C7 question once, as R6.
+Notes for the sheet writer: R1 to R4 and R7 take about 5 minutes together if the speaker reads each example aloud. Add these 17 rows to the batch 3 sheet (`content/review/<date>-batch.md`). Add the C7 question once, as R6.

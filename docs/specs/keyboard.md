@@ -377,7 +377,7 @@ Fixed test arrays (KB-4). The tests do not call `Intl.Segmenter` and do not depe
 ```ts
 export type AnswerResult =
   | { kind: 'exact' }
-  | { kind: 'variant'; matched: string }               // matched a listed accepted form
+  | { kind: 'variant'; matched: string; otherForms?: string[] } // matched a listed accepted form; otherForms is set on a romanized match that is not the main form (section 6.4, rule 7)
   | { kind: 'near'; expected: string; diff: AksharaDiff[] } // one akshara wrong, missing or extra
   | { kind: 'wrong'; expected: string; diff: AksharaDiff[] }
   | { kind: 'wrong-script' };                           // Latin answer where script is required
@@ -405,8 +405,10 @@ Rules:
 2. If `allowRomanized` is false, return `wrong-script`. The quiz tells the learner to use Telugu script.
 3. If `allowRomanized` is true, normalize the input and each listed romanization with `normalizeLatin`: NFKD, remove combining marks, lowercase, remove spaces, hyphens and apostrophes.
 4. Compare with `romanization_iso15919` and every `romanization_casual[]` value of the lexeme. A match returns `variant`.
-5. Do not transliterate Latin to Telugu in v1. Only listed romanizations count.
+5. Do not transliterate Latin to Telugu in v1. Only listed romanizations count (design A, decided 2026-12-06). The ISO form is also accepted because it is stored data.
 6. If the input mixes Telugu and Latin letters, return `wrong`.
+7. Display (human decision 2026-12-06). The main display form is the first item of `romanization_casual[]`. The UI shows this form by default, not the ISO form. If the input matches a listed form that is not the main form, return `variant` with `matched` set to the listed form and `otherForms` set to the other listed forms, main form first. The UI shows them with the correct mark. If the input matches the main form, `otherForms` is not set. The UI may show the ISO form on request.
+8. Same-word and other-word matches: a form that is listed for the target never collides with the target's other forms. A form that is in the accept set of another lexeme in the same quiz pool is not correct (pool rule, [romanization.md](romanization.md) section 4.1). The pool itself is still open (bead mny follow-up).
 
 Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digital-writing track require script. Recall quizzes in the early Core track allow romanized answers.
 
@@ -973,7 +975,7 @@ Each bead fits in one PR. "Spec" means this spec merged. IDs are local to this l
 ### KB-17 (later): Optional romanized preview
 
 - **Area:** builder-web
-- **Description:** Add an optional line under the field that shows the field text in romanized form. It is off by default. It helps learners and screen-reader users check what they typed.
+- **Description:** Add an optional line under the field that shows the field text in romanized form. The form is the casual form, not ISO 15919 (human decision 2026-12-06). It is off by default. It helps learners and screen-reader users check what they typed.
 - **Acceptance criteria:**
   - The preview updates on each `input`. It is not a live region.
   - The setting is off by default and survives a reload.
