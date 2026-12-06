@@ -1,6 +1,7 @@
 // Render the open rows of a batch as plain-text emails (and a small HTML copy).
 // Plain text comes first: phone mail apps open HTML attachments badly.
-import type { Batch, BatchRow } from './batch.ts';
+// The email has no row IDs. The map file (map.ts) holds them.
+import type { Batch, BatchRow, Block } from './batch.ts';
 
 export interface Email {
   part: number;
@@ -13,6 +14,8 @@ export interface Email {
   last: number;
 }
 
+type Item = Block | { kind: 'row'; n: number; lines: string[] } | { kind: 'rule' };
+
 const TELUGU = /[\u0C00-\u0C7F]/;
 
 export function rowMinutes(row: BatchRow): number {
@@ -20,6 +23,7 @@ export function rowMinutes(row: BatchRow): number {
   return 0.5 + words / 40;
 }
 
+/** The lines of one row. A cell with no question label gets its column name. */
 function rowLines(row: BatchRow): string[] {
   const out: string[] = [];
   for (const c of row.cells) {
@@ -53,71 +57,132 @@ export function splitByTime(rows: BatchRow[], maxMinutes: number): BatchRow[][] 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+const TE_STYLE =
+  "font-family:'Noto Sans Telugu','Nirmala UI','Gautami',sans-serif;font-size:1.2em;line-height:1.6";
+
 function htmlText(s: string): string {
   return esc(s).replace(
     /[\u0C00-\u0C7F](?:[\u0C00-\u0C7F]|\u200C|\u200D| (?=[\u0C00-\u0C7F]))*/g,
-    (m) => `<span lang="te">${m}</span>`,
+    (m) => `<span lang="te" style="${TE_STYLE}">${m}</span>`,
   );
+}
+
+/** Numbers for the examples. They are above every real number, so a quoted copy cannot match a row. */
+function exampleNumbers(last: number): number[] {
+  const base = Math.max(90, last + 1);
+  return [base, base + 1, base + 2, base + 3];
+}
+
+function howToAnswer(last: number): Item[] {
+  const [a, b, c, d] = exampleNumbers(last) as [number, number, number, number];
+  return [
+    { kind: 'h', level: 1, text: 'HOW TO ANSWER' },
+    {
+      kind: 'p',
+      text: 'Press Reply. Write the number of the question, a colon, then your answer. Put one answer on each line. These numbers are only examples:',
+    },
+    { kind: 'li', text: `${a}: yes` },
+    { kind: 'li', text: `${b}: no, it is కొడుకు` },
+    { kind: 'li', text: `${c}: not sure` },
+    { kind: 'li', text: `${d}: skip` },
+    {
+      kind: 'p',
+      text: 'Telugu script is fine. You can answer in English letters too. You can answer the questions in any order. You can leave the old text below your answer.',
+    },
+  ];
+}
+
+const SKIP_INTRO = /^(?:HOW TO ANSWER|DATE|BATCH):/;
+
+function partItems(batch: Batch, rows: BatchRow[], part: number, parts: number, minutes: number) {
+  const first = (rows[0] as BatchRow).number;
+  const last = (rows[rows.length - 1] as BatchRow).number;
+  const items: Item[] = [
+    { kind: 'p', text: 'Hello,' },
+    {
+      kind: 'p',
+      text: `This is part ${part} of ${parts}. It has ${rows.length} short questions (numbers ${first} to ${last}). It takes about ${minutes} minutes.`,
+    },
+  ];
+  if (parts > 1)
+    items.push({
+      kind: 'p',
+      text: 'The numbers continue in the other parts. Each part is separate.',
+    });
+  items.push(...howToAnswer(last));
+  items.push(...batch.intro.filter((b) => !SKIP_INTRO.test(b.text)));
+  items.push({ kind: 'rule' });
+  const seen = new Set<Block>();
+  rows.forEach((r, i) => {
+    // The first row of a part gets the active headings and their prose too.
+    const blocks = i === 0 ? [...r.chain, ...r.lead] : r.lead;
+    for (const b of blocks)
+      if (!seen.has(b)) {
+        seen.add(b);
+        items.push(b);
+      }
+    items.push({ kind: 'row', n: r.number, lines: rowLines(r) });
+  });
+  return items;
+}
+
+const CLOSING = 'Thank you. When you finish, press Reply and send your answers.';
+
+function toText(items: Item[]): string {
+  const out: string[] = [];
+  for (const it of items) {
+    if (it.kind === 'rule') out.push('', '-'.repeat(40));
+    else if (it.kind === 'h') out.push('', it.level === 1 ? it.text : `== ${it.text} ==`);
+    else if (it.kind === 'p') out.push('', it.text);
+    else if (it.kind === 'li') out.push(`- ${it.text}`);
+    else if (it.kind === 'row') out.push('', `Question ${it.n}`, ...it.lines);
+  }
+  return out.join('\n').replace(/\n- /g, (m, off, s: string) => (s[off - 1] === '\n' ? m : m));
+}
+
+function toHtml(items: Item[]): string {
+  const out: string[] = [];
+  let inList = false;
+  for (const it of items) {
+    const isLi = it.kind === 'li';
+    if (inList && !isLi) {
+      out.push('</ul>');
+      inList = false;
+    }
+    if (it.kind === 'rule') out.push('<hr>');
+    else if (it.kind === 'h') out.push(`<h2>${htmlText(it.text)}</h2>`);
+    else if (it.kind === 'p') out.push(`<p>${htmlText(it.text)}</p>`);
+    else if (it.kind === 'li') {
+      if (!inList) out.push('<ul>');
+      inList = true;
+      out.push(`<li>${htmlText(it.text)}</li>`);
+    } else if (it.kind === 'row')
+      out.push(`<p><b>Question ${it.n}</b><br>${it.lines.map(htmlText).join('<br>')}</p>`);
+  }
+  if (inList) out.push('</ul>');
+  return out.join('\n');
+}
+
+export function subjectFor(batch: Batch, part: number, parts: number): string {
+  const no = batch.batchNo ? `, batch ${batch.batchNo}` : '';
+  return `Telugu review${no}, part ${part} of ${parts}`;
 }
 
 export function renderEmails(batch: Batch, maxMinutes = 30): Email[] {
   const open = batch.rows.filter((r) => r.open);
   const groups = splitByTime(open, maxMinutes);
-  const title = batch.title || 'Telugu review';
   return groups.map((rows, i) => {
     const part = i + 1;
     const parts = groups.length;
     const minutes = Math.max(1, Math.round(rows.reduce((n, r) => n + rowMinutes(r), 0)));
-    const subject = `${title} - part ${part} of ${parts} (about ${minutes} minutes)`;
-    const first = (rows[0] as BatchRow).number;
-    const last = (rows[rows.length - 1] as BatchRow).number;
-    const intro = [
-      'Hello,',
-      '',
-      `This is part ${part} of ${parts}. It has ${rows.length} short questions (numbers ${first} to ${last}). It takes about ${minutes} minutes.`,
-      'Everyday spoken Telugu is what we want. If people say it differently from the textbook, tell us what people say.',
-      '',
-      'HOW TO ANSWER',
-      'Press Reply. Write the number, a colon, then your answer. One answer on each line. For example:',
-      '   3: yes',
-      '   4: no, it is కొడుకు',
-      '   5: not sure',
-      '   6: skip',
-      'Telugu script is fine. You can answer in English letters too. You can answer the questions in any order.',
-    ];
-    if (parts > 1) intro.push(`The numbers continue in the other parts. Each part is separate.`);
-    const textBody: string[] = [...intro, '', '----------------------------------------'];
-    const htmlBody: string[] = [
-      ...intro.map((l) => (l === '' ? '' : `<p>${htmlText(l)}</p>`)).filter(Boolean),
-      '<hr>',
-    ];
-    let heading: string | undefined;
-    for (const r of rows) {
-      const lines = rowLines(r);
-      if (r.heading !== heading) {
-        heading = r.heading;
-        if (heading) {
-          textBody.push('', `== ${heading} ==`);
-          htmlBody.push(`<h2>${htmlText(heading)}</h2>`);
-        }
-      }
-      textBody.push('', `${r.number}. (row ${r.id})`, ...lines);
-      htmlBody.push(
-        `<p><b>${r.number}.</b> (row ${esc(r.id)})<br>${lines.map(htmlText).join('<br>')}</p>`,
-      );
-    }
-    textBody.push(
-      '',
-      '----------------------------------------',
-      'Thank you. When you finish, press Reply and send your answers.',
-      '',
-    );
-    htmlBody.push('<hr>', '<p>Thank you. When you finish, press Reply and send your answers.</p>');
+    const subject = subjectFor(batch, part, parts);
+    const items = partItems(batch, rows, part, parts, minutes);
+    items.push({ kind: 'rule' }, { kind: 'p', text: CLOSING });
     const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(subject)}</title></head>
-<body style="margin:0;padding:12px;max-width:40em;font:18px/1.5 sans-serif;color:#111;background:#fff">
+<body style="margin:0;padding:12px;max-width:40em;font:18px/1.5 sans-serif;color:#111;background:#fff;-webkit-text-size-adjust:100%;text-size-adjust:100%">
 <h1 style="font-size:20px">${esc(subject)}</h1>
-${htmlBody.join('\n')}
+${toHtml(items)}
 </body></html>
 `;
     return {
@@ -125,10 +190,10 @@ ${htmlBody.join('\n')}
       parts,
       subject,
       minutes,
-      text: `Subject: ${subject}\n\n${textBody.join('\n')}`,
+      text: `Subject: ${subject}\n${toText(items)}\n`,
       html,
-      first,
-      last,
+      first: (rows[0] as BatchRow).number,
+      last: (rows[rows.length - 1] as BatchRow).number,
     };
   });
 }

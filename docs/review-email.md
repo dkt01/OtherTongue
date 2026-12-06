@@ -2,13 +2,14 @@
 
 This page tells the human how to send a review batch to the native speaker (role ID `ns-1`) as an email. It also tells how to put her reply back into the batch file.
 
-The batch files are in `content/review/`. The rules for them are in [ADR-0008](adr/0008-content-schema.md) section 10 (batch file rules).
+The batch files are in `content/review/`. The rules for them are in [ADR-0008](adr/0008-content-schema.md) section 10 (batch file rules). The tools handle text batches with one answer column. They refuse audio batches (`**Batch:** A<n>`) and tables with more than one answer column (exit code 2).
 
 ## Who does what
 
 - The human runs the two commands, sends the email, and commits the answers.
-- An agent PR must not fill answer cells in `content/review/` (ADR-0008 H12, hard rule 7 in [factory.md](factory.md)). The parse command writes to a batch file only with `--write`. Only the human uses `--write`.
+- An agent PR must not fill answer cells in `content/review/` (hard rule 7 in [factory.md](factory.md); ADR-0008 section 10, batch file rule 4: the answers are the proof behind evidence). The parse command writes to a batch file only with `--write`. Only the human uses `--write`. The command refuses to write when the environment variable `CLAUDECODE` is set (an agent session).
 - Do not put the name, email address or other contact detail of the speaker in the repository. Use the role ID `ns-1`. Keep her address in your own mail app.
+- Her reply files can show her address in the quote header. Save them only in `review-email-out/` (git ignores that folder). Never in `content/` or anywhere git tracks.
 
 ## Steps
 
@@ -18,43 +19,53 @@ The batch files are in `content/review/`. The rules for them are in [ADR-0008](a
    npm run review:email -- content/review/2026-12-06-batch2.md
    ```
 
-   The command takes the open rows (rows with no answer). It makes one email for about 30 minutes of work. A long batch gives several emails. To change the time, add `--max-minutes 20`. The files go to `review-email-out/`. This folder is ignored by git. Each email has a `.txt` file and a `.html` file.
+   The command takes the open rows (rows with no answer). It makes one email for about 30 minutes of work. A long batch gives several emails ("parts"). To change the time, add `--max-minutes 20`. The files go to `review-email-out/`: for each part a `.txt` file and a `.html` file, and one **map file** `<batch>-map.json`.
 
-2. **Send the email.** Open the `.txt` file. Copy all the text. Paste it into a new message in your mail app. The first line (`Subject: ...`) is the subject. Send one email at a time. Send it from your own mail account.
+   The email has the prose of the batch file (the intro, the order of the parts, the short codes, the text under each heading). Bold text becomes CAPS. Rows are numbered `Question 1`, `Question 2` and so on. The numbers continue over the parts. The email has no row IDs.
 
-   The email is plain text first. Phone mail apps open HTML attachments badly. The `.html` file is a small copy for a case where you want to paste formatted text. It has one column, large type, no scripts and no images.
+   **Keep the map file.** It says which number is which row ID, and it has a hash of the batch file. `review:parse` needs it. If you run `review:email` again and the numbers would change, the command refuses unless you add `--force`, because the emails that you sent use the old numbers.
 
-3. **Get the reply.** The speaker presses Reply and writes lines such as `3: yes` or `5: it is కొడుకు`. She can also write `skip` or `not sure`. She can write the row ID (`B2-01b: yes`) in place of the number. A range such as `4-6: ok` is also read.
+2. **Send the email.** Open the `.txt` file. The first line (`Subject: ...`) is the subject, for example `Telugu review, batch 2, part 1 of 3`: put it in the subject field of your mail app. Copy the rest (from `Hello,` to the end) into the body. Send one part at a time. Send it from your own mail account.
 
-4. **Save the reply.** Copy her reply text into a file outside `content/`, for example `review-email-out/reply-1.txt`. Quoted lines that start with `>` are fine.
+   The `.html` file is a copy for a case where you want formatted text: open it in a browser, select all, copy, and paste it into the body (with the subject typed by hand). It has one column, a Telugu font stack, large Telugu type, no scripts and no images. Phone mail apps open attached HTML badly, so send the text as the body, not as an attachment.
 
-5. **Read the reply.** Use the same batch file, in the same state, that you used in step 1. The numbers are the positions of the open rows in the file.
+3. **Get the reply.** The speaker presses Reply and writes lines such as `3: yes` or `5: it is కొడుకు`. She can write `skip` or `not sure`. The separator can be `:`, `)`, `.` or ` - `; a bare space is not enough. She can write the row ID (`B2-01c: x`) in place of the number. A range such as `4-6: ok` is also read. Telugu digits and the full-width colon are read. A line that follows an answer line without a blank line is joined to that answer. The parser ignores every line that starts with `>` (quoted text) and everything after an `On ... wrote:` header or a `--` signature line.
+
+4. **Save the reply.** Copy her reply text into `review-email-out/`, for example `review-email-out/reply-1.txt` (see "Who does what" about her address in the quote header).
+
+5. **Read the reply.** Use the batch file and the map of step 1. By default the command looks for `review-email-out/<batch>-map.json`. Add `--map <file>` for another map.
 
    ```bash
    npm run review:parse -- content/review/2026-12-06-batch2.md review-email-out/reply-1.txt --patch
    ```
 
-   The command prints:
-   - a table of row ID and proposed answer,
-   - the rows that have no answer,
-   - answers for rows that are not in the file, or are already answered,
-   - the lines that it cannot read.
+   The numbers come from the map. They are never counted again, so the numbers stay right after you wrote part 1, or ran the command twice. The command prints:
+   - a table of number, row ID and proposed answer,
+   - **CHECK THESE**: unsure answers (`not sure`, `I don't know`, an answer that ends in `?`, and so on), a plain `yes` or `ok` to a question with "or", and answers that spanned several lines,
+   - the rows that are still open with no answer in the parts she answered,
+   - numbers or IDs that match no row, rows that are **already answered** (not changed), and rows answered twice,
+   - the lines that it cannot read,
+   - table rows that have no row ID (the tool never fills them).
 
    It changes nothing. With `--patch` it also prints a unified patch.
 
-6. **Check the proposal.** Read each line against the reply. The words `ok`, `yes` and `correct` become `correct` or `yes`. `skip` becomes `skipped`. `not sure` stays `not sure`. Other text, including Telugu, is copied as she wrote it. Fix any mistake by hand. Ask her again about the lines that the command cannot read.
+6. **Check the proposal.** The answer text is her text. The tool changes only `skip` to `skipped`. It does not turn `ok` into `correct`: the batch file keeps what she wrote (ADR-0008 H12, transcribe without change). Read each line against the reply, and read the CHECK THESE list twice. Ask her again about the lines that the command cannot read.
 
 7. **Put the answers in the file.** Use one of these:
-   - Run the same command with `--write` in place of `--patch`. It fills the answer cells. Then run `git diff content/review/` and check the change.
+   - Run the same command with `--write` in place of `--patch`. It fills the answer cells, only of rows that are open. Then run `git diff content/review/` and check the change. `--write` refuses when there are unreadable lines or rows answered twice (fix the reply file first), when the batch file has uncommitted changes (commit them first, or add `--force`), and when `CLAUDECODE` is set.
    - Or save the patch to a file and run `git apply`.
 
-8. **Commit.** Run `npm run format:check` and `npm run content:validate`. Then commit the batch file in a PR that you open yourself. The PR must fill every answer cell of every open row of the file (batch file rule 7). If a row has no answer, ask her again, or write `skipped` yourself only if the batch text says that a skipped row is allowed.
+8. **Commit.** Run `npm run format:check` and `npm run content:validate`. Then commit the batch file in a PR that you open yourself.
+   - For a row that she did not answer, write `-` in the answer cell (ADR-0008 section 10, batch file rule 4). A row with a `-` is not answered, so it cannot back evidence. If she wrote `skip`, the tool already writes `skipped`, which rule 4 also accepts. Do not write `skipped` for a row that she did not mention.
+   - A text batch can be committed one part at a time. Fill only the rows of the part she answered. The rows of the other parts stay open. (Batch file rule 7 asks for every open row at once only for audio batches.)
+   - After you commit part 1, read the reply to part 2 with the same map. Rows with an answer are reported as already answered and are never changed.
 
 ## Limits
 
 - A row that has an answer is frozen. The parser does not change it.
-- The parser reads the first answer column of a row (a header that contains the word "your").
-- A line of the reply that is not an answer, for example "Thanks!", is listed as unreadable. This is normal.
+- The tool fills the only answer column of a row (a header that contains the word "your"). A table with two such columns (an audio batch) is refused.
+- Words in a batch's prose such as "Cases B2-01b to B2-01i" or "see B2-03" are copied as they are. They do not match the numbers `Question 1`, `Question 2`, and so on. The row IDs in the prose stay in the email.
+- A line of the reply that is not an answer, for example "Thanks!", is listed as unreadable. This is normal. But `--write` stops until you remove it from the reply file.
 
 ## Future work
 
