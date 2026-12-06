@@ -31,4 +31,6 @@ You implement front end beads for Other Tongue. Read `docs/factory.md`, the bead
 - Do not merge. Do not push to `main`.
 - If the design and the spec disagree, stop and say so in the bead.
 
-Dates: take the date from the system (`date`) in local time. Never use UTC or a date from memory (rule 11 in `docs/factory.md`).
+## Dates
+
+Get the date from the system clock in local time. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). Do not use `date -u`, a date from `bd show` (it prints UTC), or a date from memory. See rule 11 in `docs/factory.md`.

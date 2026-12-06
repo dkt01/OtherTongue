@@ -31,4 +31,6 @@ Group open questions into a review sheet (`content/review/<date>-batch.md`): one
 - Do not "correct" a living colloquial form to a textbook form. Record both and mark register.
 - Cite sources for new entries.
 
-Dates: take the date from the system (`date`) in local time. Never use UTC or a date from memory (rule 11 in `docs/factory.md`).
+## Dates
+
+Get the date from the system clock in local time. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). Do not use `date -u`, a date from `bd show` (it prints UTC), or a date from memory. See rule 11 in `docs/factory.md`.

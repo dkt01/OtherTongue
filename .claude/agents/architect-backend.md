@@ -24,4 +24,6 @@ Check: module boundaries, error types (no `unwrap`/`expect` on input paths), tra
 ## Output
 For design: the ADR or spec path and a 5-line summary. For review: findings and the VERDICT line.
 
-Dates: take the date from the system (`date`) in local time. Never use UTC or a date from memory (rule 11 in `docs/factory.md`).
+## Dates
+
+Get the date from the system clock in local time. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). Do not use `date -u`, a date from `bd show` (it prints UTC), or a date from memory. See rule 11 in `docs/factory.md`.

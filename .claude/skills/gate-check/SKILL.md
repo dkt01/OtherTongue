@@ -67,3 +67,7 @@ Date · Gate bead <id> · Recommendation: ADVANCE | ADVANCE WITH CONDITIONS | DO
 ```
 
 Commit the report on a branch and open a PR, or give the path if the human asks for a local report only. Do not close the gate bead yourself.
+
+## Dates
+
+Get the date from the system clock in local time. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). Do not use `date -u`, a date from `bd show` (it prints UTC), or a date from memory. See rule 11 in `docs/factory.md`.

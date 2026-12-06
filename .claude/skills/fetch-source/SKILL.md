@@ -44,3 +44,7 @@ A step has failed when it returns a bot check, a login wall, a CAPTCHA, an error
 - Check each claim that cites it. Fix claims the real text does not support.
 - Label the source "fetched" with the date. For a Wayback copy, label it "fetched (Wayback snapshot <timestamp>)". Keep "search summary only" for sources you could not read.
 - Report which step worked for each URL (a short table). List the URLs that failed every step you could try.
+
+## Dates
+
+Get the date from the system clock in local time. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). Do not use `date -u`, a date from `bd show` (it prints UTC), or a date from memory. See rule 11 in `docs/factory.md`.
