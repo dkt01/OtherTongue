@@ -99,7 +99,7 @@ This document sums up how four institutions teach languages. They are the FSI, t
 
 - A "Peace Corps Conversational Telugu" course exists as a 46.5 MB PDF. It has dialogues and exercises. Early lessons cover pronunciation and greetings. The page does not state the author, year, script coverage or dialect ([S6]).
 - We did not open the PDF. Not verified: its register, its use of script, and its audio.
-- The host site says the courses are public domain ([S6]). Check the rights of the PDF itself before we reuse any text. This is a question for the human.
+- The host site says the courses are public domain ([S6]). The public-domain status of the PDF itself is not confirmed. Not verified. Human decision, 2026-12-06: treat it as reference only until the human says otherwise. Do not copy or adapt its text, sentences or lists.
 
 ### Evidence
 
@@ -164,8 +164,8 @@ This document sums up how four institutions teach languages. They are the FSI, t
 
 | Material | What it is | Use for Other Tongue |
 |---|---|---|
-| Peace Corps Conversational Telugu | Free PDF with dialogues ([S6]) | Compare topic order. Check rights first |
-| Basic Telugu (Mohammad and Ranjan, MSU Libraries) | Open textbook. Script in chapter 1, conversations in chapter 2. It follows standard Telugu and warns about colloquial forms ([S18]). License CC BY-NC 4.0 ([S18]) | Compare script order. The NC license limits reuse. Ask the human before any reuse |
+| Peace Corps Conversational Telugu | Free PDF with dialogues ([S6]) | Reference only until the human says otherwise (public-domain status not confirmed) |
+| Basic Telugu (Mohammad and Ranjan, MSU Libraries) | Open textbook. Script in chapter 1, conversations in chapter 2. It follows standard Telugu and warns about colloquial forms ([S18]). License CC BY-NC 4.0 ([S18]) | Reference only. Human decision, 2026-12-06: do not re-use CC BY-NC content directly |
 | A Grammar of Modern Telugu (Krishnamurti and Gwynn, 1985) | Reference grammar of modern Telugu ([S23], catalog entry only) | Linguist reference for colloquial forms |
 | A Basic Course in Modern Telugu (Krishnamurti and Sivananda Sarma) | Search summary said universities list it as a course text. The UPenn catalog page we read does not name it ([S24]) | Not verified |
 | Materials for Elementary Readings in Modern Telugu (Krishnamurti and Gumperz) | Search summary only ([S24]) | Not verified |
@@ -175,7 +175,7 @@ This document sums up how four institutions teach languages. They are the FSI, t
 The product teaches spoken Telugu, reading and writing in the script, and offline spaced repetition. The research points to these actions.
 
 1. **Spoken Telugu is the core.** FSI, MTC and the Peace Corps all start from speech people use. Other Tongue marks register (colloquial, neutral, formal, old-fashioned) on each item, as the data model in docs/plan.md requires.
-2. **Offer two entry points: speech and script.** The sources show no proof that speech-first beats script-first. Learners can start with sounds and a few high-use words in romanization. In parallel, they can start the script track. Offer both. Gate G3 collects early feedback from about 5 alpha users on both entry paths. That is feedback, not a test.
+2. **Hybrid path: speech first, with script and reading included.** Human decision, 2026-12-06 (hard rule 6; do not override): "hybrid speech and script first (primary path is spoken, but include script and reading; script itself can be a separate learning path)". The primary path teaches speech. It includes script and reading. The script also stands as its own separate learning path. The sources show no proof that one order beats the other ([S3], [S18]). Gate G3 collects early feedback from about 5 alpha users. That is feedback, not a test.
 3. **Spaced repetition suits vocabulary, phrases and letters.** The evidence supports spacing and retrieval practice ([S16], [S17]). The offline store holds the review schedule, so reviews work without a network.
 4. **Dialogues are the unit of a lesson.** FSI and MTC both use short scenes. Dialogues fit offline packs. Each dialogue has audio.
 5. **Do not copy a military timetable.** FSI and DLI courses use hundreds to thousands of class hours with teachers. Other Tongue users study alone in short sessions. Do not promise ILR levels.
@@ -187,7 +187,7 @@ The product teaches spoken Telugu, reading and writing in the script, and offlin
 Principles 2 to 5 come from the track plan in docs/plan.md, Phase 1. They do not come from the sources above.
 
 1. **Speech people use today comes first.** Teach what people say in family talk, films and social media. Mark register on every item. Do not replace a living colloquial form with a textbook form.
-2. **Core track:** sounds, script and basic grammar. It is shared by all learners. Learners can enter through speech or through script.
+2. **Core track:** sounds, script and basic grammar. It is shared by all learners. It follows the hybrid decision in principle 2 of section 8: the spoken path is primary, and the script also has its own path.
 3. **Applied track:** conversation and media. Each unit is a short dialogue or scene with audio and a clear task.
 4. **Advanced track:** grammar depth. Explain a rule after the learner has met three to five examples. This number is a design guess.
 5. **Digital-writing track:** keyboard input and the casual romanization people type. Teach both the script keyboard and the common romanized spellings.
@@ -204,8 +204,8 @@ Principles 2 to 5 come from the track plan in docs/plan.md, Phase 1. They do not
 
 ## 10. Open questions for the human and the native speaker
 
-1. Script first, speech first, or both entry points? (Principle 2.) Decision for the human at Gate G1 (docs/plan.md).
-2. May we reuse any text from the Peace Corps Telugu PDF or from Basic Telugu (CC BY-NC)? Rights are not verified.
+1. Entry points. Decided by the human on 2026-12-06: "hybrid speech and script first (primary path is spoken, but include script and reading; script itself can be a separate learning path)". The primary path teaches speech, and script and reading are included in it. The script also stands as its own separate learning path (principle 2). Gate G1 (docs/plan.md) still reviews the curriculum outline.
+2. Licenses. Decided by the human on 2026-12-06: "do not re-use CC BY-NC licensed content directly (we can use as reference)". Basic Telugu (CC BY-NC) and any other NC or ND material is reference only. Do not copy or adapt its text, sentences or lists into the project. The Peace Corps Telugu PDF stays unverified (public-domain status not confirmed), so it is reference only until the human says otherwise.
 3. Which spoken register do the first lessons use? Ask the native speaker for a short list of everyday forms that textbooks get wrong.
 4. Does the speaker have a view on the Peace Corps and MSU course material? Ask for comments on register and dialect.
 
