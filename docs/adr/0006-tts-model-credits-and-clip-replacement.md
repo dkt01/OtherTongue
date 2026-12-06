@@ -59,16 +59,16 @@ Use Indic Parler-TTS at the pinned commit with voice preset `te-lalitha-v1`, enc
 | Item | Value |
 |---|---|
 | Model | [ai4bharat/indic-parler-tts](https://huggingface.co/ai4bharat/indic-parler-tts), commit `660bc53c64ae83150613264111708a0465211237` |
-| Description tokenizer | [google/flan-t5-large](https://huggingface.co/google/flan-t5-large), commit `0613663d0d48ea86ba8cb3d7a44f0f65dc596a2a` (Apache-2.0, not gated). The model config names this repository as its text encoder. |
+| Description tokenizer | [google/flan-t5-large](https://huggingface.co/google/flan-t5-large), commit `0613663d0d48ea86ba8cb3d7a44f0f65dc596a2a` (Apache-2.0, not gated). The model config names this repository as its text encoder. The generator uses only its tokenizer files: `config.json`, `spiece.model`, `tokenizer.json`, `tokenizer_config.json` and `special_tokens_map.json`. It does not download the model weights of this repository. |
 | Library | `parler-tts` at commit `d108732cd57788ec86bc857d99a6cabd66663d68` |
 | Runtime | Python 3.11, `torch==2.5.1` (CPU build), `transformers==4.46.1` (as in `spikes/tts/requirements.txt`) |
 | Licence at the pin | Apache-2.0. The model metadata at this commit says `license: apache-2.0` (Hugging Face API, checked 2026-12-06). |
 
 Rules:
 
-1. Download the model and the description tokenizer only from Hugging Face, at the pinned commits. Do not use other copies. For example, the AIKosh listing says MIT, not Apache-2.0. A different copy can have different files and different terms.
-2. Record the SHA-256 of each file of both repositories after the first download. The generator checks the hashes before each run. If a hash is different, the generator stops.
-3. Keep the downloaded files of both pinned commits. AI4Bharat can withdraw gate access at any time. Apache-2.0 section 2 grants a perpetual and irrevocable licence, so the kept copy stays usable. Keep the copy private to the maintainers. Do not publish it as a mirror. The pipeline ADR (bead OtherTongue-i3w.1) chooses where the copy is kept and how it is backed up.
+1. Download the model and the five tokenizer files only from Hugging Face, at the pinned commits. Do not use other copies. For example, the AIKosh listing says MIT, not Apache-2.0. A different copy can have different files and different terms.
+2. Record the SHA-256 of each model file and each of the five tokenizer files after the first download. The generator checks the hashes before each run. If a hash is different, the generator stops.
+3. Keep the downloaded model files and tokenizer files. AI4Bharat can withdraw gate access at any time. Apache-2.0 section 2 grants a perpetual and irrevocable licence, so the kept copy stays usable. Keep the copy private to the maintainers. Do not publish it as a mirror. The pipeline ADR (bead OtherTongue-i3w.1) chooses where the copy is kept and how it is backed up.
 4. Do not change the pin, the library or the runtime versions without a new native rating. The PR that changes them must include the rating (D6, "New voice or new pin"). The change does not touch approved clips, because the build keeps their bytes (D3).
 5. The spike script loads the description tokenizer without a pin (`spikes/tts/generate.py`, `load_parler`). The production generator must pass the pinned commit.
 
@@ -121,7 +121,7 @@ Rules:
 1. **No ASR-only acceptance.** ASR screening can remove a clip. It can sort clips for review. It cannot approve a clip. The spike showed that ASR misses stress errors.
 2. The screening rule starts as in the spike: remove a clip only if CER is above 0.5 **and** a signal check fails or the length ratio is outside 0.5–2.0. The ASR model is [vasista22/whisper-telugu-medium](https://huggingface.co/vasista22/whisper-telugu-medium) at commit `bc8626d162a43fd3c9febcc34c27e5780815014e` (Apache-2.0). It is pinned like the TTS model. It runs at build time only and never ships.
 3. Each clip must meet both bars for `approved`. The "correct sounds" bar is 4, as in spike rule 2. The "natural" bar is 3, because the Parler median was 3. Q1 asks the human to confirm the bars.
-4. **Consistency check.** Each production review batch has 3 hidden repeat pairs, as in the spike. If more than 2 pairs differ by more than 1 point, do not use the batch. Ask for a second session.
+4. **Consistency check.** Each production review batch has 3 hidden repeat pairs, as in the spike. A pair disagrees if its two scores differ by more than 1 point, or if one copy is `approved` and the other is `rejected`. If 2 or more of the 3 pairs disagree, do not use the batch. Ask for a second session.
 5. The reviewer is `ns-1` or another native speaker with an opaque ID ([ADR-0007](0007-content-licence-and-source-use.md) section 5). The clip record stores the opaque ID only.
 6. Lesson audio ships only in state `approved`. This follows [pedagogy](../pedagogy.md) principle 7: a native speaker checks all lesson audio.
 7. If the written text is wrong, fix the content first. Then make the clip again. Do not rate a clip against wrong text.
@@ -145,11 +145,26 @@ Candidates from steps 2 to 4 do not count toward the limit in D6. Only the first
 
 The amended spike rule 3 asks for this limit. Q3 asks the human to confirm the numbers.
 
-1. **Rolling limit.** For each preset, count the bad clips among the last 50 first-attempt clips that were reviewed. If 10 or more are bad (20 %), investigate. Pause new generation with that preset. Look for a pattern (for example a word shape or a sentence length). Then decide: a new preset, a text hint rule, a new pin or a new ADR. A model as good as in the spike (11 % bad) reaches this limit about 4 times in 100. A model with 30 % bad clips reaches it about 96 times in 100. A limit of 15 % (8 of 50), or a batch of 20, gives a false alarm about 1 time in 6.
+1. **Block limit.** For each preset, put the reviewed first-attempt clips into blocks of 50, in review order. The blocks do not overlap. Count the bad clips in each block. A bad clip is `screen-failed` or has "correct sounds" 2 or lower, so `screen-failed` clips count. A `rejected` clip with "correct sounds" 3 does not count here (rule 5 reports it). The limit is reached in either case:
+   - A block has 13 or more bad clips (26 %).
+   - After at least 200 clips, the total share of bad clips for the preset is above 15 %.
+
+   When the limit is reached, look at the bad clips (about 30 minutes). Look for a pattern, for example a word shape or a sentence length. If you find one, pause new generation with that preset. Then decide: a new preset, a text hint rule, a new pin or a new ADR. If you find no pattern, continue and record the look.
+
+   Figures (agent calculation, 2026-12-06; exact binomial for one block, simulation for the totals over 3 000 clips):
+
+   | True share of bad clips | One block reaches 13 | Limit reached at least once in 3 000 clips | Median clip of the first trip |
+   |---|---|---|---|
+   | 11 % (spike rate) | 0.2 % | about 17 % (false alarm) | — |
+   | 15 % | 3 % | about 96 % | about 250 |
+   | 20 % | 19 % | about 100 % | about 200 |
+   | 30 % | 78 % | about 100 % | 50 |
+
+   A sliding window gives many more false alarms, because it is checked after every clip. With 10 bad clips in a sliding window of 50, a model with 11 % bad clips reaches the limit at least once in 17 % of runs by clip 100, 72 % by clip 500 and 93 % by clip 1 000. The median first false alarm is near clip 280. One window alone gives only 4 %. Q3 lists the options.
 2. **Sentences first.** The spike rated no lesson-length sentence. Before the first production review batch, run one blind batch of about 20 lesson-length lines with `te-lalitha-v1`. Use the method in "New voice or new pin". If it fails, stop and flag it to the human.
 3. **Ship limit.** A known-bad clip never ships. The share of bad clips in a shipped pack is 0 %. Each bad clip is fixed by the ladder or goes to step 6.
 4. **No-audio limit.** At most 5 % of the items in a pack can ship with no audio (ladder step 6). Count only items that have an audio slot. Every lesson dialogue line must have audio. If a line has no approved clip, rewrite the line. Above the limit, fix more items with content fixes, presets or hints. If the pack is still above the limit, the human decides: ship it with the gap shown, or move the items to a later pack. Recordings can close the gap, but the pack does not wait for them.
-5. The pack build prints these counts: clips for each state, ladder steps used, items with no audio. The counts go into the Review Packet of the content PR.
+5. The pack build prints these counts: clips for each state, the share of bad clips, the share of `rejected` clips, ladder steps used, items with no audio. The limit in rule 1 uses bad clips only. The share of `rejected` clips shows the review cost. The counts go into the Review Packet of the content PR.
 
 **New voice or new pin.** A new default preset, a new speaker, or a new model pin needs a native rating first. Use the spike method: a blind set of at least 20 clips, with 3 repeat pairs. Include words and lesson-length lines. It passes if the median "correct sounds" is 4 or higher and at most 3 clips of 20 are bad (the spike rate). A set of 20 is small. Treat a narrow pass or a narrow fail as a reason to rate 20 more.
 
@@ -166,7 +181,7 @@ The amended spike rule 3 asks for this limit. Q3 asks the human to confirm the n
 Rules:
 
 1. Use the same steps for synthetic clips and human recordings.
-2. **Check the encoded file.** Decode the encoded file and measure it again. Integrated loudness must be within 1 LU of the target. The true peak must be −1 dBTP or lower. If a check fails, the build stops for that clip. Short clips (under 0.4 s) skip the loudness check, but keep the peak check.
+2. **Check the encoded file.** Decode the encoded file and measure it again. The true peak must be −1 dBTP or lower. Integrated loudness must be within 1 LU of the target, with one exception: a clip whose true peak is at the limit (−1.5 ± 0.5 dBTP) passes with a lower loudness. Peaky clips (single words, plosives) reach the peak limit before the loudness target, so they need this exception. If a check fails, the build stops for that clip. Short clips (under 0.4 s) skip the loudness check, but keep the peak check. The pipeline bead measures the gap between peak and loudness on the 27 spike clips, so the share of clips that use the exception is known.
 3. **Device test before the first production review batch.** A failed test forces a format change, and a format change makes new bytes. So test first, then review. On one iPhone with the installed PWA, do these steps:
    1. Install a pack.
    2. Go offline.
@@ -176,7 +191,7 @@ Rules:
    Also test one Android phone, desktop Chrome and desktop Firefox. Record the result in this ADR or in the pipeline ADR.
 
 4. **If the iPhone test fails,** switch the single format to AAC-LC in MP4 (`.m4a`, 48 kbit/s mono). Do not ship two formats: that doubles pack size and the review work.
-5. The pipeline bead tests the loudness step on the spike clips. The native speaker hears 5 clips before and after. If the speaker hears a loss, drop the loudness step and keep the spike chain.
+5. The pipeline bead tests the loudness step on the spike clips. The native speaker hears 5 clips before and after. If the speaker hears a loss, drop the loudness step and keep the spike chain. This check must finish before the first production review batch, because the loudness step changes the bytes that the speaker approves.
 6. **Playback path.** Play clips with an HTML `<audio>` element. The source is the clip URL, which the service worker answers from Cache Storage. Do not decode clips with Web Audio `decodeAudioData`. The device test covers this path only.
 
 Size: the spike clips used 3.2–4.7 KB each. 3 000 word clips need about 14 MiB, as in ADR-0002. Lesson lines are longer.
@@ -191,8 +206,9 @@ Size: the spike clips used 3.2–4.7 KB each. 3 000 word clips need about 14 MiB
    - A person who knows the speaker can recognize the voice.
    - The credit text (rule 7).
    - How long the project keeps the raw files, and how the speaker asks for deletion (rule 5, Q8).
+   - The speaker can withdraw consent to the use of their voice at any time. Then the project stops using the clips in new packs and removes them from current packs. The project cannot recall copies that people already have, and it cannot remove the clips from git history.
 
-   The human writes the final consent wording (Q9). Keep the consent private, outside git and beads (as in bead OtherTongue-wuc). The clip record stores only an opaque consent record ID (for example `rc-1`).
+   The human writes the final consent wording (Q9). Keep the consent private, outside git and beads (as in bead OtherTongue-wuc). The clip record stores only an opaque consent record ID (for example `rc-1`). Keep the consent record as long as any clip from that speaker is published, so that the project can show the permission.
 
 3. **Anonymity.** `ns-1` asked not to be named. A recording can still identify `ns-1` to people who know the voice. The speaker decides if this is acceptable. If not, use only ladder steps 2–4 and 6.
 4. **Never publish raw recordings.** Publish only the processed clip (D7). Keep the raw source file private, outside the public repository.
@@ -206,11 +222,11 @@ The device voice (`speechSynthesis`) speaks only text that is not in a pack: use
 
 1. Offer the speak button only if `speechSynthesis.getVoices()` has a voice for Telugu. A Telugu voice has a `lang` value whose first subtag is exactly `te` (case-insensitive): `te`, or `te-` followed by more subtags. Do not match a longer primary subtag such as `tet` (Tetum).
 2. Never speak Telugu text with a voice of another language. Android can list a Telugu voice that is not installed and then speak English (spike 0001, "Device voices").
-3. At the first use on a device, play a short Telugu word. Ask the learner: "Did you hear Telugu?" Offer three answers: "Yes", "No" and "I cannot hear audio". Store the answer for that voice (`voiceURI`) in the device settings.
+3. After the first press of the speak button on a device, play a short Telugu word. Ask the learner: "Did you hear Telugu?" Offer three answers as a radio group or as three buttons: "Yes", "No" and "I cannot hear audio". Move focus to the question. After the answer, move focus back to the speak button. Store the answer for that voice (`voiceURI`) in the device settings. A control in the settings lets the learner do the check again.
    - "No": hide the speak button and say why.
    - "I cannot hear audio": hide the speak button. Do not ask again until the learner changes the setting.
 4. Start speech only from a user gesture (iOS needs it).
-5. The speak button has an accessible name that includes the text it speaks.
+5. The speak button has an accessible name that includes the text it speaks (the naming rules in D12 rule 5 apply).
 6. Pack items never use the device voice, also when they have no clip. The quality of the device voice is not reviewed.
 7. The spike did not test device voices on phones. The front-end bead for runtime speech tests one Android phone and one iPhone first.
 
@@ -227,7 +243,7 @@ The ux-designer writes the wording and the layout. This ADR sets only the rules.
 3. **Pack manifest.** Each audio entry in the `files` list of the manifest ([ADR-0002](0002-offline-storage-and-sync.md)) also carries `synthetic` (true or false) and `generator` (model, commit and preset ID, or `human-recording`). The pipeline ADR sets the exact field format.
 4. The app shows the same credits on its About screen. The landing site shows them too. Bead OtherTongue-6l7.23 builds this.
 5. The card asks users to consider citing the Indic Parler-TTS paper. Put the citation on the credits page. It is a courtesy, not a licence duty.
-6. **Labels in the app.** Mark each clip as "synthetic voice" or "recorded by a native speaker". Show this label and the "unverified" label as text. Do not show them with colour alone. legal-privacy checks if any law asks for a label on synthetic audio (follow-up).
+6. **Labels in the app.** Mark each clip as "synthetic voice" or "recorded by a native speaker". Show this label and the "unverified" label as visible text. Do not show them with colour alone, and not only as a tooltip or a `title` attribute. legal-privacy checks if any law asks for a label on synthetic audio (follow-up).
 7. When the first audio pack ships, move the credit line into `content/NOTICE.md` ([ADR-0007](0007-content-licence-and-source-use.md) follow-up). Then the spike `NOTICE.md` is not the only copy.
 8. **Takedown contact.** The takedown contact and process from [ADR-0007](0007-content-licence-and-source-use.md) risk R8 must exist before the first audio pack ships.
 
@@ -244,11 +260,14 @@ The ux-designer writes the wording and the layout. This ADR sets only the rules.
 ### D12. Learners who cannot use audio
 
 1. **No task needs sound.** Every exercise that plays a clip has a text-only version, or a skip with no penalty.
-2. Script, romanization and meaning always show for an item. Audio is never the only way to get them.
+2. Script and meaning always show for an item. Romanization shows by default and is always available in one action. Audio is never the only way to get them.
 3. An item with no clip shows the text "No audio for this word". Do not show an empty or disabled play button with no text.
 4. The pack build refuses a listening-only exercise whose item has no clip.
-5. Clips play only when the learner presses a button. Do not autoplay. The play button has an accessible name that includes the word, for example "Play అమ్మ".
-6. Slower playback (for example 0.75×) helps learners. A follow-up bead checks that `playbackRate` with `preservesPitch` keeps the speech clear on target browsers.
+5. Clips play only when the learner presses a button. Do not autoplay. Name the play button as follows:
+   - In lessons and the dictionary: the name is visible text. It holds the word in a `lang="te"` span, plus the romanization or the meaning. Example: "Play అమ్మ (amma)".
+   - In quizzes: the name is "Play audio" and the item number, for example "Play audio, item 3". The name must not give the answer away.
+6. **Slower playback.** Offer a visible toggle with a pressed state (for example "Slow, 0.75×"). Do not use a slider or a gesture. A follow-up bead checks that `playbackRate` with `preservesPitch` keeps the speech clear on target browsers. If it does not, hide the toggle on that browser. A slow preset (for example `te-lalitha-slow-v1`) is not an automatic fallback: it needs a native rating first (D2 rule 3) and doubles the clips.
+7. **A clip that does not load or play.** Show the text "Audio is not available on this device". Announce it in a polite live region. Do not move the focus. The learner continues with the text-only version (rule 1).
 
 ## Options considered
 
@@ -275,7 +294,7 @@ The ux-designer writes the wording and the layout. This ADR sets only the rules.
 
 | Option | Advantages | Disadvantages |
 |---|---|---|
-| **A. Per-clip native approval, replacement ladder, rolling limit (chosen)** | No known-bad clip ships. A bad model shows early, with few false alarms. Uses the human's amended rule 3. | Every lesson clip needs the speaker's time. About 3 000 clips at the spike pace is many sessions. |
+| **A. Per-clip native approval, replacement ladder, block limit (chosen)** | No known-bad clip ships. A bad model shows early. A good model (11 % bad) gives a false alarm in about 17 % of runs of 3 000 clips. Uses the human's amended rule 3. | Every lesson clip needs the speaker's time. About 3 000 clips at the spike pace is many sessions. |
 | B. Approve a model once, then ship every screened clip | Least review work. Scales. | The spike showed 2 stress errors that ASR missed. Learners would hear wrong stress in lessons. Violates pedagogy principle 7. |
 | C. Spike rule 3 as written (one bad clip blocks the model) | Strict. | No model passes. No synthetic audio at all. The human relaxed this rule. |
 
@@ -294,7 +313,7 @@ The ux-designer writes the wording and the layout. This ADR sets only the rules.
   - The gate ties the build to a Hugging Face account. The current account is personal, not a project account.
   - Every listening exercise needs a text-only version or a skip. This adds design and build work.
 - **Follow-up:**
-  - Bead OtherTongue-i3w.1: the pipeline ADR must follow D1, D3, D4, D7 and D10 rule 3. It must pin the description tokenizer, keep model files and approved clip bytes with backups, and use a Hugging Face service account token for CI, not a personal token.
+  - Bead OtherTongue-i3w.1: the pipeline ADR must follow D1, D3, D4, D7 and D10 rule 3. It must pin the description tokenizer, keep model files and approved clip bytes with backups, and, subject to Q6, use a Hugging Face service account token for CI, not a personal token.
   - Bead OtherTongue-i3w.7: add an optional `ttsText` field and an audio record that holds the D3 inputs, the state and the reviewer ID.
   - Bead OtherTongue-6l7.23: credits (D10).
   - New bead: iPhone, Android and desktop playback test of WebM Opus from Cache Storage (D7 rule 3). It must pass before the first production review batch.
@@ -305,6 +324,7 @@ The ux-designer writes the wording and the layout. This ADR sets only the rules.
   - New bead (legal-privacy): check if a law asks for a label on synthetic audio (D10 rule 6).
   - New bead (human): recording consent wording, raw-file retention and licence terms for recordings (D8, Q8, Q9, plan Gate G4).
   - ADR-0007 risk R8 (takedown contact) must be done before the first audio pack (D10 rule 8).
+  - When ADR-0006 is accepted, add a note "Superseded in part by ADR-0006" to ADR-0007 (risk R7 and the IndicTTS row of section 6). This is a separate PR.
 
 ## Residual risks
 
@@ -323,9 +343,9 @@ The human answers these questions. The ADR stays Proposed until then.
 
 | # | Question | Recommendation | Human decision |
 |---|---|---|---|
-| Q1 | Are the per-clip bars right? `approved`: "correct sounds" 4 or higher and "natural" 3 or higher. | Yes. They match spike rule 2 and the Parler median for "natural". | Open |
+| Q1 | Are the per-clip bars right? `approved`: "correct sounds" 4 or higher and "natural" 3 or higher. The ADR does not know how many clips these bars reject. The 11 % spike figure counts only "correct sounds" 2 or lower. Please count how many of the 27 Parler spike clips meet both bars. The raw ratings stay with you, outside git. Until then, the rejection rate is **unknown**. | Yes. They match spike rule 2 and the Parler median for "natural". If many clips fail only the "natural" bar, lower it to 2 for dictionary words. | Open |
 | Q2 | Can a `screened` clip (signal and ASR checks pass, no native rating) ship on a dictionary item that already shows the "unverified" label? Lessons always need `approved` clips. | Yes, with the label covering the audio too. This keeps the dictionary covered while review catches up. Choose "no" if wrong stress in the dictionary is not acceptable. | Open |
-| Q3 | Are the limits right? (a) 10 or more bad clips in the last 50 of a preset starts an investigation. (b) 0 % bad clips shipped. (c) At most 5 % of the items in a pack with no audio. The spike gave 11 % bad clips on words and short phrases only. The rate for lesson-length sentences is not measured (D6 rule 2). | Yes. Review the limits after the sentence batch and after the first 200 reviewed clips. | Open |
+| Q3 | Are the limits right? Model limit (D6 rule 1), with false alarms for a model with 11 % bad clips over 3 000 clips: (a) sliding window, 10 of 50, a trip is a 30-minute look: false alarm in almost every run (93 % by clip 1 000); finds a 30 % model in one window 96 %. (b) Sliding window, 13 of 50: false alarm in about 53 % of runs; finds a 30 % model in one window 78 %. (c) Blocks of 50 with 13 or more bad, plus a total above 15 % after 200 clips: false alarm in about 17 % of runs; finds a 15 % model in about 96 % of runs. Ship limits: 0 % bad clips shipped; at most 5 % of the items in a pack with no audio. The spike gave 11 % bad clips on words and short phrases only. The rate for lesson-length sentences is not measured (D6 rule 2). | (c), and a trip is a 30-minute look, not an automatic pause. Keep the ship limits. Review all limits after the sentence batch and after the first 200 reviewed clips. | Open |
 | Q4 | What is the minimum iOS version? WebM Opus needs iOS 17.5. Ogg Opus needs iOS 18.4. | iOS 17.5. Every iPhone that runs iOS 17 can also run iOS 18. If you choose iOS 16 or earlier, the format must be AAC (option C). Cost: packs about 50 % larger, a format the speaker has not rated, and a new rating batch. | Open |
 | Q5 | Accept the loudness step (D7), which the native speaker has not heard yet? | Yes, with the before-and-after check in D7 rule 5. | Open |
 | Q6 | The Hugging Face gate uses your personal account. Make a project account for the build later? | Yes, before CI generates clips. A CI token must not be a personal token. A project account also helps if another maintainer runs the build. | Open |
@@ -349,7 +369,7 @@ The human answers these questions. The ADR stays Proposed until then.
 
 ## Revisit when
 
-- The rolling limit in D6 is reached for the default preset.
+- The block limit in D6 is reached for the default preset and the look finds a pattern.
 - The sentence batch (D6 rule 2) fails.
 - The iPhone playback test fails (D7 rule 3).
 - RR1, RR2 or RR3 happens.
