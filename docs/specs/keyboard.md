@@ -331,7 +331,7 @@ These keys never collapse the panel: Tab, Shift+Tab, the arrow keys, Home, End, 
 `normalizeTelugu(s: string, opts?: { foldDigits?: boolean }): string` applies these steps in this order. `foldDigits` defaults to `true`.
 
 1. Unicode NFC. Example: U+0C46 U+0C56 becomes U+0C48 (ై).
-2. Remove U+200C (ZWNJ) and U+200D (ZWJ). They change the glyph shape, not the word. The native speaker confirmed this step (Q-N5, 2026-12-06).
+2. Remove U+200C (ZWNJ) and U+200D (ZWJ). They change the glyph shape, not the word. The native speaker confirmed this step (Q-N5, 2026-12-05).
 3. Remove invisible format characters: U+200B (zero width space), U+FEFF (byte order mark), U+200E and U+200F (direction marks), U+00AD (soft hyphen). Some OS keyboards and paste sources add them. They are never part of a word.
 4. Replace each run of white space with one U+0020. Trim both ends.
 5. Remove trailing `.`, `?`, `!`, `,` and U+0964 / U+0965 (danda marks).
@@ -719,9 +719,9 @@ The human approved the proposal for each question below, except Q17. Q16 adds a 
 
 ### Still open: for the native speaker
 
-First answers from the native speaker on 2026-12-06 (`content/review/2026-12-05-seed-batch.md`). "Unknown" means the speaker does not know. KB-12 must find a second source for those items, for example a Telugu teacher or school textbooks.
+First answers from the native speaker on 2026-12-05 (`content/review/2026-12-05-seed-batch.md`). "Unknown" means the speaker does not know. KB-12 must find a second source for those items, for example a Telugu teacher or school textbooks.
 
-| ID | Question | Answer (2026-12-06) |
+| ID | Question | Answer (2026-12-05) |
 |---|---|---|
 | Q-N1 | Do learners need ఌ ౡ ౘ ౙ ౚ ఀ on the keys? Is ఱ still taught? | No. Do not put them on the keys. |
 | Q-N2 | Check the English and Telugu names of every key (for example పొల్లు for virama, సున్నా for anusvara). | Unknown. Still open. |
