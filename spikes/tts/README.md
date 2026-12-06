@@ -58,7 +58,7 @@ python -I generate.py page
 The model page needs a Hugging Face login. You must accept the gate conditions. They share at least your username and email with AI4Bharat. This is a decision for the human (bead OtherTongue-3nu).
 
 1. Read the full gate conditions on https://huggingface.co/ai4bharat/indic-parler-tts before you accept them.
-2. Use a Hugging Face account that the project owns, not a personal account.
+2. Use the Hugging Face account that runs the build. The human used a personal account on 2026-12-05. A project account is an open question for the human (see [ADR-0006](../../docs/adr/0006-tts-model-credits-and-clip-replacement.md), Q6).
 3. Accept the conditions.
 4. Log in: `"$TEMP/tts-venv/Scripts/hf.exe" auth login`. Or set `HF_TOKEN` for one shell.
 5. Run `"$PY" -I generate.py synth --models parler`. The download is 3.8 GB. Measured: 6–39 s per clip (mean 12 s) on 4 CPU threads, about 5 minutes for 27 clips.

@@ -67,3 +67,7 @@ Date · Gate bead <id> · Recommendation: ADVANCE | ADVANCE WITH CONDITIONS | DO
 ```
 
 Commit the report on a branch and open a PR, or give the path if the human asks for a local report only. Do not close the gate bead yourself.
+
+## Dates
+
+Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Do not use `date -u` or a date from memory. See rule 11 in `docs/factory.md`.
