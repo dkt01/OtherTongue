@@ -143,11 +143,11 @@ Every record has these fields.
 | `verification` | object | yes | Section 10. |
 | `revision` | integer | yes | Section 2. |
 
-**Question IDs.** The syntax tells the three kinds apart. Any other ID is an error.
+**Question IDs.** The syntax tells the three kinds apart. The validator matches the whole ID. Any other ID is an error.
 
-- **Batch question ID:** matches `^B[0-9]+-[0-9]{2}$`, for example `B2-01`. The number after `B` is the batch number. Each batch file names its number on a line `**Batch:** <n>` near the top. Once a batch file with that number exists, the ID must match exactly one row in it. Until then, the ID must appear in a planned-question table that the validator knows (now: kinship spec section 9). The validator then gives a warning. Only evidence from the batch row can close it (change rule 6).
-- **Spec question ID:** `spec-<doc>-<id>`, for example `spec-rom-R7`. `<doc>` is `rom` (romanization spec), `kin` (kinship spec) or `kbd` (keyboard spec). The `<id>` must appear in that document. The validator cannot see if it is answered. The report lists each removal for the human.
-- **Pending ID:** `pending-<slug>`, for example `pending-kandlu`, for a question that is not in a batch yet. The next batch bead moves it into a batch and changes the ID. The report lists each removal.
+- **Batch question ID:** `^B[0-9]+-[0-9]{2,3}$`, for example `B2-01`. The number after `B` is the batch number (batch file rule 1). Once a batch file with that number exists, the ID must match exactly one row in it. Until then, the ID must appear in a planned-question table that the validator knows (now: kinship spec section 9). The validator then gives a warning. Only evidence from the batch row can close it (change rule 9). Change rule 10 allows a replacement.
+- **Spec question ID:** `^spec-(rom|kin|kbd)-[A-Za-z0-9-]{1,16}$`, for example `spec-rom-R7`. `rom` is the romanization spec, `kin` the kinship spec, `kbd` the keyboard spec. The part after the prefix must appear in that document, and it must not match the batch question ID pattern. The validator cannot see if it is answered. The report lists each removal for the human.
+- **Pending ID:** `^pending-[a-z0-9-]{1,48}$`, for example `pending-kandlu`, for a question that is not in a batch yet. The next batch bead moves it into a batch and changes the ID. The report lists each removal.
 
 **Two words, or one word with two forms.** Bead i3w.15 asks how to link two words in one seed row. Examples: అన్న and అన్నయ్య, భర్త and మొగుడు.
 
@@ -258,8 +258,10 @@ ADR-0009 (PR #41) defines the audio key, the manifest in `content/audio/`, clip 
 3. The validator rejects a second key until a later ADR allows it.
 4. The key tool option `--sync` also drops a key whose recipe `tts_text` differs from the `tts_text` of the object. The recipe field is named `tts_text` (X11).
 5. Cross-references: reviewer role IDs are in section 11 of this ADR, and the change rule is in section 10.
-6. Audio review rows in `content/review/` follow the batch file rules 1 to 4 in section 10. PR #41 cites these rules and finds answer cells by header (every header that starts with "Your"), not as "the last cell" (its section 3, rule 10). A row is frozen once any answer cell is filled.
-7. An audio row binds to a clip by its audio key (64 hex characters) in a column named "Audio key". The ADR-0009 validator checks that the key of the record's manifest entry is in that cell. (Audio changes do not change `revision`, so a record revision cannot bind an audio row.)
+6. Audio review rows in `content/review/` follow the batch file rules 1 to 5 in section 10. PR #41 cites these rules and finds answer cells by header (every header that contains the word "your"), not as "the last cell" (its section 3, rule 10). A row is frozen once any answer cell is filled.
+7. An audio row binds to its clip by the master SHA-256 and rendition SHA-256 cells (ADR-0009 section 3 rule 10 and section 4 rule 15). ADR-0008 adds no "Audio key" column.
+10. Audio batch files have the `**Batch:** A<n>` and `**Reviewer:**` lines, and audio row IDs `A<n>-<nnn>` (batch file rules 1 and 2). ADR-0009 now uses `AU-001`; it changes to the batch-numbered form.
+11. Every cell that the speaker fills in an audio row has a header that contains the word "your" (batch file rule 3).
 8. X4 and "From content to audio" rule 8 name both `audio` and `tts_text`.
 9. The audio checks use the `--base` of section 14, rule 4. They run in the `content` CI job, which bead i3w.13 adds.
 
@@ -275,7 +277,7 @@ A kin rule is a record with `type` `kin-rule`, in `content/<lang>/kin/`. One rul
 | `speaker` | enum | yes | `male`, `female`, `any`. Kin validator rule 3 gives the limits for `W` and `H` steps. |
 | `rel_age_to_speaker` | enum | yes | `older`, `younger`, `any`. The age of the last person on the path compared with the ego (kinship spec section 3). |
 | `terms` | object[] | yes | One object for each term: `id` (a lexeme ID) and `use` (required: `reference`, `address` or `both`). The order is the speaker's everyday preference (kinship spec 4.4). Empty only if `basis` is `open`. |
-| `candidates` | string[] | no | Lexeme IDs that the seed suggests but no answer confirms. Only if `basis` is `open`. |
+| `candidates` | string[] | no | Lexeme IDs that the seed suggests but no answer confirms. Leave the key out, or keep it empty, unless `basis` is `open`. |
 | `basis` | enum | yes | `native-answer`, `seed`, `agent-inferred`, `open`. The kinship fixture value `batch1` maps to `native-answer`. So the value works for every batch. |
 | `sources`, `questions`, `note`, `superseded_by` | as in the lexeme | no | Same rules as the lexeme. |
 | `verification`, `revision` | object, integer | yes | Same rules as the lexeme. |
@@ -379,8 +381,8 @@ Plan section 2 lists `verification` and `reviewer` as two fields. This ADR puts 
 |---|---|---|---|
 | `batch` | string | yes | The file name of a batch in `content/review/`, without `.md`. |
 | `item` | string | yes | The row ID in the batch, for example `D8`. |
-| `reviewer` | string | yes | The native speaker role that answered. It must equal the `**Reviewer:**` line of the batch file (batch file rule 3). |
-| `covers` | enum[] | yes | The aspects that the answer confirms (table below). It can be empty only if the evidence item closes a question (change rule 6). If one row asks two things, the linguist decides in the PR which aspects the answer covers. The human checks it in the report. |
+| `reviewer` | string | yes | The native speaker role that answered. It must equal the `**Reviewer:**` line of the batch file (batch file rule 1). |
+| `covers` | enum[] | yes | The aspects that the answer confirms (table below). It can be empty only if the evidence item closes a question (change rule 9). If one row asks two things, the linguist decides in the PR which aspects the answer covers. The human checks it in the report. |
 | `targets` | string[] | for per-target aspects | The form IDs, the lexeme ID or the kin paths that the answer confirms. When a PR adds the evidence item, each target must exist and must be valid for one or more aspects in `covers`. |
 | `revision` | integer | yes | The record revision when the PR adds the item. It equals the head `revision` of that PR. |
 
@@ -443,45 +445,49 @@ A change to `speaker` or `rel_age_to_speaker` touches `kin-path` for every path.
 
 Effect: most seed lexemes stay `agent-checked` until batch 3 (bead i3w.25). Batch 3 asks about forms, registers and casual romanizations. Batches 2 and 3 also ask, for each kin term, if people use it to address the relative or only to refer to them (`kin-use`). This effect is intended. G1 needs the seed corpus `native-verified`. So batch 3 must ask about every seed lexeme and every form (question H2).
 
-**Batch file rules.** The batch files in `content/review/` are the only proof behind evidence.
+**Batch file rules.** The batch files in `content/review/` are the only proof behind evidence. Each rule below has its reason after the dash.
 
-1. A batch question is a table row. The first cell is the row ID. Row IDs are unique across all batch files. New batch files use the batch number in the row ID (`B2-01`, `B3-07`). A question in a list, not in a table (for example the keyboard answers Q-N1 to Q-N6 in batch 1), can never be evidence.
-2. The validator finds the answer cells by the header of their own table. An answer cell is a column whose header starts with "Your" (case does not matter). A valid answer is not empty, and it is not "not sure", "?" or "-".
-3. Each batch file has two lines near the top: `**Batch:** <n>` (the batch number) and `**Reviewer:** <role ID>` (for example `**Reviewer:** ns-1`). Bead i3w.4 adds both lines to batch 1 (`**Batch:** 1`). This change is outside the tables, so rule 4 allows it. Bead i3w.20 and later batch beads write both lines.
-4. Change rules for batch files:
+1. **Header lines.** Before its first table, each batch file has the line `**Batch:** <n>` once and the line `**Reviewer:** <role ID>` once (for example `**Reviewer:** ns-1`). A text batch number is an integer (`1`, `2`). An audio batch number is `A<n>` (`A1`). Batch numbers are unique across all batch files. Once a line is in the base, it does not change. — The batch number makes question IDs resolvable, and the reviewer line ties evidence to a speaker role. Bead i3w.4 adds both lines to batch 1 (`**Batch:** 1`). Bead i3w.20 and later batch beads write them.
+2. **Question rows.** A batch question is a row of a table that has an answer column. The first cell is the row ID. Row IDs are unique across all batch files. New text batches use `B<n>-<nn>` or `B<n>-<nnn>` (`B2-01`, `B3-107`). Audio batches use `A<n>-<nnn>` (`A1-001`). A question in a list, not in a table (for example Q-N1 to Q-N6 in batch 1), can never be evidence. — Unique IDs let a record cite a row with no file name ambiguity.
+3. **Answer cells.** An answer cell is a cell in a column whose header contains the whole word "your" (any case). Examples: "Your answer" and "Correct? / Your answer" (batch 1, table D). In an audio row, every cell that the speaker fills (both scores, the wrong sound, the answer) has such a header. — The header finds the cells, so adding a column does not move them.
+4. **Valid answer.** Trim the cell, make it lower case and remove a trailing `.`. The answer is valid if the result is not empty and is not "not sure", "unknown", "?" or "-". For evidence, every answer cell of the row must be valid. — An unsure answer must not verify anything.
+5. **Change rules.** — Each part stops a later edit of the proof.
    - A row that is in the base cannot be removed. Its row ID does not change.
-   - A new row has empty answer cells. So every question is in `main` before its answer.
+   - A header row of a table that is in the base does not change. (A renamed header can unfreeze a column.)
+   - A new row has empty answer cells. So every question is on `main` before its answer.
    - A PR that fills an answer cell changes no other cell of that row.
    - An answer cell that is empty in the base can be filled once. Once any answer cell of a row is filled, the whole row is frozen. To ask again, add a new row.
-5. Warning (not error): when a PR adds evidence, the validator looks for the record's `script`, one of its form scripts, or one of its kin paths in the text of the cited row. If it finds none, it gives a warning in the report.
-6. Audio review rows (ADR-0009) follow rules 1 to 4. The audio key binds an audio row to a clip. That binding belongs to ADR-0009 (section 6).
+6. **Warning, not error.** When a PR adds evidence, the validator looks in the text of the cited row for the record's `script`, a form `script`, a kin path, or the `script` of a lexeme in `terms[].id` or `candidates`. If it finds none, the report shows a warning. — It points the human to a row that may be about another record.
+7. **Audio rows** (ADR-0009) follow rules 1 to 5. ADR-0009 binds an audio row to its clip by the master SHA-256 and the rendition SHA-256 cells (section 6).
 
-**Change rule.** In CI, the validator compares each changed file with a base commit (section 14 gives the base for each event). A local run without a base skips these checks and prints a notice.
+**Change rule.** In CI, the validator compares each changed file with a base commit (section 14 gives the base for each event). The rules assume squash merge, so one PR is one commit on `main`. A local run without a base skips these checks and prints a notice.
 
-1. A **content change** is a difference in the parsed JSON outside these JSON pointers: `/revision`, `/verification`, `/audio`, `/tts_text`, `/forms/*/audio`, `/forms/*/tts_text`. The validator compares `forms[]` items by `id`, not by position. A change of format only is not a content change.
+1. A **content change** is a difference in the parsed JSON outside these JSON pointers: `/revision`, `/verification`, `/audio`, `/tts_text`, `/forms/*/audio`, `/forms/*/tts_text`. The validator compares `forms[]` items by `id`, not by position. A change of format only is not a content change. If the PR bumps `schema_version`, the validator first migrates the base with the forward script, then compares.
 2. A new file starts at `revision` 1. A content change needs `revision` = base `revision` + 1. With no content change, `revision` stays the same.
 3. `evidence` and `reopened` are append-only. The head keeps every base item unchanged.
-4. **Reopen on every change.** For a file that is in the base, each change to a field of an aspect adds a `reopened` item for that aspect (and for each changed target that still exists), with `revision` = head `revision`. This applies in every state. So edits of a draft also add `reopened` items. This noise is accepted, because one simple rule is easier to check.
-5. **Changes to a verified item.** If the base state is `native-verified` and the PR adds a `reopened` item, the PR sets the state to `agent-checked` or `draft`. To verify the item again, a maintainer makes a separate promotion PR (rule 8). While the state stays `native-verified`, `verification.reviewer` and `verification.promoted_by` do not change.
-6. **Closing a question.** A PR that removes a batch question ID (section 3) from `questions` must have an evidence item in the record whose `item` is that row ID. The row has a valid answer. The report lists every removed question ID, also spec IDs and `pending-*` IDs.
+4. **Reopen on every change.** For a file that is in the base, each change to a field of an aspect adds a `reopened` item for that aspect (and for each changed target that still exists), with `revision` = head `revision`. A target that is in the head but not in the base (a new or re-added path or form) gets a `reopened` item for each of its per-target aspects. This applies in every state. So edits of a draft also add `reopened` items. This noise is accepted, because one simple rule is easier to check. — Without it, a removed and re-added target would reuse its old evidence.
+5. **Changes to a verified item.** If the base state is `native-verified` and the PR adds a `reopened` item, the PR lowers the state to `agent-checked` or `draft` (rule 7 limits shipped IDs). A demotion sets `reviewer` to the agent or maintainer role of the PR and `promoted_by` to null. The same applies to each kin rule that rule 9 of "Rules for `native-verified`" lowers. To verify the item again, a maintainer makes a separate promotion PR (rule 8). While the state stays `native-verified`, `verification.reviewer` and `verification.promoted_by` do not change.
+6. **New evidence, in every state.** The batch file and the cited row exist in the base, and every answer cell of the row has a valid answer. — So an answer and the evidence that cites it are never in one PR, and the report shows the answer before any record uses it.
 7. **Shipped items.** An ID in `content/shipped-ids.json` can drop to `agent-checked`, but not to `draft`, unless it gets `superseded_by`.
 8. **Promotion.** If the head state is `native-verified` and the base file is missing or not `native-verified`, then only `/verification/state`, `/verification/reviewer` and `/verification/promoted_by` can differ from the base. So a promotion is its own PR. It cannot create a file, add evidence or change content in the same PR. This also applies to a re-promotion after rule 5.
-9. After these steps, the coverage rules apply. A `native-verified` item whose coverage fails is an error. The PR must set the state to `agent-checked` or `draft`. So no verified content can change silently.
-10. A record with `superseded_by` keeps its last state.
+9. **Closing a question.** A PR that removes a batch question ID (section 3) from `questions` must have an evidence item in the record whose `item` is that row ID. The row has a valid answer.
+10. **Replacing a question.** A PR can replace a batch question ID with another batch question ID or a `pending-*` ID, if the row does not exist or has no valid answer. — Otherwise a question left out of a batch, or answered "not sure", blocks the record forever. Bead i3w.20 keeps the planned IDs for the same questions where it can.
+11. After these steps, the coverage rules apply. A `native-verified` item whose coverage fails is an error. The PR must lower the state (rule 7 limits shipped IDs). So no verified content can change silently.
+12. A record with `superseded_by` keeps its last state.
 
-**Verification report.** With a base, the validator prints these lists. The Review Packet includes them (question H10):
+**Verification report.** With a base, the validator prints these lists. The Review Packet includes them (question H10).
 
-1. Each answer cell filled in the PR: file, row ID, the question cells and the answer.
-2. Each evidence item added: record ID, batch, row, `covers`, `targets`, and the question and answer text of the row.
-3. Each evidence item added in the same PR that changes a covered aspect field of that record ("answer applied as a correction"), with the field diff.
-4. Each `reopened` item added, and each demotion from `native-verified`.
-5. Each promotion and re-promotion to `native-verified`. For a re-promotion, the report also shows the evidence and `reopened` items added since the record was last `native-verified`.
-6. Each question ID removed from `questions`, and each warning from batch file rule 5.
+1. **Anomalies first**, as one short list: warnings from batch file rule 6; evidence added in the same PR that changes a covered aspect field of that record ("answer applied as a correction"), with the field diff; demotions from `native-verified`; targets removed from a `native-verified` record; question IDs replaced (change rule 10); and the git-history warnings of question H13 if the human accepts it.
+2. Each answer cell filled in the PR: file, row ID, the question cells and the answer.
+3. Each evidence item added, grouped by batch row: the question and answer text once, then each record ID with `covers` and `targets`.
+4. Each `reopened` item added.
+5. Each promotion and re-promotion to `native-verified`: for each required aspect and target, the evidence item that covers it. For a re-promotion, also the evidence and `reopened` items added since the record was last `native-verified`.
+6. Each question ID removed from `questions` (batch, spec and `pending-*` IDs).
 
 **Protections that rest on the human merge.** The validator cannot check these. The human checks them with the report and the diff:
 
 1. The answer in a batch file is the speaker's real answer, transcribed without change (question H12).
-2. A cited row asks about this record, and the answer covers the listed aspects and targets.
+2. A cited row asks about this record, and the answer covers the listed aspects and targets. A record cannot cite the same answer twice. But an old answer that the record has not cited yet can back changed text. The report (lists 1 and 3) and batch file rule 6 show this case.
 3. A correction applies exactly what the answer says.
 4. A promotion PR comes from a maintainer, not an agent (H7). The commit author is not checked.
 5. A spec question ID or a `pending-*` ID is really answered when an agent removes it.
@@ -563,7 +569,7 @@ These rules apply to every Telugu-script string: `script`, `tts_text`, `accepted
 3. It uses `fetch-depth: 0`. It installs only the needed workspaces (`npm ci --workspace packages/content-tools --workspace packages/lang-te --include-workspace-root`).
 4. The base for the change rule depends on the event:
    - `pull_request`: the checkout is the test merge commit of the PR and `main`. The base is its first parent (`--base HEAD^1`), the tip of `main` when GitHub made the merge commit.
-   - `push` to `main`: `--base ${{ github.event.before }}`, the commit before the push. (`origin/main` is the head itself on a push, so it is not a base.) If `before` is all zeros (a first push) or is not reachable (after a force push), the job fails closed. It does not skip the change rule.
+   - `push` to `main`: `--base ${{ github.event.before }}`, the commit before the push. (`origin/main` is the head itself on a push, so it is not a base.) If `before` is all zeros (a first push), or if `git merge-base --is-ancestor $before HEAD` fails (for example after a force push), the job fails closed. It does not skip the change rule. Recovery: the human runs the validator with `--base <last good SHA>` and records that SHA in the commit or the PR.
    - `merge_group` (only if the human picks a merge queue): add the `merge_group:` trigger, and use `--base ${{ github.event.merge_group.base_sha }}`. A merge group joins PRs into one diff. So set the group size to 1, or validate each first-parent commit between the base and the head in turn.
 5. Concurrency: cancel an older run only for pull requests (`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`). Every push to `main` runs to the end.
 6. Stale base: two PRs can each pass and still conflict after both merge, for example two edits of one record that both add 1 to `revision`. The push run on `main` then fails, but the bad commit is already on `main`. To stop this before merge, branch protection must require up-to-date branches, or the repository must use a merge queue. The human decides (question H9).
@@ -587,7 +593,7 @@ These rules apply to every Telugu-script string: `script`, `tts_text`, `accepted
 | 10 | The ISO 15919 form equals the transliteration of `script`. | i3w.14 |
 | 11 | Raw files have no `\u` escapes above U+007F (section 1). | i3w.11 |
 | 12 | All files have the same `schema_version` (section 13). | i3w.11 |
-| 13 | Audio checks of ADR-0009 ("From content to audio", validator rules: keys in the manifest, same text, key hash, status rules). The audio key list has at most one key. Audio rows bind by audio key (section 6). | The ADR-0009 beads |
+| 13 | Audio checks of ADR-0009 ("From content to audio", validator rules: keys in the manifest, same text, key hash, status rules). The audio key list has at most one key. Audio rows bind by the master and rendition SHA-256 cells (section 6). | The ADR-0009 beads |
 
 ## 15. Full examples
 
@@ -859,7 +865,6 @@ Batch 1 item D8 confirms the term: "always wife's older brother for man". D8 doe
   "speaker": "male",
   "rel_age_to_speaker": "any",
   "terms": [{ "id": "te-bava", "use": "both" }],
-  "candidates": [],
   "basis": "agent-inferred",
   "sources": [{ "source": "te-src-seed-relationships", "locator": "Relationships.md, row Bava" }],
   "questions": ["B2-01", "B2-16"],
@@ -905,7 +910,7 @@ Batch 1 item D8 confirms the term: "always wife's older brother for man". D8 doe
 
 ### 15.5 The shape of a `native-verified` block
 
-This block shows the shape only. The batch 3 names are placeholders. Do not copy this block into `content/`. It is for a lexeme with no forms, at revision 2. The PR that recorded A1 also applied the corrected spelling and made revision 2. So the A1 evidence has revision 2. The batch 3 evidence came later, with no content change.
+This block shows the shape only. The batch 3 names are placeholders. Do not copy this block into `content/`. It is for a lexeme with no forms, at revision 2. The PR that recorded A1 also applied the corrected spelling and made revision 2. So the A1 evidence has revision 2, and change rule 4 added a `reopened` item for `script` at revision 2. The A1 evidence still covers `script`, because coverage needs an evidence revision that is the same as or higher than the reopened revision. The batch 3 evidence came later, with no content change.
 
 ```json
 {
@@ -930,7 +935,7 @@ This block shows the shape only. The batch 3 names are placeholders. Do not copy
         "revision": 2
       }
     ],
-    "reopened": []
+    "reopened": [{ "aspect": "script", "revision": 2 }]
   }
 }
 ```
@@ -958,7 +963,7 @@ This block shows the shape only. The batch 3 names are placeholders. Do not copy
 
 | Option | Advantages | Disadvantages |
 |---|---|---|
-| **A. An object in each item, with evidence, aspects, targets and reopened items (chosen)** | The state and its proof are in the item. The validator checks the proof. A partial answer is recorded with no false `native-verified`. A later change cannot use an old answer. | More fields. Authors must choose `covers` and `targets`. Seed items stay `agent-checked` until batch 3. |
+| **A. An object in each item, with evidence, aspects, targets and reopened items (chosen)** | The state and its proof are in the item. The validator checks the proof. A partial answer is recorded with no false `native-verified`. A record cannot cite the same answer twice. An old answer that the record has not cited yet can back changed text; the report and batch file rule 6 show it. | More fields. Authors must choose `covers` and `targets`. Seed items stay `agent-checked` until batch 3. |
 | B. Flat `verification` and `reviewer` fields as in plan section 2 | Simple. Matches the plan words. | No link from a verified item to the answer. Nobody can check hard rule 7. A partial answer marks the whole item as verified. |
 | C. A ledger in each review batch (a JSON list of item IDs and states) | One place for each batch. | Two sources of truth for the state. The app and the pack build must join two files. An item can change after the ledger and still look verified. |
 
@@ -989,7 +994,7 @@ This block shows the shape only. The batch 3 names are placeholders. Do not copy
 - **Good:**
   - Builders can write the schema files and the validator from this ADR (beads i3w.11, i3w.12, i3w.13, i3w.14).
   - A `native-verified` item always points to recorded answers that cover each aspect and each form or path. The validator checks hard rule 7 as far as a tool can.
-  - A verified item cannot change silently. The change rule asks for a new answer or a reopened aspect. Audio changes do not affect it.
+  - A verified item cannot change silently. A change reopens the aspect and lowers the state. Audio changes do not affect it.
   - Parallel content PRs do not conflict, because each item is one file.
   - A new language is a new folder and a language module. IDs stay unique.
   - ADR-0006 and ADR-0009 get the fields they need: `audio[]`, `tts_text` and the `content/audio/` skip.
@@ -1025,7 +1030,9 @@ This block shows the shape only. The batch 3 names are placeholders. Do not copy
 | H9 | Branch protection: require branches to be up to date before merge, or use a merge queue (section 14)? | Require up-to-date branches. It is a setting with no new tool. Cost: many agent PRs run in parallel, so each merge makes the other open PRs out of date. Each must update and run CI again before it can merge. If this churn costs too much, use a merge queue (it needs the `merge_group:` trigger, section 14). |
 | H10 | Should every Review Packet of a content PR include the verification report (section 10): answers filled, evidence added, corrections, reopened items, demotions, promotions and re-promotions, removed questions? | Yes. It replaces several machine guards that could not be made exact. The human then sees each of these at merge. |
 | H11 | Must the scripts of kin-term lexemes be unique? The resolver test joins fixture terms to lexemes by script (section 7). | Yes, among lexemes that kin rules use. The validator reports two such lexemes with the same `script` as an error. |
-| H12 | Who transcribes the speaker's answers into the batch files: the human or an agent? If an agent does, hard rule 7 rests on trust at that step. | The human, as ADR-0007 section 5 already says ("the project owner commits the speaker's answers"). An agent PR that fills an answer cell is a BLOCKER. The report (list 1) shows every filled answer, so the human can check this at merge. |
+| H12 | Who transcribes the speaker's answers into the batch files: the human or an agent? If an agent does, hard rule 7 rests on trust at that step. | The human, as ADR-0007 section 5 already says ("the project owner commits the speaker's answers"). An agent PR that fills an answer cell is a BLOCKER. The report (list 2) shows every filled answer, so the human can check this at merge. |
+| H13 | Should the validator use git history (the CI job has `fetch-depth: 0`) to warn when a PR cites a row that was answered before the record's last `reopened` item for a covered aspect? | Yes, as a warning in the anomaly list, not an error. It finds the main gap of the simplified rules (an old answer backing changed text) at low cost. It needs no new field. |
+| H14 | Should the `reviewer` of an audio review record (ADR-0009) equal the `**Reviewer:**` line of its audio batch file? | Yes. It is the same rule as for text evidence, so one check covers both. |
 
 ## Revisit when
 
