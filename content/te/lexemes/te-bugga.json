@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bugga",
+  "language": "te",
+  "script": "బుగ్గా",
+  "romanization_iso15919": "buggā",
+  "romanization_casual": ["bugga"],
+  "gloss_en": ["cheek"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Cheek",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Bugga."
+    }
+  ],
+  "note": "A6 answered: the seed script బుగ్గా (long ా) is a typo for బుగ్గ; the romanization Bugga is right; bead i3w.4 applies it. Script kept as received.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

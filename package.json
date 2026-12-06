@@ -23,7 +23,9 @@
     "dev:web": "npm run dev -w apps/web",
     "dev:site": "npm run dev -w apps/site",
     "doctor": "node scripts/doctor.mjs",
-    "content:validate": "node packages/content-tools/src/cli.ts"
+    "content:validate": "node packages/content-tools/src/cli.ts",
+    "review:email": "node packages/content-tools/src/review/email-cli.ts",
+    "review:parse": "node packages/content-tools/src/review/parse-cli.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

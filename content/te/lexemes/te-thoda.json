@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-thoda",
+  "language": "te",
+  "script": "తొడ",
+  "romanization_iso15919": "toḍa",
+  "romanization_casual": ["thoda"],
+  "gloss_en": ["thigh"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["body"],
+  "sources": [
+    {
+      "source": "te-src-seed-body-parts",
+      "locator": "Body Parts.md, row Thigh",
+      "supports": ["existence", "form", "meaning"],
+      "note": "Copied as received. Seed spelling: Thoda."
+    }
+  ],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

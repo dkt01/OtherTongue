@@ -6,6 +6,8 @@
   "type": "module",
   "scripts": {
     "validate": "node src/cli.ts",
+    "review:email": "node src/review/email-cli.ts",
+    "review:parse": "node src/review/parse-cli.ts",
     "check": "tsc -p .",
     "test": "node --test \"test/*.test.ts\""
   },
