@@ -9,6 +9,7 @@
 | Dependency updates and advisories | [dependencies.md](dependencies.md) |
 | How to contribute | [../CONTRIBUTING.md](../CONTRIBUTING.md) |
 | Writing style (STE100) | [writing-guide.md](writing-guide.md) |
+| Language-teaching research and curriculum principles | [pedagogy.md](pedagogy.md) |
 
 ## For people who run the app
 
