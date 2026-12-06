@@ -174,7 +174,7 @@ The speaker asked to stay anonymous (seed batch item E4).
 | IndicTTS custom licence (IIT Madras) | It asks for a copyright notice. The approved credit line contains it. It is not clear if the notice duty applies to generated audio. The question email (bead OtherTongue-nie) is still recommended. It does not block. |
 | Can we put the audio under CC BY-SA 4.0? | Yes. The project licenses the audio directly. Nothing in Apache-2.0 or the credit line conflicts. |
 | Is there copyright in machine-made audio? | It depends on the country. The audio is a sound recording. In the UK (CDPA section 9(2)(aa)) and India (Copyright Act section 2(d)(v)), the author of a sound recording is its producer: the person who takes the initiative and responsibility for making it. So the project can hold a sound-recording right there. In the US, the Copyright Office requires human authorship; prompts alone do not make a user the author (Copyright and AI, Part 2, January 2025). The CC BY-SA label does no harm in either case. Where no right exists, the label has no effect. |
-| Hugging Face gate conditions | The model card does not show the full gate text. The human accepted it on 2026-12-05. **Check** that the gate text adds no limit on outputs or commercial use. Record the result in ADR-0006. |
+| Hugging Face gate conditions | The model card states Apache 2.0 (confirmed by the human while signed in, 2026-12-05). The card does not show the gate text. The human accepted the gate on 2026-12-05. **Check** that the gate text adds no limit on outputs or commercial use. Record the result in ADR-0006. |
 | Voice identity | Do not present the voices as real people (NOTICE.md). Do not make audio of third-party quotes (section 2). |
 
 **Effect on forks:** a fork can reuse the audio under CC BY-SA 4.0. It must keep the ShareAlike terms. It should keep the Parler credit line. It must keep the line if the IndicTTS notice duty applies to the audio (open, bead OtherTongue-nie). A fork that generates new audio with Parler must accept the Hugging Face gate itself.
@@ -231,7 +231,7 @@ The speaker asked to stay anonymous (seed batch item E4).
 | R3 | A quote or citation identifies a private social media user. | GDPR, UK GDPR, CCPA/CPRA, DPDP Act | Medium | No quotes and no URLs for private individuals (section 4). |
 | R4 | The speaker's identity becomes public through credits, git, region labels or the district in E2. | Privacy (speaker's own wish); GDPR if in scope | Medium | Opaque reviewer ID; owner commits; region labels from sources at state or zone level; Q4 decision on E2. |
 | R5 | No written permission from the speaker to license the seed lists, which are already public. | Copyright (selection of a list) | Low | Notice in `content/seed/raw/` now; short written permission, stored privately. |
-| R6 | The Parler gate text limits outputs or commercial use. | Hugging Face gate terms | Low | Read and record the gate text in ADR-0006. |
+| R6 | The Parler gate text limits outputs or commercial use. | Hugging Face gate terms | Low | The licence is confirmed: the model card says Apache 2.0 (pasted by the human, signed in, 2026-12-05). Still missing: the text of the access conditions that the human accepted. Read and record it in ADR-0006. |
 | R7 | IndicTTS licence needs more than the notice. | IIT Madras custom licence | Low | Send the question email (bead OtherTongue-nie). |
 | R8 | No takedown process exists yet for a rights holder. | DMCA 512 (US), IT Rules 2021 (India), EU DSA | Medium | Add a contact address and a 7-day removal rule to `SECURITY.md` or a new `docs/legal/takedown.md` before the first public content pack. |
 | R9 | AI-written example sentences may have no copyright. Our licence then has no effect on them. | US Copyright Office, Copyright and AI Part 2 (January 2025); UK CDPA s. 9(3) and India s. 2(d)(vi) give computer-generated works to the person who arranges or causes them | Low | Accept. The licence label is harmless. Human selection and edits can add authorship (case by case). |
@@ -270,7 +270,8 @@ The agent read these sources on 2026-12-05 to check the claims above. It quotes 
 | [DSAL, Brown's Telugu-English dictionary](https://dsal.uchicago.edu/dictionaries/brown/) | fetched 2026-12-05 |
 | Internet Archive search for Brown's dictionaries (licence field) | fetched 2026-12-05 |
 | [Indic Parler-TTS model card](https://huggingface.co/ai4bharat/indic-parler-tts) | fetched 2026-12-05 |
-| Indic Parler-TTS gate conditions on Hugging Face | **not read.** The text shows only after login. See R6. |
+| Indic Parler-TTS model card, as pasted by the human (signed in): "This model is permissively licensed under the Apache 2.0 license." | read 2026-12-05. Licence: Apache 2.0. |
+| Indic Parler-TTS gate (access conditions) text on Hugging Face | **not read.** It was not in the human's paste. Still missing: what user data the gate shares, and any terms on use, outputs or commercial use. See R6. |
 | IIT Madras IndicTTS licence | not read again in this ADR. See [spike 0001 licence notes](../spikes/0001-tts.md#licence-notes). |
 
 ## Revisit when
