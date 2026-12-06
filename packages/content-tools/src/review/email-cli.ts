@@ -2,12 +2,10 @@
 // Writes the emails (.txt and .html) and the map file (number -> row ID) into the folder.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, isAbsolute, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseBatch, unsupportedReason } from './batch.ts';
-import { makeMap, readMap } from './map.ts';
+import { DEFAULT_OUT, makeMap, mapFileName, readMap, repoRoot } from './map.ts';
 import { renderEmails } from './render.ts';
 
-const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../../..');
 const USAGE =
   'Usage: npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]';
 
@@ -20,7 +18,7 @@ function main(argv: string[]): number {
   let file: string | undefined;
   let max = 30;
   let force = false;
-  let out = resolve(repoRoot, 'review-email-out');
+  let out = DEFAULT_OUT;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i] as string;
     if (a === '--max-minutes' && argv[i + 1] !== undefined) max = Number(argv[++i]);
@@ -59,7 +57,7 @@ function main(argv: string[]): number {
     return 2;
   }
   const stem = basename(file).replace(/\.md$/i, '');
-  const mapFile = resolve(out, `${stem}-map.json`);
+  const mapFile = resolve(out, mapFileName(file));
   const map = makeMap(basename(file), source, batch, emails);
   if (existsSync(mapFile) && !force) {
     // The old numbers may be in sent emails. A new map must not change them silently.
@@ -77,14 +75,15 @@ function main(argv: string[]): number {
     }
   }
   mkdirSync(out, { recursive: true });
+  // The map first: emails without a map cannot be read back.
+  writeFileSync(mapFile, `${JSON.stringify(map, null, 2)}\n`, 'utf8');
+  console.log(`Map (keep it, review:parse needs it): ${mapFile}`);
   for (const e of emails) {
     const base = resolve(out, `${stem}-email-${e.part}-of-${e.parts}`);
     writeFileSync(`${base}.txt`, e.text, 'utf8');
     writeFileSync(`${base}.html`, e.html, 'utf8');
     console.log(`${base}.txt  (numbers ${e.first} to ${e.last}, about ${e.minutes} min)`);
   }
-  writeFileSync(mapFile, `${JSON.stringify(map, null, 2)}\n`, 'utf8');
-  console.log(`Map (keep it, review:parse needs it): ${mapFile}`);
   if (batch.skipped.length > 0)
     console.log(
       `\nNot in the emails (no row ID, or a wrong cell count). Ask about them another way:\n${batch.skipped.map((s) => `  line ${s.line}: ${s.text}`).join('\n')}`,

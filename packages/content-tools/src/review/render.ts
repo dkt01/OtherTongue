@@ -28,7 +28,11 @@ function rowLines(row: BatchRow): string[] {
   const out: string[] = [];
   for (const c of row.cells) {
     const label =
-      c.kind === 'question' ? '' : c.kind === 'guess' ? 'Our guess (we may be wrong)' : c.header;
+      c.kind === 'question'
+        ? ''
+        : c.kind === 'guess' && !/current value/i.test(c.header)
+          ? 'Our guess (we may be wrong)'
+          : c.header;
     if (!label) out.push(c.text);
     else if (TELUGU.test(c.text)) out.push(`${label}:`, `   ${c.text}`);
     else out.push(`${label}: ${c.text}`);
@@ -67,14 +71,14 @@ function htmlText(s: string): string {
   );
 }
 
-/** Numbers for the examples. They are above every real number, so a quoted copy cannot match a row. */
-function exampleNumbers(last: number): number[] {
-  const base = Math.max(90, last + 1);
+/** Numbers for the examples. They are above the number of every open row of the batch, so a quoted copy cannot match a row. */
+function exampleNumbers(total: number): number[] {
+  const base = Math.max(90, total + 1);
   return [base, base + 1, base + 2, base + 3];
 }
 
-function howToAnswer(last: number): Item[] {
-  const [a, b, c, d] = exampleNumbers(last) as [number, number, number, number];
+function howToAnswer(total: number): Item[] {
+  const [a, b, c, d] = exampleNumbers(total) as [number, number, number, number];
   return [
     { kind: 'h', level: 1, text: 'HOW TO ANSWER' },
     {
@@ -92,16 +96,22 @@ function howToAnswer(last: number): Item[] {
   ];
 }
 
-const SKIP_INTRO = /^(?:HOW TO ANSWER|DATE|BATCH):/;
+// The email has its own how-to. Italic marks are lost in plain text, so the italics note is dropped.
+const SKIP_INTRO = /^(?:HOW TO ANSWER|DATE|BATCH):|\bitalics\b/;
 
-function partItems(batch: Batch, rows: BatchRow[], part: number, parts: number, minutes: number) {
+function partItems(
+  batch: Batch,
+  rows: BatchRow[],
+  part: { part: number; parts: number; minutes: number; total: number },
+) {
+  const { parts, minutes, total } = part;
   const first = (rows[0] as BatchRow).number;
   const last = (rows[rows.length - 1] as BatchRow).number;
   const items: Item[] = [
     { kind: 'p', text: 'Hello,' },
     {
       kind: 'p',
-      text: `This is part ${part} of ${parts}. It has ${rows.length} short questions (numbers ${first} to ${last}). It takes about ${minutes} minutes.`,
+      text: `This is part ${part.part} of ${parts}. It has ${rows.length} short questions (numbers ${first} to ${last}). It takes about ${minutes} minutes.`,
     },
   ];
   if (parts > 1)
@@ -109,8 +119,14 @@ function partItems(batch: Batch, rows: BatchRow[], part: number, parts: number, 
       kind: 'p',
       text: 'The numbers continue in the other parts. Each part is separate.',
     });
-  items.push(...howToAnswer(last));
-  items.push(...batch.intro.filter((b) => !SKIP_INTRO.test(b.text)));
+  items.push(...howToAnswer(total));
+  const intro = batch.intro.filter((b) => !SKIP_INTRO.test(b.text));
+  if (part.part > 1 && intro.some((b) => /\bpart [A-D]\b/i.test(b.text)))
+    items.push({
+      kind: 'p',
+      text: 'The letters A, B, C and D below are the sections of the whole batch, not the parts of the emails. You may have answered some sections in an earlier email.',
+    });
+  items.push(...intro);
   items.push({ kind: 'rule' });
   const seen = new Set<Block>();
   rows.forEach((r, i) => {
@@ -137,7 +153,7 @@ function toText(items: Item[]): string {
     else if (it.kind === 'li') out.push(`- ${it.text}`);
     else if (it.kind === 'row') out.push('', `Question ${it.n}`, ...it.lines);
   }
-  return out.join('\n').replace(/\n- /g, (m, off, s: string) => (s[off - 1] === '\n' ? m : m));
+  return out.join('\n');
 }
 
 function toHtml(items: Item[]): string {
@@ -176,7 +192,7 @@ export function renderEmails(batch: Batch, maxMinutes = 30): Email[] {
     const parts = groups.length;
     const minutes = Math.max(1, Math.round(rows.reduce((n, r) => n + rowMinutes(r), 0)));
     const subject = subjectFor(batch, part, parts);
-    const items = partItems(batch, rows, part, parts, minutes);
+    const items = partItems(batch, rows, { part, parts, minutes, total: open.length });
     items.push({ kind: 'rule' }, { kind: 'p', text: CLOSING });
     const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(subject)}</title></head>
@@ -190,8 +206,8 @@ ${toHtml(items)}
       parts,
       subject,
       minutes,
-      text: `Subject: ${subject}\n${toText(items)}\n`,
-      html,
+      text: `Subject: ${subject}\n${toText(items)}\n`.normalize('NFC'),
+      html: html.normalize('NFC'),
       first: (rows[0] as BatchRow).number,
       last: (rows[rows.length - 1] as BatchRow).number,
     };

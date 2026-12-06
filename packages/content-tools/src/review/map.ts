@@ -1,6 +1,8 @@
 // The map that review:email writes next to the emails and review:parse reads.
 // It fixes each number to a row ID, so a number never moves to another row later.
 import { createHash } from 'node:crypto';
+import { basename, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Batch } from './batch.ts';
 import type { Email } from './render.ts';
 
@@ -47,3 +49,10 @@ export function readMap(text: string): ReviewMap {
     throw new Error('This is not a review map file.');
   return m as ReviewMap;
 }
+
+export const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../../..');
+/** The git-ignored folder for emails, maps and replies. */
+export const DEFAULT_OUT = resolve(repoRoot, 'review-email-out');
+/** File name of the map of a batch file, for example `2026-12-06-batch2-map.json`. */
+export const mapFileName = (batchFile: string) =>
+  `${basename(batchFile).replace(/\.md$/i, '')}-map.json`;

@@ -7,7 +7,7 @@ The batch files are in `content/review/`. The rules for them are in [ADR-0008](a
 ## Who does what
 
 - The human runs the two commands, sends the email, and commits the answers.
-- An agent PR must not fill answer cells in `content/review/` (hard rule 7 in [factory.md](factory.md); ADR-0008 section 10, batch file rule 4: the answers are the proof behind evidence). The parse command writes to a batch file only with `--write`. Only the human uses `--write`. The command refuses to write when the environment variable `CLAUDECODE` is set (an agent session).
+- An agent PR must not fill answer cells in `content/review/` (hard rule 7 in [factory.md](factory.md); ADR-0008 H12 and the intro of section 10: the batch answers are the proof behind evidence, so the human writes them). The parse command writes to a batch file only with `--write`. Only the human uses `--write`. The command refuses to write when the environment variable `CLAUDECODE` is set (an agent session).
 - Do not put the name, email address or other contact detail of the speaker in the repository. Use the role ID `ns-1`. Keep her address in your own mail app.
 - Her reply files can show her address in the quote header. Save them only in `review-email-out/` (git ignores that folder). Never in `content/` or anywhere git tracks.
 
@@ -19,7 +19,7 @@ The batch files are in `content/review/`. The rules for them are in [ADR-0008](a
    npm run review:email -- content/review/2026-12-06-batch2.md
    ```
 
-   The command takes the open rows (rows with no answer). It makes one email for about 30 minutes of work. A long batch gives several emails ("parts"). To change the time, add `--max-minutes 20`. The files go to `review-email-out/`: for each part a `.txt` file and a `.html` file, and one **map file** `<batch>-map.json`.
+   The command takes the open rows (rows with no answer). It makes one email for each 30 minutes of her time (the tool estimates the time from the number of words). A long batch gives several emails ("parts"). To change the time, add `--max-minutes 20`. The files go to `review-email-out/`: for each part a `.txt` file and a `.html` file, and one **map file** `<batch>-map.json`.
 
    The email has the prose of the batch file (the intro, the order of the parts, the short codes, the text under each heading). Bold text becomes CAPS. Rows are numbered `Question 1`, `Question 2` and so on. The numbers continue over the parts. The email has no row IDs.
 
@@ -41,7 +41,7 @@ The batch files are in `content/review/`. The rules for them are in [ADR-0008](a
 
    The numbers come from the map. They are never counted again, so the numbers stay right after you wrote part 1, or ran the command twice. The command prints:
    - a table of number, row ID and proposed answer,
-   - **CHECK THESE**: unsure answers (`not sure`, `I don't know`, an answer that ends in `?`, and so on), a plain `yes` or `ok` to a question with "or", and answers that spanned several lines,
+   - **CHECK THESE**: unsure answers (`not sure`, `I don't know`, an answer that ends in `?`, or the Telugu words for "I do not know"), a plain `yes` or `ok` to a question with "or", and answers that spanned several lines,
    - the rows that are still open with no answer in the parts she answered,
    - numbers or IDs that match no row, rows that are **already answered** (not changed), and rows answered twice,
    - the lines that it cannot read,
@@ -56,7 +56,7 @@ The batch files are in `content/review/`. The rules for them are in [ADR-0008](a
    - Or save the patch to a file and run `git apply`.
 
 8. **Commit.** Run `npm run format:check` and `npm run content:validate`. Then commit the batch file in a PR that you open yourself.
-   - For a row that she did not answer, write `-` in the answer cell (ADR-0008 section 10, batch file rule 4). A row with a `-` is not answered, so it cannot back evidence. If she wrote `skip`, the tool already writes `skipped`, which rule 4 also accepts. Do not write `skipped` for a row that she did not mention.
+   - For a row that she did not answer, write `-` in the answer cell (ADR-0008 section 10, batch file rule 4). A row with a `-` is not answered, so it cannot back evidence. If she wrote `skip`, the tool already writes `skipped`, but rule 4 does not count `skipped` as an answer: the row stays unanswered, like a row with `-`, and cannot back evidence. For a row that she did not mention at all, write `-`, not `skipped`.
    - A text batch can be committed one part at a time. Fill only the rows of the part she answered. The rows of the other parts stay open. (Batch file rule 7 asks for every open row at once only for audio batches.)
    - After you commit part 1, read the reply to part 2 with the same map. Rows with an answer are reported as already answered and are never changed.
 
@@ -65,7 +65,7 @@ The batch files are in `content/review/`. The rules for them are in [ADR-0008](a
 - A row that has an answer is frozen. The parser does not change it.
 - The tool fills the only answer column of a row (a header that contains the word "your"). A table with two such columns (an audio batch) is refused.
 - Words in a batch's prose such as "Cases B2-01b to B2-01i" or "see B2-03" are copied as they are. They do not match the numbers `Question 1`, `Question 2`, and so on. The row IDs in the prose stay in the email.
-- A line of the reply that is not an answer, for example "Thanks!", is listed as unreadable. This is normal. But `--write` stops until you remove it from the reply file.
+- A line of the reply that is not an answer, for example "Thanks!", is listed as unreadable. This is normal, but `--write` stops until you remove such a line from the reply file. A line under an answer line (for example "Thanks, Amma") is joined to that answer and listed under CHECK THESE as an answer that spans several lines. `--write` stops for that too, and for numbers that match no row, until you fix the reply file or add `--force`. A line that starts with a digit or a row ID is never joined. A clock time such as `8:45 pm` is unreadable. `4:` alone on a line starts an answer, and the next line is its text.
 
 ## Future work
 

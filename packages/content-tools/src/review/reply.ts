@@ -51,6 +51,13 @@ const isReplyHeader = (text: string, next: string) =>
   /^_{5,}$/.test(text) ||
   /^from:\s/i.test(text);
 
+/** A line that starts a new entry or looks like one (a digit, a Telugu digit or a row ID). */
+const STARTS_LIKE_ENTRY = /^(?:q|#)?\s*(?:[0-9\u0C66-\u0C6F]|[A-Za-z]{1,3}[0-9]*-?[0-9]+[a-z]?\b)/i;
+/** "8:45 pm" is a clock time, not an answer to question 8. */
+const CLOCK = /^(?:q|#)?\s*[0-9\u0C66-\u0C6F]+[:\uFF1A][0-9\u0C66-\u0C6F]/i;
+
+export const WRAPPED_REASON = 'the answer spans several lines';
+
 interface Entry {
   line: number;
   ref: string;
@@ -58,20 +65,8 @@ interface Entry {
   wrapped: boolean;
 }
 
-export function parseReply(batch: Batch, reply: string, map: ReviewMap): ReplyResult {
-  const byId = new Map(batch.rows.map((r) => [r.id.toLowerCase(), r]));
-  const partOf = (n: number) => map.parts.find((p) => n >= p.first && n <= p.last)?.part;
-  const res: ReplyResult = {
-    answers: new Map(),
-    noAnswer: [],
-    unknown: [],
-    alreadyAnswered: [],
-    duplicates: [],
-    unreadable: [],
-    check: [],
-    quotedIgnored: 0,
-    parts: [],
-  };
+/** Split the reply into entries. Quoted lines and everything after a reply header are dropped. */
+function readEntries(reply: string, res: ReplyResult): Entry[] {
   const lines = reply
     .normalize('NFC')
     .replace(/^\uFEFF/, '')
@@ -92,37 +87,61 @@ export function parseReply(batch: Batch, reply: string, map: ReviewMap): ReplyRe
       prev = undefined;
       continue;
     }
-    const m = LINE.exec(text);
-    const answerText = m ? (m[2] as string).trim() : '';
-    if (m && answerText !== '') {
+    const m = CLOCK.test(text) ? null : LINE.exec(text);
+    if (m) {
       prev = {
         line: n + 1,
         ref: (m[1] as string).replace(/\s+/g, ''),
-        answer: answerText,
+        answer: (m[2] as string).trim(),
         wrapped: false,
       };
       entries.push(prev);
-    } else if (prev) {
-      // A wrapped answer: the next line is part of it.
+    } else if (prev && prev.answer === '' && !STARTS_LIKE_ENTRY.test(text)) {
+      // "4:" on its own line: the next line is the answer.
+      prev.answer = text;
+    } else if (prev && !STARTS_LIKE_ENTRY.test(text)) {
+      // A wrapped answer: the next line is part of it. It is flagged for the human.
       prev.answer += ` ${text}`;
       prev.wrapped = true;
     } else {
       res.unreadable.push({ line: n + 1, text });
+      prev = undefined;
     }
   }
+  return entries.filter((e) => {
+    if (e.answer !== '') return true;
+    res.unreadable.push({ line: e.line, text: `${e.ref}:` });
+    return false;
+  });
+}
 
+/** "4-6" and "4 to 6" give 4, 5, 6. Any other ref gives itself. */
+function expandRange(ref: string): string[] {
+  const range = /^(\d+)(?:-|to)(\d+)$/i.exec(ref);
+  if (!range) return [ref];
+  const a = Number(range[1]);
+  const b = Number(range[2]);
+  if (b < a || b - a >= 200) return [ref];
+  return Array.from({ length: b - a + 1 }, (_, k) => String(a + k));
+}
+
+/** Reasons to read an answer twice. */
+function checkReasons(answer: string, question: string, wrapped: boolean): string[] {
+  const out: string[] = [];
+  if (UNSURE.test(answer)) out.push('she may be unsure');
+  else if (PLAIN_YES.test(answer) && OR_QUESTION.test(question))
+    out.push('a plain yes or ok to a question with "or" (which one?)');
+  if (wrapped) out.push(WRAPPED_REASON);
+  return out;
+}
+
+function applyEntries(batch: Batch, map: ReviewMap, entries: Entry[], res: ReplyResult): void {
+  const byId = new Map(batch.rows.map((r) => [r.id.toLowerCase(), r]));
+  const partOf = (n: number) => map.parts.find((p) => n >= p.first && n <= p.last)?.part;
   const touched = new Set<number>();
   for (const e of entries) {
-    const ref = asciiDigits(e.ref);
     const answer = normalizeAnswer(e.answer);
-    const range = /^(\d+)(?:-|to)(\d+)$/i.exec(ref);
-    let refs = [ref];
-    if (range) {
-      const a = Number(range[1]);
-      const b = Number(range[2]);
-      if (b >= a && b - a < 200) refs = Array.from({ length: b - a + 1 }, (_, k) => String(a + k));
-    }
-    for (const r of refs) {
+    for (const r of expandRange(asciiDigits(e.ref))) {
       let id: string | undefined;
       if (/^\d+$/.test(r)) {
         id = map.rows[String(Number(r))];
@@ -144,18 +163,12 @@ export function parseReply(batch: Batch, reply: string, map: ReviewMap): ReplyRe
         .filter((c) => c.kind === 'question')
         .map((c) => c.text)
         .join(' ');
-      if (UNSURE.test(answer)) res.check.push({ id: row.id, answer, reason: 'she may be unsure' });
-      else if (PLAIN_YES.test(answer) && OR_QUESTION.test(question))
-        res.check.push({
-          id: row.id,
-          answer,
-          reason: 'a plain yes or ok to a question with "or" (which one?)',
-        });
-      if (e.wrapped)
-        res.check.push({ id: row.id, answer, reason: 'the answer spans several lines' });
+      for (const reason of checkReasons(answer, question, e.wrapped))
+        res.check.push({ id: row.id, answer, reason });
     }
   }
   res.parts = [...touched].sort((a, b) => a - b);
+  // Rows with no answer: only in the parts she answered (all parts when she used only row IDs).
   const scope = res.parts.length > 0 ? new Set(res.parts) : undefined;
   for (const [num, id] of Object.entries(map.rows)) {
     const row = byId.get(id.toLowerCase());
@@ -164,5 +177,20 @@ export function parseReply(batch: Batch, reply: string, map: ReviewMap): ReplyRe
     if (scope && p !== undefined && !scope.has(p)) continue;
     res.noAnswer.push(row.id);
   }
+}
+
+export function parseReply(batch: Batch, reply: string, map: ReviewMap): ReplyResult {
+  const res: ReplyResult = {
+    answers: new Map(),
+    noAnswer: [],
+    unknown: [],
+    alreadyAnswered: [],
+    duplicates: [],
+    unreadable: [],
+    check: [],
+    quotedIgnored: 0,
+    parts: [],
+  };
+  applyEntries(batch, map, readEntries(reply, res), res);
   return res;
 }

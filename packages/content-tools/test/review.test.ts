@@ -153,19 +153,42 @@ describe('review email', () => {
     assert.match(e!.text, /\n- 90: yes\n- 91: no, it is కొడుకు\n- 92: not sure\n- 93: skip\n/);
     assert.match(e!.html, /<h2>HOW TO ANSWER<\/h2>[\s\S]*<ul>\n<li>90: yes<\/li>/);
   });
+  it('keeps the real column name of a "Current value" cell and drops the italics note', () => {
+    const b = parseBatch(
+      '# T\n\n**Batch:** 4\n\nWords in *italics* are our guesses.\n\n## C\n\n| # | Question | Current value | Your answer |\n|---|---|---|---|\n| B4-01 | Is it x? | *y* | |\n',
+    );
+    const [e] = renderEmails(b, 30);
+    assert.match(e!.text, /Current value: y/);
+    assert.doesNotMatch(e!.text, /italics|Our guess/);
+  });
+  it('writes the email text in NFC', () => {
+    const b = parseBatch(
+      '# T\n\n**Batch:** 4\n\n## C\n\n| # | Question | Your answer |\n|---|---|---|\n| B4-01 | క\u0C46\u0C56 | |\n',
+    );
+    const [e] = renderEmails(b, 30);
+    assert.ok(e!.text.includes('క\u0C48'));
+    assert.ok(!e!.text.includes('\u0C46\u0C56'));
+  });
   it('puts Telugu text of a labelled cell on its own line', () => {
     const [e] = renderEmails(batch, 30);
     assert.match(e!.text, /Our guess \(we may be wrong\):\n {3}కొడుకు\n/);
   });
   it('splits a long batch: continuing numbers, the headings repeat in the next part', () => {
     const emails = renderEmails(batch, 1.5);
-    assert.ok(emails.length > 1);
-    assert.equal(emails[1]!.first, emails[0]!.last + 1);
-    assert.equal(emails.at(-1)!.last, 5);
+    assert.deepEqual(
+      emails.map((x) => [x.first, x.last]),
+      [
+        [1, 2],
+        [3, 4],
+        [5, 5],
+      ],
+    );
     assert.match(emails[1]!.subject, /part 2 of /);
     const two = emails.find((x) => x.first > 3)!;
     assert.match(two.text, /== B\. Words ==\n\nThese are about FAMILY\./);
     assert.match(two.text, /Please do part A first/);
+    assert.match(two.text, /The letters A, B, C and D below are the sections of the whole batch/);
+    assert.doesNotMatch(emails[0]!.text, /The letters A, B, C and D/);
     assert.match(two.text, /- 90: yes/);
   });
   it('makes simple HTML: Telugu font stack, large Telugu, no script, no image', () => {
@@ -199,11 +222,11 @@ describe('review reply parser', () => {
       'B9-04': 'not sure',
       'B9-05': 'it is బావ, but also బావమరిది',
     });
-    assert.deepEqual(r.unknown, [
-      { ref: '9', answer: 'yes\n'.trim() + ' 5 minutes was not enough' },
-    ]);
+    assert.deepEqual(r.unknown, [{ ref: '9', answer: 'yes' }]);
     assert.deepEqual(r.noAnswer, ['B9-06']);
-    assert.ok(r.unreadable.map((u) => u.text).includes('Hi! here are my answers'));
+    const unreadable = r.unreadable.map((u) => u.text);
+    assert.ok(unreadable.includes('Hi! here are my answers'));
+    assert.ok(unreadable.includes('5 minutes was not enough'));
     assert.ok(![...r.answers.values()].some((a) => a.includes('after the signature')));
   });
   it('does not take a prose line that starts with a digit as an answer', () => {
@@ -213,6 +236,45 @@ describe('review reply parser', () => {
       r.unreadable.map((u) => u.text),
       ['Hello', '5 minutes was not enough'],
     );
+  });
+  it('reads "4:" with an empty answer as the start of an entry; never joins a line that starts with a digit', () => {
+    const r = parseReply(batch, '3：బావమరిది\n4:\nవదిన\n5: మరదలు\nThanks, Amma\n', map);
+    assert.equal(r.answers.get('B9-04'), 'బావమరిది');
+    assert.equal(r.answers.get('B9-05'), 'వదిన');
+    assert.equal(r.answers.get('B9-06'), 'మరదలు Thanks, Amma');
+    assert.deepEqual(
+      r.check.filter((c) => /several lines/.test(c.reason)).map((c) => c.id),
+      ['B9-06'],
+    );
+    const r2 = parseReply(batch, '1: ok\n2 minutes later\nB9-02 yes\n౩ more\n', map);
+    assert.deepEqual([...r2.answers], [['B9-01', 'ok']]);
+    assert.equal(r2.unreadable.length, 3);
+  });
+  it('lists an empty "4:" with no answer line as unreadable', () => {
+    const r = parseReply(batch, '4:\n\n5: ok\n', map);
+    assert.deepEqual([...r.answers], [['B9-06', 'ok']]);
+    assert.deepEqual(r.unreadable, [{ line: 1, text: '4:' }]);
+  });
+  it('does not read a clock time as an answer', () => {
+    const r = parseReply(batch, '8:45 pm\n1: ok\n', map);
+    assert.deepEqual([...r.answers], [['B9-01', 'ok']]);
+    assert.deepEqual(
+      r.unreadable.map((u) => u.text),
+      ['8:45 pm'],
+    );
+  });
+  it('lists no-answer rows only for the parts she answered (3-part map)', () => {
+    const m3 = mapOf(BATCH, 1.5);
+    assert.equal(m3.parts.length, 3);
+    const r = parseReply(batch, '3: ok\n', m3);
+    assert.deepEqual(r.parts, [2]);
+    assert.deepEqual(r.noAnswer, ['B9-05']);
+    assert.deepEqual(parseReply(batch, 'B9-01: ok\n', m3).noAnswer, [
+      'B9-02',
+      'B9-04',
+      'B9-05',
+      'B9-06',
+    ]);
   });
   it('lists rows that are no longer open as already answered and never moves a number', () => {
     // After B9-01 is answered, a count of the open rows would make 1 = B9-02. The map keeps 1 = B9-01.
@@ -465,6 +527,26 @@ describe('review CLIs', () => {
       run({}, 'parse-cli.ts', t.batchFile, f, '--map', t.map, '--write', '--force').status,
       0,
     );
+  });
+  it('review:parse refuses --write for a wrapped answer or an unknown number, unless --force', () => {
+    for (const text of ['4: one\ntwo\n', '9: yes\n1: ok\n']) {
+      const t = setup();
+      const r = run({}, 'parse-cli.ts', t.batchFile, reply(t.dir, text), '--map', t.map, '--write');
+      assert.equal(r.status, 2, text);
+      assert.equal(readFileSync(t.batchFile, 'utf8'), BATCH);
+    }
+    const t = setup();
+    const f = reply(t.dir, '9: yes\n1: ok\n');
+    const args = ['parse-cli.ts', t.batchFile, f, '--map', t.map, '--write', '--force'] as const;
+    assert.equal(run({ CLAUDECODE: '1' }, ...args).status, 2);
+    assert.equal(run({}, ...args).status, 0);
+  });
+  it('review:parse warns when the map is for another batch file', () => {
+    const t = setup();
+    const other = join(t.dir, 'other.md');
+    writeFileSync(other, BATCH);
+    const r = run({}, 'parse-cli.ts', other, reply(t.dir, '1: ok\n'), '--map', t.map);
+    assert.match(r.stdout, /WARNING: this map was made for batch\.md/);
   });
   it('review:parse refuses an audio batch', () => {
     const t = setup();

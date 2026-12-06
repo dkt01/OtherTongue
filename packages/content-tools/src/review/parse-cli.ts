@@ -4,14 +4,42 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { fillAnswers, parseBatch, unifiedPatch, unsupportedReason } from './batch.ts';
-import { readMap, sha256 } from './map.ts';
-import { parseReply } from './reply.ts';
+import { fillAnswers, parseBatch, unifiedPatch, unsupportedReason, type Batch } from './batch.ts';
+import { DEFAULT_OUT, mapFileName, readMap, sha256, type ReviewMap } from './map.ts';
+import { parseReply, WRAPPED_REASON, type ReplyResult } from './reply.ts';
 
-const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../../..');
 const USAGE =
   'Usage: npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]';
+
+interface Args {
+  batchFile: string;
+  replyFile: string;
+  mapArg: string | undefined;
+  patch: boolean;
+  write: boolean;
+  force: boolean;
+}
+
+function parseArgs(argv: string[]): Args | string {
+  const files: string[] = [];
+  const args = {
+    patch: false,
+    write: false,
+    force: false,
+    mapArg: undefined as string | undefined,
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i] as string;
+    if (a === '--patch') args.patch = true;
+    else if (a === '--write') args.write = true;
+    else if (a === '--force') args.force = true;
+    else if (a === '--map' && argv[i + 1] !== undefined) args.mapArg = argv[++i];
+    else if (!a.startsWith('--')) files.push(a);
+    else return `Unknown argument: ${a}\n${USAGE}`;
+  }
+  if (files.length !== 2) return USAGE;
+  return { ...args, batchFile: files[0] as string, replyFile: files[1] as string };
+}
 
 /** True when git says the file has uncommitted changes. False when clean or when git cannot tell. */
 function hasUncommittedChanges(file: string): boolean {
@@ -22,66 +50,20 @@ function hasUncommittedChanges(file: string): boolean {
   return r.status === 0 && r.stdout.trim() !== '';
 }
 
-function main(argv: string[]): number {
-  const files: string[] = [];
-  let patch = false;
-  let write = false;
-  let force = false;
-  let mapArg: string | undefined;
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i] as string;
-    if (a === '--patch') patch = true;
-    else if (a === '--write') write = true;
-    else if (a === '--force') force = true;
-    else if (a === '--map' && argv[i + 1] !== undefined) mapArg = argv[++i];
-    else if (!a.startsWith('--')) files.push(a);
-    else {
-      console.error(`Unknown argument: ${a}\n${USAGE}`);
-      return 2;
-    }
-  }
-  if (files.length !== 2) {
-    console.error(USAGE);
-    return 2;
-  }
-  const [batchFile, replyFile] = files as [string, string];
-  const batchPath = resolve(batchFile);
-  const mapPath = resolve(
-    mapArg ??
-      resolve(
-        repoRoot,
-        'review-email-out',
-        `${basename(batchFile).replace(/\.md$/i, '')}-map.json`,
-      ),
-  );
-  const read = (p: string, what: string): string | undefined => {
-    try {
-      return readFileSync(p, 'utf8');
-    } catch (e) {
-      console.error(`Cannot read ${what} ${p}: ${(e as Error).message}`);
-      return undefined;
-    }
-  };
-  const source = read(batchPath, 'batch file');
-  const reply = read(resolve(replyFile), 'reply file');
-  const mapText = read(mapPath, 'map file (run review:email first, or pass --map)');
-  if (source === undefined || reply === undefined || mapText === undefined) return 2;
-  let map;
-  try {
-    map = readMap(mapText);
-  } catch (e) {
-    console.error(`Bad map file ${mapPath}: ${(e as Error).message}`);
-    return 2;
-  }
-  const batch = parseBatch(source);
-  const why = unsupportedReason(batch);
-  if (why) {
-    console.error(why);
-    return 2;
-  }
-  const res = parseReply(batch, reply, map);
-  console.log(`Batch: ${batchFile}`);
+function printReport(
+  args: Args,
+  mapPath: string,
+  map: ReviewMap,
+  source: string,
+  batch: Batch,
+  res: ReplyResult,
+): void {
+  console.log(`Batch: ${args.batchFile}`);
   console.log(`Map: ${mapPath}`);
+  if (map.batch !== basename(args.batchFile))
+    console.log(
+      `WARNING: this map was made for ${map.batch}, not for ${basename(args.batchFile)}. Check that it is the right map.`,
+    );
   if (map.batchSha256 !== sha256(source))
     console.log(
       'Note: the batch file changed after the emails were made (for example you wrote part 1). Rows are still found by the map and the row ID. Rows that have an answer now are not changed.',
@@ -116,29 +98,72 @@ function main(argv: string[]): number {
   );
   if (res.quotedIgnored > 0)
     console.log(`\nIgnored ${res.quotedIgnored} quoted line(s) (they start with ">").`);
+}
+
+/** Why --write must not run, or undefined when it may. */
+function refuseWriteReason(args: Args, batchPath: string, res: ReplyResult): string | undefined {
+  if (process.env['CLAUDECODE']) return '--write is for the human, not for an agent (hard rule 7).';
+  if (res.unreadable.length > 0 || res.duplicates.length > 0)
+    return 'there are unreadable lines or rows answered twice. Fix the reply file (or ask her), then run again.';
+  if (!args.force) {
+    if (res.check.some((c) => c.reason === WRAPPED_REASON))
+      return 'an answer spans several lines (see CHECK THESE). Fix the reply file, or add --force after you read it.';
+    if (res.unknown.length > 0)
+      return 'some numbers or IDs match no row. Fix the reply file, or add --force after you read them.';
+    if (hasUncommittedChanges(batchPath))
+      return 'the batch file has uncommitted changes. Commit or stash them first, or add --force.';
+  }
+  return undefined;
+}
+
+function readText(path: string, what: string): string | undefined {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch (e) {
+    console.error(`Cannot read ${what} ${path}: ${(e as Error).message}`);
+    return undefined;
+  }
+}
+
+function main(argv: string[]): number {
+  const args = parseArgs(argv);
+  if (typeof args === 'string') {
+    console.error(args);
+    return 2;
+  }
+  const batchPath = resolve(args.batchFile);
+  const mapPath = resolve(args.mapArg ?? resolve(DEFAULT_OUT, mapFileName(args.batchFile)));
+  const source = readText(batchPath, 'batch file');
+  const reply = readText(resolve(args.replyFile), 'reply file');
+  const mapText = readText(mapPath, 'map file (run review:email first, or pass --map)');
+  if (source === undefined || reply === undefined || mapText === undefined) return 2;
+  let map: ReviewMap;
+  try {
+    map = readMap(mapText);
+  } catch (e) {
+    console.error(`Bad map file ${mapPath}: ${(e as Error).message}`);
+    return 2;
+  }
+  const batch = parseBatch(source);
+  const why = unsupportedReason(batch);
+  if (why) {
+    console.error(why);
+    return 2;
+  }
+  const res = parseReply(batch, reply, map);
+  printReport(args, mapPath, map, source, batch, res);
   const after = fillAnswers(batch, res.answers);
-  if (patch) {
+  if (args.patch) {
     const rel = relative(process.cwd(), batchPath).replace(/\\/g, '/');
     console.log(`\n${unifiedPatch(rel, batch.lines, after, batch.eol)}`);
   }
-  if (!write) {
+  if (!args.write) {
     console.log('\nNothing was written. Use --patch to see a patch, or --write to fill the file.');
     return 0;
   }
-  if (process.env['CLAUDECODE']) {
-    console.error('\nRefused: --write is for the human, not for an agent (hard rule 7).');
-    return 2;
-  }
-  if (res.unreadable.length > 0 || res.duplicates.length > 0) {
-    console.error(
-      '\nRefused: there are unreadable lines or rows answered twice. Fix the reply file (or ask her), then run again.',
-    );
-    return 2;
-  }
-  if (!force && hasUncommittedChanges(batchPath)) {
-    console.error(
-      '\nRefused: the batch file has uncommitted changes. Commit or stash them first, or add --force.',
-    );
+  const refusal = refuseWriteReason(args, batchPath, res);
+  if (refusal) {
+    console.error(`\nRefused: ${refusal}`);
     return 2;
   }
   if (res.answers.size === 0) {
@@ -146,7 +171,9 @@ function main(argv: string[]): number {
     return 0;
   }
   writeFileSync(batchPath, after.join(batch.eol), 'utf8');
-  console.log(`\nWrote ${res.answers.size} answer(s) into ${batchFile}. Review with git diff.`);
+  console.log(
+    `\nWrote ${res.answers.size} answer(s) into ${args.batchFile}. Review with git diff.`,
+  );
   return 0;
 }
 
