@@ -9,8 +9,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # One group per push commit, so no push run is cancelled or replaced by a later push.
+  # A pull request run is cancelled when a newer run starts for the same ref.
+  # (ADR-0008 section 14, CI job rule 5.)
+  group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Job names are stable: branch protection refers to them.
 # Third-party actions are pinned to a commit SHA; first-party actions/* use major tags.
@@ -82,3 +85,48 @@ jobs:
           echo "${GITLEAKS_SHA256}  ${tarball}" | sha256sum -c -
           tar -xzf "$tarball" gitleaks
           ./gitleaks git --redact --verbose --exit-code 1 .
+
+  # Not a required check yet: ADR-0008 section 14, CI job rule 7 gives three
+  # conditions. Do not add it to the branch ruleset before they hold.
+  content:
+    name: Content (schema, validate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # packages/lang-te does not exist yet. Bead i3w.12 adds it; add `--workspace packages/lang-te` to the npm ci command below then.
+      - run: npm ci --workspace packages/content-tools --include-workspace-root
+      - name: Choose the base commit for the change rule
+        id: base
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            # The checkout is the test merge commit; its first parent is the tip of main.
+            echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+          else
+            # Fail closed: a first push or a force push has no usable base.
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+              echo "::error::No base commit (first push). No local recovery command exists until bead i3w.12 adds --base."
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "$BEFORE" HEAD; then
+              echo "::error::$BEFORE is not an ancestor of HEAD (the branch was force-pushed). No local recovery command exists until bead i3w.12 adds --base."
+              exit 1
+            fi
+            echo "sha=$BEFORE" >> "$GITHUB_OUTPUT"
+          fi
+      # The CLI has no --base option yet (bead i3w.12 adds the change rule). The base
+      # is exported as CONTENT_BASE so the next bead can switch to --base "$CONTENT_BASE".
+      - name: Validate content
+        env:
+          CONTENT_BASE: ${{ steps.base.outputs.sha }}
+        run: npm run content:validate
