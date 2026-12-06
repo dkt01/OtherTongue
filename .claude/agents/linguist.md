@@ -30,3 +30,7 @@ Group open questions into a review sheet (`content/review/<date>-batch.md`): one
 - Do not mark anything `native-verified`. Only the native speaker's answer does that.
 - Do not "correct" a living colloquial form to a textbook form. Record both and mark register.
 - Cite sources for new entries.
+
+## Dates
+
+Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Do not use `date -u` or a date from memory. See rule 11 in `docs/factory.md`.

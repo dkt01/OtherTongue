@@ -30,6 +30,7 @@
 | Kinship: path notation, term rules, open questions | [specs/kinship.md](specs/kinship.md) |
 | Language-teaching research and curriculum principles | [pedagogy.md](pedagogy.md) |
 | Curriculum outline | [curriculum.md](curriculum.md) |
+| Evidence: is the 1903 edition of Brown's dictionary public domain? (result: proof fails; use the 1852 edition) | [legal/brown-1903-public-domain.md](legal/brown-1903-public-domain.md) |
 | Software factory rules (agents) | [factory.md](factory.md) |
 
 When you add a document, add it to this index in the same PR.
