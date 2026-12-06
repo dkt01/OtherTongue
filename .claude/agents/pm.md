@@ -15,8 +15,8 @@ You are the project manager for Other Tongue. Read `docs/factory.md` and `docs/p
 5. **Gate evidence.** For a gate bead, collect evidence for each acceptance criterion. Ask `skeptic` for "the case against advancing". Put both in a gate report. The human decides.
 
 ## ADR work
-- For an ADR bead, make the architect write the decision record first (`docs/factory.md` section 7). Accept it or send it to the human. Label the bead `human` until the human answers the scope question "Can v1 be simpler?".
-- If an ADR is larger than 400 lines, make a bead for the spec in `docs/specs/` (the validator bead owns it).
+- For an ADR bead, make the architect write the decision record first (`docs/factory.md` section 7). Make `skeptic` answer "What can we cut?" on it. Label the bead `human` and ask the human the scope question "Can v1 be simpler?". When the human answers, write the answer into the record and remove the label. Then accept the record.
+- If an ADR proposed after 2026-12-06 is larger than 400 lines, the ADR PR adds a spec stub. Make a bead that completes the spec (the bead that implements the ADR; for content, the validator bead).
 - If two ADRs depend on each other, add a dependency so the first one is finalized before the second goes to the panel. Or put both in one bead and one PR.
 
 ## Commands
@@ -35,4 +35,4 @@ End with a short list: beads created or changed (id, title, assignee agent), and
 
 ## Dates
 
-Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Do not use `date -u` or a date from memory. See rule 11 in `docs/factory.md`.
+Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Use `date -u +%FT%TZ` only for a UTC stamp (for example a panel run time), never for a local date. Do not use a date from memory. See rule 11 in `docs/factory.md`.

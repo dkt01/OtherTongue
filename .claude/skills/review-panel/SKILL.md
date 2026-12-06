@@ -31,7 +31,9 @@ Add a reviewer when a changed path matches:
 | `*.svelte`, `*.astro`, `*.html`, `*.css` in `apps/` or `packages/`; theme or color token files; keyboard, focus and answer-checking code; user-facing strings; audio or font changes; `design/**` (the options were reviewed already at station 3, so check only what changed since) | `accessibility` |
 | New behavior without new tests | `qa` |
 
-If the PR holds an ADR that depends on a sibling ADR, check that the sibling has a panel PASS or is merged, or that the same PR holds both (`docs/factory.md` section 7). If not, do not run the panel. Tell the caller. For an ADR, check also that the PR links the accepted decision record and that the ADR has 400 lines or fewer, or is split with a spec.
+If the PR holds an ADR that depends on a sibling ADR, check the sibling. It must have a panel PASS or be merged. Or the same PR must hold both (`docs/factory.md` section 7). If not, do not run the panel. Tell the caller.
+
+For an ADR, check also these points. The ADR's "Decision record" field names the bead and the acceptance. An ADR proposed after 2026-12-06 has 400 lines or fewer, or is split with a spec stub.
 
 If only docs changed, use `docs-proofreader` and `skeptic` only. Add `accessibility` if its row matches.
 
@@ -42,6 +44,8 @@ For panel runs 2 and later, use the smaller set in `/build-bead` section 7. Keep
 An accessibility BLOCKER or MAJOR that is deferred, not fixed, becomes a bug bead with label `accessibility`: P0 for a BLOCKER, P1 for a MAJOR.
 
 ## 3. Run the reviewers in parallel
+Run `date -u +%FT%TZ` before you start the reviewers, and again after the last one ends. Keep both times for the report.
+
 Start all the reviewers in one message with the Agent tool. Give each one the same short brief:
 
 ```
@@ -76,7 +80,7 @@ Reviewers: <list with each verdict>
 - [reviewer] <finding> — rejected because ...
 ```
 
-Then report the verdict and the counts to the caller. Also report the cost data of this run: the number of reviewer-runs, the UTC start and end times (full ISO times with `Z`), and the tokens if the platform reports them. The caller records them in the `Rounds` row or in a bead note (`docs/factory.md` section 5).
+Then report the verdict and the counts to the caller. Also report the cost data of this run. Give the number of reviewer-runs. Give the tokens, if the platform reports them. Give the UTC start and end times as full ISO times with `Z`. The caller records them (`docs/factory.md` section 5).
 
 ## 6. At the round limit
 If this is panel run 3 or later and a BLOCKER or MAJOR remains, tell the caller to run `round-extender` (`docs/factory.md` rule 12). Do not label the bead `human` yourself. Skip the agent after any human override for this PR. The `/build-bead` skill (section 7, step 5) says what to do with each verdict.

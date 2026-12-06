@@ -1,6 +1,6 @@
 # Decision record: <short title>
 
-Use this page before you write the rule text of an ADR (`docs/factory.md` section 7). Keep it to one page. Keep it in the bead (`bd update <id> --design`).
+Use this page before you write the rule text of an ADR (`docs/factory.md` section 7). Keep it to one page. Keep it in a section named "Decision record" of the bead `--design` field (or in `--notes`).
 
 - **Bead:** <beads issue id>
 - **ADR number:** <NNNN>
@@ -26,7 +26,7 @@ Use this page before you write the rule text of an ADR (`docs/factory.md` sectio
 
 ## Size
 
-<Expected length of the ADR. If it can pass 400 lines, say what goes into a spec in `docs/specs/`.>
+<Expected length of the ADR. If it can pass 400 lines, say what goes into the spec that the implementing bead completes.>
 
 ## Scope question for the human
 
