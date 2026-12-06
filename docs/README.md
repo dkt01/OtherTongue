@@ -28,6 +28,7 @@
 | Architecture decisions | [adr/](adr/README.md) |
 | Spike reports | [spikes/](spikes/) |
 | Kinship: path notation, term rules, open questions | [specs/kinship.md](specs/kinship.md) |
+| Content files: layout, fields, item IDs, verification, validator (proposed) | [ADR-0008](adr/0008-content-schema.md) |
 | Language-teaching research and curriculum principles | [pedagogy.md](pedagogy.md) |
 | Software factory rules (agents) | [factory.md](factory.md) |
 
