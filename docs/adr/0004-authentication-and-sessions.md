@@ -29,7 +29,7 @@ This ADR records these decisions. It does not make them again.
 | D2 | Start passkey work only after the app runs on the production-intent domain `othertongue.net` (owned). Use RP ID `othertongue.net`. Do the passkey device tests there. | Human, bead OtherTongue-bsw (2026-12-05); `bd memories tls` |
 | D3 | TLS from the first build that users touch, with Let's Encrypt certificates on the final `othertongue.net` host name. | Human, beads OtherTongue-sup and OtherTongue-uei.13 (2026-12-05) |
 | D4 | Phase 2 has a roles table. Only the `student` role is exposed. | [plan.md Phase 2](../plan.md#phase-2--walking-skeleton-deployed) |
-| D5 | Email provider for password reset: decide at gate G2. It is still open in bead OtherTongue-uei.20. | [plan.md section 6](../plan.md#6-open-questions-decide-at-the-named-gate) |
+| D5 | Email provider: Zoho ZeptoMail (human, 2026-12-05). Open: the data centre (EU or India) and the ZeptoMail review, which may need a live website. Bead OtherTongue-uei.20. | [plan.md section 6](../plan.md#6-open-questions-decide-at-the-named-gate) |
 | D6 | Every account has a recovery path from signup: a verified email or saved recovery codes. Recovery ships in the same release as sign-in. | Human, bead OtherTongue-uei.14 (2026-12-05) |
 | D7 | Signup is invite-only for now. | Human: bead OtherTongue-uei.24, 2026-12-05 (former open question Q8 of this ADR) |
 | D8 | The API deletes an account and its data after 18 months with no sign-in. It sends a warning email 30 days before, 7 days before and on the day of deletion. The privacy policy must say so. This replaces the earlier decision of 2026-12-05 (no automatic deletion for now). | Human, ADR-0002 Q6 (2026-12-05) |
@@ -75,15 +75,15 @@ The "Source" column in each table gives the origin of each item:
 | Queue limit | A request waits at most 2 s for the semaphore. Then the API returns `503 busy` with `Retry-After`. The rate limit check runs before the request joins the queue. Reason: with 2 permits and a hash of 0.5 s or less, about 8 waiting requests finish in 2 s. Tune the value after the NAS benchmark. | Proposed |
 | Unknown user | Verify against a dummy hash, so the response time is similar. Do the same for an account that has no password. | Spike section 9 (prototype does this); Proposed (no-password case) |
 | Normalization | Apply NFKC to the password before hashing. Count the length after NFKC, in code points. | Proposed |
-| Length | Minimum 15 characters while the password is the only factor. Maximum 128 characters. No composition rules. | Proposed, from NIST SP 800-63B rev. 4 (spike marks this **unverified**). Open question Q2. |
-| Breached passwords | Reject passwords from a list of known breached passwords. | Spike section 8. Method is open question Q3. |
+| Length | Minimum 12 characters. Maximum 128 characters. No composition rules. | Human, 2026-12-05 (Q2). NIST SP 800-63B rev. 4 asks for 15 when a password is the only factor (spike marks this **unverified**), so the breached-password check and the rate limits matter more. |
+| Breached passwords | Reject passwords from a list of known breached passwords. | Spike section 8. Method: a local list in the image (human, Q3). |
 
 ### 3. Email, verification and password reset
 
 | Item | Value | Source |
 |---|---|---|
 | Transport | SMTP. Host, port, TLS mode, user name, password and sender address come from environment variables. The final names go in `docs/configuration.md` (bead OtherTongue-uei.7). | Plan |
-| Provider | Not decided. Bead OtherTongue-uei.20. Decide at G2. | Plan section 6. Open question Q1. |
+| Provider | Zoho ZeptoMail. Data centre not chosen yet. Bead OtherTongue-uei.20. | Human, 2026-12-05 (Q1) |
 | Recovery path | Every account has a recovery path from signup: a verified email or saved recovery codes. Recovery ships in the same release as sign-in. Email stays optional, because every account gets recovery codes (below). | Decided: D6; Proposed (codes for every account) |
 | Address comparison | Compare addresses in lowercase. A verified address belongs to one account only: a partial unique index on the lowercase address where `email_verified_at` is set. | Proposed |
 | Verification | An address can receive a reset link only after the user verifies it. | Proposed |
@@ -212,7 +212,7 @@ Bead OtherTongue-uei.17 records invite use in the security log.
 | Ceremony state | PostgreSQL table with `expires_at`. Take the row with `DELETE ... RETURNING`, so each row is single-use. | Spike section 4.4 |
 | Credential storage | `Passkey` as JSONB, plus the credential ID in its own unique column. After each sign-in, call `Passkey::update_credential()` and store the result. | Spike sections 4.1 and 4.4 |
 | Sign-in UI | Username field with `autocomplete="username webauthn"`, plus a "Sign in with a passkey" button. | Spike section 4.3, option A |
-| Discoverable credentials | Not decided. Decide after the device tests in OtherTongue-uei.6. | Spike section 4.3. Open question Q5. |
+| Discoverable credentials | Decide after the device tests in OtherTongue-uei.6 (human agreed, Q5). | Spike section 4.3 |
 | Recovery | Restricted recovery session from an email link or a recovery code. It can only add a passkey or set a password. After recovery, delete all other sessions and send a notice. | Spike section 8 |
 
 ### 9. Data shape
@@ -291,7 +291,7 @@ Every non-`GET` path above can also return `403 bad_origin` and `415`. `POST /ap
   - Role changes and sign-out have effect at once.
   - Rate limits and email responses do not show which accounts or addresses exist. Only signup shows that a username is taken.
 - **Bad:**
-  - Until passkeys ship, phishing and password reuse are the main risks. Rate limits, the breached-password check and the 15-character minimum reduce them.
+  - Until passkeys ship, phishing and password reuse are the main risks. Rate limits, the breached-password check and the 12-character minimum reduce them.
   - Each request reads the session and the roles from PostgreSQL. This is a small cost on one NAS.
   - Rate limit state resets when the API restarts.
   - Email reset makes account security equal to email security (spike section 8). Users must know this.
@@ -308,17 +308,17 @@ Every non-`GET` path above can also return `403 bad_origin` and `415`. `POST /ap
   - OtherTongue-uei.20: email provider (Q1).
   - `docs/configuration.md` (OtherTongue-uei.7) lists the SMTP, origin and session settings.
 
-## Open questions for the human
+## Questions and decisions
 
-| # | Question | When | Recommendation |
-|---|---|---|---|
-| Q1 | Which email provider sends reset, verification and notice mail? Bead OtherTongue-uei.20. | G2 (plan section 6) | The comparison in bead OtherTongue-uei.20 recommends Zoho ZeptoMail, with Amazon SES (EU) second. `legal-privacy` checks the terms. |
-| Q2 | Minimum password length: 15, 12 or 8 characters? | Before the password bead starts | 15 while the password is the only factor (NIST SP 800-63B rev. 4). Confirm the NIST figure first; the spike marks it unverified. |
-| Q3 | How do we check breached passwords: a local list, the Have I Been Pwned range API, or no check? | Before the password bead starts | A local list of common breached passwords in the image. The range API sends part of a hash to a third party and needs the network. |
-| Q4 | Can usernames contain ZWNJ (used in Telugu text to choose a glyph form)? | After merge (native speaker) | Keep the spike rule (reject) until the native speaker answers. |
-| Q5 | Do we request discoverable credentials (`residentKey: "preferred"`) through `webauthn-rs-core`? | After OtherTongue-uei.6 | Decide from the Android results of test T11 (spike section 4.3). |
-| Q6 | Do you accept the new order (password first, passkeys later) against ADR-0001 and plan.md? G2 asks for passkeys on iOS, Android and desktop. The app runs on `othertongue.net` from the first build (ADR-0005 D2), so passkeys can ship before G2. | At acceptance of this ADR | Accept. Update plan.md Phase 2 and G2 in a separate PR. |
-| Q7 | Is this ADR acceptable as the interim auth API contract (section 10) until utoipa generates the OpenAPI file? | At acceptance of this ADR | Yes. The first auth bead replaces it with the generated file. |
+| # | Question | When | Recommendation | Human decision (2026-12-05) |
+|---|---|---|---|---|
+| Q1 | Which email provider sends reset, verification and notice mail? Bead OtherTongue-uei.20. | G2 (plan section 6) | The comparison in bead OtherTongue-uei.20 recommends Zoho ZeptoMail, with Amazon SES (EU) second. `legal-privacy` checks the terms. | **Zoho ZeptoMail.** Still to choose: the data centre (EU or India). |
+| Q2 | Minimum password length: 15, 12 or 8 characters? | Before the password bead starts | 15 while the password is the only factor (NIST SP 800-63B rev. 4). Confirm the NIST figure first; the spike marks it unverified. | **12 characters.** This is below the NIST figure of 15, so keep the breached-password check and the rate limits. |
+| Q3 | How do we check breached passwords: a local list, the Have I Been Pwned range API, or no check? | Before the password bead starts | A local list of common breached passwords in the image. The range API sends part of a hash to a third party and needs the network. | Agreed: a local list in the image. |
+| Q4 | Can usernames contain ZWNJ (used in Telugu text to choose a glyph form)? | After merge (native speaker) | Keep the spike rule (reject) until the native speaker answers. | **Usernames may contain Unicode (UTF-8) characters**, Telugu included, under the rules in section 1 (one script, normalization, confusable check). The reply did not name ZWNJ and ZWJ. They stay rejected, because they are invisible characters. Tell us if a username must allow them. |
+| Q5 | Do we request discoverable credentials (`residentKey: "preferred"`) through `webauthn-rs-core`? | After OtherTongue-uei.6 | Decide from the Android results of test T11 (spike section 4.3). | Agreed: decide from the Android test results. |
+| Q6 | Do you accept the new order (password first, passkeys later) against ADR-0001 and plan.md? G2 asks for passkeys on iOS, Android and desktop. The app runs on `othertongue.net` from the first build (ADR-0005 D2), so passkeys can ship before G2. | At acceptance of this ADR | Accept. Update plan.md Phase 2 and G2 in a separate PR. | **Accepted.** Password first, passkeys later. The domain and certificate come first, because passkeys need them. A separate PR updates plan.md Phase 2 and G2 (bead created). |
+| Q7 | Is this ADR acceptable as the interim auth API contract (section 10) until utoipa generates the OpenAPI file? | At acceptance of this ADR | Yes. The first auth bead replaces it with the generated file. | Agreed. |
 
 ## Revisit when
 

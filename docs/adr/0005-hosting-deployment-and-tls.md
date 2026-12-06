@@ -27,13 +27,13 @@ This ADR records these decisions. It does not make them again.
 | D1 | Docker Compose with three services: `api`, `postgres`, `caddy`. Deploy it as a Portainer stack on the NAS. Caddy serves the static web app and site, sends `/api` to the API, and gets Let's Encrypt certificates. | [ADR-0001](0001-technology-stack.md), [plan.md section 1](../plan.md#1-architecture-recommended-each-item-gets-an-adr-in-phase-0) |
 | D2 | Use TLS from the first build that users touch. Use real Let's Encrypt certificates through ACME DNS-01. The DNS token can change only `_acme-challenge` records, or only a delegated challenge zone. Do not use a local CA. Use the final host name under `othertongue.net` from the start, so no user changes origin. Tell users to install the app, so the browser keeps its data (iOS eviction). | Human: bead OtherTongue-sup (TLS from the first build, install prompt); bead OtherTongue-uei.13 (Let's Encrypt DNS-01, final host name, no local CA), 2026-12-05 |
 | D3 | `othertongue.net` is owned, and the human controls its DNS. Passkeys start only when the app runs there, with RP ID `othertongue.net`. | Human: bead OtherTongue-bsw; bead OtherTongue-uei.13 (DNS control), 2026-12-05 |
-| D4 | The app host has a direct DNS record at the `othertongue.net` DNS provider. An updater with a token scoped to that one record keeps it on the home IP address. DuckDNS is not used. | Proposed. Not yet decided by the human: open question Q7 (bead OtherTongue-uei.23) |
+| D4 | The app host has a direct DNS record at the `othertongue.net` DNS provider. An updater with a token scoped to that one record keeps it on the home IP address. DuckDNS is not used. | Human, open question Q7 (2026-12-05) |
 | D5 | The API reads its settings from environment variables. `docs/building.md` lists them until `docs/configuration.md` exists. | [docs/building.md](../building.md), [factory.md hard rule 9](../factory.md#3-hard-rules) |
 | D6 | Postgres backup script in Phase 2. Restore drill before public launch (G6). | [plan.md Phase 2 and Phase 6](../plan.md#4-phases-and-gates) |
 
 **Note:** bead OtherTongue-uei.13 replaces the "local CA first" part of bead OtherTongue-sup. D2 and D4 also change plan.md: Phase 2 says "HTTP first", section 1 names DuckDNS, and Phase 6 puts `othertongue.net` at launch. The plan text is not updated yet (open question Q6).
 
-**Note:** the human decided the former open question Q8 (TLS before DNS) in bead OtherTongue-uei.13. It is now D2. D4 (the former Q4, dynamic address) is proposed. Open question Q7 asks the human to decide it.
+**Note:** the human decided the former open question Q8 (TLS before DNS) in bead OtherTongue-uei.13. It is now D2. D4 (the former Q4, dynamic address) is decided in Q7.
 
 ## Decision
 
@@ -90,10 +90,10 @@ The app host is the passkey origin for every user. Whoever controls its DNS can 
 
 | Item | Value | Source |
 |---|---|---|
-| App host record | A direct A record (and AAAA if used) at the `othertongue.net` DNS provider. | Proposed: D4 |
-| Updater | An updater keeps the record on the home IP address. Its token can change only that one record. Where it runs (router, NAS or a small extra container) is in bead OtherTongue-uei.23. | Proposed: D4 (scoped token); Open (location) |
+| App host record | A direct A record (and AAAA if used) at the `othertongue.net` DNS provider. | Decided: D4 |
+| Updater | An updater keeps the record on the home IP address. Its token can change only that one record. Where it runs (router, NAS or a small extra container) is in bead OtherTongue-uei.23. | Decided: D4 (scoped token); Open (location) |
 | Tokens | Two secret tokens: the DNS-01 token (challenge records only) and the updater token (app host record only). Neither token can change other records. If the provider cannot scope a token this way, delegate `_acme-challenge` to a separate zone for the DNS-01 token. For the updater token, delegate a sub-zone for the app host, or move DNS to a provider with scoped tokens. | Decided: D2; Proposed: D4, two tokens, fallbacks |
-| DuckDNS | Not used. | Proposed: D4 |
+| DuckDNS | Not used. | Decided: D4 |
 | CAA | A CAA record at the apex `othertongue.net` allows only Let's Encrypt and only our ACME account (`accounturi`, RFC 8657). It covers each subdomain that has no CAA record of its own. A party that controls the app host record still cannot get a certificate from another account. Bead OtherTongue-uei.16. | Proposed |
 | CAA account URI | Create the production ACME account first, or get the first production certificate with a CAA record that has no `accounturi`. Then add `accounturi` with the production account URI. List only the production account URI. | Proposed; bead OtherTongue-uei.16 |
 | ACME account on a new host | `accounturi` binds certificates to the one ACME account key in `caddy_data`. On a move to a new host, or if `caddy_data` is lost, do one of these before Caddy asks for a certificate: copy the account key to the new `caddy_data`, or add the new account URI to CAA and wait for the CAA TTL. After the move, remove the old account URI from CAA, deactivate the old account, and wipe the old `caddy_data`. | Proposed; bead OtherTongue-uei.16 |
@@ -190,7 +190,7 @@ The RP ID does not change, so passkeys keep working. The cloud provider is not d
 
 | Option | Advantages | Disadvantages |
 |---|---|---|
-| **A. Direct record with a scoped updater token (proposed, D4)** | Only our DNS provider controls the passkey origin. CAA protects it. | Needs a provider that can scope a token to one record. |
+| **A. Direct record with a scoped updater token (chosen, D4)** | Only our DNS provider controls the passkey origin. CAA protects it. | Needs a provider that can scope a token to one record. |
 | B. CNAME to a DuckDNS name | Free. Many routers support DuckDNS. | The CAA lookup follows the CNAME, so the DuckDNS operator can override our CAA. DuckDNS then controls where the passkey origin points. |
 
 ### Backups
@@ -228,17 +228,17 @@ The RP ID does not change, so passkeys keep working. The cloud provider is not d
   - `pm` makes beads for the Compose file and images, the backup script, and the image build in CI.
   - Update plan.md section 1, Phase 2, G2 and Phase 6 in a separate PR (Q6).
 
-## Open questions for the human
+## Questions and decisions
 
-| # | Question | When | Recommendation |
-|---|---|---|---|
-| Q1 | Which NAS model and CPU architecture do we use? Are ports 80 and 443 free on it? Can the router forward port 443? Is the home connection behind CGNAT? Does the ISP block inbound port 443? | Before the Compose bead starts | Tell us the model and the ISP. If the NAS uses 80 and 443, publish Caddy on 8080 and 8443. Then forward public 443 and 80 to them. If CGNAT or the ISP blocks inbound ports, move to a small cloud VM early. A tunnel puts a third party in the passkey origin path. |
-| Q2 | How do devices on the home LAN reach the app host? | Before the first user-facing build | A local DNS record on the router that gives the NAS LAN address for the app host. Use NAT loopback on the router only if it has no local DNS. |
-| Q3 | Which `othertongue.net` host names do we use for the app and for the landing site? | Before the first user-facing build (bead OtherTongue-uei.23) | `app.othertongue.net` for the app and API. The landing site at `othertongue.net`. Our own Caddy serves both (section 4). |
-| Q4 | Which image registry do we use? | Before the image build bead | GitHub Container Registry, because the code and CI are on GitHub already. |
-| Q5 | Where does the off-NAS backup copy go? Who keeps the `age` key? | Before G2 | A second disk or a cloud bucket. The owner keeps the key outside the NAS, with a second copy in a safe place. |
-| Q6 | Do you accept the plan changes from D2, D3 and D4? Plan section 1 names DuckDNS. Phase 2 says "HTTP first". Phase 6 puts `othertongue.net` at launch. | At acceptance of this ADR | Accept. Update plan.md section 1, Phase 2, G2 and Phase 6 in a separate PR. |
-| Q7 | How does the app host record follow the home IP address? | Before the first user-facing build (bead OtherTongue-uei.23) | D4: a direct A record with an updater whose token can change only that record. Drop DuckDNS. If the provider has only zone-wide tokens, delegate a sub-zone for the app host, or move DNS. |
+| # | Question | When | Recommendation | Human decision (2026-12-05) |
+|---|---|---|---|---|
+| Q1 | Which NAS model and CPU architecture do we use? Are ports 80 and 443 free on it? Can the router forward port 443? Is the home connection behind CGNAT? Does the ISP block inbound port 443? | Before the Compose bead starts | Tell us the model and the ISP. If the NAS uses 80 and 443, publish Caddy on 8080 and 8443. Then forward public 443 and 80 to them. If CGNAT or the ISP blocks inbound ports, move to a small cloud VM early. A tunnel puts a third party in the passkey origin path. | **A custom NAS on a repurposed mini PC. ISP: Xfinity. The human can forward ports.** To check before the Compose bead: the CPU architecture (build for it; amd64 is likely for a mini PC); whether ports 80 and 443 are free on the NAS; whether the router's WAN address is public (an address in 100.64.0.0/10 means CGNAT); and whether inbound port 80 reaches the NAS (Let's Encrypt DNS-01 does not need it; unverified for Xfinity). The home address changes, so D4's updater is needed. |
+| Q2 | How do devices on the home LAN reach the app host? | Before the first user-facing build | A local DNS record on the router that gives the NAS LAN address for the app host. Use NAT loopback on the router only if it has no local DNS. | Agreed. |
+| Q3 | Which `othertongue.net` host names do we use for the app and for the landing site? | Before the first user-facing build (bead OtherTongue-uei.23) | `app.othertongue.net` for the app and API. The landing site at `othertongue.net`. Our own Caddy serves both (section 4). | Agreed: `app.othertongue.net` for the app and API, `othertongue.net` for the landing site. |
+| Q4 | Which image registry do we use? | Before the image build bead | GitHub Container Registry, because the code and CI are on GitHub already. | Agreed: GitHub Container Registry. |
+| Q5 | Where does the off-NAS backup copy go? Who keeps the `age` key? | Before G2 | A second disk or a cloud bucket. The owner keeps the key outside the NAS, with a second copy in a safe place. | Agreed. |
+| Q6 | Do you accept the plan changes from D2, D3 and D4? Plan section 1 names DuckDNS. Phase 2 says "HTTP first". Phase 6 puts `othertongue.net` at launch. | At acceptance of this ADR | Accept. Update plan.md section 1, Phase 2, G2 and Phase 6 in a separate PR. | **Accepted.** A separate PR updates plan.md section 1, Phase 2, G2 and Phase 6 (bead created). |
+| Q7 | How does the app host record follow the home IP address? | Before the first user-facing build (bead OtherTongue-uei.23) | D4: a direct A record with an updater whose token can change only that record. Drop DuckDNS. If the provider has only zone-wide tokens, delegate a sub-zone for the app host, or move DNS. | **Agreed.** D4 is decided. Still open: which company hosts the DNS and can scope a token to one record (bead OtherTongue-uei.23). |
 
 ## Revisit when
 
