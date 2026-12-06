@@ -93,9 +93,9 @@ Rules for every quote:
 Legal background (not legal advice):
 
 - **US:** fair use, 17 U.S.C. 107. Four factors apply. Teaching use and short length help. A commercial fork has a weaker case.
-- **UK:** CDPA 1988 section 30(1ZA). Quotation for any purpose is allowed if it is fair dealing, needed and credited.
-- **EU:** InfoSoc Directive 2001/29/EC article 5(3)(d). Each member state implements it differently.
-- **India:** Copyright Act 1957 section 52(1)(a). Fair dealing covers private use and research, criticism or review, and news reporting. There is **no** general quotation exception. Section 52(1)(i) covers teaching "in the course of instruction". A public language app is not clearly inside either rule. The Indian film and music industry enforces its rights actively. **Lawyer:** this is the highest legal risk in this ADR (R1).
+- **UK:** CDPA 1988 section 30(1ZA). Quotation "for criticism, review or otherwise" is allowed if four conditions are true: the work is already public, the use is fair dealing, the quote is no longer than the purpose needs, and the quote has a sufficient acknowledgement.
+- **EU:** InfoSoc Directive 2001/29/EC article 5(3)(d). It allows quotations for purposes such as criticism or review, from works that are lawfully public, with the source and the author's name, in accordance with fair practice, and only to the extent that the purpose needs. It is optional. Each member state implements it differently.
+- **India:** Copyright Act 1957 section 52(1)(a). Fair dealing covers private or personal use (including research), criticism or review, and reporting of current events. There is **no** general quotation exception. Section 52(1)(i) covers reproduction by a teacher or a pupil "in the course of instruction". Section 52(1)(h) allows short passages from published literary or dramatic works in a collection for instructional use, but only if the collection is mainly non-copyright matter, its title says that it is for instruction, and the same publisher uses no more than two passages by one author in five years. It does not cover films or sound recordings as such. A public language app is not clearly inside any of these rules. The Indian film and music industry enforces its rights actively. **Lawyer:** this is the highest legal risk in this ADR (R1).
 
 ### 3. Fields of a citation
 
@@ -144,8 +144,11 @@ Do not copy text, and do not record personal data, from these sources:
 
 Allowed open sources:
 
-- **Wiktionary (CC BY-SA 4.0).** This is an exception to the dictionary rule in item 6 and in section 2. Import only definitions, forms and other entry data. Never import Wiktionary's quotations or usage examples, because they often quote copyrighted works. Record the page URL and the revision ID for each entry. Give attribution to the Wiktionary contributors.
-- **Public-domain works**, for example C. P. Brown's Telugu dictionary. Mark old forms as `old-fashioned`. The old text is public domain, but a digitized copy can have its own terms of use (for example a university library site). Read the terms of the site that you use. Do not bulk-extract from a site whose terms forbid it. See Q9.
+- **Wiktionary (CC BY-SA 4.0).** This is an exception to the dictionary rule in item 6 and in section 2. Import only definitions, forms and other entry data. Never import Wiktionary's quotations or usage examples, because they often quote copyrighted works. Record the page URL and the revision ID for each entry. Attribute as the Wikimedia Terms of Use allow: a link to the page (or a stable copy), or a list of all authors. Wiktionary's own copyright page says that third-party material in an entry keeps its own rights.
+- **Public-domain works**, for example C. P. Brown's Telugu dictionary. Mark old forms as `old-fashioned`. A digitized copy can have its own terms, even when the old text is public domain. Read the terms of the site that you use. Do not bulk-extract from a site whose terms forbid it. Known copies (checked 2026-12-05):
+  - The Digital South Asia Library (DSAL) copy is the 1903 second edition. DSAL labels it CC BY-NC-ND 2.0. Do not use it: item 7 forbids NC and ND terms. (A CC label on a scan of a public-domain text may not bind, but we follow it.)
+  - The Internet Archive has scans of the 1852 first edition with the Public Domain Mark 1.0. Brown died in 1884. Prefer these scans.
+  - Other people revised the 1903 edition. Do not use it until their dates of death are checked (life plus 60 years in India). See Q9.
 - **Datasets under CC0, CC BY 4.0 or CC BY-SA 4.0.**
 
 ### 5. Credit for the anonymous native speaker
@@ -166,11 +169,11 @@ The speaker asked to stay anonymous (seed batch item E4).
 
 | Question | Finding |
 |---|---|
-| Does Apache-2.0 restrict the audio output? | No. Apache-2.0 governs the model ("the Work"). The model card states no output restriction. The audio is not a "Derivative Work" in the Apache sense, because it contains no part of the model's code or weights. |
+| Does Apache-2.0 restrict the audio output? | No. Apache-2.0 governs the model ("the Work"). The model card states no output restriction. Apache-2.0 defines a "Derivative Work" as a work based on the Work that is itself an original work of authorship. The audio contains no part of the model's code or weights, so it is not a Derivative Work in that sense. The NOTICE duty in section 4(d) applies to Derivative Works only. |
 | Do the CC BY 4.0 training datasets reach the audio? | Not as a clear legal duty, because the audio does not reproduce the training recordings. We credit them anyway in the approved line. This costs nothing and lowers risk. |
 | IndicTTS custom licence (IIT Madras) | It asks for a copyright notice. The approved credit line contains it. It is not clear if the notice duty applies to generated audio. The question email (bead OtherTongue-nie) is still recommended. It does not block. |
 | Can we put the audio under CC BY-SA 4.0? | Yes. The project licenses the audio directly. Nothing in Apache-2.0 or the credit line conflicts. |
-| Is there copyright in machine-made audio? | Unclear. In the US, works without human authorship are not protected. In the UK (CDPA section 9(3)) and India, the person who makes the arrangements can be the author. The CC BY-SA label does no harm in either case. Where no right exists, the label has no effect. |
+| Is there copyright in machine-made audio? | It depends on the country. The audio is a sound recording. In the UK (CDPA section 9(2)(aa)) and India (Copyright Act section 2(d)(v)), the author of a sound recording is its producer: the person who takes the initiative and responsibility for making it. So the project can hold a sound-recording right there. In the US, the Copyright Office requires human authorship; prompts alone do not make a user the author (Copyright and AI, Part 2, January 2025). The CC BY-SA label does no harm in either case. Where no right exists, the label has no effect. |
 | Hugging Face gate conditions | The model card does not show the full gate text. The human accepted it on 2026-12-05. **Check** that the gate text adds no limit on outputs or commercial use. Record the result in ADR-0006. |
 | Voice identity | Do not present the voices as real people (NOTICE.md). Do not make audio of third-party quotes (section 2). |
 
@@ -231,7 +234,7 @@ The speaker asked to stay anonymous (seed batch item E4).
 | R6 | The Parler gate text limits outputs or commercial use. | Hugging Face gate terms | Low | Read and record the gate text in ADR-0006. |
 | R7 | IndicTTS licence needs more than the notice. | IIT Madras custom licence | Low | Send the question email (bead OtherTongue-nie). |
 | R8 | No takedown process exists yet for a rights holder. | DMCA 512 (US), IT Rules 2021 (India), EU DSA | Medium | Add a contact address and a 7-day removal rule to `SECURITY.md` or a new `docs/legal/takedown.md` before the first public content pack. |
-| R9 | AI-written example sentences may have no copyright. Our licence then has no effect on them. | US Copyright Office guidance | Low | Accept. The licence label is harmless. Human edits add authorship. |
+| R9 | AI-written example sentences may have no copyright. Our licence then has no effect on them. | US Copyright Office, Copyright and AI Part 2 (January 2025); UK CDPA s. 9(3) and India s. 2(d)(vi) give computer-generated works to the person who arranges or causes them | Low | Accept. The licence label is harmless. Human selection and edits can add authorship (case by case). |
 | R10 | A future maintainer encrypts content packs. | CC BY-SA 4.0 s. 2(a)(5)(C) | Low | This ADR forbids it. Signing stays allowed. |
 
 ## Open questions for the human
@@ -247,7 +250,28 @@ The speaker asked to stay anonymous (seed batch item E4).
 6. **Q6. Lawyer.** Will you get a lawyer's review (India and your home country) of section 2 and R1? Under Q2 option 1, get it before the first quote enters the repository. Under option 2, get it before Gate G6.
 7. **Q7. Licensor and copyright holder.** "Other Tongue contributors" is not a legal entity, so it cannot be the licensor. Choose one: (a) each contributor licenses their own contribution, and the attribution names "the Other Tongue contributors" (the Wikipedia model; no paperwork); (b) contributors assign rights to the project owner or sign a contributor licence agreement (one licensor; more paperwork; fewer contributors). The code LICENSE names the project owner.
 8. **Q8. In-app review by the speaker.** If the speaker reviews in the app, the server links reviews to an account with a username and maybe an email (ADR-0004). Is it acceptable that the server holds this link as personal data, under the privacy policy, while content packs carry only `ns-1`? Or does the speaker keep sending answers to the owner outside the app?
-9. **Q9. C. P. Brown's dictionary source.** Which digitized copy will the collector use? The text is public domain, but some library sites (for example the Digital South Asia Library) have terms of use that can limit bulk extraction. Check the chosen site's terms before any import.
+9. **Q9. C. P. Brown's dictionary source.** The DSAL copy (1903 edition) is labeled CC BY-NC-ND 2.0, so this ADR excludes it. Do you accept the 1852 first edition from the Internet Archive (Public Domain Mark) as the only Brown source? Or do you want the 1903 edition after a check of the revisers' dates of death?
+
+## Sources checked
+
+The agent read these sources on 2026-12-05 to check the claims above. It quotes only short fragments.
+
+| Source | Status |
+|---|---|
+| [CC BY-SA 4.0 legal code](https://creativecommons.org/licenses/by-sa/4.0/legalcode.en) (sections 1, 2(a)(5)(C), 3(a), 3(b), 4) | fetched 2026-12-05 |
+| [Indian Copyright Act 1957](https://copyright.gov.in/documents/copyrightrules1957.pdf), official consolidated PDF, through an Internet Archive copy of 2026-11-10 (sections 2(d), 2(uu), 52(1)) | fetched 2026-12-05. The India Code page returned HTTP 403. |
+| [UK CDPA 1988 section 30](https://www.legislation.gov.uk/ukpga/1988/48/section/30) and [section 9](https://www.legislation.gov.uk/ukpga/1988/48/section/9) | fetched 2026-12-05 |
+| [17 U.S.C. 107](https://www.law.cornell.edu/uscode/text/17/107) | fetched 2026-12-05 |
+| [InfoSoc Directive 2001/29/EC](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32001L0029), article 5(3)(d) | fetched 2026-12-05 |
+| [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (section 1 definitions, section 4(d)) | fetched 2026-12-05 |
+| [US Copyright Office, Copyright and AI Part 2](https://www.copyright.gov/ai/Copyright-and-Artificial-Intelligence-Part-2-Copyrightability-Report.pdf) (January 2025) | fetched 2026-12-05 |
+| [Wiktionary:Copyrights](https://en.wiktionary.org/wiki/Wiktionary:Copyrights) | fetched 2026-12-05. The page says that it is old and partly a draft. |
+| [Wikimedia Terms of Use](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use), section 7 | fetched 2026-12-05 |
+| [DSAL, Brown's Telugu-English dictionary](https://dsal.uchicago.edu/dictionaries/brown/) | fetched 2026-12-05 |
+| Internet Archive search for Brown's dictionaries (licence field) | fetched 2026-12-05 |
+| [Indic Parler-TTS model card](https://huggingface.co/ai4bharat/indic-parler-tts) | fetched 2026-12-05 |
+| Indic Parler-TTS gate conditions on Hugging Face | **not read.** The text shows only after login. See R6. |
+| IIT Madras IndicTTS licence | not read again in this ADR. See [spike 0001 licence notes](../spikes/0001-tts.md#licence-notes). |
 
 ## Revisit when
 
