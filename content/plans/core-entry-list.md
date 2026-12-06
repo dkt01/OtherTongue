@@ -407,7 +407,7 @@ The list maker did not create a review batch. Beads i3w.20 and i3w.25 handle bat
 7. FAM-26 to FAM-29 and FAM-31, FAM-32: do మేనల్లుడు, మేనకోడలు, తోటికోడలు, బావమరిది and తోడల్లుడు cover the paths given? Does a woman say బావమరిది?
 8. FOO-12 and FOO-27: is it చారు or రసం, and బంగాళదుంప or ఆలుగడ్డ, in your speech?
 9. GRT-17: do people say శుభోదయం, or only the English phrase?
-10. GRT-23: which is the usual form: పర్వాలేదు, పర్లేదు or ఫరవాలేదు?
-11. PHR-28: which is normal for "I am hungry": ఆకలేస్తోంది, ఆకలి వేస్తోంది, ఆకలవుతోంది or ఆకలిగా ఉంది?
+10. GRT-24: which is the usual form: పర్వాలేదు, పర్లేదు or ఫరవాలేదు?
+11. PHR-27: which is normal for "I am hungry": ఆకలేస్తోంది, ఆకలి వేస్తోంది, ఆకలవుతోంది or ఆకలిగా ఉంది?
 12. WRD-22: is పొద్దున్న the normal spoken word for "morning"?
 13. WRD-18: is బడి or స్కూలు the normal word in Krishna District?
