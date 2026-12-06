@@ -268,5 +268,5 @@ The order follows what blocks bead i3w.18. B2-01 blocks every spouse's-sibling r
 | B2-15 | What terms exist for the spouse's sibling's spouse (`H.B.W`, `W.Z.H`, `H.Z.H`, `W.B.W`) and for the in-law side of the parents' siblings? Deferrable. | seed | not modeled |
 | B2-16 | Is బావా the word, or the call form of బావ (A7)? Which other kin terms have a different call form? Do people add గారు to in-law terms (C6: some do)? Deferrable. | A7, C6 | A7 not decided |
 | B2-17 | Is ఆడది rude, neutral or old-fashioned? Lives only on the batch 2 sheet. Not a kin-path question. | core entry list FAM-09 | Not known |
-| B2-18 | Are దోస్త్ and బామ్మ used in speech? Lives only on the batch 2 sheet. | core entry list FAM-17, FAM-23 | Not known |
-| B2-19 | Is అత్త or అత్తయ్య used in speech, and for which relatives? Lives only on the batch 2 sheet. | core entry list FAM-22 | Not known |
+| B2-18 | Are దోస్త్ and బామ్మ used in speech? Lives only on the batch 2 sheet. | core entry list FAM-17, FAM-22 | Not known |
+| B2-19 | Is అత్త or అత్తయ్య used in speech, and for which relatives? Lives only on the batch 2 sheet. | core entry list FAM-23 | Not known |
