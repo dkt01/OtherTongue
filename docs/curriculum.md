@@ -1,6 +1,6 @@
 # Curriculum outline
 
-Status: draft by the linguist agent, 2026-12-06. It was revised after panel run 1 and after the human's answers of 2026-12-06. Unit 1 is split into two units. The lessons are recounted, so that a lesson with reviews fits in 15 minutes. The romanization display rule is added. Bead: OtherTongue-i3w.29. Not approved. The speaker and the human review it later (beads i3w.31 to i3w.33, gate G1). Nothing here is `native-verified`.
+Status: draft by the linguist agent, 2026-12-06. It was revised after panel run 1 and after the human's answers of 2026-12-06. Unit 1 is split into two units. The lessons are recounted, so that a lesson with reviews fits in 15 minutes. The romanization display rule is added. Bead: OtherTongue-i3w.29. Not approved. The speaker and the human review it later (OtherTongue-i3w.31 to i3w.33, gate G1). Nothing here is `native-verified`.
 
 Part 1 (sections 1 to 9) has the Core track. Part 2 (sections 10 to 17) has the Applied, Advanced and Digital-writing tracks (bead OtherTongue-i3w.30). Part 2 starts after the Core open questions.
 
@@ -308,7 +308,7 @@ Each unit has goals, a speech strand, a script strand, corpus topics, quiz types
 - **Speech strand.** FOO-09 to FOO-16 and FOO-18 to FOO-20 (sugar, oil, dal, thin dal soup (the form is an open question, core list question 8), curry, vegetables, roti, idli, pickle, biryani). A dialogue: ordering a meal.
 - **Script strand.** Conjunct forms, drawn from words the learner already says. Each word uses only letters from the letter budget.
 
-  Words from earlier units: క్షమించండి (GRT-11), స్వాగతం (GRT-16), జాగ్రత్త (GRT-22), నమస్కారం (GRT-01), నమస్తే (GRT-02), ధన్యవాదాలు (GRT-08), శుభాకాంక్షలు (GRT-23, read ahead from unit 13), అర్థమైంది (PHR-06, teaches థ), పద్నాలుగు (NUM-02), తండ్రి (FAM-02), స్త్రీ (FAM-10), స్నేహితుడు (FAM-14), మాస్టారు (FAM-19), రక్తం (BOD-18). 
+  Words from earlier units: క్షమించండి (GRT-11), స్వాగతం (GRT-16), జాగ్రత్త (GRT-22), నమస్కారం (GRT-01), నమస్తే (GRT-02), ధన్యవాదాలు (GRT-08), శుభాకాంక్షలు (GRT-23, read ahead from unit 13), అర్థమైంది (PHR-06, teaches థ), పద్నాలుగు (NUM-02), తండ్రి (FAM-02), స్త్రీ (FAM-10), స్నేహితుడు (FAM-14), మాస్టారు (FAM-19), రక్తం (BOD-18).
 
   Words of this unit: ఇడ్లీ and బిర్యానీ. Teach the conjuncts in groups of similar shape. Do not teach every possible conjunct. The group list is our proposal, not a frequency count. Doubling and the anusvara are taught in unit 5. రాత్రి and సాయంత్రం are new words in unit 14, so they are not used here.
 - **Corpus topics.** FOO, GRT.
@@ -479,7 +479,7 @@ The human answered all of these in chat on 2026-12-06. All are closed. H1 and H3
 | H8 | Bead OtherTongue-mny (design A or B for casual romanization). The answer changes how romanized recall works in the Core track. | The human chooses. | Human, 2026-12-06: first answered "yes", which did not name A or B, so we asked again. Then: design A. Main display form is the casual messaging romanization. Other forms are shown when the user types an alternative. ISO 15919 is stored, not the default display. Follow-up: bead OtherTongue-aev. |
 | H9 | A15: does the time for due reviews count inside the 15 minutes of a lesson? If yes, a lesson has fewer new items, so the track has more lessons overall and H1 changes. | Yes. Re-count the lessons after the first alpha test. | Human, 2026-12-06: yes. Due reviews count inside the 15 minutes. Shorten lessons that also have reviews so the total time is under 15 minutes. Applied in this revision, without waiting for an alpha test: a lesson with reviews carries at most 3 new items (A15, estimate). The track went from 113 to 132 lessons. The alpha test still checks the real time. |
 
-### For the speaker (beads i3w.31 to i3w.33)
+### For the speaker (OtherTongue-i3w.31 to i3w.33)
 
 S7, S9 and S10 ask for word lists and forms. They are candidates to move off the i3w.31 sheet to the content beads (section 17 gives the time estimate).
 
@@ -509,7 +509,7 @@ Verb endings table for S9. The speaker fills each blank.
 
 ## Part 2. Applied, Advanced and Digital-writing tracks
 
-Status: draft by the linguist agent, 2026-12-06. Bead: OtherTongue-i3w.30. Not approved. The speaker answers three of the questions in the review sheet of bead i3w.31 (S12, S13, S14). The other speaker questions go to the content bead of each unit (section 17). Nothing here is `native-verified`.
+Status: draft by the linguist agent, 2026-12-06. Bead: OtherTongue-i3w.30. Not approved. The speaker answers three of the questions in the review sheet of OtherTongue-i3w.31 (S12, S13, S14). The other speaker questions go to the content bead of each unit (section 17). Nothing here is `native-verified`.
 
 Part 1 (sections 1 to 9) is the Core track. Part 2 (sections 10 to 17) has the three other tracks. Part 2 uses the same conventions as Part 1: P1 to P15 (pedagogy.md section 9), A1 to A15 (section 2), Core unit numbers, and core-list codes such as `VRB-08`. Where a unit says "Needs speaker", the Telugu content has no source we trust yet. The speaker must give or check it before the unit is final. Section 14 is the only list of prerequisites. The "Needs first" line of each unit repeats it. Lesson content still needs verification by the speaker before it ships (factory.md hard rule 7).
 
@@ -824,7 +824,7 @@ The on-screen keyboard stays in scope (human decision on bead OtherTongue-6l7.22
 | Core recall quizzes allow casual romanization. | Section 6.4 and Q2 | This track does not change the Core rule. Part B has no typed Roman answers. It uses reading, recognition and matching items. |
 | A mix of Telugu and Latin letters is `wrong`. | Section 6.4, rule 6 | Typing quizzes tell the learner that mixed input is wrong. |
 | The panel has two pages (vowels and consonants), a sign row and a bottom row. | design/keyboard/README.md and section 3.3 | Lessons name keys by function and glyph. They give no key position, because polish and the device checks (KB-0, KB-14) can change the layout. |
-| The sign row shows after a consonant or a virama. A sign key sends the independent vowel, and the composer turns it into a sign. | keyboard.md section 3.3, section 7.1 item 7 and Q17 | DW2 teaches this: the learner presses a sign key after a consonant. |
+| The sign row shows after a consonant or a virama. A sign key sends the independent vowel, and the composer turns it into a sign. | keyboard.md sections 3.3, 3.4 and 7.1 item 7, and Q17 | DW2 teaches this: the learner presses a sign key after a consonant. |
 | One backspace removes one code point and undoes one key press. | design/keyboard/README.md | DW1 teaches backspace. |
 | The virama key joins consonants. ZWNJ and ZWJ keys exist. The compare removes ZWNJ and ZWJ, so a word with a visible virama and the same word as a conjunct count as the same answer. | Section 6.1, step 2, and Q-N5 | DW4 teaches the virama key. It does not ask the learner to type ZWNJ or ZWJ. |
 | A near answer (one akshara wrong, 3 or more aksharas) counts as wrong. The UI shows the difference and says "almost". | Q3 | DW5 uses this feedback. |
@@ -943,7 +943,7 @@ The keyboard spec is "Proposed" and its device checks are open (keyboard.md sect
   - Know when two spellings are the same word.
   - Know when one spelling can mean two words (for example `padam` can be పదం or పాదం). This is a reading and recognition item.
   - Read the ISO 15919 form that a dictionary or a textbook shows.
-- **Content.** Original messages (T4). The true collision of `padam` (పదం or పాదం) is the example, as in romanization.md section 4.1. The learner reads it and picks the meaning from the sentence. Part B has no typed Roman answers, so the quiz ambiguity hint (keyboard.md section 6.4, rule 8) does not apply here. The app shows ISO 15919 on request (rule 7).
+- **Content.** Original messages (T4). The true collision of `padam` (పదం or పాదం) is the example, as in romanization.md section 4.1. The learner reads it and picks the meaning from the sentence. Part B has no typed Roman answers, so the quiz ambiguity hint (keyboard.md section 6.4, rule 8) does not apply here. The app shows ISO 15919 on request (keyboard.md section 6.4, rule 7).
 - **Needs speaker.** Which collisions matter in real messages. Whether learners should learn the ISO form at all (A8 says it is stored, not the main display).
 - **Assumptions.** A8, T4.
 
@@ -1068,13 +1068,13 @@ Earlier drafts had H10, H13 and H14. They are withdrawn, and the numbers are not
 | H12 | AP11 needs speakers from Telangana and Rayalaseema. Is a second speaker available? If not, does the unit ship as "one speaker only", or wait? | Wait. Ship the other units first. | |
 | H15 | Candidates to cut from v1: DW6 (your own phone keyboard), DW9 (search), AP11 (regional speech, needs a second speaker, H12), and the goal "Read the ISO 15919 form" in DW8. Do we cut any of them, or keep all? | Keep all for now. Decide at gate G1 with the total speaker cost. | |
 
-**Release order.** Release order is a question for the pm and gate G1. This file does not set it. These units need only Core units 9 or lower (section 14): DW1, DW2, DW3, DW6, DW7, AP2, AD3 and AD7. DW9 also needs only Core units 5 and 6, but it must wait for the dictionary (Phase 3). All other units need later Core units (section 14).
+**Release order.** Release order is a question for the pm and gate G1. This file does not set it. These units need only Core units up to 9 (section 14): DW1, DW2, DW3, DW6, DW7, AP2, AD3 and AD7. DW9 also needs only Core units 5 and 6, but it must wait for the dictionary (Phase 3). All other units need later Core units (section 14).
 
 **Note for the ux-designer (was H13).** T2 says prerequisites are suggestions only. The ux-designer decides whether the app also shows a short note to a learner who starts a unit without them. Our proposal is a short note and no block.
 
-### For the speaker: review sheet of bead i3w.31
+### For the speaker: review sheet of OtherTongue-i3w.31
 
-These three questions go to the review sheet. Together with S1 to S10 of section 9 they make 13 questions. Rough time for the speaker: S1 to S6, S8 and S12 to S14 take about 17 minutes in total. S7 (5 to 8 word pairs), S9 (a verb table) and S10 (nine list questions) are word lists and forms, and they add about 20 minutes. They are candidates to move to the content beads of units 5, 15 and the core list. With them moved, the sheet has 10 questions and stays within 20 minutes. If they stay, the sheet is too long.
+These three questions go to the review sheet. Together with S1 to S10 of section 9 they make 13 questions. Estimated time for the speaker: S1 to S6, S8 and S12 to S14 take about 17 minutes in total. S7 (5 to 8 word pairs), S9 (a verb table) and S10 (nine list questions) are word lists and forms, and they add about 20 minutes. They are candidates to move to the content beads of units 5, 15 and the core list. With them moved, the sheet has 10 questions and is within 20 minutes. If they stay, the sheet is too long.
 
 | # | Question | Current value | Our proposal | Answer |
 |---|---|---|---|---|
@@ -1082,7 +1082,7 @@ These three questions go to the review sheet. Together with S1 to S10 of section
 | S13 | Is ః needed in everyday words for typing? | Not taught | Recognition only | |
 | S14 | Which Telugu grammar terms (if any) do learners need for the rules in AD1 to AD12? | Plain English only | The speaker answers | |
 
-### For the speaker: for the content bead of each unit, not i3w.31
+### For the speaker: for the content bead of each unit, not OtherTongue-i3w.31
 
 These questions collect word lists and forms. They are not outline review. The content bead of each unit asks them.
 
