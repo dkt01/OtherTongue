@@ -15,7 +15,14 @@ export type Json = Record<string, unknown>;
 /** Extract the example files of ADR-0008 section 15: path -> parsed JSON. */
 export function adrExamples(): Map<string, Json> {
   const adr = readFileSync(join(repoRoot, 'docs/adr/0008-content-schema.md'), 'utf8');
-  const section = adr.slice(adr.indexOf('## 15. Full examples'), adr.indexOf('### 15.5'));
+  const start = adr.indexOf('## 15. Full examples');
+  const end = adr.indexOf('### 15.5');
+  if (start === -1 || end === -1 || end < start) {
+    throw new Error(
+      'adrExamples: the headings "## 15. Full examples" and "### 15.5" are not both in docs/adr/0008-content-schema.md; the examples cannot be read',
+    );
+  }
+  const section = adr.slice(start, end);
   const out = new Map<string, Json>();
   for (const m of section.matchAll(/`(content\/[^`]+\.json)`:\n\n```json\n([\s\S]*?)\n```/g)) {
     out.set(m[1] as string, JSON.parse(m[2] as string) as Json);

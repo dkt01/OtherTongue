@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { formatError } from './errors.ts';
+import { escapeControl, formatError } from './errors.ts';
 import { formatSummary } from './summary.ts';
 import { validateContent } from './validate.ts';
 
@@ -11,8 +11,13 @@ function main(argv: string[]): number {
   let root = resolve(repoRoot, 'content');
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--root' && argv[i + 1] !== undefined) {
-      root = resolve(argv[++i] as string);
+    if (a === '--root') {
+      const value = argv[++i];
+      if (value === undefined) {
+        console.error('--root needs a value: the content folder.');
+        return 2;
+      }
+      root = resolve(value);
     } else {
       console.error(
         `Unknown argument: ${a}\nUsage: npm run content:validate [-- --root <content folder>]`,
@@ -41,4 +46,12 @@ ${line}`;
   return 0;
 }
 
-process.exitCode = main(process.argv.slice(2));
+try {
+  process.exitCode = main(process.argv.slice(2));
+} catch (e) {
+  // An unexpected exception is exit code 2, not 1 ("the content has errors").
+  console.error(
+    `The validator failed: ${escapeControl(e instanceof Error ? e.message : String(e))}`,
+  );
+  process.exitCode = 2;
+}

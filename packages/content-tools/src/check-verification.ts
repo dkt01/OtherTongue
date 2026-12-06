@@ -223,7 +223,7 @@ export function checkVerification(corpus: Corpus, r: Report): void {
         }
       }
       if ((rec.questions ?? []).length > 0) {
-        r.error(file, id, 'questions', 'a native-verified item has no open questions');
+        r.error(file, id, 'questions', 'a native-verified item must have no open questions');
       }
     }
   }

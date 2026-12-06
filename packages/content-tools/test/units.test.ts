@@ -9,61 +9,8 @@ import {
   parsePath,
   sexProblems,
 } from '../src/kinpath.ts';
-import {
-  disallowedScriptChars,
-  findForbidden,
-  hasBadSpacing,
-  isCasualRomanization,
-  isNfc,
-  normalizeLatin,
-  teluguLetters,
-} from '../src/lang-te-text-stub.ts';
 import { findQuoteKey, hostDenied, regionNoteProblem } from '../src/check-sources.ts';
 import { repoRoot, validTree, writeTree } from './helpers.ts';
-
-describe('text helpers (stand-in for @othertongue/lang-te/text)', () => {
-  it('isNfc', () => {
-    assert.equal(isNfc('కన్ను'), true);
-    assert.equal(isNfc(String.fromCodePoint(0x0c46, 0x0c56)), false);
-  });
-
-  it('findForbidden names each character once', () => {
-    const s = String.fromCodePoint(0x200b, 0x200b, 0xfeff, 0x200e, 0x200f, 0xad);
-    assert.equal(findForbidden(s).length, 5);
-    assert.deepEqual(findForbidden('కన్ను'), []);
-  });
-
-  it('hasBadSpacing', () => {
-    assert.equal(hasBadSpacing(' a'), true);
-    assert.equal(hasBadSpacing('a '), true);
-    assert.equal(hasBadSpacing('a  b'), true);
-    assert.equal(hasBadSpacing('a b'), false);
-  });
-
-  it('disallowedScriptChars by field kind', () => {
-    assert.deepEqual(disallowedScriptChars('కన్ను', 'word'), []);
-    assert.deepEqual(disallowedScriptChars('కన్ను.', 'word'), ['.']);
-    assert.deepEqual(disallowedScriptChars('కన్ను.,?!', 'sentence'), []);
-    assert.deepEqual(disallowedScriptChars('కన్ను-', 'sentence'), ['-']);
-    assert.deepEqual(disallowedScriptChars('కన్ను-.', 'tts'), []);
-  });
-
-  it('teluguLetters keeps the Telugu block only', () => {
-    assert.equal(teluguLetters('కన్ను, x-'), 'కన్ను');
-  });
-
-  it('normalizeLatin follows keyboard spec 6.4', () => {
-    assert.equal(normalizeLatin("Kan-nu's"), 'kannus');
-    assert.equal(normalizeLatin('kann' + String.fromCodePoint(0x75, 0x304)), 'kannu');
-    assert.equal(normalizeLatin('kannu'), normalizeLatin(normalizeLatin('kannu')));
-  });
-
-  it('isCasualRomanization', () => {
-    assert.equal(isCasualRomanization("kan-nu x'"), true);
-    assert.equal(isCasualRomanization('Kannu'), false);
-    assert.equal(isCasualRomanization(''), false);
-  });
-});
 
 describe('kin path grammar (kinship spec section 2)', () => {
   const parses = (p: string) => parsePath(p).ok;
@@ -233,6 +180,28 @@ describe('source helpers', () => {
     assert.equal(regionNoteProblem('rare in Telangana'), null);
     assert.match(regionNoteProblem('a Krishna district word') ?? '', /district/);
     assert.match(regionNoteProblem('heard in Warangal') ?? '', /warangal/);
+  });
+});
+
+describe('command line exit codes', () => {
+  const cli = join(repoRoot, 'packages/content-tools/src/cli.ts');
+  const run = (...args: string[]) =>
+    spawnSync(process.execPath, [cli, ...args], {
+      encoding: 'utf8',
+      env: { ...process.env, NODE_NO_WARNINGS: '1' },
+    });
+
+  it('--root without a value exits 2', () => {
+    const r = run('--root');
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /--root needs a value/);
+  });
+
+  it('an unexpected exception exits 2, not 1', () => {
+    // A file in place of the content folder: reading it as a folder throws.
+    const r = run('--root', join(repoRoot, 'package.json'));
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /The validator failed/);
   });
 });
 

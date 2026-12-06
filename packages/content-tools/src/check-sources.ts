@@ -49,6 +49,34 @@ const PLACE_NAMES = [
   'vizianagaram',
   'ongole',
   'eluru',
+  'krishna',
+  'east godavari',
+  'west godavari',
+  'godavari',
+  'prakasam',
+  'ananthapur',
+  'ananthapuram',
+  'siddipet',
+  'sangareddy',
+  'suryapet',
+  'mancherial',
+  'nirmal',
+  'bhimavaram',
+  'machilipatnam',
+  'nandyal',
+  'tenali',
+  'amaravati',
+  'kothagudem',
+  'mahabubnagar',
+  'cuddapah',
+  'vishakhapatnam',
+  'ranga reddy',
+];
+
+/** Telugu words for district and sub-district. */
+const PLACE_WORDS_TE = [
+  String.fromCodePoint(0x0c1c, 0x0c3f, 0x0c32, 0x0c4d, 0x0c32, 0x0c3e), // district
+  String.fromCodePoint(0x0c2e, 0x0c02, 0x0c21, 0x0c32, 0x0c02), // sub-district
 ];
 
 export function hostDenied(url: string): string | null {
@@ -65,6 +93,9 @@ export function hostDenied(url: string): string | null {
 export function regionNoteProblem(note: string): string | null {
   const lower = note.toLowerCase();
   if (/\bdistricts?\b/.test(lower)) return 'region_notes must not name a district';
+  if (PLACE_WORDS_TE.some((w) => note.includes(w))) {
+    return 'region_notes must not name a district or a sub-district';
+  }
   const hit = PLACE_NAMES.find((p) => new RegExp(`\\b${p}\\b`).test(lower));
   return hit === undefined ? null : `region_notes must not name a district or town ("${hit}")`;
 }
@@ -92,11 +123,11 @@ export function checkSources(corpus: Corpus, r: Report): void {
   for (const { file, rec } of corpus.sources) {
     if (rec.source_type === 'native-speaker' || rec.source_type === 'social') {
       if (rec.author !== undefined) {
-        r.error(file, rec.id, 'author', `a ${rec.source_type} source has no author`);
+        r.error(file, rec.id, 'author', `a ${rec.source_type} source must not have an author`);
       }
     }
     if (rec.source_type === 'native-speaker' && rec.url !== null) {
-      r.error(file, rec.id, 'url', 'a native-speaker source has url null');
+      r.error(file, rec.id, 'url', 'a native-speaker source must have url null');
     }
     if (rec.url !== null) {
       const denied = hostDenied(rec.url);

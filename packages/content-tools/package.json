@@ -10,6 +10,7 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "devDependencies": {
+    "@othertongue/lang-te": "*",
     "@types/node": "^24.0.0",
     "ajv": "^8.20.0",
     "typescript": "^6.0.3"

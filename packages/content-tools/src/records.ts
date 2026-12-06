@@ -118,6 +118,9 @@ export interface Corpus {
   tags: Set<string>;
   /** Every record by ID, across all types. */
   byId: Map<string, Loaded>;
+  lexemeById: Map<string, Loaded<Lexeme>>;
+  /** Each form ID with the lexeme that owns it. */
+  formOwner: Map<string, { form: Form; lexeme: Loaded<Lexeme> }>;
   /** IDs of records that failed the structural checks. Cross checks do not report a missing target for them. */
   skippedIds: Set<string>;
   batches: import('./batches.ts').BatchSet;

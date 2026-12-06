@@ -93,10 +93,10 @@ export function parseBatch(
 
   const batch = header('Batch');
   const reviewer = header('Reviewer');
-  if (batch !== null && !/^(A?[0-9]+)$/.test(batch)) {
+  if (batch !== null && !/^A?(0|[1-9][0-9]*)$/.test(batch)) {
     problems.push({
       field: 'batch',
-      problem: `batch number "${batch}" must be an integer, or A<n> for an audio batch`,
+      problem: `batch number "${batch}" must be an integer with no leading zero, or A<n> for an audio batch`,
     });
   }
   if (reviewer !== null && !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(reviewer)) {

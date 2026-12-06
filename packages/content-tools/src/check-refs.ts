@@ -1,4 +1,4 @@
-import type { Base, Citation, Corpus, Form, Loaded, Role, Verification } from './records.ts';
+import type { Base, Citation, Corpus, Loaded, Role, Verification } from './records.ts';
 import type { Report } from './report.ts';
 
 type Holder = Loaded<Base & { verification?: Verification; sources?: Citation[]; tags?: string[] }>;
@@ -7,21 +7,7 @@ type Holder = Loaded<Base & { verification?: Verification; sources?: Citation[];
 function stateOf(corpus: Corpus, id: string): string | null {
   const direct = corpus.byId.get(id);
   if (direct) return (direct.rec as { verification?: Verification }).verification?.state ?? null;
-  for (const { rec } of corpus.lexemes) {
-    if (rec.forms?.some((f) => f.id === id)) return rec.verification.state;
-  }
-  return null;
-}
-
-function findForm(
-  corpus: Corpus,
-  id: string,
-): { form: Form; lexemeId: string; language: string } | null {
-  for (const { rec } of corpus.lexemes) {
-    const form = rec.forms?.find((f) => f.id === id);
-    if (form) return { form, lexemeId: rec.id, language: rec.language };
-  }
-  return null;
+  return corpus.formOwner.get(id)?.lexeme.rec.verification.state ?? null;
 }
 
 /** Check 4: references resolve to the right type and language (ADR-0008 section 14, check 4). */
@@ -71,9 +57,13 @@ export function checkRefs(corpus: Corpus, r: Report): void {
   const withVerification: Holder[] = [...corpus.lexemes, ...corpus.examples, ...corpus.kinRules];
   for (const { file, rec } of withVerification) {
     const id = rec.id;
-    rec.sources?.forEach((c, i) =>
-      ref(file, id, `sources[${i}].source`, c.source, 'source', rec.language),
-    );
+    // A superseded record is frozen: its links are not checked, or it could not be fixed.
+    const frozen = rec.superseded_by !== undefined;
+    if (!frozen) {
+      rec.sources?.forEach((c, i) =>
+        ref(file, id, `sources[${i}].source`, c.source, 'source', rec.language),
+      );
+    }
     rec.tags?.forEach((t, i) => {
       if (!corpus.tags.has(t)) r.error(file, id, `tags[${i}]`, `tag "${t}" is not in tags.json`);
     });
@@ -88,6 +78,7 @@ export function checkRefs(corpus: Corpus, r: Report): void {
   }
 
   for (const { file, rec } of corpus.lexemes) {
+    if (rec.superseded_by !== undefined) continue;
     rec.examples?.forEach((e, i) =>
       ref(file, rec.id, `examples[${i}]`, e, 'example', rec.language),
     );
@@ -96,7 +87,7 @@ export function checkRefs(corpus: Corpus, r: Report): void {
       if (s === rec.id) {
         r.error(file, rec.id, field, 'a lexeme cannot be its own synonym');
       } else if (ref(file, rec.id, field, s, 'lexeme', rec.language)) {
-        const back = corpus.lexemes.find((l) => l.rec.id === s)?.rec.synonyms ?? [];
+        const back = corpus.lexemeById.get(s)?.rec.synonyms ?? [];
         if (!back.includes(rec.id)) {
           r.error(
             file,
@@ -110,6 +101,7 @@ export function checkRefs(corpus: Corpus, r: Report): void {
   }
 
   for (const { file, rec } of corpus.kinRules) {
+    if (rec.superseded_by !== undefined) continue;
     rec.terms.forEach((t, i) => ref(file, rec.id, `terms[${i}].id`, t.id, 'lexeme', rec.language));
     rec.candidates?.forEach((c, i) =>
       ref(file, rec.id, `candidates[${i}]`, c, 'lexeme', rec.language),
@@ -122,6 +114,7 @@ export function checkRefs(corpus: Corpus, r: Report): void {
     id: string,
     field: string,
     from: string,
+    fromType: string,
     target: string,
     lang: string,
   ): void => {
@@ -130,12 +123,27 @@ export function checkRefs(corpus: Corpus, r: Report): void {
       return;
     }
     const t = corpus.byId.get(target);
-    const f = t ? null : findForm(corpus, target);
+    const f = t ? undefined : corpus.formOwner.get(target);
     if (!t && !f) {
       if (!corpus.skippedIds.has(target)) r.error(file, id, field, `"${target}" does not exist`);
       return;
     }
-    const targetLang = t ? t.rec.language : (f as { language: string }).language;
+    // A form can replace a form or a lexeme, and a lexeme can be replaced by a form. Examples,
+    // kin rules and sources are replaced by their own type only.
+    if (t && t.rec.type !== fromType && !(field.startsWith('forms[') && t.rec.type === 'lexeme')) {
+      r.error(file, id, field, `"${target}" is a ${t.rec.type}; it must be a ${fromType}`);
+      return;
+    }
+    if (f && fromType !== 'lexeme') {
+      r.error(
+        file,
+        id,
+        field,
+        `"${target}" is a form; only a lexeme or a form can be replaced by a form`,
+      );
+      return;
+    }
+    const targetLang = t ? t.rec.language : (f as NonNullable<typeof f>).lexeme.rec.language;
     if (targetLang !== lang)
       r.error(file, id, field, `"${target}" is a ${targetLang} item; it must be ${lang}`);
     const next = t ? t.rec.superseded_by : f?.form.superseded_by;
@@ -159,22 +167,21 @@ export function checkRefs(corpus: Corpus, r: Report): void {
   for (const list of [corpus.lexemes, corpus.examples, corpus.kinRules, corpus.sources]) {
     for (const { file, rec } of list) {
       if (rec.superseded_by === undefined) continue;
-      const t = corpus.byId.get(rec.superseded_by);
-      if (t && t.rec.type !== rec.type) {
-        r.error(
-          file,
-          rec.id,
-          'superseded_by',
-          `"${rec.superseded_by}" is a ${t.rec.type}; it must be a ${rec.type}`,
-        );
-      }
-      superseded(file, rec.id, 'superseded_by', rec.id, rec.superseded_by, rec.language);
+      superseded(file, rec.id, 'superseded_by', rec.id, rec.type, rec.superseded_by, rec.language);
     }
   }
   for (const { file, rec } of corpus.lexemes) {
     rec.forms?.forEach((f, i) => {
       if (f.superseded_by !== undefined) {
-        superseded(file, rec.id, `forms[${i}].superseded_by`, f.id, f.superseded_by, rec.language);
+        superseded(
+          file,
+          rec.id,
+          `forms[${i}].superseded_by`,
+          f.id,
+          'lexeme',
+          f.superseded_by,
+          rec.language,
+        );
       }
     });
   }

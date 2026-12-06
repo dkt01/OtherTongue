@@ -455,6 +455,122 @@ describe('check 6: kin paths and rules', () => {
   });
 });
 
+describe('review fixes: vocative, holder kinds, superseded records, languages', () => {
+  const vocative = (id: string) => ({
+    id,
+    kind: 'vocative',
+    script: 'బావా',
+    romanization_iso15919: 'bāvā',
+    romanization_casual: ['bava'],
+  });
+
+  it('a lexeme that is an address term in one kin rule can keep its vocative form', () => {
+    const r = runWith((t) => {
+      rec(t, bava).forms = [vocative('te-bava-voc')];
+      first(rec(t, kin).terms).use = 'reference';
+      const other = structuredClone(rec(t, kin));
+      other.id = 'te-kin-bava-other';
+      other.paths = ['W.yB'];
+      first(other.terms).use = 'address';
+      t.set('te/kin/te-kin-bava-other.json', other);
+    });
+    assert.ok(!r.errors.some((e) => /vocative/.test(e.problem)), lines(r.errors).join('; '));
+  });
+
+  it('a reference-only term in a rule with an address term does not keep a vocative form', () => {
+    const r = runWith((t) => {
+      cloneLexeme(t, 'te-bava', 'te-b');
+      rec(t, bava).forms = [vocative('te-bava-voc')];
+      first(rec(t, kin).terms).use = 'reference';
+      (rec(t, kin).terms as Json[]).unshift({ id: 'te-b', use: 'address' });
+    });
+    const hits = r.errors.filter((e) => /vocative/.test(e.problem));
+    assert.equal(hits.length, 1, lines(r.errors).join('; '));
+    assert.equal(hits[0]?.file, bava);
+  });
+
+  it('a phrase lexeme can have punctuation in its spelling lists', () => {
+    const r = runWith((t) => {
+      rec(t, kannu).part_of_speech = 'phrase';
+      rec(t, kannu).accepted_spellings = ['కన్ను?'];
+      rec(t, kannu).search_spellings = ['కన్ను!'];
+    });
+    assert.deepEqual(lines(r.errors), []);
+    const w = runWith((t) => (rec(t, kannu).accepted_spellings = ['కన్ను?']));
+    expectError(w.errors, kannu, 'accepted_spellings[0]', /does not allow/);
+  });
+
+  it('a language with no text module is an error', () => {
+    const r = runWith((t) => {
+      t.set('hi/language.json', {
+        schema_version: 1,
+        type: 'language',
+        id: 'hi',
+        language: 'hi',
+        bcp47: 'hi-IN',
+        name_en: 'Hindi',
+        script_code: 'Deva',
+        canonical_romanization: 'iso15919',
+      });
+      const l = structuredClone(rec(t, bava));
+      l.id = 'hi-ghar';
+      l.language = 'hi';
+      t.set('hi/lexemes/hi-ghar.json', l);
+    });
+    expectError(r.errors, 'hi/lexemes/hi-ghar.json', 'language', /no text rules for language "hi"/);
+  });
+
+  it('a form is replaced only by a lexeme or a form, and only from a lexeme', () => {
+    let r = runWith((t) => (rec(t, example).superseded_by = 'te-kannu-plural'));
+    expectError(r.errors, example, 'superseded_by', /only a lexeme or a form/);
+    r = runWith((t) => (form(t, kannu).superseded_by = 'te-ex-nenu-annam-tinnanu'));
+    expectError(r.errors, kannu, 'forms[0].superseded_by', /is a example; it must be a lexeme/);
+    r = runWith((t) => (rec(t, bava).superseded_by = 'te-kannu-plural'));
+    assert.ok(!r.errors.some((e) => e.file === bava), lines(r.errors).join('; '));
+  });
+
+  it('a superseded record is frozen: its references are not checked', () => {
+    const r = runWith((t) => {
+      cloneLexeme(t, 'te-bava', 'te-eye');
+      (rec(t, 'te/lexemes/te-eye.json').verification as Json).state = 'agent-checked';
+      (rec(t, 'te/lexemes/te-eye.json').verification as Json).reviewer = 'linguist';
+      rec(t, 'te/lexemes/te-eye.json').sources = [
+        { source: 'te-src-seed-body-parts', supports: ['existence'] },
+      ];
+      rec(t, kannu).superseded_by = 'te-eye';
+      rec(t, kannu).examples = ['te-ex-missing'];
+      rec(t, kannu).synonyms = ['te-nobody'];
+      first(rec(t, kannu).sources).source = 'te-src-nobody';
+    });
+    assert.ok(!r.errors.some((e) => e.file === kannu), lines(r.errors).join('; '));
+  });
+
+  it('region_notes: more place names and the Telugu words for district', () => {
+    for (const note of [
+      'East Godavari side',
+      'Krishna',
+      'Siddipet',
+      'x ' + String.fromCodePoint(0xc1c, 0xc3f, 0xc32, 0xc4d, 0xc32, 0xc3e),
+      'x ' + String.fromCodePoint(0xc2e, 0xc02, 0xc21, 0xc32, 0xc02),
+    ]) {
+      const r = runWith((t) => {
+        const id = addWebSource(t);
+        rec(t, kannu).region_notes = note;
+        (rec(t, kannu).sources as Json[]).push({ source: id, supports: ['region'] });
+      });
+      expectError(r.errors, kannu, 'region_notes', /region_notes must not name/);
+    }
+  });
+
+  it('a batch number has no leading zero', () => {
+    const b1 = 'review/2026-12-05-seed-batch.md';
+    const r = runWith((t) =>
+      t.set(b1, (t.get(b1) as string).replace('**Batch:** 1', '**Batch:** 01')),
+    );
+    expectError(r.errors, b1, 'batch', /no leading zero/);
+  });
+});
+
 describe('check 7: verification, evidence and batch files', () => {
   it('a complete native-verified record passes', () => {
     const r = runWith((t) => makeKannuVerified(t));
@@ -555,7 +671,7 @@ describe('check 7: verification, evidence and batch files', () => {
 
   it('native-verified has no open question', () => {
     const r = runWith((t) => (makeKannuVerified(t).questions = ['pending-kandlu']));
-    expectError(r.errors, kannu, 'questions', /no open questions/);
+    expectError(r.errors, kannu, 'questions', /must have no open questions/);
   });
 
   it('a native-verified example needs text and register', () => {
@@ -679,14 +795,14 @@ describe('check 8: quote, sources and regions', () => {
 
   it('a native-speaker source has no author and url null', () => {
     let r = runWith((t) => (rec(t, FILES.source).author = 'Someone'));
-    expectError(r.errors, FILES.source, 'author', /no author/);
+    expectError(r.errors, FILES.source, 'author', /must not have an author/);
     r = runWith((t) => (rec(t, FILES.source).url = 'https://example.org/list'));
-    expectError(r.errors, FILES.source, 'url', /url null/);
+    expectError(r.errors, FILES.source, 'url', /must have url null/);
     r = runWith((t) => {
       rec(t, FILES.source).source_type = 'social';
       rec(t, FILES.source).author = 'Someone';
     });
-    expectError(r.errors, FILES.source, 'author', /social source has no author/);
+    expectError(r.errors, FILES.source, 'author', /social source must not have an author/);
   });
 
   it('a url on the deny list is an error', () => {

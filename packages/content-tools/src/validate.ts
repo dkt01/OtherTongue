@@ -184,6 +184,8 @@ function buildCorpus(results: FileResult[], batches: Corpus['batches']): Corpus 
     roles: [],
     tags: new Set(),
     byId: new Map(),
+    lexemeById: new Map(),
+    formOwner: new Map(),
     skippedIds: new Set(),
     batches,
   };
@@ -202,9 +204,15 @@ function buildCorpus(results: FileResult[], batches: Corpus['batches']): Corpus 
     }
     const loaded = { file: f, rec } as unknown as Loaded<Base>;
     switch (rec.type) {
-      case 'lexeme':
-        corpus.lexemes.push(loaded as unknown as Loaded<Lexeme>);
+      case 'lexeme': {
+        const lex = loaded as unknown as Loaded<Lexeme>;
+        corpus.lexemes.push(lex);
+        if (!corpus.lexemeById.has(lex.rec.id)) corpus.lexemeById.set(lex.rec.id, lex);
+        for (const form of lex.rec.forms ?? []) {
+          if (!corpus.formOwner.has(form.id)) corpus.formOwner.set(form.id, { form, lexeme: lex });
+        }
         break;
+      }
       case 'example':
         corpus.examples.push(loaded as unknown as Loaded<Example>);
         break;

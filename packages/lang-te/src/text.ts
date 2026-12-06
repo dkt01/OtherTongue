@@ -1,10 +1,10 @@
 /**
- * Minimal Telugu and Latin text helpers for the content checks.
+ * Telugu and Latin text helpers (`@othertongue/lang-te/text`).
  *
- * ADR-0008 section 14 says these checks come from `@othertongue/lang-te/text`. That package
- * does not exist yet (bead OtherTongue-uei.* builds it). This module is the stand-in. It holds
- * only what the validator needs. When the package exists, replace this file with imports from
- * it, and keep the tests in `test/text.test.ts`, so the two cannot disagree.
+ * ADR-0008 sections 12 and 14 and keyboard spec section 6 name this module as the one
+ * implementation of the Telugu text rules, for the content validator and the app. Today it
+ * holds only what the validator needs. Bead 6l7.7 extends it (`normalizeTelugu`, `aksharas`,
+ * `compareAnswer`).
  */
 
 /** Characters that are an error anywhere in Telugu text (ADR-0008 section 12, rule 2). */
