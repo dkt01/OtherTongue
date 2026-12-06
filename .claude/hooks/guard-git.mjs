@@ -82,7 +82,8 @@ for (const tokens of segments) {
       if (t[j] === '-R' || t[j] === '--repo') j++;
       else if (!t[j].startsWith('-')) g.push(t[j]);
     }
-    const ext = (g[0] === 'extension' || g[0] === 'ext') && g[1] === 'exec' ? 2 : 0;
+    const ext =
+      (g[0] === 'extension' || g[0] === 'extensions' || g[0] === 'ext') && g[1] === 'exec' ? 2 : 0;
     if (
       g[ext] === 'alias' &&
       g[ext + 1] === 'set' &&
