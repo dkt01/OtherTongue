@@ -33,7 +33,7 @@ Do not list items that CI already proves.
 
 ## 4. Write
 
-Use the template in `docs/factory.md` section 5 exactly: a three-row table (Status, Risk, Bead), plus a `Native speaker` row when the PR needs native speaker input, then one `###` heading for each section.
+Use the template in `docs/factory.md` section 5 exactly: a four-row table (Status, Risk, Rounds, Bead), plus a `Native speaker` row when the PR needs native speaker input, then one `###` heading for each section.
 
 Check off an acceptance criterion only if there is evidence (a test name, a screenshot, a command output). Put each criterion that is not met in "Not tested" with the reason.
 

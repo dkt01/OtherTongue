@@ -54,7 +54,7 @@ Search and quizzes accept any listed romanization, so learners are not punished 
 5. **Human attention budget.** Each PR carries a *Review Packet* that tells you what to look at, so you are not reading every line.
 6. **STE100 for all docs and agent-to-agent text** (the `asd-ste100` skill exists already).
 
-### 3.2 Roles → `.claude/agents/*.md` (your list, merged into 12 so there is less overlap)
+### 3.2 Roles → `.claude/agents/*.md` (your list, merged so there is less overlap)
 | Agent | Model | Station | Merges your ideas |
 |---|---|---|---|
 | `pm` (orchestrator) | Opus | Breaks epics into beads, sets deps/priorities, assembles gate evidence | Project manager |
@@ -70,6 +70,7 @@ Search and quizzes accept any listed romanization, so learners are not punished 
 | `security` | Opus | Threat models, auth/session review, dependency audit, abuse cases | Security consultant |
 | `legal-privacy` | Opus | Privacy policy, terms, minors/abuse policy, license compliance, telemetry review | Legal liability reviewer |
 | `docs-proofreader` | Haiku | STE100 compliance, clarity, broken links | Documentation proofreader |
+| `round-extender` | Sonnet | At the review-round limit, decides if a PR gets more fix rounds (5 maximum) or escalates to the human (`docs/factory.md` rule 12) | — |
 | `linguist` + `corpus-collector` | Sonnet | Collector proposes entries from contemporary sources, with citations; linguist cross-checks forms/register/kinship and prepares batches for native review | Language sample collector |
 
 Each agent file states: purpose, inputs, required output format, tools allowed (e.g. reviewers are read-only), and the "definition of done" for its station.
