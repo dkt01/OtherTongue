@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-manamaralu",
+  "language": "te",
+  "script": "మనమరాలు",
+  "romanization_iso15919": "manamarālu",
+  "romanization_casual": ["manamaralu"],
+  "gloss_en": ["granddaughter"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Granddaughter",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Granddaughter\". Seed Telugu: మనమరాలు. Seed romanization: Manamaralu."
+    }
+  ],
+  "questions": ["B2-10b"],
+  "note": "Seed script మనమరాలు. The usual form is మనవరాలు (batch 1 D17: the speaker says both are used; bead i3w.4 applies it). మనవరాలు has no entry yet. Batch 2 B2-10b asks which is more common.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

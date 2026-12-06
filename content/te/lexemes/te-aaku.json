@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-aaku",
+  "language": "te",
+  "script": "ఆకు",
+  "romanization_iso15919": "āku",
+  "romanization_casual": ["aaku"],
+  "gloss_en": ["leaf"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["plants"],
+  "sources": [
+    {
+      "source": "te-src-seed-plants",
+      "locator": "Plants.md, row Leaf",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: Aaku."
+    }
+  ],
+  "questions": [],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

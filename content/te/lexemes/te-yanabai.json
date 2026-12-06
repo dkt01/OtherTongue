@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-yanabai",
+  "language": "te",
+  "script": "ఎనభై",
+  "romanization_iso15919": "enabhai",
+  "romanization_casual": ["yanabai"],
+  "gloss_en": ["eighty"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-seed-numbers",
+      "locator": "Numbers.md, row 80",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: Yanabai."
+    }
+  ],
+  "questions": ["pending-te-yanabai-rom"],
+  "note": "The script starts with ఎ (e), but the seed romanization starts with \"Ya\". Script has భ (bh); the seed romanization has b. Batch 1 A12 (answered): the speaker agreed with ఎనభై.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

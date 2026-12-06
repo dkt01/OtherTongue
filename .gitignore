@@ -29,3 +29,6 @@ Thumbs.db
 
 # Native speaker rating exports (personal data; keep out of git)
 tts-ratings-*
+
+# Generated review emails (npm run review:email)
+review-email-out/

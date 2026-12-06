@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-vendi",
+  "language": "te",
+  "script": "వెండి",
+  "romanization_iso15919": "veṁḍi",
+  "romanization_casual": ["vendi"],
+  "gloss_en": ["silver"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-seed-things",
+      "locator": "Things.md, row Silver",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: Vendi."
+    }
+  ],
+  "questions": [],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

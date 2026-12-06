@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-puvvu",
+  "language": "te",
+  "script": "పువ్వు",
+  "romanization_iso15919": "puvvu",
+  "romanization_casual": ["puvvu"],
+  "gloss_en": ["flower"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "examples": [],
+  "synonyms": [],
+  "audio": [],
+  "tts_text": null,
+  "tags": ["plants"],
+  "sources": [
+    {
+      "source": "te-src-seed-plants",
+      "locator": "Plants.md, row Flower",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed spelling: Puvvu."
+    }
+  ],
+  "questions": [],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
