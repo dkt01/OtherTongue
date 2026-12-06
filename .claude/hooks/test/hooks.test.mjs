@@ -71,7 +71,16 @@ test('blocks hook skipping and merging', () => {
     'git config core.hooksPath /tmp/none',
     'gh pr merge 3 --squash',
     'gh stack merge',
-    'gh -R o/r stack merge --auto',
+    'gh -R o/r stack merge 2 --yes --squash',
+    'gh extension exec stack merge',
+    'gh ext exec stack merge 2',
+    'gh-stack merge',
+    '/usr/bin/gh-stack merge 2',
+    'gh-stack.exe merge',
+    'gs merge',
+    '/usr/bin/gh pr merge 3',
+    '"C:/Program Files/GitHub CLI/gh.exe" pr merge 3',
+    'gh alias set sm "stack merge"',
     'gh api -X PUT repos/o/r/pulls/2/merge',
   ]) {
     assert.equal(git('bead/x', c), 2, c);

@@ -60,7 +60,7 @@ Add each new document to `docs/README.md`.
 
 13. ADRs follow the workflow in section 7: decision record first, size budget of 400 lines for ADRs proposed after 2026-12-06, sibling ADRs in order. Author self-review (section 8) comes before every panel run of every PR that adds or changes ADRs, specs, rules or agent or skill prompts. Code-only PRs do not need it.
 
-14. PRs that must merge in a fixed order are built as a stack with `gh stack`, so GitHub enforces the order. Section 9 gives the procedure. If the message says stacked PRs are not enabled for this repository, stop and tell the human. The fallback is to build the later bead after the earlier PR merges.
+14. PRs that must merge in a fixed order are built as a stack with `gh stack`, so GitHub enforces the order. Section 9 gives the procedure. If the first `gh stack submit --auto` shows that stacked PRs are not enabled for this repository, record the exact message and tell the human. The fallback is to build the later bead after the earlier PR merges.
 
 ## 4. Finding format (all reviewers)
 
@@ -213,41 +213,56 @@ A stack is a chain of PRs where each PR is based on the branch of the PR below i
 
 1. Stack only when the later PR needs files or decisions of the earlier PR.
 2. Do not stack PRs that only touch the same shared file. Merge order does not matter for them.
-3. Keep each stack linear. A layer has one parent and one child.
+3. Keep each stack linear. Each layer has at most one parent and at most one child.
 4. Make a separate stack for parallel work.
 
 ### How `pm` marks a stack
 
 1. Add a non-blocking link: `bd dep add <later> <earlier> -t related`. The default type blocks the later bead in `bd ready`.
-2. Write `stacked on <earlier bead>` in the notes of the later bead. Mark the lowest bead `stack bottom` in its notes.
+2. Write `stacked on <earlier bead>` in the notes of the later bead. Write `stack bottom` in the notes of the lowest bead.
 3. State the order and which beads form one stack.
-4. `/build-bead` step 1.2 lets a bead go on if its only open dependency is its `stacked on` bead and that bead has an open PR.
+4. Do not dispatch a later bead before its parent bead has an open PR.
+5. `/build-bead` step 1.2 lets a bead continue if its only open dependency is its `stacked on` bead and that bead has an open PR.
 
 ### Rules for agents
 
+A bead is stacked when its notes say `stacked on <bead>` or `stack bottom`.
+
 1. The bottom PR of the stack merges first.
 2. Each layer is its own PR. Each layer has its own panel run and its own Review Packet.
-3. The first line of each PR body, except the bottom PR, is `Stacked on #N (merge #N first)`. `N` is the PR below.
+3. The first line of the PR body of each layer above the bottom is `Stacked on #N (merge #N first)`. `N` is the PR number of the layer below. The bottom PR has no such line.
 4. A stack has ONE worktree, `../OtherTongue-wt/stack-<bottom-id>`. Only one agent at a time works in it. Remove it only after the top PR merges.
-5. The first stacked child runs `gh stack init <parent-branch> <own-branch>`. Existing branches are adopted. To link an existing PR, check `gh stack link --help`.
-6. The human merges each PR. Agents never run `gh stack merge` or `gh pr merge`. The hook blocks both. The human does not use "Update branch" on stacked PRs.
-7. After the human merges a PR, the orchestrator runs `gh stack sync` for every stack.
-8. `gh stack sync` and `gh stack rebase --upstack` force-push the upper layers. Before you run either, move each PR above the change back to draft (`gh pr ready <n> --undo`) and set the label `agent: working`. After the push, wait for CI and refresh the packet. Run the panel again only if the rebase had conflicts.
-9. If sync reports a divergence or a conflict, stop and report. `gh stack rebase --abort` returns to the earlier state.
-10. To fix a lower layer, switch to its branch with `git switch <branch>` and commit the fix. Then run `gh stack rebase --upstack`.
-11. If the message says stacked PRs are not enabled for this repository, stop and tell the human.
+5. Join a stack with the command that fits the case:
+   - The parent is a plain branch with an open PR, and not in a stack: run `gh stack init <parent-branch> <own-branch>`. Then run `gh stack submit --auto`. It keeps the parent PR and opens the child as a draft.
+   - The parent is already in a stack: run `gh stack add <branch>` in the stack worktree. If the stack is not tracked locally, run `gh stack checkout <stack-number>` first.
+   - `gh stack init <parent> <child>` fails with exit 5 ("already exists in a stack") when the parent is in a stack. Use `gh stack add` then.
+   - `gh stack link <stack-number> <branch>` adds a branch to a stack on GitHub. It sets no local tracking.
+6. The human merges each PR. Agents never run `gh stack merge` or `gh pr merge`. The hook blocks both. Agents never run `gh stack alias`. The human does not use "Update branch" on stacked PRs.
+7. After the human merges a PR, the orchestrator runs `gh stack sync` in each stack worktree where no builder works. The orchestrator does rule 8 first.
+8. `gh stack sync` and `gh stack push` force-push. `gh stack rebase --upstack` rebases locally and pushes nothing. Before you run `sync` or `push`, do these steps:
+   - Move every open PR in the stack that the command can push to draft. Use `gh pr ready <n> --undo`. If `main` moved, this means all layers.
+   - Set the label `agent: working` on each of them.
+   - Check `gh pr view <n> --json isDraft` for each PR. If it is not a draft, stop.
+9. After the push, wait for CI. Cancelled checks after a push are expected. Refresh each Review Packet. The packet records the reviewed head SHA. Tell the human to merge with `gh pr merge --match-head-commit <sha>`, or to check the SHA in the UI.
+10. Run the panel again if the rebase needed conflict resolution. Run it again if `git rerere` replayed a resolution (`git rerere status` is not empty, or the output has "Resolved ... using previous resolution").
+11. If sync reports a divergence or a conflict, stop and report. `gh stack rebase --abort` restores all branches.
+12. To fix a lower layer, do rule 8 first. Then switch to its branch with `git switch <branch>` and commit the fix. Then run `gh stack rebase --upstack`. Then run `gh stack push`.
+13. Run `gh stack submit --auto` to open PRs. It opens them as drafts. The titles are commit subjects. Edit them with `gh pr edit`.
+14. If the first `gh stack submit --auto` shows that stacked PRs are not enabled for this repository, stop. Record the exact message. Tell the human.
 
 ### Commands
 
-Use only the non-interactive forms. Never run bare `gh stack view`, `gh stack submit`, `gh stack add`, `gh stack checkout` or `gh stack modify`. They wait for input.
+Never run `gh stack view`, `gh stack checkout` or `gh stack modify`. Never run `gh stack submit` or `gh stack add` without `--auto` or a branch name. These forms wait for input.
 
 | Task | Command |
 |---|---|
 | Show the stack | `gh stack view --json` |
 | Start a stack | `gh stack init <branch>...` |
 | Add a layer | `gh stack add <branch>` |
-| Push and open PRs | `gh stack submit --auto` |
-| Update after a parent merge | `gh stack sync` |
-| Rebase the layers above a fix | `gh stack rebase --upstack` |
+| Open PRs and push | `gh stack submit --auto` |
+| Fetch, rebase and push | `gh stack sync` |
+| Rebase the layers above a fix (local only) | `gh stack rebase --upstack` |
+| Force-push the layers | `gh stack push` |
+| Remove a stack | `gh stack unstack <stack-number>` (the human decides) |
 
 `/build-bead` sections 2 and 6 give the build procedure.
