@@ -27,6 +27,7 @@
 | Plan, phases and gates | [plan.md](plan.md) |
 | Architecture decisions | [adr/](adr/README.md) |
 | Spike reports | [spikes/](spikes/) |
+| Kinship: path notation, term rules, open questions | [specs/kinship.md](specs/kinship.md) |
 | Language-teaching research and curriculum principles | [pedagogy.md](pedagogy.md) |
 | Software factory rules (agents) | [factory.md](factory.md) |
 
