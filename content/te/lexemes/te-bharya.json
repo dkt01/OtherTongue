@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bharya",
+  "language": "te",
+  "script": "భార్య",
+  "romanization_iso15919": "bhārya",
+  "romanization_casual": ["bharya"],
+  "gloss_en": ["wife"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Wife",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Seed English: \"Wife\". Seed Telugu: భార్య. Seed romanization: Bharya."
+    }
+  ],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
