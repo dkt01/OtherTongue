@@ -8,7 +8,7 @@ This document sums up how four institutions teach languages. They are the FSI, t
 
 - Most facts have a source in the Sources section. The access date for every source is 2026-12-05.
 - "Not verified" means that no source that we could open confirms the claim.
-- Many primary sources blocked our automated fetch (HTTP 403 or timeout). For those, we used search-result summaries. We mark them "search summary only".
+- On 2026-12-05 we read most sources again, using public APIs and archived copies where the site blocked a direct fetch. We mark each source as "fetched" or "archived copy". A source marked "search summary only" is one we could not read.
 - No source here gives hard evidence that one institution's method is best. Each institution teaches a different learner group for a different goal. Do not compare their course lengths as if they measured the same thing.
 - Plan Phase 1 asks for this document ([plan.md](plan.md)). Telugu lesson content is not in scope. A native speaker checks lesson content later.
 
@@ -16,27 +16,27 @@ This document sums up how four institutions teach languages. They are the FSI, t
 
 ### Core ideas
 
-- FSI teaches diplomats. Its goal is working proficiency in speaking and reading ([S1], [S2]).
-- The method grew out of the audio-lingual ("Army") method of World War II. The learner learns to speak first. Grammar is taught from the spoken sentences ([S3], [S4]).
+- FSI teaches diplomats. The Wikipedia article says its School of Language Studies teaches more than 70 languages in courses of 8 to 44 weeks. It says FSI co-created the speaking and reading rating scales that the US government uses ([S1]).
+- The method grew out of the audio-lingual ("Army") method of World War II. The learner learns to speak first. Grammar is taught from the spoken sentences ([S3], [S4]). EBSCO describes the audio-lingual method as speech-first, with model dialogues, choral repetition and grammar learned inductively ([S3]).
 - A former FSI teacher says FSI taught "to speak as people speak", not about the language ([S4]).
-- A typical audio-lingual lesson starts with a dialogue. The learner repeats it. Then the learner changes it with drills: substitute a word, answer a question, negate, or change singular to plural ([S3]).
-- Course length depends on language difficulty. The archived State Department text lists course lengths by category ([S2]). The text we saw has no Category II line:
+- A typical audio-lingual lesson starts with a model dialogue that the teacher reads aloud. The class repeats it together, and the teacher corrects pronunciation. Then the learners memorize and adapt the dialogue with drills ([S3]).
+- Course length depends on language difficulty. The State Department page lists course lengths by category ([S2], search summary only; the archived page did not load on 2026-12-05). The Wikibooks page lists the categories and their languages ([S5]):
   - Category I (for example French, Spanish): 24 to 30 weeks, 600 to 750 class hours.
-  - Category III: about 44 weeks, 1,100 class hours.
-  - Category IV: 88 weeks, 2,200 class hours.
+  - Category II (for example German, Indonesian, Swahili): about 36 weeks, 900 class hours ([S5]).
+  - Category III ("Hard"): about 44 weeks, 1,100 class hours ([S5]).
+  - Category IV ("Super Hard", for example Arabic, Mandarin, Japanese, Korean): 88 weeks, 2,200 class hours. About half of this time is best spent in-country ([S5]).
 - One FSI history says the School of Language Studies gives 25 classroom hours each week in 24-week courses. Hard languages get 44 weeks ([S4]).
-- The target is a score on the ILR scale (Interagency Language Roundtable). A common goal is Speaking 3 and Reading 3 ([S2], [S5]).
+- The target is a score on the ILR scale (Interagency Language Roundtable). FSI and DLIFLC both report results on the ILR scale ([S1], [S8]).
 
 ### Telugu at FSI
 
-- A secondary source says FSI classes Telugu as "Hard" (44 weeks, 1,100 class hours) ([S5]).
-- The archived State Department page layout is ambiguous for Telugu. Not verified from a primary FSI list.
+- The Wikibooks page lists Telugu in Category III, "Hard languages": about 44 weeks, 1,100 class hours ([S5]). This is a secondary source. We could not read the State Department page itself. Not verified against the primary FSI list.
 - A free "Peace Corps Conversational Telugu" PDF sits on a website named FSI Language Courses. The page says the Peace Corps developed it. It does not say that FSI wrote it, and it gives no author or year ([S6]). Treat the site as a third-party host.
 - We found no FSI-authored Telugu course. Not verified.
 
 ### Evidence
 
-- Critics say audio-lingual teaching rested on behaviorism and had weak evidence. A study of the late 1960s, called the Pennsylvania Project, did not show it to be better than other approaches, and found it worse in reading ([S3], search summary only).
+- Audio-lingual teaching rested on behaviorism and structuralism ([S3]). The Pennsylvania Foreign Language Project compared grammar-translation, audio-lingual and mixed classes in French and German. It reports that the grammar-translation classes scored significantly better in reading comprehension at the end of each year. At the end of year 2, the three methods did not differ in listening, speaking and writing. In year 3, the grammar-translation classes also did better in listening. Language labs had no significant positive effect ([S3], fetched; the article cites Smith 1970). The project was in secondary schools, not in adult government courses.
 - Parts of the method still appear in programs today: dialogue learning and pattern drills ([S3]).
 - We found no outcome data for FSI Telugu courses. Not verified.
 
@@ -47,7 +47,7 @@ This document sums up how four institutions teach languages. They are the FSI, t
 | Speech before grammar rules | Adopt | Matches the goal of spoken Telugu |
 | Short dialogues as the base of a lesson | Adopt | Easy to record and to review offline |
 | Pattern drills (substitution, transformation) | Adopt in small amounts | Telugu verb endings and case suffixes need repetition |
-| Long rote drills with no meaning | Reject | Weak evidence; boring for adult learners |
+| Long rote drills with no meaning | Reject | The Pennsylvania project gives no support for them ([S3]) |
 | Large class hours per week | Not applicable | Other Tongue users study alone in short sessions |
 
 ## 2. DLI (Defense Language Institute Foreign Language Center)
@@ -58,8 +58,9 @@ This document sums up how four institutions teach languages. They are the FSI, t
 - Current school pages list 64 weeks for Arabic, Mandarin Chinese, Persian (Farsi) and Korean, and 48 weeks for Russian ([S7]).
 - Teachers are mostly native or near-native speakers. Chinese students learn "exclusively in the target language". Schools also use cultural activities and off-campus immersion ([S7]).
 - DLIFLC measures results on the ILR scale. The DLPT (Defense Language Proficiency Test) tests listening and reading. The OPI (oral proficiency interview) tests speaking ([S8]).
-- For basic-course graduates in fiscal year 2011, 78 percent met or beat the DoD (Department of Defense) standard of 2/2/1+ (listening, reading, speaking), according to a DoD-commissioned study ([S8], search summary only).
-- The same study found that, after it corrected for selection bias, the immersion program did not significantly improve DLPT performance ([S8], search summary only).
+- A 2020 Naval Postgraduate School thesis studied DLIFLC students from fiscal years 2008 to 2018 ([S8], fetched from an archived copy). It says the minimum DLPT pass score for basic-program students is L2/R2/S1+. It says DoD directed DLIFLC to raise the graduation standard to L2+/R2+ by fiscal year 2023, because the NSA needs level 3 in reading and listening.
+- The thesis found that performance in advanced language classes best predicted success. Language category, aptitude test score and prior language experience also mattered.
+- The thesis found that students chosen for immersion did better on the DLPT in raw numbers (56 percent against 34 percent reached L2+/R2+). But after it controlled for grades, immersion did not significantly improve DLPT results ([S8]).
 
 ### Telugu at DLI
 
@@ -67,7 +68,8 @@ This document sums up how four institutions teach languages. They are the FSI, t
 
 ### Evidence
 
-- The immersion finding is a warning. More immersion time does not by itself raise test scores. Not verified beyond the search summary. Read [S8] in full before we cite it elsewhere.
+- The immersion finding is a warning. The thesis chose students for immersion by grades, so it controlled for grades. It found no significant gain from immersion alone ([S8]). It is one thesis on one program.
+- An earlier version of this document quoted a 78 percent pass rate for fiscal year 2011. We could not find that figure in [S8]. We removed it. Not verified.
 
 ### Adopt or reject
 
@@ -77,20 +79,20 @@ This document sums up how four institutions teach languages. They are the FSI, t
 | ILR-style level labels | Adopt for internal goals only | Gives a shared scale. The app does not claim a learner reaches a level |
 | Native-speaker teachers | Adopt in a different form | A native speaker records and checks audio and content |
 | Full-time courses of many weeks | Reject | Not possible for a self-study app |
-| Immersion as the main tool | Reject | The app cannot supply it |
+| Immersion as the main tool | Reject | The app cannot supply it. [S8] also found no significant gain from immersion alone |
 
 ## 3. Peace Corps
 
 ### Core ideas
 
-- Volunteers spend nearly 100 hours in language training. Staff teach 125 languages in 60 countries ([S9], search summary only).
-- Training is community-based. Small groups of trainees live in a community and practice there ([S10], search summary only).
-- Local Language and Cross-Cultural Facilitators teach. They write lesson plans from Peace Corps adult-learning materials ([S10], search summary only).
-- Language training mixes classroom work, field-based learning and self-directed learning ([S10], search summary only).
-- Trainees must meet language benchmarks before they are sworn in ([S10], search summary only).
-- The ongoing-learning manual says that good learners join community life and use the language as much as they can ([S11], search summary only).
-- The manual also says that knowing a language is only part of learning to communicate. Culture matters ([S11], search summary only).
-- We did not confirm the names "Community-Based Language Learning" or "Language and Cross-Culture Learning" as official method names. Not verified.
+- Volunteers spend nearly 100 hours in language training. Staff teach 125 languages in 60 countries ([S9], archived copy). The release says volunteers learn one of 14 alphabets, from Arabic to Tamil ([S9]).
+- Training is community-based. Trainees live with local families and work with community members. Peace Corps staff, most of them residents of the host country, run pre-service training ([S10], archived copy).
+- The Community Based Training Sourcebook describes a language and cultural facilitator for each small group of trainees. Classes have two to four trainees. In a language-intensive program, trainees can spend up to 30 hours each week in language class ([S10], archived copy).
+- Language training mixes classroom work, field-based learning and self-directed learning. It aims at everyday social, workplace and survival tasks ([S10], archived copy).
+- Trainees must meet a minimum oral-communication benchmark before they are sworn in ([S10], archived copy).
+- The ongoing-learning manual says that good learners join community life and use the language as much as they can ([S11], archived copy). The manual lists four traits of effective learners: they accept ambiguity, trust the people around them, accept "no definite answers", and join the community.
+- The manual also says that knowing a language is only part of learning to communicate. Culture matters ([S11], archived copy).
+- The Peace Corps does use the name "community-based training" ([S10]). We did not confirm "Community-Based Language Learning" or "Language and Cross-Culture Learning" as method names. Not verified.
 
 ### Telugu at the Peace Corps
 
@@ -118,15 +120,18 @@ This document sums up how four institutions teach languages. They are the FSI, t
 
 - The MTC in Provo, Utah trains missionaries. Instructors are former missionaries. Each instructor is a native speaker or became fluent during a mission ([S12]).
 - The Church describes the method as intense classroom teaching, daily practice in realistic teaching situations, and reliance on faith ([S12]).
-- NPR reports that students practice speaking in role-play scenes. They learn new words when they cannot say a phrase. The motto is "Speak your language" ([S13], search summary only).
-- NPR reports a nine-week program for Mandarin and compares it with 64 weeks at the DLI ([S12], [S13]).
+- NPR reports that students practice speaking in role-play scenes. The instructor says the unofficial motto is "speak your language". If a learner does not know a word, the learner says it in English and learns it in later study ([S13], fetched). The instructor also has learners stop and fix their own mistakes, so that they remember the correction ([S13]).
+- NPR reports that Mandarin at the DLI takes 64 weeks, and that missionaries leave the MTC after nine ([S13]). The Church page also gives nine weeks for Mandarin ([S12]).
 - The Church says the MTC teaches 56 languages. Nine weeks is the course length for 31 of these languages ([S12]).
 - An older Church article says missionaries should keep studying for half an hour each day in the field ([S14]).
 
 ### Evidence
 
-- The NPR and Church sources are news and self-description. They give no test scores. The comparison with DLI is not a fair one. The learners, goals and test standards differ. Not verified.
-- BYU theses exist on MTC language learning. One thesis (1998) tested strategy training for German and Portuguese missionaries and found no significant effect on actual strategy use. Another (2011) piloted a computer-assisted program in the MTC curriculum. Missionaries wanted more training on the software. Not verified: which thesis reports each result ([S15]).
+- The NPR and Church sources are news and self-description. They give no test scores. NPR quotes one learner who says she understood about 98 percent of what the teachers said after five weeks. That is one opinion ([S13]). The comparison with DLI is not a fair one. The learners, goals and test standards differ. Not verified.
+- BYU theses exist on MTC language learning ([S15], fetched from archived copies).
+  - Kohler (1998) tested strategy training for German and Portuguese missionaries. Trained missionaries reported higher intended strategy use. Actual strategy use in the MTC did not differ significantly.
+  - Betteridge (2011) surveyed 86 missionaries who used a computer-assisted program (TALL) in a pilot curriculum. Success went with pro-activity, goal-orientation and frequent use of the glossary and "listen to your voice" features. Missionaries thought the listening activities helped most, and wanted more training in how to use the program.
+  - Rudd (2009) says new part-time MTC teachers must prepare students to communicate functionally within 2 to 3 months.
 
 ### Adopt or reject
 
@@ -148,10 +153,10 @@ This document sums up how four institutions teach languages. They are the FSI, t
 ## 6. Script first or speech first
 
 - FSI and the audio-lingual tradition put speech first ([S3], [S4]).
-- The MSU open textbook Basic Telugu starts with the script in chapter 1 and has conversations in chapter 2 ([S18], search summary only).
+- The MSU open textbook Basic Telugu starts with the script in chapter 1 and has conversations in chapter 2 ([S18], archived copy). The MSU book says it follows standard Telugu patterns. It warns that learners who visit Andhra will meet dialects, slang and colloquial practices ([S18]).
 - Telugu is an abugida of the Brahmic family. Each consonant letter has an inherent vowel. Vowel signs and clusters change the letter shape ([S19]).
-- Sources give different letter counts for Telugu. We do not state one count here ([S19], [S20]).
-- Britannica describes a gap between literary and spoken Telugu. An LDC document says there is no sharp split between spoken and written Telugu, and that the written standard is close to the standard central dialects ([S21], [S22]). Krishnamurti and Gwynn describe modern spoken Telugu and show colloquial forms that replace classical ones. For example, the benefactive suffix -kōsam replaces classical -koṟakun and -kai ([S23], search summary only). Not verified; linguist to check.
+- Sources give different letter counts for Telugu. Wikipedia lists 16 vowels and 35 consonants, plus four archaic or obsolete consonants ([S19], fetched). ICANN lists 13 vowels and 34 consonants in its common inventory ([S20], fetched). We do not state one count. Wikipedia calls the cluster forms "vattulu" ([S19]).
+- Britannica (written by Krishnamurti) says that Telugu has four regional dialects and three social dialects, and that the formal literary language differs from the spoken dialects ([S21], archived copy). An LDC document says there is no sharp split between spoken and written Telugu, and that the written standard is close to the standard central dialects ([S22], fetched). The two sources disagree on how large the gap is. This matters for register, so we ask the native speaker. The catalog lists Krishnamurti and Gwynn's grammar as a description of modern Telugu ([S23]). We did not read the book. A claim in an earlier draft about the suffix -kōsam came from a search summary. We removed it. Not verified; linguist to check.
 - The sources do not settle whether script-first or speech-first gives better results for Telugu learners. Not verified. This is a design choice, and this document splits it into tracks (see the principles).
 
 ## 7. Telugu course material we found
@@ -159,10 +164,10 @@ This document sums up how four institutions teach languages. They are the FSI, t
 | Material | What it is | Use for Other Tongue |
 |---|---|---|
 | Peace Corps Conversational Telugu | Free PDF with dialogues ([S6]) | Compare topic order. Check rights first |
-| Basic Telugu (Mohammad and Ranjan, MSU Libraries) | Open textbook. Script in chapter 1, conversations in chapter 2. License CC BY-NC 4.0 ([S18]) | Compare script order. The NC license limits reuse. Ask the human before any reuse |
-| A Grammar of Modern Telugu (Krishnamurti and Gwynn, 1985) | Reference grammar of modern spoken Telugu ([S23]) | Linguist reference for colloquial forms |
-| A Basic Course in Modern Telugu (Krishnamurti and Sivananda Sarma) | Listed as a course text at universities ([S24]) | Not opened. Not verified |
-| Materials for Elementary Readings in Modern Telugu (Krishnamurti and Gumperz) | Reader, preliminary version ([S24]) | Not opened. Not verified |
+| Basic Telugu (Mohammad and Ranjan, MSU Libraries) | Open textbook. Script in chapter 1, conversations in chapter 2. It follows standard Telugu and warns about colloquial forms ([S18]). License CC BY-NC 4.0 ([S18]) | Compare script order. The NC license limits reuse. Ask the human before any reuse |
+| A Grammar of Modern Telugu (Krishnamurti and Gwynn, 1985) | Reference grammar of modern Telugu ([S23], catalog entry only) | Linguist reference for colloquial forms |
+| A Basic Course in Modern Telugu (Krishnamurti and Sivananda Sarma) | Search summary said universities list it as a course text. The UPenn catalog page we read does not name it ([S24]) | Not verified |
+| Materials for Elementary Readings in Modern Telugu (Krishnamurti and Gumperz) | Search summary only ([S24]) | Not verified |
 
 ## 8. What this means for Other Tongue
 
@@ -205,29 +210,29 @@ Principles 2 to 5 come from the track plan in docs/plan.md, Phase 1. They do not
 
 ## 11. Sources
 
-Access date for every source: 2026-12-05. "Search summary only" means that the page itself blocked our fetch.
+Access date for every source: 2026-12-05. Archived copies come from the Internet Archive. "Search summary only" means that we could not read the page.
 
-- [S1] FSI overview. Wikipedia, "Foreign Service Institute". https://en.wikipedia.org/wiki/Foreign_Service_Institute (search result only)
-- [S2] US State Department, "Foreign Language Training" (archived 2021-01-05). https://webarchive.library.unt.edu/web/20210105072258/https://www.state.gov/foreign-language-training (page text did not load; figures come from search summary)
-- [S3] "Audio-lingual method". EBSCO Research Starters. https://www.ebsco.com/research-starters/language-and-linguistics/audio-lingual-method (search summary only). Also Wikipedia. https://en.wikipedia.org/wiki/Audio-lingual_method (search summary only)
-- [S4] ADST, oral-history excerpt on FSI language teaching. https://adst.org/?p=19015 (fetched). Also https://adst.org/2016/12/teaching-the-foreign-service-to-speak-foreign-languages/ (not opened)
-- [S5] Wikibooks, "Language Learning Difficulty for English Speakers". https://en.wikibooks.org/wiki/Language_Learning_Difficulty_for_English_Speakers (search summary only; secondary source)
+- [S1] FSI overview. Wikipedia, "Foreign Service Institute". https://en.wikipedia.org/wiki/Foreign_Service_Institute (fetched; the article gives SLS course lengths and the founding year)
+- [S2] US State Department, "Foreign Language Training" (archived 2021-01-05). https://webarchive.library.unt.edu/web/20210105072258/https://www.state.gov/foreign-language-training (search summary only; the archived page and the live page both failed to load as text on 2026-12-05)
+- [S3] "Audio-lingual method". EBSCO Research Starters, including the article by Noelle Vance (2019). https://www.ebsco.com/research-starters/language-and-linguistics/audio-lingual-method (fetched)
+- [S4] ADST, oral-history excerpt on FSI language teaching. https://adst.org/?p=19015 (fetched). Also https://adst.org/2016/12/teaching-the-foreign-service-to-speak-foreign-languages/ (archived copy; same excerpt)
+- [S5] Wikibooks, "Language Learning Difficulty for English Speakers". https://en.wikibooks.org/wiki/Language_Learning_Difficulty_for_English_Speakers (fetched; secondary source)
 - [S6] "Peace Corps Telugu Language Course", FSI Language Courses site. https://www.fsi-language-courses.org/telugu/courses/peace-corps-telugu-language-course (fetched)
 - [S7] DLIFLC, "Language Schools". https://www.dliflc.edu/academics/language-schools (fetched)
-- [S8] DTIC report AD1114144 on DLIFLC outcomes, and DLIFLC testing pages. https://apps.dtic.mil/sti/tr/pdf/AD1114144.pdf (fetch failed; search summary only). https://www.dliflc.edu/?p=297 (search summary only)
-- [S9] Peace Corps, "Peace Corps celebrates Language Week 2025". https://www.peacecorps.gov/about-the-agency/media-center/news/peace-corps-celebrates-language-week-2025/ (fetch failed; search summary only)
-- [S10] Peace Corps, "Orientation and training" and Language and Cross-Cultural Facilitator postings. https://www.peacecorps.gov/how-to-apply/preparing-to-serve/orientation-and-training/ and https://files.peacecorps.gov/documents/PST138_Language_and_Culture_Facilitator_SOW.pdf (search summary only). Sourcebook T0088: https://files.peacecorps.gov/documents/T0088_Sourcebook-for-Community-Based-Training-Programs.pdf (not opened)
-- [S11] Peace Corps, M0064 "Volunteer Ongoing Language Learning". https://files.peacecorps.gov/documents/M0064_Volunteer-Ongoing-Language-Learning.pdf (fetch failed; search summary only)
+- [S8] J. Bermudez-Mendez, "Student success factors at Defense Language Institute Foreign Language Center", Naval Postgraduate School thesis, March 2020 (DTIC AD1114144). https://apps.dtic.mil/sti/tr/pdf/AD1114144.pdf (direct fetch returned 403; read from the Internet Archive copy). DLIFLC, "Language Proficiency Assessment". https://www.dliflc.edu/?p=297 (fetched)
+- [S9] Peace Corps, "Peace Corps celebrates Language Week 2025". https://www.peacecorps.gov/about-the-agency/media-center/news/peace-corps-celebrates-language-week-2025/ (archived copy)
+- [S10] Peace Corps, "Orientation and training" and Language and Cross-Cultural Facilitator postings. https://www.peacecorps.gov/how-to-apply/preparing-to-serve/orientation-and-training/ (archived copy). Sourcebook T0088: https://files.peacecorps.gov/documents/T0088_Sourcebook-for-Community-Based-Training-Programs.pdf (archived copy). The facilitator job posting (PST138) has no archived copy and is not used
+- [S11] Peace Corps, M0064 "Volunteer Ongoing Language Learning". https://files.peacecorps.gov/documents/M0064_Volunteer-Ongoing-Language-Learning.pdf (archived copy)
 - [S12] Church of Jesus Christ of Latter-day Saints Newsroom, response to the NPR story. https://newsroom.churchofjesuschrist.org/article/npr-mormon-missionary-language-training (fetched)
-- [S13] NPR, "Lessons from the language boot camp for Mormon missionaries", 2014-06-07. https://www.npr.org/2014/06/07/319805068/lessons-from-the-language-boot-camp-for-mormon-missionaries (fetch failed; search summary only)
+- [S13] NPR, "Lessons from the language boot camp for Mormon missionaries", 2014-06-07. https://www.npr.org/2014/06/07/319805068/lessons-from-the-language-boot-camp-for-mormon-missionaries (fetched, full transcript)
 - [S14] Ensign, October 1982, "Become Acquainted ... with Languages, Tongues, and People". https://www.churchofjesuschrist.org/study/ensign/1982/10/become-acquainted-with-languages-tongues-and-people?lang=eng (fetched)
-- [S15] BYU theses on MTC language learning. https://scholarsarchive.byu.edu/etd/2677, https://scholarsarchive.byu.edu/etd/1859, https://scholarsarchive.byu.edu/etd/4855 (search summary only). Not verified: which thesis reports each result
-- [S16] Cepeda, Pashler, Vul, Wixted and Rohrer (2006), "Distributed practice in verbal recall tasks", Psychological Bulletin 132(3), 354-380. https://pubmed.ncbi.nlm.nih.gov/16719566/ (search summary only)
-- [S17] Roediger and Karpicke (2006), "Test-enhanced learning", Psychological Science 17(3), 249-255. https://pubmed.ncbi.nlm.nih.gov/16507066/ (search summary only)
-- [S18] Mohammad and Ranjan, Basic Telugu, MSU Libraries. https://openbooks.lib.msu.edu/basictelugu/ (page loads, HTTP 200; the details come from search summary only)
-- [S19] Wikipedia, "Telugu script". https://en.wikipedia.org/wiki/Telugu_script (search summary only)
-- [S20] ICANN Telugu label generation rules. https://www.icann.org/sites/default/files/lgr/lgr-4-telugu-script-05nov20-en.html (search summary only)
-- [S21] Britannica, "Telugu language". https://britannica.com/topic/Telugu-language (search summary only)
-- [S22] LDC, LSP 303 language note. https://Catalog.ldc.upenn.edu/docs/LDC2018S16/LSP_303_final.pdf (search summary only)
-- [S23] Krishnamurti and Gwynn (1985), A Grammar of Modern Telugu, Oxford University Press. https://casbs.stanford.edu/grammar-modern-telugu (catalog listing; the suffix example comes from a search summary)
-- [S24] University course listings for Krishnamurti and Sivananda Sarma, A Basic Course in Modern Telugu. https://catalog.upenn.edu/courses/telu/ (search summary only). Krishnamurti and Gumperz reader: listed in a library catalog (search summary only; no public URL kept)
+- [S15] BYU theses on MTC language learning. https://scholarsarchive.byu.edu/etd/2677, https://scholarsarchive.byu.edu/etd/1859, https://scholarsarchive.byu.edu/etd/4855 (archived copies). etd/2677 is Betteridge (2011), etd/1859 is Rudd (2009), etd/4855 is Kohler (1998)
+- [S16] Cepeda, Pashler, Vul, Wixted and Rohrer (2006), "Distributed practice in verbal recall tasks", Psychological Bulletin 132(3), 354-380. https://pubmed.ncbi.nlm.nih.gov/16719566/ (fetched, abstract)
+- [S17] Roediger and Karpicke (2006), "Test-enhanced learning", Psychological Science 17(3), 249-255. https://pubmed.ncbi.nlm.nih.gov/16507066/ (fetched, abstract)
+- [S18] Mohammad and Ranjan, Basic Telugu, MSU Libraries. https://openbooks.lib.msu.edu/basictelugu/ (direct fetch returned 403; read from the Internet Archive copy)
+- [S19] Wikipedia, "Telugu script". https://en.wikipedia.org/wiki/Telugu_script (fetched)
+- [S20] ICANN Telugu label generation rules. https://www.icann.org/sites/default/files/lgr/packages/lgr/lgr-4-telugu-script-05nov20-en.html (fetched; the old URL redirects here)
+- [S21] Britannica, "Telugu language". https://www.britannica.com/topic/Telugu-language (archived copy)
+- [S22] LDC, LSP 303 language note. https://catalog.ldc.upenn.edu/docs/LDC2018S16/LSP_303_final.pdf (fetched)
+- [S23] Krishnamurti and Gwynn (1985), A Grammar of Modern Telugu, Oxford University Press. https://casbs.stanford.edu/grammar-modern-telugu (catalog listing only; we did not read the book)
+- [S24] University course listings for Krishnamurti and Sivananda Sarma, A Basic Course in Modern Telugu. https://catalog.upenn.edu/courses/telu/ (archived copy; it does not name these texts, so the claim is not verified). Krishnamurti and Gumperz reader: search summary only; no public URL kept
