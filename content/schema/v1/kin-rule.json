@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kin-rule.json",
+  "title": "Kin rule record (ADR-0008 section 7)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "id",
+    "language",
+    "paths",
+    "speaker",
+    "rel_age_to_speaker",
+    "terms",
+    "basis",
+    "verification",
+    "revision"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.json#/$defs/schemaVersion" },
+    "type": { "const": "kin-rule" },
+    "id": { "$ref": "common.json#/$defs/id" },
+    "language": { "$ref": "common.json#/$defs/languageCode" },
+    "paths": { "$ref": "common.json#/$defs/textListNonEmpty" },
+    "speaker": { "enum": ["male", "female", "any"] },
+    "rel_age_to_speaker": { "enum": ["older", "younger", "any"] },
+    "terms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "use"],
+        "properties": {
+          "id": { "$ref": "common.json#/$defs/id" },
+          "use": { "enum": ["reference", "address", "both"] }
+        }
+      }
+    },
+    "candidates": { "$ref": "common.json#/$defs/idList" },
+    "basis": { "enum": ["native-answer", "seed", "agent-inferred", "open"] },
+    "sources": { "$ref": "common.json#/$defs/sources" },
+    "questions": { "$ref": "common.json#/$defs/questions" },
+    "note": { "type": "string" },
+    "superseded_by": { "$ref": "common.json#/$defs/id" },
+    "verification": { "$ref": "common.json#/$defs/verification" },
+    "revision": { "$ref": "common.json#/$defs/revision" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["basis"],
+        "properties": { "basis": { "enum": ["native-answer", "seed", "agent-inferred"] } }
+      },
+      "then": {
+        "properties": {
+          "terms": { "type": "array", "minItems": 1 },
+          "candidates": { "type": "array", "maxItems": 0 }
+        }
+      }
+    }
+  ]
+}

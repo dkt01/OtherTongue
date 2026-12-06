@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "example.json",
+  "title": "Example sentence record (ADR-0008 section 5)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "id",
+    "language",
+    "script",
+    "romanization_iso15919",
+    "romanization_casual",
+    "translation_en",
+    "register",
+    "verification",
+    "revision"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.json#/$defs/schemaVersion" },
+    "type": { "const": "example" },
+    "id": { "$ref": "common.json#/$defs/id" },
+    "language": { "$ref": "common.json#/$defs/languageCode" },
+    "script": { "$ref": "common.json#/$defs/text" },
+    "romanization_iso15919": { "$ref": "common.json#/$defs/text" },
+    "romanization_casual": { "$ref": "common.json#/$defs/textListNonEmpty" },
+    "translation_en": { "$ref": "common.json#/$defs/text" },
+    "literal_en": { "$ref": "common.json#/$defs/text" },
+    "register": { "$ref": "common.json#/$defs/register" },
+    "regions": { "$ref": "common.json#/$defs/regions" },
+    "region_notes": { "$ref": "common.json#/$defs/regionNotes" },
+    "audio": { "$ref": "common.json#/$defs/audio" },
+    "tts_text": { "$ref": "common.json#/$defs/ttsText" },
+    "tags": { "type": "array", "items": { "$ref": "common.json#/$defs/tagId" } },
+    "sources": { "$ref": "common.json#/$defs/sources" },
+    "questions": { "$ref": "common.json#/$defs/questions" },
+    "note": { "type": "string" },
+    "superseded_by": { "$ref": "common.json#/$defs/id" },
+    "verification": { "$ref": "common.json#/$defs/verification" },
+    "revision": { "$ref": "common.json#/$defs/revision" }
+  }
+}

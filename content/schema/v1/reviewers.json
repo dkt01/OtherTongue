@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reviewers.json",
+  "title": "Reviewer role list (ADR-0008 section 11)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "reviewers"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schema_version": { "$ref": "common.json#/$defs/schemaVersion" },
+    "reviewers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "languages"],
+        "properties": {
+          "id": { "$ref": "common.json#/$defs/roleId" },
+          "kind": { "enum": ["native-speaker", "agent", "maintainer"] },
+          "languages": {
+            "type": "array",
+            "items": { "$ref": "common.json#/$defs/languageCode" }
+          }
+        }
+      }
+    }
+  }
+}
