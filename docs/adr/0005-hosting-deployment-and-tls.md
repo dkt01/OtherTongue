@@ -112,7 +112,7 @@ The app host is the passkey origin for every user. Whoever controls its DNS can 
 | Backup method | `pg_dump --format=custom` of the application database, once each day. A script in `infra/` runs it with `docker exec` from the NAS task scheduler. No extra service. | D6; Proposed (method) |
 | Encryption | The script encrypts each dump with `age` before it writes the file. The encryption key is not on the NAS. Only the public recipient key is. | Proposed |
 | Location | A NAS folder that is not shared on the network. | Proposed |
-| Retention | 7 daily, 4 weekly and 6 monthly dumps. A deleted account therefore stays in backups for up to 6 months. `legal-privacy` reviews this before G2. Inactive accounts are not deleted automatically (ADR-0004, bead OtherTongue-i3w.3). | Proposed; Decided (inactive accounts) |
+| Retention | 7 daily, 4 weekly and 6 monthly dumps. A deleted account therefore stays in backups for up to 6 months. `legal-privacy` reviews this before G2. The API deletes inactive accounts after 18 months (ADR-0004 D8), so their data stays in backups for up to 6 more months. | Proposed; Decided (inactive accounts) |
 | Second copy | Copy each encrypted dump off the NAS. | Proposed. Open question Q5. |
 | Failure report | If the script fails, it exits with an error. The NAS scheduler then sends a notice to the owner. | Proposed |
 | Restore test | Before G2, restore the newest dump into a scratch database. Check that the newest dump is less than 26 hours old. Do the full drill at G6 (OtherTongue-tqm.1). | D6; Proposed (G2 test) |

@@ -32,7 +32,7 @@ This ADR records these decisions. It does not make them again.
 | D5 | Email provider for password reset: decide at gate G2. It is still open in bead OtherTongue-uei.20. | [plan.md section 6](../plan.md#6-open-questions-decide-at-the-named-gate) |
 | D6 | Every account has a recovery path from signup: a verified email or saved recovery codes. Recovery ships in the same release as sign-in. | Human, bead OtherTongue-uei.14 (2026-12-05) |
 | D7 | Signup is invite-only for now. | Human: bead OtherTongue-uei.24, 2026-12-05 (former open question Q8 of this ADR) |
-| D8 | Inactive accounts are not deleted automatically for now. The privacy policy must say so. Revisit before the open beta. | Human, bead OtherTongue-i3w.3 (2026-12-05) |
+| D8 | The API deletes an account and its data after 18 months with no sign-in. It sends a warning email 30 days before, 7 days before and on the day of deletion. The privacy policy must say so. This replaces the earlier decision of 2026-12-05 (no automatic deletion for now). | Human, ADR-0002 Q6 (2026-12-05) |
 
 **Note:** the human decided the former open questions Q2 (recovery) and Q8 (invite-only signup). They are now D6 and D7.
 
@@ -219,7 +219,7 @@ Bead OtherTongue-uei.17 records invite use in the security log.
 
 Auth tables hold no language content, so they have no `language_id`. Each migration has a reversible down step.
 
-The API does not delete inactive accounts automatically (D8). The privacy policy must say so. Revisit this before the open beta.
+The API deletes an account after 18 months with no sign-in (D8). Before it deletes, it sends the three warning emails of D8. These emails go to the verified email address only. An account with no verified email gets no warning (open question for the human: delete it anyway, or keep it until the owner adds an email?). The warning emails are not security notices. They use the reset and verification email budget. The privacy policy must state the period.
 
 A repeated signup does not give the same result. If a client sends a signup again after a lost response, it gets `409 username_taken`. The client then offers sign-in with the same username.
 
@@ -304,7 +304,7 @@ Every non-`GET` path above can also return `403 bad_origin` and `415`. `POST /ap
   - OtherTongue-uei.17: security event log in Phase 2.
   - OtherTongue-8ul.1: append-only admin action log before Phase 5.
   - `legal-privacy` reviews email storage, `user_agent_summary` and `known_devices` before G2.
-  - The privacy policy states that inactive accounts are not deleted automatically (D8, bead OtherTongue-i3w.3).
+  - The privacy policy states that the API deletes inactive accounts after 18 months (D8).
   - OtherTongue-uei.20: email provider (Q1).
   - `docs/configuration.md` (OtherTongue-uei.7) lists the SMTP, origin and session settings.
 
