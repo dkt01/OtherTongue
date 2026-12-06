@@ -70,6 +70,8 @@ test('blocks hook skipping and merging', () => {
     'git -c core.hooksPath=/dev/null commit -m x',
     'git config core.hooksPath /tmp/none',
     'gh pr merge 3 --squash',
+    'gh stack merge',
+    'gh -R o/r stack merge --auto',
     'gh api -X PUT repos/o/r/pulls/2/merge',
   ]) {
     assert.equal(git('bead/x', c), 2, c);

@@ -4,7 +4,7 @@ These hooks enforce the hard rules in [docs/factory.md](../../docs/factory.md). 
 
 | Hook | Event | What it does |
 |---|---|---|
-| `guard-git.mjs` | PreToolUse (Bash, PowerShell) | Blocks a commit on `main` or `master`. Blocks a push to `main` or `master`, and `git push --all` or `--mirror`. Blocks `--no-verify` on commit or push, `-n` on commit, and changes to `core.hooksPath`. Blocks `gh pr merge` and `gh api .../pulls/<n>/merge`. |
+| `guard-git.mjs` | PreToolUse (Bash, PowerShell) | Blocks a commit on `main` or `master`. Blocks a push to `main` or `master`, and `git push --all` or `--mirror`. Blocks `--no-verify` on commit or push, `-n` on commit, and changes to `core.hooksPath`. Blocks `gh pr merge`, `gh stack merge` and `gh api .../pulls/<n>/merge`. |
 | `guard-secrets.mjs` | PreToolUse (Write, Edit, MultiEdit, NotebookEdit) | Blocks text that looks like a secret: private keys, tokens, API keys, JWTs, and URLs with a password for a non-local host. Blocks `.env` and `.envrc` files. Allows `.env.example`, `.env.sample` and `.env.template`. |
 | `check-format.mjs` | Stop | Runs `cargo fmt --all -- --check` if a `Cargo.toml` exists. Runs `npm run format:check` if `package.json` has that script. If a check fails, the agent must fix it before it stops. A tool that is not installed is skipped. The hook runs once for each stop. |
 

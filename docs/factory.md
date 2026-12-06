@@ -60,7 +60,7 @@ Add each new document to `docs/README.md`.
 
 13. ADRs follow the workflow in section 7: decision record first, size budget of 400 lines for ADRs proposed after 2026-12-06, sibling ADRs in order. Author self-review (section 8) comes before every panel run of every PR that adds or changes ADRs, specs, rules or agent or skill prompts. Code-only PRs do not need it.
 
-14. PRs that must merge in a fixed order are built as a stack with `gh stack`, so GitHub enforces the order. Section 9 gives the procedure.
+14. PRs that must merge in a fixed order are built as a stack with `gh stack`, so GitHub enforces the order. Section 9 gives the procedure. If the message says stacked PRs are not enabled for this repository, stop and tell the human. The fallback is to build the later bead after the earlier PR merges.
 
 ## 4. Finding format (all reviewers)
 
@@ -212,30 +212,34 @@ A stack is a chain of PRs where each PR is based on the branch of the PR below i
 ### When to stack
 
 1. Stack only when the later PR needs files or decisions of the earlier PR.
-2. Do not stack PRs that only touch the same shared file with different content. Merge order does not matter for them.
-3. Do not stack PRs that touch the same shared file with identical content.
-4. Keep each stack linear. A layer has one parent and one child.
-5. Make a separate stack for parallel work.
+2. Do not stack PRs that only touch the same shared file. Merge order does not matter for them.
+3. Keep each stack linear. A layer has one parent and one child.
+4. Make a separate stack for parallel work.
 
 ### How `pm` marks a stack
 
-1. Add the dependency with `bd dep add <later> <earlier>`.
-2. Write `stacked on <earlier bead>` in the notes of the later bead.
+1. Add a non-blocking link: `bd dep add <later> <earlier> -t related`. The default type blocks the later bead in `bd ready`.
+2. Write `stacked on <earlier bead>` in the notes of the later bead. Mark the lowest bead `stack bottom` in its notes.
 3. State the order and which beads form one stack.
+4. `/build-bead` step 1.2 lets a bead go on if its only open dependency is its `stacked on` bead and that bead has an open PR.
 
 ### Rules for agents
 
 1. The bottom PR of the stack merges first.
 2. Each layer is its own PR. Each layer has its own panel run and its own Review Packet.
 3. The first line of each PR body, except the bottom PR, is `Stacked on #N (merge #N first)`. `N` is the PR below.
-4. The human merges each PR. Agents never run `gh stack merge` or `gh pr merge`.
-5. After the human merges a parent, run `gh stack sync`.
-6. To fix a lower layer, check out its branch and commit the fix. Then run `gh stack rebase --upstack`.
-7. If `gh stack` exits with code 9, stacked PRs are not available on the repository. Stop and tell the human.
+4. A stack has ONE worktree, `../OtherTongue-wt/stack-<bottom-id>`. Only one agent at a time works in it. Remove it only after the top PR merges.
+5. The first stacked child runs `gh stack init <parent-branch> <own-branch>`. Existing branches are adopted. To link an existing PR, check `gh stack link --help`.
+6. The human merges each PR. Agents never run `gh stack merge` or `gh pr merge`. The hook blocks both. The human does not use "Update branch" on stacked PRs.
+7. After the human merges a PR, the orchestrator runs `gh stack sync` for every stack.
+8. `gh stack sync` and `gh stack rebase --upstack` force-push the upper layers. Before you run either, move each PR above the change back to draft (`gh pr ready <n> --undo`) and set the label `agent: working`. After the push, wait for CI and refresh the packet. Run the panel again only if the rebase had conflicts.
+9. If sync reports a divergence or a conflict, stop and report. `gh stack rebase --abort` returns to the earlier state.
+10. To fix a lower layer, switch to its branch with `git switch <branch>` and commit the fix. Then run `gh stack rebase --upstack`.
+11. If the message says stacked PRs are not enabled for this repository, stop and tell the human.
 
 ### Commands
 
-Use only the non-interactive forms. Never run bare `gh stack view`, `submit`, `add`, `checkout` or `modify`. They wait for input.
+Use only the non-interactive forms. Never run bare `gh stack view`, `gh stack submit`, `gh stack add`, `gh stack checkout` or `gh stack modify`. They wait for input.
 
 | Task | Command |
 |---|---|

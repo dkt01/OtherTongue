@@ -75,6 +75,8 @@ for (const tokens of segments) {
       if (t[j] === '-R' || t[j] === '--repo') j++;
       else if (!t[j].startsWith('-')) g.push(t[j]);
     }
+    if (g[0] === 'stack' && g[1] === 'merge')
+      block('agents must not merge stacked pull requests (gh stack merge). The human merges.');
     if (g[0] === 'pr' && g[1] === 'merge')
       block('agents must not merge pull requests. The human merges.');
     if (g[0] === 'api' && t.some((a) => /pulls\/\d+\/merge\b/.test(a))) {
