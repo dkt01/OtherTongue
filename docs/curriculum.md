@@ -467,6 +467,8 @@ The human answered all of these in chat on 2026-12-06. All are closed. H1 and H3
 
 ### For the speaker (beads i3w.31 to i3w.33)
 
+S7, S9 and S10 ask for word lists and forms. They are candidates to move off the i3w.31 sheet to the content beads (section 17 gives the time estimate).
+
 | # | Question | Current value | Our proposal | Answer |
 |---|---|---|---|---|
 | S1 | Does teaching letters in the order of the words (letter budget) suit learners? The chart order goes to the script reference. (keyboard.md Q-N3 is also open.) | A3 as written | Use the word order | |
@@ -493,7 +495,7 @@ Verb endings table for S9. The speaker fills each blank.
 
 ## Part 2. Applied, Advanced and Digital-writing tracks
 
-Status: draft by the linguist agent, 2026-12-06. Bead: OtherTongue-i3w.30. Not approved. The speaker answers four of the questions in the review sheet of bead i3w.31 (S12, S13, S14, S18). The other speaker questions go to the content bead of each unit (section 17). Nothing here is `native-verified`.
+Status: draft by the linguist agent, 2026-12-06. Bead: OtherTongue-i3w.30. Not approved. The speaker answers three of the questions in the review sheet of bead i3w.31 (S12, S13, S14). The other speaker questions go to the content bead of each unit (section 17). Nothing here is `native-verified`.
 
 Part 1 (sections 1 to 9) is the Core track. Part 2 (sections 10 to 17) has the three other tracks. Part 2 uses the same conventions as Part 1: P1 to P15 (pedagogy.md section 9), A1 to A15 (section 2), Core unit numbers, and core-list codes such as `VRB-08`. Where a unit says "Needs speaker", the Telugu content has no source we trust yet. The speaker must give or check it before the unit is final. Section 14 is the only list of prerequisites. The "Needs first" line of each unit repeats it. Lesson content still needs verification by the speaker before it ships (factory.md hard rule 7).
 
@@ -513,7 +515,7 @@ Part 1 (sections 1 to 9) is the Core track. Part 2 (sections 10 to 17) has the t
 | ID | Assumption | Who decides |
 |---|---|---|
 | T1 | The lesson rule of A15 applies to every unit in Part 2. A lesson with due reviews carries at most 3 new items and takes at most 15 minutes. Lesson counts below are estimates from that rule. We did not time any lesson. | Human |
-| T2 | A unit lists the Core units that it needs first. The app suggests them. It does not block the learner (same rule as A10). | Human (see the UX note in section 17) |
+| T2 | A unit lists the Core units that it needs first. The app suggests them. It does not block the learner (same rule as A10). | ux-designer (note in section 17) |
 | T3 | Every unit in Part 2 teaches the spoken form first (P1). It marks the register: colloquial, neutral, formal or old-fashioned. It shows the textbook form as a note. | Linguist |
 | T4 | All dialogues, sentences, messages and "film scenes" are original text that we write. We do not copy film lines, songs or social posts. A real clip or photo needs a licence that the human checks. | Human (H11) |
 | T5 | Telugu words in Part 2 come from the core entry list, the seed or the linguist's own knowledge. No speaker has checked them (A14). Every Part 2 unit waits for the speaker. The speaker supplies every paradigm and ending. We publish no table of endings or case forms here, the same as S9 for Core. | Speaker |
@@ -847,10 +849,10 @@ The keyboard spec is "Proposed" and its device checks are open (keyboard.md sect
 - **Goals.**
   - Type a consonant, then a sign, with the sign row.
   - Know that the sign row hides after a sign and when no consonant is before the caret.
-  - Type an independent vowel after a syllable, with a key from the vowels page.
+  - Start a word with a vowel after a space, with a key from the vowels page.
   - Type words of units 5 and 6 that have no doubled consonant, for example గది, తలుపు, పాలు, కాఫీ. The spelling of కాఫీ is open until the word-list bead rechecks it (section 2), so we do not use it as a model answer before that.
 - **Content.** Typing items from the reading plan (section 3). Spelling traps are short and long vowels (ి and ీ), and ొ and ో.
-- **Needs speaker.** The vowel-length pairs of S7. Which spelling traps matter most.
+- **Needs speaker.** The vowel-length pairs of S7. Which spelling traps matter most. Which words of units 5 and 6 start with a vowel and are natural examples for the goal "Start a word with a vowel after a space" (S21).
 - **Assumptions.** T7.
 
 #### Unit DW3. Anusvara and doubling
@@ -922,16 +924,16 @@ The keyboard spec is "Proposed" and its device checks are open (keyboard.md sect
 - **Goals.**
   - Read a short message in casual spelling and in script.
   - Know when two spellings are the same word.
-  - Know when one spelling can mean two words (for example `padam` can be పదం or పాదం).
+  - Know when one spelling can mean two words (for example `padam` can be పదం or పాదం). This is a reading and recognition item.
   - Read the ISO 15919 form that a dictionary or a textbook shows.
-- **Content.** Original messages (T4). The ambiguity hint is in keyboard.md section 6.4, rule 8. The true collision of `padam` is the example. The app shows ISO 15919 on request (rule 7).
+- **Content.** Original messages (T4). The true collision of `padam` (పదం or పాదం) is the example, as in romanization.md section 4.1. The learner reads it and picks the meaning from the sentence. Part B has no typed Roman answers, so the quiz ambiguity hint (keyboard.md section 6.4, rule 8) does not apply here. The app shows ISO 15919 on request (rule 7).
 - **Needs speaker.** Which collisions matter in real messages. Whether learners should learn the ISO form at all (A8 says it is stored, not the main display).
 - **Assumptions.** A8, T4.
 
 #### Unit DW9. Finding words: search
 
 - **Lessons.** About 2 lessons.
-- **Needs first.** Core units 5 and 6. DW2 and DW7 are needed. The dictionary (Phase 3) must exist.
+- **Needs first.** Core units 5 and 6. DW7 is needed. DW2 helps: search by casual spelling or by English needs no script typing. The dictionary (Phase 3) must exist.
 - **Goals.**
   - Search the dictionary by script, by casual spelling and by English.
   - Fix a search that finds nothing: try another spelling.
@@ -953,7 +955,7 @@ The keyboard spec is "Proposed" and its device checks are open (keyboard.md sect
 
 ## 14. Which Core units each track needs first
 
-This table is the only list of prerequisites. The "Needs first" line of each unit repeats it. A unit in column 3 marked "needed" cannot be done without that unit. Other units in column 3 only help. "Needs first" is a suggestion (T2). The app does not block a learner (A10).
+This table is the only list of prerequisites. The "Needs first" line of each unit repeats it. A unit in column 3 marked "needed" cannot be done without the content of that unit. This is a content dependency only. The app still only suggests it and does not block a learner (T2, A10). Other units in column 3 only help.
 
 | Unit | Core units needed first | Other units that help (or are needed, when marked) |
 |---|---|---|
@@ -990,7 +992,7 @@ This table is the only list of prerequisites. The "Needs first" line of each uni
 | DW6 Your own phone keyboard | 4 | DW1 helps |
 | DW7 Roman-letter spellings | 4 | Unit 5 |
 | DW8 Reading casual spelling | 11 | DW7 needed |
-| DW9 Search | 5, 6 | DW2 and DW7 needed |
+| DW9 Search | 5, 6 | DW7 needed. DW2 helps |
 | DW10 Message and check | 13 | DW5 and DW8 needed |
 
 The Digital-writing track agrees with [specs/keyboard.md](specs/keyboard.md) on these points.
@@ -1049,20 +1051,19 @@ Earlier drafts had H10, H13 and H14. They are withdrawn, and the numbers are not
 | H12 | AP11 needs speakers from Telangana and Rayalaseema. Is a second speaker available? If not, does the unit ship as "one speaker only", or wait? | Wait. Ship the other units first. | |
 | H15 | Candidates to cut from v1: DW6 (your own phone keyboard), DW9 (search), AP11 (regional speech, needs a second speaker, H12), and the goal "Read the ISO 15919 form" in DW8. Do we cut any of them, or keep all? | Keep all for now. Decide at gate G1 with the total speaker cost. | |
 
-**Release order.** Release order is a question for the pm and gate G1. This file does not set it. Only some units fit after Core units 1 to 9: DW1, DW2, DW3 and AP2. The other units need Core units up to 15 or 17 (section 14).
+**Release order.** Release order is a question for the pm and gate G1. This file does not set it. These units need only Core units 9 or lower (section 14): DW1, DW2, DW3, DW6, DW7, AP2, AD3 and AD7. DW9 also needs only Core units 5 and 6, but it must wait for the dictionary (Phase 3). All other units need later Core units (section 14).
 
 **Note for the ux-designer (was H13).** T2 says prerequisites are suggestions only. The ux-designer decides whether the app also shows a short note to a learner who starts a unit without them. Our proposal is a short note and no block.
 
 ### For the speaker: review sheet of bead i3w.31
 
-These four questions go to the review sheet. Together with S1 to S10 of section 9, the sheet stays within its limit of 15 questions.
+These three questions go to the review sheet. Together with S1 to S10 of section 9 they make 13 questions. Rough time for the speaker: S1 to S6, S8 and S12 to S14 take about 17 minutes in total. S7 (5 to 8 word pairs), S9 (a verb table) and S10 (nine list questions) are word lists and forms, and they add about 20 minutes. They are candidates to move to the content beads of units 5, 15 and the core list. With them moved, the sheet has 10 questions and stays within 20 minutes. If they stay, the sheet is too long.
 
 | # | Question | Current value | Our proposal | Answer |
 |---|---|---|---|---|
 | S12 | Do you type Telugu in script on a phone? Which keyboard do you use, and what is its name? | Unknown (Q-N2) | The speaker answers | |
 | S13 | Is ః needed in everyday words for typing? | Not taught | Recognition only | |
 | S14 | Which Telugu grammar terms (if any) do learners need for the rules in AD1 to AD12? | Plain English only | The speaker answers | |
-| S18 | Which words differ between Krishna District speech and other regions? (AP11) | A7 only | The speaker lists the ones that matter, and names a Telangana speaker if possible | |
 
 ### For the speaker: for the content bead of each unit, not i3w.31
 
@@ -1074,5 +1075,7 @@ These questions collect word lists and forms. They are not outline review. The c
 | S15 | AD1 to AD10 | Give the forms: plurals, case endings, verb tables and politeness levels. | None published (T5) | The speaker supplies them |
 | S16 | AP9 | Which film words and phrases should learners know, and which are rude or slang? | None | The speaker lists 15 to 20 |
 | S17 | AP10 | Which short forms and abbreviations are common in messages? | None | The speaker lists them |
+| S18 | AP11 | Which words differ between Krishna District speech and other regions? | A7 only | The speaker lists the ones that matter, and names a Telangana speaker if possible (H12) |
 | S19 | AP3, AP6 | Which phone greetings and polite refusals do people say today? | None | The speaker lists them |
 | S20 | AP4, AP5, AP7 | Which new words do these units need (market units, directions, transport, illness)? | None in the core list | The speaker lists 10 to 15 for each unit |
+| S21 | DW2 | Which words of units 5 and 6 start with a vowel and are natural to type? We have no example that we are sure of. | None | The speaker gives 2 or 3 words |
