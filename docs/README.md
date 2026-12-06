@@ -26,6 +26,7 @@
 | Plan, phases and gates | [plan.md](plan.md) |
 | Architecture decisions | [adr/](adr/README.md) |
 | Spike reports | [spikes/](spikes/) |
+| Language-teaching research and curriculum principles | [pedagogy.md](pedagogy.md) |
 | Software factory rules (agents) | [factory.md](factory.md) |
 
 When you add a document, add it to this index in the same PR.
