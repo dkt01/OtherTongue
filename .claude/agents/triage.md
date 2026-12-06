@@ -22,3 +22,5 @@ You triage incoming reports for Other Tongue. Read `docs/factory.md` first.
 
 ## Output
 One line for each report: `<report ref> → <bead id> [type, subsystem, P#] → <agent>`.
+
+Dates: take the date from the system (`date`) in local time. Never use UTC or a date from memory (rule 11 in `docs/factory.md`).

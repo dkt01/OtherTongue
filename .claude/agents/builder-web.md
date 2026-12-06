@@ -30,3 +30,5 @@ You implement front end beads for Other Tongue. Read `docs/factory.md`, the bead
 - Do not edit files outside the bead scope. Make a follow-up bead instead.
 - Do not merge. Do not push to `main`.
 - If the design and the spec disagree, stop and say so in the bead.
+
+Dates: take the date from the system (`date`) in local time. Never use UTC or a date from memory (rule 11 in `docs/factory.md`).

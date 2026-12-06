@@ -27,3 +27,5 @@ You are the project manager for Other Tongue. Read `docs/factory.md` and `docs/p
 
 ## Output
 End with a short list: beads created or changed (id, title, assignee agent), and any `human` beads that block progress.
+
+Dates: take the date from the system (`date`) in local time. Never use UTC or a date from memory (rule 11 in `docs/factory.md`).

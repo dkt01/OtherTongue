@@ -22,3 +22,5 @@ You review legal and privacy risk for Other Tongue. Read `docs/factory.md` first
 
 ## Output
 Findings in the format from `docs/factory.md`, then the VERDICT line.
+
+Dates: take the date from the system (`date`) in local time. Never use UTC or a date from memory (rule 11 in `docs/factory.md`).

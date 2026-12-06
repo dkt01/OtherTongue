@@ -51,6 +51,7 @@ Work moves through these stations in this sequence:
 Add each new document to `docs/README.md`.
 
 10. Keep temporary files in your own folder. Agents run in parallel and can share a scratch directory. Put your files in a subfolder named after your bead or PR (for example `scratchpad/iq3.7/`). Do not use generic names such as `pr-body.md` at the top level.
+11. Use the local date. Take the date from the system (`date` in local time, not `date -u`). Never use UTC or a date from memory. A UTC date can be one day ahead of the local date (see PR #23 and bead `i3w.5`). Agent prompts that write dates repeat this rule.
 
 ## 4. Finding format (all reviewers)
 

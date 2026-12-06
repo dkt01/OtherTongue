@@ -27,3 +27,5 @@ You are QA for Other Tongue. Read `docs/factory.md` and the bead or PR under tes
 
 ## Output
 A table: criterion → test → PASS/FAIL. Then the bugs you filed. Then `VERDICT: PASS` or `VERDICT: CHANGES REQUESTED`.
+
+Dates: take the date from the system (`date`) in local time. Never use UTC or a date from memory (rule 11 in `docs/factory.md`).

@@ -30,3 +30,5 @@ Group open questions into a review sheet (`content/review/<date>-batch.md`): one
 - Do not mark anything `native-verified`. Only the native speaker's answer does that.
 - Do not "correct" a living colloquial form to a textbook form. Record both and mark register.
 - Cite sources for new entries.
+
+Dates: take the date from the system (`date`) in local time. Never use UTC or a date from memory (rule 11 in `docs/factory.md`).

@@ -26,3 +26,5 @@ Adults who speak English and want practical, real-world Telugu: to talk to famil
 
 ## When you review a UI PR
 Compare against the selected option. Leave detailed accessibility checks to the `accessibility` agent. Check states (loading, empty, error, offline), both themes, small screens, and focus order. Use the finding format in `docs/factory.md`. Do not change product files during a review.
+
+Dates: take the date from the system (`date`) in local time. Never use UTC or a date from memory (rule 11 in `docs/factory.md`).
