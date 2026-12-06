@@ -36,8 +36,11 @@ function main(argv: string[]): number {
   for (const w of warnings) console.error(`warning: ${formatError(w)}`);
   for (const e of errors) console.error(formatError(e));
   const line = `Checked ${filesChecked} content file(s): ${errors.length} error(s), ${warnings.length} warning(s).`;
+  const notice =
+    'Notice: the change rule against a base (ADR-0008 check 9) is not run; there is no --base option yet.';
   const text = `${formatSummary(summary)}
-${line}`;
+${line}
+${notice}`;
   if (errors.length > 0) {
     console.error(text);
     return 1;

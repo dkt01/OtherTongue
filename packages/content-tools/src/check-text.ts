@@ -1,37 +1,7 @@
-import * as te from '@othertongue/lang-te/text';
-import type { ScriptKind } from '@othertongue/lang-te/text';
+import { TEXT_MODULES } from './text-module.ts';
+import type { ScriptKind, TextModule } from './text-module.ts';
 import type { Corpus } from './records.ts';
 import type { Report } from './report.ts';
-
-/** The text rules of one language. Each language has one module, like `@othertongue/lang-te/text`. */
-export interface TextModule {
-  isNfc(s: string): boolean;
-  findForbidden(s: string): string[];
-  hasJoiner(s: string): boolean;
-  hasBadSpacing(s: string): boolean;
-  hasNativeScript(s: string): boolean;
-  disallowedScriptChars(s: string, kind: ScriptKind): string[];
-  scriptLetters(s: string): string;
-  describeChar(ch: string): string;
-  isCasualRomanization(s: string): boolean;
-  normalizeLatin(s: string): string;
-}
-
-/** Text modules by language code. A language with no module is an error (ADR-0008 section 12). */
-export const TEXT_MODULES: Record<string, TextModule> = {
-  te: {
-    isNfc: te.isNfc,
-    findForbidden: te.findForbidden,
-    hasJoiner: te.hasJoiner,
-    hasBadSpacing: te.hasBadSpacing,
-    hasNativeScript: te.hasTelugu,
-    disallowedScriptChars: te.disallowedScriptChars,
-    scriptLetters: te.teluguLetters,
-    describeChar: te.describeChar,
-    isCasualRomanization: te.isCasualRomanization,
-    normalizeLatin: te.normalizeLatin,
-  },
-};
 
 /** One text-carrying object: a lexeme, a form or an example. */
 interface Holder {
@@ -54,7 +24,7 @@ interface Placed {
   file: string;
 }
 
-function checkTelugu(
+function checkNative(
   r: Report,
   m: TextModule,
   file: string,
@@ -63,8 +33,7 @@ function checkTelugu(
   s: string,
   kind: ScriptKind,
 ): void {
-  if (!m.isNfc(s))
-    r.error(file, id, field, 'Telugu text must be NFC (Unicode normalization form C)');
+  if (!m.isNfc(s)) r.error(file, id, field, 'text must be NFC (Unicode normalization form C)');
   for (const name of m.findForbidden(s)) {
     r.error(file, id, field, `contains ${name}; remove it`);
   }
@@ -109,26 +78,29 @@ function checkRoman(
 function checkHolder(r: Report, m: TextModule, file: string, h: Holder): string[] {
   const id = h.recordId;
   const at = (name: string) => `${h.path}${name}`;
-  checkTelugu(r, m, file, id, at('script'), h.script, h.kind);
+  checkNative(r, m, file, id, at('script'), h.script, h.kind);
   checkRoman(r, m, file, id, at('romanization_iso15919'), h.iso, false);
   h.casual.forEach((c, i) => checkRoman(r, m, file, id, at(`romanization_casual[${i}]`), c, true));
   // The spelling lists follow the kind of the holder: a phrase or an example can have punctuation.
   h.accepted.forEach((a, i) =>
-    checkTelugu(r, m, file, id, at(`accepted_spellings[${i}]`), a, h.kind),
+    checkNative(r, m, file, id, at(`accepted_spellings[${i}]`), a, h.kind),
   );
   h.search.forEach((s, i) => {
     const field = at(`search_spellings[${i}]`);
-    if (m.hasNativeScript(s)) checkTelugu(r, m, file, id, field, s, h.kind);
-    else checkRoman(r, m, file, id, field, s, true);
+    if (m.hasNativeScript(s)) checkNative(r, m, file, id, field, s, h.kind);
+    else {
+      checkRoman(r, m, file, id, field, s, true);
+      if (m.normalizeLatin(s) === '') r.error(file, id, field, 'is empty after normalizeLatin');
+    }
   });
   if (h.tts !== null) {
-    checkTelugu(r, m, file, id, at('tts_text'), h.tts, 'tts');
+    checkNative(r, m, file, id, at('tts_text'), h.tts, 'tts');
     if (m.scriptLetters(h.tts) !== m.scriptLetters(h.script)) {
       r.error(
         file,
         id,
         at('tts_text'),
-        'must have the same Telugu letters as script, in the same order; only spaces and allowed punctuation can differ',
+        'must have the same letters as script, in the same order; only spaces and allowed punctuation can differ',
       );
     }
   }
@@ -137,7 +109,9 @@ function checkHolder(r: Report, m: TextModule, file: string, h: Holder): string[
   h.casual.forEach((c, i) => {
     const n = m.normalizeLatin(c);
     const prior = seen.get(n);
-    if (prior !== undefined) {
+    if (n === '') {
+      r.error(file, id, at(`romanization_casual[${i}]`), 'is empty after normalizeLatin');
+    } else if (prior !== undefined) {
       r.error(file, id, at(`romanization_casual[${i}]`), `equals "${prior}" after normalizeLatin`);
     } else seen.set(n, c);
   });
@@ -147,7 +121,7 @@ function checkHolder(r: Report, m: TextModule, file: string, h: Holder): string[
 /** Rule 7: the same casual spelling in two lexemes or forms is a warning. */
 function warnSharedCasual(r: Report, spellings: Map<string, Placed[]>): void {
   for (const [key, list] of spellings) {
-    const spelling = key.slice(key.indexOf('\u0000') + 1);
+    const spelling = key.slice(key.indexOf('|') + 1);
     for (let a = 0; a < list.length; a++) {
       for (let b = a + 1; b < list.length; b++) {
         const x = (list[a] as Placed).holder;
@@ -167,7 +141,38 @@ function warnSharedCasual(r: Report, spellings: Map<string, Placed[]>): void {
   }
 }
 
-/** Check 5: Telugu and romanization text rules (ADR-0008 section 12) and the tts_text letter rule (section 6). */
+/** The text fields that lexemes, forms and examples share. */
+interface TextFields {
+  script: string;
+  romanization_iso15919: string;
+  romanization_casual: string[];
+  search_spellings?: string[];
+  accepted_spellings?: string[];
+  tts_text?: string | null;
+}
+
+function toHolder(
+  recordId: string,
+  language: string,
+  kind: ScriptKind,
+  path: string,
+  x: TextFields,
+): Holder {
+  return {
+    path,
+    recordId,
+    language,
+    kind,
+    script: x.script,
+    iso: x.romanization_iso15919,
+    casual: x.romanization_casual,
+    search: x.search_spellings ?? [],
+    accepted: x.accepted_spellings ?? [],
+    tts: x.tts_text ?? null,
+  };
+}
+
+/** Check 5: text and romanization rules (ADR-0008 section 12) and the tts_text letter rule (section 6). */
 export function checkText(corpus: Corpus, r: Report): void {
   const spellings = new Map<string, Placed[]>();
   const noModule = new Set<string>();
@@ -187,66 +192,21 @@ export function checkText(corpus: Corpus, r: Report): void {
       return;
     }
     for (const n of checkHolder(r, m, file, h)) {
-      if (!shared) continue;
-      const key = `${h.language}\u0000${n}`;
+      if (!shared || n === '') continue;
+      const key = `${h.language}|${n}`;
       spellings.set(key, [...(spellings.get(key) ?? []), { holder: h, file }]);
     }
   };
 
   for (const { file, rec } of corpus.lexemes) {
-    const base = {
-      recordId: rec.id,
-      language: rec.language,
-      kind: (rec.part_of_speech === 'phrase' ? 'sentence' : 'word') as ScriptKind,
-    };
-    run(
-      file,
-      {
-        ...base,
-        path: '',
-        script: rec.script,
-        iso: rec.romanization_iso15919,
-        casual: rec.romanization_casual,
-        search: rec.search_spellings ?? [],
-        accepted: rec.accepted_spellings ?? [],
-        tts: rec.tts_text ?? null,
-      },
-      true,
-    );
+    const kind: ScriptKind = rec.part_of_speech === 'phrase' ? 'sentence' : 'word';
+    run(file, toHolder(rec.id, rec.language, kind, '', rec), true);
     rec.forms?.forEach((f, i) =>
-      run(
-        file,
-        {
-          ...base,
-          path: `forms[${i}].`,
-          script: f.script,
-          iso: f.romanization_iso15919,
-          casual: f.romanization_casual,
-          search: f.search_spellings ?? [],
-          accepted: f.accepted_spellings ?? [],
-          tts: f.tts_text ?? null,
-        },
-        true,
-      ),
+      run(file, toHolder(rec.id, rec.language, kind, `forms[${i}].`, f), true),
     );
   }
   for (const { file, rec } of corpus.examples) {
-    run(
-      file,
-      {
-        recordId: rec.id,
-        language: rec.language,
-        kind: 'sentence',
-        path: '',
-        script: rec.script,
-        iso: rec.romanization_iso15919,
-        casual: rec.romanization_casual,
-        search: rec.search_spellings ?? [],
-        accepted: rec.accepted_spellings ?? [],
-        tts: rec.tts_text ?? null,
-      },
-      false,
-    );
+    run(file, toHolder(rec.id, rec.language, 'sentence', '', rec), false);
   }
   warnSharedCasual(r, spellings);
 }

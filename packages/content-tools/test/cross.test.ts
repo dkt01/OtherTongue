@@ -182,6 +182,40 @@ describe('check 4: references', () => {
     const r = runWith((t) => (rec(t, bava).superseded_by = 'te-kannu'));
     expectError(r.errors, kin, 'terms[0].id', /superseded by "te-kannu"/);
   });
+
+  it('a form is replaced only by a lexeme or a form, and only from a lexeme', () => {
+    let r = runWith((t) => (rec(t, example).superseded_by = 'te-kannu-plural'));
+    expectError(r.errors, example, 'superseded_by', /only a lexeme or a form/);
+    r = runWith((t) => (form(t, kannu).superseded_by = 'te-ex-nenu-annam-tinnanu'));
+    expectError(r.errors, kannu, 'forms[0].superseded_by', /is a example; it must be a lexeme/);
+    r = runWith((t) => (rec(t, bava).superseded_by = 'te-kannu-plural'));
+    assert.ok(!r.errors.some((e) => e.file === bava), lines(r.errors).join('; '));
+  });
+
+  it('a superseded record is frozen: its references are not checked', () => {
+    const r = runWith((t) => {
+      cloneLexeme(t, 'te-bava', 'te-eye');
+      (rec(t, 'te/lexemes/te-eye.json').verification as Json).state = 'agent-checked';
+      (rec(t, 'te/lexemes/te-eye.json').verification as Json).reviewer = 'linguist';
+      rec(t, 'te/lexemes/te-eye.json').sources = [
+        { source: 'te-src-seed-body-parts', supports: ['existence'] },
+      ];
+      rec(t, kannu).superseded_by = 'te-eye';
+      rec(t, kannu).examples = ['te-ex-missing'];
+      rec(t, kannu).synonyms = ['te-nobody'];
+      first(rec(t, kannu).sources).source = 'te-src-nobody';
+    });
+    assert.ok(!r.errors.some((e) => e.file === kannu), lines(r.errors).join('; '));
+  });
+
+  it('a lexeme replaced by a form of a retired lexeme is a chain', () => {
+    const r = runWith((t) => {
+      cloneLexeme(t, 'te-kannu', 'te-eye');
+      rec(t, 'te/lexemes/te-eye.json').superseded_by = 'te-bava';
+      rec(t, bava).superseded_by = 'te-eye-plural';
+    });
+    expectError(r.errors, bava, 'superseded_by', /no chains/);
+  });
 });
 
 describe('check 5: Telugu and romanization text', () => {
@@ -285,17 +319,55 @@ describe('check 5: Telugu and romanization text', () => {
     assert.ok(!r.warnings.some((w) => w.file === kannu && /also used by/.test(w.problem)));
   });
 
-  it('tts_text has the same Telugu letters as script', () => {
+  it('tts_text has the same letters as script', () => {
     let r = runWith((t) => (rec(t, example).tts_text = 'నేను, అన్నం తిన్నాను.'));
     assert.deepEqual(lines(r.errors), [], 'punctuation and spaces can differ');
     r = runWith((t) => (rec(t, example).tts_text = 'నేను అన్నం తిన్నాను - ఆహా'));
-    expectError(r.errors, example, 'tts_text', /same Telugu letters/);
+    expectError(r.errors, example, 'tts_text', /same letters/);
     r = runWith((t) => (rec(t, kannu).tts_text = 'కన్ను-'));
     assert.deepEqual(lines(r.errors), [], 'tts_text can have a hyphen');
     r = runWith((t) => (rec(t, kannu).tts_text = 'కన్న'));
-    expectError(r.errors, kannu, 'tts_text', /same Telugu letters/);
+    expectError(r.errors, kannu, 'tts_text', /same letters/);
     r = runWith((t) => (rec(t, kannu).tts_text = 'kannu'));
     expectError(r.errors, kannu, 'tts_text', /does not allow/);
+  });
+
+  it('a phrase lexeme can have punctuation in its spelling lists', () => {
+    const r = runWith((t) => {
+      rec(t, kannu).part_of_speech = 'phrase';
+      rec(t, kannu).accepted_spellings = ['కన్ను?'];
+      rec(t, kannu).search_spellings = ['కన్ను!'];
+    });
+    assert.deepEqual(lines(r.errors), []);
+    const w = runWith((t) => (rec(t, kannu).accepted_spellings = ['కన్ను?']));
+    expectError(w.errors, kannu, 'accepted_spellings[0]', /does not allow/);
+  });
+
+  it('a language with no text module is an error', () => {
+    const r = runWith((t) => {
+      t.set('hi/language.json', {
+        schema_version: 1,
+        type: 'language',
+        id: 'hi',
+        language: 'hi',
+        bcp47: 'hi-IN',
+        name_en: 'Hindi',
+        script_code: 'Deva',
+        canonical_romanization: 'iso15919',
+      });
+      const l = structuredClone(rec(t, bava));
+      l.id = 'hi-ghar';
+      l.language = 'hi';
+      t.set('hi/lexemes/hi-ghar.json', l);
+    });
+    expectError(r.errors, 'hi/lexemes/hi-ghar.json', 'language', /no text rules for language "hi"/);
+  });
+
+  it('a casual or Latin search spelling that is empty after normalizeLatin is an error', () => {
+    let r = runWith((t) => (rec(t, kannu).romanization_casual = ['kannu', "'"]));
+    expectError(r.errors, kannu, 'romanization_casual[1]', /empty after normalizeLatin/);
+    r = runWith((t) => (rec(t, kannu).search_spellings = ['-']));
+    expectError(r.errors, kannu, 'search_spellings[0]', /empty after normalizeLatin/);
   });
 });
 
@@ -453,9 +525,7 @@ describe('check 6: kin paths and rules', () => {
     });
     expectError(r.errors, kin, 'terms[0].id', /must be native-verified/);
   });
-});
 
-describe('review fixes: vocative, holder kinds, superseded records, languages', () => {
   const vocative = (id: string) => ({
     id,
     kind: 'vocative',
@@ -489,85 +559,37 @@ describe('review fixes: vocative, holder kinds, superseded records, languages', 
     assert.equal(hits[0]?.file, bava);
   });
 
-  it('a phrase lexeme can have punctuation in its spelling lists', () => {
+  it('superseded rules and lexemes do not count for the address set and unique scripts', () => {
     const r = runWith((t) => {
-      rec(t, kannu).part_of_speech = 'phrase';
-      rec(t, kannu).accepted_spellings = ['కన్ను?'];
-      rec(t, kannu).search_spellings = ['కన్ను!'];
+      const file = cloneLexeme(t, 'te-bava', 'te-bava2');
+      rec(t, file).script = rec(t, bava).script as string;
+      rec(t, file).superseded_by = 'te-bava';
+      const k = structuredClone(rec(t, kin));
+      k.id = 'te-kin-bava2';
+      k.paths = ['W.yB'];
+      k.terms = [{ id: 'te-bava2', use: 'both' }];
+      t.set('te/kin/te-kin-bava2.json', k);
     });
-    assert.deepEqual(lines(r.errors), []);
-    const w = runWith((t) => (rec(t, kannu).accepted_spellings = ['కన్ను?']));
-    expectError(w.errors, kannu, 'accepted_spellings[0]', /does not allow/);
+    assert.ok(!r.errors.some((e) => /unique scripts/.test(e.problem)), lines(r.errors).join('; '));
   });
 
-  it('a language with no text module is an error', () => {
+  it('each lexeme with a repeated script is reported once', () => {
     const r = runWith((t) => {
-      t.set('hi/language.json', {
-        schema_version: 1,
-        type: 'language',
-        id: 'hi',
-        language: 'hi',
-        bcp47: 'hi-IN',
-        name_en: 'Hindi',
-        script_code: 'Deva',
-        canonical_romanization: 'iso15919',
-      });
-      const l = structuredClone(rec(t, bava));
-      l.id = 'hi-ghar';
-      l.language = 'hi';
-      t.set('hi/lexemes/hi-ghar.json', l);
+      for (const n of ['a', 'b']) {
+        const file = cloneLexeme(t, 'te-bava', `te-bava-${n}`);
+        rec(t, file).script = rec(t, bava).script as string;
+        const k = structuredClone(rec(t, kin));
+        k.id = `te-kin-bava-${n}`;
+        k.paths = [n === 'a' ? 'W.yB' : 'W.eZ'];
+        k.terms = [
+          { id: `te-bava-${n}`, use: 'both' },
+          { id: 'te-bava', use: 'both' },
+        ];
+        t.set(`te/kin/te-kin-bava-${n}.json`, k);
+      }
     });
-    expectError(r.errors, 'hi/lexemes/hi-ghar.json', 'language', /no text rules for language "hi"/);
-  });
-
-  it('a form is replaced only by a lexeme or a form, and only from a lexeme', () => {
-    let r = runWith((t) => (rec(t, example).superseded_by = 'te-kannu-plural'));
-    expectError(r.errors, example, 'superseded_by', /only a lexeme or a form/);
-    r = runWith((t) => (form(t, kannu).superseded_by = 'te-ex-nenu-annam-tinnanu'));
-    expectError(r.errors, kannu, 'forms[0].superseded_by', /is a example; it must be a lexeme/);
-    r = runWith((t) => (rec(t, bava).superseded_by = 'te-kannu-plural'));
-    assert.ok(!r.errors.some((e) => e.file === bava), lines(r.errors).join('; '));
-  });
-
-  it('a superseded record is frozen: its references are not checked', () => {
-    const r = runWith((t) => {
-      cloneLexeme(t, 'te-bava', 'te-eye');
-      (rec(t, 'te/lexemes/te-eye.json').verification as Json).state = 'agent-checked';
-      (rec(t, 'te/lexemes/te-eye.json').verification as Json).reviewer = 'linguist';
-      rec(t, 'te/lexemes/te-eye.json').sources = [
-        { source: 'te-src-seed-body-parts', supports: ['existence'] },
-      ];
-      rec(t, kannu).superseded_by = 'te-eye';
-      rec(t, kannu).examples = ['te-ex-missing'];
-      rec(t, kannu).synonyms = ['te-nobody'];
-      first(rec(t, kannu).sources).source = 'te-src-nobody';
-    });
-    assert.ok(!r.errors.some((e) => e.file === kannu), lines(r.errors).join('; '));
-  });
-
-  it('region_notes: more place names and the Telugu words for district', () => {
-    for (const note of [
-      'East Godavari side',
-      'Krishna',
-      'Siddipet',
-      'x ' + String.fromCodePoint(0xc1c, 0xc3f, 0xc32, 0xc4d, 0xc32, 0xc3e),
-      'x ' + String.fromCodePoint(0xc2e, 0xc02, 0xc21, 0xc32, 0xc02),
-    ]) {
-      const r = runWith((t) => {
-        const id = addWebSource(t);
-        rec(t, kannu).region_notes = note;
-        (rec(t, kannu).sources as Json[]).push({ source: id, supports: ['region'] });
-      });
-      expectError(r.errors, kannu, 'region_notes', /region_notes must not name/);
-    }
-  });
-
-  it('a batch number has no leading zero', () => {
-    const b1 = 'review/2026-12-05-seed-batch.md';
-    const r = runWith((t) =>
-      t.set(b1, (t.get(b1) as string).replace('**Batch:** 1', '**Batch:** 01')),
-    );
-    expectError(r.errors, b1, 'batch', /no leading zero/);
+    const hits = r.errors.filter((e) => /unique scripts/.test(e.problem));
+    assert.equal(hits.length, 2, lines(r.errors).join('; '));
   });
 });
 
@@ -781,6 +803,14 @@ describe('check 7: verification, evidence and batch files', () => {
     expectError(r.errors, copy, 'batch', /also used by 2026-12-06-batch2/);
     expectError(r.errors, copy, 'row B2-01a', /also used in/);
   });
+
+  it('a batch number has no leading zero', () => {
+    const b1 = 'review/2026-12-05-seed-batch.md';
+    const r = runWith((t) =>
+      t.set(b1, (t.get(b1) as string).replace('**Batch:** 1', '**Batch:** 01')),
+    );
+    expectError(r.errors, b1, 'batch', /no leading zero/);
+  });
 });
 
 describe('check 8: quote, sources and regions', () => {
@@ -857,6 +887,38 @@ describe('check 8: quote, sources and regions', () => {
       (rec(t, kannu).sources as Json[]).push({ source: id, supports: ['region'] });
     });
     assert.deepEqual(lines(ok.errors), []);
+  });
+
+  it('more place names and the Telugu words for district are errors', () => {
+    const te = (...cp: number[]) => 'x ' + String.fromCodePoint(...cp);
+    for (const note of [
+      'East Godavari side',
+      'Krishna district',
+      'the Krishna river',
+      'Siddipet',
+      'a mandal here',
+      te(0xc1c, 0xc3f, 0xc32, 0xc4d, 0xc32, 0xc3e),
+      te(0xc2e, 0xc02, 0xc21, 0xc32, 0xc02),
+      te(0xc39, 0xc48, 0xc26, 0xc30, 0xc3e, 0xc2c, 0xc3e, 0xc26, 0xc4d),
+    ]) {
+      const r = runWith((t) => {
+        const id = addWebSource(t);
+        rec(t, kannu).region_notes = note;
+        (rec(t, kannu).sources as Json[]).push({ source: id, supports: ['region'] });
+      });
+      expectError(r.errors, kannu, 'region_notes', /region_notes must not name/);
+    }
+  });
+
+  it('a note with a river or a god name alone is not a place error', () => {
+    for (const note of ['Krishna is a name', 'near the Godavari']) {
+      const r = runWith((t) => {
+        const id = addWebSource(t);
+        rec(t, kannu).region_notes = note;
+        (rec(t, kannu).sources as Json[]).push({ source: id, supports: ['region'] });
+      });
+      assert.deepEqual(lines(r.errors), [], note);
+    }
   });
 });
 

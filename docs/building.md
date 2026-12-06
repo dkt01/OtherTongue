@@ -43,35 +43,43 @@ API settings come from environment variables (this is the only list until `docs/
 
 ### Content validator
 
-`npm run content:validate [-- --root <folder>]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
+`npm run content:validate [-- --root <content folder>]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
 
-File-level checks (JSON Schema and layout):
+Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Checks 9, 10 and 13 are not done yet (see the end of this section).
+
+Checks on each file (JSON Schema and layout):
 
 - Required fields, enum values, formats, and no unknown fields.
-- File name equals the ID, the folder matches the type, and `language` equals the folder.
-- No symbolic links (they are not followed), no stray JSON file, no byte order mark, no escaped non-ASCII, one schema version.
+- The file name equals the ID, the folder matches the type, and `language` equals the folder.
+- No symbolic links (they are not followed), no stray JSON file, no byte order mark, and no escaped non-ASCII characters.
 - No `quote` key anywhere (ADR-0007).
 
-Cross-entry checks (only on files that passed the file-level checks):
+Checks across all files:
+
+- One schema version in all files.
+
+Cross-entry checks (they run on the files that passed the checks on each file):
 
 - IDs: pattern, language and type prefix, form ID prefix, and unique across records and forms.
-- References: `examples`, `synonyms` (both ways), kin `terms` and `candidates`, `sources[].source`, `tags`, reviewer roles, and `superseded_by` (no chains, target ships). A superseded record is frozen, so its own links are not checked.
-- Telugu and romanization text: NFC; U+200B, U+FEFF, U+200E, U+200F and U+00AD are errors; ZWJ and ZWNJ are warnings; spacing and allowed characters for each field; `tts_text` letters; casual spelling rules. A language with no text module is an error.
+- References: `examples`, `synonyms` (both ways), kin `terms` and `candidates`, `sources[].source`, `tags`, reviewer roles, and `superseded_by` (no chains, and the target ships). A superseded record is frozen, so its own links are not checked.
+- Text rules: the text is NFC (Unicode normalization form C, one fixed form for each character sequence). U+200B, U+FEFF, U+200E, U+200F and U+00AD are errors. ZWJ and ZWNJ are warnings. Spacing, allowed characters for each field, `tts_text` letters and casual spelling rules are checked. A language with no text module is an error.
 - Kin rules: path grammar, normal form, sex of W and H steps, prefix against `rel_age_to_speaker`, duplicate meaning, `basis` rules, vocative forms, and unique scripts of kin-term lexemes (H11).
-- Verification: states, role kinds, evidence rows in `content/review/` (they must exist, be answered and match the reviewer), coverage with `reopened`, and the batch file header lines and row IDs.
+- Verification: states, role kinds, and evidence. Each evidence row must exist in the batch files of the `review` folder, be answered, and match the reviewer. Coverage with `reopened` and the batch file header lines and row IDs are checked too.
 - Sources and regions: author, `url` and deny list, region claims and `region_notes`.
 
 Output and exit codes:
 
-- Each error prints the file, the item ID, the field and the problem. Control characters are escaped. A warning starts with `warning:` and does not fail the run.
-- The summary has `Entries`, `By state`, `By type` and `By tag`, then the counts of errors and warnings. The G1 report uses it. `By tag` ends with `(no tag) N` for entries with no tag. The counts include only files that passed the file-level checks.
+- Each error prints the file, the item ID, the field and the problem. Control characters are escaped. A warning starts with `warning:` and goes to stderr. It does not fail the run.
+- The summary has `Entries`, `By state`, `By type` and `By tag`, then the counts of errors and warnings. `Entries` counts the lexemes, examples and kin rules. The G1 report uses the summary. `By tag` ends with `(no tag) N` for entries with no tag. The counts include only files that passed the checks on each file.
 - With errors, the errors and the summary go to stderr. Without errors, the summary goes to stdout.
+- The run prints a notice that `--base` does not exist yet, so the change rule is skipped.
 - Exit code 0: no error. 1: errors in the content. 2: a bad argument, a missing folder or an unexpected failure of the tool.
 
 Not done yet:
 
 - Rules that need a base commit (`--base`, ADR-0008 check 9, bead OtherTongue-i3w.53): the change rule, kin rule 7 (evidence and `reopened` targets are paths of the rule), "evidence targets exist", the batch file rule 6 warning, and the verification report.
-- The ISO 15919 check (bead OtherTongue-i3w.14) and the audio checks (check 13, the ADR-0009 beads).
+- The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
+- The audio checks (check 13, the ADR-0009 beads).
 
 ## What runs where
 

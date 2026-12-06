@@ -10,7 +10,7 @@ import {
   teluguLetters,
 } from '../src/text.ts';
 
-describe('text helpers (stand-in for @othertongue/lang-te/text)', () => {
+describe('text helpers of @othertongue/lang-te/text', () => {
   it('isNfc', () => {
     assert.equal(isNfc('కన్ను'), true);
     assert.equal(isNfc(String.fromCodePoint(0x0c46, 0x0c56)), false);

@@ -50,7 +50,7 @@ export function hasJoiner(s: string): boolean {
 
 /** A space at the start or end, or a run of two or more spaces (section 12, rule 4). */
 export function hasBadSpacing(s: string): boolean {
-  return s !== s.trim() || / {2,}/.test(s) || /^ | $/.test(s);
+  return s !== s.trim() || / {2,}/.test(s);
 }
 
 export type ScriptKind = 'word' | 'sentence' | 'tts';

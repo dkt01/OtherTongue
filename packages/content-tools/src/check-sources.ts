@@ -49,10 +49,10 @@ const PLACE_NAMES = [
   'vizianagaram',
   'ongole',
   'eluru',
-  'krishna',
+  'krishna district',
+  'krishna river',
   'east godavari',
   'west godavari',
-  'godavari',
   'prakasam',
   'ananthapur',
   'ananthapuram',
@@ -71,6 +71,24 @@ const PLACE_NAMES = [
   'cuddapah',
   'vishakhapatnam',
   'ranga reddy',
+  'mandal',
+];
+
+/** Telugu-script names of the same places. Compared after NFC. */
+const PLACE_NAMES_TE = [
+  'హైదరాబాద్', // Hyderabad
+  'వరంగల్', // Warangal
+  'గుంటూరు', // Guntur
+  'కర్నూలు', // Kurnool
+  'విజయవాడ', // Vijayawada
+  'విశాఖపట్నం', // Visakhapatnam
+  'తిరుపతి', // Tirupati
+  'నెల్లూరు', // Nellore
+  'కరీంనగర్', // Karimnagar
+  'ఖమ్మం', // Khammam
+  'నిజామాబాద్', // Nizamabad
+  'అనంతపురం', // Anantapur
+  'కృష్ణా జిల్లా', // Krishna district
 ];
 
 /** Telugu words for district and sub-district. */
@@ -96,6 +114,9 @@ export function regionNoteProblem(note: string): string | null {
   if (PLACE_WORDS_TE.some((w) => note.includes(w))) {
     return 'region_notes must not name a district or a sub-district';
   }
+  const nfc = note.normalize('NFC');
+  const teHit = PLACE_NAMES_TE.find((p) => nfc.includes(p.normalize('NFC')));
+  if (teHit !== undefined) return 'region_notes must not name a district or town';
   const hit = PLACE_NAMES.find((p) => new RegExp(`\\b${p}\\b`).test(lower));
   return hit === undefined ? null : `region_notes must not name a district or town ("${hit}")`;
 }

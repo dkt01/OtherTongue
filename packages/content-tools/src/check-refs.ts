@@ -146,7 +146,8 @@ export function checkRefs(corpus: Corpus, r: Report): void {
     const targetLang = t ? t.rec.language : (f as NonNullable<typeof f>).lexeme.rec.language;
     if (targetLang !== lang)
       r.error(file, id, field, `"${target}" is a ${targetLang} item; it must be ${lang}`);
-    const next = t ? t.rec.superseded_by : f?.form.superseded_by;
+    // A form is retired also when its lexeme is retired (ADR-0008 section 2, rule 5).
+    const next = t ? t.rec.superseded_by : (f?.form.superseded_by ?? f?.lexeme.rec.superseded_by);
     if (next !== undefined) {
       r.error(
         file,
