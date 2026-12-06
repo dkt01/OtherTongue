@@ -29,6 +29,7 @@
 | Spike reports | [spikes/](spikes/) |
 | Kinship: path notation, term rules, open questions | [specs/kinship.md](specs/kinship.md) |
 | Language-teaching research and curriculum principles | [pedagogy.md](pedagogy.md) |
+| Curriculum outline (Core track) | [curriculum.md](curriculum.md) |
 | Software factory rules (agents) | [factory.md](factory.md) |
 
 When you add a document, add it to this index in the same PR.
