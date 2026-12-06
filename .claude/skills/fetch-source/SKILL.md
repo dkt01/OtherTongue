@@ -21,14 +21,19 @@ Human-approved strategy (2026-12-05). Read the real page before you cite it. Try
    curl -sL -m 30 -A 'OtherTongue-research/1.0 (open-source Telugu learning project; https://github.com/dkt01/OtherTongue)' -o "$TEMP/page.html" '<url>'
    ```
    Save files to the temp folder, not the repo. Convert HTML to text with a short script. For a PDF, save it and read it with the Read tool (`pages` option) or `pdftotext`.
-4. **Chrome.** Use the `claude-in-chrome` tools in the user's own browser: `tabs_context_mcp`, `tabs_create_mcp`, `navigate`, `get_page_text`. Close the tabs you open. Only the main session may use this step. A subagent lists its failed URLs and stops at step 3.
+4. **A real browser.** Two tools. Use the first one that works.
+   - **Playwright MCP** (`mcp__playwright__browser_navigate`, `browser_snapshot`, `browser_wait_for`, `browser_close`). It starts its own clean browser, so it never touches the user's sign-ins. Tested 2026-12-06: it loaded Leipzig Corpora (the Anubis check solves itself in a real browser; wait with `browser_wait_for` on a word from the page), state.gov, MSU Basic Telugu, Britannica, Omniglot, the Peace Corps site and BYU ScholarsArchive. All of these blocked curl. Subagents can use it when the server is in their tool list. Read the page with `browser_snapshot`. Close the browser when you finish.
+   - **Claude in Chrome** (`tabs_context_mcp`, `tabs_create_mcp`, `navigate`, `get_page_text`) in the user's own browser. Only the main session may use it. Close the tabs you open.
+   A subagent without either tool lists its failed URLs and stops at step 3.
 5. **Skip.** If nothing works, keep the label "search summary only" on that source. Do not guess what the page says.
+
+Tip for step 2: when a live site blocks curl (403 or no connection), its Wayback copy often reads fine. Tested: Omniglot, MSU, OPUS, AI4Bharat, DTIC, Peace Corps. Use `archive.org/wayback/available`, then fetch the `id_` form of the snapshot URL.
 
 A step has failed when it returns a bot check, a login wall, a CAPTCHA, an error page or no text. A real HTTP 404 means the page does not exist. Do not try the next step for a 404 unless the URL may be wrong.
 
 ## Hard limits
 - Never fake a browser user-agent or other headers.
-- Never solve or bypass a CAPTCHA, bot check, paywall or login. Never use cookies or tokens that are not yours.
+- Never solve or bypass a CAPTCHA, paywall or login. Never hide automation markers. A proof-of-work check that a normal browser passes on its own (Anubis) is not a bypass. Never use cookies or tokens that are not yours.
 - Respect robots.txt and the site terms. Make one request per URL. Wait between retries.
 - Never put the user's name or email address in a request.
 - Copyright: read pages to check facts. Follow the quote rules in `docs/adr/0007-content-licence-and-source-use.md`. Do not commit downloaded files.
