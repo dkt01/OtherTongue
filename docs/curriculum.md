@@ -2,7 +2,7 @@
 
 Status: draft by the linguist agent, 2026-12-06 (revised after panel run 1 and after the human's answers of 2026-12-06: unit 1 split into two units, lessons recounted so that a lesson with reviews fits in 15 minutes, romanization display rule). Bead: OtherTongue-i3w.29. Not approved. The speaker and the human review it later (beads i3w.31 to i3w.33, gate G1). Nothing here is `native-verified`.
 
-This document has the Core track. Bead OtherTongue-i3w.30 adds the Applied, Advanced and Digital-writing tracks to this file.
+Part 1 (sections 1 to 9) has the Core track. Part 2 (sections 10 to 17) has the Applied, Advanced and Digital-writing tracks (bead OtherTongue-i3w.30). Part 2 starts after the Core open questions.
 
 ## 1. Inputs and decisions
 
@@ -433,9 +433,9 @@ Every row of the 255 is placed below, or listed as a gap.
 |---|---|
 | P1. Speech people use today | Every speech strand. The spoken form is the target and the textbook form is a note. |
 | P2. Core track: sounds, script, grammar | The whole track. |
-| P3. Applied track: conversation | A short dialogue in most units. The Applied track continues them (bead i3w.30). |
+| P3. Applied track: conversation | A short dialogue in most units. The Applied track continues them (section 11). |
 | P4. Rule after 3 to 5 examples | Units 5, 10, 11, 15. |
-| P5. Digital-writing track | The typing preview in units 13 and 17. The track itself is bead i3w.30. |
+| P5. Digital-writing track | The typing preview in units 13 and 17. The track itself is in section 13. |
 | P6. Four skills are separate | Each letter and word has listening, reading, speaking and writing items. Unit 17 reports the measured skills and marks the others as practised. |
 | P7. Retrieval over re-reading | Recall quizzes in every unit. |
 | P8. Spaced review for every item | Every letter, word and phrase enters review when met. Unit 17 mixes due items. |
@@ -490,3 +490,566 @@ Verb endings table for S9. The speaker fills each blank.
 | you (polite) | | | | | |
 | he, she, it | | | | | |
 | they | | | | | |
+
+# Part 2. Applied, Advanced and Digital-writing tracks
+
+Status: draft by the linguist agent, 2026-12-06. Bead: OtherTongue-i3w.30. Not approved. The speaker and the human review it later (bead i3w.31). Nothing here is `native-verified`.
+
+Part 1 (sections 1 to 9) is the Core track. Part 2 (sections 10 to 17) has the three other tracks. Part 2 uses the same conventions as Part 1: P1 to P15 (pedagogy.md section 9), A1 to A15 (section 2), Core unit numbers, and core-list codes such as `VRB-08`. Where a unit says "Needs speaker", the Telugu content has no source we trust yet. The speaker must give or check it before the unit is final. Lesson content still needs verification by the speaker before it ships (factory.md hard rule 7).
+
+## 10. Inputs and assumptions for the new tracks
+
+| Input | What it gives |
+|---|---|
+| [pedagogy.md](pedagogy.md) section 9, P3, P4, P5, P13 | P3: Applied is conversation and media, with a short dialogue or scene and a clear task for each unit. P4: Advanced explains a rule after 3 to 5 examples. P5: Digital-writing teaches the script keyboard and the common casual romanized spellings. P13: learners set goals by task. |
+| [plan.md](plan.md) Phase 1 and Phase 3 | Applied (conversation and media), Advanced (grammar depth) and Digital-writing (keyboard) are tracks beside the shared Core. Phase 3 ships the on-screen keyboard v1. |
+| Human decision, 2026-12-06 (H4, section 9) | The 27 VRB rows with no Core unit, WRD-29 to WRD-40 and the second-pass items go to the Applied and Advanced tracks. |
+| Human decision, 2026-12-06 (bead OtherTongue-6l7.22) | The on-screen Telugu keyboard stays in scope. Reading and writing the script is a key feature, next to understanding and speaking. The app also accepts romanized input as an extra. |
+| [specs/keyboard.md](specs/keyboard.md) sections 2, 3, 5, 6 and 13 | The keyboard, its modes, the compare rules and the decisions Q2, Q3, Q10, Q16 and Q-N1 to Q-N6. The Digital-writing track follows these. It does not change them. |
+| [specs/romanization.md](specs/romanization.md) sections 4 and 5 | Casual romanization rules and design A: the app accepts only the listed forms. |
+| Human decision, 2026-12-06 (pedagogy.md section 10, item 2) | Content under CC BY-NC is reference only. All lesson text is original. |
+| Native speaker, 2026-12-06 (keyboard.md section 13) | Most people type Telugu in Roman letters today. Telugu keyboards are not common. |
+
+| ID | Assumption | Who decides |
+|---|---|---|
+| T1 | The lesson rule of A15 applies to every unit in Part 2. A lesson with due reviews carries at most 3 new items and takes at most 15 minutes. Lesson counts below are estimates from that rule. We did not time any lesson. | Human |
+| T2 | A unit lists the Core units that it needs first. The app suggests them. It does not block the learner (same rule as A10). | Human (H13) |
+| T3 | Every unit in Part 2 teaches the spoken form first (P1). It marks the register: colloquial, neutral, formal or old-fashioned. It shows the textbook form as a note. | Linguist |
+| T4 | All dialogues, sentences, messages and "film scenes" are original text that we write. We do not copy film lines, songs or social posts. A real clip or photo needs a licence that the human checks. | Human (H11) |
+| T5 | Telugu words in Part 2 come from the core entry list, the seed or the linguist's own knowledge. No speaker has checked them (A14). Every Part 2 unit waits for the speaker. The speaker supplies every paradigm and ending. We publish no table of endings or case forms here, the same as S9 for Core. | Speaker |
+| T6 | A Part 2 unit does not repeat what a Core unit teaches. It builds on it. | Linguist |
+| T7 | In the Digital-writing track, each typing item uses only letters that the learner has met in Core units. The rule is the same as A4. | Linguist |
+
+## 11. Applied track: conversation and media
+
+The Applied track teaches the speech of daily life. Each unit has one scene (a dialogue with audio) and one task, for example "ask the price" or "answer the phone". A learner picks a goal (P13), and the app suggests the units for it.
+
+### Goal paths (P13)
+
+| Goal | Units in order |
+|---|---|
+| Family talk | AP1, AP2, AP3 |
+| Travel and daily errands | AP1, AP4, AP5, AP7 |
+| Phone and messages | AP6, AP10 |
+| Films and media | AP9, AP10, AP11 |
+| All units | AP1 to AP12 in order |
+
+### Defaults for the track
+
+- **Speech strand.** A scene with audio, 6 to 12 lines. New words are met in the scene (P1, P11). The learner hears each line before seeing it.
+- **Script strand.** Each line shows in script with the casual romanization (A8). Reading items (read a line, a sign or a message) need the Core script units that the unit lists. A learner on the speech path can use the romanization instead (A10).
+- **Quiz types.** Listening, recognition, recall (casual form accepted), matching, order. A "task check" asks the learner to choose the right sentence for the scene (for example, the polite request, not the casual one).
+- **Principles.** P1, P3, P7, P8, P11, P12, P13.
+- **Typing.** No typing quizzes in this track. Typing belongs to the Digital-writing track.
+
+### Units
+
+#### Unit AP1. More everyday verbs
+
+- **Lessons.** About 9 lessons (27 rows, 3 new items for each lesson, T1).
+- **Needs first.** Core units 11 to 15 (verbs in the present, past and future).
+- **Goals.**
+  - Use the 27 VRB rows that have no Core unit: VRB-08, 10, 13, 14, 17 to 34, and 36 to 40.
+  - Use each verb in a short sentence, in the pattern of unit 15.
+- **Content.** Small substitution drills (P10) with a verb group in each lesson: movement, daily routine, speech and thought, work and study (our grouping, a proposal). A short scene for each group. The second-pass verbs (6) fit here.
+- **Needs speaker.** The list rows are citation forms. The speaker gives the spoken forms and the common conjugations of each verb (the same job as S8 and S9). We do not publish endings.
+- **Assumptions.** A12, T1, T5.
+
+#### Unit AP2. Talking about relatives
+
+- **Lessons.** About 5 lessons (10 kin and in-law terms FAM-23 to FAM-32, plus the 3 second-pass family words).
+- **Needs first.** Core unit 8.
+- **Goals.**
+  - Say who is who in a family: "this is my mother's brother".
+  - Use the right term for the speaker's gender, the relative's age and the side (maternal or paternal, blood or marriage).
+  - Know the cross-cousin and in-law terms.
+- **Content.** Terms are shown as kin paths (`M.B`, `F.eB`, `W.yZ`), as [specs/kinship.md](specs/kinship.md) defines. The scene is a family meeting where one person introduces others. A culture note on respect and address (P12).
+- **Needs speaker.** Every term, its condition (speaker gender, relative age, side) and the Telangana and Andhra differences. The kinship questions in kinship.md are the source of the questions.
+- **Assumptions.** A7, T5.
+
+#### Unit AP3. Guests, food and manners
+
+- **Lessons.** About 6 lessons.
+- **Needs first.** Core units 6, 12 and 13.
+- **Goals.**
+  - Welcome a guest and offer food and drink.
+  - Accept and refuse an offer politely.
+  - Ask for more, and say "enough".
+- **Content.** The 6 second-pass food words and the food rows with open region questions (FOO-12, FOO-27). Scene: guests at a family meal. Culture notes: how people press a guest to eat, and the usual replies.
+- **Needs speaker.** The polite refusal forms. The regional food words (Krishna District, Telangana, Rayalaseema). Which polite phrases are old-fashioned.
+- **Assumptions.** A7, T5.
+
+#### Unit AP4. Shopping and bargaining
+
+- **Lessons.** About 6 lessons.
+- **Needs first.** Core units 7 and 16.
+- **Goals.**
+  - Ask for an item, ask a price and say "too much".
+  - Bargain in a market and say a counter price.
+  - Count change.
+- **Content.** Scene: a vegetable market, then a small shop. Words for weight and amount are not in the core list. A collector bead adds them. Culture note: when bargaining is normal.
+- **Needs speaker.** Bargaining phrases and their register. Spoken price forms (the open core-list questions on 200 to 900 and on 90 must close first).
+- **Assumptions.** A6, A7, T5.
+
+#### Unit AP5. Getting around
+
+- **Lessons.** About 7 lessons.
+- **Needs first.** Core units 4, 14 and 15.
+- **Goals.**
+  - Ask the way and understand a short answer.
+  - Name the main ways to travel and buy a ticket.
+  - Say "left", "right", "straight", "near" and "far".
+- **Content.** Scene: asking a stranger for the bus stand, then buying a ticket. Direction, transport and place words are not in the core list. A collector bead adds them. Reading items: a bus board and a shop sign (original text, T4).
+- **Needs speaker.** All new words. Local words for transport and public places differ by region.
+- **Assumptions.** A7, T4, T5.
+
+#### Unit AP6. Phone calls
+
+- **Lessons.** About 4 lessons.
+- **Needs first.** Core units 13 and 14.
+- **Goals.**
+  - Answer a call and say who you are.
+  - Ask for someone, take a message and say "I will call back".
+  - Fix a time to meet.
+- **Content.** Scene: a call to a relative, then a call to a shop. Culture note: the usual way to start and end a call. The second-pass greeting items fit here (we propose; a later bead places them).
+- **Needs speaker.** The phone greetings that people really say today. We have no source for them.
+- **Assumptions.** A7, T5.
+
+#### Unit AP7. Health and the doctor
+
+- **Lessons.** About 6 lessons.
+- **Needs first.** Core units 9 and 15.
+- **Goals.**
+  - Say what hurts and for how long.
+  - Understand simple advice from a doctor or a chemist.
+  - Ask for help in an emergency.
+- **Content.** The 7 second-pass body words. Scene: a visit to a clinic. Reading item: a medicine label (original text, T4). A fixed safety note: this track teaches language. It is not medical advice.
+- **Needs speaker.** Words for common illnesses and symptoms, and which are loan words.
+- **Assumptions.** A7, T5.
+
+#### Unit AP8. Weather, colours, size and dates
+
+- **Lessons.** About 9 lessons (WRD-29 to WRD-40, the days of the week, the months, and the second-pass "other words").
+- **Needs first.** Core units 5 and 14.
+- **Goals.**
+  - Describe weather, colour and size.
+  - Say the days of the week and the months.
+  - Say a date.
+- **Content.** Short scenes: small talk about the weather, choosing a colour. The numbers lakh and crore and the ordinals are in AD11.
+- **Needs speaker.** Colour and size words that have several common forms. Spoken date forms. The month names in daily use.
+- **Assumptions.** A7, T5.
+
+#### Unit AP9. Film talk
+
+- **Lessons.** About 6 lessons.
+- **Needs first.** Core units 15 and 17.
+- **Goals.**
+  - Understand common film-style lines: surprise, anger, teasing, love, thanks.
+  - Know which words are casual, rude or slang, and when they are safe to say.
+  - Talk about a film: "I liked it", "it was boring", "let us go".
+- **Content.** Original scenes in the style of a film (T4). We do not copy dialogue from any film. Each slang or casual form shows its register and a safer neutral form (P1). Culture note: how films shape everyday speech.
+- **Needs speaker.** All of it. The speaker lists the words and phrases that films use and that learners should know, with register. We cannot check slang from a source. The speaker marks which forms are rude.
+- **Assumptions.** A7, T4, T5.
+
+#### Unit AP10. Messages and social media
+
+- **Lessons.** About 6 lessons.
+- **Needs first.** Core unit 17. Digital-writing units DW7 and DW8 help but are not required.
+- **Goals.**
+  - Read short messages and posts, in script and in Roman letters.
+  - Know common short forms and the English words people mix in.
+  - Choose a suitable reply to a message.
+- **Content.** Original messages (T4), in script, in casual romanization and mixed. They use the register of a family chat. Culture note: mixing English and Telugu in text.
+- **Needs speaker.** Which short forms and abbreviations are common. How people really spell in messages. We have no corpus of real messages.
+- **Assumptions.** A8, T4, T5.
+
+#### Unit AP11. Regional speech
+
+- **Lessons.** About 4 lessons.
+- **Needs first.** Core units 12 and 15. Units AP2 and AP3 help.
+- **Goals.**
+  - Understand common differences between coastal Andhra, Rayalaseema and Telangana speech.
+  - Know a few words that differ by region, and not mix them up.
+- **Content.** The same short scene told in each region's speech (original text). Each difference shows the form, the region and the register.
+- **Needs speaker.** All of it. The speaker's speech is Krishna District (A7). We need a second speaker for Telangana, and one for Rayalaseema (H12). Without them the unit waits, or it ships with the label "one speaker only".
+- **Assumptions.** A7, T5.
+
+#### Unit AP12. Applied check
+
+- **Lessons.** 3 lessons, no new items.
+- **Needs first.** Core unit 17 and the units of the learner's goal path.
+- **Goals.**
+  - Finish one task scene from the goal path with no help.
+  - See the result for each measured skill (listening and reading). Speaking is "practised" only (P14).
+- **Content.** A mixed review quiz with due items and one new scene built from known words.
+- **Assumptions.** A15, T1.
+
+## 12. Advanced track: grammar depth
+
+The Advanced track explains how Telugu works. Each unit follows P4: the learner meets 3 to 5 examples first, then sees the rule. Rules are in plain English. The examples come from words the learner already knows. The track teaches the spoken form and notes the written form (P1, T3).
+
+### Defaults for the track
+
+- **Content rule.** Every rule has a small drill (P10) and a real sentence from an Applied scene.
+- **Grammar terms.** Plain English first. Telugu grammar terms appear only if the speaker says learners need them (S14).
+- **Quiz types.** Recognition, recall (casual form accepted), order, matching, and substitution drills. No typing quizzes (they belong to the Digital-writing track).
+- **Principles.** P1, P4, P7, P8, P10.
+- **Needs speaker (all units).** Every ending, case form and sentence pattern in this track. The linguist writes the goals and the order. The speaker supplies the forms and checks the rule text (T5). Each unit below names its special questions.
+
+### Units
+
+#### Unit AD1. Nouns: number and noun classes
+
+- **Lessons.** About 4 lessons.
+- **Needs first.** Core units 5, 8 and 15.
+- **Goals.** Make the plural of common nouns. Know how Telugu groups nouns (men, and everything else) and how the verb follows. Use the plural of people and of things.
+- **Needs speaker.** The plural forms, the exceptions and the colloquial short forms. A check that the grouping rule is stated correctly.
+
+#### Unit AD2. Case endings and postpositions
+
+- **Lessons.** About 8 lessons.
+- **Needs first.** Core units 5, 8 and 15. AD1 helps.
+- **Goals.** Say "to", "from", "in", "with", "of" and "for". Use the oblique stem before an ending. Use the vocative.
+- **Needs speaker.** All case forms, the oblique stems and the colloquial forms. Telangana and Andhra differences, if any.
+
+#### Unit AD3. Pronouns and demonstratives
+
+- **Lessons.** About 5 lessons.
+- **Needs first.** Core units 4 and 5.
+- **Goals.** Use every pronoun as subject and as object. Tell "we" with the listener (మనం) from "we" without the listener (మేము). Use "this" and "that" for near and far, and for people and things.
+- **Needs speaker.** The oblique and dative forms of each pronoun and the spoken short forms.
+
+#### Unit AD4. Verbs in depth: tense, aspect and negation
+
+- **Lessons.** About 10 lessons.
+- **Needs first.** Core unit 15. AP1 helps.
+- **Goals.** Use the present, past, future and the habitual form. Say "I am doing" and "I have done". Make negative statements for each. Use the common conjugation types.
+- **Needs speaker.** The conjugation table for each verb type and person (the table in S9 only starts this). Which forms are colloquial, neutral or formal.
+
+#### Unit AD5. Requests, commands and politeness levels
+
+- **Lessons.** About 5 lessons.
+- **Needs first.** Core unit 13. AD4 helps.
+- **Goals.** Give a command, a polite request and a "do not" form. Choose the form for a friend, an elder and a stranger. Use address words (ఏమండీ, అండి, గారు) with the verb form.
+- **Needs speaker.** The politeness levels of the verb, with register, and the usual learner mistakes.
+
+#### Unit AD6. Having, needing and being able
+
+- **Lessons.** About 6 lessons.
+- **Needs first.** Core units 6 and 15.
+- **Goals.** Say "I have", "I need", "I want", "I can", "I may" and "I must". Know why the person who has or needs a thing takes an ending in Telugu (the pattern in నాకు కావాలి).
+- **Needs speaker.** The patterns for ability, permission and obligation, with spoken forms.
+
+#### Unit AD7. Questions, answers and emphasis
+
+- **Lessons.** About 5 lessons.
+- **Needs first.** Core unit 4. AD4 helps.
+- **Goals.** Make yes-or-no questions. Use question words in sentences. Answer "yes" and "no" the way people do. Use emphasis and tag questions.
+- **Needs speaker.** The question particle forms, the emphasis words and the tag forms.
+
+#### Unit AD8. Adjectives, adverbs and comparing
+
+- **Lessons.** About 5 lessons.
+- **Needs first.** Core unit 12. AP8 helps.
+- **Goals.** Place an adjective before the noun. Make adverbs. Compare two things ("bigger than") and say "the biggest".
+- **Needs speaker.** The adjective forms before nouns, the comparison patterns and the spoken forms.
+
+#### Unit AD9. Joining sentences
+
+- **Lessons.** About 9 lessons.
+- **Needs first.** Core unit 15. AD4 and AD6 help.
+- **Goals.** Join two actions in one sentence ("I went and saw"). Say "if", "when", "because", "although" and "so that". Use a verb as an adjective ("the book that I read").
+- **Needs speaker.** The forms of the joining verb, the conditional and the relative participle, and the usual spoken shortenings.
+
+#### Unit AD10. Building words and joining sounds
+
+- **Lessons.** About 6 lessons.
+- **Needs first.** Core unit 11. AD2 helps.
+- **Goals.** Know the common suffixes (for example the ending that makes "person who does"). Join words in compounds. Read common vowel joins (sandhi) in writing. Tell native words from Sanskrit and English words.
+- **Needs speaker.** The suffix list, the sandhi cases that matter to a learner and the spelling effects. We do not know which cases learners meet most.
+
+#### Unit AD11. Numbers, dates and time in detail
+
+- **Lessons.** About 5 lessons.
+- **Needs first.** Core units 14 and 16. AP8 helps.
+- **Goals.** Use numbers with nouns. Say ordinals, lakh and crore. Say a full date and a clock time. Read a short schedule.
+- **Needs speaker.** The second-pass numbers (lakh, crore, ordinals), their spoken and written forms, and whether Telugu digits appear in real schedules (A6).
+
+#### Unit AD12. Spoken Telugu and written Telugu
+
+- **Lessons.** About 6 lessons.
+- **Needs first.** Core unit 17. AD9 helps.
+- **Goals.** Know the main differences between everyday speech and formal or literary writing. Read a formal notice or a news headline. Recognise old-fashioned forms and know not to use them in speech.
+- **Needs speaker.** The list of differences with register marks. A text sample that we may use under the licence rule (T4). The names of the registers in common use.
+
+#### Unit AD13. Advanced check
+
+- **Lessons.** 3 lessons, no new items.
+- **Needs first.** Core unit 17 and the Advanced units the learner chose.
+- **Goals.** Review the rules with mixed drills. See the result for each measured skill (P14).
+- **Assumptions.** A15, T1.
+
+## 13. Digital-writing track: the keyboard and typing in script
+
+The Digital-writing track teaches the learner to write Telugu on a screen. It has two parts. Part A (DW1 to DW6) teaches typing in script with the on-screen keyboard. Part B (DW7 to DW10) teaches the Roman-letter spellings that people type every day, and how the app uses them.
+
+The on-screen keyboard stays in scope (human decision on bead 6l7.22). The speaker said that most people type Telugu in Roman letters today. So the track teaches both, and it says so to the learner (P1, P5).
+
+### Rules from keyboard.md that the track follows
+
+| Rule | Source | What it means for the track |
+|---|---|---|
+| Typing quizzes require script. | keyboard.md section 6.4, rule 2, and Q2 | Each typing quiz sets `allowRomanized` to false. A Roman-letter answer gets `wrong-script`, and the quiz tells the learner to use Telugu script. |
+| Core recall quizzes allow casual romanization. | Section 6.4 and Q2 | This track does not change the Core rule. Roman-letter practice in Part B uses other quiz types (see H10). |
+| A mix of Telugu and Latin letters is `wrong`. | Section 6.4, rule 6 | Typing quizzes tell the learner that mixed input is wrong. |
+| The panel has two pages (vowels and consonants), a sign row and a bottom row. | design/keyboard/README.md and section 3.3 | Lessons name keys by function and glyph. They give no key position, because polish and the device checks (KB-0, KB-14) can change the layout. |
+| The sign row shows after a consonant or a virama. A sign key sends the independent vowel, and the composer turns it into a sign. | Section 3.4 | DW2 teaches this: the learner presses a sign key after a consonant. |
+| One backspace removes one code point and undoes one key press. | design/keyboard/README.md | DW1 teaches backspace. |
+| The virama key joins consonants. ZWNJ and ZWJ keys exist. The compare removes ZWNJ and ZWJ, so a word with a visible virama and the same word as a conjunct count as the same answer. | Section 6.1, step 2, and Q-N5 | DW4 teaches the virama key. It does not ask the learner to type ZWNJ or ZWJ. |
+| A near answer (one akshara wrong, 3 or more aksharas) counts as wrong. The UI shows the difference and says "almost". | Q3 | DW5 uses this feedback. |
+| ASCII digits and Telugu digits compare as equal, unless a quiz sets `requireTeluguDigits`. The Telugu digits page is not in v1. | Q16 and section 2 | No typing item asks for Telugu digits in v1. Digit recognition stays in Core (A6). |
+| The letters ఌ ౡ ౘ ౙ ౚ ఀ are not on the keys. ఱ is not taught. ఁ is not taught. | Q-N1 and Q-N4 | No typing item uses these letters. ఱ and ఁ are on the keys (README), but the track does not teach them. |
+| The sign ృ is open (Q-N6). | Q-N6 | No typing item needs ృ until the speaker answers. |
+| Modes: `auto` shows the panel, `system` uses the OS keyboard. A per-field toggle switches for the current focus. | Section 5.1 | DW1 and DW6 teach both. |
+| The compare normalizes text, so a decomposed ై typed on an OS keyboard matches. | Section 12.3, test 8 | DW6 says that either keyboard gives the same result. |
+
+The keyboard spec is "Proposed" and its device checks are open (keyboard.md section 14). If a check changes the keyboard, the track text changes with it.
+
+### Defaults for the track
+
+- **Typing items.** The learner types a word or a short sentence in script. The prompt is audio, English or a picture. A prompt in Roman letters is not used in a typing quiz (the learner could copy it).
+- **Letters.** Each typing item uses only letters taught in the Core units that the learner has finished (T7). The letter budget in section 3 gives the order.
+- **Quiz types.** Typing (script only), listening (type what you hear), recognition (pick the right spelling), matching, order. Part B adds Roman-letter items with other quiz types.
+- **Principles.** P1, P4, P5, P6, P7, P8, P10, P14.
+- **Skill report.** Typing practice counts as writing practice. The report shows the count of items done and the share typed correct. It gives no level (P14).
+
+### Part A. Typing in script
+
+#### Unit DW1. Meet the keyboard
+
+- **Lessons.** About 3 lessons.
+- **Needs first.** Core unit 3 (vowel letters) and unit 4 (the first 8 consonants).
+- **Goals.**
+  - Open and hide the panel, and switch between the vowels page and the consonants page.
+  - Type a vowel letter and a consonant.
+  - Use backspace and space.
+  - Know the two modes (the panel and the OS keyboard) and the toggle.
+- **Content.** Type the vowel letters and the 8 consonants of unit 4. Type తల, the first word that Core reads in script. A first typing quiz in script.
+- **Needs speaker.** None for the Telugu text. The English and Telugu names of the keys (for example పొల్లు for the virama) are open: keyboard.md Q-N2. Whether the key order matches the order learners know (వర్ణమాల) is open: Q-N3.
+- **Assumptions.** T6, T7.
+
+#### Unit DW2. Vowel signs on the keyboard
+
+- **Lessons.** About 5 lessons.
+- **Needs first.** Core units 5 and 6 (vowel signs, 21 consonants). DW1 helps.
+- **Goals.**
+  - Type a consonant, then a sign, with the sign row.
+  - Know that the sign row hides when no consonant is before the caret.
+  - Type a vowel sign after another sign (the result is the independent vowel).
+  - Type words of units 5 and 6 that have no doubled consonant, for example గది, తలుపు, పాలు, కాఫీ.
+- **Content.** Typing items from the reading plan (section 3). Spelling traps are short and long vowels (ి and ీ), and ొ and ో.
+- **Needs speaker.** The vowel-length pairs of S7. Which spelling traps matter most.
+- **Assumptions.** T7.
+
+#### Unit DW3. Anusvara and doubling
+
+- **Lessons.** About 4 lessons.
+- **Needs first.** Core units 5 to 8. DW2 helps.
+- **Goals.**
+  - Type ం (anusvara) in a word (for example మంచం).
+  - Type a doubled consonant with the virama key (for example అమ్మ, ఉప్పు).
+  - Know that ః is on the keys but is not taught in Core.
+- **Content.** Words from units 5 to 8: అమ్మ, నాన్న, అక్క, అన్న, ఇల్లు, ఉప్పు, నెయ్యి, మజ్జిగ, మంచం, భోజనం.
+- **Needs speaker.** Whether learners need ః for typing (S13). No word that Core reads in script has ః (unit 9 note).
+- **Assumptions.** A5, T7.
+
+#### Unit DW4. Conjuncts and the virama key
+
+- **Lessons.** About 6 lessons.
+- **Needs first.** Core units 10 and 11. DW3 helps.
+- **Goals.**
+  - Type a stacked conjunct with the virama key (for example స్వాగతం, క్షమించండి, స్నేహితుడు).
+  - Type a word with a visible virama, as in loan words (for example ఫ్రెండ్, టీచర్).
+  - Know that a word with a visible virama and the same word as a conjunct both count as right.
+- **Content.** The conjunct words of the reading plan for units 10 and 11. The learner does not type ZWNJ or ZWJ. The app removes them when it compares (Q-N5).
+- **Needs speaker.** The list of conjuncts worth drilling. Whether the learner should see ZWNJ and ZWJ at all (Q-N5 says both word forms are common).
+- **Assumptions.** A4, T7.
+
+#### Unit DW5. Spelling by ear
+
+- **Lessons.** About 6 lessons.
+- **Needs first.** Core units 5 to 13. DW2 to DW4 help.
+- **Goals.**
+  - Type a word or a short sentence that you hear.
+  - Find and fix the common script typos: short and long vowels, ొ and ో, aspirated and unaspirated consonants, doubled consonants and a missing final vowel.
+  - Read the "almost" feedback and fix the difference.
+- **Content.** Dictation items from the Core speech strands. Each wrong answer shows the akshara difference (Q3). A near answer counts as wrong for spaced review.
+- **Needs speaker.** The most common learner errors, and which spellings people confuse in real writing.
+- **Assumptions.** T6, T7.
+
+#### Unit DW6. Your own phone keyboard
+
+- **Lessons.** About 2 lessons.
+- **Needs first.** DW1 and Core unit 4. The learner needs a Telugu keyboard on the device to practise, and the lessons say so.
+- **Goals.**
+  - Know when to use the app keyboard and when to use the OS keyboard (the `system` mode).
+  - Add a Telugu keyboard to a phone or a computer.
+  - Type a word with the OS keyboard and see that the app accepts it.
+- **Content.** Short, plain steps for the main systems. The steps depend on the OS version and the phone maker, and we have not checked them. We link to the maker's own help pages and do not copy steps. The app matches text from both keyboards (keyboard.md section 12.3, test 8).
+- **Needs speaker.** Which OS Telugu keyboards people use, and their names. We have no source.
+- **Assumptions.** T5.
+
+### Part B. Roman letters and search
+
+#### Unit DW7. How people type Telugu in Roman letters
+
+- **Lessons.** About 4 lessons.
+- **Needs first.** Core unit 4 (the first consonants). Unit 5 helps (long and short vowels).
+- **Goals.**
+  - Know that one Telugu word has several Roman spellings.
+  - Know the common patterns: `th` for త, `dh` for ద, double letters that people often leave out, `aa` or `a` for ా, `ee` or `i` for ీ.
+  - Read a word in casual spelling and find its script form.
+- **Content.** The unit table in romanization.md section 4.3 is the source. Each lesson has 6 to 8 words, each shown in script, in the main casual form and in the other listed forms. The app accepts only the listed forms (design A, romanization.md section 4.5). The lessons say this.
+- **Needs speaker.** Which casual spellings people really type. The speaker gave the first examples (`th` and `dh`, optional double letters). The full list for each word is a content job (romanization.md section 5) and is open for the speaker (S11).
+- **Assumptions.** A8, T5.
+
+#### Unit DW8. Reading and choosing in casual spelling
+
+- **Lessons.** About 4 lessons.
+- **Needs first.** DW7 and Core unit 11 (short sentences).
+- **Goals.**
+  - Read a short message in casual spelling and in script.
+  - Know when two spellings are the same word, and when one spelling can mean two words (for example `padam` can be పదం or పాదం).
+  - Read the ISO 15919 form that a dictionary or a textbook shows.
+- **Content.** Original messages (T4). The ambiguity hint of keyboard.md section 6.4, rule 8, with the true collision of `padam`. The app shows ISO 15919 on request (rule 7).
+- **Needs speaker.** Which collisions matter in real messages. Whether learners should learn the ISO form at all (A8 says it is stored, not the main display).
+- **Assumptions.** A8, T4.
+
+#### Unit DW9. Finding words: search
+
+- **Lessons.** About 2 lessons.
+- **Needs first.** DW2 and DW7. The dictionary (Phase 3) must exist.
+- **Goals.**
+  - Search the dictionary by script, by casual spelling and by English.
+  - Fix a search that finds nothing: try another spelling.
+- **Content.** Search tasks in the app. This unit depends on the dictionary feature, so we cannot finish it before that feature exists.
+- **Needs speaker.** None for text. Whether search accepts a spelling that no list holds is a product question (bead 6l7.22).
+- **Assumptions.** T2.
+
+#### Unit DW10. Write a short message, and the Digital-writing check
+
+- **Lessons.** 3 lessons, no new items.
+- **Needs first.** DW5 and DW8.
+- **Goals.**
+  - Write a short message of 2 or 3 sentences in script with the on-screen keyboard.
+  - Choose a good reply to a message in casual spelling.
+  - See the result: the count of typing items done and the share typed correct (P14).
+- **Content.** Typing items in script. Each message task uses only words from earlier units. The typing check takes script only (T6).
+- **Needs speaker.** A check that the model messages sound natural, not like a textbook.
+- **Assumptions.** A15, T6.
+
+## 14. Which Core units each track needs first
+
+"Needs first" is a suggestion (T2). The app does not block a learner (A10).
+
+| Unit | Core units needed first | Other units that help |
+|---|---|---|
+| AP1 More everyday verbs | 11 to 15 | None |
+| AP2 Relatives | 8 | None |
+| AP3 Guests and food | 6, 12, 13 | None |
+| AP4 Shopping | 7, 16 | None |
+| AP5 Getting around | 4, 14, 15 | None |
+| AP6 Phone calls | 13, 14 | None |
+| AP7 Health | 9, 15 | None |
+| AP8 Weather, colours, dates | 5, 14 | None |
+| AP9 Film talk | 15, 17 | None |
+| AP10 Messages and social media | 17 | DW7, DW8 |
+| AP11 Regional speech | 12, 15 | AP2, AP3 |
+| AP12 Applied check | 17 | Units of the chosen goal |
+| AD1 Nouns | 5, 8, 15 | None |
+| AD2 Case endings | 5, 8, 15 | AD1 |
+| AD3 Pronouns | 4, 5 | None |
+| AD4 Verbs in depth | 15 | AP1 |
+| AD5 Requests and politeness | 13 | AD4 |
+| AD6 Having, needing, being able | 6, 15 | None |
+| AD7 Questions | 4 | AD4 |
+| AD8 Adjectives, comparing | 12 | AP8 |
+| AD9 Joining sentences | 15 | AD4, AD6 |
+| AD10 Word building | 11 | AD2 |
+| AD11 Numbers, dates, time | 14, 16 | AP8 |
+| AD12 Spoken and written Telugu | 17 | AD9 |
+| AD13 Advanced check | 17 | The Advanced units chosen |
+| DW1 Meet the keyboard | 3, 4 | None |
+| DW2 Vowel signs | 5, 6 | DW1 |
+| DW3 Anusvara, doubling | 5 to 8 | DW2 |
+| DW4 Conjuncts | 10, 11 | DW3 |
+| DW5 Spelling by ear | 5 to 13 | DW2 to DW4 |
+| DW6 Your own phone keyboard | 4 | DW1 |
+| DW7 Roman-letter spellings | 4 | Unit 5 |
+| DW8 Reading casual spelling | 11 | DW7 |
+| DW9 Search | 5, 6 | DW2, DW7 |
+| DW10 Message and check | 13 | DW5, DW8 |
+
+The Digital-writing track agrees with [specs/keyboard.md](specs/keyboard.md) on these points: script-only typing quizzes (6.4, Q2), the sign and virama keys (3.4), the joiner rule (6.1, Q-N5), "near is wrong" (Q3), digit equality (Q16) with no Telugu digit typing in v1 (section 2), and no rare letters on the keys (Q-N1).
+
+## 15. Where the Core gaps go
+
+The Part 1 gaps (section 7) have these homes.
+
+| Gap in section 7 | Unit |
+|---|---|
+| 27 VRB rows with no unit (VRB-08, 10, 13, 14, 17 to 34, 36 to 40) | AP1 |
+| WRD-29 to WRD-40 (colours, size, weather) | AP8 |
+| FAM-23 to FAM-32 (kin and in-law terms) | AP2 |
+| Second-pass body words (7) | AP7 |
+| Second-pass family words (3) | AP2 |
+| Second-pass food words (6) | AP3 |
+| Second-pass greeting items (6) and 1 phrase | AP3 and AP6 (a proposal; a later bead places them) |
+| Second-pass verbs (6) | AP1 |
+| Second-pass other words (14) and the days of the week | AP8 |
+| Numbers lakh and crore, and ordinals | AD11 |
+
+Content that these units need and that no list has yet (direction words, transport words, shop words, phone phrases, illness words, film words, message short forms) needs a collector bead. This bead does not create them.
+
+## 16. Links to pedagogy principles
+
+| Principle | Where the new tracks apply it |
+|---|---|
+| P1. Speech people use today | AP9, AP10, AP11, AD12 and DW7 teach what people say and type. Every unit marks register. |
+| P3. Applied track | Section 11. Each unit has a scene and a task. |
+| P4. Rule after 3 to 5 examples | Section 12. Each Advanced unit. |
+| P5. Digital-writing track | Section 13. |
+| P6. Four skills are separate | AP12, AD13 and DW10 show the measured skills. Writing is measured only by typing quizzes in script. |
+| P7, P8. Retrieval and spaced review | Every unit. |
+| P10. Drills in small amounts | AP1, AD1 to AD9, DW2 to DW5. |
+| P12. Culture is part of the lesson | AP2, AP3, AP4, AP6, AP9, AP10, AP11. |
+| P13. Goals by task | Goal paths in section 11. |
+| P14. Claim only what we measure | AP12, AD13, DW10. No levels. |
+| P15. Record what we could not verify | Section 17 and the "Needs speaker" line in each unit. |
+
+## 17. Open questions for the new tracks
+
+### For the human
+
+| # | Question | Our recommendation | Answer |
+|---|---|---|---|
+| H10 | keyboard.md Q2 says typing quizzes in the Digital-writing track accept script only. Part B also teaches Roman-letter spellings. Do we call a Roman-letter exercise a "recall quiz" with `allowRomanized` true (the Core rule), and keep "typing quiz" for script only? | Yes. A typing quiz means script only. | |
+| H11 | T4: units AP9 and AP10 use original text only. May we also use real film clips, songs or posts if a licence allows it? | Original text only, until the human checks a licence for each item. | |
+| H12 | AP11 needs speakers from Telangana and Rayalaseema. Is a second speaker available? If not, does the unit ship as "one speaker only", or wait? | Wait. Ship the other units first. | |
+| H13 | T2: prerequisites are suggestions only. Does the app also warn a learner who starts a unit without them? | A short note, no block. | |
+| H14 | Release order. The keyboard ships in Phase 3, so DW1 to DW5 can ship first. Do the Applied and Advanced tracks follow, or ship in parallel with Core for the alpha test? | DW1 to DW5 and AP1 to AP3 after the Core first slice. The rest later. | |
+
+### For the speaker (for the review sheet of bead i3w.31)
+
+| # | Question | Current value | Our proposal | Answer |
+|---|---|---|---|---|
+| S11 | Which casual spellings do people really type for the first 20 words? (th for త, dh for ద, optional double letters, and others.) | The rules in romanization.md section 4.3 | The speaker marks the common forms | |
+| S12 | Do you type Telugu in script on a phone? Which keyboard do you use, and what is its name? | Unknown (Q-N2) | The speaker answers | |
+| S13 | Is ః needed in everyday words for typing? | Not taught | Recognition only | |
+| S14 | Which Telugu grammar terms (if any) do learners need for the rules in AD1 to AD12? | Plain English only | The speaker answers | |
+| S15 | Give the forms for AD1 to AD10: plurals, case endings, verb tables and politeness levels. | None published (T5) | The speaker supplies them | |
+| S16 | Which film words and phrases should learners know, and which are rude or slang? (AP9) | None | The speaker lists 15 to 20 | |
+| S17 | Which short forms and abbreviations are common in messages? (AP10) | None | The speaker lists them | |
+| S18 | Which words differ between Krishna District speech and other regions? (AP11) | A7 only | The speaker lists the ones that matter, and names a Telangana speaker if possible | |
+| S19 | Which phone greetings and polite refusals do people say today? (AP3, AP6) | None | The speaker lists them | |
+| S20 | Which new words do AP4, AP5 and AP7 need (market units, directions, transport, illness)? | None in the core list | The speaker lists 10 to 15 for each unit | |
