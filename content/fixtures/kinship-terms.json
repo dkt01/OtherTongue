@@ -152,7 +152,7 @@
       "telugu": "బావ",
       "iso15919": "bāva",
       "in_seed": true,
-      "seed_telugu": null,
+      "seed_telugu": "బావా",
       "seed_romanization": "Bava"
     },
     {
@@ -277,7 +277,7 @@
       "terms": ["kin.amma"],
       "basis": "seed",
       "cites": ["seed"],
-      "questions": [],
+      "questions": ["B2-08"],
       "note": ""
     },
     {
@@ -288,7 +288,7 @@
       "terms": ["kin.nanna"],
       "basis": "seed",
       "cites": ["seed"],
-      "questions": [],
+      "questions": ["B2-08"],
       "note": ""
     },
     {
@@ -337,17 +337,28 @@
     },
     {
       "id": "r007",
-      "paths": ["F.F", "M.F"],
+      "paths": ["F.F"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
       "terms": ["kin.tatayya", "kin.tata"],
       "basis": "batch1",
       "cites": ["C5", "seed"],
       "questions": ["B2-09"],
-      "note": "Speaker prefers tatayya. Both are common. The answer does not say if the word is the same for both sides."
+      "note": "Everyday preference: tatayya. Both are common (C5). C5 does not answer the side question."
     },
     {
       "id": "r008",
+      "paths": ["M.F"],
+      "speaker": "any",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.tatayya", "kin.tata"],
+      "basis": "seed",
+      "cites": ["seed"],
+      "questions": ["B2-09"],
+      "note": "C5 asked if the word is the same for both sides. The answer did not say."
+    },
+    {
+      "id": "r009",
       "paths": ["M.M"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
@@ -358,7 +369,7 @@
       "note": ""
     },
     {
-      "id": "r009",
+      "id": "r010",
       "paths": ["F.M"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
@@ -369,7 +380,7 @@
       "note": ""
     },
     {
-      "id": "r010",
+      "id": "r011",
       "paths": ["S"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
@@ -380,18 +391,18 @@
       "note": ""
     },
     {
-      "id": "r011",
+      "id": "r012",
       "paths": ["D"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
       "terms": ["kin.kuthuru"],
       "basis": "seed",
       "cites": ["seed"],
-      "questions": [],
+      "questions": ["B2-08"],
       "note": ""
     },
     {
-      "id": "r012",
+      "id": "r013",
       "paths": ["S.W"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
@@ -402,7 +413,7 @@
       "note": ""
     },
     {
-      "id": "r013",
+      "id": "r014",
       "paths": ["D.H"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
@@ -413,7 +424,7 @@
       "note": ""
     },
     {
-      "id": "r014",
+      "id": "r015",
       "paths": ["S.S", "D.S"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
@@ -424,7 +435,7 @@
       "note": ""
     },
     {
-      "id": "r015",
+      "id": "r016",
       "paths": ["S.D", "D.D"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
@@ -435,7 +446,7 @@
       "note": "Both forms are used. The order shows no preference."
     },
     {
-      "id": "r016",
+      "id": "r017",
       "paths": ["W"],
       "speaker": "male",
       "rel_age_to_speaker": "any",
@@ -446,7 +457,7 @@
       "note": ""
     },
     {
-      "id": "r017",
+      "id": "r018",
       "paths": ["H"],
       "speaker": "female",
       "rel_age_to_speaker": "any",
@@ -457,7 +468,7 @@
       "note": "Bhartha is more formal (C2). Register of mogudu is not answered."
     },
     {
-      "id": "r018",
+      "id": "r019",
       "paths": ["M.B", "F.Z.H"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
@@ -468,7 +479,7 @@
       "note": ""
     },
     {
-      "id": "r019",
+      "id": "r020",
       "paths": ["W.F"],
       "speaker": "male",
       "rel_age_to_speaker": "any",
@@ -479,7 +490,7 @@
       "note": ""
     },
     {
-      "id": "r020",
+      "id": "r021",
       "paths": ["H.F"],
       "speaker": "female",
       "rel_age_to_speaker": "any",
@@ -490,7 +501,7 @@
       "note": ""
     },
     {
-      "id": "r021",
+      "id": "r022",
       "paths": ["F.Z", "M.B.W"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
@@ -501,7 +512,7 @@
       "note": ""
     },
     {
-      "id": "r022",
+      "id": "r023",
       "paths": ["W.M"],
       "speaker": "male",
       "rel_age_to_speaker": "any",
@@ -512,7 +523,7 @@
       "note": ""
     },
     {
-      "id": "r023",
+      "id": "r024",
       "paths": ["H.M"],
       "speaker": "female",
       "rel_age_to_speaker": "any",
@@ -523,7 +534,7 @@
       "note": ""
     },
     {
-      "id": "r024",
+      "id": "r025",
       "paths": ["F.eB", "M.eZ.H"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
@@ -534,7 +545,7 @@
       "note": ""
     },
     {
-      "id": "r025",
+      "id": "r026",
       "paths": ["M.eZ", "F.eB.W"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
@@ -545,7 +556,7 @@
       "note": ""
     },
     {
-      "id": "r026",
+      "id": "r027",
       "paths": ["F.yB", "M.yZ.H"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
@@ -556,7 +567,7 @@
       "note": ""
     },
     {
-      "id": "r027",
+      "id": "r028",
       "paths": ["M.yZ", "F.yB.W"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
@@ -567,7 +578,7 @@
       "note": ""
     },
     {
-      "id": "r028",
+      "id": "r029",
       "paths": ["eB.W"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
@@ -578,7 +589,7 @@
       "note": ""
     },
     {
-      "id": "r029",
+      "id": "r030",
       "paths": ["M.B.D", "F.Z.D"],
       "speaker": "any",
       "rel_age_to_speaker": "older",
@@ -589,95 +600,97 @@
       "note": ""
     },
     {
-      "id": "r030",
+      "id": "r031",
       "paths": ["W.eZ"],
       "speaker": "male",
       "rel_age_to_speaker": "any",
       "terms": ["kin.vadina"],
       "basis": "batch1",
       "cites": ["D7", "D16"],
-      "questions": [],
+      "questions": ["B2-01"],
       "note": ""
     },
     {
-      "id": "r031",
+      "id": "r032",
       "paths": ["H.eZ"],
       "speaker": "female",
       "rel_age_to_speaker": "any",
       "terms": ["kin.vadina"],
       "basis": "batch1",
       "cites": ["D7"],
-      "questions": [],
+      "questions": ["B2-01"],
       "note": ""
     },
     {
-      "id": "r032",
+      "id": "r033",
       "paths": ["eZ.H"],
       "speaker": "any",
       "rel_age_to_speaker": "any",
       "terms": ["kin.bava"],
       "basis": "batch1",
       "cites": ["D8"],
-      "questions": ["B2-02"],
+      "questions": ["B2-03"],
       "note": ""
     },
     {
-      "id": "r033",
+      "id": "r034",
       "paths": ["M.B.S", "F.Z.S"],
       "speaker": "any",
       "rel_age_to_speaker": "older",
       "terms": ["kin.bava"],
       "basis": "batch1",
       "cites": ["D8"],
-      "questions": ["B2-02"],
+      "questions": ["B2-03"],
       "note": ""
     },
     {
-      "id": "r034",
+      "id": "r035",
       "paths": ["W.eB"],
       "speaker": "male",
       "rel_age_to_speaker": "any",
       "terms": ["kin.bava"],
       "basis": "batch1",
       "cites": ["D8"],
-      "questions": [],
+      "questions": ["B2-01"],
       "note": "Speaker: always the wife's older brother for a man."
     },
     {
-      "id": "r035",
+      "id": "r036",
       "paths": ["H.eB"],
       "speaker": "female",
       "rel_age_to_speaker": "any",
       "terms": ["kin.bava"],
       "basis": "batch1",
       "cites": ["D8"],
-      "questions": ["B2-02"],
+      "questions": ["B2-01", "B2-03"],
       "note": ""
     },
     {
-      "id": "r036",
+      "id": "r037",
       "paths": ["yZ.H"],
       "speaker": "male",
       "rel_age_to_speaker": "any",
       "terms": [],
       "basis": "open",
       "cites": ["D8"],
-      "questions": ["B2-01"],
-      "note": "Term for the younger sister's husband is not answered."
+      "questions": ["B2-02"],
+      "note": "Term for the younger sister's husband is not answered. The seed gloss says sister's husband.",
+      "candidates": ["kin.bava", "kin.bavamaridi"]
     },
     {
-      "id": "r037",
+      "id": "r038",
       "paths": ["yZ.H"],
       "speaker": "female",
       "rel_age_to_speaker": "any",
       "terms": [],
       "basis": "open",
       "cites": ["D8"],
-      "questions": ["B2-01"],
-      "note": "Term for the younger sister's husband is not answered."
+      "questions": ["B2-02"],
+      "note": "Term for the younger sister's husband is not answered. The seed gloss says sister's husband.",
+      "candidates": ["kin.bava"]
     },
     {
-      "id": "r038",
+      "id": "r039",
       "paths": ["M.B.D", "F.Z.D"],
       "speaker": "male",
       "rel_age_to_speaker": "younger",
@@ -688,18 +701,18 @@
       "note": ""
     },
     {
-      "id": "r039",
+      "id": "r040",
       "paths": ["W.yZ"],
       "speaker": "male",
       "rel_age_to_speaker": "any",
       "terms": ["kin.maradalu"],
       "basis": "batch1",
       "cites": ["D9", "D16"],
-      "questions": [],
+      "questions": ["B2-01"],
       "note": ""
     },
     {
-      "id": "r040",
+      "id": "r041",
       "paths": ["yB.W"],
       "speaker": "male",
       "rel_age_to_speaker": "any",
@@ -710,40 +723,42 @@
       "note": "D9 asks it as a question. The speaker answered correct."
     },
     {
-      "id": "r041",
+      "id": "r042",
       "paths": ["yB.W"],
       "speaker": "female",
       "rel_age_to_speaker": "any",
-      "terms": ["kin.maradalu"],
-      "basis": "seed",
-      "cites": ["seed"],
-      "questions": ["B2-06"],
-      "note": "The seed gloss has no speaker gender."
+      "terms": [],
+      "basis": "open",
+      "cites": ["D9"],
+      "questions": ["B2-07"],
+      "note": "D9 scopes maradalu to a man. The seed gloss has no speaker gender.",
+      "candidates": ["kin.maradalu"]
     },
     {
-      "id": "r042",
+      "id": "r043",
       "paths": ["M.B.D", "F.Z.D"],
       "speaker": "female",
       "rel_age_to_speaker": "younger",
       "terms": [],
       "basis": "open",
       "cites": ["D9"],
-      "questions": ["B2-05"],
-      "note": "D9 gives this term for a man only."
+      "questions": ["B2-06"],
+      "note": "D9 gives this term for a man only.",
+      "candidates": ["kin.maradalu"]
     },
     {
-      "id": "r043",
+      "id": "r044",
       "paths": ["H.yB"],
       "speaker": "female",
       "rel_age_to_speaker": "any",
       "terms": ["kin.maridi"],
       "basis": "batch1",
       "cites": ["D10"],
-      "questions": [],
+      "questions": ["B2-01"],
       "note": ""
     },
     {
-      "id": "r044",
+      "id": "r045",
       "paths": ["M.B.S", "F.Z.S"],
       "speaker": "female",
       "rel_age_to_speaker": "younger",
@@ -754,74 +769,99 @@
       "note": ""
     },
     {
-      "id": "r045",
+      "id": "r046",
       "paths": ["M.B.S", "F.Z.S"],
       "speaker": "male",
       "rel_age_to_speaker": "younger",
       "terms": [],
       "basis": "open",
       "cites": ["D10"],
-      "questions": ["B2-05"],
+      "questions": ["B2-06"],
       "note": "D10 gives maridi for a woman only. The seed gloss has no speaker gender.",
       "candidates": ["kin.maridi"]
     },
     {
-      "id": "r046",
+      "id": "r047",
       "paths": ["W.yB"],
       "speaker": "male",
       "rel_age_to_speaker": "any",
       "terms": ["kin.bavamaridi"],
       "basis": "batch1",
       "cites": ["D11"],
-      "questions": ["B2-07"],
+      "questions": ["B2-01", "B2-02"],
       "note": ""
     },
     {
-      "id": "r047",
+      "id": "r048",
       "paths": [],
       "speaker": "female",
       "rel_age_to_speaker": "any",
-      "terms": ["kin.bavamaridi"],
+      "terms": [],
       "basis": "open",
       "cites": ["D11"],
-      "questions": ["B2-07"],
-      "note": "No path is known for a female speaker."
+      "questions": ["B2-02"],
+      "note": "No path is known for a female speaker.",
+      "candidates": ["kin.bavamaridi"]
     },
     {
-      "id": "r048",
+      "id": "r049",
       "paths": ["H.yZ"],
       "speaker": "female",
       "rel_age_to_speaker": "any",
       "terms": ["kin.aadapaduchu"],
       "basis": "batch1",
       "cites": ["D16"],
-      "questions": ["B2-12"],
-      "note": ""
-    },
-    {
-      "id": "r049",
-      "paths": ["Z.S"],
-      "speaker": "male",
-      "rel_age_to_speaker": "any",
-      "terms": ["kin.alludu"],
-      "basis": "batch1",
-      "cites": ["D12"],
-      "questions": ["B2-03"],
+      "questions": ["B2-01", "B2-12"],
       "note": ""
     },
     {
       "id": "r050",
+      "paths": ["Z.S"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": ["kin.alludu"],
+      "basis": "agent-inferred",
+      "cites": ["D12"],
+      "questions": ["B2-04"],
+      "note": "D12 answer: first sentence is correct. This may confirm only son-in-law. Not confirmed for this path."
+    },
+    {
+      "id": "r051",
       "paths": ["B.S"],
       "speaker": "female",
       "rel_age_to_speaker": "any",
       "terms": ["kin.alludu"],
-      "basis": "batch1",
+      "basis": "agent-inferred",
       "cites": ["D12"],
-      "questions": ["B2-03"],
-      "note": ""
+      "questions": ["B2-04"],
+      "note": "D12 answer: first sentence is correct. This may confirm only son-in-law. Not confirmed for this path."
     },
     {
-      "id": "r051",
+      "id": "r052",
+      "paths": ["W.B.S"],
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "terms": [],
+      "basis": "open",
+      "cites": ["seed"],
+      "questions": ["B2-14"],
+      "note": "The seed gloss of alludu says brother-in-law's son. The path is a guess.",
+      "candidates": ["kin.alludu"]
+    },
+    {
+      "id": "r053",
+      "paths": ["H.B.S"],
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "terms": [],
+      "basis": "open",
+      "cites": ["seed"],
+      "questions": ["B2-14"],
+      "note": "The seed gloss of alludu says brother-in-law's son. The path is a guess.",
+      "candidates": ["kin.alludu"]
+    },
+    {
+      "id": "r054",
       "paths": ["Z.D"],
       "speaker": "male",
       "rel_age_to_speaker": "any",
@@ -829,10 +869,10 @@
       "basis": "batch1",
       "cites": ["D13"],
       "questions": [],
-      "note": ""
+      "note": "D13 ended with a question mark for the woman's case. The answer was only correct."
     },
     {
-      "id": "r052",
+      "id": "r055",
       "paths": ["B.D"],
       "speaker": "female",
       "rel_age_to_speaker": "any",
@@ -840,10 +880,10 @@
       "basis": "batch1",
       "cites": ["D13"],
       "questions": [],
-      "note": ""
+      "note": "D13 ended with a question mark for this case. The answer was only correct."
     },
     {
-      "id": "r053",
+      "id": "r056",
       "paths": ["B.S"],
       "speaker": "male",
       "rel_age_to_speaker": "any",
@@ -854,40 +894,40 @@
       "note": ""
     },
     {
-      "id": "r054",
+      "id": "r057",
       "paths": ["B.D"],
       "speaker": "male",
       "rel_age_to_speaker": "any",
       "terms": ["kin.kuthuru"],
       "basis": "agent-inferred",
       "cites": ["D14"],
-      "questions": ["B2-04"],
+      "questions": ["B2-05"],
       "note": "Proposal by analogy with D14."
     },
     {
-      "id": "r055",
+      "id": "r058",
       "paths": ["Z.S"],
       "speaker": "female",
       "rel_age_to_speaker": "any",
       "terms": ["kin.koduku"],
       "basis": "agent-inferred",
       "cites": ["D14"],
-      "questions": ["B2-04"],
+      "questions": ["B2-05"],
       "note": "Proposal by analogy with D14."
     },
     {
-      "id": "r056",
+      "id": "r059",
       "paths": ["Z.D"],
       "speaker": "female",
       "rel_age_to_speaker": "any",
       "terms": ["kin.kuthuru"],
       "basis": "agent-inferred",
       "cites": ["D14"],
-      "questions": ["B2-04"],
+      "questions": ["B2-05"],
       "note": "Proposal by analogy with D14."
     },
     {
-      "id": "r057",
+      "id": "r060",
       "paths": ["F.B.S", "M.Z.S"],
       "speaker": "any",
       "rel_age_to_speaker": "older",
@@ -898,7 +938,7 @@
       "note": ""
     },
     {
-      "id": "r058",
+      "id": "r061",
       "paths": ["F.B.S", "M.Z.S"],
       "speaker": "any",
       "rel_age_to_speaker": "younger",
@@ -909,7 +949,7 @@
       "note": ""
     },
     {
-      "id": "r059",
+      "id": "r062",
       "paths": ["F.B.D", "M.Z.D"],
       "speaker": "any",
       "rel_age_to_speaker": "older",
@@ -920,7 +960,7 @@
       "note": ""
     },
     {
-      "id": "r060",
+      "id": "r063",
       "paths": ["F.B.D", "M.Z.D"],
       "speaker": "any",
       "rel_age_to_speaker": "younger",
@@ -951,6 +991,128 @@
       "term": "kin.aadapaduchu",
       "speaker": "male",
       "reason": "D16 gives this term for a woman only."
+    }
+  ],
+  "queries": [
+    {
+      "path": "eZ.S",
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "expect": [
+        {
+          "rule_path": "Z.S",
+          "terms": ["kin.alludu"]
+        }
+      ],
+      "note": "Unprefixed rule path Z.S matches eZ.S. The row is agent-inferred (B2-03)."
+    },
+    {
+      "path": "F.W",
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "expect": [
+        {
+          "rule_path": "M",
+          "terms": ["kin.amma"]
+        }
+      ],
+      "note": "Normalization: F.W becomes M."
+    },
+    {
+      "path": "M.yB.S",
+      "speaker": "male",
+      "rel_age_to_speaker": "older",
+      "expect": [
+        {
+          "rule_path": "M.B.S",
+          "terms": ["kin.bava"]
+        }
+      ],
+      "note": "Unprefixed rule path M.B.S matches M.yB.S. The cousin is older than the ego."
+    },
+    {
+      "path": "W",
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "expect": "invalid",
+      "note": "A W step needs a male ego."
+    },
+    {
+      "path": "H",
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "expect": "invalid",
+      "note": "An H step needs a female ego."
+    },
+    {
+      "path": "B.W",
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "expect": [
+        {
+          "rule_path": "eB.W",
+          "terms": ["kin.vadina"]
+        },
+        {
+          "rule_path": "yB.W",
+          "terms": ["kin.maradalu"]
+        }
+      ],
+      "note": "No age prefix on the query: return all matches with their age condition."
+    },
+    {
+      "path": "F.B",
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "expect": [
+        {
+          "rule_path": "F.eB",
+          "terms": ["kin.peddananna"]
+        },
+        {
+          "rule_path": "F.yB",
+          "terms": ["kin.babai"]
+        }
+      ],
+      "note": "No age prefix on the query: return both matches."
+    },
+    {
+      "path": "B",
+      "speaker": "male",
+      "rel_age_to_speaker": "older",
+      "expect": [
+        {
+          "rule_path": "eB",
+          "terms": ["kin.annayya", "kin.anna"]
+        }
+      ],
+      "note": "rel_age_to_speaker older is the same as the prefix e on a leading sibling."
+    },
+    {
+      "path": "M.S",
+      "speaker": "male",
+      "rel_age_to_speaker": "any",
+      "expect": "invalid",
+      "note": "Write a sibling with B or Z. M.S can mean the ego."
+    },
+    {
+      "path": "F.D",
+      "speaker": "female",
+      "rel_age_to_speaker": "any",
+      "expect": "invalid",
+      "note": "Write a sibling with B or Z. F.D can mean the ego."
+    },
+    {
+      "path": "M.Z.S",
+      "speaker": "female",
+      "rel_age_to_speaker": "younger",
+      "expect": [
+        {
+          "rule_path": "M.Z.S",
+          "terms": ["kin.thammudu"]
+        }
+      ],
+      "note": "Parallel cousin younger than the ego."
     }
   ]
 }
