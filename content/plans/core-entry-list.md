@@ -9,7 +9,7 @@ This file lists 255 candidate entries. It is not schema content. The corpus-coll
 - **ID:** topic code and number (for example `NUM-01`). These are list row labels only. They are not content item IDs and do not match the item ID pattern `^[a-z0-9-]{1,64}$`. The content validator must skip `content/plans/`, or this file must move out of `content/`.
 - **One lexeme in a row.** A slash inside an item means other forms of the same lexeme (spelling or register variants). It never joins two different lexemes.
 - **Item:** Telugu script of the form to collect first.
-- **Romanization:** ISO 15919 working draft. It is not checked. The check beads (i3w.36 and the others) must verify it. A `(?)` marks a doubt. The nasal rule follows `docs/specs/romanization.md` (PR #29): write ం as `ṁ` everywhere, also before a stop. The list uses ళ్ళ (as in the seed) as the standard spelling and records ళ్ల as a variant.
+- **Romanization:** ISO 15919 working draft. It is not checked. The check beads (i3w.36 and the others) must verify it. A `(?)` marks a doubt. The nasal rule follows `docs/specs/romanization.md` (PR #29): write ం as `ṁ` everywhere, also before a stop. The list uses ళ్ళ (as in the seed) as the standard spelling and records ళ్ల as a variant. The ISO column is the stored canonical form. Learners see the casual form (first item of `romanization_casual[]`, decided 2026-12-06), so each entry also needs a main casual spelling.
 - **Register / region:** `col` = colloquial, `neu` = neutral, `frm` = formal, `old` = old-fashioned. Region is stated only where a source or the speaker said it. "Unverified" means the list maker's general knowledge, with no source.
 - **Evidence:** a source code, or `Reason:` with a short reason. A reason is not a source. Each row still needs a real source from the collector.
 
@@ -407,7 +407,7 @@ The list maker did not create a review batch. Beads i3w.20 and i3w.25 handle bat
 7. FAM-26 to FAM-29 and FAM-31, FAM-32: do మేనల్లుడు, మేనకోడలు, తోటికోడలు, బావమరిది and తోడల్లుడు cover the paths given? Does a woman say బావమరిది?
 8. FOO-12 and FOO-27: is it చారు or రసం, and బంగాళదుంప or ఆలుగడ్డ, in your speech?
 9. GRT-17: do people say శుభోదయం, or only the English phrase?
-10. GRT-23: which is the usual form: పర్వాలేదు, పర్లేదు or ఫరవాలేదు?
-11. PHR-28: which is normal for "I am hungry": ఆకలేస్తోంది, ఆకలి వేస్తోంది, ఆకలవుతోంది or ఆకలిగా ఉంది?
+10. GRT-24: which is the usual form: పర్వాలేదు, పర్లేదు or ఫరవాలేదు?
+11. PHR-27: which is normal for "I am hungry": ఆకలేస్తోంది, ఆకలి వేస్తోంది, ఆకలవుతోంది or ఆకలిగా ఉంది?
 12. WRD-22: is పొద్దున్న the normal spoken word for "morning"?
 13. WRD-18: is బడి or స్కూలు the normal word in Krishna District?

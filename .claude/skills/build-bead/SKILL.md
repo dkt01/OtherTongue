@@ -54,9 +54,13 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 ## 7. Review panel and fix loop
 1. Run `/review-panel <pr-number>`.
 2. If the verdict is CHANGES REQUESTED, send the BLOCKER and MAJOR findings to the same builder agent. Also send the MINOR findings that are cheap to fix. Re-run the gates. Push.
-3. Each fix round ends with a new panel run. Panel run 1 is the first panel. Fix round 1 leads to panel run 2, and fix round 2 leads to panel run 3. Do a maximum of 2 fix rounds.
-4. Panel runs 2 and 3 use a smaller set. Include the `skeptic`. Include each reviewer who reported a BLOCKER or MAJOR in the previous run. Include each reviewer whose row in the `/review-panel` section 2 table matches a file or content that the fix changed.
-5. If blockers remain after fix round 2, add label `human` to the bead with a note. Stop.
+3. Each fix round ends with a new panel run. Panel run 1 is the first panel. Fix round 1 leads to panel run 2, and fix round 2 leads to panel run 3. Do a maximum of 2 fix rounds, unless step 5 extends them.
+4. Panel runs 2 and later use a smaller set. Include the `skeptic`. Include each reviewer who reported a BLOCKER or MAJOR in the previous run. Include each reviewer whose row in the `/review-panel` section 2 table matches a file or content that the fix changed.
+5. After panel run 3, if a BLOCKER or MAJOR remains, do not label `human` yet. Run the `round-extender` agent with the PR number, the bead id and the number of fix rounds done (`docs/factory.md` rule 12). Log its verdict as a bead note (`bd update <id> --append-notes`) and as a PR comment.
+   - `EXTEND`: do 1 more fix round with a panel run, as in steps 2 to 4. If a BLOCKER or MAJOR remains, call the agent again. The total is never more than 5 fix rounds.
+   - `ESCALATE`: add label `human` to the bead with the agent's note. Go to section 8.
+   - If the human gives a chat override for this PR (more rounds, or acceptance of the remaining findings), apply it yourself and do not call the agent again for this PR. Log the human's exact words and the local date. List accepted findings in the packet. If human-granted rounds end with a BLOCKER or MAJOR, add label `human` and go to section 8. After a human grant past 5 rounds, do not call the agent.
+   - Write the `Rounds` row of the Review Packet (`docs/factory.md` section 5).
 
 ## 8. Hand off
 1. Run `/review-packet <pr-number>` again so the packet shows the final panel results.

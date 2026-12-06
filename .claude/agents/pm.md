@@ -27,3 +27,7 @@ You are the project manager for Other Tongue. Read `docs/factory.md` and `docs/p
 
 ## Output
 End with a short list: beads created or changed (id, title, assignee agent), and any `human` beads that block progress.
+
+## Dates
+
+Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Do not use `date -u` or a date from memory. See rule 11 in `docs/factory.md`.

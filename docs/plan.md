@@ -29,9 +29,9 @@ You want an open-source app (PWA + landing page) that teaches English speakers r
 
 ## 2. Content model (the hardest and most valuable part)
 
-**Lexeme** has: `id`, `language`, `script` (Telugu), `romanization_iso15919` (canonical), `romanization_casual[]` (how people actually type, e.g. "Thammudu", "nuvvu"), `gloss_en[]`, part of speech, `forms[]` (plural, oblique, vocative, short/colloquial forms, conjugations), `register` (colloquial/neutral/formal/old-fashioned), `region_notes`, `examples[]`, `synonyms[]`, `audio[]`, `tags/categories`, `sources[]`, **`verification`** (`draft` → `agent-checked` → `native-verified`), `reviewer`, `revision`.
+**Lexeme** has: `id`, `language`, `script` (Telugu), `romanization_iso15919` (canonical, stored; not the default display), `romanization_casual[]` (how people actually type, e.g. "Thammudu", "nuvvu"; the first item is the main display form that learners see), `gloss_en[]`, part of speech, `forms[]` (plural, oblique, vocative, short/colloquial forms, conjugations), `register` (colloquial/neutral/formal/old-fashioned), `region_notes`, `examples[]`, `synonyms[]`, `audio[]`, `tags/categories`, `sources[]`, **`verification`** (`draft` → `agent-checked` → `native-verified`), `reviewer`, `revision`.
 
-Search and quizzes accept any listed romanization, so learners are not punished for "th" vs "t".
+Search and quizzes accept any listed romanization (design A, decided 2026-12-06), so learners are not punished for "th" vs "t". The app shows the first casual form by default. If a learner types a valid listed form that is not the main form, the app shows the other forms. The author must list every form that the app accepts. A word with three doubled consonants and two vowels can need 20 or more forms. Use romanization.md section 5 for the list. A tool can suggest forms from the unit table (romanization.md section 4.3). See [specs/romanization.md](specs/romanization.md) section 4.5.
 
 **Kinship is a graph, not a word list.** The term depends on the speaker's gender, the relative's gender, maternal vs paternal side, relative age, and blood vs marriage. Model a kin *path* (e.g. `M.B` = mother's brother, `F.yB` = father's younger brother, `W.eZ` = wife's older sister) → term, with speaker-gender conditions. This drives the interactive **family tree diagram** (the learner explores relatives on the tree, incl. in-laws; the ux-designer works out the exact design later) and fixes the ambiguous glosses in the seed list (e.g. *Mamayya* = mother's brother **and** father-in-law, because of cross-cousin marriage customs).
 
@@ -54,7 +54,7 @@ Search and quizzes accept any listed romanization, so learners are not punished 
 5. **Human attention budget.** Each PR carries a *Review Packet* that tells you what to look at, so you are not reading every line.
 6. **STE100 for all docs and agent-to-agent text** (the `asd-ste100` skill exists already).
 
-### 3.2 Roles → `.claude/agents/*.md` (your list, merged into 12 so there is less overlap)
+### 3.2 Roles → `.claude/agents/*.md` (your list, merged so there is less overlap)
 | Agent | Model | Station | Merges your ideas |
 |---|---|---|---|
 | `pm` (orchestrator) | Opus | Breaks epics into beads, sets deps/priorities, assembles gate evidence | Project manager |
@@ -70,6 +70,7 @@ Search and quizzes accept any listed romanization, so learners are not punished 
 | `security` | Opus | Threat models, auth/session review, dependency audit, abuse cases | Security consultant |
 | `legal-privacy` | Opus | Privacy policy, terms, minors/abuse policy, license compliance, telemetry review | Legal liability reviewer |
 | `docs-proofreader` | Haiku | STE100 compliance, clarity, broken links | Documentation proofreader |
+| `round-extender` | Sonnet | At the review-round limit, decides if a PR gets more fix rounds (5 maximum) or escalates to the human (`docs/factory.md` rule 12) | — |
 | `linguist` + `corpus-collector` | Sonnet | Collector proposes entries from contemporary sources, with citations; linguist cross-checks forms/register/kinship and prepares batches for native review | Language sample collector |
 
 Each agent file states: purpose, inputs, required output format, tools allowed (e.g. reviewers are read-only), and the "definition of done" for its station.
