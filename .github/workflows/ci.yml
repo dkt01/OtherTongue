@@ -87,7 +87,7 @@ jobs:
           ./gitleaks git --redact --verbose --exit-code 1 .
 
   # Not a required check yet: ADR-0008 section 14, CI job rule 7 gives three
-  # conditions. Do not add it to branch protection before they hold.
+  # conditions. Do not add it to the branch ruleset before they hold.
   content:
     name: Content (schema, validate)
     runs-on: ubuntu-latest
@@ -119,7 +119,7 @@ jobs:
               exit 1
             fi
             if ! git merge-base --is-ancestor "$BEFORE" HEAD; then
-              echo "::error::$BEFORE is not an ancestor of HEAD (force push?). No local recovery command exists until bead i3w.12 adds --base."
+              echo "::error::$BEFORE is not an ancestor of HEAD (the branch was force-pushed). No local recovery command exists until bead i3w.12 adds --base."
               exit 1
             fi
             echo "sha=$BEFORE" >> "$GITHUB_OUTPUT"
