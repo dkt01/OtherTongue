@@ -15,14 +15,15 @@ Follow `docs/factory.md`. Do the steps in sequence. Stop and report if a step fa
 5. Run `bd update <id> --claim`.
 
 ## 2. Make a worktree
-1. Choose the base branch: `main`, unless the bead notes name a different base (for a stacked PR).
+1. Check the bead notes for `stacked on <bead>`. If there is none, the base branch is `main`.
 2. Make a short slug from the title (lowercase, hyphens, 4 words or fewer).
-3. Run:
+3. For a bead that is not stacked, run:
    ```sh
    git fetch origin
-   git worktree add ../OtherTongue-wt/<id> -b bead/<id>-<slug> origin/<base>
+   git worktree add ../OtherTongue-wt/<id> -b bead/<id>-<slug> origin/main
    ```
-4. Do all work for this bead in that worktree directory.
+4. For a stacked bead, follow `docs/factory.md` section 9. Use the worktree of the bead below it. Run `git config rerere.enabled true` and `git config remote.pushDefault origin` once. For the bottom layer, run `gh stack init bead/<id>-<slug>`. For a later layer, run `gh stack add bead/<id>-<slug>`. Do not run any bare `gh stack` command that waits for input. If `gh stack` exits with code 9, stop and tell the human.
+5. Do all work for this bead in that worktree directory.
 
 ## 3. Build
 Choose the builder from the files the bead changes:
@@ -52,8 +53,10 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 
 ## 6. Open the PR
 1. Commit with a Conventional Commit message that ends with `Refs: <id>`.
-2. `git push -u origin bead/<id>-<slug>`
-3. `gh pr create --draft --label "agent: working" --base <base> --title "<plain-English title> (<short id>)" --body "<draft packet>"`. The PR stays a draft until step 8. Write the title as `docs/factory.md` section 5 says: plain English, no Conventional Commit prefix. Use the `/review-packet` skill to make the body. If the PR asks the native speaker a question, add the `Native speaker` row (`/review-packet` section 2b). If the PR must not merge until the native speaker answers, also add `--label "needs native speaker"` to this command.
+2. For a bead that is not stacked, run `git push -u origin bead/<id>-<slug>`.
+3. For a bead that is not stacked, run `gh pr create --draft --label "agent: working" --base <base> --title "<plain-English title> (<short id>)" --body "<draft packet>"`. The PR stays a draft until step 8. Write the title as `docs/factory.md` section 5 says: plain English, no Conventional Commit prefix. Use the `/review-packet` skill to make the body. If the PR asks the native speaker a question, add the `Native speaker` row (`/review-packet` section 2b). If the PR must not merge until the native speaker answers, also add `--label "needs native speaker"` to this command.
+4. For a stacked bead, run `gh stack submit --auto`. It pushes and opens the PR with the correct base. Then run `gh pr edit <pr-number> --title "<plain-English title> (<short id>)" --body "<draft packet>"`. Make the first line of the body `Stacked on #N (merge #N first)`. If the PR is not a draft, run `gh pr ready --undo <pr-number>`. Add the label `agent: working` with `gh pr edit <pr-number> --add-label "agent: working"`. The PR stays a draft until section 8.
+5. In a stack, the PR of each layer gets its own panel run and Review Packet. The human merges the bottom PR first. After each merge, run `gh stack sync`. To fix a lower layer, check out its branch, commit, and run `gh stack rebase --upstack`. Never run `gh stack merge` or `gh pr merge`.
 
 ## 7. Review panel and fix loop
 1. Run `/review-panel <pr-number>`.
@@ -71,7 +74,7 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 2. Check that CI passes on the latest commit (`gh pr checks <pr-number>`). Then mark the PR ready, as `docs/factory.md` section 5 says: `gh pr ready <pr-number>`, swap the label `agent: working` for `ready for human`, and set the packet Status row to `Ready for human review`.
 3. Do not merge. Do not close the bead until the acceptance criteria are met.
 4. Report: PR URL, risk tier, panel verdict, and the "Human, look at these" list.
-5. After the human merges: `git worktree remove ../OtherTongue-wt/<id>` and `bd close <id>`. On Windows, `git worktree remove` can fail on long `node_modules` paths. If the folder stays, run `git worktree list` and confirm that the folder is not listed. From the main repository folder, run `Remove-Item -Recurse -Force ..\OtherTongue-wt\<id>` in PowerShell. This deletes the folder and all files in it. Then run `git worktree prune`.
+5. After the human merges a stacked PR, run `gh stack sync`. After the human merges: `git worktree remove ../OtherTongue-wt/<id>` and `bd close <id>`. On Windows, `git worktree remove` can fail on long `node_modules` paths. If the folder stays, run `git worktree list` and confirm that the folder is not listed. From the main repository folder, run `Remove-Item -Recurse -Force ..\OtherTongue-wt\<id>` in PowerShell. This deletes the folder and all files in it. Then run `git worktree prune`.
 6. After the human merges, list the Python venvs, model downloads and caches that the bead created outside the worktree. Delete them. Check free disk space with `Get-PSDrive C` in PowerShell.
 
 ## 9. Working with agents

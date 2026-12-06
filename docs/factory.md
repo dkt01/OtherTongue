@@ -60,6 +60,8 @@ Add each new document to `docs/README.md`.
 
 13. ADRs follow the workflow in section 7: decision record first, size budget of 400 lines for ADRs proposed after 2026-12-06, sibling ADRs in order. Author self-review (section 8) comes before every panel run of every PR that adds or changes ADRs, specs, rules or agent or skill prompts. Code-only PRs do not need it.
 
+14. PRs that must merge in a fixed order are built as a stack with `gh stack`, so GitHub enforces the order. Section 9 gives the procedure.
+
 ## 4. Finding format (all reviewers)
 
 Report each finding on one line in this format:
@@ -202,3 +204,46 @@ The author (builder or architect) does these checks before the first panel run, 
 4. Test each new rule against the 3 existing rules nearest to it. They must not conflict.
 
 Put one line in the Review Packet "Review panel" section: `Self-review: <done / what was found and fixed>`. The checklist does not find holes in a new rule. The panel does that.
+
+## 9. Stacked PRs
+
+A stack is a chain of PRs where each PR is based on the branch of the PR below it. GitHub enforces the merge order. The human decided on 2026-12-06 to use `gh stack` (extension `github/gh-stack`) for this. Setup is in [dev-setup.md](dev-setup.md).
+
+### When to stack
+
+1. Stack only when the later PR needs files or decisions of the earlier PR.
+2. Do not stack PRs that only touch the same shared file with different content. Merge order does not matter for them.
+3. Do not stack PRs that touch the same shared file with identical content.
+4. Keep each stack linear. A layer has one parent and one child.
+5. Make a separate stack for parallel work.
+
+### How `pm` marks a stack
+
+1. Add the dependency with `bd dep add <later> <earlier>`.
+2. Write `stacked on <earlier bead>` in the notes of the later bead.
+3. State the order and which beads form one stack.
+
+### Rules for agents
+
+1. The bottom PR of the stack merges first.
+2. Each layer is its own PR. Each layer has its own panel run and its own Review Packet.
+3. The first line of each PR body, except the bottom PR, is `Stacked on #N (merge #N first)`. `N` is the PR below.
+4. The human merges each PR. Agents never run `gh stack merge` or `gh pr merge`.
+5. After the human merges a parent, run `gh stack sync`.
+6. To fix a lower layer, check out its branch and commit the fix. Then run `gh stack rebase --upstack`.
+7. If `gh stack` exits with code 9, stacked PRs are not available on the repository. Stop and tell the human.
+
+### Commands
+
+Use only the non-interactive forms. Never run bare `gh stack view`, `submit`, `add`, `checkout` or `modify`. They wait for input.
+
+| Task | Command |
+|---|---|
+| Show the stack | `gh stack view --json` |
+| Start a stack | `gh stack init <branch>...` |
+| Add a layer | `gh stack add <branch>` |
+| Push and open PRs | `gh stack submit --auto` |
+| Update after a parent merge | `gh stack sync` |
+| Rebase the layers above a fix | `gh stack rebase --upstack` |
+
+`/build-bead` sections 2 and 6 give the build procedure.

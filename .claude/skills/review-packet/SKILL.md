@@ -39,7 +39,7 @@ For a PR that changes ADRs, specs, rules or prompts, put one line `Self-review: 
 
 Check off an acceptance criterion only if there is evidence (a test name, a screenshot, a command output). Put each criterion that is not met in "Not tested" with the reason.
 
-Keep any line that the existing body has above the packet (for example "Stacked on #1"). Put that line first, then a blank line, then the packet.
+Keep any line that the existing body has above the packet. For a stacked PR, the first line is `Stacked on #N (merge #N first)`. Add one sentence after it: "The bottom PR of the stack merges first." Put these lines first, then a blank line, then the packet.
 
 ### Layout rules (GitHub markdown)
 
