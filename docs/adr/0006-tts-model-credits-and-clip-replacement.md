@@ -1,6 +1,6 @@
 # ADR-0006: Text-to-speech model, credits and clip replacement
 
-- **Status:** Accepted (by the project owner in chat, 2026-12-06; question Q7 is still open)
+- **Status:** Accepted (by the project owner in chat, 2026-12-06)
 - **Date:** 2026-12-06
 - **Deciders:** Project owner (human approver); architect-backend
 - **Bead:** OtherTongue-i3w.5
@@ -255,7 +255,7 @@ The ux-designer writes the wording and the layout. This ADR sets only the rules.
 - The model page (not signed in) shows only the default Hugging Face gate text: share your Hugging Face information to get access.
 - The Hugging Face documentation says that the default gate shares the username and email with the model authors. It adds no terms on use, outputs or commercial use. The authors can remove access at any time.
 - **Result:** at the pinned commit, the gate adds no limit on outputs or commercial use. R6 is closed for the pinned commit. If the gate metadata changes, check it again before a new pin.
-- The agent did not see the gate form that the human saw when signed in. Q7 asks the human to confirm that it showed only the default text.
+- The agent did not see the gate form that the human saw when signed in. The human confirmed on 2026-12-06 (Q7) that it showed only the default text.
 
 ### D12. Learners who cannot use audio
 
@@ -339,7 +339,7 @@ The human chose not to email IIT Madras (H5). These risks stay open.
 
 ## Questions and decisions
 
-The project owner answered these questions on 2026-12-06 and accepted the ADR. Q7 stays open: the owner asked which form it means.
+The project owner answered all these questions on 2026-12-06 and accepted the ADR.
 
 | # | Question | Recommendation | Human decision |
 |---|---|---|---|
@@ -349,7 +349,7 @@ The project owner answered these questions on 2026-12-06 and accepted the ADR. Q
 | Q4 | What is the minimum iOS version? WebM Opus needs iOS 17.5. Ogg Opus needs iOS 18.4. | iOS 17.5. Every iPhone that runs iOS 17 can also run iOS 18. If you choose iOS 16 or earlier, the format must be AAC (option C). Cost: packs about 50 % larger, a format the speaker has not rated, and a new rating batch. | iOS 17.5 (2026-12-06). |
 | Q5 | Accept the loudness step (D7), which the native speaker has not heard yet? | Yes, with the before-and-after check in D7 rule 5. | Agree (2026-12-06). The loudness step stands, with the before-and-after check in D7 rule 5. |
 | Q6 | The Hugging Face gate uses your personal account. Make a project account for the build later? | Yes, before CI generates clips. A CI token must not be a personal token. A project account also helps if another maintainer runs the build. | Yes (2026-12-06). The project changes to a project account and token before the build uses it in CI. |
-| Q7 | When you accepted the gate (2026-12-05), did the form show only the default text (share your username and email), with no extra terms? | Confirm, so that D11 is complete. | Open. The owner asked which form this means: the Hugging Face access form for the Parler model (the gate accepted on 2026-12-05). |
+| Q7 | When you accepted the gate (2026-12-05), did the form show only the default text (share your username and email), with no extra terms? | Confirm, so that D11 is complete. | Confirmed (2026-12-06). The Hugging Face access form for the Parler model (accepted on 2026-12-05) showed only the default text. It had no extra terms. |
 | Q8 | How long does the project keep raw recording files? | Until the processed clip is `approved`, then delete within 30 days, unless the speaker asks to keep them. | Agree (2026-12-06). Raw recordings are kept until the processed clip is `approved`, then deleted within 30 days, unless the speaker asks to keep them. |
 | Q9 | Final wording of the recording consent (D8 rule 2). | Use the list in D8 rule 2. legal-privacy reviews the wording before the first recording. | Agree (2026-12-06). Use the list in D8 rule 2. legal-privacy reviews the wording before the first recording. |
 
