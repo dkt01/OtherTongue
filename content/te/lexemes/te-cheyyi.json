@@ -5,7 +5,8 @@
   "language": "te",
   "script": "చెయ్య",
   "romanization_iso15919": "ceyya",
-  "romanization_casual": ["cheyyi"],
+  "romanization_casual": ["cheyya"],
+  "search_spellings": ["cheyyi"],
   "gloss_en": ["hand"],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -20,8 +21,8 @@
       "note": "Copied as received. Seed spelling: Cheyyi."
     }
   ],
-  "questions": ["pending-cheyyi-spelling"],
-  "note": "Batch 1 A4 was answered; i3w.4 applies it. Seed script ends in -య but the seed romanization ends in -yi.",
+  "questions": ["spec-rom-R13"],
+  "note": "Batch 1 A4 was answered; i3w.4 applies it. Seed script ends in -య but the seed romanization ends in -yi, and the speaker marked the seed form wrong, so it is kept only as a search spelling. Question R13: are చేయి and చెయ్యి one word, which is written and which is spoken, and how do people type each?",
   "verification": {
     "state": "draft",
     "reviewer": null,

@@ -21,7 +21,7 @@
     }
   ],
   "questions": ["pending-eyelash-eyelid"],
-  "note": "The seed romanization has a space that the script does not have.",
+  "note": "The seed romanization has a space that the script does not have. Question: does కనురెప్ప mean the eyelash, the eyelid, or both?",
   "verification": {
     "state": "draft",
     "reviewer": null,

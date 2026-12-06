@@ -20,7 +20,7 @@
       "note": "Copied as received. Seed spelling: Bujam."
     }
   ],
-  "questions": ["pending-bujam-bhujam"],
+  "questions": ["spec-rom-R5"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -28,5 +28,6 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 1,
+  "note": "Question R5: is the shoulder written బుజం (seed) or భుజం, and do people use the bh sound?"
 }

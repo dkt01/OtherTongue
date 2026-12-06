@@ -21,6 +21,7 @@
     }
   ],
   "questions": ["pending-paadham-register"],
+  "note": "Question: is పాదం the everyday word for foot or a formal one, and does everyday speech use కాలు instead?",
   "verification": {
     "state": "draft",
     "reviewer": null,

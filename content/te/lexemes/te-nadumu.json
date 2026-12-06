@@ -21,6 +21,7 @@
     }
   ],
   "questions": ["pending-nadumu-gloss"],
+  "note": "Question: does నడుము mean the lower back, the waist, or both?",
   "verification": {
     "state": "draft",
     "reviewer": null,
