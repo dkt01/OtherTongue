@@ -1,0 +1,340 @@
+{
+ "asr": {
+  "repo": "vasista22/whisper-telugu-medium",
+  "revision": "bc8626d162a43fd3c9febcc34c27e5780815014e",
+  "licence": "Apache-2.0 (model card). Evaluation only; never shipped."
+ },
+ "clips": {
+  "parler": {
+   "01": {
+    "transcript": "అమ్మా",
+    "cer": 0.5
+   },
+   "02": {
+    "transcript": "నాన్న",
+    "cer": 0.0
+   },
+   "03": {
+    "transcript": "అక్క",
+    "cer": 0.0
+   },
+   "04": {
+    "transcript": "చెల్లి",
+    "cer": 0.0
+   },
+   "05": {
+    "transcript": "అన్నయ్య",
+    "cer": 0.0
+   },
+   "06": {
+    "transcript": "తమ్ముడు",
+    "cer": 0.0
+   },
+   "07": {
+    "transcript": "కొడుకు",
+    "cer": 0.0
+   },
+   "08": {
+    "transcript": "కోడలు",
+    "cer": 0.0
+   },
+   "09": {
+    "transcript": "మనవడు",
+    "cer": 0.0
+   },
+   "10": {
+    "transcript": "చెయ్యి",
+    "cer": 0.0
+   },
+   "11": {
+    "transcript": "కళ్ళు",
+    "cer": 0.0
+   },
+   "12": {
+    "transcript": "ముక్కు",
+    "cer": 0.0
+   },
+   "13": {
+    "transcript": "బుగ్గ",
+    "cer": 0.0
+   },
+   "14": {
+    "transcript": "చర్మం",
+    "cer": 0.0
+   },
+   "15": {
+    "transcript": "పళ్ళు",
+    "cer": 0.0
+   },
+   "16": {
+    "transcript": "ఒకటి",
+    "cer": 0.333
+   },
+   "17": {
+    "transcript": "ఏడు",
+    "cer": 0.0
+   },
+   "18": {
+    "transcript": "ఎనిమిది",
+    "cer": 0.0
+   },
+   "19": {
+    "transcript": "ముప్పై",
+    "cer": 0.0
+   },
+   "20": {
+    "transcript": "వందలోనే",
+    "cer": 1.0
+   },
+   "21": {
+    "transcript": "పువ్వు",
+    "cer": 0.0
+   },
+   "22": {
+    "transcript": "బంగారం",
+    "cer": 0.0
+   },
+   "23": {
+    "transcript": "నువ్వు అంటే నాకు చాలా ఇష్టం",
+    "cer": 0.0
+   },
+   "24": {
+    "transcript": "మీ పేరు ఏంటి",
+    "cer": 0.0
+   },
+   "25": {
+    "transcript": "ఎలా ఉన్నారు",
+    "cer": 0.0
+   },
+   "26": {
+    "transcript": "నాకు తెలుగు కొంచెం వచ్చు",
+    "cer": 0.0
+   },
+   "27": {
+    "transcript": "అమ్మా నాకు ఆకలిగా ఉంది",
+    "cer": 0.0
+   }
+  },
+  "syspin-f": {
+   "01": {
+    "transcript": "కల్",
+    "cer": 1.0
+   },
+   "02": {
+    "transcript": "లాలా",
+    "cer": 1.0
+   },
+   "03": {
+    "transcript": "కాక",
+    "cer": 1.0
+   },
+   "04": {
+    "transcript": "చెల్లి",
+    "cer": 0.0
+   },
+   "05": {
+    "transcript": "అన్నయ్య",
+    "cer": 0.0
+   },
+   "06": {
+    "transcript": "తమ్ముడు",
+    "cer": 0.0
+   },
+   "07": {
+    "transcript": "కలదు",
+    "cer": 1.0
+   },
+   "08": {
+    "transcript": "కోడెలు",
+    "cer": 0.333
+   },
+   "09": {
+    "transcript": "వాలెరులు",
+    "cer": 1.0
+   },
+   "10": {
+    "transcript": "చెయ్యి",
+    "cer": 0.0
+   },
+   "11": {
+    "transcript": "కళ్ళు",
+    "cer": 0.0
+   },
+   "12": {
+    "transcript": "ముక్తి",
+    "cer": 0.5
+   },
+   "13": {
+    "transcript": "గుగ్గ",
+    "cer": 0.5
+   },
+   "14": {
+    "transcript": "చర్మం",
+    "cer": 0.0
+   },
+   "15": {
+    "transcript": "పాయలు",
+    "cer": 1.5
+   },
+   "16": {
+    "transcript": "ఒక్కడి",
+    "cer": 0.333
+   },
+   "17": {
+    "transcript": "ఈ",
+    "cer": 1.0
+   },
+   "18": {
+    "transcript": "ఏనిమిలి",
+    "cer": 0.5
+   },
+   "19": {
+    "transcript": "ఒకటి",
+    "cer": 1.5
+   },
+   "20": {
+    "transcript": "అవును",
+    "cer": 1.5
+   },
+   "21": {
+    "transcript": "పోలు",
+    "cer": 1.0
+   },
+   "22": {
+    "transcript": "గంగారె",
+    "cer": 0.667
+   },
+   "23": {
+    "transcript": "నువ్వు అంటే నాకు చాలా ఇష్టం",
+    "cer": 0.0
+   },
+   "24": {
+    "transcript": "మీ పేరు ఏంటి",
+    "cer": 0.0
+   },
+   "25": {
+    "transcript": "ఎలా ఉన్నారు",
+    "cer": 0.0
+   },
+   "26": {
+    "transcript": "నాకు తెలుగు కొంచెం వచ్చు",
+    "cer": 0.0
+   },
+   "27": {
+    "transcript": "అమ్మ నాకు ఆకలిగా ఉంది",
+    "cer": 0.1
+   }
+  },
+  "syspin-m": {
+   "01": {
+    "transcript": "ఆవుల",
+    "cer": 1.5
+   },
+   "02": {
+    "transcript": "లర్రా",
+    "cer": 1.0
+   },
+   "03": {
+    "transcript": "అక్క",
+    "cer": 0.0
+   },
+   "04": {
+    "transcript": "చెల్లి",
+    "cer": 0.0
+   },
+   "05": {
+    "transcript": "అల్లయ్య",
+    "cer": 0.333
+   },
+   "06": {
+    "transcript": "బవులూరు",
+    "cer": 1.333
+   },
+   "07": {
+    "transcript": "గోవుడు",
+    "cer": 1.0
+   },
+   "08": {
+    "transcript": "ఘోరలు",
+    "cer": 0.667
+   },
+   "09": {
+    "transcript": "ఒకరు ఒకరు",
+    "cer": 1.5
+   },
+   "10": {
+    "transcript": "సి ఏ",
+    "cer": 1.0
+   },
+   "11": {
+    "transcript": "రైలు",
+    "cer": 1.0
+   },
+   "12": {
+    "transcript": "లూగో",
+    "cer": 1.0
+   },
+   "13": {
+    "transcript": "రూల్",
+    "cer": 1.0
+   },
+   "14": {
+    "transcript": "షేర్ లు అవ్వు",
+    "cer": 2.0
+   },
+   "15": {
+    "transcript": "రోయు",
+    "cer": 1.0
+   },
+   "16": {
+    "transcript": "ఓక్వోగీ",
+    "cer": 1.0
+   },
+   "17": {
+    "transcript": "హీరో",
+    "cer": 1.0
+   },
+   "18": {
+    "transcript": "రణిలి",
+    "cer": 1.0
+   },
+   "19": {
+    "transcript": "రూమ్ కో",
+    "cer": 1.0
+   },
+   "20": {
+    "transcript": "ఊర్లో",
+    "cer": 1.0
+   },
+   "21": {
+    "transcript": "ఊరు",
+    "cer": 1.0
+   },
+   "22": {
+    "transcript": "బర్లా",
+    "cer": 1.0
+   },
+   "23": {
+    "transcript": "నువ్వు అంటే నాకు చాలా ఇష్టం",
+    "cer": 0.0
+   },
+   "24": {
+    "transcript": "మీ పేరు ఏంటి",
+    "cer": 0.0
+   },
+   "25": {
+    "transcript": "ఎలా ఉన్నారు",
+    "cer": 0.0
+   },
+   "26": {
+    "transcript": "నాకు తెలుగు కొంచెం వచ్చు",
+    "cer": 0.0
+   },
+   "27": {
+    "transcript": "అమ్మ నాకు ఆకలిగా ఉంది",
+    "cer": 0.1
+   }
+  }
+ },
+ "seconds": 1787.5
+}
