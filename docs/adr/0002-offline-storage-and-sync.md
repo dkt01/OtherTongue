@@ -101,6 +101,7 @@ Rules:
 4. **Rollback.** The app shell has a minimum version for each pack. The app also keeps the highest installed version of each pack in IndexedDB. It refuses a pack version below either value. An attacker cannot then send an old, signed pack that has a known error.
 5. **Threat model.** The signature protects against a changed mirror, CDN or separate pack store. It does not protect against a compromised app server, because that server also sends the app shell and its public keys.
 6. **Key custody.** See open question Q2.
+7. **Alpha 0.** [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A7 lets Alpha 0 packs ship with no signature, from the same origin as the app shell. Alpha 1 and later packs are signed.
 
 ### User event log
 
