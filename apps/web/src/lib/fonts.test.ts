@@ -45,14 +45,14 @@ describe('self-hosted Telugu font', () => {
     expect(face).toContain('font-weight: 400 700');
   });
 
-  it('keeps romanized Telugu out of the Telugu font, also inside Telugu text', () => {
-    expect(css).toMatch(/:where\(:lang\(te-Latn\)\)\s*{\s*font-family: system-ui, sans-serif;/);
-  });
-
-  it('uses the font stack for Telugu script only', () => {
-    expect(css).toMatch(
-      /:lang\(te\):not\(:where\(:lang\(te-Latn\)\)\)\s*{\s*font-family: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;/,
+  it('uses the font stack for Telugu text, and the system font for romanized Telugu', () => {
+    const telugu = css.search(
+      /:lang\(te\)\s*{\s*font-family: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;/,
     );
+    const latin = css.search(/:lang\(te-Latn\)\s*{\s*font-family: var\(--font-ui\);/);
+    expect(telugu).toBeGreaterThan(-1);
+    // Equal specificity: the later rule wins.
+    expect(latin).toBeGreaterThan(telugu);
   });
 
   it('has no reference to Google Fonts in the app', () => {

@@ -2,7 +2,8 @@
 // "Initial" = the entry chunk and its static imports, from Vite's manifest.
 // Lazy chunks (dynamic imports) are not counted, so code-splitting is never punished.
 // Budgets guard low-end phones; architect-frontend owns the numbers.
-// It also fails if the Telugu font or its licence files are not in the precache.
+// It also fails if the Telugu font or its licence files are not in the precache,
+// or if the precache entry of the font has a revision.
 // Run after `npm run build`.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -56,6 +57,13 @@ const missing = [fontUrl, `${folder}/OFL.txt`, `${folder}/NOTICE.txt`].filter(
 );
 if (missing.length > 0) {
   console.error(`FAIL not in the service worker precache: ${missing.join(', ')}`);
+  console.error('Check "globPatterns" in apps/web/vite.config.ts, then build again.');
+  process.exit(1);
+}
+// With a revision, the service worker downloads the font again on the first visit.
+if (!serviceWorker.includes(`url:"${fontUrl}",revision:null`)) {
+  console.error(`FAIL the precache entry of ${fontUrl} does not have "revision:null".`);
+  console.error('Check "dontCacheBustURLsMatching" in apps/web/vite.config.ts.');
   process.exit(1);
 }
 console.log('OK   the Telugu font and its licence files are in the precache');

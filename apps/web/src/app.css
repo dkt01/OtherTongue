@@ -13,7 +13,8 @@
   --bg: #ffffff;
   --fg: #111827;
   --muted: #4b5563;
-  font-family: system-ui, sans-serif;
+  --font-ui: system-ui, sans-serif;
+  font-family: var(--font-ui);
   background: var(--bg);
   color: var(--fg);
 }
@@ -37,13 +38,13 @@ body {
   line-height: 1.8;
 }
 
-/* Telugu script only. English and romanized Telugu (te-Latn) keep the system font.
-   :where() keeps the specificity low, so a component can set another font. */
-:lang(te):not(:where(:lang(te-Latn))) {
+/* Telugu script only. English keeps the system font. */
+:lang(te) {
   font-family: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;
 }
 
-/* Romanized Telugu inside a Telugu element must not inherit the Telugu font. */
-:where(:lang(te-Latn)) {
-  font-family: system-ui, sans-serif;
+/* Romanized Telugu keeps the system font, also inside a Telugu element.
+   This rule has the same specificity as the rule above, so it must come after it. */
+:lang(te-Latn) {
+  font-family: var(--font-ui);
 }

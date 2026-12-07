@@ -40,7 +40,7 @@ API settings come from environment variables (this is the only list until `docs/
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. |
-| `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache. Run after `npm run build`. |
+| `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
 
@@ -100,7 +100,8 @@ The build and the tests use the committed files. They do not need Python or the 
 
 - Characters: Basic Latin, Latin-1 punctuation, danda and double danda, the Telugu block, General Punctuation (with ZWNJ and ZWJ), the rupee sign and the dotted circle. The list is in the script. A character that is not in the list shows in a fallback font.
 - Weights: 400 (regular) to 700 (bold). For a weight outside this range, the browser uses the nearest weight.
-- OpenType layout features: the script keeps all features. `ccmp`, `locl` and `mkmk` are not in the output. In the source font, they act only on Latin letters and combining marks that the subset does not have.
+- OpenType layout features: the script requests all features. The output has no `ccmp`, `locl` or `mkmk` feature, because each of their lookups needs a glyph that is not in the subset: U+015E or U+015F, or a combining mark in U+0300-0328. The shaping of the kept characters does not change. [ADR-0003](adr/0003-telugu-fonts.md), "Subsetting", rule 5, records this.
+- Size: 76,176 bytes of WOFF2. The exact value is in the source record.
 
 ### Source record
 
@@ -108,7 +109,15 @@ The build and the tests use the committed files. They do not need Python or the 
 
 ### Rebuild the subset
 
-Rebuild only when the source, the tools, the characters or the weights change. You need Python 3.11 or later (the committed file was built with Python 3.14) and network access. Make the virtual environment outside the repository:
+Rebuild only when the source, the tools, the characters or the weights change. You need Python 3.11 or later (the committed file was built with Python 3.14) and network access. Make the virtual environment outside the repository.
+
+If you change the source font, do these edits before you run the script:
+
+- Change `commit`, the URLs, their SHA-256 values and `version` in the record.
+- Change the commit and the version in `NOTICE.txt`.
+- Read the new `OFL.txt` for Reserved Font Names.
+
+Then run these commands:
 
 ```bash
 python -m venv ~/ot-fonts-venv
@@ -124,9 +133,7 @@ The script stops if a source file does not match its SHA-256. It writes the subs
 2. Change the file name in `apps/web/src/app.css` and `NOTICE.txt`.
 3. Run the script again. It must exit with no error.
 4. Run `npm test`.
-5. Check the conjuncts in the app by eye. CI does not yet compare the shaping of the subset with the full font.
-
-If you change the source, first change `commit`, the URLs, their SHA-256 values and `version` in the record, and the commit and version in `NOTICE.txt`. Read the new `OFL.txt` for Reserved Font Names.
+5. Open the app and look at the conjuncts. Make sure that each one has the correct shape. CI does not yet compare the shaping of the subset with the full font.
 
 `requirements.txt` pins `fonttools`, `brotli` and `uharfbuzz`, with hashes. All three are necessary to get the same bytes. When you change a version, replace its hashes with the SHA-256 values of the files of that release on PyPI.
 
@@ -142,7 +149,7 @@ pre-commit runs the fast checks. CI runs the full checks for code and dependenci
 | `cargo test` | No | `Rust (fmt, clippy, test)` |
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
-| Type checks, Vitest, hook tests, builds, bundle budget | Hook tests only | `Web (format, lint, check, test, build)` |
+| Type checks, Vitest, hook tests, builds, bundle budget, font precache check | Hook tests only | `Web (format, lint, check, test, build)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
 

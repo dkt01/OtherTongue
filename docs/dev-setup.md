@@ -53,7 +53,7 @@ Quick start:
 - `npm run dev:web` starts the web app on <http://localhost:5173>. It sends `/api` to the API.
 - `pre-commit run --all-files` runs the fast checks. CI runs more checks.
 
-Never commit real setting values. Put examples in `.env.example`.
+Never commit real setting values. Git ignores `.env` and `.env.*` files. If you add an example file, name it `.env.example` and use placeholder values only.
 
 ## 5. Optional: Playwright browser for research agents
 
