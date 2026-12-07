@@ -236,7 +236,7 @@ Question for bead OtherTongue-6l7.157: in an alpha pack, a draft lesson can have
    - If the installed pack has no such step, the caller does not add the item.
    - In a strict pack, the caller adds due reviews only for items that are `native-verified` in the installed pack.
    - The same copy rule applies to the review session of bead OtherTongue-6l7.67.
-   - Proposed amendment: [ADR-0011](0011-spaced-repetition-scheduler.md) section 5, step 4 copies only from lessons that the learner completed. It adds a fallback when no step matches the facets.
+   - Proposed amendment: [ADR-0011](0011-spaced-repetition-scheduler.md) section 5, steps 4 and 5 copy only from lessons that the learner completed. They add a fallback when no step matches the facets.
 3. The 15-minute limit is a design guess. The alpha test measures the real time.
 
 ## 8. Refresher quizzes
