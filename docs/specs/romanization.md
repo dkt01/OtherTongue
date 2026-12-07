@@ -130,7 +130,7 @@ So the rule for the learner is: the typed answer is correct if it matches the **
 
 `kalu` is a spelling of కాలు (row 70), not of కళ్ళు (row 16). The author does not list it for కళ్ళు (section 5, rule 3).
 
-**Pool.** The pool is the set of lexemes that the quiz can show in the same session or lesson. The quiz passes the accept sets of the other lexemes to `compareAnswer` as `otherAcceptSets`. A match returns the `ambiguous` result ([keyboard.md](keyboard.md) 6.3 and 6.4, rule 8). The agent proposes the pool: all lexemes of the lesson, plus every lexeme in the same category, plus the singular and plural of the target. The pool definition is still open for the human (bead OtherTongue-4nt). Until then, authors must not list a spelling that is in the accept set of a sibling word (section 5, rule 3).
+**Pool.** The pool is the set of lexemes that the quiz can show in the same session or lesson. The quiz passes the accept sets of the other lexemes to `compareAnswer` as `otherAcceptSets`. A match returns the `ambiguous` result ([keyboard.md](keyboard.md) 6.3 and 6.4, rule 8). Decision (human, 2026-12-06, bead OtherTongue-4nt): the pool is the set of lexemes in the current quiz session. A refresher quiz (a review that combines past lessons) is a quiz session too, so its pool is the lexemes in that refresher. Authors must still not list a spelling that is in the accept set of a sibling word (section 5, rule 3), because a refresher can combine any lessons.
 
 ### 4.2 Normalization before the compare
 
