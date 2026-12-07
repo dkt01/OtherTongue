@@ -1,7 +1,7 @@
 # Lesson player and quiz screens: 3 options
 
 - **Bead:** OtherTongue-6l7.30. The human selects in bead OtherTongue-6l7.31.
-- **Status:** Option C selected by the human, 2026-12-07. The changes after the choice are not reviewed yet. The accessibility notes are at the end.
+- **Status:** Option C selected by the human, 2026-12-07. The `accessibility` agent re-checked the changes from source. The accessibility notes are at the end.
 - **Inputs:** [ADR-0010](../../docs/adr/0010-lesson-and-quiz-format.md), [lessons spec](../../docs/specs/lessons.md), [ADR-0006](../../docs/adr/0006-tts-model-credits-and-clip-replacement.md) D9 and D12, [romanization spec](../../docs/specs/romanization.md) section 4.5. The draft labels and the "No sound" path also use PR #78, which is not accepted.
 - **Visual style:** the overall style is not chosen yet (bead OtherTongue-uei.43). All 3 options use the current app style: system font, plain surfaces and one blue accent.
 
@@ -170,7 +170,7 @@ This was the designer's advice before the choice. The human chose option C.
 
 ## Status of the MAJOR findings in option C
 
-The line numbers in the accessibility notes refer to the files before this change (commit ab03c3a). Re-check of 89fbc4f, 2026-12-07, from source: the option C MAJORs and the shared heading MAJOR are fixed; the read-only views added 2 MAJORs, fixed after. The `accessibility` agent has not checked those 2 fixes.
+The line numbers in the accessibility notes refer to the files before this change (commit ab03c3a). Re-check of 89fbc4f, 2026-12-07, from source: the option C MAJORs and the shared heading MAJOR are fixed; the read-only views added 2 MAJORs, fixed after. A re-check of df69036 found both fixed. Not rendered and not tried with a screen reader.
 
 | Finding | Change in the mockup |
 |---|---|
