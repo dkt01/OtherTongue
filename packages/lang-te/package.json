@@ -1,0 +1,19 @@
+{
+  "name": "@othertongue/lang-te",
+  "private": true,
+  "version": "0.1.0",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "exports": {
+    "./text": "./src/text.ts"
+  },
+  "scripts": {
+    "check": "tsc -p . && tsc -p tsconfig.test.json",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.3"
+  },
+  "sideEffects": false
+}

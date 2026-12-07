@@ -19,7 +19,8 @@
     "region": { "enum": ["telangana", "coastal-andhra", "rayalaseema"] },
     "regions": { "type": "array", "items": { "$ref": "#/$defs/region" } },
     "regionNotes": { "type": ["string", "null"] },
-    "audio": { "type": "array", "maxItems": 1, "items": { "$ref": "#/$defs/text" } },
+    "audioKey": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "audio": { "type": "array", "maxItems": 1, "items": { "$ref": "#/$defs/audioKey" } },
     "ttsText": { "type": ["string", "null"] },
     "questionId": {
       "type": "string",
@@ -79,7 +80,7 @@
         "batch": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
         "item": {
           "type": "string",
-          "pattern": "^(B[0-9]+-[0-9]{2,3}[a-z]?|A[0-9]+-[0-9]{3}|[A-Z][0-9]{1,2}[a-z]?)$"
+          "pattern": "^(B[0-9]+-[0-9]{2,3}[a-z]?|[A-Z][0-9]{1,2}[a-z]?)$"
         },
         "reviewer": { "$ref": "#/$defs/roleId" },
         "covers": { "type": "array", "items": { "$ref": "#/$defs/aspect" } },

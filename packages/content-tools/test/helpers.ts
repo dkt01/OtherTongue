@@ -1,7 +1,10 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { formatError } from '../src/errors.ts';
+import type { ContentError } from '../src/errors.ts';
+import { validateContent } from '../src/validate.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const repoRoot = resolve(here, '../../..');
@@ -12,7 +15,14 @@ export type Json = Record<string, unknown>;
 /** Extract the example files of ADR-0008 section 15: path -> parsed JSON. */
 export function adrExamples(): Map<string, Json> {
   const adr = readFileSync(join(repoRoot, 'docs/adr/0008-content-schema.md'), 'utf8');
-  const section = adr.slice(adr.indexOf('## 15. Full examples'), adr.indexOf('### 15.5'));
+  const start = adr.indexOf('## 15. Full examples');
+  const end = adr.indexOf('### 15.5');
+  if (start === -1 || end === -1 || end < start) {
+    throw new Error(
+      'adrExamples: the headings "## 15. Full examples" and "### 15.5" are not both in docs/adr/0008-content-schema.md; the examples cannot be read',
+    );
+  }
+  const section = adr.slice(start, end);
   const out = new Map<string, Json>();
   for (const m of section.matchAll(/`(content\/[^`]+\.json)`:\n\n```json\n([\s\S]*?)\n```/g)) {
     out.set(m[1] as string, JSON.parse(m[2] as string) as Json);
@@ -42,7 +52,11 @@ export const reviewers: Json = {
 
 export const tags: Json = {
   schema_version: 1,
-  tags: [{ id: 'body', label_en: 'Body' }],
+  tags: [
+    { id: 'body', label_en: 'Body' },
+    { id: 'verbs', label_en: 'Verbs' },
+    { id: 'food', label_en: 'Food' },
+  ],
 };
 
 /** A full valid tree: the ADR examples plus the language, reviewer and tag files. */
@@ -52,16 +66,148 @@ export function validTree(): Map<string, Json | string> {
   tree.set('te/language.json', language);
   tree.set('reviewers.json', reviewers);
   tree.set('tags.json', tags);
+  // The kin rule example refers to a source and a lexeme that the ADR does not show.
+  tree.set('te/sources/te-src-seed-relationships.json', {
+    schema_version: 1,
+    type: 'source',
+    id: 'te-src-seed-relationships',
+    language: 'te',
+    source_type: 'native-speaker',
+    title: 'Seed word list: Relationships, from the native speaker ns-1',
+    url: null,
+    accessed: '2026-12-05',
+  });
+  tree.set('te/lexemes/te-bava.json', {
+    schema_version: 1,
+    type: 'lexeme',
+    id: 'te-bava',
+    language: 'te',
+    script: 'బావ',
+    romanization_iso15919: 'bāva',
+    romanization_casual: ['bava'],
+    gloss_en: ['brother-in-law'],
+    part_of_speech: 'noun',
+    register: 'neutral',
+    verification: { state: 'draft', reviewer: null, promoted_by: null, evidence: [], reopened: [] },
+    revision: 1,
+  });
+  // The examples cite rows of the real batch files, so the tree carries them.
+  for (const name of ['2026-12-05-seed-batch.md', '2026-12-06-batch2.md']) {
+    tree.set(`review/${name}`, readFileSync(join(repoRoot, 'content', 'review', name), 'utf8'));
+  }
   return structuredClone(tree);
+}
+
+const tempFolders: string[] = [];
+// Each test file runs in its own process. Remove the temp folders when it ends.
+process.on('exit', () => {
+  for (const d of tempFolders) rmSync(d, { recursive: true, force: true });
+});
+
+/** Make an empty temp folder that is removed when the test process ends. */
+export function tempFolder(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'content-tools-'));
+  tempFolders.push(dir);
+  return dir;
 }
 
 /** Write a tree to a fresh temp folder and return the folder. Values that are strings are written raw. */
 export function writeTree(tree: Map<string, Json | string>): string {
-  const root = mkdtempSync(join(tmpdir(), 'content-tools-'));
+  const root = tempFolder();
   for (const [rel, v] of tree) {
     const abs = join(root, rel);
     mkdirSync(dirname(abs), { recursive: true });
     writeFileSync(abs, typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n');
   }
   return root;
+}
+
+export const FILES = {
+  kannu: 'te/lexemes/te-kannu.json',
+  tinu: 'te/lexemes/te-tinu.json',
+  bava: 'te/lexemes/te-bava.json',
+  example: 'te/examples/te-ex-nenu-annam-tinnanu.json',
+  kin: 'te/kin/te-kin-bava-w-eb.json',
+  source: 'te/sources/te-src-seed-body-parts.json',
+  language: 'te/language.json',
+};
+
+export type Tree = Map<string, Json | string>;
+
+/** The record parsed in a tree, to edit it in place. */
+export function rec(tree: Tree, file: string): Json {
+  return tree.get(file) as Json;
+}
+
+/** `te-kannu` to `te-eye2`: a copy of a lexeme under a new ID, with its form IDs renamed. */
+export function cloneLexeme(tree: Tree, from: string, to: string): string {
+  const src = JSON.stringify(tree.get(`te/lexemes/${from}.json`)).replaceAll(from, to);
+  const file = `te/lexemes/${to}.json`;
+  tree.set(file, JSON.parse(src) as Json);
+  return file;
+}
+
+/** A non-native web source, for region citations. */
+export function addWebSource(tree: Tree): string {
+  tree.set('te/sources/te-src-wiki.json', {
+    schema_version: 1,
+    type: 'source',
+    id: 'te-src-wiki',
+    language: 'te',
+    source_type: 'website',
+    title: 'Wiktionary entry',
+    url: 'https://te.wiktionary.org/w/index.php?title=x&oldid=1',
+    accessed: '2026-12-05',
+  });
+  return 'te-src-wiki';
+}
+
+/**
+ * Make te-kannu a complete native-verified record: every required aspect covered by an answered
+ * row of batch 1 (A1 is answered "correct" there).
+ */
+export function makeKannuVerified(tree: Tree): Json {
+  const k = rec(tree, FILES.kannu);
+  k.questions = [];
+  k.verification = {
+    state: 'native-verified',
+    reviewer: 'ns-1',
+    promoted_by: 'maintainer-1',
+    evidence: [
+      {
+        batch: '2026-12-05-seed-batch',
+        item: 'A1',
+        reviewer: 'ns-1',
+        covers: ['script', 'meaning', 'register'],
+        revision: 1,
+      },
+      {
+        batch: '2026-12-05-seed-batch',
+        item: 'B1',
+        reviewer: 'ns-1',
+        covers: ['romanization', 'forms'],
+        targets: ['te-kannu', 'te-kannu-plural', 'te-kannu-oblique'],
+        revision: 1,
+      },
+    ],
+    reopened: [],
+  };
+  return k;
+}
+
+/** Run the validator on a tree and give the errors. */
+export function runTree(tree: Tree) {
+  return validateContent({ root: writeTree(tree), schemaDir });
+}
+
+/** Validate a tree after `edit` changed it. */
+export function runWith(edit: (tree: Tree) => void) {
+  const tree = validTree();
+  edit(tree);
+  return runTree(tree);
+}
+
+/** `file: field: problem` lines, to match in a test. */
+export function lines(list: ContentError[]): string[] {
+  return list.map(formatError);
 }

@@ -2,6 +2,10 @@
 
 **Date:** 2026-12-05 · **Bead:** OtherTongue-iq3.13 · **Time needed:** about 30–40 minutes
 
+**Batch:** 1
+
+**Reviewer:** ns-1
+
 Thank you for the word lists! We found some things we want to check before the app teaches them. We think some of them are typos, but we may be wrong. Everyday spoken Telugu is exactly what we want, so if the "textbook" form is not what people really say, please tell us.
 
 **How to answer:** write in the **Your answer** column. Short answers are fine ("yes", "no, it is …", "both are used"). If you are not sure, write "not sure".

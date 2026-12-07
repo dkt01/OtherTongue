@@ -8,7 +8,7 @@ Run all commands from the repository root. On Windows Git Bash, if `cargo` is no
 
 | Command | What it does |
 |---|---|
-| `npm install` | Installs the JavaScript dependencies for the workspaces (npm workspaces: `apps/web`, `apps/site`, `packages/content-tools`). CI uses `npm ci`, which installs the exact versions in `package-lock.json`. |
+| `npm install` | Installs the JavaScript dependencies for the workspaces (npm workspaces: `apps/web`, `apps/site`, `packages/content-tools`, `packages/lang-te`). CI uses `npm ci`, which installs the exact versions in `package-lock.json`. |
 | `pre-commit install` | Installs the Git hook that runs the fast checks before each commit. |
 | `npm run doctor` | Checks that the required tools and versions are installed. |
 
@@ -33,15 +33,55 @@ API settings come from environment variables (this is the only list until `docs/
 | `cargo test --locked` | Rust tests. |
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
 | `npm run lint` | ESLint. |
-| `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools). |
-| `npm test` | Vitest (web), the content tool tests (`node --test`) and the Claude Code hook tests. |
-| `npm run content:validate` | Checks every content file under `content/` against the JSON Schema files in `content/schema/v1/`. It checks required fields, enum values, file name and folder, no `\u` escapes and one schema version. Each error prints the file, the item ID, the field and the problem, and the exit code is 1. Cross-entry and Telugu text checks come in a later bead. CI runs it as `Content (schema, validate)` and pre-commit as `content-validate`. See [ADR-0008](adr/0008-content-schema.md) section 14. |
+| `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). |
+| `npm test` | Vitest (web), the content tool and lang-te tests (`node --test`) and the Claude Code hook tests. |
+| `npm run content:validate` | Checks all content under `content/`. CI runs it as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
+
+### Content validator
+
+`npm run content:validate [-- --root <content folder>]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
+
+Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Checks 9, 10 and 13 are not done yet (see the end of this section).
+
+Checks on each file (JSON Schema and layout):
+
+- Required fields, enum values, formats, and no unknown fields.
+- The file name equals the ID, the folder matches the type, and `language` equals the folder.
+- No symbolic links (they are not followed), no stray JSON file, no byte order mark, and no escaped non-ASCII characters.
+- No `quote` key anywhere (ADR-0007).
+
+Checks across all files:
+
+- One schema version in all files.
+
+Cross-entry checks (they run on the files that passed the checks on each file):
+
+- IDs: pattern, language and type prefix, form ID prefix, and unique across records and forms.
+- References: `examples`, `synonyms` (both ways), kin `terms` and `candidates`, `sources[].source`, `tags`, reviewer roles, and `superseded_by` (no chains, and the target ships). A superseded record is frozen, so its own links are not checked.
+- Text rules: the text is NFC (Unicode normalization form C, one fixed form for each character sequence). U+200B, U+FEFF, U+200E, U+200F and U+00AD are errors. ZWJ and ZWNJ are warnings. Spacing, allowed characters for each field, `tts_text` letters and casual spelling rules are checked. A language with no text module is an error.
+- Kin rules: path grammar, normal form, sex of W and H steps, prefix against `rel_age_to_speaker`, duplicate meaning, `basis` rules, vocative forms, and unique scripts of kin-term lexemes (H11).
+- Verification: states, role kinds, and evidence. Each evidence row must exist in the batch files of the `review` folder, be answered, and match the reviewer. Coverage with `reopened` and the batch file header lines and row IDs are checked too.
+- Sources and regions: author, `url` and deny list, region claims and `region_notes`.
+
+Output and exit codes:
+
+- Each error prints the file, the item ID, the field and the problem. Control characters are escaped. A warning starts with `warning:` and goes to stderr. It does not fail the run.
+- The summary has `Entries`, `By state`, `By type` and `By tag`, then the counts of errors and warnings. `Entries` counts the lexemes, examples and kin rules. The G1 report uses the summary. `By tag` ends with `(no tag) N` for entries with no tag. The counts include only files that passed the checks on each file.
+- With errors, the errors and the summary go to stderr. Without errors, the summary goes to stdout.
+- The run prints a notice that `--base` does not exist yet, so the change rule is skipped.
+- Exit code 0: no error. 1: errors in the content. 2: a bad argument, a missing folder or an unexpected failure of the tool.
+
+Not done yet:
+
+- Rules that need a base commit (`--base`, ADR-0008 check 9, bead OtherTongue-i3w.53): the change rule, kin rule 7 (evidence and `reopened` targets are paths of the rule), "evidence targets exist", the batch file rule 6 warning, and the verification report.
+- The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
+- The audio checks (check 13, the ADR-0009 beads).
 
 ## What runs where
 
@@ -62,14 +102,14 @@ pre-commit runs the fast checks. CI runs the full checks for code and dependenci
 The four CI job names other than `Content (schema, validate)` are required checks on `main`. `Content (schema, validate)` is not required yet. [ADR-0008](adr/0008-content-schema.md) section 14 (CI job, rule 7) names three conditions for it:
 
 - The branch ruleset requires up-to-date branches and applies to administrators too (question H9).
-- Batch 1 and batch 2 have their `**Batch:**` and `**Reviewer:**` header lines (bead i3w.4, or i3w.12 if i3w.4 has not merged).
+- Batch 1 and batch 2 have their `**Batch:**` and `**Reviewer:**` header lines (added in the PR for bead i3w.12).
 - The validator is green on `main`.
 
 When all three hold, a human adds the job to the branch ruleset.
 
 On a pull request the job works out the base as the first parent of the merge commit. On a push to `main` the base is the commit before the push. The job fails if that commit is missing or is not an ancestor of `HEAD`.
 
-The validator has no `--base` option yet. The change rule comes with bead i3w.12. Until then the job sets `CONTENT_BASE`, but the validator does not read it. No local recovery command exists for a failed push run until i3w.12 adds `--base`.
+The validator has no `--base` option yet. The change rule comes with bead OtherTongue-i3w.53. Until then the job sets `CONTENT_BASE`, but the validator does not read it. No local recovery command exists for a failed push run until bead OtherTongue-i3w.53 adds `--base`.
 
 Each push to `main` has its own concurrency group, so a later push does not cancel or replace an earlier run. On a pull request, a new run cancels the older run for the same ref.
 
