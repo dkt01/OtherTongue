@@ -1,3 +1,4 @@
+import { defaultClientConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -30,10 +31,14 @@ export default defineConfig({
     // scripts/check-bundle-size.mjs reads the manifest to find the initial chunks.
     manifest: true,
   },
+  // In tests, use Svelte's browser build so `$effect` runs. Without these conditions the effect test fails.
+  resolve: process.env.VITEST ? { conditions: [...defaultClientConditions] } : undefined,
   server: {
     proxy: { '/api': 'http://127.0.0.1:8080' },
   },
   test: {
     include: ['src/**/*.test.ts'],
+    // Tests run in happy-dom, which provides the DOM.
+    environment: 'happy-dom',
   },
 });
