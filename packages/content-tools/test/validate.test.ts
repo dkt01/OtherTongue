@@ -1,10 +1,20 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { formatError } from '../src/errors.ts';
 import { findUnicodeEscapes, validateContent } from '../src/validate.ts';
-import { adrExamples, repoRoot, schemaDir, validTree, writeTree } from './helpers.ts';
+import {
+  adrExamples,
+  repoRoot,
+  reviewers,
+  schemaDir,
+  tags,
+  tempFolder,
+  validTree,
+  writeTree,
+} from './helpers.ts';
 import type { Json } from './helpers.ts';
 
 const KANNU = 'te/lexemes/te-kannu.json';
@@ -161,12 +171,94 @@ describe('missing required fields', () => {
     assert.equal(errors.length, 1);
   });
 
-  it('reviewers and tags files', () => {
-    const tree = validTree();
-    delete (tree.get('reviewers.json') as Json).reviewers;
-    delete (tree.get('tags.json') as Json).tags;
-    const fields = run(tree).map((e) => `${e.file}:${e.field}`);
-    assert.deepEqual(fields.sort(), ['reviewers.json:reviewers', 'tags.json:tags']);
+  /** A tree that has only the two list files, so that no reference check reports on them. */
+  function listsOnly(edit: (lists: { reviewers: Json; tags: Json }) => void) {
+    const tree = new Map<string, Json | string>([
+      ['reviewers.json', structuredClone(reviewers)],
+      ['tags.json', structuredClone(tags)],
+    ]);
+    edit({ reviewers: tree.get('reviewers.json') as Json, tags: tree.get('tags.json') as Json });
+    return run(tree);
+  }
+  const first = (v: unknown): Json => (v as Json[])[0] as Json;
+
+  for (const field of ['schema_version', 'reviewers']) {
+    it(`reviewers.json: missing ${field}`, () => {
+      const errors = listsOnly((l) => delete l.reviewers[field]);
+      assert.deepEqual(
+        errors.map((e) => `${e.file}:${e.field}`),
+        [`reviewers.json:${field}`],
+      );
+    });
+  }
+  for (const field of ['id', 'kind', 'languages']) {
+    it(`reviewers.json: reviewer without ${field}`, () => {
+      const errors = listsOnly((l) => delete first(l.reviewers.reviewers)[field]);
+      assert.deepEqual(
+        errors.map((e) => e.field),
+        [`reviewers[0].${field}`],
+      );
+    });
+  }
+  for (const field of ['schema_version', 'tags']) {
+    it(`tags.json: missing ${field}`, () => {
+      const errors = listsOnly((l) => delete l.tags[field]);
+      assert.deepEqual(
+        errors.map((e) => `${e.file}:${e.field}`),
+        [`tags.json:${field}`],
+      );
+    });
+  }
+  for (const field of ['id', 'label_en']) {
+    it(`tags.json: tag without ${field}`, () => {
+      const errors = listsOnly((l) => delete first(l.tags.tags)[field]);
+      assert.deepEqual(
+        errors.map((e) => e.field),
+        [`tags[0].${field}`],
+      );
+    });
+  }
+
+  it('reviewers.json: wrong role kind and bad role ID', () => {
+    let errors = listsOnly((l) => (first(l.reviewers.reviewers).kind = 'human'));
+    assert.deepEqual(
+      errors.map((e) => e.field),
+      ['reviewers[0].kind'],
+    );
+    errors = listsOnly((l) => (first(l.reviewers.reviewers).id = 'Ns_1'));
+    assert.deepEqual(
+      errors.map((e) => e.field),
+      ['reviewers[0].id'],
+    );
+  });
+});
+
+describe('missing fields of reopened items and kin terms', () => {
+  const withReopened = (edit: (item: Json) => void) =>
+    runEdited(KANNU, (r) => {
+      const item: Json = { aspect: 'romanization', targets: ['te-kannu'], revision: 1 };
+      edit(item);
+      (r.verification as { reopened: Json[] }).reopened = [item];
+    });
+  for (const field of ['aspect', 'revision', 'targets']) {
+    it(`reopened item without ${field}`, () => {
+      const errors = withReopened((item) => delete item[field]);
+      assert.deepEqual(
+        errors.map((e) => e.field),
+        [`verification.reopened[0].${field}`],
+      );
+    });
+  }
+  it('reopened item with a wrong aspect', () => {
+    const errors = withReopened((item) => (item.aspect = 'spelling'));
+    assert.equal(errors[0]?.field, 'verification.reopened[0].aspect');
+  });
+  it('kin term without id', () => {
+    const errors = runEdited(KIN, (r) => delete (r.terms as Json[])[0]?.id);
+    assert.deepEqual(
+      errors.map((e) => e.field),
+      ['terms[0].id'],
+    );
   });
 });
 
@@ -230,18 +322,168 @@ describe('wrong enum values', () => {
   });
 });
 
+describe('wrong form feature values', () => {
+  const wrong: [string, unknown][] = [
+    ['person', '4'],
+    ['person', 1],
+    ['number', 'dual'],
+    ['gender', 'x'],
+    ['humanness', 'x'],
+    ['clusivity', 'x'],
+    ['tense', 'present'],
+    ['aspect', 'x'],
+    ['mood', 'x'],
+    ['polarity', 'x'],
+    ['politeness', 'x'],
+    ['case', 'x'],
+  ];
+  for (const [key, value] of wrong) {
+    it(`features.${key} = ${JSON.stringify(value)} gives one error`, () => {
+      const errors = runEdited(TINU, (r) => {
+        (((r.forms as Json[])[0] as Json).features as Json)[key] = value;
+      });
+      assert.equal(errors.length, 1, errors.map(formatError).join('; '));
+      assert.equal(errors[0]?.field, `forms[0].features.${key}`);
+    });
+  }
+  it('an unknown feature key gives one error', () => {
+    const errors = runEdited(TINU, (r) => {
+      (((r.forms as Json[])[0] as Json).features as Json).tone = 'high';
+    });
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0]?.field, 'forms[0].features.tone');
+  });
+});
+
+describe('review points of PR 46', () => {
+  it('language.json is checked with the language schema, whatever its type', () => {
+    const errors = runEdited(LANGUAGE, (r) => (r.type = 'lexeme'));
+    assert.ok(errors.length >= 1);
+    assert.ok(
+      errors.some((e) => e.field === 'type'),
+      errors.map(formatError).join('; '),
+    );
+  });
+
+  it('evidence cannot cite an audio row ID', () => {
+    const errors = runEdited(KANNU, (r) => {
+      ((r.verification as { evidence: Json[] }).evidence[0] as Json).item = 'A1-001';
+    });
+    assert.ok(errors.some((e) => e.field === 'verification.evidence[0].item'));
+  });
+
+  it('an audio key is 64 lower-case hex characters', () => {
+    assert.deepEqual(
+      runEdited(KANNU, (r) => (r.audio = ['a'.repeat(64)])),
+      [],
+    );
+    for (const bad of ['a'.repeat(63), 'A'.repeat(64), 'g'.repeat(64), 'clip.mp3']) {
+      const errors = runEdited(KANNU, (r) => (r.audio = [bad]));
+      assert.equal(errors.length, 1, bad);
+      assert.equal(errors[0]?.field, 'audio[0]');
+    }
+  });
+
+  it('dates reject a month or day that does not exist', () => {
+    for (const bad of ['2026-13-45', '2026-00-10', '2026-12-32', '2026-12-00']) {
+      assert.equal(runEdited(SOURCE, (r) => (r.accessed = bad)).length, 1, bad);
+    }
+    for (const bad of ['2026-13', '2026-12-45']) {
+      assert.equal(runEdited(SOURCE, (r) => (r.published = bad)).length, 1, bad);
+    }
+    assert.deepEqual(
+      runEdited(SOURCE, (r) => ((r.accessed = '2026-12-31'), (r.published = '2026-02'))),
+      [],
+    );
+  });
+
+  it('a record folder called constructor is a layout error, not a crash', () => {
+    const tree = validTree();
+    tree.set('te/constructor/x.json', '{}');
+    tree.set('te/__proto__/x.json', '{}');
+    const errors = run(tree);
+    assert.ok(errors.some((e) => e.file === 'te/constructor'));
+  });
+
+  it('a symbolic link is a layout error and is not followed', (t) => {
+    const root = writeTree(validTree());
+    const outside = tempFolder();
+    writeFileSync(join(outside, 'secret.json'), '{"password":"x"}\n');
+    try {
+      symlinkSync(join(outside, 'secret.json'), join(root, 'te', 'lexemes', 'te-link.json'));
+      symlinkSync(outside, join(root, 'te', 'kin2'), 'dir');
+      symlinkSync(join(outside, 'secret.json'), join(root, 'stray-link.json'));
+    } catch {
+      t.skip('this system does not allow symbolic links');
+      return;
+    }
+    const errors = validateContent({ root, schemaDir }).errors;
+    const files = errors.map((e) => e.file);
+    assert.ok(files.includes('te/lexemes/te-link.json'), files.join(', '));
+    assert.ok(files.includes('te/kin2'));
+    assert.ok(files.includes('stray-link.json'));
+    assert.ok(errors.every((e) => !e.problem.includes('password')));
+  });
+
+  it('a symbolic language.json is a layout error', (t) => {
+    const root = writeTree(validTree());
+    const outside = tempFolder();
+    writeFileSync(join(outside, 'language.json'), '{"password":"x"}\n');
+    try {
+      rmSync(join(root, LANGUAGE));
+      symlinkSync(join(outside, 'language.json'), join(root, LANGUAGE));
+    } catch {
+      t.skip('this system does not allow symbolic links');
+      return;
+    }
+    const errors = validateContent({ root, schemaDir }).errors;
+    assert.ok(errors.some((e) => e.file === LANGUAGE && /symbolic link/.test(e.problem)));
+    assert.ok(errors.every((e) => !e.problem.includes('password')));
+  });
+
+  it('a stray JSON file in the content folder is a layout error', () => {
+    const tree = validTree();
+    tree.set('stray.json', '{}');
+    assert.ok(run(tree).some((e) => e.file === 'stray.json'));
+  });
+
+  it('printed errors escape control characters', () => {
+    const esc = String.fromCharCode(27);
+    const text = formatError({
+      file: 'a.json',
+      id: 'x\n::error::fake',
+      field: `f${esc}[31m`,
+      problem: `bad ${String.fromCodePoint(0x202e)}text${String.fromCodePoint(0x2028)}`,
+    });
+    assert.ok(!text.includes('\n'));
+    assert.ok(!text.includes(esc));
+    assert.ok(!text.includes(String.fromCodePoint(0x202e)));
+    assert.ok(!text.includes(String.fromCodePoint(0x2028)));
+    assert.match(text, /\\u\{a\}::error::fake/);
+    assert.match(text, /\\u\{1b\}/);
+  });
+
+  it('ajv is a dev dependency of the private tool', () => {
+    const pkg = JSON.parse(
+      readFileSync(join(repoRoot, 'packages/content-tools/package.json'), 'utf8'),
+    ) as { dependencies?: Record<string, string>; devDependencies: Record<string, string> };
+    assert.equal(pkg.dependencies?.ajv, undefined);
+    assert.ok(pkg.devDependencies.ajv);
+  });
+});
+
 describe('other structural checks', () => {
   it('rejects an unknown field, with the field name', () => {
-    const errors = runEdited(KANNU, (r) => (r.quote = 'x'));
+    const errors = runEdited(KANNU, (r) => (r.colour = 'x'));
     assert.equal(errors.length, 1);
-    assert.equal(errors[0]?.field, 'quote');
+    assert.equal(errors[0]?.field, 'colour');
   });
 
   it('rejects wrong types and bad formats', () => {
     assert.equal(runEdited(KANNU, (r) => (r.revision = 0)).length, 1);
     assert.equal(runEdited(KANNU, (r) => (r.gloss_en = [])).length, 1);
     assert.equal(runEdited(KANNU, (r) => (r.id = 'Te Kannu')).length >= 1, true);
-    assert.equal(runEdited(KANNU, (r) => (r.audio = ['a', 'b'])).length, 1);
+    assert.equal(runEdited(KANNU, (r) => (r.audio = ['a'.repeat(64), 'b'.repeat(64)])).length, 1);
     assert.equal(runEdited(KANNU, (r) => (r.questions = ['what'])).length, 1);
     assert.equal(runEdited(SOURCE, (r) => (r.url = 'http://example.org')).length, 1);
     assert.equal(runEdited(SOURCE, (r) => (r.accessed = '5 Dec 2026')).length, 1);

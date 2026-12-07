@@ -1,0 +1,234 @@
+import type { Corpus, Example, KinRule, Lexeme, Role } from './records.ts';
+import type { Report } from './report.ts';
+
+type Verified = Lexeme | Example | KinRule;
+
+/** Every aspect target a record requires for `native-verified` (section 10, rule 4). */
+export function requiredCoverage(rec: Verified): { aspect: string; target: string | null }[] {
+  const out: { aspect: string; target: string | null }[] = [];
+  if (rec.type === 'lexeme') {
+    const lex = rec as Lexeme;
+    const forms = (lex.forms ?? []).filter((f) => f.superseded_by === undefined);
+    out.push(
+      { aspect: 'script', target: null },
+      { aspect: 'meaning', target: null },
+      { aspect: 'register', target: null },
+      { aspect: 'romanization', target: lex.id },
+    );
+    for (const f of forms) {
+      out.push({ aspect: 'romanization', target: f.id }, { aspect: 'forms', target: f.id });
+    }
+  } else if (rec.type === 'example') {
+    out.push({ aspect: 'text', target: null }, { aspect: 'register', target: null });
+  } else if (rec.type === 'kin-rule') {
+    for (const p of (rec as KinRule).paths) {
+      for (const aspect of ['kin-term', 'kin-use', 'kin-path']) out.push({ aspect, target: p });
+    }
+  }
+  return out;
+}
+
+/**
+ * Is the aspect (and target) covered? An evidence item has the aspect in `covers` (and the
+ * target in `targets`), and its revision is at least that of every `reopened` item for the same
+ * aspect and target (section 10, "Coverage").
+ */
+export function isCovered(rec: Verified, aspect: string, target: string | null): boolean {
+  const v = rec.verification;
+  const reopened = v.reopened.filter(
+    (x) => x.aspect === aspect && (target === null || (x.targets ?? []).includes(target)),
+  );
+  const minRevision = Math.max(0, ...reopened.map((x) => x.revision));
+  return v.evidence.some(
+    (e) =>
+      e.covers.includes(aspect) &&
+      (target === null || (e.targets ?? []).includes(target)) &&
+      e.revision >= minRevision,
+  );
+}
+
+type Roles = Map<string, Role>;
+
+/** Evidence items: each is unique, resolves to an answered batch row and matches its reviewer. */
+function checkEvidence(corpus: Corpus, r: Report, roles: Roles, file: string, rec: Verified): void {
+  const id = rec.id;
+  const cited = new Set<string>();
+  rec.verification.evidence.forEach((e, i) => {
+    const at = (f: string) => `verification.evidence[${i}].${f}`;
+    const key = `${e.batch}\u0000${e.item}`;
+    if (cited.has(key)) {
+      r.error(
+        file,
+        id,
+        at('item'),
+        `batch ${e.batch}, row ${e.item} is cited twice in this record`,
+      );
+    }
+    cited.add(key);
+    const eRole = roles.get(e.reviewer);
+    if (eRole && eRole.kind !== 'native-speaker') {
+      r.error(
+        file,
+        id,
+        at('reviewer'),
+        `role "${e.reviewer}" is a ${eRole.kind}; evidence needs a native-speaker role`,
+      );
+    }
+    if (eRole && !eRole.languages.includes(rec.language)) {
+      r.error(
+        file,
+        id,
+        at('reviewer'),
+        `role "${e.reviewer}" does not cover language ${rec.language}`,
+      );
+    }
+    if (e.revision > rec.revision) {
+      r.error(
+        file,
+        id,
+        at('revision'),
+        `evidence revision ${e.revision} is higher than the record revision ${rec.revision}`,
+      );
+    }
+    const batch = corpus.batches.files.get(e.batch);
+    if (!batch) {
+      r.error(file, id, at('batch'), `no batch file review/${e.batch}.md in the content folder`);
+      return;
+    }
+    if (batch.reviewer !== null && batch.reviewer !== e.reviewer) {
+      r.error(
+        file,
+        id,
+        at('reviewer'),
+        `the batch file has reviewer "${batch.reviewer}", not "${e.reviewer}"`,
+      );
+    }
+    const row = batch.rows.get(e.item);
+    if (!row) {
+      r.error(file, id, at('item'), `batch ${e.batch} has no question row ${e.item}`);
+    } else if (!row.answered) {
+      r.error(
+        file,
+        id,
+        at('item'),
+        `row ${e.item} of batch ${e.batch} is not answered (empty, "not sure", "skipped" or "-")`,
+      );
+    }
+  });
+}
+
+/** A reopened item is never ahead of the record. */
+function checkReopened(r: Report, file: string, rec: Verified): void {
+  rec.verification.reopened.forEach((x, i) => {
+    if (x.revision > rec.revision) {
+      r.error(
+        file,
+        rec.id,
+        `verification.reopened[${i}].revision`,
+        `revision ${x.revision} is higher than the record revision ${rec.revision}`,
+      );
+    }
+  });
+}
+
+/** Conditions of state `agent-checked` (section 10, "Who sets each state"). */
+function checkAgentChecked(r: Report, roles: Roles, file: string, rec: Verified): void {
+  const v = rec.verification;
+  const id = rec.id;
+  const rr = v.reviewer === null ? undefined : roles.get(v.reviewer);
+  if (rr && rr.kind === 'native-speaker') {
+    r.error(
+      file,
+      id,
+      'verification.reviewer',
+      `role "${v.reviewer}" is a native-speaker; agent-checked needs an agent or maintainer`,
+    );
+  }
+  const nativeEvidence = v.evidence.some((e) => roles.get(e.reviewer)?.kind === 'native-speaker');
+  if (rec.type === 'lexeme' && ((rec as Lexeme).sources ?? []).length === 0 && !nativeEvidence) {
+    r.error(
+      file,
+      id,
+      'sources',
+      'agent-checked needs one or more sources, or evidence from a native speaker',
+    );
+  }
+  if (rec.type === 'kin-rule') {
+    const k = rec as KinRule;
+    const ok =
+      (k.sources ?? []).length > 0 ||
+      nativeEvidence ||
+      (k.basis === 'agent-inferred' && (k.questions ?? []).length > 0);
+    if (!ok) {
+      r.error(
+        file,
+        id,
+        'sources',
+        'agent-checked needs sources, native speaker evidence, or basis "agent-inferred" with questions',
+      );
+    }
+  }
+}
+
+/** Rules for state `native-verified` (section 10, "Rules for native-verified"). */
+function checkNativeVerified(r: Report, roles: Roles, file: string, rec: Verified): void {
+  const v = rec.verification;
+  const id = rec.id;
+  const rr = v.reviewer === null ? undefined : roles.get(v.reviewer);
+  if (rr && rr.kind !== 'native-speaker') {
+    r.error(
+      file,
+      id,
+      'verification.reviewer',
+      `role "${v.reviewer}" is a ${rr.kind}; native-verified needs a native-speaker role`,
+    );
+  } else if (rr && !rr.languages.includes(rec.language)) {
+    r.error(
+      file,
+      id,
+      'verification.reviewer',
+      `role "${v.reviewer}" does not cover language ${rec.language}`,
+    );
+  }
+  const pr = v.promoted_by === null ? undefined : roles.get(v.promoted_by);
+  if (pr && pr.kind !== 'maintainer') {
+    r.error(
+      file,
+      id,
+      'verification.promoted_by',
+      `role "${v.promoted_by}" is a ${pr.kind}; native-verified needs a maintainer role`,
+    );
+  }
+  if (v.evidence.length === 0) {
+    r.error(file, id, 'verification.evidence', 'native-verified needs one or more evidence items');
+  }
+  for (const { aspect, target } of requiredCoverage(rec)) {
+    if (!isCovered(rec, aspect, target)) {
+      r.error(
+        file,
+        id,
+        'verification.evidence',
+        `native-verified needs coverage of ${aspect}${target === null ? '' : ` for ${target}`}, and no evidence covers it`,
+      );
+    }
+  }
+  if ((rec.questions ?? []).length > 0) {
+    r.error(file, id, 'questions', 'a native-verified item must have no open questions');
+  }
+}
+
+/** Check 7: verification, coverage, evidence and the batch file rules (ADR-0008 section 10). */
+export function checkVerification(corpus: Corpus, r: Report): void {
+  const roles: Roles = new Map(corpus.roles.map((x) => [x.id, x]));
+  const all: { file: string; rec: Verified }[] = [
+    ...corpus.lexemes,
+    ...corpus.examples,
+    ...corpus.kinRules,
+  ];
+  for (const { file, rec } of all) {
+    checkEvidence(corpus, r, roles, file, rec);
+    checkReopened(r, file, rec);
+    if (rec.verification.state === 'agent-checked') checkAgentChecked(r, roles, file, rec);
+    if (rec.verification.state === 'native-verified') checkNativeVerified(r, roles, file, rec);
+  }
+}
