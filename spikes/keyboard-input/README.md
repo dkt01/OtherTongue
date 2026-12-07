@@ -78,4 +78,14 @@ Chrome 158.0.8127.108 (read from the installed program) on Windows 11, driven by
 | Toggle `inputmode` (blur and refocus) | `inputmode` changed to `text` and back to `none`. The field had focus after each. |
 | Run automatic checks | Pass (caret at the end, `InputEvent`s received, value matched). |
 
-Not checked: Firefox and desktop Safari.
+### Desktop Firefox (2026-12-06)
+
+Firefox 161.0.1 on Windows 11, driven by the owner with a mouse and the physical keyboard. No log was kept. The owner reported the results.
+
+| Check | Result |
+|---|---|
+| Steps 1 to 5 | Worked the same as on iOS Safari. |
+| Click between on-screen keys | No character typed. Focus stayed in the field. |
+| Click "Telugu keys (toggle)" | No on-screen keyboard appears. Desktop has none. Typing with the physical keyboard worked. |
+
+Not checked: desktop Safari (it needs a Mac).
