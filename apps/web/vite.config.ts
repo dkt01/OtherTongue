@@ -22,7 +22,8 @@ export default defineConfig({
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
       workbox: {
-        // App shell only for now. Content packs and audio get their own caches (offline ADR).
+        // App shell only. Content packs in public/packs/ stay out of the precache: app code
+        // fetches them and keeps them in IndexedDB (ADR-0002, "Service worker caching").
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
       },
     }),

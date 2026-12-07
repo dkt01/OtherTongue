@@ -20,7 +20,7 @@ Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` sele
 | Command | What it does |
 |---|---|
 | `cargo run -p othertongue-api` | Starts the API on `127.0.0.1:8080`. Health check: <http://127.0.0.1:8080/api/health>. |
-| `npm run dev:web` | Starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to the API on `127.0.0.1:8080`. |
+| `npm run dev:web` | Builds the content packs, then starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to the API on `127.0.0.1:8080`. |
 | `npm run dev:site` | Starts the landing site dev server (Astro). |
 
 API settings come from environment variables (this is the only list until `docs/configuration.md` exists): `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`; use `json` in containers) and `RUST_LOG` (log filter, default `info`, for example `othertongue_api=debug`).
@@ -39,7 +39,8 @@ API settings come from environment variables (this is the only list until `docs/
 | `npm run content:validate` | Checks all content under `content/`. CI runs it as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
-| `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. |
+| `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
+| `npm run content:pack [-- --root <content folder>] [--out <folder>] [--version <n>]` | Builds the content packs. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
@@ -85,6 +86,34 @@ Not done yet:
 - Rules that need a base commit (`--base`, ADR-0008 check 9, bead OtherTongue-i3w.53): the change rule, kin rule 7 (evidence and `reopened` targets are paths of the rule), "evidence targets exist", the batch file rule 6 warning, and the verification report.
 - The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
 - The audio checks (check 13, the ADR-0009 beads).
+
+### Content pack build
+
+`npm run content:pack` reads `content/`, runs the validator and writes one pack for each language ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Content packs"). The pack ID is `<language>-core`. The default output folder is `apps/web/public/packs/`. Git ignores it. The web build copies it to `apps/web/dist/packs/`. The service worker does not precache it.
+
+| File | Contents |
+|---|---|
+| `<packId>/manifest.json` | `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion` and `files` |
+| `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution` and `items` |
+
+Paths in `files` are relative to `<packId>/<version>/`. The list is empty until packs have audio and fonts. No signature file exists yet (bead OtherTongue-uei.30). The format types are in `packages/content-tools/src/pack/format.ts`.
+
+What goes into a pack:
+
+- Only `agent-checked` and `native-verified` items. Each item keeps its state in `verification`. `draft` items do not ship, so a pack can be empty. The command then prints a warning.
+- Lexemes (with their forms), examples and kin rules. A kin rule ships only if all its terms ship. Links to items that do not ship are removed.
+- A superseded item or form ships as `{ "id", "superseded_by" }`, if its target is in the pack.
+- Only the fields in `SHIPPED` in `src/pack/build.ts`. A new schema field needs a place in `SHIPPED` or `NOT_SHIPPED`, or the tests fail.
+
+The pack version:
+
+- The default is the commit time of `HEAD` in seconds, from `git`. So two builds of one commit give the same bytes.
+- Set `--version` or the environment variable `OT_PACK_VERSION` (a positive integer) if the build has no `.git` folder. The app refuses a version below one that it installed. So do not set a value that is lower than the commit time of a released build.
+- Local changes that are not committed keep the same version.
+
+The build fails if the content has a validator error or if a pack file is 2 MiB or more. It writes nothing in that case. Exit code 0: built. 1: content errors or a pack that cannot be built. 2: a bad argument, a missing folder or an unexpected failure.
+
+Not done yet: `content/shipped-ids.json` ([ADR-0008](adr/0008-content-schema.md) section 2, rule 9).
 
 ## What runs where
 
