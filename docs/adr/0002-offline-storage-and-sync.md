@@ -63,7 +63,7 @@ Use these Dexie databases:
 | `ot-user-<userId>` (one for each user who signed in on the device) | `events`, `outbox`, `kv` | The local copy of the user's event log; IDs of events that the server has not acknowledged; device ID, sync cursor, last sync time, `persist()` result and personal app settings |
 | `ot-settings` (one for each device) | `kv` | Device and keyboard preferences only (keyboard mode, panel hidden, hint seen). It survives sign-out. It holds no personal data. Personal settings go in `kv` of `ot-user-<userId>`. Keys use the prefix `setting:`. |
 
-Amended 2026-12-06 (uei.11): added the device-scoped database `ot-settings` to the table above, and a sentence to sign-out rule 5. No other rule changes.
+Amended 2026-12-06 (uei.11), approved by the human in chat on 2026-12-06: added the `ot-settings` row to the table above, added a sentence to sign-out rule 5, and reworded the `ot-user-<userId>` row and rule 2. No other rule changes.
 
 Rules:
 
@@ -198,7 +198,7 @@ Rules:
 2. **Maximum age.** A database that waits for its user has a maximum age. After that age, the app deletes it. The value is 18 months (Q6).
 3. **Sign-out.** If the outbox is empty, delete the database of the user. If the outbox is not empty, ask the user to confirm the loss of unsynced events. Delete the database only after the user confirms.
 4. **Cancelled sign-out.** If the user cancels, the user stays signed in. Nothing is deleted.
-5. **What sign-out deletes.** The user database, including `kv`. No Cache Storage cache holds personal data now (see "Service worker caching"). If a later feature adds one, sign-out deletes it too. Content packs and their caches stay, because they hold no personal data. `ot-settings` stays too; it holds device and keyboard preferences only (mode, panel hidden, hint seen), shared by every user of the device.
+5. **What sign-out deletes.** The user database, including `kv`. No Cache Storage cache holds personal data now (see "Service worker caching"). If a later feature adds one, sign-out deletes it too. Content packs and their caches stay, because they hold no personal data. `ot-settings` stays too. It holds only device and keyboard preferences (mode, panel hidden, hint seen). Every user of the device shares it.
 6. **Limit.** A database that waits for a sign-in stays on the device. A person with access to the browser developer tools can read it. The UI never shows it to another user.
 
 ### Account deletion

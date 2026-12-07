@@ -158,8 +158,9 @@ describe('settings store', () => {
   it('settles ready with the defaults when the database never answers', async () => {
     vi.useFakeTimers();
     try {
-      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       vi.spyOn(indexedDB, 'open').mockImplementation(() => ({}) as IDBOpenDBRequest); // never fires
+      const put = vi.spyOn(IDBObjectStore.prototype, 'put');
       const { s } = fresh();
       let settled = false;
       void s.ready.then(() => (settled = true));
@@ -170,9 +171,66 @@ describe('settings store', () => {
       expect(s.loaded).toBe(true);
       expect(s.persistent).toBe(false);
       expect(s.get('keyboardMode')).toBe('auto');
+      // After the timeout, set resolves, changes memory, and never touches the database.
+      await s.set('keyboardMode', 'system');
+      await s.reset('keyboardHidden');
+      expect(s.get('keyboardMode')).toBe('system');
+      expect(put).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('ignores a load that finishes after the timeout; persistent stays false; writes do not hang', async () => {
+    const name = `db-${dbCounter++}`;
+    await seed(name, [{ key: 'setting:keyboardMode', value: 'system' }]);
+    vi.useFakeTimers();
+    try {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      // A slow database: open starts only after 2000 ms, then works.
+      const realOpen = indexedDB.open.bind(indexedDB);
+      vi.spyOn(indexedDB, 'open').mockImplementation((n, v) => {
+        const fake: Record<string, unknown> = {};
+        setTimeout(() => {
+          const real = realOpen(n, v);
+          for (const ev of ['onsuccess', 'onerror', 'onblocked', 'onupgradeneeded'] as const) {
+            real[ev] = (e: Event) => {
+              fake.result = real.result;
+              fake.transaction = real.transaction;
+              (fake[ev] as ((e: Event) => void) | undefined)?.(e);
+            };
+          }
+        }, 2000);
+        return fake as unknown as IDBOpenDBRequest;
+      });
+      const { s } = fresh(name);
+      await vi.advanceTimersByTimeAsync(1600);
+      expect(s.loaded).toBe(true);
+      const write = s.set('keyboardHidden', true); // must not hang
+      await vi.advanceTimersByTimeAsync(1000); // the database now answers
+      await write;
+      await vi.advanceTimersByTimeAsync(500);
+      expect(s.get('keyboardMode')).toBe('auto'); // the late load is ignored
+      expect(s.get('keyboardHidden')).toBe(true);
+      expect(s.persistent).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('set before a failing load gives exactly one warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const { s } = fresh();
+    await s.set('keyboardHidden', true);
+    await s.reset('keyboardHintSeen');
+    await s.ready;
+    expect(s.get('keyboardHidden')).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it('after a failed open: defaults, set updates memory, one warning only', async () => {

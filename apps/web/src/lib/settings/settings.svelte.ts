@@ -33,6 +33,11 @@ export async function openSettingsDb(name: string): Promise<SettingsDb> {
  *   (for example the keyboard panel) must wait for `ready` or for `loaded` to be true.
  * - `set` validates the value (TypeError if invalid), updates the reactive value first,
  *   then saves. `reset` removes the value, then the stored row.
+ *   Both wait for the load to finish or time out (at most 1500 ms), so they never hang
+ *   on a database that does not answer.
+ * - After a failed open or load, or a load timeout, the store is broken for good:
+ *   writes skip the database, a late load result is ignored and `persistent` stays false,
+ *   even if the database starts to work later. One warning per cause.
  * - A failed load or write never rejects. The in-memory value stays, `persistent`
  *   becomes false and a warning goes to the console.
  *
@@ -52,10 +57,13 @@ export function createSettingsStore(dbName = 'ot-settings') {
   // Set after a failed open or load, or a load timeout. Later writes skip the database,
   // so each toggle does not log another warning.
   let dbBroken = false;
+  // Set when the load timed out. Anything the database reports after that is ignored.
+  let timedOut = false;
 
-  function fail(what: string, error: unknown) {
+  function fail(what: 'open' | 'load' | 'timeout' | 'write' | 'reset', error: unknown) {
+    if (timedOut && what !== 'timeout') return; // already warned about this cause
     status.persistent = false;
-    if (what === 'open' || what === 'load') dbBroken = true;
+    if (what === 'open' || what === 'load' || what === 'timeout') dbBroken = true;
     console.warn(`settings: ${what} failed; the value stays in memory only`, error);
   }
 
@@ -68,7 +76,7 @@ export function createSettingsStore(dbName = 'ot-settings') {
     .then(async (db) => {
       if (!db) return;
       const rows = await db.kv.toArray();
-      if (dbBroken) return; // the load timed out: keep the defaults
+      if (timedOut) return; // the load timed out: keep the defaults
       for (const row of rows) {
         if (typeof row.key !== 'string' || !row.key.startsWith(PREFIX)) continue;
         const name = row.key.slice(PREFIX.length);
@@ -83,7 +91,8 @@ export function createSettingsStore(dbName = 'ot-settings') {
   // `ready` must not hang: a database that never answers settles it with the defaults.
   const ready: Promise<void> = new Promise<void>((resolve) => {
     const timer = setTimeout(() => {
-      fail('load (timeout)', new Error(`no answer in ${LOAD_TIMEOUT_MS} ms`));
+      fail('timeout', new Error(`no answer in ${LOAD_TIMEOUT_MS} ms`));
+      timedOut = true;
       resolve();
     }, LOAD_TIMEOUT_MS);
     void load.then(() => {
@@ -109,6 +118,7 @@ export function createSettingsStore(dbName = 'ot-settings') {
     touched.add(key);
     stored[key] = value;
     try {
+      await ready; // at most LOAD_TIMEOUT_MS; so a failed load warns once, not twice
       const db = await dbPromise;
       if (!db || dbBroken) return;
       await db.kv.put({ key: PREFIX + key, value: $state.snapshot(value) });
@@ -121,6 +131,7 @@ export function createSettingsStore(dbName = 'ot-settings') {
     touched.add(key);
     delete stored[key];
     try {
+      await ready;
       const db = await dbPromise;
       if (!db || dbBroken) return;
       await db.kv.delete(PREFIX + key);
