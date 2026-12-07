@@ -54,6 +54,17 @@ When asked about sound quizzes:
 
 So in option C, recognition, matching and recall have no "Skip this step". Sound quizzes keep the skip, and the reading step when sound is off. "Show answer" is not changed: it counts as a hint (ADR-0010 section 10, rule 5). Tracing is not a quiz, and "Done" still works with no tracing. The accessibility MAJOR on script quizzes is deferred to bug bead OtherTongue-luy.
 
+## Decision: sound off shows the reading version
+
+The human decided on 2026-12-07 that sound off shows the "Reading version" of option C. The exact words:
+
+> "Reading version (Recommended)"
+
+- The "Sound" button in the lesson header changes the saved "Sound steps" setting of ADR-0012 (PR #78). It is one setting, not a second one for the lesson.
+- With the setting off, a step with sound shows the reading version. It is not scored.
+- The sound check answer "I cannot hear audio" (ADR-0006 D9 rule 3) sets the setting to off. The mockup said "No sound" before.
+- ADR-0012 is not accepted, and it is being updated. At this date its text still says that the player skips the step. The ADR must agree with this decision before the build.
+
 ## How to open
 
 Open a file in a browser. Each file is static and self-contained. Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. Use the links at the top to go to a screen. A wide window helps. Nothing works when you press it.
@@ -69,7 +80,7 @@ Open a file in a browser. Each file is static and self-contained. Each screen sh
 - The banner "Draft lesson, not yet checked by a native speaker" shows on the start, each step and the end. It is plain text with an icon and a border. It does not show on the loading screen, because the draft flag is not known yet.
 - "Draft audio" is visible text next to the play controls, with "device voice (synthetic)". One label covers a step.
 - Play button names follow ADR-0006 D12 rule 5. In a lesson step: "Play అమ్మ (amma)". In a quiz: "Play audio, item 5". The voice starts only on a press.
-- A step that needs sound has "Skip this step" and "Turn sound steps off". The first-use sound check also has "No sound".
+- A step that needs sound has "Skip this step" and "Turn sound steps off". The first-use sound check also has "No sound" (option C now says "I cannot hear audio").
 - A voice failure shows "Audio is not available on this device".
 - Recall accepts English letters or the system Telugu keyboard. There is no on-screen keyboard. A listed spelling that is not the main one is correct, and the app says so.
 - Right and wrong use text, an icon and a border style, not only color.
@@ -154,7 +165,7 @@ This was the designer's advice before the choice. The human chose option C.
 1. **Reading of "Back".** Is the read-only view above what you meant?
 2. **Looking back for an answer.** With "Back", a learner can open the new words, read an answer and return to an unanswered quiz. The quiz then counts as right. Is that acceptable? The other choice is: no "Back" while a quiz step has no answer.
 3. **Tracing order.** The [lessons spec](../../docs/specs/lessons.md) item 11 says that "Done" is the first control that the keyboard reaches. Here "Back" is left of "Done" and comes first. Can the spec say "first after Back"?
-4. **"No sound" path.** Option C shows an unscored reading step. This depends on bead OtherTongue-6l7.157, which is not accepted.
+4. **"No sound" path.** Answered on 2026-12-07: the reading version. See "Decision: sound off shows the reading version".
 5. **Helper switches.** ADR-0010 section 3, rule 9 gives a romanization reveal on `present` steps. A saved "hide English" switch is not in an ADR. Option C has one. Do you want it? Before an answer, quizzes never show the romanization.
 6. **Slow speech.** Is the "Slow" switch useful with the device voice? A builder must test it on both test phones.
 
