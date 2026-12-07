@@ -1,11 +1,8 @@
 import type { Dexie, EntityTable } from 'dexie';
 import { loadDexie } from '../db/dexie';
+import type { KvRow } from '../db/kv';
 import { settingDefs, type SettingKey, type SettingValue } from './definitions';
 
-interface KvRow {
-  key: string;
-  value: unknown;
-}
 type SettingsDb = Dexie & { kv: EntityTable<KvRow, 'key'> };
 
 /** After this many ms without a finished load, `ready` settles with the defaults. */

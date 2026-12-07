@@ -8,13 +8,16 @@ export interface UserEvent {
   type: string;
   /** Payload schema version for this type. */
   v: number;
-  /** Client clock, ISO 8601 UTC as `Date.toISOString()` writes it; can be wrong. */
+  /** Client clock, ISO 8601 UTC with `Z`; can be wrong. */
   occurredAt: string;
   /** Item IDs, numbers and enum values only. No free text (it can be personal data). */
   payload: Record<string, unknown>;
   /** Set by the server. */
   serverSeq?: number;
-  /** Set when the server rejects the event for good. The fold skips such an event. */
+  /**
+   * The server rejected the event for good (ADR-0002, "Rejected events"). The sync loop
+   * (bead OtherTongue-uei.47) sets it; nothing does yet. The fold skips such an event.
+   */
   rejected?: string;
 }
 
@@ -26,7 +29,20 @@ export interface OutboxRow {
   lastError?: string;
 }
 
-export interface KvRow {
-  key: string;
-  value: unknown;
-}
+/**
+ * The events that this app version writes and folds, with the payload version of each.
+ * The payloads are provisional: bead OtherTongue-6l7.26 decides the stored names and fields.
+ */
+export const EVENT_VERSIONS = {
+  'lesson.started': 1,
+  'lesson.completed': 1,
+  'lesson.reset': 1,
+} as const;
+
+export type EventType = keyof typeof EVENT_VERSIONS;
+
+export type EventInput =
+  | { type: 'lesson.started'; payload: { lessonId: string } }
+  /** The lesson engine gives no score yet. */
+  | { type: 'lesson.completed'; payload: { lessonId: string; score?: number } }
+  | { type: 'lesson.reset'; payload: { lessonId: string } };

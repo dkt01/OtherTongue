@@ -1,7 +1,7 @@
 import { getDeviceId, openUserDb, type UserDb } from './db';
-import { requestPersistenceOnce } from './persist';
+import { requestPersistenceIfNeeded } from './persist';
 import { rebuildProgress, type Progress } from './progress';
-import type { UserEvent } from './types';
+import { EVENT_VERSIONS, type EventInput, type UserEvent } from './types';
 import { uuidv7 } from './uuid';
 
 /**
@@ -11,18 +11,13 @@ import { uuidv7 } from './uuid';
  */
 export const LOCAL_PROFILE_ID = 'local';
 
-/** Longest wait for the database before a call gives up. */
+/** Longest wait for the database to open before a call gives up. */
 export const OPEN_TIMEOUT_MS = 5000;
 
-export interface NewEvent {
-  type: string;
-  /** Item IDs, numbers and enum values only. */
-  payload: Record<string, unknown>;
-  /** Payload schema version. Default 1. */
-  v?: number;
+export type NewEvent = EventInput & {
   /** Default: now. */
   occurredAt?: Date;
-}
+};
 
 function withTimeout<T>(work: Promise<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -38,14 +33,14 @@ function withTimeout<T>(work: Promise<T>): Promise<T> {
  * The append-only event log of one user, in IndexedDB. No network is used.
  *
  * - `ready` rebuilds progress from all events at creation. It never rejects: it gives
- *   `null` if the log cannot be read within OPEN_TIMEOUT_MS.
+ *   `null` if the database does not open in time or the read fails.
  * - `appendEvent` and `progress` reject if the database fails. The caller must tell
  *   the learner; an event is never kept in memory only.
- * - Only the wait for the open has a time limit. A write that started is not cut off,
- *   so a timeout never means "maybe stored".
+ * - Only the wait for the open has a time limit. A read or write that started is not
+ *   cut off, so a timeout never means "maybe stored".
  * - A failed open is tried again by the next call.
  */
-export function createEventLog(userId: string = LOCAL_PROFILE_ID) {
+export function createEventLog(userId: string) {
   let opening: Promise<{ db: UserDb; deviceId: string }> | undefined;
   let persisting: Promise<void> | undefined;
 
@@ -68,8 +63,8 @@ export function createEventLog(userId: string = LOCAL_PROFILE_ID) {
   }
 
   /** Runs in the background: the event is already stored, so this never fails a caller. */
-  function persist(db: UserDb) {
-    persisting ??= requestPersistenceOnce(db)
+  function persistInBackground(db: UserDb) {
+    persisting ??= requestPersistenceIfNeeded(db)
       .catch((e) => console.warn('event log: persist() failed', e))
       .finally(() => (persisting = undefined));
   }
@@ -85,7 +80,7 @@ export function createEventLog(userId: string = LOCAL_PROFILE_ID) {
       userId,
       deviceId,
       type: input.type,
-      v: input.v ?? 1,
+      v: EVENT_VERSIONS[input.type],
       occurredAt,
       payload: input.payload,
     };
@@ -93,7 +88,7 @@ export function createEventLog(userId: string = LOCAL_PROFILE_ID) {
       await db.events.add(event);
       await db.outbox.add({ id, attempts: 0 });
     });
-    if (event.type === 'lesson.completed') persist(db);
+    if (input.type === 'lesson.completed') persistInBackground(db);
     return event;
   }
 
@@ -103,11 +98,15 @@ export function createEventLog(userId: string = LOCAL_PROFILE_ID) {
     return rebuildProgress(await db.events.toArray());
   }
 
-  const ready: Promise<Progress | null> = withTimeout(progress()).catch((e) => {
+  const ready: Promise<Progress | null> = progress().catch((e) => {
     console.warn('event log: could not rebuild progress', e);
     return null;
   });
 
+  /**
+   * Closes the database after a running open and `persist()` call end, so it can wait
+   * as long as they do. The app never calls it; tests use it as a restart.
+   */
   async function close(): Promise<void> {
     await persisting;
     (await opening?.catch(() => undefined))?.db.close();
@@ -121,5 +120,5 @@ export type EventLog = ReturnType<typeof createEventLog>;
 let shared: EventLog | undefined;
 /** The app-wide log. Created on first use, so importing this module opens no database. */
 export function getEventLog(): EventLog {
-  return (shared ??= createEventLog());
+  return (shared ??= createEventLog(LOCAL_PROFILE_ID));
 }

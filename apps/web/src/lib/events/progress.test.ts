@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareEvents, rebuildProgress } from './progress';
+import { compareEvents, parseOccurredAt, rebuildProgress } from './progress';
 import type { UserEvent } from './types';
 import { uuidv7 } from './uuid';
 
@@ -117,15 +117,52 @@ describe('rebuildProgress', () => {
     expect(p).toMatchObject({ status: 'completed', bestScore: 95, completions: 3, attempts: 1 });
   });
 
-  it('skips unknown types, unknown versions and bad payloads', () => {
+  it('counts a completion with no score and keeps the best score', () => {
+    const noScore = ev('lesson.completed', { lessonId: 'l1' });
+    expect(rebuildProgress([noScore])['l1']).toMatchObject({
+      status: 'completed',
+      completions: 1,
+      bestScore: null,
+    });
+    const p = rebuildProgress([
+      noScore,
+      ev('lesson.completed', { lessonId: 'l1', score: 60 }),
+      ev('lesson.completed', { lessonId: 'l1', score: 'high' }),
+      ev('lesson.completed', { lessonId: 'l1', score: NaN }),
+      ev('lesson.completed', { lessonId: 'l1' }),
+    ])['l1'];
+    expect(p).toMatchObject({ completions: 5, bestScore: 60 });
+  });
+
+  it('orders times as numbers, not as text', () => {
+    // As text, ".500Z" sorts before "Z", which would put the later event first.
+    const done = {
+      ...ev('lesson.completed', { lessonId: 'l1' }),
+      occurredAt: '2026-01-01T00:00:00Z',
+    };
+    const reset = {
+      ...ev('lesson.reset', { lessonId: 'l1' }),
+      occurredAt: '2026-01-01T00:00:00.500Z',
+    };
+    expect(rebuildProgress([reset, done])['l1']?.status).toBe('not-started');
+  });
+
+  it('parses only UTC times with Z', () => {
+    expect(parseOccurredAt('2026-01-01T00:00:00.001Z')).toBe(Date.UTC(2026, 0, 1) + 1);
+    for (const bad of ['2026-01-01', '2026-01-01T00:00:00+00:00', '2026-13-01T00:00:00Z', '']) {
+      expect(parseOccurredAt(bad)).toBeNaN();
+    }
+  });
+
+  it('skips unknown types, unknown versions, bad times and bad payloads', () => {
     const odd = { ...ev('lesson.completed', {}), payload: undefined as never };
     const p = rebuildProgress([
       ev('lesson.started', { lessonId: 'l3' }),
       ev('srs.future-thing', { lessonId: 'l3' }),
       ev('srs.future-thing', { lessonId: 'l4' }),
       ev('lesson.completed', { lessonId: 'l3', score: 100 }, { v: 2 }),
-      ev('lesson.completed', { lessonId: 'l3', score: 'high' }),
-      ev('lesson.completed', { lessonId: 'l3', score: NaN }),
+      ev('toString', { lessonId: 'l3' }),
+      { ...ev('lesson.completed', { lessonId: 'l3' }), occurredAt: 'yesterday' },
       ev('lesson.completed', { lessonId: 5, score: 1 }),
       odd,
     ]);

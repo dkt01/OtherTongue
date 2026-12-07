@@ -11,6 +11,7 @@ export default tseslint.config(
       '**/dist/',
       '**/dist-e2e/',
       '**/test-results/',
+      '**/playwright-report/',
       '**/.astro/',
       'target/',
       'spikes/',

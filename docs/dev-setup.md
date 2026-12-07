@@ -41,14 +41,6 @@ npm install
 pre-commit install
 ```
 
-To run the end-to-end tests, also download the Chromium build for Playwright once. Do it again after a Playwright update.
-
-```sh
-npx playwright install chromium
-```
-
-On Linux, add `--with-deps` to install the system libraries too.
-
 ## 4. Build, run and test
 
 Every command, the API settings and what CI runs are in [building.md](building.md).
@@ -60,6 +52,16 @@ Quick start:
 - `pre-commit run --all-files` runs the fast checks. CI runs more checks.
 
 Never commit real setting values. Put examples in `.env.example`.
+
+### End-to-end tests
+
+To run the end-to-end tests, also download the Chromium build for Playwright once. Do it again after a Playwright update.
+
+```sh
+npx playwright install chromium
+```
+
+On Linux, add `--with-deps` to install the system libraries too.
 
 ## 5. Optional: Playwright browser for research agents
 

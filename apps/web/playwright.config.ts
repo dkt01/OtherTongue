@@ -5,6 +5,7 @@ const PORT = 4174;
 // A production build in `e2e` mode (see src/main.ts), so the service worker is real.
 export default defineConfig({
   testDir: './e2e',
+  forbidOnly: !!process.env.CI,
   use: { baseURL: `http://localhost:${PORT}` },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {

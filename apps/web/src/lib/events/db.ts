@@ -1,6 +1,7 @@
 import type { Dexie, EntityTable } from 'dexie';
 import { loadDexie } from '../db/dexie';
-import type { KvRow, OutboxRow, UserEvent } from './types';
+import type { KvRow } from '../db/kv';
+import type { OutboxRow, UserEvent } from './types';
 import { uuidv4 } from './uuid';
 
 export type UserDb = Dexie & {

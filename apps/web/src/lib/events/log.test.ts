@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as dexieModule from '../db/dexie';
 import { openUserDb } from './db';
-import { createEventLog, getEventLog, OPEN_TIMEOUT_MS, type EventLog } from './log';
+import { createEventLog, getEventLog, OPEN_TIMEOUT_MS, type EventLog, type NewEvent } from './log';
 import { PERSIST_KEY, type PersistRecord } from './persist';
 
 let counter = 0;
@@ -33,8 +33,8 @@ async function rows(userId: string) {
 const persistRecord = async (userId: string) =>
   (await rows(userId)).kv[PERSIST_KEY] as PersistRecord | undefined;
 
-const started = { type: 'lesson.started', payload: { lessonId: 'l1' } };
-const completed = { type: 'lesson.completed', payload: { lessonId: 'l1', score: 80 } };
+const started: NewEvent = { type: 'lesson.started', payload: { lessonId: 'l1' } };
+const completed: NewEvent = { type: 'lesson.completed', payload: { lessonId: 'l1', score: 80 } };
 
 function stubNavigator(persist?: () => Promise<boolean>, userAgent = 'Chrome/130') {
   vi.stubGlobal('navigator', { userAgent, storage: persist ? { persist } : undefined });
@@ -194,10 +194,32 @@ describe('persist() after the first completed lesson', () => {
     expect((await rows(userId)).events).toHaveLength(2);
   });
 
+  it('asks again from the installed app after a refusal in a tab, then stops', async () => {
+    const persist = vi.fn(async () => false);
+    stubNavigator(persist);
+    let standalone = false;
+    vi.stubGlobal('matchMedia', () => ({ matches: standalone }));
+    const { userId, log } = fresh();
+    await log.appendEvent(completed);
+    await vi.waitFor(async () => expect(await persistRecord(userId)).toBeDefined());
+    await log.appendEvent(completed); // still a tab: no second call
+    await log.close();
+    expect(persist).toHaveBeenCalledTimes(1);
+    standalone = true;
+    const { log: installed } = fresh(userId);
+    await installed.appendEvent(completed);
+    await installed.close();
+    expect(await persistRecord(userId)).toMatchObject({ result: 'denied', installed: true });
+    const { log: again } = fresh(userId);
+    await again.appendEvent(completed);
+    await again.close();
+    expect(persist).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     ['a browser tab', false, 0],
     ['the installed app', true, 1],
-  ])('on Firefox in %s', async (_where, standalone, calls) => {
+  ])('on Firefox in %s, follows the install rule', async (_where, standalone, calls) => {
     const persist = vi.fn(async () => true);
     stubNavigator(persist, 'Mozilla/5.0 Gecko/20100101 Firefox/140.0');
     vi.stubGlobal('matchMedia', () => ({ matches: standalone }));
