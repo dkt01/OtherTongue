@@ -1,5 +1,5 @@
 // Tests for infra/dns/update.sh against a fake deSEC API and a fake address finder.
-// Run: node --test infra/dns/
+// Run: npm run test:infra
 // Needs sh and curl on the PATH (Git Bash on Windows).
 // The addresses below are well-known public service addresses, used only as test data.
 import { test } from 'node:test';
@@ -110,7 +110,7 @@ test('writes nothing when the address has not changed', async () => {
   fake.close();
   assert.equal(r.code, 0, r.out);
   assert.equal(writes(fake).length, 0);
-  assert.match(r.out, /A record is current/);
+  assert.equal([...r.out.matchAll(/A record is current/g)].length, 3);
 });
 
 test('writes only when the address changes', async () => {
@@ -213,13 +213,14 @@ test('updates the AAAA record when the IPv6 address changes', async () => {
 
 test('an AAAA failure does not delay the A check', async () => {
   const fake = await startFake({ records: { 'app/A': V4 }, ip6: 'fe80::1' });
-  const r = await run(fake, { env: { OT_DNS_IPV6: '1', OT_DNS_MAX_CYCLES: '4' } });
+  const r = await run(fake, { env: { OT_DNS_IPV6: '1', OT_DNS_MAX_CYCLES: '5' } });
   fake.close();
   assert.notEqual(r.code, 0);
-  // 300 s interval for A, 30 s then 60 s then 120 s for AAAA: A is checked on its own schedule.
+  // Virtual clock: A is checked at 0 s and 300 s (interval 300). AAAA fails at 0, 30, 90 and
+  // 210 s, and waits 30, 60, 120 and 240 s. AAAA never delays A.
   const waits = [...r.out.matchAll(/retry AAAA in (\d+)s/g)].map((m) => Number(m[1]));
   assert.deepEqual(waits, [30, 60, 120, 240]);
-  assert.equal([...r.out.matchAll(/A record is current/g)].length, 1);
+  assert.equal([...r.out.matchAll(/A record is current/g)].length, 2);
 });
 
 const BAD4 = [
@@ -237,6 +238,7 @@ const BAD4 = [
   '198.51.100.1',
   '203.0.113.9',
   '198.18.0.1',
+  '192.88.99.1',
   '224.0.0.1',
   '255.255.255.255',
   '256.1.1.1',
@@ -254,6 +256,21 @@ for (const bad of BAD4) {
     assert.notEqual(r.code, 0);
     assert.match(r.out, /did not return a public address/);
     assert.equal(fake.calls.length, 0);
+  });
+}
+
+for (const good of [
+  '3fff:1000::1',
+  '2001:200::1',
+  '2606:4700:0:0:0:0:0:1111',
+  '2a00:1450:4001:81b::200e',
+]) {
+  test(`accepts the public IPv6 address ${good}`, async () => {
+    const fake = await startFake({ records: { 'app/A': V4 }, ip6: good });
+    const r = await run(fake, { env: { OT_DNS_IPV6: '1' } });
+    fake.close();
+    assert.equal(r.code, 0, r.out);
+    assert.equal(fake.store['app/AAAA'], good);
   });
 }
 
@@ -284,6 +301,22 @@ for (const bad of [
   'ff02::1',
   '1.2.3.4',
   'zz::1',
+  '3fff::1',
+  '3fff:fff::1',
+  '2001::1', // 2001::/32 Teredo
+  '2001:0::1',
+  '2001:1ff::1', // inside 2001::/23
+  '2002::1', // 6to4
+  '2606:4700::1111::1', // two "::"
+  '2606::4700::1',
+  '26064:4700::1', // group over 4 digits
+  '2606:4700:0:0:0:0:0:0:1', // 9 groups
+  '2606:4700:0:0:0:0:0:0:0:1',
+  '2606:4700', // too few groups, no "::"
+  '2606:4700:1:2:3:4:5', // 7 groups, no "::"
+  ':2606:4700::1', // lone colon at the start
+  '2606:4700::1:', // lone colon at the end
+  '2606:4700:::1',
 ]) {
   test(`refuses the IPv6 finder reply "${bad}" and writes nothing for AAAA`, async () => {
     const fake = await startFake({ records: { 'app/A': V4 }, ip6: bad });
@@ -311,6 +344,17 @@ test('refuses a plain http URL for the deSEC API that is not loopback', async ()
   fake.close();
   assert.notEqual(r.code, 0);
   assert.match(r.out, /must use https/);
+});
+
+test('refuses a loopback URL with user info', async () => {
+  const fake = await startFake();
+  const tricky = await run(fake, {
+    env: { OT_DNS_IP4_URL: 'http://127.0.0.1:x@evil.example/ip' },
+  });
+  assert.notEqual(tricky.code, 0);
+  assert.match(tricky.out, /must use https/);
+  fake.close();
+  assert.equal(fake.calls.length, 0);
 });
 
 test('refuses an interval or back-off base of 0 outside test mode', async () => {
@@ -342,11 +386,17 @@ test('stops fast on SIGTERM', { skip: process.platform === 'win32' }, async () =
       OT_DNS_API: `${fake.base}/api/v1`,
       OT_DNS_IP4_URL: `${fake.base}/ip4`,
       OT_DNS_UPDATER_TOKEN_FILE: tokenFile,
+      OT_DNS_TEST_MODE: '1', // allows http to the fake; the sleep command stays "sleep"
     },
   });
   let out = '';
-  child.stdout.on('data', (c) => (out += c));
-  await new Promise((r) => setTimeout(r, 1500));
+  const started1 = new Promise((resolve) =>
+    child.stdout.on('data', (c) => {
+      out += c;
+      if (/start:/.test(out)) resolve();
+    }),
+  );
+  await started1;
   const started = Date.now();
   const closed = new Promise((resolve) => child.on('close', (code) => resolve(code)));
   child.kill('SIGTERM');

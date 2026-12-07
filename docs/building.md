@@ -32,12 +32,12 @@ DNS updater settings (`infra/dns/update.sh`; this is the only list until `docs/c
 | `OT_DNS_UPDATER_TOKEN_FILE` | none (required) | Path of the file with the `home-ip-updater` token. Compose `secrets:` mounts it. It is not the DNS-01 token file (`OT_DNS_CHALLENGE_TOKEN_FILE`). |
 | `OT_DNS_DOMAIN`, `OT_DNS_SUBNAME` | `othertongue.net`, `app` | Zone and host name of the record. |
 | `OT_DNS_IPV6` | `0` | Set `1` to keep the AAAA record too. |
-| `OT_DNS_INTERVAL` | `300` | Seconds between checks. At least 1. |
-| `OT_DNS_TTL` | `3600` | TTL (seconds) of a record that the updater writes. |
-| `OT_DNS_BACKOFF_BASE`, `OT_DNS_BACKOFF_MAX` | `30`, `3600` | First and largest wait (seconds) after an error. The wait doubles on each failure in a row. Each record type has its own wait. The base is at least 1. |
+| `OT_DNS_INTERVAL` | `300` | Seconds between checks. A whole number, at least 1. |
+| `OT_DNS_TTL` | `3600` | TTL (seconds) of a record that the updater writes. A whole number, at least 1. deSEC can set a higher minimum (see [deploy.md](deploy.md)). |
+| `OT_DNS_BACKOFF_BASE`, `OT_DNS_BACKOFF_MAX` | `30`, `3600` | First and largest wait (seconds) after an error. The wait doubles on each failure in a row. Each record type has its own wait. Both are whole numbers, at least 1. |
 | `OT_DNS_IP4_URL`, `OT_DNS_IP6_URL` | `https://checkipv4.dedyn.io/`, `https://checkipv6.dedyn.io/` | Address finders (deSEC echo services). Each must return only the address as text, in 100 bytes or less. Use https. |
 | `OT_DNS_API` | `https://desec.io/api/v1` | deSEC API base. Use https. |
-| `OT_DNS_TEST_MODE`, `OT_DNS_MAX_CYCLES`, `OT_DNS_SLEEP_CMD` | `0`, `0`, `sleep` | Tests only. Test mode allows a 0 interval and a 0 base. `OT_DNS_MAX_CYCLES` stops the script after that many checks. `OT_DNS_SLEEP_CMD` replaces `sleep`. Plain http is allowed only for `http://127.0.0.1`. |
+| `OT_DNS_TEST_MODE`, `OT_DNS_MAX_CYCLES`, `OT_DNS_SLEEP_CMD` | `0`, `0`, `sleep` | Tests only. Test mode allows a 0 interval and a 0 base. `OT_DNS_MAX_CYCLES` stops the script after that many checks. `OT_DNS_SLEEP_CMD` replaces `sleep`. Plain http is allowed in test mode only, and only for `http://127.0.0.1` with a numeric port. |
 
 ## Check and test
 
@@ -113,7 +113,7 @@ pre-commit runs the fast checks. CI runs the full checks for code and dependenci
 | `cargo test` | No | `Rust (fmt, clippy, test)` |
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
-| Type checks, Vitest, hook tests, builds, bundle budget | Hook tests only | `Web (format, lint, check, test, build)` |
+| Type checks, Vitest, hook tests, DNS updater tests (`npm run test:infra`, needs `sh` and `curl`), builds, bundle budget | Hook tests only | `Web (format, lint, check, test, build)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
 

@@ -60,13 +60,14 @@ read_token() {
   case "$TOKEN" in *[!A-Za-z0-9_-]*) log "error: token file has a bad character"; return 1 ;; esac
 }
 
-# proto_for URL: https only. Plain http only for a loopback test host (tests).
+# proto_for URL: https only. Plain http only in test mode, for 127.0.0.1 with a numeric
+# port. The strict pattern refuses http://127.0.0.1:x@host/ (curl reads x as a user name).
 proto_for() {
-  case "$1" in
-    https://*) PROTO=https ;;
-    http://127.0.0.1:* | http://127.0.0.1/*) PROTO=http ;;
-    *) PROTO= ;;
-  esac
+  PROTO=
+  case "$1" in https://*) PROTO=https; return ;; esac
+  if [ "$TEST_MODE" = 1 ] && printf '%s' "$1" | grep -Eq '^http://127\.0\.0\.1:[0-9]+(/|$)'; then
+    PROTO=http
+  fi
 }
 
 # desec METHOD URL [JSON] -> body in $BODY, HTTP code in $CODE. Returns 1 if there is no answer.
@@ -78,7 +79,7 @@ desec() {
   _out=$(printf 'header = "Authorization: Token %s"\n' "$TOKEN" |
     curl -sS -K - --proto "=$PROTO" --max-time 20 --max-filesize 65536 -X "$1" \
       -H 'Content-Type: application/json' ${3:+--data "$3"} \
-      -w '\n%{http_code}' "$2" 2>/dev/null) || { BODY=; CODE=000; return 1; }
+      -w '\n%{http_code}' "$2" 2>/dev/null) || { BODY=; CODE=000; log "error: cannot reach deSEC"; return 1; }
   CODE=${_out##*
 }
   BODY=${_out%
@@ -107,21 +108,43 @@ valid4() {
   [ "$_a" -eq 100 ] && [ "$_b" -ge 64 ] && [ "$_b" -le 127 ] && return 1
   [ "$_a" -eq 198 ] && { [ "$_b" -eq 18 ] || [ "$_b" -eq 19 ]; } && return 1
   [ "$_a" -eq 192 ] && [ "$_b" -eq 0 ] && { [ "$_c" -eq 0 ] || [ "$_c" -eq 2 ]; } && return 1
+  [ "$_a" -eq 192 ] && [ "$_b" -eq 88 ] && [ "$_c" -eq 99 ] && return 1
   [ "$_a" -eq 198 ] && [ "$_b" -eq 51 ] && [ "$_c" -eq 100 ] && return 1
   [ "$_a" -eq 203 ] && [ "$_b" -eq 0 ] && [ "$_c" -eq 113 ] && return 1
   return 0
 }
 
-# valid6 ADDRESS: 0 only for a global unicast IPv6 address (2000::/3, not documentation).
+# valid6 ADDRESS: 0 only for a well-formed global unicast IPv6 address (2000::/3), not in
+# 2001::/23 (Teredo and special use), 2001:db8::/32 (documentation), 2002::/16 (6to4)
+# or 3fff::/20 (documentation).
 valid6() {
   [ "${#1}" -le 39 ] || return 1
   printf '%s' "$1" | grep -Eq '^[0-9A-Fa-f:]+$' || return 1
-  case "$1" in *:::*) return 1 ;; *:*) ;; *) return 1 ;; esac
+  printf '%s' "$1" | grep -Eq '[0-9A-Fa-f]{5}' && return 1 # group over 4 digits
+  case "$1" in *:::* | *::*::*) return 1 ;; esac # at most one "::"
+  _n=$(printf '%s' "$1" | tr -cd ':' | wc -c)
+  _n=$((_n + 0))
   case "$1" in
-    2001:[dD][bB]8:* | 2001:0[dD][bB]8:*) return 1 ;; # documentation
-    2[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]:* | 3[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]:*) return 0 ;;
+    *::*) [ "$_n" -ge 2 ] && [ "$_n" -le 8 ] || return 1 ;; # at most 7 groups
+    *) [ "$_n" -eq 7 ] || return 1 ;; # exactly 8 groups
   esac
-  return 1
+  case "$1" in :[!:]* | *[!:]:) return 1 ;; esac # no lone colon at either end
+  _lc=$(printf '%s' "$1" | tr 'A-F' 'a-f')
+  _g1=${_lc%%:*}
+  [ -n "$_g1" ] || return 1
+  _rest=${_lc#*:}
+  _g2=${_rest%%:*}
+  _v1=$((0x$_g1))
+  _v2=$((0x${_g2:-0}))
+  [ "$_v1" -ge $((0x2000)) ] && [ "$_v1" -le $((0x3fff)) ] || return 1
+  [ "$_v1" -ne $((0x2002)) ] || return 1
+  if [ "$_v1" -eq $((0x2001)) ]; then
+    [ "$_v2" -gt $((0x1ff)) ] && [ "$_v2" -ne $((0xdb8)) ] || return 1
+  fi
+  if [ "$_v1" -eq $((0x3fff)) ]; then
+    [ "$_v2" -gt $((0xfff)) ] || return 1
+  fi
+  return 0
 }
 
 # find_ip URL KIND -> address in $IP. Returns 1 and logs why if there is none.
@@ -148,7 +171,7 @@ sync_record() {
   _type=$1
   find_ip "$2" "$_type" || return 1
   _base="$API/domains/$DOMAIN/rrsets"
-  desec GET "$_base/$SUBNAME/$_type/" || { log "error: cannot reach deSEC"; return 1; }
+  desec GET "$_base/$SUBNAME/$_type/" || return 1
   case "$CODE" in
     200)
       _cur=$(printf '%s' "$BODY" | sed -n 's/.*"records":\["\([^"]*\)".*/\1/p')
@@ -156,10 +179,10 @@ sync_record() {
         log "$_type record is current"
         return 0
       fi
-      desec PATCH "$_base/$SUBNAME/$_type/" "{\"ttl\":$TTL,\"records\":[\"$IP\"]}" || { log "error: cannot reach deSEC"; return 1; }
+      desec PATCH "$_base/$SUBNAME/$_type/" "{\"ttl\":$TTL,\"records\":[\"$IP\"]}" || return 1
       ;;
     404)
-      desec POST "$_base/" "{\"subname\":\"$SUBNAME\",\"type\":\"$_type\",\"ttl\":$TTL,\"records\":[\"$IP\"]}" || { log "error: cannot reach deSEC"; return 1; }
+      desec POST "$_base/" "{\"subname\":\"$SUBNAME\",\"type\":\"$_type\",\"ttl\":$TTL,\"records\":[\"$IP\"]}" || return 1
       ;;
     401 | 403) log "error: deSEC refused the token (HTTP $CODE) on read of $_type"; return 1 ;;
     *) log "error: deSEC read of $_type failed (HTTP $CODE)"; return 1 ;;
@@ -171,14 +194,41 @@ sync_record() {
   esac
 }
 
-# Each record type has its own failure count and its own due time (in seconds on a
-# virtual clock that advances by the time we wait). An AAAA failure never delays A.
+# Each record type has its own failure count and its own due time. An AAAA failure never
+# delays the A check. Time is a virtual clock that advances only by the time we wait:
+# the time of a request is not counted, so a due time can be a few seconds late.
+# The variables below are named per type (due_A, fails_A, last_A, due_AAAA ...). In eval
+# the type is only "A" or "AAAA", never input from outside.
 TYPES="A"
 [ "$IPV6" = 1 ] && TYPES="A AAAA"
 CLOCK=0
 for t in $TYPES; do
   eval "due_$t=0 fails_$t=0 last_$t=0"
 done
+
+# backoff_for FAILS -> seconds in $W: base, doubled for each failure after the first, capped.
+W=0
+backoff_for() {
+  W=$BACKOFF_BASE
+  _i=1
+  while [ "$_i" -lt "$1" ] && [ "$W" -lt "$BACKOFF_MAX" ]; do
+    W=$((W * 2))
+    _i=$((_i + 1))
+  done
+  [ "$W" -le "$BACKOFF_MAX" ] || W=$BACKOFF_MAX
+}
+
+record_ok() { # TYPE
+  eval "fails_$1=0 last_$1=0 due_$1=$((CLOCK + INTERVAL))"
+}
+
+record_fail() { # TYPE
+  eval "fails_$1=\$((fails_$1 + 1)) last_$1=1"
+  eval "_f=\$fails_$1"
+  backoff_for "$_f"
+  log "retry $1 in ${W}s (failure $_f in a row)"
+  eval "due_$1=$((CLOCK + W))"
+}
 
 log "start: keep $SUBNAME.$DOMAIN at the home address, every ${INTERVAL}s (IPv6: $IPV6)"
 n=0
@@ -188,21 +238,7 @@ while :; do
     eval "d=\$due_$t"
     [ "$CLOCK" -ge "$d" ] || continue
     case "$t" in A) u=$IP4_URL ;; *) u=$IP6_URL ;; esac
-    if read_token && sync_record "$t" "$u"; then
-      eval "fails_$t=0 last_$t=0 due_$t=$((CLOCK + INTERVAL))"
-    else
-      eval "fails_$t=\$((fails_$t + 1)) last_$t=1"
-      eval "f=\$fails_$t"
-      w=$BACKOFF_BASE
-      i=1
-      while [ "$i" -lt "$f" ] && [ "$w" -lt "$BACKOFF_MAX" ]; do
-        w=$((w * 2))
-        i=$((i + 1))
-      done
-      [ "$w" -gt "$BACKOFF_MAX" ] && w=$BACKOFF_MAX
-      log "retry $t in ${w}s (failure $f in a row)"
-      eval "due_$t=$((CLOCK + w))"
-    fi
+    if read_token && sync_record "$t" "$u"; then record_ok "$t"; else record_fail "$t"; fi
   done
   if [ "$MAX_CYCLES" -gt 0 ] && [ "$n" -ge "$MAX_CYCLES" ]; then
     for t in $TYPES; do
