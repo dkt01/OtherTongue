@@ -35,9 +35,9 @@ export async function openSettingsDb(name: string): Promise<SettingsDb> {
  *   then saves. `reset` removes the value, then the stored row.
  *   Both wait for the load to finish or time out (at most 1500 ms), so they never hang
  *   on a database that does not answer.
- * - After a failed open or load, or a load timeout, the store is broken for good:
- *   writes skip the database, a late load result is ignored and `persistent` stays false,
- *   even if the database starts to work later. One warning per cause.
+ * - After a failed open or load, or a load timeout, the store stays broken, even if the
+ *   database starts to work later: writes skip the database, a late load result is
+ *   ignored and `persistent` stays false. One warning per cause.
  * - A failed load or write never rejects. The in-memory value stays, `persistent`
  *   becomes false and a warning goes to the console.
  *
@@ -118,7 +118,8 @@ export function createSettingsStore(dbName = 'ot-settings') {
     touched.add(key);
     stored[key] = value;
     try {
-      await ready; // at most LOAD_TIMEOUT_MS; so a failed load warns once, not twice
+      await ready; // waits at most LOAD_TIMEOUT_MS. A failed load warns once, in fail(), so this line does not warn again.
+      if (dbBroken) return; // a stalled database chunk must not delay the write past the timeout
       const db = await dbPromise;
       if (!db || dbBroken) return;
       await db.kv.put({ key: PREFIX + key, value: $state.snapshot(value) });
@@ -132,6 +133,7 @@ export function createSettingsStore(dbName = 'ot-settings') {
     delete stored[key];
     try {
       await ready;
+      if (dbBroken) return;
       const db = await dbPromise;
       if (!db || dbBroken) return;
       await db.kv.delete(PREFIX + key);

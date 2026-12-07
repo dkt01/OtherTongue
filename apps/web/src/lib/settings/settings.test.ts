@@ -6,6 +6,7 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import { observe } from '../../test/observe.svelte';
 import { settingDefs } from './definitions';
+import * as dexieModule from '../db/dexie';
 import { createSettingsStore, openSettingsDb, type SettingsStore } from './settings.svelte';
 
 let dbCounter = 0;
@@ -159,7 +160,20 @@ describe('settings store', () => {
     vi.useFakeTimers();
     try {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      vi.spyOn(indexedDB, 'open').mockImplementation(() => ({}) as IDBOpenDBRequest); // never fires
+      // The request does not answer until 2000 ms, then reports an error (a late load error).
+      const lateError = new Error('late open error');
+      vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+        const fake: Record<string, unknown> = {};
+        setTimeout(() => {
+          fake.error = lateError;
+          (fake.onerror as ((e: unknown) => void) | undefined)?.({
+            target: fake,
+            preventDefault() {},
+            stopPropagation() {},
+          });
+        }, 2000);
+        return fake as unknown as IDBOpenDBRequest;
+      });
       const put = vi.spyOn(IDBObjectStore.prototype, 'put');
       const { s } = fresh();
       let settled = false;
@@ -176,7 +190,8 @@ describe('settings store', () => {
       await s.reset('keyboardHidden');
       expect(s.get('keyboardMode')).toBe('system');
       expect(put).not.toHaveBeenCalled();
-      expect(warn).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1000); // the late error arrives inside the test
+      expect(warn).toHaveBeenCalledTimes(1); // the timeout warned; the late error did not
     } finally {
       vi.useRealTimers();
     }
@@ -190,12 +205,16 @@ describe('settings store', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       // A slow database: open starts only after 2000 ms, then works.
       const realOpen = indexedDB.open.bind(indexedDB);
+      let openedAt = -1;
+      const getAll = vi.spyOn(IDBObjectStore.prototype, 'getAll');
+      const openCursor = vi.spyOn(IDBObjectStore.prototype, 'openCursor');
       vi.spyOn(indexedDB, 'open').mockImplementation((n, v) => {
         const fake: Record<string, unknown> = {};
         setTimeout(() => {
           const real = realOpen(n, v);
           for (const ev of ['onsuccess', 'onerror', 'onblocked', 'onupgradeneeded'] as const) {
             real[ev] = (e: Event) => {
+              if (ev === 'onsuccess') openedAt = Date.now();
               fake.result = real.result;
               fake.transaction = real.transaction;
               (fake[ev] as ((e: Event) => void) | undefined)?.(e);
@@ -205,16 +224,39 @@ describe('settings store', () => {
         return fake as unknown as IDBOpenDBRequest;
       });
       const { s } = fresh(name);
+      const start = Date.now();
       await vi.advanceTimersByTimeAsync(1600);
       expect(s.loaded).toBe(true);
       const write = s.set('keyboardHidden', true); // must not hang
       await vi.advanceTimersByTimeAsync(1000); // the database now answers
       await write;
       await vi.advanceTimersByTimeAsync(500);
+      // The late open and read really ran, after the timeout, so the test is not vacuous.
+      expect(openedAt - start).toBeGreaterThanOrEqual(2000);
+      expect(getAll.mock.calls.length + openCursor.mock.calls.length).toBeGreaterThan(0);
       expect(s.get('keyboardMode')).toBe('auto'); // the late load is ignored
       expect(s.get('keyboardHidden')).toBe(true);
       expect(s.persistent).toBe(false);
       expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('set after a timeout resolves without waiting for a stalled database chunk', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      vi.spyOn(dexieModule, 'loadDexie').mockReturnValue(new Promise(() => undefined)); // never loads
+      const s = createSettingsStore(`db-${dbCounter++}`); // not in `open`: close() would wait forever
+      await vi.advanceTimersByTimeAsync(1600);
+      expect(s.loaded).toBe(true);
+      let done = 0;
+      void s.set('keyboardMode', 'system').then(() => done++);
+      void s.reset('keyboardHidden').then(() => done++);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toBe(2);
+      expect(s.get('keyboardMode')).toBe('system');
     } finally {
       vi.useRealTimers();
     }

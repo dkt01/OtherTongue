@@ -63,7 +63,7 @@ Use these Dexie databases:
 | `ot-user-<userId>` (one for each user who signed in on the device) | `events`, `outbox`, `kv` | The local copy of the user's event log; IDs of events that the server has not acknowledged; device ID, sync cursor, last sync time, `persist()` result and personal app settings |
 | `ot-settings` (one for each device) | `kv` | Device and keyboard preferences only (keyboard mode, panel hidden, hint seen). It survives sign-out. It holds no personal data. Personal settings go in `kv` of `ot-user-<userId>`. Keys use the prefix `setting:`. |
 
-Amended 2026-12-06 (uei.11), approved by the human in chat on 2026-12-06: added the `ot-settings` row to the table above, added a sentence to sign-out rule 5, and reworded the `ot-user-<userId>` row and rule 2. No other rule changes.
+Amended 2026-12-06 (uei.11). The human approved this in chat on 2026-12-06. The amendment adds the `ot-settings` row, adds sentences to sign-out rule 5, rewords the `ot-user-<userId>` row and rule 2, and changes the table lead-in from "Use two kinds of Dexie database:" to "Use these Dexie databases:".
 
 Rules:
 

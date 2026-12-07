@@ -31,9 +31,7 @@ export default defineConfig({
     // scripts/check-bundle-size.mjs reads the manifest to find the initial chunks.
     manifest: true,
   },
-  // In tests, resolve Svelte's browser build so that `$effect` runs. Vite's default client
-  // conditions already include `browser`, but Vitest only applies them to its server-side
-  // resolution when they are set here (checked: without this line the effect test fails).
+  // In tests, use Svelte's browser build so `$effect` runs. Without these conditions the effect test fails.
   resolve: process.env.VITEST ? { conditions: [...defaultClientConditions] } : undefined,
   server: {
     proxy: { '/api': 'http://127.0.0.1:8080' },
