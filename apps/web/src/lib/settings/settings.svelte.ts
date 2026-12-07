@@ -1,11 +1,15 @@
-import type { EntityTable } from 'dexie';
+import type { Dexie, EntityTable } from 'dexie';
+import { loadDexie } from '../db/dexie';
 import { settingDefs, type SettingKey, type SettingValue } from './definitions';
 
 interface KvRow {
   key: string;
   value: unknown;
 }
-type SettingsDb = import('dexie').Dexie & { kv: EntityTable<KvRow, 'key'> };
+type SettingsDb = Dexie & { kv: EntityTable<KvRow, 'key'> };
+
+/** After this many ms without a finished load, `ready` settles with the defaults. */
+const LOAD_TIMEOUT_MS = 1500;
 
 /** Stored keys carry this prefix so other kinds of rows can share the table later. */
 const PREFIX = 'setting:';
@@ -15,7 +19,7 @@ const PREFIX = 'setting:';
  * the initial chunk. Also used by tests to seed rows.
  */
 export async function openSettingsDb(name: string): Promise<SettingsDb> {
-  const { default: Dexie } = await import('dexie');
+  const Dexie = await loadDexie();
   const db = new Dexie(name) as SettingsDb;
   db.version(1).stores({ kv: 'key' });
   return db;
@@ -45,8 +49,13 @@ export function createSettingsStore(dbName = 'ot-settings') {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const touched = new Set<SettingKey>();
 
+  // Set after a failed open or load, or a load timeout. Later writes skip the database,
+  // so each toggle does not log another warning.
+  let dbBroken = false;
+
   function fail(what: string, error: unknown) {
     status.persistent = false;
+    if (what === 'open' || what === 'load') dbBroken = true;
     console.warn(`settings: ${what} failed; the value stays in memory only`, error);
   }
 
@@ -55,10 +64,12 @@ export function createSettingsStore(dbName = 'ot-settings') {
     return null;
   });
 
-  const ready: Promise<void> = dbPromise
+  const load: Promise<void> = dbPromise
     .then(async (db) => {
       if (!db) return;
-      for (const row of await db.kv.toArray()) {
+      const rows = await db.kv.toArray();
+      if (dbBroken) return; // the load timed out: keep the defaults
+      for (const row of rows) {
         if (typeof row.key !== 'string' || !row.key.startsWith(PREFIX)) continue;
         const name = row.key.slice(PREFIX.length);
         if (Object.hasOwn(settingDefs, name) && !touched.has(name as SettingKey)) {
@@ -67,10 +78,21 @@ export function createSettingsStore(dbName = 'ot-settings') {
       }
     })
     // A broken database must not break the app: keep the defaults.
-    .catch((e) => fail('load', e))
-    .finally(() => {
-      status.loaded = true;
+    .catch((e) => fail('load', e));
+
+  // `ready` must not hang: a database that never answers settles it with the defaults.
+  const ready: Promise<void> = new Promise<void>((resolve) => {
+    const timer = setTimeout(() => {
+      fail('load (timeout)', new Error(`no answer in ${LOAD_TIMEOUT_MS} ms`));
+      resolve();
+    }, LOAD_TIMEOUT_MS);
+    void load.then(() => {
+      clearTimeout(timer);
+      resolve();
     });
+  }).finally(() => {
+    status.loaded = true;
+  });
 
   function get<K extends SettingKey>(key: K): SettingValue<K> {
     const def = settingDefs[key];
@@ -88,7 +110,7 @@ export function createSettingsStore(dbName = 'ot-settings') {
     stored[key] = value;
     try {
       const db = await dbPromise;
-      if (!db) return;
+      if (!db || dbBroken) return;
       await db.kv.put({ key: PREFIX + key, value: $state.snapshot(value) });
     } catch (e) {
       fail('write', e);
@@ -100,7 +122,7 @@ export function createSettingsStore(dbName = 'ot-settings') {
     delete stored[key];
     try {
       const db = await dbPromise;
-      if (!db) return;
+      if (!db || dbBroken) return;
       await db.kv.delete(PREFIX + key);
     } catch (e) {
       fail('reset', e);
@@ -121,7 +143,7 @@ export function createSettingsStore(dbName = 'ot-settings') {
     get loaded() {
       return status.loaded;
     },
-    /** False after a failed open, load or write. Reactive. */
+    /** False after a failed open, load, write or reset. Reactive. */
     get persistent() {
       return status.persistent;
     },

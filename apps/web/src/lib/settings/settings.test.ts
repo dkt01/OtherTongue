@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import { observe } from '../../test/observe.svelte';
@@ -154,6 +155,43 @@ describe('settings store', () => {
     expect(warn).toHaveBeenCalled();
   });
 
+  it('settles ready with the defaults when the database never answers', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      vi.spyOn(indexedDB, 'open').mockImplementation(() => ({}) as IDBOpenDBRequest); // never fires
+      const { s } = fresh();
+      let settled = false;
+      void s.ready.then(() => (settled = true));
+      await vi.advanceTimersByTimeAsync(1400);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(settled).toBe(true);
+      expect(s.loaded).toBe(true);
+      expect(s.persistent).toBe(false);
+      expect(s.get('keyboardMode')).toBe('auto');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('after a failed open: defaults, set updates memory, one warning only', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const { s } = fresh();
+    await s.ready;
+    expect(s.loaded).toBe(true);
+    expect(s.persistent).toBe(false);
+    expect(s.get('keyboardHidden')).toBe(false);
+    await s.set('keyboardHidden', true);
+    await s.set('keyboardMode', 'system');
+    expect(s.get('keyboardHidden')).toBe(true);
+    expect(s.get('keyboardMode')).toBe('system');
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
   it('sets loaded when the load finishes', async () => {
     const { s } = fresh();
     expect(s.loaded).toBe(false);
@@ -194,7 +232,8 @@ describe('definitions', () => {
 });
 
 describe('bundle hygiene', () => {
-  it('has no static import of dexie in app code (it must load on demand)', () => {
+  it('only db/dexie.ts imports dexie (it must load on demand)', () => {
+    const src = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
     const files: string[] = [];
     const walk = (dir: string) => {
       for (const f of readdirSync(dir)) {
@@ -203,10 +242,15 @@ describe('bundle hygiene', () => {
         else if (/\.(ts|svelte)$/.test(f) && !/\.test\.ts$/.test(f)) files.push(p);
       }
     };
-    walk('src');
-    const offenders = files.filter((p) =>
-      /^\s*(import|export)\s+(?!type\b)[^;]*from\s+['"]dexie['"]/m.test(readFileSync(p, 'utf8')),
+    walk(src);
+    expect(files.length).toBeGreaterThan(0);
+    const importers = files.filter((p) =>
+      /(^|\n)\s*(import|export)\s+(?!type\b)[^;]*?from\s+['"]dexie['"]|import\(\s*['"]dexie['"]\s*\)/.test(
+        readFileSync(p, 'utf8'),
+      ),
     );
-    expect(offenders).toEqual([]);
+    expect(importers.map((p) => p.replace(/\\/g, '/').split('/src/')[1])).toEqual([
+      'lib/db/dexie.ts',
+    ]);
   });
 });

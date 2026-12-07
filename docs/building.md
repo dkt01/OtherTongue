@@ -44,7 +44,7 @@ API settings come from environment variables (this is the only list until `docs/
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
 
-Web unit tests run in `happy-dom`, which `apps/web/vite.config.ts` sets. Each test file that uses Dexie must start with `import 'fake-indexeddb/auto';`.
+Web unit tests run in `happy-dom`, which `apps/web/vite.config.ts` sets. Each test file that loads Dexie, directly or through the settings store, must import `fake-indexeddb/auto` first.
 
 ### Content validator
 

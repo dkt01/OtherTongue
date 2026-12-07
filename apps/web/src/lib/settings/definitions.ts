@@ -6,6 +6,8 @@
  * Rule: these settings live in the device-scoped database `ot-settings`, which
  * survives sign-out. Add only device and keyboard preferences here. A personal
  * setting must not go here; it belongs in `kv` of `ot-user-<userId>` (ADR-0002).
+ * A setting that must sync later uses last-writer-wins events (ADR-0002, "Settings that
+ * sync (future)") and never goes in `ot-settings`.
  */
 export interface SettingDef<T> {
   readonly default: T;
