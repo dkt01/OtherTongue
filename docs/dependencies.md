@@ -7,7 +7,8 @@ This page tells you how dependency versions are kept current, and what a human m
 | Item | Where it is pinned | Updated by |
 |---|---|---|
 | GitHub Actions | `.github/workflows/*.yml` (third-party actions by commit SHA) | Dependabot, weekly, one grouped PR |
-| npm packages (direct) | `package.json` files, `package-lock.json` | Dependabot, weekly: one PR for minor and patch updates, one PR for each major update |
+| npm packages (direct) | `package.json` files, `package-lock.json` | Dependabot, weekly: one PR for minor and patch updates, one PR for each major update (except `@types/node`, see below) |
+| Node.js | `.nvmrc`, and `@types/node` in `packages/content-tools` and `packages/lang-te` | By hand, in one PR |
 | Rust crates (direct) | `Cargo.toml` files, `Cargo.lock` | Dependabot, weekly: same grouping as npm |
 | Rust toolchain | `rust-toolchain.toml`, and `rust-version` in `Cargo.toml` | The **Toolchain check** workflow opens an issue. Change both files in one PR. |
 | pre-commit hooks | `.pre-commit-config.yaml` | The **Toolchain check** workflow opens an issue. Run `pre-commit autoupdate` in a normal PR. |
@@ -15,7 +16,7 @@ This page tells you how dependency versions are kept current, and what a human m
 
 Dependabot does not update projects under `spikes/`. They are frozen prototypes.
 
-Dependabot does not propose a new major version of `@types/node`. The types must match the Node major version in `.nvmrc`. When you move to a new Node major version, change `.nvmrc` and `@types/node` in the same PR.
+Dependabot does not propose a new major version of `@types/node`. The types must match the Node major version in `.nvmrc`. When you move to a new Node major version, change `.nvmrc` and every `@types/node` entry in the same PR. In that PR, also update the Node.js row in [dev-setup.md](dev-setup.md) and check `engines` in `package.json`.
 
 Dependabot waits 7 days after a release before it proposes it (`cooldown`). A compromised release is usually removed in that time. Security updates do not wait.
 
