@@ -33,6 +33,9 @@ Thumbs.db
 # Native speaker rating exports (personal data; keep out of git)
 tts-ratings-*
 
+# Content packs built from content/ (npm run content:pack)
+apps/web/public/packs/
+
 # Generated review emails (npm run review:email)
 review-email-out/
 # KB-0 device check log (throwaway)
