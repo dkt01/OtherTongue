@@ -44,6 +44,8 @@ API settings come from environment variables (this is the only list until `docs/
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
 
+Web unit tests run in `happy-dom`, so Svelte runes and effects work in `*.svelte.ts` files. They use `fake-indexeddb` for Dexie: start the test file with `import 'fake-indexeddb/auto';`.
+
 ### Content validator
 
 `npm run content:validate [-- --root <content folder>]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
