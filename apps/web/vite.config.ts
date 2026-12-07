@@ -23,7 +23,8 @@ export default defineConfig({
       },
       workbox: {
         // App shell only for now. Content packs and audio get their own caches (offline ADR).
-        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        // The font licence and notice ship with the app shell (ADR-0003, "Licences").
+        globPatterns: ['**/*.{js,css,html,svg,woff2}', 'fonts/**/*.txt'],
       },
     }),
   ],

@@ -1,0 +1,4 @@
+# Build-time tools for the font subset only. Not needed to build or test the app.
+# See docs/building.md, "Telugu font subset".
+fonttools==4.69.1
+brotli==1.2.1

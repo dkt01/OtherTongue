@@ -12,6 +12,8 @@ This page tells you how dependency versions are kept current, and what a human m
 | Rust toolchain | `rust-toolchain.toml`, and `rust-version` in `Cargo.toml` | The **Toolchain check** workflow opens an issue. Change both files in one PR. |
 | pre-commit hooks | `.pre-commit-config.yaml` | The **Toolchain check** workflow opens an issue. Run `pre-commit autoupdate` in a normal PR. |
 | gitleaks in CI | `.github/workflows/ci.yml` (`GITLEAKS_VERSION`, `GITLEAKS_SHA256`) | By hand, when the pre-commit gitleaks hook changes. Copy the SHA-256 from the release file `gitleaks_<version>_checksums.txt`. |
+| Font subset tools (fonttools, brotli) | `scripts/fonts/requirements.txt` | By hand. Then rebuild the subset ([building.md](building.md#telugu-font-subset)). |
+| Noto Sans Telugu source font | `scripts/fonts/noto-sans-telugu.source.json` | By hand ([building.md](building.md#telugu-font-subset)). |
 
 Dependabot does not update projects under `spikes/`. They are frozen prototypes.
 

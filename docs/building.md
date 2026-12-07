@@ -86,6 +86,30 @@ Not done yet:
 - The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
 - The audio checks (check 13, the ADR-0009 beads).
 
+## Telugu font subset
+
+The app serves its own subset of Noto Sans Telugu ([ADR-0003](adr/0003-telugu-fonts.md)). The files are in `apps/web/public/fonts/noto-sans-telugu/`:
+
+- `NotoSansTelugu-wght-subset.woff2`: the weight axis (100 to 900) and all OpenType layout features that apply to the kept characters.
+- `OFL.txt`: the upstream licence, byte for byte. pre-commit does not change it.
+- `NOTICE.txt`: says that the font is not under the BSD licence of the project.
+
+The build and the tests use the committed files. They do not need Python or the network. The service worker precaches the three files.
+
+`scripts/fonts/noto-sans-telugu.source.json` records the source commit of `google/fonts`, the source URLs, and the SHA-256 of the source and output files. A Vitest test (`apps/web/src/lib/fonts.test.ts`) fails if the committed subset or licence differs from the record.
+
+Rebuild the subset only when the source or the character list changes. You need Python 3 and network access. Make the virtual environment outside the repository:
+
+```bash
+python -m venv ~/ot-fonts-venv
+~/ot-fonts-venv/bin/pip install -r scripts/fonts/requirements.txt   # Windows: ~/ot-fonts-venv/Scripts/pip
+~/ot-fonts-venv/bin/python scripts/fonts/subset-noto-sans-telugu.py  # Windows: ~/ot-fonts-venv/Scripts/python
+```
+
+The script stops if a source file does not match its SHA-256. It prints the size and SHA-256 of the output. If they differ from the record, update `output` in the record. If you change the source, also update `commit`, the URLs, the SHA-256 values, `version` and `NOTICE.txt`, and read the new `OFL.txt` for Reserved Font Names. Then check conjuncts in the app by eye. CI does not yet compare the shaping of the subset with the full font.
+
+The character list is in the script: Basic Latin, Latin-1 punctuation, danda and double danda, the Telugu block, General Punctuation (with ZWNJ and ZWJ) and the dotted circle. A character outside this list shows in a fallback font.
+
 ## What runs where
 
 pre-commit runs the fast checks. CI runs the full checks for code and dependencies. File hygiene checks run only in pre-commit. A pass in pre-commit does not mean CI will pass.

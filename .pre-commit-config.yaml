@@ -13,8 +13,11 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: end-of-file-fixer
+        # Font licence files stay byte for byte as upstream ships them.
+        exclude: ^apps/web/public/fonts/.*/OFL\.txt$
       - id: trailing-whitespace
         args: ['--markdown-linebreak-ext=md']
+        exclude: ^apps/web/public/fonts/.*/OFL\.txt$
       - id: mixed-line-ending
         args: ['--fix=lf']
         exclude: \.(ps1|cmd|bat)$

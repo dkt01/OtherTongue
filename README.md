@@ -54,4 +54,4 @@ AI agents do most of the work. Each agent has one role (builder, reviewer, desig
 
 ## License
 
-Code: [BSD 3-Clause](LICENSE). Language content in `content/`: [CC BY-SA 4.0](content/LICENSE), with the credit text and exceptions in [`content/NOTICE.md`](content/NOTICE.md) ([ADR-0007](docs/adr/0007-content-licence-and-source-use.md)). The raw seed lists in `content/seed/raw/` are under CC BY-SA 4.0 with the speaker's written permission; see [`content/seed/raw/README.txt`](content/seed/raw/README.txt).
+Code: [BSD 3-Clause](LICENSE). Language content in `content/`: [CC BY-SA 4.0](content/LICENSE), with the credit text and exceptions in [`content/NOTICE.md`](content/NOTICE.md) ([ADR-0007](docs/adr/0007-content-licence-and-source-use.md)). The raw seed lists in `content/seed/raw/` are under CC BY-SA 4.0 with the speaker's written permission; see [`content/seed/raw/README.txt`](content/seed/raw/README.txt). Fonts in `apps/web/public/fonts/`: SIL Open Font License 1.1, not BSD; see the `NOTICE.txt` and `OFL.txt` next to each font ([ADR-0003](docs/adr/0003-telugu-fonts.md)).

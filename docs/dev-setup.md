@@ -26,6 +26,8 @@ git config remote.pushDefault origin
 
 The first `cargo` command in the repo installs the pinned Rust version automatically.
 
+To rebuild the Telugu font subset (rare), you also need two Python packages in a virtual environment. See [building.md, "Telugu font subset"](building.md#telugu-font-subset).
+
 ## 2. Check the tools
 
 ```sh
