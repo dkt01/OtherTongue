@@ -103,13 +103,14 @@ For each lesson, the validator and the pack build print one line with the state 
 2. ADR-0006 D6 rule 4 (no-audio limit) is not checked in alpha mode. The counts of D6 rule 5 are printed.
 3. ADR-0006 D12 rule 4 is not checked in alpha mode. A step with an `audio` facet and no shipped clip is kept.
 4. If an item in an alpha pack has no clip, the player can speak its `script` with the device voice. ADR-0006 D9 rules 1 to 5 apply.
-5. The "Sound steps" setting and the step messages follow ADR-0012 section 6, rules 5 to 9.
+5. The "Sound steps" setting, the header button and the reading version follow ADR-0012 section 6, rules 5 to 9.
 
-| Case | What the step shows |
+| Case | What a step with an audio facet shows |
 |---|---|
-| "Sound steps" is off | The player skips the step. One notice at lesson start: "Steps with sound are off. You can turn them on in Settings." |
-| On, no Telugu voice, or the voice check answer is "No" | "This step needs sound. Skip it, or turn sound steps off in Settings." and the skip |
-| On, the voice check passed, playback fails | "Audio is not available on this device" and the skip |
+| "Sound steps" is off (Settings, the header button, or the voice-check answer "I cannot hear audio") | The reading version: script, romanization and meaning, with the heading "Reading version: sound is off". Not scored. "Continue" sends `skip`. |
+| On, the item has no shipped clip, and the device has no Telugu voice or the voice-check answer is "No" | The reading version, with the heading "Reading version: no Telugu voice on this device". "Continue" sends `skip`. |
+| On, the voice check passed, playback fails | "Audio is not available on this device" in a polite status region, and the skip |
+| On, a clip or the device voice plays | The normal step, with the skip (ADR-0010 section 5, rule 8) |
 
 6. Every device-voice play control shows "Draft audio", once for each step.
 7. Only steps with an audio facet have a skip. A quiz step with no audio facet has no skip.
@@ -128,7 +129,7 @@ Beads OtherTongue-6l7.48 and OtherTongue-6l7.49 add these fixtures:
 
 1. A lesson with only `native-verified` records and `approved` clips: `verified` in both modes.
 2. A lesson with one `agent-checked` record: left out in strict mode; kept with `draft: true` in alpha mode.
-3. A lesson with one `screened` clip: left out in strict mode. In alpha mode it is kept with `draft: true`, and the clip does not ship.
+3. A lesson whose item has a `screened` clip: left out in strict mode. In alpha mode the lesson is kept with `draft: true`, and the clip does not ship.
 4. A lesson whose item has an audio key with no audio entry: the same result as case 3.
 5. A lesson with a ref to a `draft` record: left out in both modes.
 6. A lesson that quizzes an item taught only in a left-out lesson: left out in both modes (repeat rule).
@@ -137,6 +138,9 @@ Beads OtherTongue-6l7.48 and OtherTongue-6l7.49 add these fixtures:
 9. No `--mode` option, `--mode alpha`, `--mode strict` and `--mode beta`: strict, alpha, strict and exit code 2.
 10. A manifest with `"mode": "alpha"` in the strict release workflow: the workflow fails.
 11. A strict pack in which a lesson has `draft: true`: the build fails.
+12. "Sound steps" off: a `listening` step shows the reading version. "Continue" gives the engine `skip`, the outcome `skipped` and no review record. The lesson completes.
+13. "Sound steps" on, an item with no shipped clip, and no Telugu voice on the device: the step shows the reading version with the heading "Reading version: no Telugu voice on this device".
+14. The header button turns sound off on a `listening` step: the current step changes to the reading version. The focus stays on the button. The Settings screen then shows "Sound steps" off.
 
 ## Spec questions
 
