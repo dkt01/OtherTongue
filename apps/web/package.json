@@ -11,9 +11,14 @@
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run"
   },
+  "dependencies": {
+    "dexie": "^4.4.7"
+  },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tsconfig/svelte": "^5.0.9",
+    "fake-indexeddb": "^6.2.9",
+    "happy-dom": "^21.0.4",
     "svelte": "^5.60.2",
     "svelte-check": "^4.7.9",
     "typescript": "^6.0.3",
