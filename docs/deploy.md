@@ -106,31 +106,44 @@ Read the reports (XML files, usually zipped, sent to the report address) about o
 
 ## Caddy behind SWAG
 
-Decision (human, 2026-12-07): an existing SWAG (nginx) proxy owns public ports 80 and 443 and the NAS ports 80, 8080 and 8443. SWAG terminates TLS. This differs from the Caddy-terminates-TLS text in [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 and 3. A follow-up bead updates the ADR.
+Decision (human, 2026-12-06): an existing SWAG (nginx) proxy owns public ports 80 and 443. SWAG ends TLS. [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 and 3 say that Caddy ends TLS. Bead OtherTongue-ii2 updates the ADR.
 
 | Item | Value |
 |---|---|
-| File | `infra/caddy/Caddyfile` |
-| Listener | Plain HTTP, port 8081 inside the container. Publish it on a free NAS port, for example 8081. Do not forward it from the router. |
-| Certificate | SWAG gets the Let's Encrypt certificate for the app host (ACME DNS-01 at deSEC). Caddy has no certificate, no DNS plugin and no token. |
-| Image | The official Caddy image, with the built PWA in `/srv`. No plugin is needed (bead OtherTongue-uei.51). |
+| File | `infra/caddy/Caddyfile`. It has no settings. |
+| Listener | Plain HTTP, port 8081 inside the container. |
+| Network | Put SWAG and Caddy on one Docker network. SWAG proxies to `http://caddy:8081`. Publish no port. If SWAG cannot join the network, publish the port on the address that SWAG uses, not on all addresses. Never forward it from the router. |
+| Certificate | SWAG holds a separate certificate for the app host, from Let's Encrypt by DNS-01 at deSEC. Caddy has no certificate, no DNS plugin and no token. |
+| CAA | The CAA record at the apex names the ACME account of SWAG in `accounturi` (bead OtherTongue-uei.16). |
+| Image | The official Caddy image, with the built PWA in `/srv`. No plugin is needed. Run it as a non-root user with a read-only root filesystem. Bead OtherTongue-uei.51 builds it. |
 | Admin API | Off. |
-| `OT_TRUSTED_PROXY` | Optional. The address or range of SWAG. Default: the private networks. |
 
-What Caddy does: it serves the PWA with the SPA fallback (a path that is not a file gets `index.html`), compresses responses, and adds the security headers of ADR-0004 section 5 and HSTS with `max-age=86400`. It sets `no-cache` on `index.html` and the service worker files, and a one-year `immutable` cache on `/assets/*`.
+What Caddy does:
+
+- It serves the PWA. A path with no dot in its name gets `index.html` (the SPA fallback) with `Cache-Control: no-cache`.
+- A missing file gets 404, never `index.html`.
+- It caches `/assets/*` for one year (`immutable`). It sets `no-cache` on `sw.js` and the other service worker files.
+- It compresses responses. It adds the security headers of ADR-0004 section 5 and HSTS with `max-age=86400`.
 
 Set up SWAG:
 
-1. Make a proxy host for the app host name. Proxy to `http://<NAS address>:<Caddy port>`.
-2. Use the DNS-01 validation with the deSEC plugin and a token that can change only `_acme-challenge.app` TXT records (ADR-0005 section 4).
-3. Redirect HTTP to HTTPS in SWAG. Do not add a second `Strict-Transport-Security` header in SWAG.
-4. Send `X-Forwarded-For` and `X-Forwarded-Proto`. Do not remove the headers that Caddy adds.
+1. Make a proxy host for the app host name. Proxy to `http://caddy:8081`.
+2. Use DNS-01 validation with the deSEC plugin. The token can change only `_acme-challenge.app` TXT records (ADR-0005 section 4). Test that it fails on any other record.
+3. Keep the token in a file in the SWAG `dns-conf` folder with mode 600. Do not put it in this repository or in the stack text. Rotate it on a schedule and after any leak.
+4. Redirect HTTP to HTTPS in SWAG.
+5. Add no security headers in SWAG for this host. Caddy adds them. A second header (for example a second CSP) would apply together with the first.
+6. Send `X-Forwarded-Proto`. Do not remove the headers that Caddy adds.
 
-The `/api` block in the Caddyfile is a comment until Alpha 1.
+The `/api` block in the Caddyfile is a comment until Alpha 1. It needs a decision on the chain of two proxies (bead OtherTongue-ii2). Caddy always puts its direct peer (SWAG) at the right of `X-Forwarded-For`, so the API cannot read the real client address yet. For Alpha 1, add these lines:
 
-Check the file (needs Docker):
+- In the global options: `servers { trusted_proxies static <SWAG address> }` and `trusted_proxies_strict` inside it.
+- In the `/api` block: `header_up X-Forwarded-For {client_ip}`.
+
+The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console on the first real build. Audio will probably need `media-src 'self' blob:` (bead OtherTongue-uei.51).
+
+Check the file (needs Docker). The image is the same as in CI:
 
 ```sh
-docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile
-docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2 caddy fmt --diff /etc/caddy/Caddyfile
+docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile
+docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy fmt --diff /etc/caddy/Caddyfile
 ```

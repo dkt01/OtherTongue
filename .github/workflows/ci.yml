@@ -139,7 +139,8 @@ jobs:
         with:
           persist-credentials: false
       # The official image has all modules that the Caddyfile uses. No plugin is needed.
+      # Same image as docs/building.md. caddy fmt --diff exits 1 when the file is not formatted.
       - name: Validate the Caddyfile
-        run: docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile
+        run: docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile
       - name: Check the Caddyfile format
-        run: docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2 caddy fmt --diff /etc/caddy/Caddyfile
+        run: docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy fmt --diff /etc/caddy/Caddyfile
