@@ -36,7 +36,7 @@ The DNS zone of `othertongue.net` holds these records.
 
 The DMARC record covers `mail.othertongue.net` too. A subdomain inherits the policy of the parent unless it has its own record.
 
-We publish no SPF record of our own. The messages pass DMARC through DKIM, because the signing domain is `mail.othertongue.net`, the same as the From domain. SPF also passed on the test messages, through the bounce domain.
+We publish no SPF record of our own. The messages pass DMARC through DKIM, because the signing domain is `mail.othertongue.net`, the same as the From domain. SPF passed on the first test message (the owner checked the headers on 2026-12-06), through the bounce domain.
 
 The report address in the DMARC record is public, by design of DMARC. Use a project mailbox, not a personal one.
 
@@ -70,7 +70,14 @@ The owner sent the ZeptoMail test message. These are the results.
 | Outlook | Pass | Junk |
 | Yahoo | Not recorded | Junk |
 
-A new domain has no sending reputation, so junk placement is common at first. The test message also came from the ZeptoMail test tool, not from the API. The API test belongs to bead OtherTongue-uei.22. Bead OtherTongue-3gg checks the placement again with real reset mail. The API sends the first real mail, with a Reply-To. If API mail lands in junk, check these causes. Check whether Reply-To is a free-mail address (`gmail.com`) that differs from the From domain. Check whether the From domain has an MX or A record. Check the message content. Check the sender reputation: the domain is new, and the shared ZeptoMail sending IPs are not ours (ask ZeptoMail support). Move Reply-To to a `help@` alias before the first invited users. If real mail still goes to junk after four weeks, open a bead.
+A new domain has no sending reputation, so junk placement is common at first. The test message also came from the ZeptoMail test tool, not from the API. The API test belongs to bead OtherTongue-uei.22. Bead OtherTongue-3gg checks the placement again with real reset mail. The API sends the first real mail, with a Reply-To. If API mail lands in junk, check these causes, one at a time:
+
+1. Check whether Reply-To is at a free-mail domain (`gmail.com`) that differs from the From domain.
+2. Check that the From domain has an MX or A record.
+3. Ask ZeptoMail support about the reputation of the shared sending IPs.
+4. Compare the real message with the test message. The test tool uses a template that differs from reset mail.
+
+A new domain also has no sending reputation. Move Reply-To to a `help@` alias before the first invited users. If real mail still goes to junk after four weeks, open a bead.
 
 ### 5. DMARC policy and the plan to tighten it
 
@@ -82,7 +89,7 @@ A new domain has no sending reputation, so junk placement is common at first. Th
 
 To change the policy, edit the `_dmarc` TXT record at the DNS provider (deSEC, per ADR-0005). Check with the commands in section 3 afterward.
 
-Read the reports (XML files sent to the report address) about once a week at first. No reports after seven days means they are not arriving. Do not read that as a clean result. An unknown sender in the reports means that someone sends mail as `othertongue.net`. In that case, move to `p=quarantine` now, without waiting for four weeks.
+Read the reports (XML files, usually zipped, sent to the report address) about once a week at first. No reports after seven days means they are not arriving. Do not read that as a clean result. An unknown sender in the reports means that someone sends mail as `othertongue.net`. In that case, move to `p=quarantine` now, without waiting for four weeks.
 
 ### 6. Change a DKIM key
 
@@ -95,4 +102,4 @@ Read the reports (XML files sent to the report address) about once a week at fir
 ### 7. Other changes
 
 - **New sending domain or provider:** repeat sections 1 to 4 for the new values. Update this page in the same PR (hard rule 9 in [factory.md](factory.md)).
-- **DNS tokens:** the token that edits these records follows the scoped-token rules in [ADR-0005](adr/0005-hosting-deployment-and-tls.md) (bead OtherTongue-uei.23).
+- **DNS tokens:** A token that edits these records must change only these records. See the token rules in [ADR-0005](adr/0005-hosting-deployment-and-tls.md) (bead OtherTongue-uei.23).
