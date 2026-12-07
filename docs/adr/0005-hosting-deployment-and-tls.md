@@ -173,7 +173,7 @@ The RP ID does not change, so passkeys keep working. The cloud provider is not d
 
 | Option | Advantages | Disadvantages |
 |---|---|---|
-| **A. Docker Compose as a Portainer stack on the NAS (chosen, D1)** | No hosting cost. The owner already runs Docker and Portainer. The same file runs on a laptop or a cloud VM. | Home internet, power and disk are single points of failure. The home IP address is public. |
+| **A. Docker Compose as a Portainer stack on the NAS (chosen, D1)** | No hosting cost. Docker and Portainer run the stack. The same file runs on a laptop or a cloud VM. | Home internet, power and disk are single points of failure. The home IP address is public. |
 | B. Small Kubernetes (k3s) on the NAS | Rolling updates. Standard manifests. | Much more to learn and run for one person. No gain with one API process. |
 | C. Cloud VM from the start | Better uptime. Static IP address. | Monthly cost. More public attack surface to manage from the first day. |
 

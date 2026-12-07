@@ -81,6 +81,7 @@ bd.db
 # Config files (metadata.json, config.yaml) are tracked by git by default
 # since no pattern above ignores them.
 
-# Beads data stays on the local machine. Never commit an export.
+# Beads data is local only. Never commit an export.
 issues.jsonl
+events.jsonl
 interactions.jsonl

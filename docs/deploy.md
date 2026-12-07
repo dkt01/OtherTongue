@@ -8,7 +8,7 @@ This part says where the DNS of `othertongue.net` lives and which records it hol
 
 Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 to 4 (D2, D4, D4a) and the questions Q1 to Q3 and Q7 at the end of that ADR. The setup was done in bead OtherTongue-uei.23.
 
-**Design change (human, 2026-12-06).** A front reverse proxy owns public ports 80 and 443. It gets the Let's Encrypt certificate for `app.othertongue.net` and sends plain HTTP to Caddy on port 8081 (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy)). Caddy does not terminate TLS. ADR-0005 still describes the earlier plan (Caddy on 8443 and 8080); bead OtherTongue-ii2 amends it and holds the steps that are specific to the proxy. This part follows the new design. The plan is DNS-01 with the `caddy-acme` token. The front proxy has one validation method for each container, and the existing proxy may use another one. So bead OtherTongue-ii2 still confirms DNS-01 or HTTP-01. If it uses HTTP-01, the `caddy-acme` token is not needed. Its name will change when the proxy holds it.
+**Design change (human, 2026-12-06).** A front reverse proxy owns public ports 80 and 443. It gets the Let's Encrypt certificate for `app.othertongue.net` and sends plain HTTP to Caddy on port 8081 (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy)). Caddy does not terminate TLS. ADR-0005 still describes the earlier plan (Caddy on 8443 and 8080); bead OtherTongue-ii2 amends it and holds the steps that are specific to the proxy. This part follows the new design. The plan is DNS-01 with the `caddy-acme` token. The front proxy supports one validation method at a time, and that method can be different. So bead OtherTongue-ii2 still confirms DNS-01 or HTTP-01. If it uses HTTP-01, the `caddy-acme` token is not needed. The token name will change when the front proxy holds it.
 
 ### Facts
 
@@ -18,9 +18,9 @@ Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 to 4 (D
 | DNS host | deSEC (free, non-profit). Namebright delegates the zone to the deSEC nameservers `ns1.desec.io` and `ns2.desec.org` (ADR-0005 D4a; bead OtherTongue-uei.23 records the check). |
 | App host | `app.othertongue.net` serves the app and the API. The landing site is at `othertongue.net` (ADR-0005 Q3). |
 | Home connection | The address changes, so an updater keeps the A record current. |
-| CGNAT | No. The orchestrator checked on 2026-12-06: the home connection has a public IPv4 address and a global IPv6 address. |
+| CGNAT | Check before the first build (router steps, step 2). |
 | IP version | IPv4 only at first. See [IPv6](#ipv6). |
-| Platform | Build images for `linux/amd64`. The base image of the updater has this platform. |
+| Platform | Build images for the CPU architecture of the host (ADR-0005 Q1). Bead OtherTongue-uei.53 sets the value. |
 | DNSSEC | Off. See [DNSSEC](#dnssec). |
 
 ### DNS records at deSEC
@@ -131,7 +131,7 @@ It needs `bash`, `curl` and `python3`. It also needs a new `temp-admin` token, b
 3. Make the `temp-admin` token. It must be allowed to manage tokens. Set `max_age` to one day or less.
 4. Run `bash infra/dns/desec-setup.sh`. It asks for the `temp-admin` secret. Without `--no-test`, it also asks for the two other secrets. It does not echo, print or store them.
 5. At the end, the script asks `Delete the temp-admin token now? [Y/n]`. Press Enter to delete the token. If you answer `n`, or if the script stops early, delete the token in the panel.
-6. Replace the secret file of the updater on the NAS and restart the stack (bead OtherTongue-uei.8). Replace the token in the reverse proxy too.
+6. Replace the secret file of the updater on the NAS and restart the stack (bead OtherTongue-uei.8). Replace the token in the front proxy too.
 
 | Option | Effect |
 |---|---|
@@ -154,7 +154,7 @@ To turn it on later, add the DS record that deSEC shows for the zone to the Name
 
 The traffic path from outside is: public port 443 on the router, then the front reverse proxy. The proxy holds the certificate for `app.othertongue.net`. It sends plain HTTP to Caddy on port 8081. Public port 80 also goes to the proxy, which redirects to HTTPS.
 
-Forward public ports 80 and 443 to the front proxy, if the router does not do this yet. The router cannot split traffic by host name, so the proxy must be the one owner of both ports. Do not change router rules that you did not make for this app.
+Forward public ports 80 and 443 to the front proxy, if the router does not do this yet. The router cannot split traffic by host name, so the proxy must be the one owner of both ports. Do not change, move or remove the rules for other apps.
 
 Do not forward port 8081, the API port, PostgreSQL or the Caddy admin port. Caddy on port 8081 must be reachable from the proxy only. The first choice is a Docker network that the front proxy and Caddy share, with no published port (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy)). Beads OtherTongue-ii2 and OtherTongue-uei.53 own that bind. Only the proxy is open to the internet. The steps that are specific to the proxy (the site file, the certificate by DNS-01, the header for the client IP) are in bead OtherTongue-ii2.
 
@@ -171,8 +171,8 @@ Do this check only if the front proxy cannot join the Docker network of Caddy, s
 Do these steps on the router admin page. The names of the menus differ by router.
 
 1. Give the NAS a fixed LAN address. Add a DHCP reservation for the NAS, or set a static address that is outside the DHCP range. Write the address in your own notes, not in this repo.
-2. Check for CGNAT. Read the WAN IPv4 address in the router admin page. Open `https://ifconfig.me` on a computer at home. If the two addresses differ, stop and tell the pm (ADR-0005 "Revisit when"). Do the same if the WAN address is in `100.64.0.0/10` (it starts with `100.64` to `100.127`). The check on 2026-12-06 found no CGNAT. Do it again if the ISP changes the plan or the router.
-3. Check that the existing rules for public TCP 80 and 443 point to the NAS. Change nothing.
+2. Check for CGNAT. Read the WAN IPv4 address in the router admin page. Open `https://ifconfig.me` on a computer at home. If the two addresses differ, stop and tell the pm (ADR-0005 "Revisit when"). Do the same if the WAN address is in `100.64.0.0/10` (it starts with `100.64` to `100.127`). Do it again if the ISP changes the plan or the router.
+3. Check that the rules for public TCP 80 and 443 point to the front proxy. Do not change rules for other apps.
 4. After the stack runs (bead OtherTongue-uei.8), test from outside. On a phone with Wi-Fi off, open `https://app.othertongue.net`.
 5. On a computer, check that public DNS gives the home address. Run `dig +short app.othertongue.net @ns1.desec.io`. On Windows, run `nslookup app.othertongue.net ns1.desec.io`. Compare the result with the WAN address in the router admin page. Do not copy either address into a bead or doc.
 
@@ -183,7 +183,7 @@ If the page loads from outside but not from inside the home network, use the nex
 A device on the home network that asks for `app.othertongue.net` gets the public address. Many routers do not send that traffic back in ("NAT loopback"). ADR-0005 Q2 decided to use a local DNS record on the router.
 
 1. In the router admin page, find the local DNS setting. It can be called "DNS host mapping", "local DNS" or "static DNS".
-2. Add a record: `app.othertongue.net` to the NAS LAN address from step 1 of the router steps. The address is that of the reverse proxy, not of Caddy.
+2. Add a record that points `app.othertongue.net` to the NAS LAN address from step 1 of the router steps. Use the address of the front proxy, not of Caddy.
 3. On a computer on the home network, flush the DNS cache. Run `nslookup app.othertongue.net`. The answer must be the NAS LAN address.
 4. Open `https://app.othertongue.net` on that computer. The certificate must be valid and the page must load.
 5. On a phone on mobile data, run the same lookup, or open the page. It must still use the public address.
@@ -194,7 +194,7 @@ A device that uses its own DNS resolver (for example a DNS server set on the dev
 
 ### IPv6
 
-Start with IPv4 only. The home connection has a global IPv6 address. Inbound IPv6 needs a rule in the router firewall that allows TCP 80 and 443 to the NAS. Without it, a client that prefers IPv6 gets a timeout.
+Start with IPv4 only. Before you publish an AAAA record, check that the connection has a global IPv6 address. Inbound IPv6 needs a rule in the router firewall that allows TCP 80 and 443 to the NAS. Without it, a client that prefers IPv6 gets a timeout.
 
 - Do not publish an AAAA record for `app.othertongue.net` until that rule exists and a test from outside over IPv6 works.
 - Check in the deSEC panel that no AAAA record for `app` exists now. If one exists, delete it, or set up the rule.
@@ -392,7 +392,7 @@ Set up the front proxy:
 
 1. Make a proxy host for the app host name. Proxy to `http://caddy:8081`.
 2. Use DNS-01 validation with the deSEC plugin. Use the `caddy-acme` token (see [Tokens](#tokens)). It can change only `_acme-challenge.app` TXT records (ADR-0005 section 4). Test that it fails on any other record.
-3. Keep the token in a file in the DNS credential folder of the proxy with mode 600. Do not put it in this repository or in the stack text. Rotate it on a schedule and after any leak.
+3. Keep the token in a file that only the front proxy can read, with mode 600. Do not put it in this repository or in the stack text. Rotate it on a schedule and after any leak.
 4. Redirect HTTP to HTTPS in the front proxy.
 5. Add no security headers in the front proxy for this host. Caddy adds them. A second header (for example a second CSP) would apply together with the first.
 6. Send `X-Forwarded-Proto`. Do not remove the headers that Caddy adds.
