@@ -1,7 +1,7 @@
 # Spec: lessons, quizzes and the lesson engine
 
-- **Status:** Stub. To be completed in bead OtherTongue-6l7.48 (lesson validator).
-- **Decision:** [ADR-0010](../adr/0010-lesson-and-quiz-format.md). This spec gives the details. If this spec and the ADR disagree, the ADR wins.
+- **Status:** Stub. To be completed in bead OtherTongue-6l7.48 (lesson validator). Bead OtherTongue-6l7.157 wrote the section "Alpha mode".
+- **Decision:** [ADR-0010](../adr/0010-lesson-and-quiz-format.md), and [ADR-0011](../adr/0011-alpha-mode-draft-lessons-and-draft-audio.md) for alpha mode. This spec gives the details. If this spec and an ADR disagree, the ADR wins.
 
 ## What the complete spec must contain
 
@@ -33,7 +33,7 @@ Bead OtherTongue-6l7.48 writes these sections, except item 7. Each section follo
    - a decodable word that was not met: passing on `script`, `audio` or `romanization` in recognition, listening or matching; failing on `gloss` or in `recall`;
    - the warnings for a new item with no scored quiz step, and for `fade` or `hide` in a speech lesson;
    - the warning for a matching pair with no step to copy for due reviews.
-7. Alpha mode: the validator mode, the draft flag of a lesson and of a clip, and how each flag clears. Bead OtherTongue-6l7.157 writes this section (ADR-0010 section 6).
+7. Alpha mode: the pack modes, the draft flag of a lesson and of a clip, and how each flag clears. Bead OtherTongue-6l7.157 wrote this section (see "Alpha mode" below). Bead OtherTongue-6l7.48 adds its validator fixtures to item 6.
 8. The default refresher placement: one refresher at the end of each stage for each strand (ADR-0010 section 8).
 9. The lesson engine API (ADR-0010 section 10):
    - `LessonInput`, `EngineState`, `Action`, `EngineEvent`, the review record fields and the outcome table.
@@ -55,6 +55,78 @@ Bead OtherTongue-6l7.48 writes these sections, except item 7. Each section follo
     - stroke colors work in light, dark and forced-colors modes.
 12. Native speaker question: are suffixes such as ని, కి, లో and గారు particle lexemes or forms (ADR-0010 section 4)?
 
+## Alpha mode
+
+Decision: [ADR-0011](../adr/0011-alpha-mode-draft-lessons-and-draft-audio.md). This section gives the field names, the report and the test cases.
+
+### Modes
+
+| Tool | Mode input | Values | Default |
+|---|---|---|---|
+| Pack build | Option `--mode` | `strict`, `alpha` | `strict` |
+| Validator (`npm run content:validate`) | None. It reports both modes (ADR-0011 section 1, rule 5). | | |
+
+1. An unknown `--mode` value stops the pack build with exit code 2 and the message `unknown --mode '<value>': use strict or alpha`.
+2. The pack build reads no environment variable, branch name or file to select the mode.
+3. Only the alpha deploy jobs pass `--mode alpha` (ADR-0011 section 7). The strict release workflow fails on a manifest with `"mode": "alpha"`.
+
+### Fields in the pack
+
+| Place | Field | Type | Value |
+|---|---|---|---|
+| Manifest (ADR-0002) | `mode` | `"strict"` or `"alpha"` | The `--mode` of the build. |
+| Each lesson record in the pack | `draft` | boolean | `true` if the lesson is not verified (ADR-0010 section 6). |
+| Each audio entry in manifest `files` | `draft` | boolean | `true` if the audio entry status is not `approved`. |
+
+1. The fields are always present in the pack, also in a strict pack.
+2. The source schemas have no `draft` field. The validator rejects one (closed schema).
+3. If a lesson in the pack has no `draft` field, the app shows the banner. The banner is the safe choice.
+
+### Lesson states in the report
+
+For each lesson, the validator and the pack build print one line with the state in each mode.
+
+| State | Strict mode | Alpha mode |
+|---|---|---|
+| `verified` | Kept, `draft: false` | Kept, `draft: false` |
+| `draft` (a record is `agent-checked`, or a clip is not `approved`) | Left out | Kept, `draft: true` |
+| `left out` (a ref to a `draft` record, or the repeat rule of ADR-0010 section 6, rule 2) | Left out | Left out |
+
+1. A `draft` line lists each ref that is not `native-verified`, with its state, and each clip that is not `approved`, with its status.
+2. The report sorts the refs by verification confidence, lowest first, for the native speaker batch beads (ADR-0011 section 9, rule 4).
+3. No state is a failure. The exit code depends only on the checks in item 6.
+
+### Clips and the device voice
+
+1. Lesson clips that ship in an alpha pack: `approved`, and `screened` after the ADR-0009 Q8 checks run. All other statuses leave the item with no clip.
+2. ADR-0006 D6 rule 4 (no-audio limit) is not checked in alpha mode. The counts of D6 rule 5 are printed.
+3. ADR-0006 D12 rule 4 is not checked in alpha mode. A step with an `audio` facet and no shipped clip is kept.
+4. In an alpha pack, the player speaks the item `script` with the device voice if no clip shipped and the voice check passed (ADR-0006 D9 rules 1 to 5). Else the step shows "Audio is not available on this device" and the skip.
+5. The play control of a clip with `draft: true`, and every device-voice play control, shows "Draft audio".
+
+### How each flag clears
+
+| Flag | Clears when | Who acts |
+|---|---|---|
+| Lesson `draft` | Every record of the lesson is `native-verified` and every clip it plays is `approved`. The next pack build writes `false`. | The speaker answers. A maintainer merges the promotion PR (ADR-0008 section 10). |
+| Clip `draft` | The audio entry status is `approved`. The next pack build writes `false`. | The speaker answers. The human commits the review record (ADR-0009 section 6). |
+
+A flag comes back if a record is reopened or a clip is withdrawn.
+
+### Test cases
+
+Beads OtherTongue-6l7.48 and OtherTongue-6l7.49 add these fixtures:
+
+1. A lesson with only `native-verified` records and `approved` clips: `verified` in both modes.
+2. A lesson with one `agent-checked` record: left out in strict mode; kept with `draft: true` in alpha mode.
+3. A lesson with one `screened` clip: left out in strict mode; kept with `draft: true` in alpha mode. After the ADR-0009 Q8 checks run, the clip ships with `draft: true`. Before that, the clip does not ship, and the lesson still has `draft: true`.
+4. A lesson with a ref to a `draft` record: left out in both modes.
+5. A lesson that quizzes an item taught only in a left-out lesson: left out in both modes (repeat rule).
+6. An alpha lesson with a `listening` step whose item has no clip: kept. In strict mode, the pack build refuses the step (ADR-0006 D12 rule 4).
+7. A promotion of the last `agent-checked` record of a lesson: the next alpha pack writes `draft: false`. No other field of the lesson changes.
+8. No `--mode` option, `--mode alpha`, `--mode strict` and `--mode beta`: strict, alpha, strict and exit code 2.
+9. A manifest with `"mode": "alpha"` in the strict release workflow: the workflow fails.
+
 ## Spec questions
 
 Bead OtherTongue-6l7.48 answers these.
@@ -67,6 +139,7 @@ Bead OtherTongue-6l7.48 answers these.
 ## Links
 
 - [ADR-0010](../adr/0010-lesson-and-quiz-format.md): lesson and quiz format, and the lesson engine
+- [ADR-0011](../adr/0011-alpha-mode-draft-lessons-and-draft-audio.md): alpha mode for draft lessons and draft audio
 - [ADR-0008](../adr/0008-content-schema.md): content schema
 - [curriculum.md](../curriculum.md) sections 3 and 5
 - [keyboard.md](keyboard.md) section 6.4

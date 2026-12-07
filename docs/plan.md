@@ -88,7 +88,7 @@ Intake (bead) → Spec (pm + architect, STE100)
   → Review panel (code-quality, security, skeptic, architect, accessibility for UI) → fix loop
   → Review Packet → HUMAN merges
 ```
-**Content pipeline:** collector → linguist → `agent-checked` → weekly batch → native speaker → `native-verified`. Only `native-verified` content goes into built-in lessons; `agent-checked` items can appear in the dictionary with an "unverified" badge.
+**Content pipeline:** collector → linguist → `agent-checked` → weekly batch → native speaker → `native-verified`. Only `native-verified` content goes into built-in lessons; `agent-checked` items can appear in the dictionary with an "unverified" badge. **Alpha rule** ([ADR-0011](adr/0011-alpha-mode-draft-lessons-and-draft-audio.md)): Alpha 0 and Alpha 1 ship alpha packs. In an alpha pack, a lesson can use `agent-checked` items and lesson clips that the speaker has not approved. Each such lesson has the draft flag and shows the banner "Draft lesson, not yet checked by a native speaker". Each such clip shows the label "Draft audio". A flag clears in the next pack after the speaker approves every item and clip of the lesson. Gate G3 and every later build ship strict packs: only `native-verified` items and `approved` clips in lessons.
 
 ### 3.5 Review Packet (top of every PR, generated)
 Risk tier (low/med/high + why) · what changed in 3 lines · bead link + acceptance criteria checked off · screenshots (light/dark, phone/desktop) · review-panel findings and how each was resolved · **"Human: look at these N things"** (e.g. a migration, an auth path, wording) · what was *not* tested.
@@ -134,7 +134,13 @@ Each gate is a beads issue flagged with `bd human`, and all beads of the next ph
 - Light onboarding (first-run tour, optional help, "new feature unlocked" notices).
 - In-app issue report (basic) → GitHub Issues; triage agent labels.
 
-**Gate G3:** about 5 alpha users (incl. the speaker) finish the Core track start-to-finish · Lighthouse PWA/perf/a11y targets met on a low-end Android phone · no open bug beads with label `accessibility` at P0 or P1 · automated screen-reader tests of the Core track pass on NVDA (Windows 11) and TalkBack (Android 13, driven over ADB) · manual checks (VoiceOver, JAWS, braille) are advisory and do not block · no P0/P1 bugs open · speaker approves lesson content.
+**Steps to G3** (human decision 2026-12-06; [ADR-0011](adr/0011-alpha-mode-draft-lessons-and-draft-audio.md) section 7):
+
+1. **Alpha 0:** a local-only static PWA for the human and a few friends. No accounts, no sync. Device te-IN voice, romanized recall. Alpha pack, not signed, with draft lessons and the banner.
+2. **Alpha 1:** about 5 users. Accounts, sync, the keyboard, the dictionary, the problem report and Parler audio. Alpha pack, signed. Clips that the speaker has not approved show "Draft audio".
+3. **Gate G3:** a strict pack and the strict release workflow. Only verified lessons ship.
+
+**Gate G3:** about 5 alpha users (incl. the speaker) finish the Core track start-to-finish · Lighthouse PWA/perf/a11y targets met on a low-end Android phone · no open bug beads with label `accessibility` at P0 or P1 · automated screen-reader tests of the Core track pass on NVDA (Windows 11) and TalkBack (Android 13, driven over ADB) · manual checks (VoiceOver, JAWS, braille) are advisory and do not block · no P0/P1 bugs open · speaker approves all lesson text and audio of Core units 1 to 9, and the G3 build is a strict pack with no lesson of units 1 to 9 left out ([ADR-0010](adr/0010-lesson-and-quiz-format.md) section 6).
 
 ### Phase 4 — References, feedback, beta channel
 - Interactive family tree diagram for relationship terms (incl. in-laws, speaker-gender switch; 3 design options from ux-designer first); interactive script combiner (consonant + vowel sign + conjunct → glyph + sound); interactive numbers guide.

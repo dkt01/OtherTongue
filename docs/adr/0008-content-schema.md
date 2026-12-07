@@ -560,6 +560,7 @@ Effect: most seed lexemes stay `agent-checked` until batch 3 (bead i3w.25). Batc
 - `agent-checked` items can go into the dictionary with an "unverified" badge (plan section 3.4).
 - `draft` items never ship.
 - The pack does not ship `note` or `questions`.
+- Alpha packs: [ADR-0011](0011-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A7 lets `agent-checked` items go into lessons with a draft flag. Strict mode keeps the first rule.
 
 ## 11. Reviewer role IDs
 
