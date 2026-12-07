@@ -26,7 +26,10 @@ Bead OtherTongue-6l7.63 writes these sections. Each section follows the ADR sect
    - A long break: 50 overdue cards give 10 due reviews in a lesson, most overdue first.
    - A card whose ref is missing from the pack, or superseded, is not offered.
    - A refresher: no due review for an item that the refresher quizzes.
-   - "Sound steps" off: 10 cards with only audio steps are not offered, and other due cards fill the places.
+   - "Sound steps" off: 10 cards with only audio steps are not offered. Other due cards take the review places.
+   - "Sound steps" on, no Telugu voice (or voice check "No") and no clip: the same result. With a shipped clip, the audio step stays a source step.
+   - An item that only `matching` steps quiz is not offered.
+   - The due count leaves out cards with no source step.
    - An alpha pack: a step of a draft lesson is not copied into a non-draft lesson.
    - A lesson completed, then reset: its steps are still source steps.
 8. The time budget of the fold on the reference phone, measured as ADR-0002 Q4 says.
