@@ -54,4 +54,4 @@ AI agents do most of the work. Each agent has one role (builder, reviewer, desig
 
 ## License
 
-Code: [BSD 3-Clause](LICENSE). Language content: CC BY-SA 4.0 is the accepted plan ([ADR-0007](docs/adr/0007-content-licence-and-source-use.md)). Until `content/LICENSE` exists, no separate content licence applies (see ADR-0007). The raw seed lists in `content/seed/raw/` are not covered by any licence yet; see the notice in [`content/seed/raw/README.txt`](content/seed/raw/README.txt).
+Code: [BSD 3-Clause](LICENSE). Language content in `content/`: [CC BY-SA 4.0](content/LICENSE), with the credit text and exceptions in [`content/NOTICE.md`](content/NOTICE.md) ([ADR-0007](docs/adr/0007-content-licence-and-source-use.md)). The raw seed lists in `content/seed/raw/` are under CC BY-SA 4.0 with the speaker's written permission; see [`content/seed/raw/README.txt`](content/seed/raw/README.txt).
