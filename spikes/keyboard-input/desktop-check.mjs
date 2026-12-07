@@ -1,4 +1,4 @@
-// Desktop KB-0 check (bead OtherTongue-6l7.3). Runs the spike page with real mouse input.
+// Desktop KB-0 check (bead OtherTongue-6l7.3). Runs the spike page with Playwright mouse input (injected through the Chrome DevTools Protocol).
 import { chromium, firefox } from 'playwright-core';
 
 const which = process.argv[2] ?? 'chrome';
@@ -63,15 +63,9 @@ out.afterToggle = { ...(await st()), inputmode: await page.getAttribute('#f', 'i
 await page.mouse.click(tog.x + tog.w / 2, tog.y + tog.h / 2);
 out.afterToggleBack = { ...(await st()), inputmode: await page.getAttribute('#f', 'inputmode') };
 
-// 6 touch-style check: the gap touch needs hasTouch, so use a second page below
-// 7 automatic checks in the page
+// The automatic checks of the page are logged by the page itself (results.jsonl).
 await page.click('#run');
 await page.waitForTimeout(800);
-const auto = await page.evaluate(() => {
-  const rows = window.__auto;
-  return rows ?? null;
-});
-out.autoReported = auto;
 
 console.log(JSON.stringify(out, null, 1));
 await browser.close();
