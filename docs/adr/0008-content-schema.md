@@ -970,7 +970,7 @@ Batch 1 item D8 confirms the term: "always wife's older brother for man". D8 doe
   "url": null,
   "accessed": "2026-12-05",
   "locator": "content/seed/raw/Body Parts.md",
-  "note": "Raw list as received. Not covered by the repository licence until the speaker gives written permission (ADR-0007, Q3)."
+  "note": "Raw list as received. Licensed under CC BY-SA 4.0. The speaker gave written permission (ADR-0007, Q3)."
 }
 ```
 
