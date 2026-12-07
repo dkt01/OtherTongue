@@ -2,7 +2,7 @@
 
 - **Bead:** OtherTongue-6l7.30. The human selects in bead OtherTongue-6l7.31.
 - **Status:** Option C selected by the human, 2026-12-07. The `accessibility` agent re-checked the changes from source. The accessibility notes are at the end.
-- **Inputs:** [ADR-0010](../../docs/adr/0010-lesson-and-quiz-format.md), [lessons spec](../../docs/specs/lessons.md), [ADR-0006](../../docs/adr/0006-tts-model-credits-and-clip-replacement.md) D9 and D12, [romanization spec](../../docs/specs/romanization.md) section 4.5. The draft labels and the "No sound" path also use PR #78, which is not accepted.
+- **Inputs:** [ADR-0010](../../docs/adr/0010-lesson-and-quiz-format.md), [lessons spec](../../docs/specs/lessons.md), [ADR-0006](../../docs/adr/0006-tts-model-credits-and-clip-replacement.md) D9 and D12, [romanization spec](../../docs/specs/romanization.md) section 4.5. The draft labels and the sound-off behavior also use ADR-0012 (PR #78), which is not accepted.
 - **Visual style:** the overall style is not chosen yet (bead OtherTongue-uei.43). All 3 options use the current app style: system font, plain surfaces and one blue accent.
 
 ## Selected: option C
@@ -23,10 +23,10 @@ Then, in a second message:
 
 ### Back inside a lesson
 
-The orchestrator read the second message as follows. The human has not confirmed this reading.
+The orchestrator read the second message as follows. The human confirmed this reading on 2026-12-07 with the answer in "Looking back counts as a hint".
 
 1. Every step after the first has "Back" left of the main button ("Continue", "Check", "Done" or "Skip this step"). Step 1 has no "Back".
-2. "Back" opens the earlier step as a read-only view. The view shows the learner's answer and the right answer. The learner cannot answer again. The score and the review records do not change.
+2. "Back" opens the earlier step as a read-only view. The view shows the learner's answer and the right answer. The learner cannot answer that step again. The score and the review records of that step do not change.
 3. A notice says "Earlier step. Read only. Your answer stays as scored."
 4. To go forward, the learner presses "Return to step N" (the main button, to the current step) or "Next step" (one step). "Next step" is hidden when the next step is the current step.
 5. The header count ("Step 4 of 8") shows the step on screen. The progress bar keeps the step that the learner reached, and its name says so.
@@ -37,10 +37,45 @@ Design details that the builder also needs (proposed by the designer):
 - An answered current step shows its feedback again on return.
 - A skipped step shows "You skipped this step", with no answer controls. A matching step shows each word, the chosen meaning and "Right" or "Wrong". These two views are not drawn.
 - A read-only word step or note step still plays audio.
-- "Back" is view state in the player. The lesson engine gets no new action and no new event (ADR-0010 section 10). Bead OtherTongue-6l7.55 must include it.
-- For bead OtherTongue-6l7.55: the system or browser back gesture goes one step back, like "Back". On step 1 it opens the exit dialog.
+- The read-only view is view state in the player. Bead OtherTongue-6l7.55 must include it. The hint outcome needs the lesson engine (see below).
+- For bead OtherTongue-6l7.55: the system or browser back gesture goes one step back, like "Back". On step 1 it opens the exit dialog, which says that the place is not saved.
 
 Drawn: screens 16 (recognition) and 17 (recall) of option C.
+
+## Decision: looking back counts as a hint
+
+The human answered on 2026-12-07:
+
+> "Count it as a hint"
+
+- "Back" stays. If the learner uses it while the current scored step has no answer, that step gets the outcome `hint`, as with "Show answer".
+- On such a step, a line above the buttons says "Back before you answer counts as a hint." It is the accessible description of "Back".
+- The earlier view then says "You looked back before you answered step 7. Step 7 now counts as a hint."
+- The back gesture is the same as "Back", so it also counts.
+- New words, notes, reading versions and tracing are not scored. They have no such line.
+
+Proposed by the designer, for the builders:
+
+- The step stays open on return, and the learner can still answer. The outcome stays `hint`.
+- In a matching step, each pair gets `hint`.
+- On a voice failure, the learner cannot answer, so "Back" does not count. The screen has no line.
+- ADR-0010 section 10 has no action that marks a step as `hint` and keeps it open. The engine and its spec need this before the build.
+
+## Decision: tracing button order
+
+The human answered on 2026-12-07:
+
+> "Done should be the first button keyboard navigation reaches, but back should be physically located to the left of done"
+
+"Done" comes before "Back" in the DOM and in the keyboard order. "Back" shows to the left of "Done". The [lessons spec](../../docs/specs/lessons.md) does not change. This is the only step where the visual order differs from the keyboard order.
+
+## Decision: keep the "hide English" switch
+
+The human answered on 2026-12-07:
+
+> "Keep it"
+
+The switch never hides the question text of a quiz. Proposed by the designer: it also never hides the answer choices, because the learner could not answer.
 
 ## Decision: no skip on quizzes without sound
 
@@ -63,7 +98,7 @@ The human decided on 2026-12-07 that sound off shows the "Reading version" of op
 - The "Sound" button in the lesson header changes the saved "Sound steps" setting of ADR-0012 (PR #78). It is one setting, not a second one for the lesson.
 - With the setting off, a step with sound shows the reading version. It is not scored.
 - The sound check answer "I cannot hear audio" (ADR-0006 D9 rule 3) sets the setting to off. The mockup said "No sound" before.
-- ADR-0012 is not accepted, and it is being updated. At this date its text still says that the player skips the step. The ADR must agree with this decision before the build.
+- ADR-0012 (PR #78, not accepted) now has the reading version and the header button (section 6). The mockup uses its heading "Reading version: sound is off". The case with no Telugu voice is not drawn.
 
 ## How to open
 
@@ -88,7 +123,7 @@ Open a file in a browser. Each file is static and self-contained. Each screen sh
 - Telugu text has `lang="te"`, a larger size and more line height.
 - Controls are at least 44 by 44 CSS px.
 
-**Screens in each file:** start with a short first-run tip, sound check, new words, hidden romanization, note, recognition (2), listening, voice failure, "No sound" path, matching (2), recall (3), tracing, exit, end, and loading with content error. The app needs no network, so there is no separate offline screen. Option C has 2 more screens after the choice: the read-only views of an earlier step.
+**Screens in each file:** start with a short first-run tip, sound check, new words, hidden romanization and note. Then recognition (2), listening, voice failure, sound off, matching (2) and recall (3). Last: tracing, exit, end, and loading with content error. The app needs no network, so there is no separate offline screen. Option C has 2 more screens after the choice: the read-only views of an earlier step.
 
 **Not shown:** typing and order quizzes (not in v1, ADR-0010 section 5). A right answer in recognition and listening. The "ask again" cases of recall (`ambiguous`, `wrong-script`). The dialog after "No, that was not Telugu". The settings panel. Real-world fonts.
 
@@ -162,17 +197,22 @@ This was the designer's advice before the choice. The human chose option C.
 
 ## Questions for the human
 
-1. **Reading of "Back".** Is the read-only view above what you meant?
-2. **Looking back for an answer.** With "Back", a learner can open the new words, read an answer and return to an unanswered quiz. The quiz then counts as right. Is that acceptable? The other choice is: no "Back" while a quiz step has no answer.
-3. **Tracing order.** The [lessons spec](../../docs/specs/lessons.md) item 11 says that "Done" is the first control that the keyboard reaches. Here "Back" is left of "Done" and comes first. Can the spec say "first after Back"?
-4. **"No sound" path.** Answered on 2026-12-07: the reading version. See "Decision: sound off shows the reading version".
-5. **Helper switches.** ADR-0010 section 3, rule 9 gives a romanization reveal on `present` steps. A saved "hide English" switch is not in an ADR. Option C has one. Do you want it? Before an answer, quizzes never show the romanization.
-6. **Slow speech.** Is the "Slow" switch useful with the device voice? A builder must test it on both test phones.
+All questions to the human are closed on 2026-12-07.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Is the read-only view what you meant by "Back"? | Closed. The answer to question 2 confirms the reading. |
+| 2 | "Back" lets a learner look up an answer before a quiz. Is that acceptable? | "Count it as a hint" |
+| 3 | Tracing: "Back" or "Done" first? | "Done should be the first button keyboard navigation reaches, but back should be physically located to the left of done" |
+| 4 | What shows when sound is off? | "Reading version (Recommended)" |
+| 5 | Keep the "hide English" switch? | "Keep it". It never hides the question text of a quiz. |
+
+**Open builder test, not a question for the human:** is the "Slow" switch useful with the device voice? A builder tests it on both test phones.
 
 ## Focus order (for builders, option C)
 
 1. On a new step, move focus to the step heading (`h1`, `tabindex="-1"`). "Back", "Next step" and "Return to step N" also move focus to the `h1` of the step that shows. The end screen heading gets focus in the same way. For these controls, ignore key repeat and a double press. The heading of an earlier step says its state, for example "Step 4, earlier, read only: Choose the meaning". The first part can be visually hidden, but it must stay in the heading text.
-2. Then: the question (and play button), the choices, "Back", the main button, then the links below.
+2. Then: the question (and play button), the choices, "Back", the main button, then the links below. On the tracing step, "Done" comes before "Back" (see "Decision: tracing button order").
 3. "Check" and "Continue" are one button node. Only the name changes, so focus stays on it. Ignore key repeat and a double press.
 4. The empty status region is in the page before the answer. The feedback text goes into it. Do not rely on color.
 5. After "Show answer", move focus to the main button.
@@ -194,7 +234,7 @@ The line numbers in the accessibility notes refer to the files before this chang
 
 The MINOR and NIT findings stay open for the builders, except `scope="col"` on the table headers, which is done.
 
-## Accessibility notes
+## Accessibility notes: first review, before the changes to option C
 
 Reviewed from the HTML source on 2026-12-07. No screen was rendered or tried with assistive technology.
 

@@ -607,6 +607,18 @@
       .back {
         flex: none;
       }
+      .navrow.main-first .back {
+        order: -1;
+      }
+      .hint {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        width: 100%;
+        margin: 0;
+        font-size: 0.85rem;
+        color: var(--mut);
+      }
       fieldset {
         border: 0;
         padding: 0;
@@ -755,15 +767,14 @@
               <div class="resp">
                 <h3>Before you start</h3>
                 <div class="row">
-                  <button type="button" class="b chip" aria-pressed="true">
-                    Romanization: shown</button
-                  ><button type="button" class="b chip" aria-pressed="true">English: shown</button>
+                  <button type="button" class="b chip" aria-pressed="true">Romanization on</button
+                  ><button type="button" class="b chip" aria-pressed="true">English on</button
+                  ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
                 </div>
-                <button type="button" class="b chip" aria-pressed="true">Sound: on</button>
                 <div class="tip">
                   <p>
-                    You can hide the romanization and the English at any time. You can also turn
-                    sound steps off.
+                    You can hide the romanization and the English at any time. A quiz question
+                    always shows. You can also turn sound steps off.
                   </p>
                   <button type="button" class="b ghost">Got it</button>
                 </div>
@@ -798,15 +809,14 @@
               <div class="resp">
                 <h3>Before you start</h3>
                 <div class="row">
-                  <button type="button" class="b chip" aria-pressed="true">
-                    Romanization: shown</button
-                  ><button type="button" class="b chip" aria-pressed="true">English: shown</button>
+                  <button type="button" class="b chip" aria-pressed="true">Romanization on</button
+                  ><button type="button" class="b chip" aria-pressed="true">English on</button
+                  ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
                 </div>
-                <button type="button" class="b chip" aria-pressed="true">Sound: on</button>
                 <div class="tip">
                   <p>
-                    You can hide the romanization and the English at any time. You can also turn
-                    sound steps off.
+                    You can hide the romanization and the English at any time. A quiz question
+                    always shows. You can also turn sound steps off.
                   </p>
                   <button type="button" class="b ghost">Got it</button>
                 </div>
@@ -841,15 +851,14 @@
               <div class="resp">
                 <h3>Before you start</h3>
                 <div class="row">
-                  <button type="button" class="b chip" aria-pressed="true">
-                    Romanization: shown</button
-                  ><button type="button" class="b chip" aria-pressed="true">English: shown</button>
+                  <button type="button" class="b chip" aria-pressed="true">Romanization on</button
+                  ><button type="button" class="b chip" aria-pressed="true">English on</button
+                  ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
                 </div>
-                <button type="button" class="b chip" aria-pressed="true">Sound: on</button>
                 <div class="tip">
                   <p>
-                    You can hide the romanization and the English at any time. You can also turn
-                    sound steps off.
+                    You can hide the romanization and the English at any time. A quiz question
+                    always shows. You can also turn sound steps off.
                   </p>
                   <button type="button" class="b ghost">Got it</button>
                 </div>
@@ -884,15 +893,14 @@
               <div class="resp">
                 <h3>Before you start</h3>
                 <div class="row">
-                  <button type="button" class="b chip" aria-pressed="true">
-                    Romanization: shown</button
-                  ><button type="button" class="b chip" aria-pressed="true">English: shown</button>
+                  <button type="button" class="b chip" aria-pressed="true">Romanization on</button
+                  ><button type="button" class="b chip" aria-pressed="true">English on</button
+                  ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
                 </div>
-                <button type="button" class="b chip" aria-pressed="true">Sound: on</button>
                 <div class="tip">
                   <p>
-                    You can hide the romanization and the English at any time. You can also turn
-                    sound steps off.
+                    You can hide the romanization and the English at any time. A quiz question
+                    always shows. You can also turn sound steps off.
                   </p>
                   <button type="button" class="b ghost">Got it</button>
                 </div>
@@ -920,7 +928,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>1</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -956,7 +964,7 @@
                     <svg class="i" aria-hidden="true"><use href="#play" /></svg
                     ><span>Play <span lang="te">అమ్మ</span> (amma)</span></button
                   ><button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
+                    Slow, 0.75× off
                   </button>
                 </div>
                 <p>
@@ -1005,7 +1013,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>1</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1041,7 +1049,7 @@
                     <svg class="i" aria-hidden="true"><use href="#play" /></svg
                     ><span>Play <span lang="te">అమ్మ</span> (amma)</span></button
                   ><button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
+                    Slow, 0.75× off
                   </button>
                 </div>
                 <p>
@@ -1090,7 +1098,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>1</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1126,7 +1134,7 @@
                     <svg class="i" aria-hidden="true"><use href="#play" /></svg
                     ><span>Play <span lang="te">అమ్మ</span> (amma)</span></button
                   ><button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
+                    Slow, 0.75× off
                   </button>
                 </div>
                 <p>
@@ -1175,7 +1183,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>1</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1211,7 +1219,7 @@
                     <svg class="i" aria-hidden="true"><use href="#play" /></svg
                     ><span>Play <span lang="te">అమ్మ</span> (amma)</span></button
                   ><button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
+                    Slow, 0.75× off
                   </button>
                 </div>
                 <p>
@@ -1265,7 +1273,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>1</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1301,7 +1309,7 @@
                     <svg class="i" aria-hidden="true"><use href="#play" /></svg
                     ><span>Play <span lang="te">అమ్మ</span> (amma)</span></button
                   ><button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
+                    Slow, 0.75× off
                   </button>
                 </div>
                 <p>
@@ -1327,7 +1335,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>1</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1363,7 +1371,7 @@
                     <svg class="i" aria-hidden="true"><use href="#play" /></svg
                     ><span>Play <span lang="te">అమ్మ</span> (amma)</span></button
                   ><button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
+                    Slow, 0.75× off
                   </button>
                 </div>
                 <p>
@@ -1389,7 +1397,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>1</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1425,7 +1433,7 @@
                     <svg class="i" aria-hidden="true"><use href="#play" /></svg
                     ><span>Play <span lang="te">అమ్మ</span> (amma)</span></button
                   ><button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
+                    Slow, 0.75× off
                   </button>
                 </div>
                 <p>
@@ -1451,7 +1459,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>1</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1487,7 +1495,7 @@
                     <svg class="i" aria-hidden="true"><use href="#play" /></svg
                     ><span>Play <span lang="te">అమ్మ</span> (amma)</span></button
                   ><button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
+                    Slow, 0.75× off
                   </button>
                 </div>
                 <p>
@@ -1518,7 +1526,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>2</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="false">Roman off</button
+                <button type="button" class="b chip" aria-pressed="false">Romanization off</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1554,7 +1562,7 @@
                     <svg class="i" aria-hidden="true"><use href="#play" /></svg
                     ><span>Play <span lang="te">తమ్ముడు</span> (younger brother)</span></button
                   ><button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
+                    Slow, 0.75× off
                   </button>
                 </div>
                 <p>
@@ -1580,7 +1588,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>2</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="false">Roman off</button
+                <button type="button" class="b chip" aria-pressed="false">Romanization off</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1616,7 +1624,7 @@
                     <svg class="i" aria-hidden="true"><use href="#play" /></svg
                     ><span>Play <span lang="te">తమ్ముడు</span> (younger brother)</span></button
                   ><button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
+                    Slow, 0.75× off
                   </button>
                 </div>
                 <p>
@@ -1642,7 +1650,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>2</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="false">Roman off</button
+                <button type="button" class="b chip" aria-pressed="false">Romanization off</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1678,7 +1686,7 @@
                     <svg class="i" aria-hidden="true"><use href="#play" /></svg
                     ><span>Play <span lang="te">తమ్ముడు</span> (younger brother)</span></button
                   ><button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
+                    Slow, 0.75× off
                   </button>
                 </div>
                 <p>
@@ -1704,7 +1712,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>2</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="false">Roman off</button
+                <button type="button" class="b chip" aria-pressed="false">Romanization off</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1740,7 +1748,7 @@
                     <svg class="i" aria-hidden="true"><use href="#play" /></svg
                     ><span>Play <span lang="te">తమ్ముడు</span> (younger brother)</span></button
                   ><button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
+                    Slow, 0.75× off
                   </button>
                 </div>
                 <p>
@@ -1771,7 +1779,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>3</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1819,7 +1827,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>3</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1867,7 +1875,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>3</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1915,7 +1923,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>3</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -1968,7 +1976,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>4</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2002,8 +2010,12 @@
                 </fieldset>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h2light">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h2light">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                   <div class="more"><button type="button" class="b ghost">Show answer</button></div>
@@ -2021,7 +2033,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>4</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2055,8 +2067,12 @@
                 </fieldset>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h2dark">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h2dark">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                   <div class="more"><button type="button" class="b ghost">Show answer</button></div>
@@ -2074,7 +2090,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>4</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2093,23 +2109,27 @@
                 <fieldset class="list tight">
                   <legend class="vh">Meaning of <span lang="te">అక్క</span></legend>
                   <label class="choice opt"
-                    ><input type="radio" name="q11light" /><kbd aria-hidden="true">1</kbd
+                    ><input type="radio" name="q16light" /><kbd aria-hidden="true">1</kbd
                     ><span class="grow">older brother</span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q11light" checked /><kbd aria-hidden="true">2</kbd
+                    ><input type="radio" name="q16light" checked /><kbd aria-hidden="true">2</kbd
                     ><span class="grow">older sister</span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q11light" /><kbd aria-hidden="true">3</kbd
+                    ><input type="radio" name="q16light" /><kbd aria-hidden="true">3</kbd
                     ><span class="grow">mother</span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q11light" /><kbd aria-hidden="true">4</kbd
+                    ><input type="radio" name="q16light" /><kbd aria-hidden="true">4</kbd
                     ><span class="grow">younger brother</span></label
                   >
                 </fieldset>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h17light">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h17light">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                   <div class="more"><button type="button" class="b ghost">Show answer</button></div>
@@ -2127,7 +2147,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>4</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2146,23 +2166,27 @@
                 <fieldset class="list tight">
                   <legend class="vh">Meaning of <span lang="te">అక్క</span></legend>
                   <label class="choice opt"
-                    ><input type="radio" name="q11dark" /><kbd aria-hidden="true">1</kbd
+                    ><input type="radio" name="q16dark" /><kbd aria-hidden="true">1</kbd
                     ><span class="grow">older brother</span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q11dark" checked /><kbd aria-hidden="true">2</kbd
+                    ><input type="radio" name="q16dark" checked /><kbd aria-hidden="true">2</kbd
                     ><span class="grow">older sister</span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q11dark" /><kbd aria-hidden="true">3</kbd
+                    ><input type="radio" name="q16dark" /><kbd aria-hidden="true">3</kbd
                     ><span class="grow">mother</span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q11dark" /><kbd aria-hidden="true">4</kbd
+                    ><input type="radio" name="q16dark" /><kbd aria-hidden="true">4</kbd
                     ><span class="grow">younger brother</span></label
                   >
                 </fieldset>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h17dark">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h17dark">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                   <div class="more"><button type="button" class="b ghost">Show answer</button></div>
@@ -2185,7 +2209,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>4</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2255,7 +2279,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>4</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2325,7 +2349,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>4</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2395,7 +2419,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>4</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2470,7 +2494,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>5</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2488,9 +2512,7 @@
                   ><span>Play audio, item 5</span>
                 </button>
                 <div class="row">
-                  <button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
-                  </button>
+                  <button type="button" class="b chip" aria-pressed="false">Slow, 0.75× off</button>
                 </div>
                 <p>
                   <span class="tag">Draft audio</span>
@@ -2502,23 +2524,27 @@
                 <fieldset class="list tight">
                   <legend class="vh">The word that you hear, item 5</legend>
                   <label class="choice opt"
-                    ><input type="radio" name="q2light" /><kbd aria-hidden="true">1</kbd
+                    ><input type="radio" name="q3light" /><kbd aria-hidden="true">1</kbd
                     ><span class="grow"><span lang="te" class="mid">అమ్మ</span></span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q2light" /><kbd aria-hidden="true">2</kbd
+                    ><input type="radio" name="q3light" /><kbd aria-hidden="true">2</kbd
                     ><span class="grow"><span lang="te" class="mid">అక్క</span></span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q2light" /><kbd aria-hidden="true">3</kbd
+                    ><input type="radio" name="q3light" /><kbd aria-hidden="true">3</kbd
                     ><span class="grow"><span lang="te" class="mid">అన్న</span></span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q2light" /><kbd aria-hidden="true">4</kbd
+                    ><input type="radio" name="q3light" /><kbd aria-hidden="true">4</kbd
                     ><span class="grow"><span lang="te" class="mid">నాన్న</span></span></label
                   >
                 </fieldset>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h4light">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h4light">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                   <div class="more">
@@ -2539,7 +2565,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>5</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2557,9 +2583,7 @@
                   ><span>Play audio, item 5</span>
                 </button>
                 <div class="row">
-                  <button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
-                  </button>
+                  <button type="button" class="b chip" aria-pressed="false">Slow, 0.75× off</button>
                 </div>
                 <p>
                   <span class="tag">Draft audio</span>
@@ -2571,23 +2595,27 @@
                 <fieldset class="list tight">
                   <legend class="vh">The word that you hear, item 5</legend>
                   <label class="choice opt"
-                    ><input type="radio" name="q2dark" /><kbd aria-hidden="true">1</kbd
+                    ><input type="radio" name="q3dark" /><kbd aria-hidden="true">1</kbd
                     ><span class="grow"><span lang="te" class="mid">అమ్మ</span></span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q2dark" /><kbd aria-hidden="true">2</kbd
+                    ><input type="radio" name="q3dark" /><kbd aria-hidden="true">2</kbd
                     ><span class="grow"><span lang="te" class="mid">అక్క</span></span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q2dark" /><kbd aria-hidden="true">3</kbd
+                    ><input type="radio" name="q3dark" /><kbd aria-hidden="true">3</kbd
                     ><span class="grow"><span lang="te" class="mid">అన్న</span></span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q2dark" /><kbd aria-hidden="true">4</kbd
+                    ><input type="radio" name="q3dark" /><kbd aria-hidden="true">4</kbd
                     ><span class="grow"><span lang="te" class="mid">నాన్న</span></span></label
                   >
                 </fieldset>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h4dark">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h4dark">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                   <div class="more">
@@ -2608,7 +2636,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>5</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2626,9 +2654,7 @@
                   ><span>Play audio, item 5</span>
                 </button>
                 <div class="row">
-                  <button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
-                  </button>
+                  <button type="button" class="b chip" aria-pressed="false">Slow, 0.75× off</button>
                 </div>
                 <p>
                   <span class="tag">Draft audio</span>
@@ -2640,23 +2666,27 @@
                 <fieldset class="list tight">
                   <legend class="vh">The word that you hear, item 5</legend>
                   <label class="choice opt"
-                    ><input type="radio" name="q12light" /><kbd aria-hidden="true">1</kbd
+                    ><input type="radio" name="q18light" /><kbd aria-hidden="true">1</kbd
                     ><span class="grow"><span lang="te" class="mid">అమ్మ</span></span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q12light" /><kbd aria-hidden="true">2</kbd
+                    ><input type="radio" name="q18light" /><kbd aria-hidden="true">2</kbd
                     ><span class="grow"><span lang="te" class="mid">అక్క</span></span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q12light" /><kbd aria-hidden="true">3</kbd
+                    ><input type="radio" name="q18light" /><kbd aria-hidden="true">3</kbd
                     ><span class="grow"><span lang="te" class="mid">అన్న</span></span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q12light" /><kbd aria-hidden="true">4</kbd
+                    ><input type="radio" name="q18light" /><kbd aria-hidden="true">4</kbd
                     ><span class="grow"><span lang="te" class="mid">నాన్న</span></span></label
                   >
                 </fieldset>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h19light">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h19light">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                   <div class="more">
@@ -2677,7 +2707,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>5</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2695,9 +2725,7 @@
                   ><span>Play audio, item 5</span>
                 </button>
                 <div class="row">
-                  <button type="button" class="b chip" aria-pressed="false">
-                    Slow, 0.75×: off
-                  </button>
+                  <button type="button" class="b chip" aria-pressed="false">Slow, 0.75× off</button>
                 </div>
                 <p>
                   <span class="tag">Draft audio</span>
@@ -2709,23 +2737,27 @@
                 <fieldset class="list tight">
                   <legend class="vh">The word that you hear, item 5</legend>
                   <label class="choice opt"
-                    ><input type="radio" name="q12dark" /><kbd aria-hidden="true">1</kbd
+                    ><input type="radio" name="q18dark" /><kbd aria-hidden="true">1</kbd
                     ><span class="grow"><span lang="te" class="mid">అమ్మ</span></span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q12dark" /><kbd aria-hidden="true">2</kbd
+                    ><input type="radio" name="q18dark" /><kbd aria-hidden="true">2</kbd
                     ><span class="grow"><span lang="te" class="mid">అక్క</span></span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q12dark" /><kbd aria-hidden="true">3</kbd
+                    ><input type="radio" name="q18dark" /><kbd aria-hidden="true">3</kbd
                     ><span class="grow"><span lang="te" class="mid">అన్న</span></span></label
                   ><label class="choice opt"
-                    ><input type="radio" name="q12dark" /><kbd aria-hidden="true">4</kbd
+                    ><input type="radio" name="q18dark" /><kbd aria-hidden="true">4</kbd
                     ><span class="grow"><span lang="te" class="mid">నాన్న</span></span></label
                   >
                 </fieldset>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h19dark">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h19dark">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                   <div class="more">
@@ -2751,7 +2783,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>5</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2796,7 +2828,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>5</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2841,7 +2873,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>5</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2886,7 +2918,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>5</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -2936,7 +2968,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>5</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="false">Sound off</button>
               </div>
@@ -2948,8 +2980,7 @@
             </p>
             <main class="c-main">
               <div class="stim">
-                <p class="kicker">Reading version · sound is off</p>
-                <h1 class="task" tabindex="-1">Read the word</h1>
+                <h1 class="task" tabindex="-1">Reading version: sound is off</h1>
                 <p>The word that the voice says:</p>
                 <p class="center"><span lang="te" class="huge">అన్న</span></p>
                 <p class="center">anna · older brother</p>
@@ -2976,7 +3007,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>5</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="false">Sound off</button>
               </div>
@@ -2988,8 +3019,7 @@
             </p>
             <main class="c-main">
               <div class="stim">
-                <p class="kicker">Reading version · sound is off</p>
-                <h1 class="task" tabindex="-1">Read the word</h1>
+                <h1 class="task" tabindex="-1">Reading version: sound is off</h1>
                 <p>The word that the voice says:</p>
                 <p class="center"><span lang="te" class="huge">అన్న</span></p>
                 <p class="center">anna · older brother</p>
@@ -3016,7 +3046,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>5</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="false">Sound off</button>
               </div>
@@ -3028,8 +3058,7 @@
             </p>
             <main class="c-main">
               <div class="stim">
-                <p class="kicker">Reading version · sound is off</p>
-                <h1 class="task" tabindex="-1">Read the word</h1>
+                <h1 class="task" tabindex="-1">Reading version: sound is off</h1>
                 <p>The word that the voice says:</p>
                 <p class="center"><span lang="te" class="huge">అన్న</span></p>
                 <p class="center">anna · older brother</p>
@@ -3056,7 +3085,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>5</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="false">Sound off</button>
               </div>
@@ -3068,8 +3097,7 @@
             </p>
             <main class="c-main">
               <div class="stim">
-                <p class="kicker">Reading version · sound is off</p>
-                <h1 class="task" tabindex="-1">Read the word</h1>
+                <h1 class="task" tabindex="-1">Reading version: sound is off</h1>
                 <p>The word that the voice says:</p>
                 <p class="center"><span lang="te" class="huge">అన్న</span></p>
                 <p class="center">anna · older brother</p>
@@ -3101,7 +3129,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>6</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -3118,8 +3146,8 @@
               </div>
               <div class="resp">
                 <div class="mrow">
-                  <label for="m3light"><span lang="te" class="mid">అమ్మ</span></label
-                  ><select id="m3light">
+                  <label for="m5light"><span lang="te" class="mid">అమ్మ</span></label
+                  ><select id="m5light">
                     <option>Choose a meaning</option>
                     <option selected>mother</option>
                     <option>father</option>
@@ -3128,28 +3156,28 @@
                   </select>
                 </div>
                 <div class="mrow">
-                  <label for="m4light"><span lang="te" class="mid">నాన్న</span></label
-                  ><select id="m4light">
-                    <option>Choose a meaning</option>
-                    <option>mother</option>
-                    <option>father</option>
-                    <option>older sister</option>
-                    <option>older brother</option>
-                  </select>
-                </div>
-                <div class="mrow">
-                  <label for="m5light"><span lang="te" class="mid">అక్క</span></label
-                  ><select id="m5light">
-                    <option>Choose a meaning</option>
-                    <option>mother</option>
-                    <option>father</option>
-                    <option>older sister</option>
-                    <option>older brother</option>
-                  </select>
-                </div>
-                <div class="mrow">
-                  <label for="m6light"><span lang="te" class="mid">అన్న</span></label
+                  <label for="m6light"><span lang="te" class="mid">నాన్న</span></label
                   ><select id="m6light">
+                    <option>Choose a meaning</option>
+                    <option>mother</option>
+                    <option>father</option>
+                    <option>older sister</option>
+                    <option>older brother</option>
+                  </select>
+                </div>
+                <div class="mrow">
+                  <label for="m7light"><span lang="te" class="mid">అక్క</span></label
+                  ><select id="m7light">
+                    <option>Choose a meaning</option>
+                    <option>mother</option>
+                    <option>father</option>
+                    <option>older sister</option>
+                    <option>older brother</option>
+                  </select>
+                </div>
+                <div class="mrow">
+                  <label for="m8light"><span lang="te" class="mid">అన్న</span></label
+                  ><select id="m8light">
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
@@ -3159,8 +3187,12 @@
                 </div>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h9light">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h9light">Back</button
                     ><button type="button" class="b primary" disabled>Check</button>
                   </div>
                 </div>
@@ -3177,7 +3209,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>6</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -3194,8 +3226,8 @@
               </div>
               <div class="resp">
                 <div class="mrow">
-                  <label for="m3dark"><span lang="te" class="mid">అమ్మ</span></label
-                  ><select id="m3dark">
+                  <label for="m5dark"><span lang="te" class="mid">అమ్మ</span></label
+                  ><select id="m5dark">
                     <option>Choose a meaning</option>
                     <option selected>mother</option>
                     <option>father</option>
@@ -3204,28 +3236,28 @@
                   </select>
                 </div>
                 <div class="mrow">
-                  <label for="m4dark"><span lang="te" class="mid">నాన్న</span></label
-                  ><select id="m4dark">
-                    <option>Choose a meaning</option>
-                    <option>mother</option>
-                    <option>father</option>
-                    <option>older sister</option>
-                    <option>older brother</option>
-                  </select>
-                </div>
-                <div class="mrow">
-                  <label for="m5dark"><span lang="te" class="mid">అక్క</span></label
-                  ><select id="m5dark">
-                    <option>Choose a meaning</option>
-                    <option>mother</option>
-                    <option>father</option>
-                    <option>older sister</option>
-                    <option>older brother</option>
-                  </select>
-                </div>
-                <div class="mrow">
-                  <label for="m6dark"><span lang="te" class="mid">అన్న</span></label
+                  <label for="m6dark"><span lang="te" class="mid">నాన్న</span></label
                   ><select id="m6dark">
+                    <option>Choose a meaning</option>
+                    <option>mother</option>
+                    <option>father</option>
+                    <option>older sister</option>
+                    <option>older brother</option>
+                  </select>
+                </div>
+                <div class="mrow">
+                  <label for="m7dark"><span lang="te" class="mid">అక్క</span></label
+                  ><select id="m7dark">
+                    <option>Choose a meaning</option>
+                    <option>mother</option>
+                    <option>father</option>
+                    <option>older sister</option>
+                    <option>older brother</option>
+                  </select>
+                </div>
+                <div class="mrow">
+                  <label for="m8dark"><span lang="te" class="mid">అన్న</span></label
+                  ><select id="m8dark">
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
@@ -3235,8 +3267,12 @@
                 </div>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h9dark">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h9dark">Back</button
                     ><button type="button" class="b primary" disabled>Check</button>
                   </div>
                 </div>
@@ -3253,7 +3289,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>6</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -3270,8 +3306,8 @@
               </div>
               <div class="resp">
                 <div class="mrow">
-                  <label for="m13light"><span lang="te" class="mid">అమ్మ</span></label
-                  ><select id="m13light">
+                  <label for="m20light"><span lang="te" class="mid">అమ్మ</span></label
+                  ><select id="m20light">
                     <option>Choose a meaning</option>
                     <option selected>mother</option>
                     <option>father</option>
@@ -3280,8 +3316,8 @@
                   </select>
                 </div>
                 <div class="mrow">
-                  <label for="m14light"><span lang="te" class="mid">నాన్న</span></label
-                  ><select id="m14light">
+                  <label for="m21light"><span lang="te" class="mid">నాన్న</span></label
+                  ><select id="m21light">
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
@@ -3290,8 +3326,8 @@
                   </select>
                 </div>
                 <div class="mrow">
-                  <label for="m15light"><span lang="te" class="mid">అక్క</span></label
-                  ><select id="m15light">
+                  <label for="m22light"><span lang="te" class="mid">అక్క</span></label
+                  ><select id="m22light">
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
@@ -3300,8 +3336,8 @@
                   </select>
                 </div>
                 <div class="mrow">
-                  <label for="m16light"><span lang="te" class="mid">అన్న</span></label
-                  ><select id="m16light">
+                  <label for="m23light"><span lang="te" class="mid">అన్న</span></label
+                  ><select id="m23light">
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
@@ -3311,8 +3347,12 @@
                 </div>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h24light">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h24light">Back</button
                     ><button type="button" class="b primary" disabled>Check</button>
                   </div>
                 </div>
@@ -3329,7 +3369,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>6</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -3346,8 +3386,8 @@
               </div>
               <div class="resp">
                 <div class="mrow">
-                  <label for="m13dark"><span lang="te" class="mid">అమ్మ</span></label
-                  ><select id="m13dark">
+                  <label for="m20dark"><span lang="te" class="mid">అమ్మ</span></label
+                  ><select id="m20dark">
                     <option>Choose a meaning</option>
                     <option selected>mother</option>
                     <option>father</option>
@@ -3356,8 +3396,8 @@
                   </select>
                 </div>
                 <div class="mrow">
-                  <label for="m14dark"><span lang="te" class="mid">నాన్న</span></label
-                  ><select id="m14dark">
+                  <label for="m21dark"><span lang="te" class="mid">నాన్న</span></label
+                  ><select id="m21dark">
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
@@ -3366,8 +3406,8 @@
                   </select>
                 </div>
                 <div class="mrow">
-                  <label for="m15dark"><span lang="te" class="mid">అక్క</span></label
-                  ><select id="m15dark">
+                  <label for="m22dark"><span lang="te" class="mid">అక్క</span></label
+                  ><select id="m22dark">
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
@@ -3376,8 +3416,8 @@
                   </select>
                 </div>
                 <div class="mrow">
-                  <label for="m16dark"><span lang="te" class="mid">అన్న</span></label
-                  ><select id="m16dark">
+                  <label for="m23dark"><span lang="te" class="mid">అన్న</span></label
+                  ><select id="m23dark">
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
@@ -3387,8 +3427,12 @@
                 </div>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h24dark">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h24dark">Back</button
                     ><button type="button" class="b primary" disabled>Check</button>
                   </div>
                 </div>
@@ -3410,7 +3454,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>6</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -3427,50 +3471,50 @@
               </div>
               <div class="resp">
                 <div class="mrow">
-                  <label for="m7light"><span lang="te" class="mid">అమ్మ</span></label
-                  ><select id="m7light" aria-describedby="r7light" disabled>
+                  <label for="m10light"><span lang="te" class="mid">అమ్మ</span></label
+                  ><select id="m10light" aria-describedby="r10light" disabled>
                     <option>Choose a meaning</option>
                     <option selected>mother</option>
                     <option>father</option>
                     <option>older sister</option>
                     <option>older brother</option></select
-                  ><span id="r7light" class="res ok"
+                  ><span id="r10light" class="res ok"
                     ><svg class="i" aria-hidden="true"><use href="#check" /></svg>Right</span
                   >
                 </div>
                 <div class="mrow">
-                  <label for="m8light"><span lang="te" class="mid">నాన్న</span></label
-                  ><select id="m8light" aria-describedby="r8light" disabled>
+                  <label for="m11light"><span lang="te" class="mid">నాన్న</span></label
+                  ><select id="m11light" aria-describedby="r11light" disabled>
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option selected>father</option>
                     <option>older sister</option>
                     <option>older brother</option></select
-                  ><span id="r8light" class="res ok"
+                  ><span id="r11light" class="res ok"
                     ><svg class="i" aria-hidden="true"><use href="#check" /></svg>Right</span
                   >
                 </div>
                 <div class="mrow">
-                  <label for="m9light"><span lang="te" class="mid">అక్క</span></label
-                  ><select id="m9light" aria-describedby="r9light" disabled>
+                  <label for="m12light"><span lang="te" class="mid">అక్క</span></label
+                  ><select id="m12light" aria-describedby="r12light" disabled>
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
                     <option>older sister</option>
                     <option selected>older brother</option></select
-                  ><span id="r9light" class="res bad"
+                  ><span id="r12light" class="res bad"
                     ><svg class="i" aria-hidden="true"><use href="#cross" /></svg>Wrong</span
                   >
                 </div>
                 <div class="mrow">
-                  <label for="m10light"><span lang="te" class="mid">అన్న</span></label
-                  ><select id="m10light" aria-describedby="r10light" disabled>
+                  <label for="m13light"><span lang="te" class="mid">అన్న</span></label
+                  ><select id="m13light" aria-describedby="r13light" disabled>
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
                     <option selected>older sister</option>
                     <option>older brother</option></select
-                  ><span id="r10light" class="res bad"
+                  ><span id="r13light" class="res bad"
                     ><svg class="i" aria-hidden="true"><use href="#cross" /></svg>Wrong</span
                   >
                 </div>
@@ -3505,7 +3549,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>6</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -3522,50 +3566,50 @@
               </div>
               <div class="resp">
                 <div class="mrow">
-                  <label for="m7dark"><span lang="te" class="mid">అమ్మ</span></label
-                  ><select id="m7dark" aria-describedby="r7dark" disabled>
+                  <label for="m10dark"><span lang="te" class="mid">అమ్మ</span></label
+                  ><select id="m10dark" aria-describedby="r10dark" disabled>
                     <option>Choose a meaning</option>
                     <option selected>mother</option>
                     <option>father</option>
                     <option>older sister</option>
                     <option>older brother</option></select
-                  ><span id="r7dark" class="res ok"
+                  ><span id="r10dark" class="res ok"
                     ><svg class="i" aria-hidden="true"><use href="#check" /></svg>Right</span
                   >
                 </div>
                 <div class="mrow">
-                  <label for="m8dark"><span lang="te" class="mid">నాన్న</span></label
-                  ><select id="m8dark" aria-describedby="r8dark" disabled>
+                  <label for="m11dark"><span lang="te" class="mid">నాన్న</span></label
+                  ><select id="m11dark" aria-describedby="r11dark" disabled>
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option selected>father</option>
                     <option>older sister</option>
                     <option>older brother</option></select
-                  ><span id="r8dark" class="res ok"
+                  ><span id="r11dark" class="res ok"
                     ><svg class="i" aria-hidden="true"><use href="#check" /></svg>Right</span
                   >
                 </div>
                 <div class="mrow">
-                  <label for="m9dark"><span lang="te" class="mid">అక్క</span></label
-                  ><select id="m9dark" aria-describedby="r9dark" disabled>
+                  <label for="m12dark"><span lang="te" class="mid">అక్క</span></label
+                  ><select id="m12dark" aria-describedby="r12dark" disabled>
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
                     <option>older sister</option>
                     <option selected>older brother</option></select
-                  ><span id="r9dark" class="res bad"
+                  ><span id="r12dark" class="res bad"
                     ><svg class="i" aria-hidden="true"><use href="#cross" /></svg>Wrong</span
                   >
                 </div>
                 <div class="mrow">
-                  <label for="m10dark"><span lang="te" class="mid">అన్న</span></label
-                  ><select id="m10dark" aria-describedby="r10dark" disabled>
+                  <label for="m13dark"><span lang="te" class="mid">అన్న</span></label
+                  ><select id="m13dark" aria-describedby="r13dark" disabled>
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
                     <option selected>older sister</option>
                     <option>older brother</option></select
-                  ><span id="r10dark" class="res bad"
+                  ><span id="r13dark" class="res bad"
                     ><svg class="i" aria-hidden="true"><use href="#cross" /></svg>Wrong</span
                   >
                 </div>
@@ -3600,7 +3644,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>6</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -3617,50 +3661,50 @@
               </div>
               <div class="resp">
                 <div class="mrow">
-                  <label for="m17light"><span lang="te" class="mid">అమ్మ</span></label
-                  ><select id="m17light" aria-describedby="r17light" disabled>
+                  <label for="m25light"><span lang="te" class="mid">అమ్మ</span></label
+                  ><select id="m25light" aria-describedby="r25light" disabled>
                     <option>Choose a meaning</option>
                     <option selected>mother</option>
                     <option>father</option>
                     <option>older sister</option>
                     <option>older brother</option></select
-                  ><span id="r17light" class="res ok"
+                  ><span id="r25light" class="res ok"
                     ><svg class="i" aria-hidden="true"><use href="#check" /></svg>Right</span
                   >
                 </div>
                 <div class="mrow">
-                  <label for="m18light"><span lang="te" class="mid">నాన్న</span></label
-                  ><select id="m18light" aria-describedby="r18light" disabled>
+                  <label for="m26light"><span lang="te" class="mid">నాన్న</span></label
+                  ><select id="m26light" aria-describedby="r26light" disabled>
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option selected>father</option>
                     <option>older sister</option>
                     <option>older brother</option></select
-                  ><span id="r18light" class="res ok"
+                  ><span id="r26light" class="res ok"
                     ><svg class="i" aria-hidden="true"><use href="#check" /></svg>Right</span
                   >
                 </div>
                 <div class="mrow">
-                  <label for="m19light"><span lang="te" class="mid">అక్క</span></label
-                  ><select id="m19light" aria-describedby="r19light" disabled>
+                  <label for="m27light"><span lang="te" class="mid">అక్క</span></label
+                  ><select id="m27light" aria-describedby="r27light" disabled>
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
                     <option>older sister</option>
                     <option selected>older brother</option></select
-                  ><span id="r19light" class="res bad"
+                  ><span id="r27light" class="res bad"
                     ><svg class="i" aria-hidden="true"><use href="#cross" /></svg>Wrong</span
                   >
                 </div>
                 <div class="mrow">
-                  <label for="m20light"><span lang="te" class="mid">అన్న</span></label
-                  ><select id="m20light" aria-describedby="r20light" disabled>
+                  <label for="m28light"><span lang="te" class="mid">అన్న</span></label
+                  ><select id="m28light" aria-describedby="r28light" disabled>
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
                     <option selected>older sister</option>
                     <option>older brother</option></select
-                  ><span id="r20light" class="res bad"
+                  ><span id="r28light" class="res bad"
                     ><svg class="i" aria-hidden="true"><use href="#cross" /></svg>Wrong</span
                   >
                 </div>
@@ -3695,7 +3739,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>6</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -3712,50 +3756,50 @@
               </div>
               <div class="resp">
                 <div class="mrow">
-                  <label for="m17dark"><span lang="te" class="mid">అమ్మ</span></label
-                  ><select id="m17dark" aria-describedby="r17dark" disabled>
+                  <label for="m25dark"><span lang="te" class="mid">అమ్మ</span></label
+                  ><select id="m25dark" aria-describedby="r25dark" disabled>
                     <option>Choose a meaning</option>
                     <option selected>mother</option>
                     <option>father</option>
                     <option>older sister</option>
                     <option>older brother</option></select
-                  ><span id="r17dark" class="res ok"
+                  ><span id="r25dark" class="res ok"
                     ><svg class="i" aria-hidden="true"><use href="#check" /></svg>Right</span
                   >
                 </div>
                 <div class="mrow">
-                  <label for="m18dark"><span lang="te" class="mid">నాన్న</span></label
-                  ><select id="m18dark" aria-describedby="r18dark" disabled>
+                  <label for="m26dark"><span lang="te" class="mid">నాన్న</span></label
+                  ><select id="m26dark" aria-describedby="r26dark" disabled>
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option selected>father</option>
                     <option>older sister</option>
                     <option>older brother</option></select
-                  ><span id="r18dark" class="res ok"
+                  ><span id="r26dark" class="res ok"
                     ><svg class="i" aria-hidden="true"><use href="#check" /></svg>Right</span
                   >
                 </div>
                 <div class="mrow">
-                  <label for="m19dark"><span lang="te" class="mid">అక్క</span></label
-                  ><select id="m19dark" aria-describedby="r19dark" disabled>
+                  <label for="m27dark"><span lang="te" class="mid">అక్క</span></label
+                  ><select id="m27dark" aria-describedby="r27dark" disabled>
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
                     <option>older sister</option>
                     <option selected>older brother</option></select
-                  ><span id="r19dark" class="res bad"
+                  ><span id="r27dark" class="res bad"
                     ><svg class="i" aria-hidden="true"><use href="#cross" /></svg>Wrong</span
                   >
                 </div>
                 <div class="mrow">
-                  <label for="m20dark"><span lang="te" class="mid">అన్న</span></label
-                  ><select id="m20dark" aria-describedby="r20dark" disabled>
+                  <label for="m28dark"><span lang="te" class="mid">అన్న</span></label
+                  ><select id="m28dark" aria-describedby="r28dark" disabled>
                     <option>Choose a meaning</option>
                     <option>mother</option>
                     <option>father</option>
                     <option selected>older sister</option>
                     <option>older brother</option></select
-                  ><span id="r20dark" class="res bad"
+                  ><span id="r28dark" class="res bad"
                     ><svg class="i" aria-hidden="true"><use href="#cross" /></svg>Wrong</span
                   >
                 </div>
@@ -3795,7 +3839,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -3824,8 +3868,12 @@
                 <p class="sm mut">English letters, or your phone’s Telugu keyboard.</p>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h14light">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h14light">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                   <div class="more"><button type="button" class="b ghost">Show answer</button></div>
@@ -3843,7 +3891,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -3872,8 +3920,12 @@
                 <p class="sm mut">English letters, or your phone’s Telugu keyboard.</p>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h14dark">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h14dark">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                   <div class="more"><button type="button" class="b ghost">Show answer</button></div>
@@ -3891,7 +3943,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -3920,8 +3972,12 @@
                 <p class="sm mut">English letters, or your phone’s Telugu keyboard.</p>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h29light">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h29light">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                   <div class="more"><button type="button" class="b ghost">Show answer</button></div>
@@ -3939,7 +3995,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -3968,8 +4024,12 @@
                 <p class="sm mut">English letters, or your phone’s Telugu keyboard.</p>
                 <div role="status"></div>
                 <div class="actions">
+                  <p class="hint" id="h29dark">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h29dark">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                   <div class="more"><button type="button" class="b ghost">Show answer</button></div>
@@ -3992,7 +4052,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4054,7 +4114,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4116,7 +4176,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4178,7 +4238,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4245,7 +4305,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4305,7 +4365,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4365,7 +4425,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4425,7 +4485,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4490,7 +4550,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>4</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4506,6 +4566,12 @@
                   <svg class="i" aria-hidden="true"><use href="#info" /></svg
                   ><span
                     ><strong>Earlier step. Read only.</strong> Your answer stays as scored.</span
+                  >
+                </p>
+                <p class="hint">
+                  <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                  ><span
+                    >You looked back before you answered step 7. Step 7 now counts as a hint.</span
                   >
                 </p>
                 <h1 class="task" tabindex="-1">
@@ -4567,7 +4633,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>4</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4583,6 +4649,12 @@
                   <svg class="i" aria-hidden="true"><use href="#info" /></svg
                   ><span
                     ><strong>Earlier step. Read only.</strong> Your answer stays as scored.</span
+                  >
+                </p>
+                <p class="hint">
+                  <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                  ><span
+                    >You looked back before you answered step 7. Step 7 now counts as a hint.</span
                   >
                 </p>
                 <h1 class="task" tabindex="-1">
@@ -4644,7 +4716,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>4</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4660,6 +4732,12 @@
                   <svg class="i" aria-hidden="true"><use href="#info" /></svg
                   ><span
                     ><strong>Earlier step. Read only.</strong> Your answer stays as scored.</span
+                  >
+                </p>
+                <p class="hint">
+                  <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                  ><span
+                    >You looked back before you answered step 7. Step 7 now counts as a hint.</span
                   >
                 </p>
                 <h1 class="task" tabindex="-1">
@@ -4721,7 +4799,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>4</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4737,6 +4815,12 @@
                   <svg class="i" aria-hidden="true"><use href="#info" /></svg
                   ><span
                     ><strong>Earlier step. Read only.</strong> Your answer stays as scored.</span
+                  >
+                </p>
+                <p class="hint">
+                  <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                  ><span
+                    >You looked back before you answered step 7. Step 7 now counts as a hint.</span
                   >
                 </p>
                 <h1 class="task" tabindex="-1">
@@ -4803,7 +4887,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4861,7 +4945,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4919,7 +5003,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -4977,7 +5061,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -5040,7 +5124,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>8</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -5056,9 +5140,9 @@
                 <h1 class="task" tabindex="-1">Trace the letter</h1>
                 <p class="mut">You can press Done with no tracing.</p>
                 <div class="actions">
-                  <div class="navrow">
-                    <button type="button" class="b back">Back</button
-                    ><button type="button" class="b primary">Done</button>
+                  <div class="navrow main-first">
+                    <button type="button" class="b primary">Done</button
+                    ><button type="button" class="b back">Back</button>
                   </div>
                   <div class="more"><button type="button" class="b ghost">Clear</button></div>
                 </div>
@@ -5083,7 +5167,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>8</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -5099,9 +5183,9 @@
                 <h1 class="task" tabindex="-1">Trace the letter</h1>
                 <p class="mut">You can press Done with no tracing.</p>
                 <div class="actions">
-                  <div class="navrow">
-                    <button type="button" class="b back">Back</button
-                    ><button type="button" class="b primary">Done</button>
+                  <div class="navrow main-first">
+                    <button type="button" class="b primary">Done</button
+                    ><button type="button" class="b back">Back</button>
                   </div>
                   <div class="more"><button type="button" class="b ghost">Clear</button></div>
                 </div>
@@ -5126,7 +5210,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>8</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -5142,9 +5226,9 @@
                 <h1 class="task" tabindex="-1">Trace the letter</h1>
                 <p class="mut">You can press Done with no tracing.</p>
                 <div class="actions">
-                  <div class="navrow">
-                    <button type="button" class="b back">Back</button
-                    ><button type="button" class="b primary">Done</button>
+                  <div class="navrow main-first">
+                    <button type="button" class="b primary">Done</button
+                    ><button type="button" class="b back">Back</button>
                   </div>
                   <div class="more"><button type="button" class="b ghost">Clear</button></div>
                 </div>
@@ -5169,7 +5253,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>8</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -5185,9 +5269,9 @@
                 <h1 class="task" tabindex="-1">Trace the letter</h1>
                 <p class="mut">You can press Done with no tracing.</p>
                 <div class="actions">
-                  <div class="navrow">
-                    <button type="button" class="b back">Back</button
-                    ><button type="button" class="b primary">Done</button>
+                  <div class="navrow main-first">
+                    <button type="button" class="b primary">Done</button
+                    ><button type="button" class="b back">Back</button>
                   </div>
                   <div class="more"><button type="button" class="b ghost">Clear</button></div>
                 </div>
@@ -5217,7 +5301,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -5245,8 +5329,12 @@
                 /></label>
                 <p class="sm mut">English letters, or your phone’s Telugu keyboard.</p>
                 <div class="actions">
+                  <p class="hint" id="h15light">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h15light">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                 </div>
@@ -5274,7 +5362,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -5302,8 +5390,12 @@
                 /></label>
                 <p class="sm mut">English letters, or your phone’s Telugu keyboard.</p>
                 <div class="actions">
+                  <p class="hint" id="h15dark">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h15dark">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                 </div>
@@ -5331,7 +5423,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -5359,8 +5451,12 @@
                 /></label>
                 <p class="sm mut">English letters, or your phone’s Telugu keyboard.</p>
                 <div class="actions">
+                  <p class="hint" id="h30light">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h30light">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                 </div>
@@ -5388,7 +5484,7 @@
                 ><span class="vh">Exit lesson</span></button
               ><span class="count">Step <strong>7</strong> of 8</span>
               <div class="tools" role="group" aria-label="Lesson helpers">
-                <button type="button" class="b chip" aria-pressed="true">Roman on</button
+                <button type="button" class="b chip" aria-pressed="true">Romanization on</button
                 ><button type="button" class="b chip" aria-pressed="true">English on</button
                 ><button type="button" class="b chip" aria-pressed="true">Sound on</button>
               </div>
@@ -5416,8 +5512,12 @@
                 /></label>
                 <p class="sm mut">English letters, or your phone’s Telugu keyboard.</p>
                 <div class="actions">
+                  <p class="hint" id="h30dark">
+                    <svg class="i" aria-hidden="true"><use href="#info" /></svg
+                    ><span>Back before you answer counts as a hint.</span>
+                  </p>
                   <div class="navrow">
-                    <button type="button" class="b back">Back</button
+                    <button type="button" class="b back" aria-describedby="h30dark">Back</button
                     ><button type="button" class="b primary">Check</button>
                   </div>
                 </div>
@@ -5689,8 +5789,11 @@
                 <div class="skel"></div>
                 <hr />
                 <p class="mut sm">Load failure:</p>
-                <h3>This lesson needs a content update</h3>
-                <p>Connect to the internet and update, or go back to the path.</p>
+                <h3>We could not load this lesson.</h3>
+                <p>
+                  This lesson needs a content update. Connect to the internet and update, or go back
+                  to the path.
+                </p>
                 <button type="button" class="b primary">Back to the path</button>
               </div>
               <div class="resp"></div>
@@ -5708,8 +5811,11 @@
                 <div class="skel"></div>
                 <hr />
                 <p class="mut sm">Load failure:</p>
-                <h3>This lesson needs a content update</h3>
-                <p>Connect to the internet and update, or go back to the path.</p>
+                <h3>We could not load this lesson.</h3>
+                <p>
+                  This lesson needs a content update. Connect to the internet and update, or go back
+                  to the path.
+                </p>
                 <button type="button" class="b primary">Back to the path</button>
               </div>
               <div class="resp"></div>
@@ -5727,8 +5833,11 @@
                 <div class="skel"></div>
                 <hr />
                 <p class="mut sm">Load failure:</p>
-                <h3>This lesson needs a content update</h3>
-                <p>Connect to the internet and update, or go back to the path.</p>
+                <h3>We could not load this lesson.</h3>
+                <p>
+                  This lesson needs a content update. Connect to the internet and update, or go back
+                  to the path.
+                </p>
                 <button type="button" class="b primary">Back to the path</button>
               </div>
               <div class="resp"></div>
@@ -5746,8 +5855,11 @@
                 <div class="skel"></div>
                 <hr />
                 <p class="mut sm">Load failure:</p>
-                <h3>This lesson needs a content update</h3>
-                <p>Connect to the internet and update, or go back to the path.</p>
+                <h3>We could not load this lesson.</h3>
+                <p>
+                  This lesson needs a content update. Connect to the internet and update, or go back
+                  to the path.
+                </p>
                 <button type="button" class="b primary">Back to the path</button>
               </div>
               <div class="resp"></div>
