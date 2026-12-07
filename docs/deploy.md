@@ -40,7 +40,7 @@ We publish no SPF record of our own. The messages pass DMARC through DKIM, becau
 
 The report address in the DMARC record is public, by design of DMARC. Use a project mailbox, not a personal one.
 
-The report address is at another domain (`gmail.com`). RFC 7489 section 7.1 lets a receiver skip reports to another domain unless that domain publishes an authorization record. Gmail does not publish one for us. Some receivers may send no reports. Check that at least one report arrives (Google sends one a day). If none arrives within three days, use a mailbox on `othertongue.net` or a DMARC report service.
+The report address is at another domain (`gmail.com`). RFC 7489 section 7.1 tells receivers to ignore a report address at another domain unless that domain authorizes it. `gmail.com` does not, and we cannot add that record. Expect few or no reports. Check that at least one report arrives within seven days. If none arrives, use a DMARC report service that publishes the authorization record. A mailbox on `othertongue.net` needs inbound mail, which does not exist yet.
 
 ### 3. Check the records
 
@@ -70,7 +70,7 @@ The owner sent the ZeptoMail test message. These are the results.
 | Outlook | Pass | Junk |
 | Yahoo | Not recorded | Junk |
 
-A new domain has no sending reputation, so junk placement is common at first. The test message also came from the ZeptoMail test tool, not from the API. The API test belongs to bead OtherTongue-uei.22. Bead OtherTongue-3gg checks the placement again with real reset mail. The API sends the first real mail, with a Reply-To. Check these three causes if API mail lands in junk: a Reply-To on a free-mail domain (`gmail.com`) that differs from the From domain, a From domain with no MX or A record, and a missing sender reputation. Move Reply-To to a `help@` alias before the first invited users. If real mail still goes to junk after four weeks, open a bead. Ask the users to mark the message as not junk.
+A new domain has no sending reputation, so junk placement is common at first. The test message also came from the ZeptoMail test tool, not from the API. The API test belongs to bead OtherTongue-uei.22. Bead OtherTongue-3gg checks the placement again with real reset mail. The API sends the first real mail, with a Reply-To. Check these three causes if API mail lands in junk: a Reply-To on a free-mail domain (`gmail.com`) that differs from the From domain, a From domain with no MX or A record, and a missing sender reputation, the message content, and the reputation of the shared ZeptoMail sending IPs (ask ZeptoMail support). Move Reply-To to a `help@` alias before the first invited users. If real mail still goes to junk after four weeks, open a bead. Ask the users to mark the message as not junk.
 
 ### 5. DMARC policy and the plan to tighten it
 
