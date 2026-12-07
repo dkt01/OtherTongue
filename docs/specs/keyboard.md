@@ -745,13 +745,16 @@ The speaker also said: most people type Telugu in Roman letters today, and Telug
 
 ## 14. Unverified items
 
-1. Spike 0003 modelled the layout on the iOS Telugu keyboard from memory. No one has checked the sign row, long-press variants or backspace on an iPhone. The approved design stands on its own. Do not call it "the iOS layout" in code, docs or UI until bead KB-14 confirms it.
-2. `inputmode="none"` hides the OS keyboard on current iOS Safari and Android Chrome. Not checked on a device. KB-0 checks it.
-3. `preventDefault` on `pointerdown` keeps focus and the caret in the field on iOS Safari. Not checked on a device. KB-0 checks it.
-4. A blur and refocus in one tap handler applies a changed `inputmode` (per-field toggle). Not checked on a device. KB-0 checks it.
+1. Spike 0003 modeled the layout on the iOS Telugu keyboard from memory. No one has checked the sign row, long-press variants or backspace on an iPhone. The approved design stands on its own. Do not call it "the iOS layout" in code, docs or UI until bead KB-14 confirms it.
+2. `inputmode="none"` hides the OS keyboard on current iOS Safari and Android Chrome. **Android Chrome with Gboard: confirmed on one device** (KB-0, 2026-12-06: Nexus 6, LineageOS 20, Android 13, Chrome 158.0.8127.107, Gboard 18.6.3; taps sent by adb, not a finger). A tap on the field opened no keyboard. The viewport did not shrink. **iOS Safari: not checked.** KB-0 checks it.
+3. `preventDefault` on `pointerdown` keeps focus and the caret in the field on iOS Safari. **Android Chrome with Gboard: confirmed on the same device.** Taps on keys, on a dead area and on the panel padding kept focus in the field. The caret stayed where `setRangeText` and `setSelectionRange` put it. **iOS Safari: not checked.** KB-0 checks it.
+   - Finding: a tap in the middle of a 16 CSS px gap between two keys, 8 CSS px from each key, went to a key on Android Chrome. The key fired and entered its character. A tap in the padding 9 CSS px from a key did the same. Taps farther from a key reached the panel itself. The spec gaps are 4 to 5 CSS px (section 8), so a gap tap enters a character. This is expected for a key panel. Do not rely on a gap to absorb a tap. One adb tap in each case gave these results. A finger may be moved from farther away. Chrome sent no `mousedown` for panel taps: the prevented `pointerdown` was enough on Android.
+4. A blur and refocus in one tap handler applies a changed `inputmode` (per-field toggle). **Android Chrome with Gboard: confirmed on the same device, for a `click` handler.** Switching `inputmode` from `none` to `text`, with a blur and refocus, opened Gboard. The viewport shrank from 599 to 251 CSS px. Switching back closed it. The field had focus after both. Not checked: a `pointerdown` handler, and a toggle while Gboard is composing a word. **iOS Safari: not checked.** KB-0 checks it.
 5. ZWJ and ZWNJ rendering in Noto Sans Telugu on Android, iOS and desktop is not checked.
 6. Screen readers announce a field change made with `setRangeText`. Not checked. KB-13a checks it for NVDA and TalkBack. KB-13b checks VoiceOver.
 7. TalkBack sends a `click` with no `pointerdown` for a double-tap, and moves its focus to a key that gets DOM focus from code. Not checked. KB-13a checks it.
+8. Android Chrome touch adjustment can send a tap near the panel edge to a page control outside the panel (an unintended submit or focus loss). Not checked. KB-6 and KB-14 check it with a real finger: a tap in the top padding of the panel, and a tap beside a narrower desktop-width panel, must not reach page content. If it does, make the dock an opaque full-width hit area with top padding of at least 8 CSS px.
+9. Gaps and padding are visual only on touch devices (KB-0: Android Chrome sends their taps to the nearest key). Keep `aria-disabled` on unavailable keys and never use the native `disabled` attribute, or a tap near one goes to a neighbor key. In test 6 of section 4.1.1, assert focus and panel state only. Do not assert that no character was entered.
 
 ## 15. Proposed beads
 

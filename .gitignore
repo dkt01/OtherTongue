@@ -32,3 +32,5 @@ tts-ratings-*
 
 # Generated review emails (npm run review:email)
 review-email-out/
+# KB-0 device check log (throwaway)
+spikes/keyboard-input/results.jsonl

@@ -1,0 +1,49 @@
+# KB-0: keyboard device check (throwaway)
+
+Bead OtherTongue-6l7.3. Spec: `docs/specs/keyboard.md`, section 14 items 2 to 4 and Q12.
+
+This page is a spike. Do not reuse it in `apps/`.
+
+## Run
+
+You need Node.js, `adb` on the PATH and USB debugging on the phone.
+
+```sh
+node spikes/keyboard-input/serve.mjs          # http://localhost:8099/
+adb reverse tcp:8099 tcp:8099                  # Android over USB: the phone sees http://localhost:8099/
+```
+
+For an iPhone, use the LAN address of the computer, for example `http://192.168.1.20:8099/`. Safari treats a LAN address as an insecure origin, but the checks here do not need a secure context.
+
+While the server runs, any device on the network that can reach the port can send it requests. By default it listens on `127.0.0.1` only. For an iPhone, start it with `HOST=0.0.0.0`. Stop the server after the check. Treat `results.jsonl` as unauthenticated input.
+
+Each run writes its facts to `results.jsonl` (git-ignored) so the checks can be read without copying text from the phone.
+
+## What to check
+
+1. No OS keyboard opens when you tap the field (item 2).
+2. Tap a key button. Focus stays in the field. The caret is where it should be (item 3).
+3. Tap the panel padding and the gaps between buttons. Focus stays in the field (Q12).
+4. Tap "Telugu keys (toggle)". The OS keyboard opens now, and the field keeps focus. Tap again: the keyboard closes (item 4).
+5. "Run automatic checks" inserts text, moves the caret, sends `InputEvent`s and prints the result.
+
+## Results
+
+### Android (2026-12-06)
+
+The log of this run is `results-android-2026-12-06.jsonl` (it holds no personal data). The Chrome, Android and Gboard versions come from adb (`dumpsys package`, `getprop`), because the browser reports a reduced user agent. The log has no tap coordinates.
+
+Device: Nexus 6 (shamu), LineageOS 20 (Android 13, API 33), Chrome 158.0.8127.107, Gboard 18.6.3 as the keyboard. The page was served over `adb reverse` as `http://localhost:8099/`. Taps came from `adb shell input tap` (injected touchscreen events, not a finger). The state of the OS keyboard came from `dumpsys input_method` (`mInputShown`).
+
+| Check | Result |
+|---|---|
+| Tap on the `inputmode="none"` field | `focusin` fired. No keyboard (`mInputShown=false`). The viewport stayed at 599 CSS px. |
+| Tap a key button | One `insertText` input event per tap. Focus stayed in the field. The caret stayed where `setRangeText` and `setSelectionRange` put it. |
+| Dispatched `InputEvent` | A listener on the field received it. The field value matched. |
+| Tap on a dead area and on the panel padding (far from any key) | Focus stayed in the field. No keyboard. Chrome sent no compatibility `mousedown`. |
+| Tap in the middle of a 16 CSS px gap (8 CSS px from each key), and in the padding 9 CSS px from a key | Chrome moved the tap to the nearest key (the `pointerdown` target was the key), and the key fired. The screen has 3.5 device pixels per CSS px, and the adb taps used device pixels. |
+| Tap on the page heading (control) | The field lost focus, as expected. |
+| Toggle `inputmode` to `text` with blur and refocus (in a `click` handler) | The field had focus again. Gboard opened (`mInputShown=true`, viewport 251 CSS px). |
+| Toggle back to `none` with blur and refocus | Gboard closed. The field had focus. Keys still worked. |
+
+Not checked: a toggle in a `pointerdown` handler, a toggle while Gboard composes a word, other keyboards and browsers (for example Samsung), iOS Safari, desktop Chrome, Firefox and Safari (bead OtherTongue-6l7.3 stays open for these). The tap script moved no finger over a key, so drag and long-press behavior is not covered.
