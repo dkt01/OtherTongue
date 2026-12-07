@@ -111,7 +111,7 @@ The home IP address changes. A small container keeps the `A` record (and the `AA
 ### How it works
 
 1. Every 5 minutes, `infra/dns/update.sh` asks deSEC's own address service for the public address (`checkipv4.dedyn.io`, and `checkipv6.dedyn.io` if IPv6 is on). No new party is trusted: deSEC already holds the zone.
-2. It refuses an address that is not public. Refused IPv4 addresses are private (RFC 1918), loopback, link-local, CGNAT (100.64.0.0/10), documentation, reserved, or have an octet above 255. Refused IPv6 addresses are outside `2000::/3`, in a documentation, Teredo or 6to4 range, or badly formed. It logs `error: the A finder did not return a public address; no write` (or `AAAA`) and writes nothing.
+2. It refuses an address that is not public. A refused IPv4 address is private (RFC 1918), loopback, link-local, CGNAT (100.64.0.0/10), documentation, reserved or badly formed (for example, an octet above 255). A refused IPv6 address is outside `2000::/3`, in a documentation, Teredo or 6to4 range, or badly formed. It logs `error: the A finder did not return a public address; no write` (or `AAAA`) and writes nothing.
 3. It reads the record at deSEC. It writes only if the address differs. It writes only the `app` host and only the types `A` and `AAAA`.
 4. After an error it waits 30 seconds, then 60, 120 and so on, up to 1 hour. Each record type has its own wait, so an AAAA problem never delays the A check. A good run resets the wait.
 5. curl uses only https and limits the size of each reply. Plain http works in test mode only, and only for `http://127.0.0.1` with a numeric port.
@@ -125,7 +125,7 @@ The updater has no alert of its own. A failure shows only in its log. In Portain
 
 ### Things to know
 
-- **AAAA (IPv6).** Turn it on with `OT_DNS_IPV6=1` only when the NAS has a stable IPv6 address (not a temporary privacy address) and the router firewall lets inbound port 443 reach it. A wrong AAAA record sends IPv6 visitors nowhere.
+- **AAAA (IPv6).** Before you turn it on, check two things. The NAS must have a stable IPv6 address, not a temporary privacy address. The router firewall must let inbound port 443 reach that address. Then set `OT_DNS_IPV6=1`. A wrong AAAA record sends IPv6 visitors nowhere.
 - **Turn IPv6 off.** Setting `OT_DNS_IPV6=0` does not delete the AAAA record. Delete it by hand in the deSEC dashboard.
 - **Stale answers.** The TTL is 3600 seconds. After an IP change, a resolver can serve the old address for up to 1 hour. With the 5 minute check, plan for about 65 minutes. This is a short outage, not an error.
 - **TTL at deSEC.** Each domain has a smallest TTL that deSEC accepts: the read-only field `minimum_ttl` ([deSEC domain documentation](https://desec.readthedocs.io/en/latest/dns/domains.html)). We did not read its value for our domain. A TTL below it can give `error: deSEC write of A failed (HTTP 400)`. In that case, set `OT_DNS_TTL` to `minimum_ttl` or higher.
@@ -134,7 +134,7 @@ The updater has no alert of its own. A failure shows only in its log. In Portain
 
 `infra/dns/Dockerfile` builds from `alpine:3.22`, pinned by the digest of the multi-architecture index. On 2026-12-07 the index listed these Linux platforms: amd64, arm/v6, arm/v7, arm64/v8, 386, ppc64le, riscv64 and s390x. Check that your NAS CPU is in the list. It adds `curl` (the `apk` package versions are not pinned). The process runs as user 10001. The root file system can be read-only.
 
-Updater and token decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 4.
+We chose a short script over a ready image (for example `ddns-updater`). The script calls the deSEC REST API with the scoped token, and we can test it. We did not check whether a ready image supports deSEC token policies or reads the token from a file.
 
 Run it like this (the Compose service comes with bead OtherTongue-uei.53):
 
@@ -158,11 +158,11 @@ To update the base image:
 
 ### Set up the deSEC tokens
 
-`infra/dns/desec-setup.sh` creates the policies for the two scoped tokens (`caddy-acme` and `home-ip-updater`). Then it tests that each token fails on other records.
+`infra/dns/desec-setup.sh` creates the policies for the two scoped tokens (`caddy-acme` and `home-ip-updater`). Then it runs live tests. They check that each token is refused for some other records and can write its own record.
 
 It needs `bash`, `curl` and `python3`. It also needs a temporary admin token (`temp-admin`) that can manage tokens. It asks for the secrets with no echo. It never prints or stores them.
 
-Run it once with `bash infra/dns/desec-setup.sh`. At the end, it asks if it must delete `temp-admin`. Answer yes. If you answer no, delete the token in the dashboard.
+Run it once with `bash infra/dns/desec-setup.sh`. At the end, the script asks `Delete the temp-admin token now? [Y/n]`. Press Enter to delete the token. If you answer `n`, or if the script stops early, delete the token in the dashboard.
 
 | Option | Effect |
 |---|---|
