@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "@othertongue/lang-te": "*",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.11",
     "ajv": "^8.20.0",
     "typescript": "^6.0.3"
   }
