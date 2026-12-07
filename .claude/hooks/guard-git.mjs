@@ -90,6 +90,8 @@ for (const tokens of segments) {
       g.slice(ext + 2).some((a) => /stack|merge/.test(a))
     )
       block('do not make a gh alias for stack or merge commands.');
+    if (g[ext] === 'stack' && g[ext + 1] === 'alias')
+      block('do not run gh stack alias. It installs a wrapper that skips this hook.');
     if (g[ext] === 'stack' && g[ext + 1] === 'merge')
       block('agents must not merge stacked pull requests (gh stack merge). The human merges.');
     if (g[0] === 'pr' && g[1] === 'merge')

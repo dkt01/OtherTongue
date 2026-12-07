@@ -1,6 +1,6 @@
 # Building and testing
 
-This page lists every build and test command, and tells you what CI runs. Set up your machine first: [dev-setup.md](dev-setup.md). For stacked PRs, install the `gh stack` extension (see dev-setup.md) and follow [factory.md](factory.md) section 9.
+This page lists every build and test command, and tells you what CI runs. Set up your machine first: [dev-setup.md](dev-setup.md).
 
 Run all commands from the repository root. On Windows Git Bash, if `cargo` is not found, run `export PATH="$HOME/.cargo/bin:$PATH"`.
 

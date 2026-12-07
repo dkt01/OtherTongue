@@ -9,11 +9,10 @@ Follow `docs/factory.md`. Do the steps in sequence. Stop and report if a step fa
 
 ## 1. Check the bead
 1. Run `bd show <id>`. The bead must have a description and acceptance criteria. If not, stop. Ask `pm` to complete it.
-2. If the bead has label `human`, or depends on an open bead, stop and report the blocker.
-   - Exception: the notes say `stacked on <parent-id>`, and the only open dependency is that parent bead.
-   - For every bead whose notes say `stacked on <parent-id>`, check that the parent has an open PR. Find the branch with `git branch --list "bead/<parent-id>-*"`.
-   - Or run `gh pr list --state open --json number,headRefName --jq '.[]|select(.headRefName|startswith("bead/<parent-id>-"))'`.
-   - If the parent has no open PR, stop.
+2. If the bead has label `human`, stop and report the blocker. If the bead has an open blocking dependency, stop unless the notes say `stacked on <parent-id>` and that parent has an open PR.
+   - First run `gh pr list --state open --json number,headRefName,labels --jq '.[]|select(.headRefName|startswith("bead/<parent-id>-"))'`.
+   - Then run `git branch --list "bead/<parent-id>-*"` to find a local branch.
+   - The parent PR must have the label `ready for human`. If it has no open PR, or if it is not ready, stop.
 3. If the bead changes UI and no selected design exists in `design/<id>/`, stop. Run `ux-designer` first. Then run `accessibility` on its options and add its notes to `design/<id>/README.md`. Then make a bead with label `human` that asks the human to select an option, and wait.
 4. If the bead is an ADR bead, stop unless its `--design` field (or `--notes`) has a section "Decision record" that is accepted, has a skeptic answer and has the human's scope answer. If one is missing, tell the orchestrator (`pm`, or the caller) to do these steps in order. The architect writes the record. The orchestrator runs `skeptic` on it. The orchestrator asks the human the scope question. See `docs/factory.md` section 7.
 5. Run `bd update <id> --claim`.
@@ -27,12 +26,19 @@ Follow `docs/factory.md`. Do the steps in sequence. Stop and report if a step fa
    git worktree add ../OtherTongue-wt/<id> -b bead/<id>-<slug> origin/main
    ```
 4. A stack has ONE worktree: `../OtherTongue-wt/stack-<bottom-id>`, named after the bottom bead. Only one agent at a time works in it.
-   - Bottom layer: run `git worktree add ../OtherTongue-wt/stack-<id> -b bead/<id>-<slug> origin/main`. In that folder, run `gh stack init bead/<id>-<slug>`.
-   - First child of a parent that is a plain branch (not in a stack): the parent branch is checked out in its own bead worktree. Check that `git status` shows that worktree clean and that the branch is pushed. Run `git worktree remove ../OtherTongue-wt/<parent-id>`. Run `git worktree add ../OtherTongue-wt/stack-<bottom-id> <parent-branch>`. In that folder, run `git switch -c bead/<id>-<slug>`. Then run `gh stack init <parent-branch> bead/<id>-<slug>`. The stack worktree is the only place where the parent branch is edited.
+   - Bottom layer: run `git worktree add ../OtherTongue-wt/stack-<bottom-id> -b bead/<id>-<slug> origin/main`. In that folder, run `gh stack init bead/<id>-<slug>`.
+   - First child of a parent that is a plain branch (not in a stack): the parent branch is checked out in its own bead worktree.
+     - Check that `git status` shows that worktree clean and that the branch is pushed.
+     - Run `git worktree remove ../OtherTongue-wt/<parent-id>`.
+     - Run `git worktree add ../OtherTongue-wt/stack-<bottom-id> <parent-branch>`.
+     - In that folder, run `git switch -c bead/<id>-<slug>`.
+     - Run `gh stack init <parent-branch> bead/<id>-<slug>`.
+     - The stack worktree is the only place where the parent branch is edited.
    - Later layer: work in the stack worktree. Run `gh stack add bead/<id>-<slug>`. The branch must not exist yet. If the parent is in a stack that is not tracked locally, run `gh stack checkout <stack-number or parent PR number>` first.
    - If `gh stack init` fails with exit 5 ("already exists in a stack"), use `gh stack add`.
    - Run `git config rerere.enabled true` once. Run `git config remote.pushDefault origin` once.
 5. Never run `gh stack view` without `--json`. Never run `gh stack checkout` without a stack number, PR number or branch name. Never run `gh stack modify`. Never run `gh stack submit` or `gh stack add` without `--auto` or a branch name. They wait for input. Never run `gh stack alias`. If the first `gh stack submit --auto` shows that stacked PRs are not enabled for this repository, stop. Record the exact message. Tell the human. The fallback is to build the later bead after the earlier PR merges.
+6. Do all work for this bead in that worktree directory (for a stacked bead: the stack worktree).
 
 ## 3. Build
 Choose the builder from the files the bead changes:
@@ -63,7 +69,7 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 ## 6. Open the PR
 1. Commit with a Conventional Commit message that ends with `Refs: <id>`.
 2. If the bead is not stacked, run `git push -u origin bead/<id>-<slug>`.
-3. If the bead is not stacked, run `gh pr create --draft --label "agent: working" --base main --title "<plain-English title> (<short id>)" --body "<draft packet>"`. The PR stays a draft until step 8. Write the title as `docs/factory.md` section 5 says: plain English, no Conventional Commit prefix. Use the `/review-packet` skill to make the body. If the PR asks the native speaker a question, add the `Native speaker` row (`/review-packet` section 2b). If the PR must not merge until the native speaker answers, also add `--label "needs native speaker"` to this command.
+3. If the bead is not stacked, run `gh pr create --draft --label "agent: working" --base main --title "<plain-English title> (<short id>)" --body "<draft packet>"`. The PR stays a draft until section 8. Write the title as `docs/factory.md` section 5 says: plain English, no Conventional Commit prefix. Use the `/review-packet` skill to make the body. If the PR asks the native speaker a question, add the `Native speaker` row (`/review-packet` section 2b). If the PR must not merge until the native speaker answers, also add `--label "needs native speaker"` to this command.
 4. If the bead is stacked, run `gh stack submit --auto`. It pushes and opens the PR as a draft with the correct base. The title is a commit subject.
    - Run `gh pr edit <pr-number> --title "<plain-English title> (<short id>)" --body "<draft packet>"`.
    - For a layer above the bottom, make the first line of the body `Stacked on #N (merge #N first)`. `N` is the PR number of the layer below. The bottom PR has no such line.
@@ -71,17 +77,17 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
    - Run `gh pr edit <pr-number> --add-label "agent: working"`.
    - The PR stays a draft until section 8.
 5. Each layer gets its own panel run and Review Packet. The bottom PR of the stack merges first. Never run `gh stack merge` or `gh pr merge`.
-6. Before `gh stack sync` or `gh stack push`, follow `docs/factory.md` section 9, rule 8. Move every open PR that the command can push to draft. Set the label `agent: working`. Check `gh pr view <n> --json isDraft`. Stop if a PR is not a draft.
-7. `gh stack rebase --upstack` rebases locally and pushes nothing. `gh stack push` and `gh stack sync` force-push.
+6. Before `gh stack sync`, `push` or `submit`, follow `docs/factory.md` section 9, rule 8. Write down the number of each PR that is ready. Move every open PR that the command can push to draft. Set the label `agent: working`. Check `gh pr view <n> --json isDraft`. Stop if a PR is not a draft.
+7. `gh stack rebase --upstack` rebases locally and pushes nothing. `gh stack push`, `gh stack sync` and `gh stack submit` push.
 8. After the push, wait for CI. Refresh the packet and record the head SHA.
    - Run the panel again if the rebase needed conflict resolution. Run it again if `git rerere` replayed a resolution.
    - If the panel does not need to run again, return each PR that was ready before the push to `Ready for human review`. Use section 8 step 2.
 9. If sync reports a divergence or a conflict, stop and report. `gh stack rebase --abort` restores all branches.
-10. To fix a lower layer, do step 6 first. Then work in the stack worktree. Run `git switch <branch>`. Commit the fix. Run `gh stack rebase --upstack`. Then run `gh stack push`. Do steps 8 and 9.
+10. To fix a lower layer, do step 6 first. Work in the stack worktree. Run `git switch <branch>`. Commit the fix. Run `gh stack rebase --upstack`. Then run `gh stack push`. Then do steps 8 and 9.
 
 ## 7. Review panel and fix loop
 1. Run `/review-panel <pr-number>`.
-2. If the verdict is CHANGES REQUESTED, send the BLOCKER and MAJOR findings to the same builder agent. Also send the MINOR findings that are cheap to fix. Re-run the gates. Push.
+2. If the verdict is CHANGES REQUESTED, send the BLOCKER and MAJOR findings to the same builder agent. Also send the MINOR findings that are cheap to fix. Re-run the gates. Push. If the bead has a stacked child, fix with step 6.10 and do not use a plain push. A parent fix round and the build of its stacked child never overlap.
 3. Each fix round ends with a new panel run. Panel run 1 is the first panel. Fix round 1 leads to panel run 2, and fix round 2 leads to panel run 3. Do a maximum of 2 fix rounds, unless step 5 extends them.
 4. Panel runs 2 and later use a smaller set. Include the `skeptic`. Include each reviewer who reported a BLOCKER or MAJOR in the previous run. Include each reviewer whose row in the `/review-panel` section 2 table matches a file or content that the fix changed.
 5. After panel run 3, if a BLOCKER or MAJOR remains, do not label `human` yet. Run the `round-extender` agent with the PR number, the bead id and the number of fix rounds done (`docs/factory.md` rule 12). Log its verdict as a bead note (`bd update <id> --append-notes`) and as a PR comment.
@@ -95,7 +101,7 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 2. Check that CI passes on the latest commit (`gh pr checks <pr-number>`). Then mark the PR ready, as `docs/factory.md` section 5 says: `gh pr ready <pr-number>`, swap the label `agent: working` for `ready for human`, and set the packet Status row to `Ready for human review`.
 3. Do not merge. Do not close the bead until the acceptance criteria are met.
 4. Report: PR URL, risk tier, panel verdict, and the "Human, look at these" list.
-5. After the human merges, the orchestrator does `docs/factory.md` section 9, rule 8. Then the orchestrator runs `gh stack sync` in each stack worktree where no builder works. If the bead is not stacked, run `git worktree remove ../OtherTongue-wt/<id>`. Remove a stack worktree (`stack-<bottom-id>`) only after the top PR merges. Run `bd close <id>` when the acceptance criteria are met. On Windows, `git worktree remove` can fail on long `node_modules` paths. If the folder stays, run `git worktree list` and confirm that the folder is not listed. From the main repository folder, run `Remove-Item -Recurse -Force ..\OtherTongue-wt\<id>` in PowerShell. For a stack worktree, the folder is `..\OtherTongue-wt\stack-<bottom-id>`. This deletes the folder and all files in it. Then run `git worktree prune`.
+5. After the human merges, the orchestrator does `docs/factory.md` section 9, rule 8. Then the orchestrator runs `gh stack sync` in each stack worktree where no builder works. Then do rules 9 to 12. If the bead is not stacked, run `git worktree remove ../OtherTongue-wt/<id>`. Remove a stack worktree (`stack-<bottom-id>`) only after the top PR merges. Run `bd close <id>` when the acceptance criteria are met. On Windows, `git worktree remove` can fail on long `node_modules` paths. If the folder stays, run `git worktree list` and confirm that the folder is not listed. From the main repository folder, run `Remove-Item -Recurse -Force ..\OtherTongue-wt\<id>` in PowerShell. For a stack worktree, the folder is `..\OtherTongue-wt\stack-<bottom-id>`. This deletes the folder and all files in it. Then run `git worktree prune`.
 6. After the human merges, list the Python venvs, model downloads and caches that the bead created outside the worktree. Delete them. Check free disk space with `Get-PSDrive C` in PowerShell.
 
 ## 9. Working with agents

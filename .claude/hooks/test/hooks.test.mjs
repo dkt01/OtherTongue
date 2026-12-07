@@ -75,6 +75,7 @@ test('blocks hook skipping and merging', () => {
     'gh extension exec stack merge',
     'gh ext exec stack merge 2',
     'gh extensions exec stack merge',
+    'gh stack alias sm',
     'gh-stack merge',
     '/usr/bin/gh-stack merge 2',
     'gh-stack.exe merge',
