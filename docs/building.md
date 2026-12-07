@@ -36,6 +36,7 @@ API settings come from environment variables (this is the only list until `docs/
 | `npm run lint` | ESLint. |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). |
 | `npm test` | Vitest (web), the content tool and lang-te tests (`node --test`) and the Claude Code hook tests. |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. Install the browser once ([dev-setup.md](dev-setup.md)). CI does not run it yet (bead OtherTongue-uei.2). See [End-to-end tests](#end-to-end-tests). |
 | `npm run content:validate` | Checks all content under `content/`. CI runs it as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
@@ -45,6 +46,10 @@ API settings come from environment variables (this is the only list until `docs/
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
 
 Web unit tests run in `happy-dom`, which `apps/web/vite.config.ts` sets. Each test file that loads Dexie, directly or through the settings store, must import `fake-indexeddb/auto` first.
+
+### End-to-end tests
+
+The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, because the app has no lesson screen yet. A normal build does not contain it.
 
 ### Content validator
 
@@ -99,6 +104,7 @@ pre-commit runs the fast checks. CI runs the full checks for code and dependenci
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget | Hook tests only | `Web (format, lint, check, test, build)` |
+| End-to-end tests (`npm run test:e2e`) | No | — (bead OtherTongue-uei.2) |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
 

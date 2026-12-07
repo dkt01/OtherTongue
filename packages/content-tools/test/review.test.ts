@@ -57,7 +57,7 @@ B9-05: it is బావ, but also బావమరిది
 
 On Mon, 7 Dec ns wrote:
 > 1. Is it కొడుకు (short ొ)?
--- 
+--
 sent from my phone
 7: this is after the signature
 `;
