@@ -46,7 +46,7 @@ Device: Nexus 6 (shamu), LineageOS 20 (Android 13, API 33), Chrome 158.0.8127.10
 | Toggle `inputmode` to `text` with blur and refocus (in a `click` handler) | The field had focus again. Gboard opened (`mInputShown=true`, viewport 251 CSS px). |
 | Toggle back to `none` with blur and refocus | Gboard closed. The field had focus. Keys still worked. |
 
-Not checked on Android: a toggle in a `pointerdown` handler, a toggle while Gboard composes a word, other keyboards and browsers (for example Samsung) (bead OtherTongue-6l7.3 stays open for these). The tap script moved no finger over a key, so drag and long-press behavior is not covered.
+Not checked on Android: a toggle in a `pointerdown` handler and a toggle while Gboard composes a word. Other keyboards and browsers, for example Samsung, are not checked. (bead OtherTongue-6l7.3 stays open for these). The tap script moved no finger over a key, so drag and long-press behavior is not covered.
 
 ### iOS (2026-12-06)
 
@@ -64,16 +64,16 @@ Device: iPhone 15 Pro Max, iOS 27.2.1 (reported by the owner; the user agent say
 | `touchstart` handler | The page has none on the panel. Focus stayed anyway (Q12). |
 | Run automatic checks | Inserted text, moved the caret, received the `InputEvent`s. The value matched. |
 
-One unexplained entry: the viewport height changed to 484 and later to 1155 while the field had no focus. It may be the Safari address bar or a zoom gesture, because no keyboard check depends on it.
+One unexplained entry: the viewport height changed to 484 and later to 1155 while the field had no focus. The cause is not known. No keyboard check depends on it.
 
 ### Desktop Chrome (2026-12-06)
 
-Chrome 158.0.8127.108 on Windows, driven by Playwright with a real mouse. The log is `results-desktop-chrome-2026-12-06.jsonl` (written by the page). The script is not in the repo.
+Chrome 158.0.8127.108 (read from the installed program) on Windows 11, driven by Playwright with a real mouse (`desktop-check.mjs`, which needs the `playwright-core` package). The page log is `results-desktop-chrome-2026-12-06.jsonl`. The script output, with the press-without-release state, is `results-desktop-chrome-script-2026-12-06.json`.
 
 | Check | Result |
 |---|---|
 | Click on a key, in the middle of a gap, on the panel padding and on the dead area | Focus stayed in the field every time. The caret stayed. A click in the gap entered no character (desktop Chrome does not move a click to a key). |
-| Mouse down on the gap with no release | Focus stayed in the field. |
+| Mouse down on the gap with no release | Focus stayed in the field (script output, not in the page log). |
 | Click on the heading (control) | The field lost focus. |
 | Toggle `inputmode` (blur and refocus) | `inputmode` changed to `text` and back to `none`. The field had focus after each. |
 | Run automatic checks | Pass (caret at the end, `InputEvent`s received, value matched). |

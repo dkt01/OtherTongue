@@ -1,0 +1,62 @@
+{
+ "browser": "chrome",
+ "version": "158.0.8127.108",
+ "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+ "afterFieldClick": {
+  "value": "",
+  "start": 0,
+  "end": 0,
+  "focus": true
+ },
+ "afterKeys": {
+  "value": "అక",
+  "start": 2,
+  "end": 2,
+  "focus": true
+ },
+ "afterGapClick": {
+  "value": "అక",
+  "start": 2,
+  "end": 2,
+  "focus": true
+ },
+ "afterPaddingClick": {
+  "value": "అక",
+  "start": 2,
+  "end": 2,
+  "focus": true
+ },
+ "afterDeadClick": {
+  "value": "అక",
+  "start": 2,
+  "end": 2,
+  "focus": true
+ },
+ "duringGapMousedown": {
+  "value": "అక",
+  "start": 2,
+  "end": 2,
+  "focus": true
+ },
+ "afterHeadingClick": {
+  "value": "అక",
+  "start": 2,
+  "end": 2,
+  "focus": false
+ },
+ "afterToggle": {
+  "value": "అక",
+  "start": 2,
+  "end": 2,
+  "focus": true,
+  "inputmode": "text"
+ },
+ "afterToggleBack": {
+  "value": "అక",
+  "start": 2,
+  "end": 2,
+  "focus": true,
+  "inputmode": "none"
+ },
+ "autoReported": null
+}
