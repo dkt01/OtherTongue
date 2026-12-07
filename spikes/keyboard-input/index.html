@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KB-0 keyboard device check</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; margin: 12px; }
+  input { font-size: 20px; width: 100%; box-sizing: border-box; padding: 8px; }
+  .panel { margin-top: 10px; padding: 14px; background: #ddd; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .panel button, .row button { min-height: 44px; font-size: 18px; }
+  .row { margin: 8px 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  pre { font-size: 12px; background: #f4f4f4; padding: 8px; max-height: 40vh; overflow: auto; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>KB-0 keyboard check</h1>
+<p>One field with <code>inputmode="none"</code>. The OS keyboard must stay closed.</p>
+
+<input id="f" type="text" inputmode="none" lang="te" autocomplete="off" autocapitalize="off" aria-label="Test field" value="">
+<div class="row"><button id="toggle" type="button">Telugu keys (toggle)</button><span id="mode">mode: none</span></div>
+
+<!-- Panel-like block: padding and gaps are part of the test (Q12). -->
+<div class="panel" id="panel">
+  <button type="button" data-k="insert" data-v="అ">అ</button>
+  <button type="button" data-k="insert" data-v="క">క</button>
+  <button type="button" data-k="insert" data-v="్">్</button>
+  <button type="button" data-k="insert" data-v="ా">ా</button>
+  <button type="button" data-k="left">←</button>
+  <button type="button" data-k="right">→</button>
+  <button type="button" data-k="back">⌫</button>
+  <button type="button" data-k="select">select all</button>
+  <div id="dead" style="grid-column: 1 / -1; height: 120px; background: #ccc; text-align: center; padding-top: 40px; box-sizing: border-box">dead area (no button)</div>
+</div>
+
+<div class="row">
+  <button id="run" type="button">Run automatic checks</button>
+  <button id="clear" type="button">Clear field</button>
+</div>
+<pre id="out">log</pre>
+
+<script>
+const f = document.getElementById('f');
+const out = document.getElementById('out');
+const panel = document.getElementById('panel');
+const toggle = document.getElementById('toggle');
+const modeEl = document.getElementById('mode');
+const log = [];
+const t0 = performance.now();
+let received = [];   // input events seen by the listener on the field
+
+function note(msg, extra) {
+  const row = { t: Math.round(performance.now() - t0), msg, ...extra };
+  log.push(row);
+  out.textContent = log.slice(-60).map((r) => JSON.stringify(r)).join('\n');
+  fetch('/report', { method: 'POST', body: JSON.stringify({ kind: 'event', data: row }) }).catch(() => {});
+}
+function state() {
+  return {
+    value: f.value, start: f.selectionStart, end: f.selectionEnd,
+    active: document.activeElement === f ? 'field' : (document.activeElement?.id || document.activeElement?.tagName),
+    inputmode: f.getAttribute('inputmode'),
+    vv: Math.round(window.visualViewport.height), inner: window.innerHeight,
+  };
+}
+function send(kind, data) {
+  fetch('/report', { method: 'POST', body: JSON.stringify({ kind, ua: navigator.userAgent, data }) }).catch(() => {});
+}
+
+// Spec section 4.1, item 7: a press on the panel does not move focus.
+for (const type of ['pointerdown', 'mousedown']) {
+  panel.addEventListener(type, (e) => e.preventDefault());
+  toggle.addEventListener(type, (e) => e.preventDefault());
+}
+for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'click']) {
+  document.addEventListener(ev, (e) => {
+    const t = e.target;
+    note('doc:' + ev, { target: t.id || t.dataset?.k || t.tagName, prevented: e.defaultPrevented, ...state() });
+  }, true);
+}
+for (const ev of ['focusin', 'focusout', 'beforeinput', 'input', 'compositionstart', 'compositionend']) {
+  f.addEventListener(ev, (e) => {
+    if (ev === 'input') received.push({ type: e.inputType, data: e.data });
+    note(ev, { inputType: e.inputType, data: e.data, ...state() });
+  });
+}
+document.addEventListener('selectionchange', () => { if (document.activeElement === f) note('selectionchange', state()); });
+window.visualViewport.addEventListener('resize', () => note('viewport-resize', state()));
+
+function act(kind, value) {
+  if (kind === 'insert') {
+    f.setRangeText(value, f.selectionStart, f.selectionEnd, 'end');
+    f.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: value }));
+  } else if (kind === 'back') {
+    const s = f.selectionStart, e = f.selectionEnd;
+    if (s === e && s > 0) f.setRangeText('', s - 1, e, 'end'); else f.setRangeText('', s, e, 'end');
+    f.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }));
+  } else if (kind === 'left') f.setSelectionRange(Math.max(0, f.selectionStart - 1), Math.max(0, f.selectionStart - 1));
+  else if (kind === 'right') f.setSelectionRange(f.selectionEnd + 1, f.selectionEnd + 1);
+  else if (kind === 'select') f.select();
+  note('act:' + kind, state());
+}
+panel.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) act(b.dataset.k, b.dataset.v);
+});
+document.getElementById('clear').addEventListener('click', () => { f.value = ''; note('cleared', state()); });
+
+// Per-field toggle: change inputmode, then blur and refocus in the same handler (spec item 4).
+toggle.addEventListener('click', () => {
+  const next = f.getAttribute('inputmode') === 'none' ? 'text' : 'none';
+  f.setAttribute('inputmode', next);
+  f.blur();
+  f.focus();
+  modeEl.textContent = 'mode: ' + next;
+  note('toggle', state());
+  send('toggle', state());
+});
+
+// Automatic checks. They read facts. The human watches for the OS keyboard.
+async function auto() {
+  const res = {};
+  f.value = ''; f.focus(); received = [];
+  await new Promise((r) => setTimeout(r, 300));
+  res.focusAtStart = state();
+  act('insert', 'క');
+  act('insert', '్');
+  act('insert', 'ష');
+  res.afterInsert = state();
+  res.insertCaretAtEnd = f.selectionStart === f.value.length && f.value === 'క్ష';
+  res.inputEventsReceived = received.length === 3 && received.every((r) => r.type === 'insertText');
+  act('left'); act('left');
+  res.afterTwoLeft = state();
+  act('insert', 'ా');
+  res.insertedAtCaret = f.value;
+  res.afterInsertMiddle = state();
+  act('back');
+  res.afterBackspace = state();
+  res.focusKept = document.activeElement === f;
+  // Tap on a gap is a separate manual step (see the table). Real touches cannot be made here.
+  res.inputmode = f.getAttribute('inputmode');
+  res.userAgent = navigator.userAgent;
+  res.touch = navigator.maxTouchPoints;
+  send('auto', res);
+  note('auto done', res);
+  return res;
+}
+document.getElementById('run').addEventListener('click', auto);
+note('loaded', state());
+send('loaded', state());
+</script>
+</body>
+</html>

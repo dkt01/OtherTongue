@@ -746,9 +746,10 @@ The speaker also said: most people type Telugu in Roman letters today, and Telug
 ## 14. Unverified items
 
 1. Spike 0003 modelled the layout on the iOS Telugu keyboard from memory. No one has checked the sign row, long-press variants or backspace on an iPhone. The approved design stands on its own. Do not call it "the iOS layout" in code, docs or UI until bead KB-14 confirms it.
-2. `inputmode="none"` hides the OS keyboard on current iOS Safari and Android Chrome. Not checked on a device. KB-0 checks it.
-3. `preventDefault` on `pointerdown` keeps focus and the caret in the field on iOS Safari. Not checked on a device. KB-0 checks it.
-4. A blur and refocus in one tap handler applies a changed `inputmode` (per-field toggle). Not checked on a device. KB-0 checks it.
+2. `inputmode="none"` hides the OS keyboard on current iOS Safari and Android Chrome. **Android: confirmed** (KB-0, 2026-12-06: Nexus 6, LineageOS 20 = Android 13, Chrome 158.0.8127.107, Gboard 18.6.3). Focusing the field with a tap opened no keyboard and the viewport did not shrink. **iOS Safari: not checked.** KB-0 checks it.
+3. `preventDefault` on `pointerdown` keeps focus and the caret in the field on iOS Safari. **Android Chrome: confirmed** (same device as item 2): taps on keys, on a dead area and on the panel padding kept focus in the field and the caret where `setRangeText` and `setSelectionRange` put it. A dispatched `InputEvent` reached a listener on the field, and the value matched. **iOS Safari: not checked.** KB-0 checks it.
+   - Finding: on Android Chrome, a tap that lands about 30 px (8 dp) from a key, in a gap or in the padding next to it, is moved to the nearest key. The key then fires. Only a tap farther away reaches the panel itself. A tap in the gap therefore enters a character. Treat this as normal for a key panel. Do not rely on a gap to absorb a tap.
+4. A blur and refocus in one tap handler applies a changed `inputmode` (per-field toggle). **Android Chrome: confirmed** (same device): switching `inputmode` from `none` to `text` in the handler, with a blur and refocus, opened Gboard (the viewport shrank from 599 to 251 CSS px), and switching back closed it. The field had focus after both. **iOS Safari: not checked.** KB-0 checks it.
 5. ZWJ and ZWNJ rendering in Noto Sans Telugu on Android, iOS and desktop is not checked.
 6. Screen readers announce a field change made with `setRangeText`. Not checked. KB-13a checks it for NVDA and TalkBack. KB-13b checks VoiceOver.
 7. TalkBack sends a `click` with no `pointerdown` for a double-tap, and moves its focus to a key that gets DOM focus from code. Not checked. KB-13a checks it.

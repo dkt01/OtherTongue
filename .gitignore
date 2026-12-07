@@ -32,3 +32,4 @@ tts-ratings-*
 
 # Generated review emails (npm run review:email)
 review-email-out/
+spikes/keyboard-input/results.jsonl
