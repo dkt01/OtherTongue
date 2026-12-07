@@ -2,9 +2,9 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-06
-- **Deciders:** Project owner (human approver); architect-frontend
+- **Deciders:** Project owner (human approver), architect-frontend
 - **Bead:** OtherTongue-6l7.25
-- **Decision record:** in the `--design` field of the bead. The skeptic answer and the acceptance are pending.
+- **Decision record:** in the `--design` field of the bead. The skeptic answered in panel run 1 (2026-12-07). The human scope answer and the acceptance are pending.
 - **Spec:** [docs/specs/spaced-repetition.md](../specs/spaced-repetition.md) (stub, to be completed in bead OtherTongue-6l7.63)
 
 ## Context
@@ -52,10 +52,10 @@ v1 uses a Leitner scheduler with 7 boxes and fixed intervals in whole days. It k
 3. **Forms.** A form has its own card. A review of a form does not change the card of its lexeme. The reverse is also true. (The answer-conflict pool counts a form as its lexeme, ADR-0010 section 9. The pool is a different thing.)
 4. **Enrollment.** The first `srs.reviewed` event for a ref makes its card. Nothing else makes a card. A `present` step does not.
 5. **Not enrolled** (answers spec question 2 of [lessons.md](../specs/lessons.md)). These items get no card in v1:
-   - an item that no scored quiz step asks for, for example an item that only a `present` step shows;
-   - tracing targets (ADR-0010 section 5, rule 9);
-   - `virama`, `doubled` and `conjunct` akshara (ADR-0010 section 4, rule 10);
-   - an item that the learner skipped each time (`skipped` gives no record, ADR-0010 section 10, rule 6).
+   - An item that no scored quiz step asks for. An example is an item that only a `present` step shows.
+   - Tracing targets (ADR-0010 section 5, rule 9).
+   - `virama`, `doubled` and `conjunct` akshara (ADR-0010 section 4, rule 10).
+   - An item that the learner skipped each time. `skipped` gives no record (ADR-0010 section 10, rule 6).
 6. **Matching.** Each pair gives one record, so each item of a pair has its own card.
 7. **Later split.** Each event keeps the quiz type and the facets. A later ADR can split cards by facet. It replays the same events. No data migration is necessary.
 
@@ -81,9 +81,9 @@ Rules:
 
 1. **Grades.** ADR-0010 section 10, rule 5 gives the outcomes. `correct` (`exact` or `variant`) is grade `correct`. `wrong` (`near` or `wrong`) is grade `wrong`. `hint` (two `ambiguous` answers, or `reveal`) is grade `hint`. `skipped` gives no event.
 2. **Early correct answers.** A lesson can quiz a new item 2 or 3 times. Only the first answer enrolls it. A later `correct` in the same lesson is early, so it does not move the card up. A `wrong` or `hint` answer applies at any time.
-3. **Latest review.** Each event replaces the facets of the latest review on the card, also an early `correct`. Section 5 uses them to pick the step to copy.
-4. **Interval arithmetic.** `interval(box)` is the number of days times 86 400 000. All values are integers. The scheduler adds days in UTC. It does not use calendar days or a time zone, so daylight saving time has no effect.
-5. **Constants.** The intervals and `GRACE` are constants in one table in code. The spec copies the table. A change to a constant needs a spec PR, not a new ADR. After the change, each device gets the new schedule at its next rebuild (section 3, rule 6).
+3. **Latest review.** Each `recognition`, `listening` or `recall` event replaces the facets of the latest review on the card. An early `correct` also replaces them. A `matching` event moves the box but does not replace the facets, because a due review never copies a `matching` step. Section 5, step 4 uses the facets to pick the step to copy.
+4. **Interval arithmetic.** `interval(box)` is the number of days times 86,400,000. All values are integers. The scheduler adds days in UTC. It does not use calendar days or a time zone, so daylight saving time has no effect.
+5. **Constants.** The intervals, `GRACE`, `MAX_DUE_IN_LESSON` and `MAX_DUE_IN_SESSION` (section 5, rule 1) are constants in one table in code. The spec copies the table. A change to a constant needs a spec PR, not a new ADR. After the change, each device gets the new schedule at its next rebuild (section 3, rule 6).
 6. **No other state.** v1 keeps no ease factor, no lapse count and no stability value.
 
 ## 3. A pure fold: the same schedule on every device
@@ -97,9 +97,11 @@ dueCards(cards: Map<ItemRef, Card>, now: number): Card[];    // pure; now is an 
 
 1. Keep only events of type `srs.reviewed` with a known `v`. Skip the others, as ADR-0002 event rule 6 says.
 2. Remove events with a duplicate `id` and events with a `rejected` mark (ADR-0002, derived state).
-3. Parse `occurredAt` to integer milliseconds. Use the ECMAScript date time string format with `Z`. This parse is exact and needs no time zone. After sync, use the `occurredAt` value that ADR-0002 Q1 gives for the order. If the parse fails, skip the event.
+3. Parse `occurredAt` to integer milliseconds. Use the one shared parser of the event log module, which `rebuildProgress` also uses (bead OtherTongue-uei.32). So both folds use one order. If the parse fails, skip the event. After sync, use the `occurredAt` value that ADR-0002 Q1 gives for the order.
 4. Sort by `(occurredAt, id)`. Compare `occurredAt` as integers. Compare `id` by UTF-16 code unit order.
 5. Fold the events in that order with the table of section 2.
+
+**Time format.** The writer stamps `occurredAt` with `Date.prototype.toISOString()`. The value matches `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$`. `appendEvent` makes only this form. The server schema check rejects any other form. So the skip in step 3 is only a guard. ECMAScript specifies the parse of this format exactly, with no time zone. The spec can parse the fields with `Date.UTC` instead.
 
 Why every device gets the same schedule:
 
@@ -109,7 +111,7 @@ Why every device gets the same schedule:
 4. `dueCards` takes `now` as an input. The same cards and the same `now` give the same list on every device.
 5. Bead OtherTongue-6l7.63 adds property tests: the same events in any arrival order give the same cards. Duplicate events do not change the result.
 6. **Versions.** Two devices with different app versions can have different constants (section 2, rule 5). Each device gets the same schedule after both update. We accept this short difference.
-7. **Snapshots.** ADR-0002 Q4 adds a snapshot when a full rebuild takes more than 100 ms. Fold from a snapshot only if every new event sorts after the snapshot key. If a synced event sorts before the key, rebuild from all events.
+7. **No snapshot in v1.** v1 rebuilds from all events. If a full rebuild takes more than 100 ms, ADR-0002 Q4 adds a snapshot. The snapshot must give the same cards as a full rebuild.
 8. **Clock skew.** A device with a wrong clock puts its reviews in the wrong place in the order. ADR-0002 Q1 decides this. The scheduler does not correct clocks.
 
 `dueCards` returns each card with `now >= due - GRACE`. It sorts them by `due`, then by item ref (code unit order). So the most overdue card comes first.
@@ -122,8 +124,8 @@ This ADR fixes the payload of `srs.reviewed`, version `v: 1`. The review record 
 |---|---|---|
 | `itemRef` | string | The item ID of the target, or of one item of a matching pair. Matches `^[a-z0-9-]{1,64}$` (ADR-0002, rule 15). |
 | `quizType` | enum | `recognition`, `recall`, `listening` or `matching`. Never `tracing`. |
-| `promptFacet` | enum | `script`, `audio`, `gloss` or `romanization` (ADR-0010 section 5). For `matching`, the `left` facet. |
-| `answerFacet` | enum | The same values. Different from `promptFacet`. For `matching`, the `right` facet. For `recall`, `script` (ADR-0010 section 5, rule 3). |
+| `promptFacet` | enum | `script`, `audio`, `gloss` or `romanization` (ADR-0010 section 5). For `matching`, the value of the step field `left`. |
+| `answerFacet` | enum | The same values. Different from `promptFacet`. For `matching`, the value of the step field `right`. For `recall`, `script` (ADR-0010 section 5, rule 3). |
 | `grade` | enum | `correct`, `hint` or `wrong` (section 2, rule 1). |
 | `lessonId` | string, optional | The lesson ID if the review was in a lesson. Absent in a review session. Matches the ID pattern above. |
 
@@ -144,14 +146,17 @@ The caller chooses the due reviews. The lesson engine stays pure. It gets the du
 1. Read `now` from the clock once. Call `dueCards(schedule(events), now)`.
 2. Remove each card whose ref is missing from the installed pack. Remove each card whose ref has `superseded_by` (ADR-0008 section 2). In a strict pack, remove each card whose ref is not `native-verified` (ADR-0010 section 7, rule 2).
 3. Remove each card whose ref is in the lesson's `new_items`, or is a quiz target or a `pairs` item of the lesson. The lesson reviews it anyway.
-4. For each card, find a step to copy (ADR-0010 section 7, rule 2). The prompt and answer facets match the latest review of the card. If no step matches, remove the card.
+4. For each card, find a step to copy (ADR-0010 section 7, rule 2, as amended here). Look only at steps of lessons that the learner completed (a `lesson.completed` event for a lesson in the installed pack). Due reviews come first in the lesson, so no step of the current lesson is earlier. Take the last matching step in track order:
+   - First, a step whose prompt and answer facets match the latest review of the card.
+   - If no step matches, or the card has only `matching` reviews, any `recognition`, `listening` or `recall` step with the ref as target.
+   - If no step is found, remove the card.
 5. Take the first 10 cards in `dueCards` order. Copy one step for each.
 
 **Review session** (bead OtherTongue-6l7.67). The same steps, without step 3, give at most 20 cards. A review session is its own quiz session (ADR-0010 section 9, rule 1).
 
 Rules:
 
-1. **Limits.** `MAX_DUE_IN_LESSON` is 10. `MAX_DUE_IN_SESSION` is 20. They are constants in the table of section 2, rule 5. Estimate: about 20 seconds for each review step. So 10 reviews take about 3 to 4 minutes. A lesson with 3 new items then stays near 15 minutes. The alpha test measures the real time (ADR-0010 section 7, rule 3).
+1. **Limits.** `MAX_DUE_IN_LESSON` is 10. `MAX_DUE_IN_SESSION` is 20. They are constants in the table of section 2, rule 5. Each review step takes about 20 seconds (estimate). So 10 reviews take about 3 to 4 minutes. A lesson with 3 new items then stays near 15 minutes. The alpha test measures the real time (ADR-0010 section 7, rule 3).
 2. **Each card once.** The caller adds each card at most once in a session.
 3. **Skipped.** A skipped due review gives no event. Its card stays due and can come back in the next session.
 4. **Refreshers** (SRS-H2). A refresher is an ordinary lesson (ADR-0010 section 8). Its answers give `srs.reviewed` events like any lesson. They move cards by the table of section 2. A refresher gets due reviews like any lesson. Step 3 removes the items that the refresher quizzes. The SRS does not choose or place refreshers. The author does (ADR-0010 section 8).
@@ -161,8 +166,8 @@ Rules:
 
 1. **No daily limit.** A "day" needs the local time zone of the device. The time zone is not in the events, and it can change. So v1 has no daily limit. The limits for each session (section 5, rule 1) keep each session short.
 2. **No limit on new cards.** New cards come only from lessons. The learner chooses when to start a lesson. Curriculum A15 limits the new items of each lesson.
-3. **Long break.** After a long break, many cards are overdue. Each lesson takes the 10 most overdue cards. The backlog drains over several sessions.
-4. **No bonus and no reset.** An on-time `correct` after a long break moves the card up one box only. A `wrong` answer moves it to box 1. The scheduler does not reset cards because of a break.
+3. **Long break.** After a long break, 50 or more cards can be overdue. Each lesson takes the 10 most overdue cards. The backlog drains over several sessions.
+4. **No bonus and no reset.** An on-time `correct` after a long break moves the card up one box only. A `wrong` answer moves it to box 1. The scheduler gives no bonus and does not reset cards after a break.
 
 ## 7. Offline and Alpha 0
 
@@ -170,6 +175,7 @@ Rules:
 2. Alpha 0 has no sync (SRS-H3). The same fold runs on the local events only. When sync comes, the fold replays the merged events. No change to the scheduler is necessary.
 3. The scheduler is a small TypeScript module in `apps/web` with no dependency. It adds less than 2 KB gzip. The bundle budget in CI applies.
 4. `lesson.reset` does not change the schedule in v1 (question Q4).
+5. **Order of lessons.** The schedule does not depend on the order in which the learner does lessons. Section 5, step 4 copies steps only from completed lessons. Question S2 covers a learner who skips lessons.
 
 ## 8. Questions for the human
 
@@ -182,6 +188,9 @@ Each question has a recommended default. The ADR text uses the default.
 | Q3 | Limits. | (a) 10 due reviews for each lesson, 20 for each review session, no daily limit. (b) Add a daily limit by local day. | (a). A daily limit needs the time zone (section 6). |
 | Q4 | Does "start again from scratch" (`lesson.reset`) change the schedule? | (a) No. The schedule keeps all reviews. (b) Yes. The `lesson.reset` payload lists the item refs to clear. The scheduler removes those cards at that point in the order. | (a). Reviews belong to items, not to lessons. Option (b) keeps the scheduler pure, because the refs are in the event. Bead OtherTongue-6l7.26 designs redo. |
 | Q5 | Refreshers and due reviews. | (a) A refresher gets due reviews like any lesson, except items that it quizzes. (b) A refresher gets no due reviews. | (a). One rule for every lesson (section 5, rule 4). |
+| S1 | A wrong device clock in Alpha 0. | (a) Accept it. The device orders its own events by its own clock. (b) `appendEvent` stamps at least the last `occurredAt` plus 1 ms. | (a). Alpha 0 has no sync. ADR-0002 Q1 covers clocks after sync. |
+| S2 | A learner who skips lessons in Alpha 0. A copied step from a completed lesson can show a choice from a lesson that the learner skipped. | (a) Accept it. (b) The caller copies a step only if the learner met every ref of the step. | (a). Bead OtherTongue-6l7.68 decides unlock rules. |
+| S3 | A muted phone. The learner skips audio due reviews, so the cards stay due. | (a) Accept it. The card comes back in the next session. (b) The caller copies a step with no `audio` facet when audio is off. | (a). The fallback of section 5, step 4 already helps when no audio step matches. |
 
 ## Options considered
 
@@ -189,7 +198,7 @@ Each question has a recommended default. The ADR text uses the default.
 |---|---|---|
 | A. Leitner boxes, one card for each ref (chosen) | Simple to explain and test. Integer arithmetic only. Little state. | Fixed intervals. A slip on a well-known item goes back to 1 day. |
 | B. SM-2 | Well known. Adapts each card with an ease factor. | More state. The ease factor can fall too low ("ease hell"). No benefit for about 5 alpha users. |
-| C. FSRS | Best retention model in published tests. | `Math.exp` and `Math.pow` are approximated by each engine, so devices can disagree. Its parameters need review data that we do not have. More code or a dependency. |
+| C. FSRS | Best retention model in published tests. | Each engine can approximate `Math.exp` and `Math.pow`, so devices can disagree. Its parameters need review data that we do not have. More code or a dependency. |
 | D. One card for each ref and facet pair | Tests each skill on its own (curriculum section 3, rule 3). | 2 to 3 times more due reviews. That threatens the 15-minute budget. |
 | E. A daily limit by local day | Familiar from other apps. | Needs the device time zone. The schedule then depends on the device. |
 | F. No SRS in Alpha 0, refreshers only | Less code. | Alpha 0 needs due reviews (SRS-H3). Curriculum P8. |
@@ -202,11 +211,13 @@ Each question has a recommended default. The ADR text uses the default.
   - The scheduler is small and has no dependency.
 - **Bad:**
   - Listening and reading of one item share one card. A learner can be weak in one skill and the card does not show it.
-  - A learner who always skips audio steps keeps a due card whose latest review has an `audio` facet. The card comes back in each session.
+  - A learner who always skips audio steps keeps a due card whose latest review has an `audio` facet. The card comes back in each session (question S3).
   - A superseded item loses its review history in v1 (section 5, step 2).
   - Fixed intervals do not adapt to each learner.
 - **Amendments that other documents need:**
-  - [curriculum.md](../curriculum.md) section 3, rule 4 and [pedagogy.md](../pedagogy.md) section 9, principle 8: an item enters the review schedule at its first scored quiz answer, not when it is met (section 1). Add this to the curriculum amendment bead of ADR-0010.
+  - [curriculum.md](../curriculum.md) section 3, rule 4 and [pedagogy.md](../pedagogy.md) section 9, principle 8: an item enters the review schedule at its first scored quiz answer (section 1). It does not enter when it is met. pm adds this change to the curriculum amendment bead of ADR-0010 (not created yet).
+  - [ADR-0010](0010-lesson-and-quiz-format.md) section 7, rule 2: a due-review step is copied only from a lesson that the learner completed. If no step matches the facets, any copyable step for the ref is used (section 5, step 4). This PR adds a pointer line under the rule.
+  - ADR-0010 section 10, rule 7: section 4 of this ADR fixes the `srs.reviewed` payload. Bead OtherTongue-6l7.26 copies it and does not choose it again.
   - [ADR-0002](0002-offline-storage-and-sync.md), derived state table, row "SRS reviews (future)": add a link to this ADR.
   - [lessons.md](../specs/lessons.md), spec question 2: answered by section 1, rule 5. This PR adds the link.
 - **Follow-up:**
@@ -217,8 +228,8 @@ Each question has a recommended default. The ADR text uses the default.
 
 ## Revisit when
 
-- The alpha shows that lessons with due reviews take much more than 15 minutes.
-- Learners report too many or too few reviews.
+- In the alpha, lessons with due reviews take more than 18 minutes on average.
+- In the alpha, more than 2 of about 5 learners report too many or too few reviews.
 - We have enough review events to fit FSRS parameters.
 - The alpha shows that learners are weak in one skill (listening or reading) that a shared card hides.
 
