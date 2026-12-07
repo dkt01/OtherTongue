@@ -45,7 +45,7 @@ The sections below give the details for each decision above.
 | Code in `content/` (validators, scripts) | BSD-3-Clause | Same as the rest of the repository. |
 | Raw seed lists in `content/seed/raw/` | CC BY-SA 4.0. The native speaker gave written permission (human, 2026-12-06). | See below and Q3. |
 
-**Raw seed lists.** The files have been public since commit `87cce15`. The root LICENSE is BSD-3-Clause, so a reader can think that it covers them. It does not, until the speaker gives permission. Proposed follow-up (not in this PR): add a one-line notice in `content/seed/raw/`: "These files are not covered by the repository licence. Do not reuse them until the notice changes." The human's answer to Q3 does not record a written permission yet, so the notice is still needed. Update 2026-12-06: the permission is recorded (see Q3), and the notice now states the CC BY-SA 4.0 license.
+**Raw seed lists.** The files have been public since commit `87cce15`. The root LICENSE is BSD-3-Clause, so a reader can think that it covers them. It did not cover them until the speaker gave permission. Update 2026-12-06: the speaker's written permission is recorded (see Q3). The notice in `content/seed/raw/README.txt` now states CC BY-SA 4.0.
 
 Required files and text (follow-up work after acceptance):
 
@@ -171,7 +171,7 @@ The speaker asked to stay anonymous (seed batch item E4).
 - **In git:** the project owner commits the speaker's answers. The speaker does not commit with a personal Git identity.
 - **Region labels:** the linguist labels region ([linguist](../../.claude/agents/linguist.md), item 5). A region label comes from the linguist's cited sources. It never comes from "what `ns-1` speaks". Give region at state or zone level only (for example Telangana, coastal Andhra, Rayalaseema). Region labels on entries that `ns-1` reviewed must not point to the speaker's district.
 - **Licence right:** CC 4.0 section 3(a)(1)(A)(i) and 3(a)(3) let a licensor ask for a pseudonym or for no name. So anonymous credit is compatible with CC BY-SA 4.0. Reusers must keep the credit text above.
-- **Permission:** the speaker owns the rights in their word lists and corrections, to the extent that rights exist. A plain word list has little copyright, but its selection can. Get a short written permission to license them under CC BY-SA 4.0. Store it privately, not in git. See Q3.
+- **Permission:** the speaker owns the rights in their word lists and corrections, to the extent that rights exist. A plain word list has little copyright, but its selection can. The speaker gave written permission to license them under CC BY-SA 4.0 (Q3). It is stored privately, not in git.
 - **Existing exposure:** answer E2 in the seed batch file gives the speaker's district and state. It has been in the public repository since commit `bedfa06` (PR #23). The project owner's name is public in LICENSE. A change to the file now does not remove E2 from git history. The human accepted this exposure (Q4): E2 stays, with no history rewrite. The region-label rule above still applies.
 
 ### 6. Compatibility with the TTS model licence
@@ -223,11 +223,11 @@ The speaker asked to stay anonymous (seed batch item E4).
   - The repository has two licences. Contributors must know which one applies.
   - The speaker's district stays in public git history (Q4, accepted by the human).
 - **Follow-up.** Create one bead for each item after the human accepts:
-  - Add `content/LICENSE`, `content/NOTICE.md`, a README licence section and a content clause in `CONTRIBUTING.md`.
+  - Add `content/LICENSE`, `content/NOTICE.md` and a README license section. Done in bead OtherTongue-wuc (PR #71). The content clause in `CONTRIBUTING.md` is a separate bead.
   - Add a notice in `content/seed/raw/`: "These files are not covered by the repository licence. Do not reuse them until the notice changes." Remove it when the speaker gives permission. Done in bead OtherTongue-t0r: [content/seed/raw/README.txt](../../content/seed/raw/README.txt). Bead OtherTongue-wuc tracks the written permission.
   - Add a quote check to the content-schema validator: reject any `quote` field (Q2 option 2). Bead OtherTongue-i3w.7 or a child.
   - Update `.claude/agents/corpus-collector.md` and `.claude/agents/linguist.md` to cite this ADR (quotes, region labels).
-  - Record the native speaker's written permission to license their contributions under CC BY-SA 4.0, and choose where the map from `ns-1` to the person is kept. Both stay private, outside git and beads. On 2026-12-06 the human stated that the speaker gave written permission for all four kinds of contribution (seed lists, corrections, batch answers and audio ratings). The permission and the ID map are separate private documents outside the repository. Done in bead OtherTongue-wuc: `content/LICENSE`, `content/NOTICE.md` and the notice in `content/seed/raw/README.txt`.
+  - Record the native speaker's written permission to license their contributions under CC BY-SA 4.0, and choose where the map from `ns-1` to the person is kept. Both stay private, outside git and beads. On 2026-12-06 the human stated that the speaker gave written permission for all four kinds of contribution (seed lists, corrections, batch answers and audio ratings). The permission and the ID map are separate private documents outside the repository. Prepared in bead OtherTongue-wuc (PR #71): `content/LICENSE`, `content/NOTICE.md` and the notice in `content/seed/raw/README.txt`.
   - Prove or disprove that the 1903 Brown edition is public domain (section 4, "Proof for the 1903 edition"). Until then, use the 1852 edition only.
   - Put the Parler gate-text check into ADR-0006 (bead OtherTongue-i3w.5).
   - Teacher content licence for Phase 5 (private and shared lessons).
@@ -240,7 +240,7 @@ The speaker asked to stay anonymous (seed batch item E4).
 | R2 | A song-line quote draws a takedown from a music label. | Copyright law, all countries | Low now (no quotes, Q2); Medium if quotes are allowed | No quotes. If allowed later: 1 short line per song, no refrain, no audio. Takedown process (R8). |
 | R3 | A quote or citation identifies a private social media user. | GDPR, UK GDPR, CCPA/CPRA, DPDP Act | Medium | No quotes and no URLs for private individuals (section 4). |
 | R4 | The speaker's identity becomes public through credits, git, region labels or the district in E2. | Privacy (speaker's own wish); GDPR if in scope | Medium | Opaque reviewer ID; owner commits; region labels from sources at state or zone level; Q4 decision on E2. |
-| R5 | No written permission from the speaker to license the seed lists, which are already public. | Copyright (selection of a list) | Low | Notice in `content/seed/raw/` now; short written permission, stored privately. |
+| R5 | No written permission from the speaker to license the seed lists, which are already public. | Copyright (selection of a list) | Low | Permission recorded 2026-12-06 (Q3), stored privately. Closed when PR #71 merges. |
 | R6 | The Parler gate text limits outputs or commercial use. | Hugging Face gate terms | Low | The licence is confirmed: the model card says Apache 2.0 (pasted by the human, signed in, 2026-12-05). Still missing: the text of the access conditions that the human accepted. Read and record it in ADR-0006. |
 | R7 | IndicTTS licence needs more than the notice. | IIT Madras custom licence | Low | Send the question email (bead OtherTongue-nie). |
 | R8 | No takedown process exists yet for a rights holder. | DMCA 512 (US), IT Rules 2021 (India), EU DSA | Medium | Add a contact address and a 7-day removal rule to `SECURITY.md` or a new `docs/legal/takedown.md` before the first public content pack. |
