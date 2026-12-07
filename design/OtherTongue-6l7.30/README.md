@@ -40,7 +40,7 @@ Design details that the builder also needs (proposed by the designer):
 - The read-only view is view state in the player. Bead OtherTongue-6l7.55 must include it. The hint outcome needs the lesson engine (see below).
 - For bead OtherTongue-6l7.55: the system or browser back gesture goes one step back, like "Back". On step 1 it opens the exit dialog, which says that the place is not saved.
 
-Drawn: screens 16 (recognition) and 17 (recall) of option C.
+Drawn: screens 16 (recognition) and 17 (recall) of option C. Screen 18 shows the return to a step after "Back".
 
 ## Decision: looking back counts as a hint
 
@@ -50,8 +50,11 @@ The human answered on 2026-12-07:
 
 - "Back" stays. If the learner uses it while the current scored step has no answer, that step gets the outcome `hint`, as with "Show answer".
 - On such a step, a line above the buttons says "Back before you answer counts as a hint." It is the accessible description of "Back".
-- The earlier view then says "You looked back before you answered step 7. Step 7 now counts as a hint."
+- The earlier view then says "You looked back before you answered step 7. Step 7 now counts as a hint." The line is after the heading.
+- After the return, the step says "This step now counts as a hint. You can still answer." It replaces the first line, and "Back" has no description (screen 18).
+- After an answer, remove the hint line and the `aria-describedby` of "Back".
 - The back gesture is the same as "Back", so it also counts.
+- **Risk, for bead OtherTongue-6l7.55:** a learner can make the back gesture by accident, for example with an edge swipe. On an unanswered scored step, this gives `hint` with no warning at that moment, and there is no undo. The behavior does not change in this design.
 - New words, notes, reading versions and tracing are not scored. They have no such line.
 
 Proposed by the designer, for the builders:
@@ -68,6 +71,12 @@ The human answered on 2026-12-07:
 > "Done should be the first button keyboard navigation reaches, but back should be physically located to the left of done"
 
 "Done" comes before "Back" in the DOM and in the keyboard order. "Back" shows to the left of "Done". The [lessons spec](../../docs/specs/lessons.md) does not change. This is the only step where the visual order differs from the keyboard order.
+
+The accessibility re-check of c93ed63 finds this order acceptable under WCAG 2.4.3, with these build notes:
+
+- Do not use a positive `tabindex`.
+- Put "Done" first in the DOM, and move "Back" with `order: -1`.
+- Use this on the tracing step only.
 
 ## Decision: keep the "hide English" switch
 
@@ -96,6 +105,8 @@ The human decided on 2026-12-07 that sound off shows the "Reading version" of op
 > "Reading version (Recommended)"
 
 - The "Sound" button in the lesson header changes the saved "Sound steps" setting of ADR-0012 (PR #78). It is one setting, not a second one for the lesson.
+- The switches have fixed names: "Romanization", "English" and "Sound". `aria-pressed` gives the state. A visible mark (check or cross) shows it, and the mark is not part of the name. "Slow, 0.75×" works in the same way.
+- ADR-0012 section 6, rule 6 (PR #78) names the header button "Sound on" or "Sound off". It must change to match this fixed name. This PR does not change that branch.
 - With the setting off, a step with sound shows the reading version. It is not scored.
 - The sound check answer "I cannot hear audio" (ADR-0006 D9 rule 3) sets the setting to off. The mockup said "No sound" before.
 - ADR-0012 (PR #78, not accepted) now has the reading version and the header button (section 6). The mockup uses its heading "Reading version: sound is off". The case with no Telugu voice is not drawn.
@@ -123,7 +134,7 @@ Open a file in a browser. Each file is static and self-contained. Each screen sh
 - Telugu text has `lang="te"`, a larger size and more line height.
 - Controls are at least 44 by 44 CSS px.
 
-**Screens in each file:** start with a short first-run tip, sound check, new words, hidden romanization and note. Then recognition (2), listening, voice failure, sound off, matching (2) and recall (3). Last: tracing, exit, end, and loading with content error. The app needs no network, so there is no separate offline screen. Option C has 2 more screens after the choice: the read-only views of an earlier step.
+**Screens in each file:** start with a short first-run tip, sound check, new words, hidden romanization and note. Then recognition (2), listening, voice failure, sound off, matching (2) and recall (3). Last: tracing, exit, end, and loading with content error. The app needs no network, so there is no separate offline screen. Option C has 3 more screens after the choice: 2 read-only views of an earlier step, and the return to a step after "Back".
 
 **Not shown:** typing and order quizzes (not in v1, ADR-0010 section 5). A right answer in recognition and listening. The "ask again" cases of recall (`ambiguous`, `wrong-script`). The dialog after "No, that was not Telugu". The settings panel. Real-world fonts.
 
@@ -218,6 +229,9 @@ All questions to the human are closed on 2026-12-07.
 5. After "Show answer", move focus to the main button.
 6. The tracing canvas is hidden from assistive technology.
 7. A dialog traps focus and returns it on close.
+8. The hint line comes after the heading, in the DOM and on screen. Focus moves to the heading, so the line is also announced once. Use a status region that is already in the page, and fill it after focus moves. This applies to the earlier view and to the return to the step.
+9. When the "Sound" switch changes the current step to the reading version, focus stays on the switch. Announce "Reading version: sound is off" in a polite status region.
+10. On a load error, move focus to the error heading (`h1`). "Try again" is the first button.
 
 ## Status of the MAJOR findings in option C
 
