@@ -42,6 +42,18 @@ Design details that the builder also needs (proposed by the designer):
 
 Drawn: screens 16 (recognition) and 17 (recall) of option C.
 
+## Decision: no skip on quizzes without sound
+
+The human decided on 2026-12-07 for PR #80:
+
+> "Learners shouldn't be able to skip quizes"
+
+When asked about sound quizzes:
+
+> "Keep the audio skip"
+
+So in option C, recognition, matching and recall have no "Skip this step". Sound quizzes keep the skip, and the reading step when sound is off. "Show answer" is not changed: it counts as a hint (ADR-0010 section 10, rule 5). Tracing is not a quiz, and "Done" still works with no tracing. The accessibility MAJOR on script quizzes is deferred to bug bead OtherTongue-luy.
+
 ## How to open
 
 Open a file in a browser. Each file is static and self-contained. Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. Use the links at the top to go to a screen. A wide window helps. Nothing works when you press it.
@@ -139,13 +151,12 @@ This was the designer's advice before the choice. The human chose option C.
 
 ## Questions for the human
 
-1. **Skip on script quizzes.** Option C draws "Skip this step" with no penalty on recognition and matching, marked "Proposed: waits for your decision". ADR-0010 section 5, rule 8 gives a skip only to audio steps. A yes needs an ADR change. Do you want it?
-2. **Reading of "Back".** Is the read-only view above what you meant?
-3. **Looking back for an answer.** With "Back", a learner can open the new words, read an answer and return to an unanswered quiz. The quiz then counts as right. Is that acceptable? The other choice is: no "Back" while a quiz step has no answer.
-4. **Tracing order.** The [lessons spec](../../docs/specs/lessons.md) item 11 says that "Done" is the first control that the keyboard reaches. Here "Back" is left of "Done" and comes first. Can the spec say "first after Back"?
-5. **"No sound" path.** Option C shows an unscored reading step. This depends on bead OtherTongue-6l7.157, which is not accepted.
-6. **Helper switches.** ADR-0010 section 3, rule 9 gives a romanization reveal on `present` steps. A saved "hide English" switch is not in an ADR. Option C has one. Do you want it? Before an answer, quizzes never show the romanization.
-7. **Slow speech.** Is the "Slow" switch useful with the device voice? A builder must test it on both test phones.
+1. **Reading of "Back".** Is the read-only view above what you meant?
+2. **Looking back for an answer.** With "Back", a learner can open the new words, read an answer and return to an unanswered quiz. The quiz then counts as right. Is that acceptable? The other choice is: no "Back" while a quiz step has no answer.
+3. **Tracing order.** The [lessons spec](../../docs/specs/lessons.md) item 11 says that "Done" is the first control that the keyboard reaches. Here "Back" is left of "Done" and comes first. Can the spec say "first after Back"?
+4. **"No sound" path.** Option C shows an unscored reading step. This depends on bead OtherTongue-6l7.157, which is not accepted.
+5. **Helper switches.** ADR-0010 section 3, rule 9 gives a romanization reveal on `present` steps. A saved "hide English" switch is not in an ADR. Option C has one. Do you want it? Before an answer, quizzes never show the romanization.
+6. **Slow speech.** Is the "Slow" switch useful with the device voice? A builder must test it on both test phones.
 
 ## Focus order (for builders, option C)
 
@@ -164,7 +175,7 @@ The line numbers in the accessibility notes refer to the files before this chang
 | Finding | Change in the mockup |
 |---|---|
 | Shared: focus is lost after an answer | The main button keeps its place. A status region is present before the answer. The one-node rule is in "Focus order". A static file cannot show it. |
-| Shared: no skip on script quizzes | "Skip this step" on recognition and matching. Waits for the human (question 1). |
+| Shared: no skip on script quizzes | Not changed. The human decided that learners cannot skip quizzes without sound. Deferred to bug bead OtherTongue-luy. |
 | Shared: no step heading | Each lesson step has an `h1` task line with `tabindex="-1"`. |
 | C: selected choice is only visual | Native radios in a `fieldset` with a `legend`. |
 | C: false region names | The "Question" and "Answer" region names are removed. |
