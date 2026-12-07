@@ -25,6 +25,9 @@ export default defineConfig({
         // App shell only. Content packs in public/packs/ stay out of the precache: app code
         // fetches them and keeps them in IndexedDB (ADR-0002, "Service worker caching").
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        // Without this, a pack font would match the pattern above. scripts/check-precache.mjs
+        // checks the result.
+        globIgnores: ['**/node_modules/**/*', 'packs/**'],
       },
     }),
   ],

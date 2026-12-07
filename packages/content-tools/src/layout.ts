@@ -29,7 +29,9 @@ export interface Discovery {
 }
 
 const LANGUAGE_FOLDER = /^[a-z]{2,3}$/;
-const ROOT_FILES = ['reviewers.json', 'tags.json', 'shipped-ids.json'];
+const ROOT_FILES = ['reviewers.json', 'tags.json', 'shipped-ids.json', 'pack-version.json'];
+/** Root files that other tools own. The schema checks do not read them. */
+const UNCHECKED_ROOT_FILES = ['shipped-ids.json', 'pack-version.json'];
 const SYMLINK_PROBLEM = 'symbolic links are not allowed in the content folder (not followed)';
 
 function lstatOrNull(path: string) {
@@ -58,7 +60,7 @@ export function discover(root: string): Discovery {
     }
     if (e.isFile()) {
       if (ROOT_FILES.includes(e.name)) {
-        if (e.name !== 'shipped-ids.json') {
+        if (!UNCHECKED_ROOT_FILES.includes(e.name)) {
           files.push({ rel: e.name, abs: join(root, e.name), language: null, folder: 'root' });
         }
       } else if (e.name.endsWith('.json')) {

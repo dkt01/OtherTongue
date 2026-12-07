@@ -20,22 +20,64 @@ export const PACK_ATTRIBUTION =
 /** `draft` items never ship (ADR-0008 section 10, "What ships"). */
 export type ShippedState = 'agent-checked' | 'native-verified';
 
-export interface PackForm {
-  id: string;
-  [field: string]: unknown;
+/** The app must accept an enum value that it does not know (ADR-0008 section 13, rule 7). */
+export interface PackSpelling {
+  script: string;
+  romanization_iso15919: string;
+  romanization_casual: string[];
+  search_spellings?: string[];
+  accepted_spellings?: string[];
+  regions?: string[];
+  region_notes?: string | null;
+  tts_text?: string | null;
 }
 
-export interface PackRecord {
+export interface PackForm extends PackSpelling {
   id: string;
-  type: 'lexeme' | 'example' | 'kin-rule';
-  verification: ShippedState;
-  forms?: PackForm[];
-  [field: string]: unknown;
+  kind: string;
+  features?: Record<string, string>;
+  gloss_en?: string[];
+  register?: string;
 }
+
+interface PackRecordBase {
+  id: string;
+  verification: ShippedState;
+}
+
+export interface PackLexeme extends PackRecordBase, PackSpelling {
+  type: 'lexeme';
+  gloss_en: string[];
+  part_of_speech: string;
+  register: string;
+  tags?: string[];
+  forms?: PackForm[];
+  examples?: string[];
+  synonyms?: string[];
+}
+
+export interface PackExample extends PackRecordBase, PackSpelling {
+  type: 'example';
+  translation_en: string;
+  literal_en?: string;
+  register: string;
+  tags?: string[];
+}
+
+export interface PackKinRule extends PackRecordBase {
+  type: 'kin-rule';
+  paths: string[];
+  speaker: string;
+  rel_age_to_speaker: string;
+  terms: { id: string; use: string }[];
+}
+
+export type PackRecord = PackLexeme | PackExample | PackKinRule;
 
 /** A retired ID. The app maps old events to the new item (ADR-0008 section 2, rule 8). */
 export interface PackAlias {
   id: string;
+  type: 'alias';
   superseded_by: string;
 }
 

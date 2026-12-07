@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { buildPack, NOT_SHIPPED, PackError, SHIPPED } from '../src/pack/build.ts';
+import { buildPack, idsOf, NOT_SHIPPED, PackError, SHIPPED } from '../src/pack/build.ts';
 import type { BuiltPack } from '../src/pack/build.ts';
 import {
   MAX_PACK_BYTES,
   MIN_APP_VERSION,
   PACK_ATTRIBUTION,
-  type PackRecord,
+  type PackLexeme,
 } from '../src/pack/format.ts';
+import { readLock } from '../src/pack/lock.ts';
 import { writePack } from '../src/pack/write.ts';
 import type { Corpus } from '../src/records.ts';
 import { validateContent } from '../src/validate.ts';
@@ -35,6 +36,29 @@ const agentChecked = {
   reopened: [],
 };
 
+/** The item and form IDs of the fixture pack, in pack order. */
+const EXPECTED_IDS = [
+  'te-bava',
+  'te-ex-nenu-annam-tinnanu',
+  'te-kannu',
+  'te-kannu-plural',
+  'te-kannu-oblique',
+  'te-kin-bava-w-eb',
+  'te-tinu',
+  'te-tinu-past-1sg',
+  'te-tinu-past-3sg-m',
+  'te-tinu-nonpast-1sg',
+  'te-tinu-prog-1sg',
+  'te-tinu-neg-1sg',
+  'te-tinu-proh-sg',
+  'te-tinu-imp-sg',
+  'te-tinu-imp-pl',
+  'te-tinu-infinitive',
+  'te-tinu-conj-participle',
+  'te-tinu-verbal-noun',
+  'te-tinu-purposive',
+];
+
 /** The corpus of a valid fixture tree. */
 function corpusOf(edit: (tree: Tree) => void = () => {}): Corpus {
   const tree = validTree();
@@ -55,8 +79,12 @@ function promote(corpus: Corpus): Corpus {
 const build = (corpus: Corpus, version = 1): BuiltPack =>
   buildPack({ corpus, language: 'te', version });
 
-const item = (built: BuiltPack, id: string): PackRecord | undefined =>
-  built.pack.items.find((i) => i.id === id) as PackRecord | undefined;
+/** The item as a lexeme: the one record type with forms and links. */
+const item = (built: BuiltPack, id: string): PackLexeme | undefined =>
+  built.pack.items.find((i) => i.id === id) as PackLexeme | undefined;
+
+const leftOut = (built: BuiltPack, id: string): string | undefined =>
+  built.leftOut.find((l) => l.id === id)?.reason;
 
 const hash = (b: Uint8Array): string => createHash('sha256').update(b).digest('hex');
 
@@ -100,17 +128,10 @@ describe('pack build', () => {
 
   test('item and form IDs come from the source and match the ID pattern', () => {
     const built = build(promote(corpusOf()));
-    const ids = built.pack.items.flatMap((i) => [
-      i.id,
-      ...((i as PackRecord).forms ?? []).map((f) => f.id),
-    ]);
-    assert.ok(ids.includes('te-kannu'));
-    assert.ok(ids.includes('te-kannu-plural'));
+    const ids = built.pack.items.flatMap(idsOf);
     for (const id of ids) assert.match(id, /^[a-z0-9-]{1,64}$/);
-    assert.deepEqual(
-      build(promote(corpusOf()), 2).pack.items.map((i) => i.id),
-      built.pack.items.map((i) => i.id),
-    );
+    // A fixed list: a change of how the build makes IDs must fail here.
+    assert.deepEqual(ids, EXPECTED_IDS);
   });
 
   test('refuses an ID that does not match the pattern', () => {
@@ -119,8 +140,10 @@ describe('pack build', () => {
     assert.throws(() => build(corpus), PackError);
   });
 
-  test('Telugu text is byte-exact, with joiners and conjuncts', () => {
-    const script = 'క్ష\u200c న్\u200d కళ్ళు';
+  test('Telugu text is byte-exact, with joiners, conjuncts and text that is not NFC', () => {
+    const script = 'క్ష\u200c న్\u200d కళ్ళు \u0c15\u0c46\u0c56';
+    // NFC would join U+0C46 U+0C56 into U+0C48, so a build that normalizes fails here.
+    assert.notEqual(script.normalize('NFC'), script);
     const corpus = promote(corpusOf());
     const kannu = corpus.lexemeById.get('te-kannu');
     assert.ok(kannu);
@@ -140,7 +163,7 @@ describe('pack build', () => {
     for (const { rec: r } of corpus.lexemes) {
       if (r.verification.state === 'draft') {
         assert.equal(item(built, r.id), undefined);
-        assert.ok(built.leftOut.includes(r.id));
+        assert.equal(leftOut(built, r.id), 'draft');
       } else {
         assert.equal(item(built, r.id)?.verification, r.verification.state);
       }
@@ -189,10 +212,21 @@ describe('pack build', () => {
     bava.rec.verification.state = 'draft';
     const built = build(corpus);
     assert.equal(item(built, rule.rec.id), undefined);
-    assert.ok(built.leftOut.includes(rule.rec.id));
+    assert.equal(leftOut(built, rule.rec.id), 'kin-term-not-shipped');
     for (const i of built.pack.items) {
-      assert.deepEqual((i as PackRecord).examples ?? [], []);
+      assert.deepEqual((i as PackLexeme).examples ?? [], []);
     }
+  });
+
+  test('a synonym link stays only if the other word ships', () => {
+    const corpus = promote(corpusOf());
+    const bava = corpus.lexemeById.get('te-bava');
+    const kannu = corpus.lexemeById.get('te-kannu');
+    assert.ok(bava && kannu);
+    kannu.rec.synonyms = ['te-bava'];
+    assert.deepEqual(item(build(corpus), 'te-kannu')?.synonyms, ['te-bava']);
+    bava.rec.verification.state = 'draft';
+    assert.deepEqual(item(build(corpus), 'te-kannu')?.synonyms, []);
   });
 
   test('a superseded item or form ships as an alias stub', () => {
@@ -204,12 +238,41 @@ describe('pack build', () => {
     const form = kannu.rec.forms[0];
     form.superseded_by = 'te-kannu';
     const built = build(corpus);
-    assert.deepEqual(item(built, 'te-bava'), { id: 'te-bava', superseded_by: 'te-kannu' });
-    assert.deepEqual(item(built, form.id), { id: form.id, superseded_by: 'te-kannu' });
+    assert.deepEqual(item(built, 'te-bava'), {
+      id: 'te-bava',
+      type: 'alias',
+      superseded_by: 'te-kannu',
+    });
+    assert.deepEqual(item(built, form.id), {
+      id: form.id,
+      type: 'alias',
+      superseded_by: 'te-kannu',
+    });
     assert.ok(!item(built, 'te-kannu')?.forms?.some((f) => f.id === form.id));
 
     kannu.rec.verification.state = 'draft';
-    assert.equal(item(build(corpus), 'te-bava'), undefined);
+    const without = build(corpus);
+    assert.equal(item(without, 'te-bava'), undefined);
+    assert.equal(leftOut(without, 'te-bava'), 'alias-target-not-shipped');
+  });
+
+  test('the content hash ignores the version and follows what ships', () => {
+    const hashOf = (corpus: Corpus, version = 1) => build(corpus, version).contentSha256;
+    const base = hashOf(promote(corpusOf()));
+    assert.equal(hashOf(promote(corpusOf()), 9), base);
+    const notShipped = promote(corpusOf());
+    for (const { rec: r } of notShipped.lexemes) r.questions = ['pending-x'];
+    assert.equal(hashOf(notShipped), base);
+    const changed = promote(corpusOf());
+    (changed.lexemes[0] as Corpus['lexemes'][number]).rec.romanization_casual = ['other'];
+    assert.notEqual(hashOf(changed), base);
+    const withFile = buildPack({
+      corpus: promote(corpusOf()),
+      language: 'te',
+      version: 1,
+      assets: [{ path: 'a', bytes: Buffer.from('x') }],
+    });
+    assert.notEqual(withFile.contentSha256, base);
   });
 
   test('a pack of 2 MiB or more fails, and one byte less passes', () => {
@@ -281,55 +344,143 @@ describe('pack build', () => {
 });
 
 describe('pack command', () => {
-  const run = (args: string[], env: Record<string, string> = {}) =>
+  const run = (...args: string[]) =>
     spawnSync(
       process.execPath,
       [join(repoRoot, 'packages/content-tools/src/pack/cli.ts'), ...args],
       {
         encoding: 'utf8',
-        env: { ...process.env, OT_PACK_VERSION: '', ...env },
       },
     );
 
-  test('builds from a content folder, and a second run gives the same files', () => {
-    const root = writeTree(validTree());
-    const out = tempFolder();
+  /** A fixture tree with an item that ships, so that the pack is not empty. */
+  const setup = () => {
+    const tree = validTree();
+    rec(tree, FILES.bava).verification = agentChecked;
+    rec(tree, FILES.bava).sources = [{ source: 'te-src-seed-relationships' }];
+    const root = writeTree(tree);
+    const out = join(tempFolder(), 'packs');
     const args = ['--root', root, '--out', out];
+    const manifest = () => JSON.parse(readFileSync(join(out, 'te-core', 'manifest.json'), 'utf8'));
+    return { root, out, args, manifest };
+  };
+
+  /** Change a shipped field of te-bava. */
+  const changeContent = (root: string): void => {
+    const path = join(root, FILES.bava);
+    const bava = JSON.parse(readFileSync(path, 'utf8')) as Json;
+    bava.gloss_en = ['changed'];
+    writeFileSync(path, JSON.stringify(bava));
+  };
+
+  test('--bump records version 1, and later builds give the same bytes', () => {
+    const { root, out, args, manifest } = setup();
+    const bump = run(...args, '--bump');
+    assert.equal(bump.status, 0, bump.stderr);
+    assert.equal(readLock(root)['te-core']?.version, 1);
     const read = () => [
       readFileSync(join(out, 'te-core', 'manifest.json'), 'utf8'),
-      readFileSync(join(out, 'te-core', '5', 'pack.json'), 'utf8'),
+      readFileSync(join(out, 'te-core', '1', 'pack.json'), 'utf8'),
     ];
-    const first = run([...args, '--version', '5']);
-    assert.equal(first.status, 0, first.stderr);
     const files = read();
-    assert.equal(run(args, { OT_PACK_VERSION: '5' }).status, 0);
+    assert.ok(manifest().itemCount > 0);
+    const second = run(...args);
+    assert.equal(second.status, 0, second.stderr);
     assert.deepEqual(read(), files);
+    // Nothing changed, so a second bump keeps the number.
+    assert.equal(run(...args, '--bump').status, 0);
+    assert.equal(readLock(root)['te-core']?.version, 1);
   });
 
-  test('takes the version from git and removes the old version folder', () => {
-    const root = writeTree(validTree());
-    const out = tempFolder();
-    assert.equal(run(['--root', root, '--out', out, '--version', '1']).status, 0);
-    const result = run(['--root', root, '--out', out]);
-    assert.equal(result.status, 0, result.stderr);
-    const { version } = JSON.parse(readFileSync(join(out, 'te-core', 'manifest.json'), 'utf8'));
-    assert.ok(version > 1_700_000_000);
-    assert.deepEqual(readdirSync(join(out, 'te-core')).sort(), [String(version), 'manifest.json']);
+  test('changed contents fail without a new number, and --bump gives the next one', () => {
+    const { root, out, args, manifest } = setup();
+    assert.equal(run(...args, '--bump').status, 0);
+    changeContent(root);
+    const stale = run(...args);
+    assert.equal(stale.status, 1);
+    assert.match(stale.stderr, /changed since version 1.*--bump/);
+    assert.equal(manifest().version, 1);
+    const bump = run(...args, '--bump');
+    assert.equal(bump.status, 0, bump.stderr);
+    assert.equal(readLock(root)['te-core']?.version, 2);
+    assert.equal(manifest().version, 2);
+    // The old version folder is gone.
+    assert.deepEqual(readdirSync(join(out, 'te-core')).sort(), ['2', 'manifest.json']);
+    assert.equal(run(...args).status, 0);
   });
 
-  test('writes nothing for content with errors', () => {
-    const root = writeTree(validTree());
-    writeFileSync(join(root, FILES.bava), '{');
-    const out = join(tempFolder(), 'packs');
-    const result = run(['--root', root, '--out', out, '--version', '1']);
+  test('a build with no entry fails and writes nothing', () => {
+    const { out, args } = setup();
+    const result = run(...args);
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /No pack built/);
+    assert.match(result.stderr, /no entry for pack "te-core"/);
     assert.ok(!existsSync(out));
   });
 
-  test('exit code 2 for a bad argument', () => {
-    for (const args of [['--nope', 'x'], ['--out'], ['--version', '1.5']]) {
-      assert.equal(run(args).status, 2, args.join(' '));
+  test('a bad version file fails', () => {
+    const sha256 = 'a'.repeat(64);
+    for (const text of [
+      '{',
+      '[]',
+      JSON.stringify({ 'te-core': { version: 1.5, sha256 } }),
+      JSON.stringify({ 'te-core': { version: 2 ** 53, sha256 } }),
+      JSON.stringify({ 'te-core': { version: 1, sha256: 'x' } }),
+    ]) {
+      const { root, args } = setup();
+      writeFileSync(join(root, 'pack-version.json'), text);
+      const result = run(...args);
+      assert.equal(result.status, 1, text);
+      assert.match(result.stderr, /pack-version\.json/);
     }
+  });
+
+  test('--dev warns and still gives exit code 0', () => {
+    const { root, args, manifest } = setup();
+    assert.equal(run(...args, '--bump').status, 0);
+    changeContent(root);
+    const stale = run(...args, '--dev');
+    assert.equal(stale.status, 0);
+    assert.match(stale.stderr, /warning: .*changed since version 1/);
+    assert.equal(readLock(root)['te-core']?.version, 1);
+    writeFileSync(join(root, FILES.bava), '{');
+    const broken = run(...args, '--dev');
+    assert.equal(broken.status, 0);
+    assert.match(broken.stderr, /No pack built/);
+    assert.equal(manifest().version, 1);
+  });
+
+  test('removes the folder of a pack that no longer exists', () => {
+    const { out, args } = setup();
+    mkdirSync(join(out, 'zz-core'), { recursive: true });
+    mkdirSync(join(out, 'keep-me'), { recursive: true });
+    assert.equal(run(...args, '--bump').status, 0);
+    assert.deepEqual(readdirSync(out).sort(), ['keep-me', 'te-core']);
+  });
+
+  test('writes nothing for content with errors', () => {
+    const { root, out, args } = setup();
+    writeFileSync(join(root, FILES.bava), '{');
+    const result = run(...args, '--bump');
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /No pack built/);
+    assert.ok(!existsSync(out));
+    assert.deepEqual(readLock(root), {});
+  });
+
+  test('fails when the content folder has no language', () => {
+    const result = run('--root', tempFolder(), '--out', tempFolder());
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /no language/);
+  });
+
+  test('exit code 2 for a bad argument', () => {
+    for (const args of [['--nope'], ['--out'], ['--version', '1'], ['--bump', '--dev']]) {
+      assert.equal(run(...args).status, 2, args.join(' '));
+    }
+  });
+
+  test('the committed version file matches the committed content', () => {
+    const result = run('--out', tempFolder());
+    assert.equal(result.status, 0, result.stderr);
   });
 });

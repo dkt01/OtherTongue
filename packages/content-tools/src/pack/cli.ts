@@ -1,53 +1,48 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { escapeControl, formatError } from '../errors.ts';
 import { validateContent } from '../validate.ts';
 import { buildPack, PackError } from './build.ts';
-import { writePack } from './write.ts';
+import type { BuiltPack } from './build.ts';
+import { LOCK_FILE, lockProblem, readLock, writeLock } from './lock.ts';
+import { removeOtherPacks, writePack } from './write.ts';
 
 const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../../..');
 const USAGE =
-  'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--version <n>]';
+  'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--bump | --dev]';
+const BUMP = 'Run "npm run content:pack -- --bump" and commit content/pack-version.json.';
 
-/** The commit time of HEAD in seconds. It grows with each merge and is equal for equal commits. */
-function commitTime(): string {
-  try {
-    return execFileSync('git', ['log', '-1', '--format=%ct'], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
-  } catch {
-    throw new PackError(
-      'cannot read the commit time from git; give the pack version with --version or OT_PACK_VERSION',
-    );
-  }
+interface Options {
+  root: string;
+  out: string;
+  /** Give each changed pack the next version, and record it. */
+  bump: boolean;
+  /** For the dev server: problems are warnings, so that it can start. */
+  dev: boolean;
 }
 
-function main(argv: string[]): number {
-  let root = join(repoRoot, 'content');
-  let out = join(repoRoot, 'apps', 'web', 'public', 'packs');
-  let version: string | undefined = process.env.OT_PACK_VERSION || undefined;
-  for (let i = 0; i < argv.length; i += 2) {
+function parseArgs(argv: string[]): Options | null {
+  const options: Options = {
+    root: join(repoRoot, 'content'),
+    out: join(repoRoot, 'apps', 'web', 'public', 'packs'),
+    bump: false,
+    dev: false,
+  };
+  for (let i = 0; i < argv.length; i++) {
     const name = argv[i];
-    const value = argv[i + 1];
-    if (value === undefined || !['--root', '--out', '--version'].includes(name ?? '')) {
-      console.error(`Bad argument: ${name}\n${USAGE}`);
-      return 2;
-    }
-    if (name === '--root') root = resolve(value);
-    else if (name === '--out') out = resolve(value);
-    else version = value;
+    if (name === '--bump') options.bump = true;
+    else if (name === '--dev') options.dev = true;
+    else if ((name === '--root' || name === '--out') && argv[i + 1] !== undefined) {
+      options[name === '--root' ? 'root' : 'out'] = resolve(argv[++i] as string);
+    } else return null;
   }
+  return options.bump && options.dev ? null : options;
+}
+
+function main({ root, out, bump, dev }: Options): number {
   if (!existsSync(root)) {
     console.error(`Content folder not found: ${root}`);
-    return 2;
-  }
-  version ??= commitTime();
-  if (!/^[1-9][0-9]*$/.test(version)) {
-    console.error(`The pack version must be a positive integer.\n${USAGE}`);
     return 2;
   }
 
@@ -59,19 +54,50 @@ function main(argv: string[]): number {
   if (errors.length > 0) {
     for (const e of errors) console.error(formatError(e));
     console.error(`No pack built: the content has ${errors.length} error(s).`);
-    return 1;
+    return dev ? 0 : 1;
   }
 
   const languages = corpus.languages.map((l) => l.rec.language).sort();
-  // Build every pack before the first write, so that a failure leaves the old output.
-  const packs = languages.map((language) =>
-    buildPack({ corpus, language, version: Number(version) }),
+  if (languages.length === 0) throw new PackError('no language found in the content folder');
+
+  const lock = readLock(root);
+  const problems: string[] = [];
+  let bumped = false;
+  // Build and check every pack before the first write, so that a failure changes nothing.
+  const packs: BuiltPack[] = languages.map((language) => {
+    const packId = `${language}-core`;
+    const entry = lock[packId];
+    const built = buildPack({ corpus, language, version: entry?.version ?? 1 });
+    const problem = lockProblem(entry, packId, built.contentSha256);
+    if (problem === null) return built;
+    if (!bump) {
+      problems.push(problem);
+      return built;
+    }
+    const version = entry === undefined ? 1 : entry.version + 1;
+    lock[packId] = { version, sha256: built.contentSha256 };
+    bumped = true;
+    return buildPack({ corpus, language, version });
+  });
+
+  if (problems.length > 0) {
+    for (const p of problems) console.error(`${dev ? 'warning: ' : ''}${p}. ${BUMP}`);
+    if (!dev) return 1;
+  }
+  if (bumped) writeLock(root, lock);
+
+  removeOtherPacks(
+    out,
+    packs.map((b) => b.manifest.packId),
   );
   for (const built of packs) {
     writePack(out, built);
-    const { packId, itemCount, byteLength } = built.manifest;
+    const { packId, version, itemCount, byteLength } = built.manifest;
+    const reasons = new Map<string, number>();
+    for (const { reason } of built.leftOut) reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+    const left = [...reasons].map(([reason, n]) => `${n} ${reason}`).join(', ') || 'none';
     console.log(
-      `Pack ${packId} version ${version}: ${itemCount} item(s), ${byteLength} bytes, ${built.leftOut.length} left out.`,
+      `Pack ${packId} version ${version}: ${itemCount} item(s), ${byteLength} bytes. Left out: ${left}.`,
     );
     if (itemCount === 0) {
       console.log(
@@ -79,14 +105,22 @@ function main(argv: string[]): number {
       );
     }
   }
+  if (bumped) console.log(`Wrote ${LOCK_FILE}. Commit it with the content change.`);
   return 0;
 }
 
-try {
-  process.exitCode = main(process.argv.slice(2));
-} catch (e) {
-  console.error(
-    `The pack build failed: ${escapeControl(e instanceof Error ? e.message : String(e))}`,
-  );
-  process.exitCode = e instanceof PackError ? 1 : 2;
+const options = parseArgs(process.argv.slice(2));
+if (options === null) {
+  console.error(`Bad arguments.\n${USAGE}`);
+  process.exitCode = 2;
+} else {
+  try {
+    process.exitCode = main(options);
+  } catch (e) {
+    console.error(
+      `The pack build failed: ${escapeControl(e instanceof Error ? e.message : String(e))}`,
+    );
+    if (e instanceof PackError) process.exitCode = options.dev ? 0 : 1;
+    else process.exitCode = 2;
+  }
 }

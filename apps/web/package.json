@@ -5,7 +5,7 @@
   "license": "BSD-3-Clause",
   "type": "module",
   "scripts": {
-    "dev": "npm run packs && vite",
+    "dev": "npm run packs -- --dev && vite",
     "build": "npm run packs && vite build",
     "packs": "node ../../packages/content-tools/src/pack/cli.ts",
     "preview": "vite preview",

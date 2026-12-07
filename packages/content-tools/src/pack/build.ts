@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { sha256 } from '../hash.ts';
 import type { Corpus, Verification } from '../records.ts';
 import {
   ITEM_ID,
@@ -10,9 +10,13 @@ import {
 } from './format.ts';
 import type {
   Pack,
+  PackAlias,
+  PackExample,
   PackFileEntry,
   PackForm,
   PackItem,
+  PackKinRule,
+  PackLexeme,
   PackManifest,
   PackRecord,
   ShippedState,
@@ -40,7 +44,7 @@ export const SHIPPED = {
     'forms',
     'examples',
     'synonyms',
-  ],
+  ] satisfies (keyof PackLexeme)[],
   form: [
     'id',
     'kind',
@@ -55,7 +59,7 @@ export const SHIPPED = {
     'regions',
     'region_notes',
     'tts_text',
-  ],
+  ] satisfies (keyof PackForm)[],
   example: [
     'script',
     'romanization_iso15919',
@@ -67,9 +71,9 @@ export const SHIPPED = {
     'region_notes',
     'tts_text',
     'tags',
-  ],
-  'kin-rule': ['paths', 'speaker', 'rel_age_to_speaker', 'terms'],
-} as const;
+  ] satisfies (keyof PackExample)[],
+  'kin-rule': ['paths', 'speaker', 'rel_age_to_speaker', 'terms'] satisfies (keyof PackKinRule)[],
+};
 
 /** Source fields that the pack drops, or writes in another shape (`id`, `type`, `verification`). */
 export const NOT_SHIPPED = [
@@ -107,8 +111,15 @@ export interface BuiltPack {
   packBytes: Buffer;
   manifestBytes: Buffer;
   assets: PackAsset[];
-  /** IDs of records that did not ship: drafts, and kin rules or aliases that need a missing item. */
-  leftOut: string[];
+  /** Hash of everything that ships, except the version. `content/pack-version.json` records it. */
+  contentSha256: string;
+  leftOut: LeftOut[];
+}
+
+/** A record that did not ship, and why. */
+export interface LeftOut {
+  id: string;
+  reason: 'draft' | 'kin-term-not-shipped' | 'alias-target-not-shipped';
 }
 
 /** A pack that cannot be built from this input. */
@@ -116,8 +127,6 @@ export class PackError extends Error {}
 
 /** Code unit order. `localeCompare` depends on the machine, so it would break equal builds. */
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-
-const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
 function pick(source: object, fields: readonly string[]): Record<string, unknown> {
   const from = source as Record<string, unknown>;
@@ -130,10 +139,16 @@ function shippedState(v: Verification): ShippedState | null {
   return v.state === 'agent-checked' || v.state === 'native-verified' ? v.state : null;
 }
 
-function buildItems(corpus: Corpus, language: string): { items: PackItem[]; leftOut: string[] } {
+/** The ID of an item and the IDs of its forms. */
+export function idsOf(item: PackItem): string[] {
+  const forms = item.type === 'lexeme' ? (item.forms ?? []) : [];
+  return [item.id, ...forms.map((f) => f.id)];
+}
+
+function buildItems(corpus: Corpus, language: string): { items: PackItem[]; leftOut: LeftOut[] } {
   const records: PackRecord[] = [];
-  const aliases: { id: string; superseded_by: string }[] = [];
-  const leftOut: string[] = [];
+  const aliases: PackAlias[] = [];
+  const leftOut: LeftOut[] = [];
   const mine = <T extends { rec: { language: string } }>(list: T[]): T[] =>
     list.filter((x) => x.rec.language === language);
 
@@ -146,6 +161,13 @@ function buildItems(corpus: Corpus, language: string): { items: PackItem[]; left
   const lexemeIds = new Set(lexemes.filter(live).map((r) => r.id));
   const exampleIds = new Set(examples.filter(live).map((r) => r.id));
 
+  /** Keep a retired ID for later. Returns true if the item is retired. */
+  const retired = (from: { id: string; superseded_by?: string }): boolean => {
+    if (from.superseded_by === undefined) return false;
+    aliases.push({ id: from.id, type: 'alias', superseded_by: from.superseded_by });
+    return true;
+  };
+
   const add = (
     type: PackRecord['type'],
     id: string,
@@ -153,26 +175,16 @@ function buildItems(corpus: Corpus, language: string): { items: PackItem[]; left
     fields: Record<string, unknown>,
   ): void => {
     const state = shippedState(verification);
-    if (state === null) leftOut.push(id);
-    else records.push({ id, type, verification: state, ...fields });
+    if (state === null) leftOut.push({ id, reason: 'draft' });
+    // The schema check has passed, and `SHIPPED` is typed by the pack types.
+    else records.push({ id, type, verification: state, ...fields } as PackRecord);
   };
 
   for (const r of lexemes) {
-    for (const form of r.forms ?? []) {
-      if (form.superseded_by !== undefined) {
-        aliases.push({ id: form.id, superseded_by: form.superseded_by });
-      }
-    }
-    if (r.superseded_by !== undefined) {
-      aliases.push({ id: r.id, superseded_by: r.superseded_by });
-      continue;
-    }
+    const forms = r.forms?.filter((f) => !retired(f));
+    if (retired(r)) continue;
     const fields = pick(r, SHIPPED.lexeme);
-    if (r.forms !== undefined) {
-      fields.forms = r.forms
-        .filter((f) => f.superseded_by === undefined)
-        .map((f) => pick(f, SHIPPED.form) as PackForm);
-    }
+    if (forms !== undefined) fields.forms = forms.map((f) => pick(f, SHIPPED.form));
     // A link to an item that does not ship would point at nothing in the app.
     if (r.examples !== undefined) fields.examples = r.examples.filter((e) => exampleIds.has(e));
     if (r.synonyms !== undefined) fields.synonyms = r.synonyms.filter((s) => lexemeIds.has(s));
@@ -180,35 +192,30 @@ function buildItems(corpus: Corpus, language: string): { items: PackItem[]; left
   }
 
   for (const r of examples) {
-    if (r.superseded_by !== undefined) {
-      aliases.push({ id: r.id, superseded_by: r.superseded_by });
-    } else add('example', r.id, r.verification, pick(r, SHIPPED.example));
+    if (!retired(r)) add('example', r.id, r.verification, pick(r, SHIPPED.example));
   }
 
   for (const r of kinRules) {
-    if (r.superseded_by !== undefined) {
-      aliases.push({ id: r.id, superseded_by: r.superseded_by });
-      // A kin rule with a term removed would say something else, so the whole rule waits.
-    } else if (r.terms.length === 0 || r.terms.some((t) => !lexemeIds.has(t.id))) {
-      leftOut.push(r.id);
+    if (retired(r)) continue;
+    // A kin rule with a term removed would say something else, so the whole rule waits.
+    const complete = r.terms.length > 0 && r.terms.every((t) => lexemeIds.has(t.id));
+    if (!complete && shippedState(r.verification) !== null) {
+      leftOut.push({ id: r.id, reason: 'kin-term-not-shipped' });
     } else add('kin-rule', r.id, r.verification, pick(r, SHIPPED['kin-rule']));
   }
 
-  const present = new Set(records.flatMap((r) => [r.id, ...(r.forms ?? []).map((f) => f.id)]));
+  const present = new Set(records.flatMap(idsOf));
   const items: PackItem[] = [...records];
   for (const alias of aliases) {
     if (present.has(alias.superseded_by)) items.push(alias);
-    else leftOut.push(alias.id);
+    else leftOut.push({ id: alias.id, reason: 'alias-target-not-shipped' });
   }
 
-  for (const id of items.flatMap((i) => [
-    i.id,
-    ...('forms' in i ? (i.forms as PackForm[]).map((f) => f.id) : []),
-  ])) {
+  for (const id of items.flatMap(idsOf)) {
     if (!ITEM_ID.test(id)) throw new PackError(`item ID "${id}" does not match ${ITEM_ID.source}`);
   }
   items.sort((a, b) => compare(a.id, b.id));
-  leftOut.sort(compare);
+  leftOut.sort((a, b) => compare(a.id, b.id));
   return { items, leftOut };
 }
 
@@ -252,6 +259,10 @@ export function buildPack({ corpus, language, version, assets = [] }: BuildPackO
     );
   }
   const sorted = [...assets].sort((a, b) => compare(a.path, b.path));
+  const files = fileList(sorted);
+  const contentSha256 = sha256(
+    JSON.stringify({ ...pack, version: undefined, minAppVersion: MIN_APP_VERSION, files }),
+  );
   const manifest: PackManifest = {
     packId,
     version,
@@ -260,8 +271,8 @@ export function buildPack({ corpus, language, version, assets = [] }: BuildPackO
     itemCount: items.length,
     schemaVersion: PACK_SCHEMA_VERSION,
     minAppVersion: MIN_APP_VERSION,
-    files: fileList(sorted),
+    files,
   };
   const manifestBytes = Buffer.from(JSON.stringify(manifest), 'utf8');
-  return { pack, manifest, packBytes, manifestBytes, assets: sorted, leftOut };
+  return { pack, manifest, packBytes, manifestBytes, assets: sorted, contentSha256, leftOut };
 }
