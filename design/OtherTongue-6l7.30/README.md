@@ -2,7 +2,7 @@
 
 - **Bead:** OtherTongue-6l7.30. The human selects in bead OtherTongue-6l7.31.
 - **Status:** Option C selected by the human, 2026-12-07. The `accessibility` agent re-checked the changes from source. The accessibility notes are at the end.
-- **Inputs:** [ADR-0010](../../docs/adr/0010-lesson-and-quiz-format.md), [lessons spec](../../docs/specs/lessons.md), [ADR-0006](../../docs/adr/0006-tts-model-credits-and-clip-replacement.md) D9 and D12, [romanization spec](../../docs/specs/romanization.md) section 4.5. The draft labels and the sound-off behavior also use ADR-0012 (PR #78), which is not accepted.
+- **Inputs:** [ADR-0010](../../docs/adr/0010-lesson-and-quiz-format.md), [lessons spec](../../docs/specs/lessons.md), [ADR-0006](../../docs/adr/0006-tts-model-credits-and-clip-replacement.md) D9 and D12, [romanization spec](../../docs/specs/romanization.md) section 4.5. The draft labels and the sound-off behavior also use [ADR-0012](../../docs/adr/0012-alpha-mode-draft-lessons-and-draft-audio.md).
 - **Visual style:** the overall style is not chosen yet (bead OtherTongue-uei.43). All 3 options use the current app style: system font, plain surfaces and one blue accent.
 
 ## Selected: option C
@@ -104,12 +104,12 @@ The human decided on 2026-12-07 that sound off shows the "Reading version" of op
 
 > "Reading version (Recommended)"
 
-- The "Sound" button in the lesson header changes the saved "Sound steps" setting of ADR-0012 (PR #78). It is one setting, not a second one for the lesson.
+- The "Sound" button in the lesson header changes the saved "Sound steps" setting of [ADR-0012](../../docs/adr/0012-alpha-mode-draft-lessons-and-draft-audio.md). It is one setting, not a second one for the lesson.
 - The switches have fixed names: "Romanization", "English" and "Sound". `aria-pressed` gives the state. A visible mark (check or cross) shows it, and the mark is not part of the name. "Slow, 0.75×" works in the same way.
-- ADR-0012 section 6, rule 6 (PR #78) names the header button "Sound on" or "Sound off". It must change to match this fixed name. This PR does not change that branch.
+- ADR-0012 section 6, rule 6 names the header button "Sound on" or "Sound off". This design uses the fixed name. Builders follow the design. A later ADR must record the change.
 - With the setting off, a step with sound shows the reading version. It is not scored.
 - The sound check answer "I cannot hear audio" (ADR-0006 D9 rule 3) sets the setting to off. The mockup said "No sound" before.
-- ADR-0012 (PR #78, not accepted) now has the reading version and the header button (section 6). The mockup uses its heading "Reading version: sound is off". The case with no Telugu voice is not drawn.
+- ADR-0012 (accepted 2026-12-07) has the reading version and the header button (section 6). The mockup uses its heading "Reading version: sound is off". The case with no Telugu voice is not drawn.
 
 ## How to open
 
@@ -294,7 +294,7 @@ Recommendation: A or B with the reading view of C.
 - [MINOR] option-a.html:771 — The sound check differs from ADR-0006 D9 rule 3. It asks "Did you hear Telugu?" before a play press. "No sound" and "No, that was not Telugu" are easy to confuse. Fix: ask after the first press, use "I cannot hear audio", and move focus to the question and back.
 - [MINOR] option-a.html:1028 — Toggle names change with the state and also use `aria-pressed` ("Romanization: shown", "Slow, 0.75×: off"). A screen reader says the state twice, or "Sound off, not pressed". Fix: use a fixed name, `aria-pressed`, and a visible check mark.
 - [MINOR] option-a.html:1601 — Single-answer choices are separate toggle buttons. Fix: use native radios in a `fieldset` with the task as `legend`. This gives the group name and "2 of 4".
-- [MINOR] option-a.html:760 — "Draft audio" is not connected to the play button. Proposed ADR-0012 section 5, rule 6 requires an accessible description. B and C also use one label for several buttons, which differs from rule 4. Fix: add `aria-describedby` to each play button.
+- [MINOR] option-a.html:760 — "Draft audio" is not connected to the play button. ADR-0012 section 5, rule 6 requires an accessible description. B and C also use one label for several buttons, which differs from rule 4. Fix: add `aria-describedby` to each play button.
 - [MINOR] option-a.html:594 — The draft banner is outside `main` and before the step heading. A screen reader user who starts at the heading does not hear it. Fix: on the start screen, include the banner text in the heading description.
 - [MINOR] option-a.html:3049 — The recall field is not in a form, and the prompt and hint are not connected to it. Fix: use `<form>` so that Enter checks. Do not submit during IME composition. Add `aria-describedby` for the prompt, kin text and hint.
 - [MINOR] option-a.html:3687 — Tracing shows అ with no romanization (beyond WCAG; learners and screen reader users with no Telugu voice). Fix: show "అ (a)".
