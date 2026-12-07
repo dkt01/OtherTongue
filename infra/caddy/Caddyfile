@@ -1,22 +1,22 @@
-# Caddyfile for the app host: plain HTTP behind SWAG (ADR-0005 sections 2 and 3, ADR-0004 section 5).
+# Caddyfile for the app host: plain HTTP behind a front reverse proxy (ADR-0005 sections 2 and 3, ADR-0004 section 5).
 #
-# SWAG (nginx) owns public ports 80 and 443. It holds the Let's Encrypt certificate for the app host
+# A front proxy owns public ports 80 and 443. It holds the Let's Encrypt certificate for the app host
 # (ACME DNS-01 at deSEC) and proxies plain HTTP to this Caddy. So Caddy gets no certificate, has no
-# DNS plugin and needs no token. Do not publish this port on the internet. Only SWAG connects to it.
+# DNS plugin and needs no token. Do not publish this port on the internet. Only the front proxy connects to it.
 #
 # This file has no settings. Nothing here reads the client address, so it sets no trusted proxies.
 {
 	# No admin API (ADR-0005 section 2). Restart the container to load a new config.
 	admin off
 
-	# No certificates and no redirects here. SWAG redirects HTTP to HTTPS.
+	# No certificates and no redirects here. The front proxy redirects HTTP to HTTPS.
 	auto_https off
 }
 
-# One site on an internal port. Any Host header is served: SWAG selects the host name.
+# One site on an internal port. Any Host header is served: the front proxy selects the host name.
 :8081 {
 	# Response headers (ADR-0004 section 5, ADR-0005 section 3). HSTS: 1 day until the hosting is stable.
-	# SWAG must not add a second Strict-Transport-Security header.
+	# The front proxy must not add a second Strict-Transport-Security header.
 	header {
 		Strict-Transport-Security "max-age=86400"
 		Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
@@ -28,10 +28,10 @@
 	}
 
 	# Alpha 1: send /api to the API. Same origin, so the API needs no CORS (ADR-0004 section 5).
-	# Caddy always puts the address of its direct peer (SWAG) at the right of X-Forwarded-For.
-	# The API reads the rightmost value (ADR-0005 section 2), so it would see SWAG for every user.
+	# Caddy always puts the address of its direct peer (the front proxy) at the right of X-Forwarded-For.
+	# The API reads the rightmost value (ADR-0005 section 2), so it would see the front proxy for every user.
 	# Before you turn this block on, decide the chain of two proxies (bead OtherTongue-ii2). Then add:
-	#   in the global options: servers { trusted_proxies static <SWAG address>
+	#   in the global options: servers { trusted_proxies static <front proxy address>
 	#                                    trusted_proxies_strict }
 	#   in the block below:    header_up X-Forwarded-For {client_ip}
 	#
