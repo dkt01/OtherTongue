@@ -1,10 +1,10 @@
 # ADR-0010: Lesson and quiz format, and the lesson engine
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-06). The human approved this ADR in chat ("I approve ADR 0010").
 - **Date:** 2026-12-06
 - **Deciders:** Project owner (human approver); architect-frontend
 - **Bead:** OtherTongue-6l7.24
-- **Decision record:** in the `--design` field of the bead. The human accepted the skeptic's cuts and answered Q1 to Q7 on 2026-12-06 (section 13, "Human answers"). The human asked for this text before the record is accepted.
+- **Decision record:** in the `--design` field of the bead. The human accepted the skeptic's cuts and answered Q1 to Q7 on 2026-12-06 (section 13, "Human answers"). The human accepted the ADR on 2026-12-06.
 - **Spec:** [docs/specs/lessons.md](../specs/lessons.md) (stub, to be completed in bead OtherTongue-6l7.48)
 
 ## Context

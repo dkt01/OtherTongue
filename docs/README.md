@@ -35,7 +35,7 @@
 | Content files: layout, fields, item IDs, verification, validator (proposed) | [ADR-0008](adr/0008-content-schema.md) |
 | Language-teaching research and curriculum principles | [pedagogy.md](pedagogy.md) |
 | Curriculum outline | [curriculum.md](curriculum.md) |
-| Lessons, quizzes, script items, the strict lesson mode, refreshers and the lesson engine (proposed) | Decisions: [ADR-0010](adr/0010-lesson-and-quiz-format.md). Details: [specs/lessons.md](specs/lessons.md) (stub, completed in bead OtherTongue-6l7.48) |
+| Lessons, quizzes, script items, the strict lesson mode, refreshers and the lesson engine | Decisions: [ADR-0010](adr/0010-lesson-and-quiz-format.md). Details: [specs/lessons.md](specs/lessons.md) (stub, completed in bead OtherTongue-6l7.48) |
 | Evidence: is the 1903 edition of Brown's dictionary public domain? (result: proof fails; use the 1852 edition) | [legal/brown-1903-public-domain.md](legal/brown-1903-public-domain.md) |
 | Software factory rules (agents) | [factory.md](factory.md) |
 | Retrospective: why PRs #36 to #44 needed so many review rounds (with proposed changes) | [retro/2026-12-adr-review-cycles.md](retro/2026-12-adr-review-cycles.md) |
