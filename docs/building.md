@@ -25,6 +25,20 @@ Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` sele
 
 API settings come from environment variables (this is the only list until `docs/configuration.md` exists): `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`; use `json` in containers) and `RUST_LOG` (log filter, default `info`, for example `othertongue_api=debug`).
 
+DNS updater settings (`infra/dns/update.sh`; also the only list until `docs/configuration.md` exists). All are environment variables. Only the token is secret, and it comes from a file.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OT_DNS_TOKEN_FILE` | none (required) | Path of the file with the `home-ip-updater` token. Compose `secrets:` mounts it. |
+| `OT_DNS_DOMAIN`, `OT_DNS_SUBNAME` | `othertongue.net`, `app` | Zone and host name of the record. |
+| `OT_DNS_IPV6` | `0` | Set `1` to keep the AAAA record too. |
+| `OT_DNS_INTERVAL` | `300` | Seconds between checks. |
+| `OT_DNS_TTL` | `3600` | TTL (seconds) of a record that the updater writes. deSEC accepts 3600 or more on a default account. |
+| `OT_DNS_BACKOFF_BASE`, `OT_DNS_BACKOFF_MAX` | `30`, `3600` | First and largest wait (seconds) after an error. The wait doubles on each failure in a row. |
+| `OT_DNS_IP4_URL`, `OT_DNS_IP6_URL` | `https://api4.ipify.org`, `https://api6.ipify.org` | Address finders. Each must return only the address as text. |
+| `OT_DNS_API` | `https://desec.io/api/v1` | deSEC API base. Tests change it. |
+| `OT_DNS_MAX_CYCLES` | `0` | Stop after this many checks (`0` = never). Tests use it. |
+
 ## Check and test
 
 | Command | What it does |
@@ -36,6 +50,7 @@ API settings come from environment variables (this is the only list until `docs/
 | `npm run lint` | ESLint. |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). |
 | `npm test` | Vitest (web), the content tool and lang-te tests (`node --test`) and the Claude Code hook tests. |
+| `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API. Needs `sh` and `curl` (Git Bash on Windows). `npm test` runs it too, so CI covers it. |
 | `npm run content:validate` | Checks all content under `content/`. CI runs it as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |

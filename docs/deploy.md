@@ -1,6 +1,6 @@
 # Deployment
 
-This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8. Only the email DNS part is written so far.
+This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8. The email DNS part and the DNS updater are written so far.
 
 ## Email DNS
 
@@ -103,3 +103,33 @@ Read the reports (XML files, usually zipped, sent to the report address) about o
 
 - **New sending domain or provider:** repeat sections 1 to 4 for the new values. Update this page in the same PR (hard rule 9 in [factory.md](factory.md)).
 - **DNS tokens:** A token that edits these records must change only these records. See the token rules in [ADR-0005](adr/0005-hosting-deployment-and-tls.md) (bead OtherTongue-uei.23).
+
+## DNS updater
+
+The home IP address changes. A small container keeps the `A` record (and the `AAAA` record, if used) of `app.othertongue.net` at the current address. Decision: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 4. Files: `infra/dns/`.
+
+### How it works
+
+1. Every 5 minutes, `infra/dns/update.sh` asks an address finder for the public address.
+2. It reads the record at deSEC. It writes only if the address differs. It writes only the `app` host and only the types `A` and `AAAA`.
+3. On an error it waits 30 seconds, then 60, 120 and so on, up to 1 hour. Then it tries again. A good run resets the wait.
+4. The log has one line for each change or error. It has no token and no response body. A wrong token gives `deSEC refused the token (HTTP 401)`.
+
+The settings are in [building.md](building.md) (DNS updater settings). The token is the `home-ip-updater` token. It is a secret file, never an environment value.
+
+### Image
+
+`infra/dns/Dockerfile` builds from `alpine:3.22`, pinned by digest, and adds `curl`. The process runs as user 10001. We chose a short script over a ready image (for example `ddns-updater`). The script calls the deSEC REST API with the scoped token. We did not verify that a ready image respects per-record token policies, and the ready images keep the token in a config file.
+
+Run it like this (the Compose service comes with bead OtherTongue-uei.53):
+
+```sh
+docker build -t othertongue-dns-updater infra/dns
+docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges   -e OT_DNS_TOKEN_FILE=/run/secrets/dns_updater_token   -v /path/to/secret-file:/run/secrets/dns_updater_token:ro   othertongue-dns-updater
+```
+
+To update the base image: run `docker buildx imagetools inspect alpine:3.22`, copy the new digest into the `FROM` line, rebuild and run `npm run test:infra`.
+
+### Set up the deSEC tokens
+
+`infra/dns/desec-setup.sh` creates the policies for the two scoped tokens (`caddy-acme` and `home-ip-updater`) and tests that each token fails on any other record. It needs `bash`, `curl` and `python3`, and a temporary admin token (`temp-admin`) that can manage tokens. It asks for the secrets with no echo and never prints or stores them. Run it once with `bash infra/dns/desec-setup.sh`. Delete the temporary token afterward. The full DNS guide is bead OtherTongue-uei.54.
