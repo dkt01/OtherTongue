@@ -7,7 +7,7 @@
 
 Bead OtherTongue-6l7.48 writes these sections, except item 7. Each section follows the ADR section in brackets.
 
-1. JSON Schema fields of the `track`, `unit`, `lesson` and `note` records, with types, required fields and limits (ADR-0010 sections 1 to 4).
+1. JSON Schema fields of the `track`, `unit`, `lesson` and `note` records, with types, required fields and limits (ADR-0010 sections 1 to 4). State that the record type `note` and the ADR-0008 field `note` are different things.
 2. The fields of each step kind and each v1 quiz type, with one full example for each (ADR-0010 sections 3 and 5).
 3. `akshara` lexemes (ADR-0010 section 4):
    - the `akshara_kind` values;

@@ -113,7 +113,7 @@ Rules:
 8. A lesson is linear. v1 has no branches and no optional steps.
 9. **Romanization fade (Q7).** The field `romanization` is `show` (the default), `fade` or `hide`. The author sets it by lesson position (curriculum section 3, rule 2). The validator warns on `fade` or `hide` in a speech lesson. The field also covers the ISO form of an akshara. Note item lists always show romanization.
    - `fade` is a collapsed reveal control, not dimmed text, so it meets contrast. The ux-designer gives its look.
-   - The learner can always reveal the romanization in one action. This is player-local UI state, not the engine `reveal` action, and gives no event.
+   - The learner can always reveal the romanization in one action. The reveal applies to `present` steps only. `hide` shows no inline control; the reveal is in the step menu. This is player-local UI state, not the engine `reveal` action, and gives no event.
    - v1 always shows script. The curriculum reading plan's "audio plus romanization only" display is a later ADR.
 
 ## 4. Note records and script items
@@ -174,7 +174,7 @@ Rules:
 11. **Display.** A `present` step shows an akshara with its ISO 15919 form beside the casual form.
 12. **Romanization.** Romanized recall never asks for an akshara. So akshara are exempt from the sibling rule (romanization.md section 5, rule 3). They are also exempt from the warning of ADR-0008 section 12, rule 7.
 13. The dictionary and search do not show akshara. Telugu digits use `numeral`, as now. The spec gives the gloss wording (for example "the letter ka").
-14. **Visarga and rare letters.** Curriculum A5 proposes recognition only for ఋ, ృ, ఘ, ఝ, ఠ, ఢ, ఙ and ఞ. Curriculum A5 says ఌ and ౡ are not taught, and ఋ and ౠ are Sanskrit-only. The speaker has not answered for ఋ, ౠ and ృ (A5). keyboard.md Q-N6 asks only about ృ. The curriculum does not list ః yet. This ADR proposes ః as recognition only, in unit 9 and script path step S5 (curriculum section 4).
+14. **Visarga and rare letters.** Curriculum A5 proposes recognition only for ఋ, ృ, ఘ, ఝ, ఠ, ఢ, ఙ and ఞ. Curriculum A5 says ఌ ౡ ౘ ౙ ౚ ఀ and ఱ are not taught (keyboard.md Q-N1), and ఋ and ౠ are Sanskrit-only. The speaker has not answered for ఋ, ౠ and ృ (A5). keyboard.md Q-N6 asks only about ృ. The curriculum does not list ః yet. This ADR proposes ః as recognition only, in unit 9 and script path step S5 (curriculum section 4).
 
 ## 5. Quiz types
 
@@ -215,7 +215,7 @@ Otherwise the lesson is **draft**. The state is not a field in the lesson file, 
 **Strict mode (Q4).** Strict mode applies to the G3 build and to every build after G3. v1 ships one pack for each language, and refs resolve inside it (beads OtherTongue-6l7.49 and OtherTongue-6l7.51).
 
 1. A lesson with a ref to a `draft` record is draft (verified state, item 1). The validator reports it (rule 4) and does not fail.
-2. The pack build leaves out each lesson that is not verified. The other lessons are **kept**. Then the build checks each item that a quiz step of a kept lesson refers to. The item must be met in a kept earlier lesson of the same strand. Or it must be met in an earlier step of the same lesson. For a decodable word, the build checks that its akshara are met in kept earlier script lessons (section 3, rule 5). If not, the build leaves out that lesson. It repeats this until nothing changes. So strict mode never quizzes an item whose teaching lesson was left out.
+2. The pack build leaves out each lesson that is not verified. The other lessons are **kept**. Then the build checks each item that a quiz step of a kept lesson refers to. The item must be met in a kept earlier lesson of the same strand. Or it must be met in an earlier step of the same lesson. For a decodable word, the build checks that its akshara are met in kept earlier script lessons, or in an earlier step of the same lesson (section 3, rule 5). If not, the build leaves out that lesson. It repeats this until nothing changes. So strict mode never quizzes an item whose teaching lesson was left out.
 3. The pack build removes the IDs of left-out lessons from `unit.lessons` in the pack. It removes a unit with no lessons from `track.units`.
 4. The validator (`npm run content:validate`) and the pack build print each left-out lesson, with the refs and clips that make it draft. This is a report, not a failure, so lessons with `agent-checked` items can merge. Native speaker batch beads use the list, lowest confidence first ([factory.md](../factory.md) section 5, human decision 2026-12-06).
 5. The pack manifest records the mode (field name in the spec). The release workflow refuses a manifest whose mode is `alpha`.
@@ -348,20 +348,20 @@ Rules:
   - Authors write choices and notes as records. This is more files than inline text.
   - Notes add rows to native speaker batches (Q5).
   - A strict pack can have gaps until the speaker verifies the items.
-  - The record type `note` has the same name as the ADR-0008 field `note`. The spec documents both.
+  - The record type `note` has the same name as the ADR-0008 field `note`. Keep the name `note` for both. The spec states that the record type and the ADR-0008 field are different things.
 - **Amendments that other documents need** (see the follow-up list below):
-  - [ADR-0008](0008-content-schema.md) sections 1, 2, 3, 10 and 13: the additive changes of D1 and the `akshara_kind` field. Section 10 gets a `note` aspect row: fields `text_en` and `items`, order included. Bead OtherTongue-6l7.48 writes the additive amendment note (ADR-0008 section 13, rule 4).
+  - [ADR-0008](0008-content-schema.md) sections 1, 2, 3, 10, 12 (rules 3 and 7) and 13: the additive changes of D1 and the `akshara_kind` field. Section 10 gets a `note` aspect row: fields `text_en` and `items`, order included. Bead OtherTongue-6l7.48 writes the additive amendment note (ADR-0008 section 13, rule 4).
   - [ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D12 rule 2 ("Romanization shows by default"): the default follows the `romanization` field (Q7).
   - [curriculum.md](../curriculum.md):
     - Unit 8: matching of terms to meanings, not to kin paths.
     - Section 5: the recall row ("a word or a letter name") loses letters (section 4, rule 9). The listening row ("pick or give") becomes pick only. The tracing row is unscored in v1.
     - A8 ("recognition, matching and order"): order comes with a later ADR. A13: "Done" is the non-gesture way through a tracing step.
-    - Reading plan (section 3) and unit 4: v1 always shows script. "Audio and romanization only" is a later ADR.
+    - Reading plan (section 3) and the unit script strands that say audio plus romanization (units 4, 7, 8, 9 and 14): v1 always shows script. "Audio and romanization only" is a later ADR.
     - Refreshers and lesson counts (Q2). ః in unit 9 and S5 (section 4, rule 14).
     - Virama, doubled and conjunct items leave quizzes (section 4, rule 10). This changes the unit 5 doubling goal and unit 10 ("which conjunct is in the word", "conjunct to its parts"). It also changes section 3 rule 3 ("a listening item and a reading item") and rule 4 (every letter enters the review schedule).
   - [plan](../plan.md) Phase 3: the quiz list "recognition, recall, listening, typing" defers typing (and order).
   - [romanization.md](../specs/romanization.md) section 5, rule 3: the akshara exemption.
-  - romanization.md section 4.1 and [keyboard.md](../specs/keyboard.md) 6.4 rule 8 both say "Refresher quizzes are not designed yet." Replace it with a link here.
+  - romanization.md section 4.1 and [keyboard.md](../specs/keyboard.md) 6.4 rule 8 both say "Refresher quizzes are not designed yet." Replace it with a link here, and add the exclusion of letters from the pool.
 - **Amendments for the alpha case** (bead OtherTongue-6l7.157 decides and makes them):
   - [ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D4 rule 6 (approved clips only) and D9 rule 6 (no device voice for pack items).
   - ADR-0006 D10 rule 6 (labels: the draft banner) and D12 rule 4 (no listening-only exercise without a clip).
@@ -375,7 +375,7 @@ Rules:
     - OtherTongue-6l7.49: strict mode in the pack build and the manifest mode field. Also the release check, the override input, and the removal of left-out lessons and empty units.
     - OtherTongue-6l7.157: the alpha mode, the alpha release path and the alpha-case amendments.
     - OtherTongue-6l7.153: the scope becomes refresher lessons that authors write (section 8), with pool tests. No run-time sampling.
-    - OtherTongue-6l7.55: "Exit and resume keep the position" becomes "Exit; a restart begins the lesson again". The acceptance has the new text. The title and the description still say "resume".
+    - OtherTongue-6l7.55: the acceptance item now says "Exit; a restart begins the lesson again". It was "Exit and resume keep the position" (changed 2026-12-06). The title and the description still say "resume".
     - OtherTongue-6l7.161: the acceptance item "Recognition, matching, order and romanized recall work" drops "order". The description also lists order.
 
 ## Revisit when
