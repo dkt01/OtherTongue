@@ -27,4 +27,4 @@ An ADR records one important decision, why we made it, and what it costs.
 | [0008](0008-content-schema.md) | Content schema for lexemes, kin terms, sources and verification | Accepted |
 | [0009](0009-generated-audio-build-storage-and-pinning.md) | Generated audio: build, storage and pinning | Accepted |
 | [0010](0010-lesson-and-quiz-format.md) | Lesson and quiz format, and the lesson engine | Accepted |
-| [0011](0011-alpha-mode-draft-lessons-and-draft-audio.md) | Alpha mode for draft lessons and draft audio | Proposed |
+| [0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) | Alpha mode for draft lessons and draft audio | Proposed |

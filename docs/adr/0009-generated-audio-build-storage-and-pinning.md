@@ -354,7 +354,7 @@ Each entry has one status. ADR-0006 D4 gives the meaning, the approval bars and 
 | `generated` | Rendered. Not screened yet (for example, the screening step failed). `screening` is `null`. | No |
 | `screen-failed` | Screening removed it: two signals agree, or the encoded-file check failed (section 8). | No |
 | `screen-borderline` | One signal only. Review it first. | Only after native review (then it is `approved`) |
-| `screened` | Screening verdict `pass`: no signal. | Dictionary only, never in a lesson (ADR-0006 D4 and Q2). Subject to Q8. Alpha packs: [ADR-0011](0011-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A6. |
+| `screened` | Screening verdict `pass`: no signal. | Dictionary only, never in a lesson (ADR-0006 D4 and Q2). Subject to Q8. Alpha packs: [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A6. |
 | `approved` | The native speaker approved the exact master and rendition. | Yes |
 | `rejected` | The native speaker rejected it. | No |
 | `superseded` | Was approved. A person replaced it with another entry for the same text. | No |

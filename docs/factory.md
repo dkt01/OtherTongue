@@ -108,7 +108,7 @@ To move it: `gh pr ready <n>`, then `gh pr edit <n> --remove-label "agent: worki
 - The label does not replace the state label. Keep one of `agent: working` or `ready for human` on the PR.
 - A PR that adds or changes Telugu lesson content must not merge until a native speaker verifies it, so it needs the label (hard rule 7). Exceptions:
   - `agent-checked` dictionary items show an "unverified" badge (`docs/plan.md` section 3.4), so they do not need it.
-  - Draft lesson content does not need it ([ADR-0011](adr/0011-alpha-mode-draft-lessons-and-draft-audio.md) section 9). Draft lesson content is a `track`, `unit`, `lesson` or `note` record, or an `agent-checked` record that a lesson refers to. An alpha pack shows it with the banner "Draft lesson, not yet checked by a native speaker". A strict pack leaves it out.
+  - Draft lesson content does not need it ([ADR-0012](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 9). Draft lesson content is a `track`, `unit`, `lesson` or `note` record, or an `agent-checked` record that a lesson refers to. An alpha pack shows it with the banner "Draft lesson, not yet checked by a native speaker". A strict pack leaves it out.
   - Hard rule 7 stays for both exceptions. No agent marks content `native-verified`.
 - Questions that can wait go in a bead. Do not add the label for them.
 - Native speaker time is limited (human decision, 2026-12-06). Agents that prepare a batch ask only about doubtful dictionary items, most doubtful first. They mark high-confidence dictionary items `agent-checked` and list the rows they left out at the end of the sheet. The `linguist` agent file has the steps. This does not change hard rule 7 or the label rule above for Telugu lesson content.

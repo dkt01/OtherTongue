@@ -1,7 +1,7 @@
 # Spec: lessons, quizzes and the lesson engine
 
 - **Status:** Stub. To be completed in bead OtherTongue-6l7.48 (lesson validator). Bead OtherTongue-6l7.157 wrote the section "Alpha mode".
-- **Decision:** [ADR-0010](../adr/0010-lesson-and-quiz-format.md), and [ADR-0011](../adr/0011-alpha-mode-draft-lessons-and-draft-audio.md) for alpha mode. This spec gives the details. If this spec and an ADR disagree, the ADR wins.
+- **Decision:** [ADR-0010](../adr/0010-lesson-and-quiz-format.md), and [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) for alpha mode. This spec gives the details. If this spec and an ADR disagree, the ADR wins.
 
 ## What the complete spec must contain
 
@@ -57,18 +57,18 @@ Bead OtherTongue-6l7.48 writes these sections, except item 7. Each section follo
 
 ## Alpha mode
 
-Decision: [ADR-0011](../adr/0011-alpha-mode-draft-lessons-and-draft-audio.md). This section gives the field names, the report and the test cases.
+Decision: [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md). This section gives the field names, the report and the test cases.
 
 ### Modes
 
 | Tool | Mode input | Values | Default |
 |---|---|---|---|
 | Pack build | Option `--mode` | `strict`, `alpha` | `strict` |
-| Validator (`npm run content:validate`) | None. It reports both modes (ADR-0011 section 1, rule 5). | | |
+| Validator (`npm run content:validate`) | None. It reports both modes (ADR-0012 section 1, rule 5). | | |
 
 1. An unknown `--mode` value stops the pack build with exit code 2 and the message `unknown --mode '<value>': use strict or alpha`.
 2. The pack build reads no environment variable, branch name or file to select the mode.
-3. Only the alpha deploy jobs pass `--mode alpha` (ADR-0011 section 7). The strict release workflow fails on a manifest with `"mode": "alpha"`.
+3. Only the alpha deploy jobs pass `--mode alpha` (ADR-0012 section 7). The strict release workflow fails on a manifest with `"mode": "alpha"`.
 
 ### Fields in the pack
 
@@ -93,7 +93,7 @@ For each lesson, the validator and the pack build print one line with the state 
 | `left out` (a ref to a `draft` record, or the repeat rule of ADR-0010 section 6, rule 2) | Left out | Left out |
 
 1. A `draft` line lists each ref that is not `native-verified`, with its state, and each clip that is not `approved`, with its status.
-2. The report sorts the refs by verification confidence, lowest first, for the native speaker batch beads (ADR-0011 section 9, rule 4).
+2. The report sorts the refs by verification confidence, lowest first, for the native speaker batch beads (ADR-0012 section 9, rule 4).
 3. No state is a failure. The exit code depends only on the checks in item 6.
 
 ### Clips and the device voice
@@ -139,7 +139,7 @@ Bead OtherTongue-6l7.48 answers these.
 ## Links
 
 - [ADR-0010](../adr/0010-lesson-and-quiz-format.md): lesson and quiz format, and the lesson engine
-- [ADR-0011](../adr/0011-alpha-mode-draft-lessons-and-draft-audio.md): alpha mode for draft lessons and draft audio
+- [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md): alpha mode for draft lessons and draft audio
 - [ADR-0008](../adr/0008-content-schema.md): content schema
 - [curriculum.md](../curriculum.md) sections 3 and 5
 - [keyboard.md](keyboard.md) section 6.4

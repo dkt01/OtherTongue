@@ -1,4 +1,4 @@
-# ADR-0011: Alpha mode for draft lessons and draft audio
+# ADR-0012: Alpha mode for draft lessons and draft audio
 
 - **Status:** Proposed
 - **Date:** 2026-12-06
