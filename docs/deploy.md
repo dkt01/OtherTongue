@@ -1,6 +1,6 @@
 # Deployment
 
-This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The DNS and network part and the email DNS part are written so far.
+This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The DNS and network part, the email DNS part, and the Caddy part are written so far.
 
 ## DNS and network
 
@@ -294,4 +294,48 @@ Read the reports (XML files, usually zipped, sent to the report address) about o
 ### 7. Other changes
 
 - **New sending domain or provider:** repeat sections 1 to 4 for the new values. Update this page in the same PR (hard rule 9 in [factory.md](factory.md)).
-- **DNS tokens:** A token that edits these records must change only these records. See [Tokens](#tokens) and [ADR-0005](adr/0005-hosting-deployment-and-tls.md).
+- **DNS tokens:** A token that edits these records must change only these records. See [Tokens](#tokens) and the token rules in [ADR-0005](adr/0005-hosting-deployment-and-tls.md) (bead OtherTongue-uei.23).
+
+## Caddy behind SWAG
+
+Decision (human, 2026-12-06): an existing SWAG (nginx) proxy owns public ports 80 and 443. SWAG ends TLS. [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 and 3 say that Caddy ends TLS. Bead OtherTongue-ii2 updates the ADR.
+
+| Item | Value |
+|---|---|
+| File | `infra/caddy/Caddyfile`. It has no settings. |
+| Listener | Plain HTTP, port 8081 inside the container. |
+| Network | Put SWAG and Caddy on one Docker network. SWAG proxies to `http://caddy:8081`. Publish no port. If SWAG cannot join the network, publish the port on the address that SWAG uses, not on all addresses. Never forward it from the router. |
+| Certificate | SWAG holds a separate certificate for the app host, from Let's Encrypt by DNS-01 at deSEC. Caddy has no certificate, no DNS plugin and no token. |
+| CAA | The CAA record at the apex names the ACME account of SWAG in `accounturi` (bead OtherTongue-uei.16). |
+| Image | The official Caddy image, with the built PWA in `/srv`. No plugin is needed. Run it as a non-root user with a read-only root filesystem. Bead OtherTongue-uei.51 builds it. |
+| Admin API | Off. |
+
+What Caddy does:
+
+- It serves the PWA. A path with no dot in its name gets `index.html` (the SPA fallback) with `Cache-Control: no-cache`.
+- A missing file gets 404, never `index.html`.
+- It caches `/assets/*` for one year (`immutable`). It sets `no-cache` on `sw.js` and the other service worker files.
+- It compresses responses. It adds the security headers of ADR-0004 section 5 and HSTS with `max-age=86400`.
+
+Set up SWAG:
+
+1. Make a proxy host for the app host name. Proxy to `http://caddy:8081`.
+2. Use DNS-01 validation with the deSEC plugin. The token can change only `_acme-challenge.app` TXT records (ADR-0005 section 4). Test that it fails on any other record.
+3. Keep the token in a file in the SWAG `dns-conf` folder with mode 600. Do not put it in this repository or in the stack text. Rotate it on a schedule and after any leak.
+4. Redirect HTTP to HTTPS in SWAG.
+5. Add no security headers in SWAG for this host. Caddy adds them. A second header (for example a second CSP) would apply together with the first.
+6. Send `X-Forwarded-Proto`. Do not remove the headers that Caddy adds.
+
+The `/api` block in the Caddyfile is a comment until Alpha 1. It needs a decision on the chain of two proxies (bead OtherTongue-ii2). Caddy always puts its direct peer (SWAG) at the right of `X-Forwarded-For`, so the API cannot read the real client address yet. For Alpha 1, add these lines:
+
+- In the global options: `servers { trusted_proxies static <SWAG address> }` and `trusted_proxies_strict` inside it.
+- In the `/api` block: `header_up X-Forwarded-For {client_ip}`.
+
+The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console on the first real build. Audio will probably need `media-src 'self' blob:` (bead OtherTongue-uei.51).
+
+Check the file (needs Docker). The image is the same as in CI:
+
+```sh
+docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile
+docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy fmt --diff /etc/caddy/Caddyfile
+```
