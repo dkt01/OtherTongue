@@ -1,12 +1,12 @@
 # ADR-0012: Alpha mode for draft lessons and draft audio
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-07). The human approved this ADR in chat ("I accept the ADR in #78").
 - **Date:** 2026-12-06
 - **Deciders:** Project owner (human approver); architect-frontend
 - **Bead:** OtherTongue-6l7.157
-- **Decision record:** in the `--design` field of the bead. The human answered the three panel questions on 2026-12-07 (AH6 to AH8). The record waits for acceptance.
+- **Decision record:** in the `--design` field of the bead. The human answered the three panel questions on 2026-12-07 (AH6 to AH8). The human accepted the ADR on 2026-12-07.
 - **Spec:** [docs/specs/lessons.md](../specs/lessons.md), section "Alpha mode" (written in this bead)
-- **Relation to other ADRs:** When accepted, this ADR supersedes some accepted rules in part, for alpha packs only. Section 10 lists each rule. Strict mode keeps every one of these rules.
+- **Relation to other ADRs:** This ADR supersedes some accepted rules in part, for alpha packs only. Section 10 lists each rule. Strict mode keeps every one of these rules.
 
 ## Context
 

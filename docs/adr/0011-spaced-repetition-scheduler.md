@@ -32,7 +32,7 @@ Human decisions that this ADR applies. Do not change them here.
 | SRS-H3 | Alpha 0 is local only: no accounts and no sync. Due reviews come back in later lessons. | Human, 2026-12-06 (bead OtherTongue-6l7.161) |
 | SRS-H4 | Each lesson takes about 15 minutes or less, with its reviews. | Human, 2026-12-06 (curriculum A15) |
 | SRS-H5 | No separate review session screen in v1: "Drop it for now (Recommended)". | Human, 2026-12-07 (scope question, bead OtherTongue-6l7.25) |
-| SRS-H6 | With "Sound steps" off, the player shows a reading version of an audio step. It is not scored and gives no review record. | Human, 2026-12-07 (ADR-0012, PR #78) |
+| SRS-H6 | With "Sound steps" off, the player shows a reading version of an audio step. It is not scored and gives no review record. | Human, 2026-12-07 (ADR-0012) |
 
 ## Decision
 
@@ -257,6 +257,6 @@ Each question has a recommended default. The ADR text uses the default.
 ## Links
 
 - Spec: [docs/specs/spaced-repetition.md](../specs/spaced-repetition.md)
-- [ADR-0002](0002-offline-storage-and-sync.md), [ADR-0008](0008-content-schema.md), [ADR-0010](0010-lesson-and-quiz-format.md), [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) (proposed, PR #78)
+- [ADR-0002](0002-offline-storage-and-sync.md), [ADR-0008](0008-content-schema.md), [ADR-0010](0010-lesson-and-quiz-format.md), [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md)
 - [curriculum.md](../curriculum.md) sections 2 (A15) and 3, [pedagogy.md](../pedagogy.md) section 9
 - [docs/specs/lessons.md](../specs/lessons.md)
