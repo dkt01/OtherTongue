@@ -15,6 +15,8 @@ This page tells you how dependency versions are kept current, and what a human m
 
 Dependabot does not update projects under `spikes/`. They are frozen prototypes.
 
+Dependabot does not propose a new major version of `@types/node`. The types must match the Node major version in `.nvmrc`. When you move to a new Node major version, change `.nvmrc` and `@types/node` in the same PR.
+
 Dependabot waits 7 days after a release before it proposes it (`cooldown`). A compromised release is usually removed in that time. Security updates do not wait.
 
 ## Toolchain check
