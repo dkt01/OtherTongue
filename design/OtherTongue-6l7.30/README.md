@@ -28,8 +28,8 @@ The orchestrator read the second message as follows. The human has not confirmed
 1. Every step after the first has "Back" left of the main button ("Continue", "Check", "Done" or "Skip this step"). Step 1 has no "Back".
 2. "Back" opens the earlier step as a read-only view. The view shows the learner's answer and the right answer. The learner cannot answer again. The score and the review records do not change.
 3. A notice says "Earlier step. Read only. Your answer stays as scored."
-4. To go forward, the learner presses "Return to step N" (the main button, to the current step) or "Next" (one step). "Next" is hidden when the next step is the current step.
-5. The header count shows the step on screen. The progress bar keeps the step that the learner reached.
+4. To go forward, the learner presses "Return to step N" (the main button, to the current step) or "Next step" (one step). "Next step" is hidden when the next step is the current step.
+5. The header count ("Step 4 of 8") shows the step on screen. The progress bar keeps the step that the learner reached, and its name says so.
 
 Design details that the builder also needs (proposed by the designer):
 
@@ -38,7 +38,7 @@ Design details that the builder also needs (proposed by the designer):
 - A skipped step shows "You skipped this step", with no answer controls. A matching step shows each word, the chosen meaning and "Right" or "Wrong". These two views are not drawn.
 - A read-only word step or note step still plays audio.
 - "Back" is view state in the player. The lesson engine gets no new action and no new event (ADR-0010 section 10). Bead OtherTongue-6l7.55 must include it.
-- The browser or system back gesture is not designed.
+- For bead OtherTongue-6l7.55: the system or browser back gesture goes one step back, like "Back". On step 1 it opens the exit dialog.
 
 Drawn: screens 16 (recognition) and 17 (recall) of option C.
 
@@ -160,7 +160,7 @@ This was the designer's advice before the choice. The human chose option C.
 
 ## Focus order (for builders, option C)
 
-1. On a new step, or an earlier step opened with "Back", move focus to the step heading (`h1`, `tabindex="-1"`).
+1. On a new step, move focus to the step heading (`h1`, `tabindex="-1"`). "Back", "Next step" and "Return to step N" also move focus to the `h1` of the step that shows. The end screen heading gets focus in the same way. For these controls, ignore key repeat and a double press. The heading of an earlier step says its state, for example "Step 4, earlier, read only: Choose the meaning". The first part can be visually hidden, but it must stay in the heading text.
 2. Then: the question (and play button), the choices, "Back", the main button, then the links below.
 3. "Check" and "Continue" are one button node. Only the name changes, so focus stays on it. Ignore key repeat and a double press.
 4. The empty status region is in the page before the answer. The feedback text goes into it. Do not rely on color.
@@ -170,7 +170,7 @@ This was the designer's advice before the choice. The human chose option C.
 
 ## Status of the MAJOR findings in option C
 
-The line numbers in the accessibility notes refer to the files before this change (commit ab03c3a). The `accessibility` agent has not checked these changes.
+The line numbers in the accessibility notes refer to the files before this change (commit ab03c3a). Re-check of 89fbc4f, 2026-12-07, from source: the option C MAJORs and the shared heading MAJOR are fixed; the read-only views added 2 MAJORs, fixed after. The `accessibility` agent has not checked those 2 fixes.
 
 | Finding | Change in the mockup |
 |---|---|
