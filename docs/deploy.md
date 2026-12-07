@@ -1,6 +1,6 @@
 # Deployment
 
-This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The DNS and network part, the email DNS part, and the Caddy part are written so far.
+This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The DNS and network part, the DNS updater part, the email DNS part, and the Caddy part are written so far.
 
 ## DNS and network
 
@@ -8,7 +8,7 @@ This part says where the DNS of `othertongue.net` lives and which records it hol
 
 Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 to 4 (D2, D4, D4a) and the questions Q1 to Q3 and Q7 at the end of that ADR. The setup was done in bead OtherTongue-uei.23.
 
-**Design change (human, 2026-12-06).** An existing reverse proxy on the NAS already owns public ports 80 and 443. It gets the Let's Encrypt certificate for `app.othertongue.net` and sends plain HTTP to Caddy on NAS port 8081. Caddy does not terminate TLS. ADR-0005 still describes the earlier plan (Caddy on 8443 and 8080); bead OtherTongue-ii2 amends it and holds the steps that are specific to the proxy. This part follows the new design. The bead OtherTongue-ii2 also settles how the shared proxy gets the certificate: DNS-01 or HTTP-01. The existing proxy may use another method. If it uses HTTP-01, the `caddy-acme` token is not needed. Its name will change when the proxy holds it.
+**Design change (human, 2026-12-06).** A front reverse proxy owns public ports 80 and 443. It gets the Let's Encrypt certificate for `app.othertongue.net` and sends plain HTTP to Caddy on port 8081 (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy)). Caddy does not terminate TLS. ADR-0005 still describes the earlier plan (Caddy on 8443 and 8080); bead OtherTongue-ii2 amends it and holds the steps that are specific to the proxy. This part follows the new design. The plan is DNS-01 with the `caddy-acme` token. The front proxy supports one validation method at a time, and that method can be different. So bead OtherTongue-ii2 still confirms DNS-01 or HTTP-01. If it uses HTTP-01, the `caddy-acme` token is not needed. The token name will change when the front proxy holds it.
 
 ### Facts
 
@@ -18,9 +18,9 @@ Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 to 4 (D
 | DNS host | deSEC (free, non-profit). Namebright delegates the zone to the deSEC nameservers `ns1.desec.io` and `ns2.desec.org` (ADR-0005 D4a; bead OtherTongue-uei.23 records the check). |
 | App host | `app.othertongue.net` serves the app and the API. The landing site is at `othertongue.net` (ADR-0005 Q3). |
 | Home connection | The address changes, so an updater keeps the A record current. |
-| CGNAT | No. The orchestrator checked on 2026-12-06: the home connection has a public IPv4 address and a global IPv6 address. |
+| CGNAT | Check before the first build (router steps, step 2). |
 | IP version | IPv4 only at first. See [IPv6](#ipv6). |
-| NAS | CPU architecture x86_64. Build images for `linux/amd64` only. |
+| Platform | Build images for the CPU architecture of the host (ADR-0005 Q1). Bead OtherTongue-uei.53 sets the value. |
 | DNSSEC | Off. See [DNSSEC](#dnssec). |
 
 ### DNS records at deSEC
@@ -38,7 +38,7 @@ The zone `othertongue.net` at deSEC holds these records. The table lists what th
 | TXT | `_dmarc.othertongue.net` | `v=DMARC1; p=none; ...` | Human, in the panel | Email. See [Email DNS](#email-dns). |
 | CAA | `othertongue.net` | Let's Encrypt only, with our ACME account | Human, in the panel | Not set yet. Bead OtherTongue-uei.16 adds it. |
 
-The apex `othertongue.net` has no A record yet. Add it when the landing site is served there (ADR-0005 section 4). The updater token then needs a policy for the apex A record. The token of the certificate holder needs a TXT policy at `_acme-challenge` of the apex too, if the landing site gets a certificate. To add it, run the setup script again (see [Make the tokens again](#make-the-tokens-again)).
+The apex `othertongue.net` has no A record yet. Add it when the landing site is served there (ADR-0005 section 4). The updater token then needs a policy for the apex A record. The token of the certificate holder needs a TXT policy at `_acme-challenge` of the apex too, if the landing site gets a certificate. Add these policies in the deSEC panel or with the deSEC API. The setup script sets only the policies for `app`.
 
 ### Tokens
 
@@ -51,7 +51,7 @@ Every deSEC token also has a default policy (domain, host name and type all empt
 | Token | Policies (in the zone `othertongue.net`) | Used by | Writes that fail |
 |---|---|---|---|
 | `caddy-acme` | 2 policies: the default policy, and TXT at `_acme-challenge.app` with write on. | The reverse proxy, for the DNS-01 certificate check (the proxy holds the token) | An A or AAAA record. A TXT record at any other host. |
-| `home-ip-updater` | 3 policies: the default policy, A at `app` with write on, and AAAA at `app` with write on. ADR-0005 section 4 says that deSEC needs both for a dynamic update. | The updater container (bead OtherTongue-uei.52) | A TXT record. A record at any other host, including the apex. |
+| `home-ip-updater` | 3 policies: the default policy, A at `app` with write on, and AAAA at `app` with write on. ADR-0005 section 4 says that deSEC needs both for a dynamic update. | The [DNS updater](#dns-updater) container | A TXT record. A record at any other host, including the apex. |
 
 A third token, `temp-admin`, exists only while the setup script runs. The script offers to delete it at the end. The owner deleted it on 2026-12-05. No admin token exists now.
 
@@ -116,17 +116,33 @@ Then run the checks. Any status in the 200 range (200 to 299) on a write that is
 | `home-ip-updater` | `try_write scope-test A 192.0.2.1` | 403 |
 | Each token | `auth \| curl -sS -o /dev/null -w '%{http_code}\n' -K - https://desec.io/api/v1/auth/tokens/` | 403 (the token cannot list tokens) |
 
-`192.0.2.1` is a documentation address (RFC 5737). Do not write a test value to the real `app` A record. Users would go to the wrong address until the updater runs again. To test that `home-ip-updater` can write, start the updater and read its log (bead OtherTongue-uei.52).
+`192.0.2.1` is a documentation address (RFC 5737). Do not write a test value to the real `app` A record. Users would go to the wrong address until the updater runs again. To test that `home-ip-updater` can write, start the [DNS updater](#dns-updater) and read its log. A line `A record of app.othertongue.net set to <address>` shows a write. A line `A record is current` shows only a read.
 
 After the check, look in the deSEC panel for a test record that was made by mistake. Delete it. If a write that is not allowed returned a status in the 200 range, the token is too wide. Delete the token and make it again.
 
 #### Make the tokens again
 
-The script `desec-setup.sh` makes the tokens, sets the policies and runs the live tests above. It holds no token. It is not in the repo yet. Bead OtherTongue-uei.52 adds it to `infra/dns/` (PR #76).
+The script `infra/dns/desec-setup.sh` sets the policies of the two tokens and runs live tests. It does not make the tokens. It holds no token.
 
-It needs `bash`, `curl` and `python3`. It also needs a new `temp-admin` token, because the first one was deleted. Before each run, make a new one in the deSEC panel (**Token management**). The token must be allowed to manage tokens. Set `max_age` to one day or less. The script asks for three secrets and does not echo them. At the end, the script offers to delete `temp-admin`. Accept.
+It needs `bash`, `curl` and `python3`. It also needs a new `temp-admin` token, because the first one was deleted.
 
-After you make new tokens, replace the secret files on the NAS and restart the stack (bead OtherTongue-uei.8). Replace the token in the reverse proxy too. Then delete the old tokens in the panel.
+1. In the deSEC panel (**Token management**), delete the tokens that you replace. The script stops if two tokens have the same name. The updater cannot write until its new token is in place.
+2. Make the tokens `caddy-acme` and `home-ip-updater` with these names. A new token with no policy can write every record, so go to the next steps at once.
+3. Make the `temp-admin` token. It must be allowed to manage tokens. Set `max_age` to one day or less.
+4. Run `bash infra/dns/desec-setup.sh`. It asks for the `temp-admin` secret. Without `--no-test`, it also asks for the two other secrets. It does not echo, print or store them.
+5. At the end, the script asks `Delete the temp-admin token now? [Y/n]`. Press Enter to delete the token. If you answer `n`, or if the script stops early, delete the token in the panel.
+6. Replace the secret file of the updater on the NAS and restart the stack (bead OtherTongue-uei.8). Replace the token in the front proxy too.
+
+| Option | Effect |
+|---|---|
+| `--reset` | Delete the existing policies of the two tokens, then set them again. Without it, the script skips a token that has policies. |
+| `--no-test` | Set the policies only. Skip the live tests. |
+
+The live tests are not the same as the table in [Check that a token fails on other records](#check-that-a-token-fails-on-other-records). Run that table too.
+
+- **Live tests change the live zone.** Without `--no-test`, the script creates and deletes a test TXT record at `_acme-challenge.app`. It can also create and delete a test A record at `app`.
+- **The A write test is often skipped.** The script tests the A write of `home-ip-updater` only when no `app` A record exists. It never tests an AAAA write. To check the A write later, read the updater log.
+- **Do not interrupt `--reset`.** With `--reset`, the script first deletes the policies of a token. A token with no policy can write every record in the zone. If the script stops in that window, run it again with `--reset` at once. As an alternative, delete the token in the panel.
 
 ### DNSSEC
 
@@ -136,15 +152,15 @@ To turn it on later, add the DS record that deSEC shows for the zone to the Name
 
 ### Router and home network
 
-The traffic path from outside is: public port 443 on the router, then the existing reverse proxy on the NAS. The proxy holds the certificate for `app.othertongue.net`. It sends plain HTTP to Caddy on NAS port 8081. Public port 80 also goes to the proxy, which redirects to HTTPS.
+The traffic path from outside is: public port 443 on the router, then the front reverse proxy. The proxy holds the certificate for `app.othertongue.net`. It sends plain HTTP to Caddy on port 8081. Public port 80 also goes to the proxy, which redirects to HTTPS.
 
-The router already forwards public 80 and 443 to the proxy for another app (owner, 2026-12-06). So no new router forward is needed for `app.othertongue.net`. Do not change, move or remove the existing rules for other apps. The router cannot split traffic by host name, so the proxy must stay the one owner of public 80 and 443.
+Forward public ports 80 and 443 to the front proxy, if the router does not do this yet. The router cannot split traffic by host name, so the proxy must be the one owner of both ports. Do not change, move or remove the rules for other apps.
 
-Do not forward port 8081, the API port, PostgreSQL or the Caddy admin port. Caddy on port 8081 must be reachable from the proxy only. Beads OtherTongue-ii2 and OtherTongue-uei.53 own that bind. Only the proxy is open to the internet. The steps that are specific to the proxy (the site file, the certificate by DNS-01, the header for the client IP) are in bead OtherTongue-ii2.
+Do not forward port 8081, the API port, PostgreSQL or the Caddy admin port. Caddy on port 8081 must be reachable from the proxy only. The first choice is a Docker network that the front proxy and Caddy share, with no published port (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy)). Beads OtherTongue-ii2 and OtherTongue-uei.53 own that bind. Only the proxy is open to the internet. The steps that are specific to the proxy (the site file, the certificate by DNS-01, the header for the client IP) are in bead OtherTongue-ii2.
 
 #### Check the ports on the NAS
 
-Do this check before you deploy the stack. It shows which ports are in use, so the Caddy port does not clash with another container.
+Do this check only if the front proxy cannot join the Docker network of Caddy, so that port 8081 must be published on the NAS. Do it before you deploy the stack. It shows which ports are in use, so the Caddy port does not clash with another container.
 
 1. On the NAS, run `ss -ltn`. As an alternative, open the container list in Portainer and read the published ports.
 2. Port 8081 must not be in use. If it is, choose another free port and tell the pm. The proxy site file and the Compose file must use the same port.
@@ -155,8 +171,8 @@ Do this check before you deploy the stack. It shows which ports are in use, so t
 Do these steps on the router admin page. The names of the menus differ by router.
 
 1. Give the NAS a fixed LAN address. Add a DHCP reservation for the NAS, or set a static address that is outside the DHCP range. Write the address in your own notes, not in this repo.
-2. Check for CGNAT. Read the WAN IPv4 address in the router admin page. Open `https://ifconfig.me` on a computer at home. If the two addresses differ, stop and tell the pm (ADR-0005 "Revisit when"). Do the same if the WAN address is in `100.64.0.0/10` (it starts with `100.64` to `100.127`). The check on 2026-12-06 found no CGNAT. Do it again if the ISP changes the plan or the router.
-3. Check that the existing rules for public TCP 80 and 443 point to the NAS. Change nothing.
+2. Check for CGNAT. Read the WAN IPv4 address in the router admin page. Open `https://ifconfig.me` on a computer at home. If the two addresses differ, stop and tell the pm (ADR-0005 "Revisit when"). Do the same if the WAN address is in `100.64.0.0/10` (it starts with `100.64` to `100.127`). Do it again if the ISP changes the plan or the router.
+3. Check that the rules for public TCP 80 and 443 point to the front proxy. Do not change rules for other apps.
 4. After the stack runs (bead OtherTongue-uei.8), test from outside. On a phone with Wi-Fi off, open `https://app.othertongue.net`.
 5. On a computer, check that public DNS gives the home address. Run `dig +short app.othertongue.net @ns1.desec.io`. On Windows, run `nslookup app.othertongue.net ns1.desec.io`. Compare the result with the WAN address in the router admin page. Do not copy either address into a bead or doc.
 
@@ -167,7 +183,7 @@ If the page loads from outside but not from inside the home network, use the nex
 A device on the home network that asks for `app.othertongue.net` gets the public address. Many routers do not send that traffic back in ("NAT loopback"). ADR-0005 Q2 decided to use a local DNS record on the router.
 
 1. In the router admin page, find the local DNS setting. It can be called "DNS host mapping", "local DNS" or "static DNS".
-2. Add a record: `app.othertongue.net` to the NAS LAN address from step 1 of the router steps. The address is that of the reverse proxy, not of Caddy.
+2. Add a record that points `app.othertongue.net` to the NAS LAN address from step 1 of the router steps. Use the address of the front proxy, not of Caddy.
 3. On a computer on the home network, flush the DNS cache. Run `nslookup app.othertongue.net`. The answer must be the NAS LAN address.
 4. Open `https://app.othertongue.net` on that computer. The certificate must be valid and the page must load.
 5. On a phone on mobile data, run the same lookup, or open the page. It must still use the public address.
@@ -178,21 +194,76 @@ A device that uses its own DNS resolver (for example a DNS server set on the dev
 
 ### IPv6
 
-Start with IPv4 only. The home connection has a global IPv6 address. Inbound IPv6 needs a rule in the router firewall that allows TCP 80 and 443 to the NAS. Without it, a client that prefers IPv6 gets a timeout.
+Start with IPv4 only. Before you publish an AAAA record, check that the connection has a global IPv6 address. Inbound IPv6 needs a rule in the router firewall that allows TCP 80 and 443 to the NAS. Without it, a client that prefers IPv6 gets a timeout.
 
 - Do not publish an AAAA record for `app.othertongue.net` until that rule exists and a test from outside over IPv6 works.
 - Check in the deSEC panel that no AAAA record for `app` exists now. If one exists, delete it, or set up the rule.
-- The updater token already has the AAAA policy, so a token change is not needed later. The updater needs a setting to publish IPv6 (bead OtherTongue-uei.52).
+- The NAS must have a stable IPv6 address, not a temporary privacy address. The updater container also needs IPv6 access to the internet. We have not tested this.
+- The updater token already has the AAAA policy, so a token change is not needed later. To publish IPv6, set `OT_DNS_IPV6=1` for the [DNS updater](#dns-updater). A wrong AAAA record sends IPv6 visitors nowhere.
+- To stop IPv6, set `OT_DNS_IPV6=0` and delete the AAAA record by hand in the deSEC panel. The setting alone does not delete it.
 
 ### What can go wrong
 
 | Symptom | Likely cause |
 |---|---|
 | The certificate check fails with an authorization error | The `caddy-acme` token in the reverse proxy is wrong, or the proxy cannot write the record. Read the proxy log, without the token. The steps are in bead OtherTongue-ii2. |
-| `dig` gives an old home address | The updater did not run, or its token is wrong. Read the updater log. |
+| `dig` gives an old home address | The address changed less than about 65 minutes ago, the updater did not run, or its token is wrong. See [Watch the logs](#watch-the-logs). |
 | The page loads on mobile data but not at home | No LAN DNS record, and no NAT loopback. See [LAN DNS record](#lan-dns-record). |
 | The page loads at home but not from outside | A router rule is missing, the ISP blocks the port, or a client uses IPv6 and an AAAA record exists. |
 | The proxy answers but the page does not load | Caddy is not running, or the proxy uses a different port from Caddy. Check the port (see [Check the ports on the NAS](#check-the-ports-on-the-nas)). |
+
+## DNS updater
+
+The home IP address changes. A small container keeps the `A` record (and the `AAAA` record, if used) of `app.othertongue.net` at the current address. Decision: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 4. Files: `infra/dns/`. The settings are in [building.md](building.md) (DNS updater settings). The records and tokens are in [DNS and network](#dns-and-network).
+
+### How it works
+
+1. Every 5 minutes, `infra/dns/update.sh` asks deSEC's own address service for the public address (`checkipv4.dedyn.io`, and `checkipv6.dedyn.io` if IPv6 is on). No new party is trusted: deSEC already holds the zone.
+2. It refuses an address that is not public. It logs `error: the A finder did not return a public address; no write` (or `AAAA`) and writes nothing.
+   - A refused IPv4 address is private (RFC 1918), loopback, link-local, CGNAT (100.64.0.0/10), documentation, reserved or badly formed (for example, an octet above 255).
+   - A refused IPv6 address is outside `2000::/3`, or inside one of these ranges: `2001::/23` (Teredo and other special use), `2001:db8::/32` or `3fff::/20` (documentation), or `2002::/16` (6to4). A badly formed address is also refused.
+3. It reads the record at deSEC. It writes only if the address differs. It writes only the `app` host and only the types `A` and `AAAA`.
+4. After an error it waits 30 seconds, then 60, 120 and so on, up to 1 hour. Each record type has its own wait, so an AAAA problem never delays the A check. A good run resets the wait.
+5. curl uses only https and limits the size of each reply. Plain http works in test mode only, and only for `http://127.0.0.1` with a numeric port.
+6. On SIGTERM (for example `docker stop`), the script stops at once while it waits between checks. During a check, it stops when the request ends. A request takes 20 seconds at most. If Docker kills the container after its 10 second grace period, no harm is done: the script keeps no state.
+
+The token is the `home-ip-updater` token (see [Tokens](#tokens)). It is a secret file, never an environment value. The log has one line for each start, stop, check result, change and error. Each line starts with a UTC time stamp, for example `2026-12-07T04:25:50Z`. The log has no token and no response body. Examples (without the time stamp): `A record is current`, `A record of app.othertongue.net set to <address>`, `error: deSEC refused the token (HTTP 401) on read of A`, `retry A in 60s (failure 2 in a row)`.
+
+### Watch the logs
+
+The updater has no alert of its own. A failure shows only in its log. In Portainer, open the updater container and its **Logs**, or run `docker logs <container>`. The container name comes with bead OtherTongue-uei.53. Look for lines that have `error:` or `retry` after the time stamp. Check after any change of the home connection, and about once a week at first. `deSEC refused the token` means the token is wrong, deleted or lacks a policy. Fix the token file. The script reads the file at each check. If the error stays, restart the container: a replaced file can need this.
+
+### Things to know
+
+- **IPv6.** IPv4 only at first. Read [IPv6](#ipv6) before you set `OT_DNS_IPV6=1`.
+- **Stale answers.** The TTL is 3600 seconds. After an IP change, a resolver can serve the old address for up to 1 hour. With the 5 minute check, plan for about 65 minutes. This is a short outage, not an error.
+- **TTL at deSEC.** Each domain has a smallest TTL that deSEC accepts: the read-only field `minimum_ttl` ([deSEC domain documentation](https://desec.readthedocs.io/en/latest/dns/domains.html)). We did not read its value for our domain. A TTL below it can give `error: deSEC write of A failed (HTTP 400)`. In that case, set `OT_DNS_TTL` to `minimum_ttl` or higher.
+
+### Image
+
+`infra/dns/Dockerfile` builds from `alpine:3.22`, pinned by the digest of the multi-architecture index. On 2026-12-07 the index listed these Linux platforms: amd64, arm/v6, arm/v7, arm64/v8, 386, ppc64le, riscv64 and s390x. Check that your NAS CPU is in the list. It adds `curl` and `ca-certificates` (the `apk` package versions are not pinned). The process runs as user 10001. The root file system can be read-only.
+
+We chose a short script over a ready image (for example `ddns-updater`). The script calls the deSEC REST API with the scoped token, and we can test it. We did not check whether a ready image supports deSEC token policies or reads the token from a file.
+
+Run it like this (the Compose service comes with bead OtherTongue-uei.53):
+
+```sh
+docker build -t othertongue-dns-updater infra/dns
+docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+  -e OT_DNS_UPDATER_TOKEN_FILE=/run/secrets/dns_updater_token \
+  -v /path/to/secret-file:/run/secrets/dns_updater_token:ro \
+  othertongue-dns-updater
+```
+
+The secret file must be readable by user 10001.
+
+To update the base image:
+
+1. Run `docker buildx imagetools inspect alpine:3.22`.
+2. Check that `MediaType` is `application/vnd.oci.image.index.v1+json` and that the list has your platforms.
+3. Copy the top `Digest:` into the `FROM` line.
+4. Rebuild the image with the `docker build` command above.
+5. Start the new image and check its log. `npm run test:infra` tests the script on your computer. It does not test the image.
 
 ## Email DNS
 
@@ -296,17 +367,17 @@ Read the reports (XML files, usually zipped, sent to the report address) about o
 - **New sending domain or provider:** repeat sections 1 to 4 for the new values. Update this page in the same PR (hard rule 9 in [factory.md](factory.md)).
 - **DNS tokens:** A token that edits these records must change only these records. See [Tokens](#tokens) and the token rules in [ADR-0005](adr/0005-hosting-deployment-and-tls.md) (bead OtherTongue-uei.23).
 
-## Caddy behind SWAG
+## Caddy behind the front proxy
 
-Decision (human, 2026-12-06): an existing SWAG (nginx) proxy owns public ports 80 and 443. SWAG ends TLS. [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 and 3 say that Caddy ends TLS. Bead OtherTongue-ii2 updates the ADR.
+Decision (human, 2026-12-06): a front reverse proxy owns public ports 80 and 443. The front proxy ends TLS. [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 and 3 say that Caddy ends TLS. Bead OtherTongue-ii2 updates the ADR.
 
 | Item | Value |
 |---|---|
 | File | `infra/caddy/Caddyfile`. It has no settings. |
 | Listener | Plain HTTP, port 8081 inside the container. |
-| Network | Put SWAG and Caddy on one Docker network. SWAG proxies to `http://caddy:8081`. Publish no port. If SWAG cannot join the network, publish the port on the address that SWAG uses, not on all addresses. Never forward it from the router. |
-| Certificate | SWAG holds a separate certificate for the app host, from Let's Encrypt by DNS-01 at deSEC. Caddy has no certificate, no DNS plugin and no token. |
-| CAA | The CAA record at the apex names the ACME account of SWAG in `accounturi` (bead OtherTongue-uei.16). |
+| Network | Put the front proxy and Caddy on one Docker network. The proxy sends requests to `http://caddy:8081`. Publish no port. If the proxy cannot join the network, publish the port on the address that the proxy uses, not on all addresses. Never forward it from the router. |
+| Certificate | The front proxy holds a separate certificate for the app host, from Let's Encrypt by DNS-01 at deSEC (bead OtherTongue-ii2 confirms the method). Caddy has no certificate, no DNS plugin and no token. |
+| CAA | The CAA record at the apex names the ACME account of the front proxy in `accounturi` (bead OtherTongue-uei.16). |
 | Image | The official Caddy image, with the built PWA in `/srv`. No plugin is needed. Run it as a non-root user with a read-only root filesystem. Bead OtherTongue-uei.51 builds it. |
 | Admin API | Off. |
 
@@ -317,18 +388,18 @@ What Caddy does:
 - It caches `/assets/*` for one year (`immutable`). It sets `no-cache` on `sw.js` and the other service worker files.
 - It compresses responses. It adds the security headers of ADR-0004 section 5 and HSTS with `max-age=86400`.
 
-Set up SWAG:
+Set up the front proxy:
 
 1. Make a proxy host for the app host name. Proxy to `http://caddy:8081`.
-2. Use DNS-01 validation with the deSEC plugin. The token can change only `_acme-challenge.app` TXT records (ADR-0005 section 4). Test that it fails on any other record.
-3. Keep the token in a file in the SWAG `dns-conf` folder with mode 600. Do not put it in this repository or in the stack text. Rotate it on a schedule and after any leak.
-4. Redirect HTTP to HTTPS in SWAG.
-5. Add no security headers in SWAG for this host. Caddy adds them. A second header (for example a second CSP) would apply together with the first.
+2. Use DNS-01 validation with the deSEC plugin. Use the `caddy-acme` token (see [Tokens](#tokens)). It can change only `_acme-challenge.app` TXT records (ADR-0005 section 4). Test that it fails on any other record.
+3. Keep the token in a file that only the front proxy can read, with mode 600. Do not put it in this repository or in the stack text. Rotate it on a schedule and after any leak.
+4. Redirect HTTP to HTTPS in the front proxy.
+5. Add no security headers in the front proxy for this host. Caddy adds them. A second header (for example a second CSP) would apply together with the first.
 6. Send `X-Forwarded-Proto`. Do not remove the headers that Caddy adds.
 
-The `/api` block in the Caddyfile is a comment until Alpha 1. It needs a decision on the chain of two proxies (bead OtherTongue-ii2). Caddy always puts its direct peer (SWAG) at the right of `X-Forwarded-For`, so the API cannot read the real client address yet. For Alpha 1, add these lines:
+The `/api` block in the Caddyfile is a comment until Alpha 1. It needs a decision on the chain of two proxies (bead OtherTongue-ii2). Caddy always puts its direct peer (the front proxy) at the right of `X-Forwarded-For`, so the API cannot read the real client address yet. For Alpha 1, add these lines:
 
-- In the global options: `servers { trusted_proxies static <SWAG address> }` and `trusted_proxies_strict` inside it.
+- In the global options: `servers { trusted_proxies static <front proxy address> }` and `trusted_proxies_strict` inside it.
 - In the `/api` block: `header_up X-Forwarded-For {client_ip}`.
 
 The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console on the first real build. Audio will probably need `media-src 'self' blob:` (bead OtherTongue-uei.51).
