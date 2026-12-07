@@ -33,6 +33,13 @@
   <div id="dead" style="grid-column: 1 / -1; height: 120px; background: #ccc; text-align: center; padding-top: 40px; box-sizing: border-box">dead area (no button)</div>
 </div>
 
+<div class="row" id="steps">
+  <button type="button" data-step="1 tap field">Mark: 1 tap field</button>
+  <button type="button" data-step="2 tap keys">Mark: 2 tap keys</button>
+  <button type="button" data-step="3 tap gap">Mark: 3 tap gap</button>
+  <button type="button" data-step="4 toggle">Mark: 4 toggle</button>
+  <button type="button" data-step="5 other">Mark: 5 other</button>
+</div>
 <div class="row">
   <button id="run" type="button">Run automatic checks</button>
   <button id="clear" type="button">Clear field</button>
@@ -75,7 +82,8 @@ for (const type of ['pointerdown', 'mousedown']) {
 for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'click']) {
   document.addEventListener(ev, (e) => {
     const t = e.target;
-    note('doc:' + ev, { target: t.id || t.dataset?.k || t.tagName, prevented: e.defaultPrevented, ...state() });
+    const pt = e.touches?.[0] ?? e;
+    note('doc:' + ev, { target: t.id || t.dataset?.k || t.tagName, x: Math.round(pt.clientX), y: Math.round(pt.clientY), w: e.width, h: e.height, ...state() });
   }, true);
 }
 for (const ev of ['focusin', 'focusout', 'beforeinput', 'input', 'compositionstart', 'compositionend']) {
@@ -104,6 +112,11 @@ panel.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (b) act(b.dataset.k, b.dataset.v);
 });
+document.getElementById('steps').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) { note('MARK ' + b.dataset.step, state()); send('mark', { step: b.dataset.step }); }
+});
+for (const type of ['pointerdown', 'mousedown']) document.getElementById('steps').addEventListener(type, (e) => e.preventDefault());
 document.getElementById('clear').addEventListener('click', () => { f.value = ''; note('cleared', state()); });
 
 // Per-field toggle: change inputmode, then blur and refocus in the same handler (spec item 4).
@@ -146,7 +159,7 @@ async function auto() {
   return res;
 }
 document.getElementById('run').addEventListener('click', auto);
-note('loaded', state());
+note('loaded', { ...state(), dpr: window.devicePixelRatio, scale: window.visualViewport.scale, w: window.innerWidth, ua: navigator.userAgent });
 send('loaded', state());
 </script>
 </body>
