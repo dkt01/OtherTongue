@@ -11,6 +11,7 @@ Run all commands from the repository root. On Windows Git Bash, if `cargo` is no
 | `npm install` | Installs the JavaScript dependencies for the workspaces (npm workspaces: `apps/web`, `apps/site`, `packages/content-tools`, `packages/lang-te`). CI uses `npm ci`, which installs the exact versions in `package-lock.json`. |
 | `pre-commit install` | Installs the Git hook that runs the fast checks before each commit. |
 | `npm run doctor` | Checks that the required tools and versions are installed. |
+| `gh extension install github/gh-stack` | Optional. Needed only for stacked PRs. Then run `git config rerere.enabled true` and `git config remote.pushDefault origin`. See [dev-setup.md](dev-setup.md). |
 
 Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` selects the Rust version.
 

@@ -12,7 +12,15 @@ This guide works on Windows, macOS and Linux.
 | Python 3 + pre-commit | any recent (required) | `pip install pre-commit` |
 | Docker | any recent | Docker Desktop (Windows, macOS) or Docker Engine (Linux). Not needed until Phase 2. |
 | GitHub CLI (`gh`) | optional | <https://cli.github.com/> |
+| `gh stack` extension | optional; needed for stacked PRs (`docs/factory.md` section 9) | `gh extension install github/gh-stack` |
 | beads (`bd`) | optional | <https://github.com/gastownhall/beads> |
+
+For stacked PRs, run these two commands once in each clone:
+
+```sh
+git config rerere.enabled true
+git config remote.pushDefault origin
+```
 
 **Windows note:** Rust needs the Microsoft C++ build tools. The rustup installer offers to install them. If `cargo build` reports a missing `link.exe`, install "Desktop development with C++" from the Visual Studio Installer.
 

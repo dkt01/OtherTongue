@@ -67,14 +67,35 @@ for (const tokens of segments) {
     continue;
   }
 
+  // gh-stack extension binary or the `gs` alias: `merge` is blocked.
+  if (/(^|[\\/])(gh-stack|gs)(\.exe)?$/i.test(head)) {
+    if (t.slice(1).some((a) => a === 'alias'))
+      block('do not run gh-stack alias. It installs a wrapper that skips this hook.');
+    if (t.slice(1).some((a) => a === 'merge'))
+      block('agents must not merge stacked pull requests (gh-stack merge). The human merges.');
+    continue;
+  }
+
   // GitHub CLI merges.
-  if (/^gh(\.exe)?$/i.test(head)) {
+  if (/(^|[\\/])gh(\.exe)?$/i.test(head)) {
     // Drop gh global flags (-R/--repo take a value) before matching the sub-command.
     const g = [];
     for (let j = 1; j < t.length; j++) {
       if (t[j] === '-R' || t[j] === '--repo') j++;
       else if (!t[j].startsWith('-')) g.push(t[j]);
     }
+    const ext =
+      (g[0] === 'extension' || g[0] === 'extensions' || g[0] === 'ext') && g[1] === 'exec' ? 2 : 0;
+    if (
+      g[ext] === 'alias' &&
+      g[ext + 1] === 'set' &&
+      g.slice(ext + 2).some((a) => /stack|merge/.test(a))
+    )
+      block('do not make a gh alias for stack or merge commands.');
+    if (g[ext] === 'stack' && g[ext + 1] === 'alias')
+      block('do not run gh stack alias. It installs a wrapper that skips this hook.');
+    if (g[ext] === 'stack' && g[ext + 1] === 'merge')
+      block('agents must not merge stacked pull requests (gh stack merge). The human merges.');
     if (g[0] === 'pr' && g[1] === 'merge')
       block('agents must not merge pull requests. The human merges.');
     if (g[0] === 'api' && t.some((a) => /pulls\/\d+\/merge\b/.test(a))) {
