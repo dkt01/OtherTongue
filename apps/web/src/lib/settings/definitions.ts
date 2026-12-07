@@ -2,6 +2,10 @@
  * Every app setting: its key, type, default and a validator.
  * A stored value that fails its validator is ignored and the default is used.
  * To add a setting, add one entry here.
+ *
+ * Rule: these settings live in the device-scoped database `ot-settings`, which
+ * survives sign-out. Add only device and keyboard preferences here. A personal
+ * setting must not go here; it belongs in `kv` of `ot-user-<userId>` (ADR-0002).
  */
 export interface SettingDef<T> {
   readonly default: T;

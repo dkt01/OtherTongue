@@ -30,13 +30,14 @@ export default defineConfig({
     // scripts/check-bundle-size.mjs reads the manifest to find the initial chunks.
     manifest: true,
   },
+  // Svelte uses its browser build, so runes run as effects, only with the browser condition in tests.
   resolve: process.env.VITEST ? { conditions: ['browser'] } : undefined,
   server: {
     proxy: { '/api': 'http://127.0.0.1:8080' },
   },
   test: {
     include: ['src/**/*.test.ts'],
-    // A DOM environment makes Svelte compile runes for the browser, so effects run in tests.
+    // happy-dom gives the tests a DOM.
     environment: 'happy-dom',
   },
 });

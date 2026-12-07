@@ -1,64 +1,137 @@
-import Dexie, { type EntityTable } from 'dexie';
+import type { EntityTable } from 'dexie';
 import { settingDefs, type SettingKey, type SettingValue } from './definitions';
 
 interface KvRow {
   key: string;
   value: unknown;
 }
+type SettingsDb = import('dexie').Dexie & { kv: EntityTable<KvRow, 'key'> };
 
-class SettingsDb extends Dexie {
-  kv!: EntityTable<KvRow, 'key'>;
-  constructor(name: string) {
-    super(name);
-    this.version(1).stores({ kv: 'key' });
-  }
+/** Stored keys carry this prefix so other kinds of rows can share the table later. */
+const PREFIX = 'setting:';
+
+/**
+ * Opens the settings database. Dexie is loaded here, on demand, so it stays out of
+ * the initial chunk. Also used by tests to seed rows.
+ */
+export async function openSettingsDb(name: string): Promise<SettingsDb> {
+  const { default: Dexie } = await import('dexie');
+  const db = new Dexie(name) as SettingsDb;
+  db.version(1).stores({ kv: 'key' });
+  return db;
 }
 
 /**
  * App settings kept in IndexedDB (Dexie). No network is used.
- * Reads are synchronous and reactive (Svelte 5 runes). Until `ready` resolves,
- * `get` returns defaults. A write updates the reactive value first, then saves.
  *
- * The database name is a parameter so the store can later move into the
- * per-user database (`ot-user-<userId>`, ADR-0002).
+ * - `get` is synchronous and reactive (Svelte 5 runes). It returns the default until
+ *   the store has loaded. A consumer whose first visible decision depends on a setting
+ *   (for example the keyboard panel) must wait for `ready` or for `loaded` to be true.
+ * - `set` validates the value (TypeError if invalid), updates the reactive value first,
+ *   then saves. `reset` removes the value, then the stored row.
+ * - A failed load or write never rejects. The in-memory value stays, `persistent`
+ *   becomes false and a warning goes to the console.
+ *
+ * Which database: the default `ot-settings` is a device-scoped database. It survives
+ * sign-out, so it may hold only device and keyboard preferences, never personal data.
+ * Personal settings belong in `kv` of `ot-user-<userId>` (ADR-0002); that is a different
+ * database with its own schema, not a rename of this one.
  */
 export function createSettingsStore(dbName = 'ot-settings') {
-  const db = new SettingsDb(dbName);
   const stored = $state<Partial<Record<SettingKey, unknown>>>({});
+  const status = $state({ loaded: false, persistent: true });
+  // Keys written or reset before the load ended. The loader must not overwrite them.
+  // Not reactive on purpose: nothing renders from it.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const touched = new Set<SettingKey>();
 
-  const ready: Promise<void> = db.kv
-    .toArray()
-    .then((rows) => {
-      for (const row of rows) {
-        if (row.key in settingDefs && !(row.key in stored)) {
-          // A write made before load finished wins over the stored row.
-          stored[row.key as SettingKey] = row.value;
+  function fail(what: string, error: unknown) {
+    status.persistent = false;
+    console.warn(`settings: ${what} failed; the value stays in memory only`, error);
+  }
+
+  const dbPromise: Promise<SettingsDb | null> = openSettingsDb(dbName).catch((e) => {
+    fail('open', e);
+    return null;
+  });
+
+  const ready: Promise<void> = dbPromise
+    .then(async (db) => {
+      if (!db) return;
+      for (const row of await db.kv.toArray()) {
+        if (typeof row.key !== 'string' || !row.key.startsWith(PREFIX)) continue;
+        const name = row.key.slice(PREFIX.length);
+        if (Object.hasOwn(settingDefs, name) && !touched.has(name as SettingKey)) {
+          stored[name as SettingKey] = row.value;
         }
       }
     })
     // A broken database must not break the app: keep the defaults.
-    .catch(() => undefined);
+    .catch((e) => fail('load', e))
+    .finally(() => {
+      status.loaded = true;
+    });
 
   function get<K extends SettingKey>(key: K): SettingValue<K> {
     const def = settingDefs[key];
     const value = stored[key];
+    // The union of validators cannot be narrowed per key by TypeScript; each key's
+    // own validator has just proved the type, so the cast is safe.
     return (def.isValid(value) ? value : def.default) as SettingValue<K>;
   }
 
   async function set<K extends SettingKey>(key: K, value: SettingValue<K>): Promise<void> {
+    if (!(settingDefs[key].isValid as (v: unknown) => boolean)(value)) {
+      throw new TypeError(`Invalid value for setting "${key}"`);
+    }
+    touched.add(key);
     stored[key] = value;
-    await db.kv.put({ key, value });
+    try {
+      const db = await dbPromise;
+      if (!db) return;
+      await db.kv.put({ key: PREFIX + key, value: $state.snapshot(value) });
+    } catch (e) {
+      fail('write', e);
+    }
   }
 
   async function reset(key: SettingKey): Promise<void> {
+    touched.add(key);
     delete stored[key];
-    await db.kv.delete(key);
+    try {
+      const db = await dbPromise;
+      if (!db) return;
+      await db.kv.delete(PREFIX + key);
+    } catch (e) {
+      fail('reset', e);
+    }
   }
 
-  return { ready, get, set, reset, close: () => db.close() };
+  async function close(): Promise<void> {
+    (await dbPromise)?.close();
+  }
+
+  return {
+    ready,
+    get,
+    set,
+    reset,
+    close,
+    /** True once the load has finished, with success or failure. Reactive. */
+    get loaded() {
+      return status.loaded;
+    },
+    /** False after a failed open, load or write. Reactive. */
+    get persistent() {
+      return status.persistent;
+    },
+  };
 }
 
 export type SettingsStore = ReturnType<typeof createSettingsStore>;
 
-/** The app-wide store. */
-export const settings = createSettingsStore();
+let shared: SettingsStore | undefined;
+/** The app-wide store. Created on first use, so importing this module opens no database. */
+export function getSettings(): SettingsStore {
+  return (shared ??= createSettingsStore());
+}

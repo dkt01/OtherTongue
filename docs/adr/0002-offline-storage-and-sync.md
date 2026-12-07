@@ -55,12 +55,15 @@ Each row below is a decision. The "Source" column gives where it was decided. "S
 
 ### Local databases
 
-Use two kinds of Dexie database:
+Use these Dexie databases:
 
 | Database | Tables | Contents |
 |---|---|---|
 | `ot-content` (one for each device) | `packs`, `packItems`, `activePacks`, `device` | Pack versions with their state: `staging`, `ready` or `retired`. Content items keyed by pack version and stable item ID. The pointer from each pack ID to its active version. The `device` table holds the current user pointer. |
 | `ot-user-<userId>` (one for each user who signed in on the device) | `events`, `outbox`, `kv` | The local copy of the user's event log; IDs of events that the server has not acknowledged; device ID, sync cursor, last sync time, `persist()` result and app settings |
+| `ot-settings` (one for each device) | `kv` | Device and keyboard preferences only (keyboard mode, panel hidden, hint seen). It survives sign-out. It holds no personal data. Personal settings go in `kv` of `ot-user-<userId>`. Keys use the prefix `setting:`. |
+
+Amended 2026-12-06 (uei.11): added the device-scoped database `ot-settings` to the table above. No other rule changes.
 
 Rules:
 
