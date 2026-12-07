@@ -20,7 +20,7 @@ Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` sele
 | Command | What it does |
 |---|---|
 | `cargo run -p othertongue-api` | Starts the API on `127.0.0.1:8080`. Health check: <http://127.0.0.1:8080/api/health>. |
-| `npm run dev:web` | Starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to the API on `127.0.0.1:8080`. |
+| `npm run dev:web` | Builds the content packs (problems are warnings), then starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to the API on `127.0.0.1:8080`. |
 | `npm run dev:site` | Starts the landing site dev server (Astro). |
 
 API settings come from environment variables (this is the only list until `docs/configuration.md` exists): `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`; use `json` in containers) and `RUST_LOG` (log filter, default `info`, for example `othertongue_api=debug`).
@@ -55,8 +55,10 @@ DNS updater settings (`infra/dns/update.sh`; this is the only list until `docs/c
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
-| `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. |
+| `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
+| `npm run content:pack [-- --root <content folder>] [--out <folder>] [--bump \| --dev]` | Builds the content packs. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Run after `npm run build`. |
+| `node scripts/check-precache.mjs` | Fails if the service worker precaches a content pack file. Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
 
@@ -102,6 +104,65 @@ Not done yet:
 - The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
 - The audio checks (check 13, the ADR-0009 beads).
 
+### Content pack build
+
+`npm run content:pack` reads `content/` and runs the validator. Then it writes one pack for each language ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Content packs"). The pack ID is `<language>-core`.
+
+The default output folder is `apps/web/public/packs/`. Git ignores it. The web build copies it to `apps/web/dist/packs/`. The service worker does not precache it (`globIgnores` in `apps/web/vite.config.ts`).
+
+| File | Contents |
+|---|---|
+| `<packId>/manifest.json` | `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion` and `files` |
+| `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution` and `items` |
+
+Paths in `files` are relative to `<packId>/<version>/`. The list is empty until packs have audio and fonts. No signature file exists yet (bead OtherTongue-uei.30). The format types are in `packages/content-tools/src/pack/format.ts`.
+
+#### What goes into a pack
+
+- Only `agent-checked` and `native-verified` items ship. Each item keeps its state in `verification`.
+- `draft` items do not ship, so a pack can be empty. The command then prints a warning.
+- Lexemes (with their forms), examples and kin rules ship. A kin rule ships only if all its terms ship.
+- The build removes links to items that do not ship.
+- A superseded item or form ships as `{ "id", "type": "alias", "superseded_by" }`, if its target is in the pack.
+- Only the fields in `SHIPPED` in `src/pack/build.ts` ship. Put each new schema field in `SHIPPED` or `NOT_SHIPPED`. If you do not, a test fails.
+
+#### Pack version
+
+The committed file `content/pack-version.json` holds one entry for each pack: `version` (a positive integer) and `sha256`. The hash covers all that the pack ships, except the version. The build does not read the time or `git`.
+
+The build fails if the hash of the pack is not the hash in the file. `npm test` fails too. Raise the version when a change of content or of the build code changes what ships:
+
+1. Run `npm run content:pack -- --bump`. It adds 1 to the version of each changed pack and writes the new hash. A new pack starts at 1.
+2. Commit `content/pack-version.json` with your change.
+
+A change that does not change what ships needs no bump. An example is a change to a `draft` item.
+
+Rules for the file:
+
+- Do not edit it by hand. Do not lower a version. The app refuses a version below one that it installed.
+- If `main` moved and the file has a merge conflict, take the file from `main`. Then run the bump again.
+- To undo a content change that was released, revert the content but keep `content/pack-version.json` from `main`. Then run the bump. The old content gets a new, higher number.
+
+The build compares the pack with the file only. It does not compare the file with `main`. So it cannot find a hand edit that changes the hash and keeps the version. Check this in the PR diff: a changed `sha256` must have a higher `version`.
+
+#### Failures
+
+The build fails in these cases, and writes nothing:
+
+- The content has a validator error.
+- The content has no language.
+- A pack file is 2 MiB or more.
+- A pack does not agree with `content/pack-version.json`.
+
+Exit code 0: built. 1: content errors or a pack that cannot be built. 2: a bad argument, a missing folder or an unexpected failure.
+
+With `--dev` (used by `npm run dev:web`), these failures are warnings and the exit code is 0, so the dev server starts:
+
+- A pack that does not agree with the version file is built with the old number. An app that installed that number does not install it again. Clear the site data, or run the bump.
+- For the other failures, the old output stays.
+
+Not done yet: `content/shipped-ids.json` ([ADR-0008](adr/0008-content-schema.md) section 2, rule 9, bead OtherTongue-mjs).
+
 ## What runs where
 
 pre-commit runs the fast checks. CI runs the full checks for code and dependencies. File hygiene checks run only in pre-commit. A pass in pre-commit does not mean CI will pass.
@@ -114,7 +175,7 @@ pre-commit runs the fast checks. CI runs the full checks for code and dependenci
 | `cargo test` | No | `Rust (fmt, clippy, test)` |
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
-| Type checks, Vitest, hook tests, builds, bundle budget | Hook tests only | `Web (format, lint, check, test, build)` |
+| Type checks, Vitest, hook tests, builds, bundle budget, precache check | Hook tests only | `Web (format, lint, check, test, build)` |
 | DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |

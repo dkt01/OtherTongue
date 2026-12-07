@@ -65,6 +65,8 @@ jobs:
       - run: npm run build
       - name: Bundle size budget (initial JS and CSS, gzip)
         run: node scripts/check-bundle-size.mjs
+      - name: Content packs stay out of the precache
+        run: node scripts/check-precache.mjs
 
   secrets:
     name: Secret scan (gitleaks)
