@@ -73,3 +73,7 @@
 
 sync:
     remote: "git+https://github.com/dkt01/OtherTongue.git"
+
+# Beads data stays on the local machine (see CLAUDE.md).
+dolt:
+    auto-push: false
