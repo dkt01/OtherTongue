@@ -1,9 +1,46 @@
 # Lesson player and quiz screens: 3 options
 
 - **Bead:** OtherTongue-6l7.30. The human selects in bead OtherTongue-6l7.31.
-- **Status:** Proposed. Date: 2026-12-07. The accessibility notes are at the end.
+- **Status:** Option C selected by the human, 2026-12-07. The changes after the choice are not reviewed yet. The accessibility notes are at the end.
 - **Inputs:** [ADR-0010](../../docs/adr/0010-lesson-and-quiz-format.md), [lessons spec](../../docs/specs/lessons.md), [ADR-0006](../../docs/adr/0006-tts-model-credits-and-clip-replacement.md) D9 and D12, [romanization spec](../../docs/specs/romanization.md) section 4.5. The draft labels and the "No sound" path also use PR #78, which is not accepted.
 - **Visual style:** the overall style is not chosen yet (bead OtherTongue-uei.43). All 3 options use the current app style: system font, plain surfaces and one blue accent.
+
+## Selected: option C
+
+The human chose option C on 2026-12-07. The exact words:
+
+> "I like UI option C best, but I would like the "back" to be to the left of "continue""
+
+Then, in a second message:
+
+> "Reorder only the start screen, but I also want a way to go back to previous pages within a lesson"
+
+[option-c.html](option-c.html) now holds the selected design with the changes below. [option-a.html](option-a.html) and [option-b.html](option-b.html) did not change. They stay as a record.
+
+### Start screen
+
+"Back" is left of "Start lesson". No other screen outside a lesson step changed its button order.
+
+### Back inside a lesson
+
+The orchestrator read the second message as follows. The human has not confirmed this reading.
+
+1. Every step after the first has "Back" left of the main button ("Continue", "Check", "Done" or "Skip this step"). Step 1 has no "Back".
+2. "Back" opens the earlier step as a read-only view. The view shows the learner's answer and the right answer. The learner cannot answer again. The score and the review records do not change.
+3. A notice says "Earlier step. Read only. Your answer stays as scored."
+4. To go forward, the learner presses "Return to step N" (the main button, to the current step) or "Next" (one step). "Next" is hidden when the next step is the current step.
+5. The header count shows the step on screen. The progress bar keeps the step that the learner reached.
+
+Design details that the builder also needs (proposed by the designer):
+
+- A choice or a typed text on the current step stays when the learner goes back and returns.
+- An answered current step shows its feedback again on return.
+- A skipped step shows "You skipped this step", with no answer controls. A matching step shows each word, the chosen meaning and "Right" or "Wrong". These two views are not drawn.
+- A read-only word step or note step still plays audio.
+- "Back" is view state in the player. The lesson engine gets no new action and no new event (ADR-0010 section 10). Bead OtherTongue-6l7.55 must include it.
+- The browser or system back gesture is not designed.
+
+Drawn: screens 16 (recognition) and 17 (recall) of option C.
 
 ## How to open
 
@@ -28,7 +65,7 @@ Open a file in a browser. Each file is static and self-contained. Each screen sh
 - Telugu text has `lang="te"`, a larger size and more line height.
 - Controls are at least 44 by 44 CSS px.
 
-**Screens in each file:** start with a short first-run tip, sound check, new words, hidden romanization, note, recognition (2), listening, voice failure, "No sound" path, matching (2), recall (3), tracing, exit, end, and loading with content error. The app needs no network, so there is no separate offline screen.
+**Screens in each file:** start with a short first-run tip, sound check, new words, hidden romanization, note, recognition (2), listening, voice failure, "No sound" path, matching (2), recall (3), tracing, exit, end, and loading with content error. The app needs no network, so there is no separate offline screen. Option C has 2 more screens after the choice: the read-only views of an earlier step.
 
 **Not shown:** typing and order quizzes (not in v1, ADR-0010 section 5). A right answer in recognition and listening. The "ask again" cases of recall (`ambiguous`, `wrong-script`). The dialog after "No, that was not Telugu". The settings panel. Real-world fonts.
 
@@ -78,7 +115,7 @@ Open a file in a browser. Each file is static and self-contained. Each screen sh
 
 **Idea:** the question stays in one pane and the answer in the other. Switches for romanization, English and sound are always on screen.
 
-**How it differs:** dense layout. New words are a list with a detail view. Matching puts words into meaning slots. Desktop shows number keys for choices. With sound off, a listening step becomes an unscored reading step.
+**How it differs:** dense layout. New words are a list with a detail view. Matching has one native select for each word (changed after the review; it was word-to-slot). Desktop shows number keys for choices. With sound off, a listening step becomes an unscored reading step.
 
 **Strengths**
 
@@ -90,27 +127,50 @@ Open a file in a browser. Each file is static and self-contained. Each screen sh
 
 1. The phone screen is crowded. The switch labels are small, and they can wrap with large text.
 2. It looks like a tool, not a calm lesson. New learners have more to understand.
-3. Number keys must work only when focus is in the answer group (WCAG 2.1.4). Slots need more instructions for a screen reader.
+3. Number keys must work only when focus is in the answer group (WCAG 2.1.4). The question and the answer are far apart for a screen magnifier user.
 
 **Who it suits:** a frequent learner with a computer who wants control.
 
 ## Recommendation
 
+This was the designer's advice before the choice. The human chose option C.
+
 **Option A.** It fits the Alpha 0 audience: friends and family on phones, in lessons of about 15 minutes. It gives the Telugu text the most room, it needs the least code, and the accessibility review ranks it first. As drawn, A does not yet have low risk with large text or screen readers: see the MAJOR findings in "Accessibility notes". If you miss a part of another option, ask for it. Two parts move easily into A: the native-select matching of B, and the reading view of C for a left-out sound step.
 
 ## Questions for the human
 
-1. **"No sound" path.** Which behavior: one notice and pass over (A), a row that stays (B), or an unscored reading step (C)? This depends on bead OtherTongue-6l7.157, which is not accepted.
-2. **Helper switches.** ADR-0010 section 3, rule 9 gives a romanization reveal on `present` steps. A saved "hide English" switch is not in an ADR. Do you want it? Before an answer, quizzes never show the romanization.
-3. **Slow speech.** Is the "Slow" switch useful with the device voice? A builder must test it on both test phones.
+1. **Skip on script quizzes.** Option C draws "Skip this step" with no penalty on recognition and matching, marked "Proposed: waits for your decision". ADR-0010 section 5, rule 8 gives a skip only to audio steps. A yes needs an ADR change. Do you want it?
+2. **Reading of "Back".** Is the read-only view above what you meant?
+3. **Looking back for an answer.** With "Back", a learner can open the new words, read an answer and return to an unanswered quiz. The quiz then counts as right. Is that acceptable? The other choice is: no "Back" while a quiz step has no answer.
+4. **Tracing order.** The [lessons spec](../../docs/specs/lessons.md) item 11 says that "Done" is the first control that the keyboard reaches. Here "Back" is left of "Done" and comes first. Can the spec say "first after Back"?
+5. **"No sound" path.** Option C shows an unscored reading step. This depends on bead OtherTongue-6l7.157, which is not accepted.
+6. **Helper switches.** ADR-0010 section 3, rule 9 gives a romanization reveal on `present` steps. A saved "hide English" switch is not in an ADR. Option C has one. Do you want it? Before an answer, quizzes never show the romanization.
+7. **Slow speech.** Is the "Slow" switch useful with the device voice? A builder must test it on both test phones.
 
-## Focus order (for builders)
+## Focus order (for builders, option C)
 
-1. On a new step, move focus to the step heading or task line.
-2. Then: the question (and play button), the choices, the main button, then the skip links.
-3. On the tracing step, "Done" is the first control after the heading. The canvas is hidden from assistive technology.
-4. Announce feedback in a polite status region. Do not rely on color.
-5. A dialog traps focus and returns it on close.
+1. On a new step, or an earlier step opened with "Back", move focus to the step heading (`h1`, `tabindex="-1"`).
+2. Then: the question (and play button), the choices, "Back", the main button, then the links below.
+3. "Check" and "Continue" are one button node. Only the name changes, so focus stays on it. Ignore key repeat and a double press.
+4. The empty status region is in the page before the answer. The feedback text goes into it. Do not rely on color.
+5. After "Show answer", move focus to the main button.
+6. The tracing canvas is hidden from assistive technology.
+7. A dialog traps focus and returns it on close.
+
+## Status of the MAJOR findings in option C
+
+The line numbers in the accessibility notes refer to the files before this change (commit ab03c3a). The `accessibility` agent has not checked these changes.
+
+| Finding | Change in the mockup |
+|---|---|
+| Shared: focus is lost after an answer | The main button keeps its place. A status region is present before the answer. The one-node rule is in "Focus order". A static file cannot show it. |
+| Shared: no skip on script quizzes | "Skip this step" on recognition and matching. Waits for the human (question 1). |
+| Shared: no step heading | Each lesson step has an `h1` task line with `tabindex="-1"`. |
+| C: selected choice is only visual | Native radios in a `fieldset` with a `legend`. |
+| C: false region names | The "Question" and "Answer" region names are removed. |
+| C: word-to-slot matching | One native select for each word. "Right" and "Wrong" are outside the label. |
+
+The MINOR and NIT findings stay open for the builders, except `scope="col"` on the table headers, which is done.
 
 ## Accessibility notes
 
