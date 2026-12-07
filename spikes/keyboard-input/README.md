@@ -31,6 +31,8 @@ Each run writes its facts to `results.jsonl` (git-ignored) so the checks can be 
 
 ### Android (2026-12-06)
 
+The log of this run is `results-android-2026-12-06.jsonl` (it holds no personal data). The Chrome, Android and Gboard versions come from adb (`dumpsys package`, `getprop`), because the browser reports a reduced user agent. The log has no tap coordinates.
+
 Device: Nexus 6 (shamu), LineageOS 20 (Android 13, API 33), Chrome 158.0.8127.107, Gboard 18.6.3 as the keyboard. The page was served over `adb reverse` as `http://localhost:8099/`. Taps came from `adb shell input tap` (injected touchscreen events, not a finger). The state of the OS keyboard came from `dumpsys input_method` (`mInputShown`).
 
 | Check | Result |
@@ -38,7 +40,7 @@ Device: Nexus 6 (shamu), LineageOS 20 (Android 13, API 33), Chrome 158.0.8127.10
 | Tap on the `inputmode="none"` field | `focusin` fired. No keyboard (`mInputShown=false`). The viewport stayed at 599 CSS px. |
 | Tap a key button | One `insertText` input event per tap. Focus stayed in the field. The caret stayed where `setRangeText` and `setSelectionRange` put it. |
 | Dispatched `InputEvent` | A listener on the field received it. The field value matched. |
-| Tap on a dead area and on the panel padding (far from any key) | Focus stayed in the field. No keyboard. |
+| Tap on a dead area and on the panel padding (far from any key) | Focus stayed in the field. No keyboard. Chrome sent no compatibility `mousedown`. |
 | Tap in the middle of a 16 CSS px gap (8 CSS px from each key), and in the padding 9 CSS px from a key | Chrome moved the tap to the nearest key (the `pointerdown` target was the key), and the key fired. The screen has 3.5 device pixels per CSS px, and the adb taps used device pixels. |
 | Tap on the page heading (control) | The field lost focus, as expected. |
 | Toggle `inputmode` to `text` with blur and refocus (in a `click` handler) | The field had focus again. Gboard opened (`mInputShown=true`, viewport 251 CSS px). |

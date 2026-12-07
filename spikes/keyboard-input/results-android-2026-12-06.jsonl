@@ -1,0 +1,141 @@
+{"kind":"event","data":{"t":32,"msg":"loaded","value":"","start":0,"end":0,"active":"BODY","inputmode":"none","vv":0,"inner":0}}
+{"kind":"loaded","ua":"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36","data":{"value":"","start":0,"end":0,"active":"BODY","inputmode":"none","vv":0,"inner":0}}
+{"kind":"event","data":{"t":419,"msg":"viewport-resize","value":"","start":0,"end":0,"active":"BODY","inputmode":"none","vv":655,"inner":599}}
+{"kind":"event","data":{"t":454,"msg":"viewport-resize","value":"","start":0,"end":0,"active":"BODY","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":3351,"msg":"doc:pointerdown","target":"f","prevented":false,"value":"","start":0,"end":0,"active":"BODY","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":3374,"msg":"doc:touchstart","target":"f","prevented":false,"value":"","start":0,"end":0,"active":"BODY","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":3384,"msg":"doc:pointerup","target":"f","prevented":false,"value":"","start":0,"end":0,"active":"BODY","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":3406,"msg":"doc:mousedown","target":"f","prevented":false,"value":"","start":0,"end":0,"active":"BODY","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":3415,"msg":"focusin","value":"","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":3431,"msg":"doc:click","target":"f","prevented":false,"value":"","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":3458,"msg":"selectionchange","value":"","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"mark","data":{"msg":"STEP gap"}}
+{"kind":"event","data":{"t":14857,"msg":"doc:pointerdown","target":"insert","prevented":false,"value":"","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":14882,"msg":"doc:pointerup","target":"insert","prevented":false,"value":"","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":14871,"msg":"doc:touchstart","target":"insert","prevented":false,"value":"","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":14900,"msg":"doc:click","target":"insert","prevented":false,"value":"","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":14915,"msg":"input","inputType":"insertText","data":"క","value":"క","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":14934,"msg":"act:insert","value":"క","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":14961,"msg":"selectionchange","value":"క","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"mark","data":{"msg":"kb=mInputShown=false"}}
+{"kind":"mark","data":{"msg":"STEP padding-left"}}
+{"kind":"event","data":{"t":17792,"msg":"doc:pointerdown","target":"left","prevented":false,"value":"క","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":17806,"msg":"doc:touchstart","target":"left","prevented":false,"value":"క","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":17822,"msg":"doc:pointerup","target":"left","prevented":false,"value":"క","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":17845,"msg":"doc:click","target":"left","prevented":false,"value":"క","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":17857,"msg":"act:left","value":"క","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":17887,"msg":"selectionchange","value":"క","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"mark","data":{"msg":"kb=mInputShown=false"}}
+{"kind":"mark","data":{"msg":"STEP dead-area"}}
+{"kind":"event","data":{"t":20731,"msg":"doc:pointerdown","target":"dead","prevented":false,"value":"క","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":20746,"msg":"doc:touchstart","target":"dead","prevented":false,"value":"క","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":20760,"msg":"doc:pointerup","target":"dead","prevented":false,"value":"క","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":20782,"msg":"doc:click","target":"dead","prevented":false,"value":"క","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"mark","data":{"msg":"kb=mInputShown=false"}}
+{"kind":"mark","data":{"msg":"STEP panel-bottom-padding"}}
+{"kind":"event","data":{"t":23667,"msg":"doc:pointerdown","target":"panel","prevented":false,"value":"క","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":23689,"msg":"doc:touchstart","target":"panel","prevented":false,"value":"క","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":23714,"msg":"doc:pointerup","target":"panel","prevented":false,"value":"క","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":23744,"msg":"doc:click","target":"panel","prevented":false,"value":"క","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"mark","data":{"msg":"kb=mInputShown=false"}}
+{"kind":"mark","data":{"msg":"STEP key-a"}}
+{"kind":"event","data":{"t":26478,"msg":"doc:pointerdown","target":"insert","prevented":false,"value":"క","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":26504,"msg":"doc:touchstart","target":"insert","prevented":false,"value":"క","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":26529,"msg":"doc:pointerup","target":"insert","prevented":false,"value":"క","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":26559,"msg":"doc:click","target":"insert","prevented":false,"value":"క","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":26582,"msg":"input","inputType":"insertText","data":"అ","value":"అక","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":26611,"msg":"act:insert","value":"అక","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":26651,"msg":"selectionchange","value":"అక","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"mark","data":{"msg":"kb=mInputShown=false"}}
+{"kind":"mark","data":{"msg":"STEP left"}}
+{"kind":"event","data":{"t":29335,"msg":"doc:pointerdown","target":"left","prevented":false,"value":"అక","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":29359,"msg":"doc:touchstart","target":"left","prevented":false,"value":"అక","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":29379,"msg":"doc:pointerup","target":"left","prevented":false,"value":"అక","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":29410,"msg":"doc:click","target":"left","prevented":false,"value":"అక","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":29430,"msg":"act:left","value":"అక","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":29471,"msg":"selectionchange","value":"అక","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"mark","data":{"msg":"kb=mInputShown=false"}}
+{"kind":"mark","data":{"msg":"STEP key-aa"}}
+{"kind":"event","data":{"t":32248,"msg":"doc:pointerdown","target":"insert","prevented":false,"value":"అక","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":32292,"msg":"doc:touchstart","target":"insert","prevented":false,"value":"అక","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":32323,"msg":"doc:pointerup","target":"insert","prevented":false,"value":"అక","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":32363,"msg":"doc:click","target":"insert","prevented":false,"value":"అక","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":32400,"msg":"input","inputType":"insertText","data":"ా","value":"ాఅక","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":32430,"msg":"act:insert","value":"ాఅక","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":32478,"msg":"selectionchange","value":"ాఅక","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"mark","data":{"msg":"kb=mInputShown=false"}}
+{"kind":"mark","data":{"msg":"STEP outside-heading (control: blur expected)"}}
+{"kind":"event","data":{"t":35039,"msg":"doc:pointerdown","target":"H1","prevented":false,"value":"ాఅక","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":35073,"msg":"doc:touchstart","target":"H1","prevented":false,"value":"ాఅక","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":35116,"msg":"doc:pointerup","target":"H1","prevented":false,"value":"ాఅక","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":35164,"msg":"doc:mousedown","target":"H1","prevented":false,"value":"ాఅక","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":35197,"msg":"focusout","value":"ాఅక","start":1,"end":1,"active":"BODY","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":35234,"msg":"doc:click","target":"H1","prevented":false,"value":"ాఅక","start":1,"end":1,"active":"BODY","inputmode":"none","vv":599,"inner":599}}
+{"kind":"mark","data":{"msg":"kb=mInputShown=false"}}
+{"kind":"mark","data":{"msg":"STEP tap field"}}
+{"kind":"event","data":{"t":37920,"msg":"doc:pointerdown","target":"f","prevented":false,"value":"ాఅక","start":1,"end":1,"active":"BODY","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":37951,"msg":"doc:touchstart","target":"f","prevented":false,"value":"ాఅక","start":1,"end":1,"active":"BODY","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":37986,"msg":"doc:pointerup","target":"f","prevented":false,"value":"ాఅక","start":1,"end":1,"active":"BODY","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":38031,"msg":"doc:mousedown","target":"f","prevented":false,"value":"ాఅక","start":1,"end":1,"active":"BODY","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":38070,"msg":"focusin","value":"ాఅక","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":38109,"msg":"doc:click","target":"f","prevented":false,"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":38161,"msg":"selectionchange","value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"mark","data":{"msg":"kb=mInputShown=false"}}
+{"kind":"mark","data":{"msg":"STEP toggle-on"}}
+{"kind":"event","data":{"t":40856,"msg":"doc:pointerdown","target":"toggle","prevented":false,"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":40898,"msg":"doc:touchstart","target":"toggle","prevented":false,"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":40944,"msg":"doc:pointerup","target":"toggle","prevented":false,"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":41009,"msg":"doc:click","target":"toggle","prevented":false,"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":41053,"msg":"focusout","value":"ాఅక","start":3,"end":3,"active":"BODY","inputmode":"text","vv":599,"inner":599}}
+{"kind":"event","data":{"t":41101,"msg":"focusin","value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"text","vv":599,"inner":599}}
+{"kind":"event","data":{"t":41155,"msg":"toggle","value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"text","vv":599,"inner":599}}
+{"kind":"toggle","ua":"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36","data":{"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"text","vv":599,"inner":599}}
+{"kind":"event","data":{"t":41261,"msg":"selectionchange","value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"text","vv":599,"inner":599}}
+{"kind":"mark","data":{"msg":"kb=mInputShown=true"}}
+{"kind":"event","data":{"t":43170,"msg":"viewport-resize","value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"text","vv":315,"inner":599}}
+{"kind":"event","data":{"t":43360,"msg":"viewport-resize","value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"text","vv":251,"inner":599}}
+{"kind":"mark","data":{"msg":"kb-after-toggle-on=mInputShown=true"}}
+{"kind":"mark","data":{"msg":"STEP toggle-off"}}
+{"kind":"event","data":{"t":45201,"msg":"doc:pointerdown","target":"toggle","prevented":false,"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"text","vv":251,"inner":599}}
+{"kind":"event","data":{"t":45231,"msg":"doc:touchstart","target":"toggle","prevented":false,"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"text","vv":251,"inner":599}}
+{"kind":"event","data":{"t":45262,"msg":"doc:pointerup","target":"toggle","prevented":false,"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"text","vv":251,"inner":599}}
+{"kind":"event","data":{"t":45297,"msg":"doc:click","target":"toggle","prevented":false,"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"text","vv":251,"inner":599}}
+{"kind":"event","data":{"t":45339,"msg":"focusout","value":"ాఅక","start":3,"end":3,"active":"BODY","inputmode":"none","vv":251,"inner":599}}
+{"kind":"event","data":{"t":45395,"msg":"focusin","value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":251,"inner":599}}
+{"kind":"event","data":{"t":45427,"msg":"toggle","value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":251,"inner":599}}
+{"kind":"toggle","ua":"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36","data":{"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":251,"inner":599}}
+{"kind":"event","data":{"t":45514,"msg":"viewport-resize","value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":315,"inner":599}}
+{"kind":"event","data":{"t":45635,"msg":"viewport-resize","value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"mark","data":{"msg":"kb=mInputShown=false"}}
+{"kind":"mark","data":{"msg":"STEP key-after-toggle-off"}}
+{"kind":"event","data":{"t":47334,"msg":"doc:pointerdown","target":"insert","prevented":false,"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":47365,"msg":"doc:touchstart","target":"insert","prevented":false,"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":47393,"msg":"doc:pointerup","target":"insert","prevented":false,"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":47429,"msg":"doc:click","target":"insert","prevented":false,"value":"ాఅక","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":47463,"msg":"input","inputType":"insertText","data":"అ","value":"ాఅకఅ","start":4,"end":4,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":47492,"msg":"act:insert","value":"ాఅకఅ","start":4,"end":4,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":47536,"msg":"selectionchange","value":"ాఅకఅ","start":4,"end":4,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"mark","data":{"msg":"kb=mInputShown=false"}}
+{"kind":"event","data":{"t":67399,"msg":"doc:pointerdown","target":"run","prevented":false,"value":"ాఅకఅ","start":4,"end":4,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":67474,"msg":"doc:touchstart","target":"run","prevented":false,"value":"ాఅకఅ","start":4,"end":4,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":67530,"msg":"doc:pointerup","target":"run","prevented":false,"value":"ాఅకఅ","start":4,"end":4,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":67594,"msg":"doc:mousedown","target":"run","prevented":false,"value":"ాఅకఅ","start":4,"end":4,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":67639,"msg":"focusout","value":"ాఅకఅ","start":4,"end":4,"active":"BODY","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":67687,"msg":"doc:click","target":"run","prevented":false,"value":"ాఅకఅ","start":4,"end":4,"active":"run","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":67732,"msg":"focusin","value":"","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":67783,"msg":"selectionchange","value":"","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":68088,"msg":"input","inputType":"insertText","data":"క","value":"క","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":68149,"msg":"act:insert","value":"క","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":68198,"msg":"input","inputType":"insertText","data":"్","value":"క్","start":2,"end":2,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":68245,"msg":"act:insert","value":"క్","start":2,"end":2,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":68283,"msg":"input","inputType":"insertText","data":"ష","value":"క్ష","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":68345,"msg":"act:insert","value":"క్ష","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":68405,"msg":"act:left","value":"క్ష","start":2,"end":2,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":68465,"msg":"act:left","value":"క్ష","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":68518,"msg":"input","inputType":"insertText","data":"ా","value":"కా్ష","start":2,"end":2,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":68565,"msg":"act:insert","value":"కా్ష","start":2,"end":2,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":68610,"msg":"input","inputType":"deleteContentBackward","data":null,"value":"క్ష","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"event","data":{"t":68645,"msg":"act:back","value":"క్ష","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
+{"kind":"auto","ua":"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36","data":{"focusAtStart":{"value":"","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599},"afterInsert":{"value":"క్ష","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599},"insertCaretAtEnd":true,"inputEventsReceived":true,"afterTwoLeft":{"value":"క్ష","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599},"insertedAtCaret":"కా్ష","afterInsertMiddle":{"value":"కా్ష","start":2,"end":2,"active":"field","inputmode":"none","vv":599,"inner":599},"afterBackspace":{"value":"క్ష","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599},"focusKept":true,"inputmode":"none","userAgent":"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36","touch":5}}
+{"kind":"event","data":{"t":68683,"msg":"auto done","focusAtStart":{"value":"","start":0,"end":0,"active":"field","inputmode":"none","vv":599,"inner":599},"afterInsert":{"value":"క్ష","start":3,"end":3,"active":"field","inputmode":"none","vv":599,"inner":599},"insertCaretAtEnd":true,"inputEventsReceived":true,"afterTwoLeft":{"value":"క్ష","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599},"insertedAtCaret":"కా్ష","afterInsertMiddle":{"value":"కా్ష","start":2,"end":2,"active":"field","inputmode":"none","vv":599,"inner":599},"afterBackspace":{"value":"క్ష","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599},"focusKept":true,"inputmode":"none","userAgent":"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36","touch":5}}
+{"kind":"event","data":{"t":68726,"msg":"selectionchange","value":"క్ష","start":1,"end":1,"active":"field","inputmode":"none","vv":599,"inner":599}}
