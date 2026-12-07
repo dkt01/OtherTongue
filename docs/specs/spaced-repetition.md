@@ -8,11 +8,11 @@
 Bead OtherTongue-6l7.63 writes these sections. Each section follows the ADR section in brackets.
 
 1. The TypeScript types: `Card`, `ItemRef`, the signatures of `schedule` and `dueCards`, and the module path in `apps/web` (ADR-0011 sections 2 and 3).
-2. The constants table: the box intervals, `GRACE`, `MAX_DUE_IN_LESSON` and `MAX_DUE_IN_SESSION` (ADR-0011 section 2, rule 5 and section 5, rule 1).
+2. The constants table: the box intervals, `GRACE` and `MAX_DUE_IN_LESSON` (ADR-0011 section 2, rule 5 and section 5, rule 1).
 3. The transition table, with one worked example for each row (ADR-0011 section 2).
 4. The `occurredAt` forms that the shared parser accepts, and the server pattern (ADR-0011 section 3). The sort keys and the skip rules for unknown versions, duplicates, rejected events and parse failures.
 5. The JSON Schema of the `srs.reviewed` v1 payload: the ID pattern, the enum values and the check that the two facets differ (ADR-0011 section 4).
-6. The caller steps that choose due reviews for a lesson and for a review session (ADR-0011 section 5).
+6. The caller steps that choose due reviews for a lesson (ADR-0011 section 5). v1 has no review session.
 7. The test cases. Cover these cases:
    - The same events in any arrival order give the same cards (property test).
    - Duplicate and rejected events do not change the result.
