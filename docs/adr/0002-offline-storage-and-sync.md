@@ -174,7 +174,7 @@ Events do not conflict, because events are only added and each ID is unique. The
 | Lesson completion, best score | Order does not matter: `max(score)` and a count of completions |
 | Reset ("redo from scratch") | Order matters: use the total order `(occurredAt, id)` |
 | Settings that sync (future) | Last writer wins by `(occurredAt, id)` |
-| SRS reviews (future) | Replay reviews in `(occurredAt, id)` order. The scheduler must be a pure function of the review history. Proposed scheduler: [ADR-0011](0011-spaced-repetition-scheduler.md). |
+| SRS reviews (future) | Replay reviews in `(occurredAt, id)` order. The scheduler must be a pure function of the review history. Scheduler: [ADR-0011](0011-spaced-repetition-scheduler.md). |
 
 Rules:
 
