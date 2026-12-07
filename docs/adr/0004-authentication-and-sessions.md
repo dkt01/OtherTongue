@@ -29,7 +29,7 @@ This ADR records these decisions. It does not make them again.
 | D2 | Start passkey work only after the app runs on the production-intent domain `othertongue.net` (owned). Use RP ID `othertongue.net`. Do the passkey device tests there. | Human, bead OtherTongue-bsw (2026-12-05); `bd memories tls` |
 | D3 | TLS from the first build that users touch, with Let's Encrypt certificates on the final `othertongue.net` host name. | Human, beads OtherTongue-sup and OtherTongue-uei.13 (2026-12-05) |
 | D4 | Phase 2 has a roles table. Only the `student` role is exposed. | [plan.md Phase 2](../plan.md#phase-2--walking-skeleton-deployed) |
-| D5 | Email provider: Zoho ZeptoMail (human, 2026-12-05). Open: the data centre (EU or India) and the ZeptoMail review, which may need a live website. Bead OtherTongue-uei.20. | [plan.md section 6](../plan.md#6-open-questions-decide-at-the-named-gate) |
+| D5 | Email provider: Zoho ZeptoMail (human, 2026-12-05). Data centre: US (human, 2026-12-06; the first plan was EU). Setup is done: [email-dns.md](email-dns.md). Beads OtherTongue-uei.20, OtherTongue-uei.27 and OtherTongue-4be. | [plan.md section 6](../plan.md#6-open-questions-decide-at-the-named-gate) |
 | D6 | Every account has a recovery path from signup: a verified email or saved recovery codes. Recovery ships in the same release as sign-in. | Human, bead OtherTongue-uei.14 (2026-12-05) |
 | D7 | Signup is invite-only for now. | Human: bead OtherTongue-uei.24, 2026-12-05 (former open question Q8 of this ADR) |
 | D8 | The API deletes an account and its data after 18 months with no sign-in. It sends a warning email 30 days before, 7 days before and on the day of deletion. The privacy policy must say so. This replaces the earlier decision of 2026-12-05 (no automatic deletion for now). | Human, ADR-0002 Q6 (2026-12-05) |
@@ -83,7 +83,7 @@ The "Source" column in each table gives the origin of each item:
 | Item | Value | Source |
 |---|---|---|
 | Transport | SMTP. Host, port, TLS mode, user name, password and sender address come from environment variables. The final names go in `docs/configuration.md` (bead OtherTongue-uei.7). | Plan |
-| Provider | Zoho ZeptoMail. Data centre not chosen yet. Bead OtherTongue-uei.20. | Human, 2026-12-05 (Q1) |
+| Provider | Zoho ZeptoMail, US data centre (human, 2026-12-06). Bead OtherTongue-uei.20. Setup: [email-dns.md](email-dns.md). | Human, 2026-12-05 (Q1) |
 | Recovery path | Every account has a recovery path from signup: a verified email or saved recovery codes. Recovery ships in the same release as sign-in. Email stays optional, because every account gets recovery codes (below). | Decided: D6; Proposed (codes for every account) |
 | Address comparison | Compare addresses in lowercase. A verified address belongs to one account only: a partial unique index on the lowercase address where `email_verified_at` is set. | Proposed |
 | Verification | An address can receive a reset link only after the user verifies it. | Proposed |
@@ -312,7 +312,7 @@ Every non-`GET` path above can also return `403 bad_origin` and `415`. `POST /ap
 
 | # | Question | When | Recommendation | Human decision (2026-12-05) |
 |---|---|---|---|---|
-| Q1 | Which email provider sends reset, verification and notice mail? Bead OtherTongue-uei.20. | G2 (plan section 6) | The comparison in bead OtherTongue-uei.20 recommends Zoho ZeptoMail, with Amazon SES (EU) second. `legal-privacy` checks the terms. | **Zoho ZeptoMail.** Still to choose: the data centre (EU or India). |
+| Q1 | Which email provider sends reset, verification and notice mail? Bead OtherTongue-uei.20. | G2 (plan section 6) | The comparison in bead OtherTongue-uei.20 recommends Zoho ZeptoMail, with Amazon SES (EU) second. `legal-privacy` checks the terms. | **Zoho ZeptoMail.** Data centre: **US** (human, 2026-12-06). The first plan was EU or India. |
 | Q2 | Minimum password length: 15, 12 or 8 characters? | Before the password bead starts | 15 while the password is the only factor (NIST SP 800-63B rev. 4). Confirm the NIST figure first; the spike marks it unverified. | **12 characters.** This is below the NIST figure of 15, so keep the breached-password check and the rate limits. |
 | Q3 | How do we check breached passwords: a local list, the Have I Been Pwned range API, or no check? | Before the password bead starts | A local list of common breached passwords in the image. The range API sends part of a hash to a third party and needs the network. | Agreed: a local list in the image. |
 | Q4 | Can usernames contain ZWNJ (used in Telugu text to choose a glyph form)? | After merge (native speaker) | Keep the spike rule (reject) until the native speaker answers. | **Usernames may contain Unicode (UTF-8) characters**, Telugu included, under the rules in section 1 (one script, normalization, confusable check). ZWNJ and ZWJ stay rejected, because they are invisible characters (human confirmed, 2026-12-05). |
