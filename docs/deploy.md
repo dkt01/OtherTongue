@@ -106,30 +106,58 @@ Read the reports (XML files, usually zipped, sent to the report address) about o
 
 ## DNS updater
 
-The home IP address changes. A small container keeps the `A` record (and the `AAAA` record, if used) of `app.othertongue.net` at the current address. Decision: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 4. Files: `infra/dns/`.
+The home IP address changes. A small container keeps the `A` record (and the `AAAA` record, if used) of `app.othertongue.net` at the current address. Decision: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 4. Files: `infra/dns/`. The settings are in [building.md](building.md) (DNS updater settings).
 
 ### How it works
 
-1. Every 5 minutes, `infra/dns/update.sh` asks an address finder for the public address.
-2. It reads the record at deSEC. It writes only if the address differs. It writes only the `app` host and only the types `A` and `AAAA`.
-3. On an error it waits 30 seconds, then 60, 120 and so on, up to 1 hour. Then it tries again. A good run resets the wait.
-4. The log has one line for each change or error. It has no token and no response body. A wrong token gives `deSEC refused the token (HTTP 401)`.
+1. Every 5 minutes, `infra/dns/update.sh` asks deSEC's own address service for the public address (`checkipv4.dedyn.io`, and `checkipv6.dedyn.io` if IPv6 is on). No new party is trusted: deSEC already holds the zone.
+2. It refuses an address that is not public: private (RFC 1918), loopback, link-local, CGNAT (100.64.0.0/10), documentation and reserved ranges, an octet above 255, or an IPv6 address outside `2000::/3`. It logs `did not return a public address; no write` and writes nothing.
+3. It reads the record at deSEC. It writes only if the address differs. It writes only the `app` host and only the types `A` and `AAAA`.
+4. After an error it waits 30 seconds, then 60, 120 and so on, up to 1 hour. Each record type has its own wait, so an AAAA problem never delays the A check. A good run resets the wait.
+5. curl uses only https (plain http only for `http://127.0.0.1` in tests) and limits the size of each reply. The container stops at once on `docker stop`.
 
-The settings are in [building.md](building.md) (DNS updater settings). The token is the `home-ip-updater` token. It is a secret file, never an environment value.
+The token is the `home-ip-updater` token. It is a secret file, never an environment value. The log has one line for each change or error. It has no token and no response body. Examples: `A record is current`, `A record of app.othertongue.net set to <address>`, `deSEC refused the token (HTTP 401) on read of A`, `retry A in 60s (failure 2 in a row)`.
+
+### Watch the logs
+
+The updater has no alert of its own. A failure shows only in its log. In Portainer, open the `dns-updater` container and its **Logs**, or run `docker logs <container>`. Look for lines that start with `error:` or `retry`. Check after any change of the home connection, and about once a week at first. `deSEC refused the token` means the token is wrong, deleted or lacks a policy. Fix the token file and the script reads it at the next check.
+
+### Things to know
+
+- **AAAA (IPv6).** Turn it on with `OT_DNS_IPV6=1` only when the NAS has a stable IPv6 address (not a temporary privacy address) and the router firewall lets inbound port 443 reach it. A wrong AAAA record sends IPv6 visitors nowhere.
+- **Turn IPv6 off.** Setting `OT_DNS_IPV6=0` does not delete the AAAA record. Delete it by hand in the deSEC dashboard.
+- **Stale answers.** The TTL is 3600 seconds. After an IP change, a resolver can serve the old address for up to 1 hour. With the 5 minute check, plan for about 65 minutes. This is a short outage, not an error.
+- **TTL at deSEC.** deSEC sets a minimum TTL for each account. If it rejects 3600 (log: `write of A failed (HTTP 400)`), read the minimum in the dashboard and set `OT_DNS_TTL` to it.
 
 ### Image
 
-`infra/dns/Dockerfile` builds from `alpine:3.22`, pinned by digest, and adds `curl`. The process runs as user 10001. We chose a short script over a ready image (for example `ddns-updater`). The script calls the deSEC REST API with the scoped token. We did not verify that a ready image respects per-record token policies, and the ready images keep the token in a config file.
+`infra/dns/Dockerfile` builds from `alpine:3.22`, pinned by the digest of the multi-architecture index (amd64, arm64, arm/v7 and others), so it builds on any NAS CPU. It adds `curl` (the `apk` package versions are not pinned). The process runs as user 10001. The root file system can be read-only.
+
+We chose a short script over a ready image (for example `ddns-updater`). The script calls the deSEC REST API with the scoped token, and we can test it. We did not check whether a ready image supports deSEC token policies or reads the token from a file.
 
 Run it like this (the Compose service comes with bead OtherTongue-uei.53):
 
 ```sh
 docker build -t othertongue-dns-updater infra/dns
-docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges   -e OT_DNS_TOKEN_FILE=/run/secrets/dns_updater_token   -v /path/to/secret-file:/run/secrets/dns_updater_token:ro   othertongue-dns-updater
+docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+  -e OT_DNS_UPDATER_TOKEN_FILE=/run/secrets/dns_updater_token \
+  -v /path/to/secret-file:/run/secrets/dns_updater_token:ro \
+  othertongue-dns-updater
 ```
 
-To update the base image: run `docker buildx imagetools inspect alpine:3.22`, copy the new digest into the `FROM` line, rebuild and run `npm run test:infra`.
+The secret file must be readable by user 10001.
+
+To update the base image:
+
+1. Run `docker buildx imagetools inspect alpine:3.22`.
+2. Check that `MediaType` is `application/vnd.oci.image.index.v1+json` and that the list has your platforms.
+3. Copy the top `Digest:` into the `FROM` line.
+4. Rebuild the image and run `npm run test:infra`.
 
 ### Set up the deSEC tokens
 
-`infra/dns/desec-setup.sh` creates the policies for the two scoped tokens (`caddy-acme` and `home-ip-updater`) and tests that each token fails on any other record. It needs `bash`, `curl` and `python3`, and a temporary admin token (`temp-admin`) that can manage tokens. It asks for the secrets with no echo and never prints or stores them. Run it once with `bash infra/dns/desec-setup.sh`. Delete the temporary token afterward. The full DNS guide is bead OtherTongue-uei.54.
+`infra/dns/desec-setup.sh` creates the policies for the two scoped tokens (`caddy-acme` and `home-ip-updater`) and tests that each token fails on any other record. It needs `bash`, `curl` and `python3`, and a temporary admin token (`temp-admin`) that can manage tokens. It asks for the secrets with no echo and never prints or stores them. Run it once with `bash infra/dns/desec-setup.sh`. Delete the temporary token afterward.
+
+- **Live tests change the live zone.** Unless you pass `--no-test`, the script creates and deletes test records in the live zone: a TXT record at `_acme-challenge.app` and an A record at `app`. It skips the A test if an `app` A record already exists. Run it before the updater runs, or pass `--no-test`.
+- **Do not interrupt `--reset`.** With `--reset` the script first deletes the policies of a token. A token with no policy can write every record in the zone. If the script stops in that window, run it again with `--reset` at once, or delete the token in the dashboard.
+- The full DNS guide is bead OtherTongue-uei.54.
