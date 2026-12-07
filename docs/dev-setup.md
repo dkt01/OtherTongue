@@ -10,7 +10,7 @@ This guide works on Windows, macOS and Linux.
 | Node.js | 22.23.4+ or 24+ (`engines` in `package.json`; `.nvmrc` = 24, used by CI) | <https://nodejs.org/> or a version manager (fnm, nvm) |
 | Rust (rustup) | `rust-toolchain.toml` pins the version | Windows: `winget install Rustlang.Rustup`. macOS/Linux: <https://rustup.rs/> |
 | Python 3 + pre-commit | any recent (required) | `pip install pre-commit` |
-| `sh` and `curl` | any recent. Needed by `npm test` (DNS updater tests). Git Bash on Windows has both. macOS and Linux have both. | Windows: install Git for Windows (Git Bash). |
+| `sh` and `curl` | any recent. Needed by `npm test` (DNS updater tests). Git Bash on Windows has both. macOS and Linux have both. | Windows: install Git for Windows. Run `npm test` in Git Bash, or put the Git `bin` folder on `PATH`. |
 | Docker | any recent | Docker Desktop (Windows, macOS) or Docker Engine (Linux). Not needed until Phase 2. |
 | GitHub CLI (`gh`) | optional | <https://cli.github.com/> |
 | `gh stack` extension | optional; needed for stacked PRs (`docs/factory.md` section 9) | `gh extension install github/gh-stack` |

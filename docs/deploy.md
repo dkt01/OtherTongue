@@ -111,30 +111,30 @@ The home IP address changes. A small container keeps the `A` record (and the `AA
 ### How it works
 
 1. Every 5 minutes, `infra/dns/update.sh` asks deSEC's own address service for the public address (`checkipv4.dedyn.io`, and `checkipv6.dedyn.io` if IPv6 is on). No new party is trusted: deSEC already holds the zone.
-2. It refuses an address that is not public. Refused IPv4 addresses are private (RFC 1918), loopback, link-local, CGNAT (100.64.0.0/10), documentation, reserved, or have an octet above 255. Refused IPv6 addresses are outside `2000::/3`, in a documentation, Teredo or 6to4 range, or badly formed. It logs `did not return a public address; no write` and writes nothing.
+2. It refuses an address that is not public. Refused IPv4 addresses are private (RFC 1918), loopback, link-local, CGNAT (100.64.0.0/10), documentation, reserved, or have an octet above 255. Refused IPv6 addresses are outside `2000::/3`, in a documentation, Teredo or 6to4 range, or badly formed. It logs `error: the A finder did not return a public address; no write` (or `AAAA`) and writes nothing.
 3. It reads the record at deSEC. It writes only if the address differs. It writes only the `app` host and only the types `A` and `AAAA`.
 4. After an error it waits 30 seconds, then 60, 120 and so on, up to 1 hour. Each record type has its own wait, so an AAAA problem never delays the A check. A good run resets the wait.
-5. curl uses only https and limits the size of each reply. Plain http to `http://127.0.0.1` works in test mode only.
+5. curl uses only https and limits the size of each reply. Plain http works in test mode only, and only for `http://127.0.0.1` with a numeric port.
 6. On SIGTERM (for example `docker stop`), the script stops at once while it waits between checks. During a check, it stops when the request ends. A request takes 20 seconds at most. If Docker kills the container after its 10 second grace period, no harm is done: the script keeps no state.
 
-The token is the `home-ip-updater` token. It is a secret file, never an environment value. The log has one line for each start, stop, check result, change and error. Each line starts with a UTC time stamp, for example `2026-12-07T04:25:50Z`. The log has no token and no response body. Examples (without the time stamp): `A record is current`, `A record of app.othertongue.net set to <address>`, `deSEC refused the token (HTTP 401) on read of A`, `retry A in 60s (failure 2 in a row)`.
+The token is the `home-ip-updater` token. It is a secret file, never an environment value. The log has one line for each start, stop, check result, change and error. Each line starts with a UTC time stamp, for example `2026-12-07T04:25:50Z`. The log has no token and no response body. Examples (without the time stamp): `A record is current`, `A record of app.othertongue.net set to <address>`, `error: deSEC refused the token (HTTP 401) on read of A`, `retry A in 60s (failure 2 in a row)`.
 
 ### Watch the logs
 
-The updater has no alert of its own. A failure shows only in its log. In Portainer, open the updater container and its **Logs**, or run `docker logs <container>`. The container name comes with bead OtherTongue-uei.53. Look for lines that start with `error:` or `retry`. Check after any change of the home connection, and about once a week at first. `deSEC refused the token` means the token is wrong, deleted or lacks a policy. Fix the token file and the script reads it at the next check.
+The updater has no alert of its own. A failure shows only in its log. In Portainer, open the updater container and its **Logs**, or run `docker logs <container>`. The container name comes with bead OtherTongue-uei.53. Look for lines that have `error:` or `retry` after the time stamp. Check after any change of the home connection, and about once a week at first. `deSEC refused the token` means the token is wrong, deleted or lacks a policy. Fix the token file and the script reads it at the next check.
 
 ### Things to know
 
 - **AAAA (IPv6).** Turn it on with `OT_DNS_IPV6=1` only when the NAS has a stable IPv6 address (not a temporary privacy address) and the router firewall lets inbound port 443 reach it. A wrong AAAA record sends IPv6 visitors nowhere.
 - **Turn IPv6 off.** Setting `OT_DNS_IPV6=0` does not delete the AAAA record. Delete it by hand in the deSEC dashboard.
 - **Stale answers.** The TTL is 3600 seconds. After an IP change, a resolver can serve the old address for up to 1 hour. With the 5 minute check, plan for about 65 minutes. This is a short outage, not an error.
-- **TTL at deSEC.** deSEC sets a minimum TTL for each account. We did not check its value. If the log shows `deSEC write of A failed (HTTP 400)`, the TTL can be below that minimum. Look up the minimum in the deSEC documentation. Set `OT_DNS_TTL` to that value or higher.
+- **TTL at deSEC.** Each domain has a smallest TTL that deSEC accepts: the read-only field `minimum_ttl` ([deSEC domain documentation](https://desec.readthedocs.io/en/latest/dns/domains.html)). We did not read its value for our domain. A TTL below it can give `error: deSEC write of A failed (HTTP 400)`. In that case, set `OT_DNS_TTL` to `minimum_ttl` or higher.
 
 ### Image
 
-`infra/dns/Dockerfile` builds from `alpine:3.22`, pinned by the digest of the multi-architecture index. The index lists amd64, arm64, arm/v7 and other platforms. Check that your NAS CPU is in the list (the update steps below show how). It adds `curl` (the `apk` package versions are not pinned). The process runs as user 10001. The root file system can be read-only.
+`infra/dns/Dockerfile` builds from `alpine:3.22`, pinned by the digest of the multi-architecture index. On 2026-12-07 the index listed these Linux platforms: amd64, arm/v6, arm/v7, arm64/v8, 386, ppc64le, riscv64 and s390x. Check that your NAS CPU is in the list. It adds `curl` (the `apk` package versions are not pinned). The process runs as user 10001. The root file system can be read-only.
 
-We chose a short script over a ready image (for example `ddns-updater`). The script calls the deSEC REST API with the scoped token, and we can test it. We did not check whether a ready image supports deSEC token policies or reads the token from a file.
+Updater and token decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 4.
 
 Run it like this (the Compose service comes with bead OtherTongue-uei.53):
 
@@ -153,12 +153,22 @@ To update the base image:
 1. Run `docker buildx imagetools inspect alpine:3.22`.
 2. Check that `MediaType` is `application/vnd.oci.image.index.v1+json` and that the list has your platforms.
 3. Copy the top `Digest:` into the `FROM` line.
-4. Rebuild the image and run `npm run test:infra`.
+4. Rebuild the image with the `docker build` command above.
+5. Start the new image and check its log. `npm run test:infra` tests the script on your computer. It does not test the image.
 
 ### Set up the deSEC tokens
 
-`infra/dns/desec-setup.sh` creates the policies for the two scoped tokens (`caddy-acme` and `home-ip-updater`) and tests that each token fails on any other record. It needs `bash`, `curl` and `python3`, and a temporary admin token (`temp-admin`) that can manage tokens. It asks for the secrets with no echo and never prints or stores them. Run it once with `bash infra/dns/desec-setup.sh`. Delete the temporary token afterward.
+`infra/dns/desec-setup.sh` creates the policies for the two scoped tokens (`caddy-acme` and `home-ip-updater`). Then it tests that each token fails on other records.
 
-- **Live tests change the live zone.** Unless you pass `--no-test`, the script creates and deletes test records in the live zone: a TXT record at `_acme-challenge.app` and an A record at `app`. It skips the A test if an `app` A record already exists. Run it before the updater runs, or pass `--no-test`.
-- **Do not interrupt `--reset`.** With `--reset` the script first deletes the policies of a token. A token with no policy can write every record in the zone. If the script stops in that window, run it again with `--reset` at once, or delete the token in the dashboard.
+It needs `bash`, `curl` and `python3`. It also needs a temporary admin token (`temp-admin`) that can manage tokens. It asks for the secrets with no echo. It never prints or stores them.
+
+Run it once with `bash infra/dns/desec-setup.sh`. At the end, it asks if it must delete `temp-admin`. Answer yes. If you answer no, delete the token in the dashboard.
+
+| Option | Effect |
+|---|---|
+| `--reset` | Delete the existing policies of the two tokens, then set them again. |
+| `--no-test` | Set the policies only. Skip the live tests. |
+
+- **Live tests change the live zone.** Without `--no-test`, the script creates and deletes test records in the live zone. The records are a TXT record at `_acme-challenge.app` and an A record at `app`. It skips the A test if an `app` A record already exists. Run the script before the updater runs, or pass `--no-test`.
+- **Do not interrupt `--reset`.** With `--reset`, the script first deletes the policies of a token. A token with no policy can write every record in the zone. If the script stops in that window, run it again with `--reset` at once. As an alternative, delete the token in the dashboard.
 - **More.** The full DNS guide is bead OtherTongue-uei.54.

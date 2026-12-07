@@ -113,7 +113,8 @@ pre-commit runs the fast checks. CI runs the full checks for code and dependenci
 | `cargo test` | No | `Rust (fmt, clippy, test)` |
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
-| Type checks, Vitest, hook tests, DNS updater tests (`npm run test:infra`, needs `sh` and `curl`), builds, bundle budget | Hook tests only | `Web (format, lint, check, test, build)` |
+| Type checks, Vitest, hook tests, builds, bundle budget | Hook tests only | `Web (format, lint, check, test, build)` |
+| DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
 

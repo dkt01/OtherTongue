@@ -264,6 +264,7 @@ for (const good of [
   '2001:200::1',
   '2606:4700:0:0:0:0:0:1111',
   '2a00:1450:4001:81b::200e',
+  '2606:4700:1:2:3:4:5::', // 7 groups and "::"
 ]) {
   test(`accepts the public IPv6 address ${good}`, async () => {
     const fake = await startFake({ records: { 'app/A': V4 }, ip6: good });
@@ -317,6 +318,8 @@ for (const bad of [
   ':2606:4700::1', // lone colon at the start
   '2606:4700::1:', // lone colon at the end
   '2606:4700:::1',
+  '2606:4700:1:2::3:4:5:6', // 8 groups and "::"
+  '2606:4700:1:2:3:4:5:6::',
 ]) {
   test(`refuses the IPv6 finder reply "${bad}" and writes nothing for AAAA`, async () => {
     const fake = await startFake({ records: { 'app/A': V4 }, ip6: bad });
@@ -357,6 +360,53 @@ test('refuses a loopback URL with user info', async () => {
   assert.equal(fake.calls.length, 0);
 });
 
+test('refuses a URL with a line break', async () => {
+  const fake = await startFake();
+  for (const url of [
+    `${fake.base}/ip4\nhttp://evil.example/`,
+    `http://evil.example/\n${fake.base}/ip4`,
+    'https://example.invalid/\r',
+  ]) {
+    const r = await run(fake, { env: { OT_DNS_IP4_URL: url } });
+    assert.notEqual(r.code, 0, r.out);
+    assert.match(r.out, /must use https/);
+  }
+  fake.close();
+  assert.equal(fake.calls.length, 0);
+});
+
+test('refuses plain http to 127.0.0.1 outside test mode', { timeout: 20000 }, async (t) => {
+  const fake = await startFake();
+  const dir = mkdtempSync(join(tmpdir(), 'ot-dns-'));
+  const tokenFile = join(dir, 'token');
+  writeFileSync(tokenFile, GOOD);
+  // Without test mode the script never ends by itself, so stop it after its first retry line.
+  const child = spawn('sh', [SCRIPT], {
+    env: {
+      PATH: process.env.PATH,
+      OT_DNS_IP4_URL: `${fake.base}/ip4`,
+      OT_DNS_API: `${fake.base}/api/v1`,
+      OT_DNS_UPDATER_TOKEN_FILE: tokenFile,
+      OT_DNS_BACKOFF_BASE: '1',
+      OT_DNS_BACKOFF_MAX: '1',
+    },
+  });
+  t.after(() => {
+    child.kill();
+    fake.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  let out = '';
+  await new Promise((resolve) =>
+    child.stdout.on('data', (c) => {
+      out += c;
+      if (/retry A/.test(out)) resolve();
+    }),
+  );
+  assert.match(out, /finder URL for A must use https/);
+  assert.equal(fake.calls.length, 0);
+});
+
 test('refuses an interval or back-off base of 0 outside test mode', async () => {
   const fake = await startFake();
   for (const env of [{ OT_DNS_INTERVAL: '0' }, { OT_DNS_BACKOFF_BASE: '0' }]) {
@@ -375,38 +425,52 @@ test('refuses a non-numeric setting', async () => {
   assert.match(r.out, /not a whole number/);
 });
 
-test('stops fast on SIGTERM', { skip: process.platform === 'win32' }, async () => {
-  const fake = await startFake({ records: { 'app/A': V4 } });
-  const dir = mkdtempSync(join(tmpdir(), 'ot-dns-'));
-  const tokenFile = join(dir, 'token');
-  writeFileSync(tokenFile, GOOD);
-  const child = spawn('sh', [SCRIPT], {
-    env: {
-      PATH: process.env.PATH,
-      OT_DNS_API: `${fake.base}/api/v1`,
-      OT_DNS_IP4_URL: `${fake.base}/ip4`,
-      OT_DNS_UPDATER_TOKEN_FILE: tokenFile,
-      OT_DNS_TEST_MODE: '1', // allows http to the fake; the sleep command stays "sleep"
-    },
-  });
-  let out = '';
-  const started1 = new Promise((resolve) =>
-    child.stdout.on('data', (c) => {
-      out += c;
-      if (/start:/.test(out)) resolve();
-    }),
-  );
-  await started1;
-  const started = Date.now();
-  const closed = new Promise((resolve) => child.on('close', (code) => resolve(code)));
-  child.kill('SIGTERM');
-  const code = await closed;
-  fake.close();
-  rmSync(dir, { recursive: true, force: true });
-  assert.equal(code, 0);
-  assert.ok(Date.now() - started < 2000);
-  assert.match(out, /stopping/);
-});
+test(
+  'stops fast on SIGTERM while it waits between checks',
+  { skip: process.platform === 'win32', timeout: 10000 },
+  async (t) => {
+    const fake = await startFake({ records: { 'app/A': V4 } });
+    const dir = mkdtempSync(join(tmpdir(), 'ot-dns-'));
+    const tokenFile = join(dir, 'token');
+    writeFileSync(tokenFile, GOOD);
+    const child = spawn('sh', [SCRIPT], {
+      detached: true, // own process group, so the cleanup can also kill a left-over sleep
+      env: {
+        PATH: process.env.PATH,
+        OT_DNS_API: `${fake.base}/api/v1`,
+        OT_DNS_IP4_URL: `${fake.base}/ip4`,
+        OT_DNS_UPDATER_TOKEN_FILE: tokenFile,
+        OT_DNS_TEST_MODE: '1', // allows http to the fake; the sleep command stays "sleep"
+      },
+    });
+    t.after(() => {
+      try {
+        process.kill(-child.pid, 'SIGKILL');
+      } catch {
+        // The group is gone: this is the normal case.
+      }
+      fake.close();
+      rmSync(dir, { recursive: true, force: true });
+    });
+    // "close" needs the end of stdout. A sleep that stays behind holds stdout open.
+    const closed = new Promise((resolve) => child.on('close', (code) => resolve(code)));
+    let out = '';
+    // After this line the script is in its 300 s wait.
+    await new Promise((resolve) =>
+      child.stdout.on('data', (c) => {
+        out += c;
+        if (/A record is current/.test(out)) resolve();
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200)); // let the sleep start
+    const started = Date.now();
+    child.kill('SIGTERM');
+    const code = await closed;
+    assert.equal(code, 0);
+    assert.ok(Date.now() - started < 2000);
+    assert.match(out, /stopping/);
+  },
+);
 
 test('refuses to start without a readable token file', async () => {
   const fake = await startFake();

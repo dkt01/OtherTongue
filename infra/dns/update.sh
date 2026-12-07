@@ -8,7 +8,7 @@
 #   3. read the record at deSEC, and write it only if the address differs.
 # After an error, wait with exponential back-off. A and AAAA back off on their own.
 # The token comes from a file. It never goes to a log or to a command line.
-# Needs POSIX sh, curl, grep, sed, tr and date.
+# Needs POSIX sh, curl, grep, sed, tr, wc and date.
 set -u
 
 DOMAIN=${OT_DNS_DOMAIN:-othertongue.net}
@@ -48,8 +48,10 @@ case "$IPV6" in 0 | 1) ;; *) fatal "setting OT_DNS_IPV6 must be 0 or 1" ;; esac
 case "$DOMAIN$SUBNAME" in *[!A-Za-z0-9.-]*) fatal "domain or subname has a bad character" ;; esac
 [ -n "$TOKEN_FILE" ] && [ -r "$TOKEN_FILE" ] || fatal "OT_DNS_UPDATER_TOKEN_FILE is not set or not readable"
 
-# Stop fast on docker stop (SIGTERM) and Ctrl-C.
-trap 'log "stopping"; exit 0' TERM INT
+# Stop fast on docker stop (SIGTERM) and Ctrl-C. Kill the background sleep too, so it
+# does not stay behind and hold the output open.
+SLEEP_PID=
+trap '[ -z "$SLEEP_PID" ] || kill "$SLEEP_PID" 2>/dev/null; log "stopping"; exit 0' TERM INT
 
 # Read the token on each cycle, so a rotated secret file works with no restart.
 # The token goes to curl through a config on stdin, not through argv.
@@ -62,8 +64,13 @@ read_token() {
 
 # proto_for URL: https only. Plain http only in test mode, for 127.0.0.1 with a numeric
 # port. The strict pattern refuses http://127.0.0.1:x@host/ (curl reads x as a user name).
+# A URL with a line break is refused: grep would check each line on its own.
+NL='
+'
+CR=$(printf '\r')
 proto_for() {
   PROTO=
+  case "$1" in *"$NL"* | *"$CR"*) return ;; esac
   case "$1" in https://*) PROTO=https; return ;; esac
   if [ "$TEST_MODE" = 1 ] && printf '%s' "$1" | grep -Eq '^http://127\.0\.0\.1:[0-9]+(/|$)'; then
     PROTO=http
@@ -122,11 +129,11 @@ valid6() {
   printf '%s' "$1" | grep -Eq '^[0-9A-Fa-f:]+$' || return 1
   printf '%s' "$1" | grep -Eq '[0-9A-Fa-f]{5}' && return 1 # group over 4 digits
   case "$1" in *:::* | *::*::*) return 1 ;; esac # at most one "::"
-  _n=$(printf '%s' "$1" | tr -cd ':' | wc -c)
-  _n=$((_n + 0))
+  _groups=$(printf '%s' "$1" | tr ':' '\n' | grep -c .)
+  _colons=$(($(printf '%s' "$1" | tr -cd ':' | wc -c) + 0))
   case "$1" in
-    *::*) [ "$_n" -ge 2 ] && [ "$_n" -le 8 ] || return 1 ;; # at most 7 groups
-    *) [ "$_n" -eq 7 ] || return 1 ;; # exactly 8 groups
+    *::*) [ "$_groups" -le 7 ] || return 1 ;; # "::" stands for at least one group
+    *) [ "$_colons" -eq 7 ] && [ "$_groups" -eq 8 ] || return 1 ;; # exactly 8 groups
   esac
   case "$1" in :[!:]* | *[!:]:) return 1 ;; esac # no lone colon at either end
   _lc=$(printf '%s' "$1" | tr 'A-F' 'a-f')
@@ -256,6 +263,8 @@ while :; do
   [ "$wait_s" -gt 0 ] || wait_s=0
   # Sleep in the background and wait for it, so the trap runs at once on SIGTERM.
   $SLEEP_CMD "$wait_s" &
-  wait $!
+  SLEEP_PID=$!
+  wait "$SLEEP_PID"
+  SLEEP_PID=
   CLOCK=$((CLOCK + wait_s))
 done
