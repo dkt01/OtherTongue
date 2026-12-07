@@ -15,26 +15,43 @@ Bead OtherTongue-6l7.48 writes these sections, except item 7. Each section follo
    - the allowed positions of the unit in the clip word W, for each letter;
    - the closed list of rare letters that are recognition only (curriculum A5);
    - the gloss wording;
-   - the clip text frame for each kind, with the options. Linguist task: confirm each frame with native listening.
+   - the clip text frame for each kind, with the options. The linguist confirms each frame by native listening.
+   - the decodable-word check: how a word splits into met akshara (ADR-0010 section 3, rule 5).
 4. The closed list of real-world font IDs, mapped to the [ADR-0003](../adr/0003-telugu-fonts.md) font table (ADR-0010 section 11).
 5. Strict mode (ADR-0010 section 6):
    - the left-out lesson report and the repeat rule;
-   - the removal of left-out IDs from `unit.lessons`;
+   - the removal of left-out IDs from `unit.lessons`, and of empty units from `track.units`;
    - the manifest mode field, the release checks and the override input.
 6. The validator check list (ADR-0010 sections 3 to 7). Each check is an error or a warning. Each check has a passing and a failing fixture. The list includes:
    - the quiz types for each `akshara_kind` and for the rare letters;
    - no `gloss` or `romanization` facet on an akshara, in any quiz type;
-   - the akshara ID fold check and the ID collision check;
+   - the akshara ID fold check, the colon check and the ID collision check;
    - the warning for a `doubled` or `conjunct` item that no quiz target of its lesson contains;
-   - the detection of Latin-letter Telugu words in note `text_en`.
+   - the detection of Latin-letter Telugu words in note `text_en`;
+   - the `romanization` field values of a `present` step, and the tracing target kinds.
 7. Alpha mode: the validator mode, the draft flag of a lesson and of a clip, and how each flag clears. Bead OtherTongue-6l7.157 writes this section (ADR-0010 section 6).
 8. The default refresher placement: one refresher at the end of each stage for each strand (ADR-0010 section 8).
-9. The lesson engine API: `LessonInput`, `EngineState`, `Action`, `EngineEvent`, the review record fields and the outcome table (ADR-0010 section 10).
+9. The lesson engine API (ADR-0010 section 10):
+   - `LessonInput`, `EngineState`, `Action`, `EngineEvent`, the review record fields and the outcome table.
+   - `LessonInput` holds only resolved records. The caller reads them in one transaction through the active-pack pointer.
+   - A missing lesson ref: the caller refuses to start. A missing due-review ref: the caller drops that step.
+   - Matching: a pair is correct only if its left side matched the right side on the first try. A wrong attempt from a left side marks that left item wrong.
 10. Test cases for the answer-conflict pool (ADR-0010 section 9). Cover these cases:
     - a lesson with due reviews and a refresher;
     - forms of one lexeme;
-    - a recall step with `accepts`.
+    - a recall step with `accepts`;
+    - a due-review step copied from an authored step (ADR-0010 section 7, rule 2);
+    - an akshara and a word with the same script: the akshara is not a pool entry.
 11. Native speaker question: are suffixes such as ని, కి, లో and గారు particle lexemes or forms (ADR-0010 section 4)?
+
+## Spec questions
+
+Bead OtherTongue-6l7.48 answers these.
+
+1. In a listening step, can the carrier word W in the clip give the answer away?
+2. The SRS ADR (bead OtherTongue-6l7.25) must state that items with no quiz are not enrolled.
+3. ఞ in జ్ఞ sounds like "gn". Do the allowed positions mean the written letter or the sound? The linguist confirms.
+4. Add a validator check that the clip word W is met, shown or decodable?
 
 ## Links
 
