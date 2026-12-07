@@ -6,6 +6,7 @@
 |---|---|
 | Set up a development machine | [dev-setup.md](dev-setup.md) |
 | Build, test, and what CI runs | [building.md](building.md) |
+| Set up `gh stack` for stacked PRs (optional) | [dev-setup.md, section 1](dev-setup.md#1-install-the-tools) |
 | Dependency updates and advisories | [dependencies.md](dependencies.md) |
 | How to contribute | [../CONTRIBUTING.md](../CONTRIBUTING.md) |
 | Writing style (STE100) | [writing-guide.md](writing-guide.md) |

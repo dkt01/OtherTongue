@@ -69,6 +69,8 @@ for (const tokens of segments) {
 
   // gh-stack extension binary or the `gs` alias: `merge` is blocked.
   if (/(^|[\\/])(gh-stack|gs)(\.exe)?$/i.test(head)) {
+    if (t.slice(1).some((a) => a === 'alias'))
+      block('do not run gh-stack alias. It installs a wrapper that skips this hook.');
     if (t.slice(1).some((a) => a === 'merge'))
       block('agents must not merge stacked pull requests (gh-stack merge). The human merges.');
     continue;

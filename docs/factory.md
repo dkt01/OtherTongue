@@ -128,6 +128,7 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 | **Risk** | low / medium / high — <reason, one line> |
 | **Rounds** | <x> fix rounds — standard / round-extender / human — <n> panel runs, <r> reviewer-runs, <t> tokens or n/a |
 | **Bead** | <id> — <title> |
+| **Head SHA** | <reviewed head commit> (only for a stacked PR) |
 | **Native speaker** | <what is asked> — <file or bead> — blocks merge / after merge |
 
 ### What changed
@@ -223,6 +224,7 @@ A stack is a chain of PRs where each PR is based on the branch of the PR below i
 3. State the order and which beads form one stack.
 4. Do not dispatch a later bead until its parent PR is `ready for human`. A parent PR in the panel fix loop does not count.
 5. `/build-bead` step 1.2 lets a bead continue if its only open dependency is its `stacked on` bead. The PR of that bead must be `ready for human`.
+6. If the parent PR merges before the child is dispatched, clear `stacked on` in the notes of the child. The child then builds from `origin/main` as a bead that is not stacked.
 
 ### Rules for agents
 
@@ -233,7 +235,11 @@ A bead is stacked when its notes say `stacked on <bead>` or `stack bottom`.
 3. The first line of the PR body of each layer above the bottom is `Stacked on #N (merge #N first)`. `N` is the PR number of the layer below. The bottom PR has no such line.
 4. A stack has ONE worktree, `../OtherTongue-wt/stack-<bottom-id>`. Only one agent at a time works in it. Remove it only after the top PR merges.
 5. Join a stack with the command that fits the case:
-   - The parent is a plain branch with an open PR, and not in a stack: remove the parent's bead worktree first. Do this only after `git status` shows it clean and the branch is pushed. Then make the stack worktree. Run `gh stack init <parent-branch> <own-branch>`. Then run `gh stack submit --auto`. It keeps the parent PR and opens the child as a draft.
+   - The parent is a plain branch with an open PR, and not in a stack. Remove the parent's bead worktree first.
+     - Do this only after `git status` shows it clean and the branch is pushed.
+     - Then make the stack worktree.
+     - Run `gh stack init <parent-branch> <own-branch>`.
+     - Then run `gh stack submit --auto`. It keeps the parent PR and opens the child as a draft.
    - The parent is already in a stack: run `gh stack add <branch>` in the stack worktree. If the stack is not tracked locally, run `gh stack checkout <stack-number or parent PR number>` first.
    - `gh stack init <parent> <child>` fails with exit 5 ("already exists in a stack") when the parent is in a stack. Use `gh stack add` then.
    - `gh stack link <stack-number> <branch>` adds a branch to a stack on GitHub. It sets no local tracking.
@@ -247,10 +253,10 @@ A bead is stacked when its notes say `stacked on <bead>` or `stack bottom`.
    - Check `gh pr view <n> --json isDraft` for each PR. If it is not a draft, stop.
 9. After the push, wait for CI. Cancelled checks after a push are expected. Refresh each Review Packet. The packet records the reviewed head SHA. Tell the human to merge with `gh pr merge --match-head-commit <sha>`. The human can also check the SHA in the UI.
 10. Return each PR that was ready before the push to `Ready for human review`. Use the PR numbers you wrote down in rule 8. Use the steps in section 5: `gh pr ready`, swap the label, set the Status row. Skip this if the panel must run again (rule 11).
-11. Run the panel again if the rebase needed conflict resolution. Run it again if `git rerere` replayed a resolution. Check `git rerere status`. Look for "Resolved ... using previous resolution" in the output.
+11. Run the panel again if the rebase needed conflict resolution. Run it again if `git rerere` replayed a resolution. In the output of `gh stack rebase --upstack`, `sync` or `submit`, look for `Resolved '<file>' using previous resolution`.
 12. If sync reports a divergence or a conflict, stop and report. Run `gh stack rebase --abort` to restore all branches.
 13. To fix a lower layer, do rule 8 first. Work in the stack worktree. Switch to the layer branch with `git switch <branch>`. Commit the fix. Run `gh stack rebase --upstack`. Then run `gh stack push`. Then do rules 9 to 12. A parent fix round and the build of its stacked child never overlap.
-14. Run `gh stack submit --auto` to open PRs. It opens them as drafts. The titles are commit subjects. Edit them with `gh pr edit`.
+14. Run `gh stack submit --auto` to open PRs. It opens them as drafts. The titles are commit subjects. Edit each title with `gh pr edit`.
 15. If the first `gh stack submit --auto` shows that stacked PRs are not enabled for this repository, stop. Record the exact message. Tell the human.
 
 ### Commands

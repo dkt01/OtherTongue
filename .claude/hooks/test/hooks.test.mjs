@@ -80,6 +80,8 @@ test('blocks hook skipping and merging', () => {
     '/usr/bin/gh-stack merge 2',
     'gh-stack.exe merge',
     'gs merge',
+    'gh-stack alias sm',
+    'gs alias sm',
     '/usr/bin/gh pr merge 3',
     '"C:/Program Files/GitHub CLI/gh.exe" pr merge 3',
     'gh alias set sm "stack merge"',
