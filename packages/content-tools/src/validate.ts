@@ -30,6 +30,8 @@ export interface ValidateResult {
   warnings: ContentError[];
   filesChecked: number;
   summary: Summary;
+  /** The records that passed the checks on each file. The pack build reads them. */
+  corpus: Corpus;
 }
 
 /** Find `\uXXXX` escapes of code points above U+007F in raw JSON text (ADR-0008 section 1, rule 3). */
@@ -262,5 +264,6 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
     warnings: report.warnings,
     filesChecked: files.length,
     summary: summarize(corpus),
+    corpus,
   };
 }

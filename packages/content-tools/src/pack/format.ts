@@ -1,0 +1,112 @@
+/**
+ * The content pack format (ADR-0002 "Content packs"). The app reads these types.
+ * `schemaVersion` is the version of this format, not of the source files (ADR-0008 section 13,
+ * rule 6). Bump it when a change would break an installed app.
+ */
+
+export const PACK_SCHEMA_VERSION = 1;
+/** The oldest app version that can read this format. */
+export const MIN_APP_VERSION = '0.1.0';
+/** A pack file must be smaller than this (ADR-0002 "Content packs" item 16). */
+export const MAX_PACK_BYTES = 2 * 1024 * 1024;
+/** ADR-0002 "Content packs" item 15. */
+export const ITEM_ID = /^[a-z0-9-]{1,64}$/;
+
+export const PACK_LICENSE = 'CC-BY-SA-4.0';
+/** The credit text of `content/NOTICE.md`. A test keeps the two equal. */
+export const PACK_ATTRIBUTION =
+  '"Other Tongue Telugu corpus" by the Other Tongue contributors, https://github.com/dkt01/OtherTongue, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Seed vocabulary and review by a native Telugu speaker, who asked not to be named.';
+
+/** `draft` items never ship (ADR-0008 section 10, "What ships"). */
+export type ShippedState = 'agent-checked' | 'native-verified';
+
+/** The app must accept an enum value that it does not know (ADR-0008 section 13, rule 7). */
+export interface PackSpelling {
+  script: string;
+  romanization_iso15919: string;
+  romanization_casual: string[];
+  search_spellings?: string[];
+  accepted_spellings?: string[];
+  regions?: string[];
+  region_notes?: string | null;
+  tts_text?: string | null;
+}
+
+export interface PackForm extends PackSpelling {
+  id: string;
+  kind: string;
+  features?: Record<string, string>;
+  gloss_en?: string[];
+  register?: string;
+}
+
+interface PackRecordBase {
+  id: string;
+  verification: ShippedState;
+}
+
+export interface PackLexeme extends PackRecordBase, PackSpelling {
+  type: 'lexeme';
+  gloss_en: string[];
+  part_of_speech: string;
+  register: string;
+  tags?: string[];
+  forms?: PackForm[];
+  examples?: string[];
+  synonyms?: string[];
+}
+
+export interface PackExample extends PackRecordBase, PackSpelling {
+  type: 'example';
+  translation_en: string;
+  literal_en?: string;
+  register: string;
+  tags?: string[];
+}
+
+export interface PackKinRule extends PackRecordBase {
+  type: 'kin-rule';
+  paths: string[];
+  speaker: string;
+  rel_age_to_speaker: string;
+  terms: { id: string; use: string }[];
+}
+
+export type PackRecord = PackLexeme | PackExample | PackKinRule;
+
+/** A retired ID. The app maps old events to the new item (ADR-0008 section 2, rule 8). */
+export interface PackAlias {
+  id: string;
+  type: 'alias';
+  superseded_by: string;
+}
+
+export type PackItem = PackRecord | PackAlias;
+
+export interface Pack {
+  schemaVersion: number;
+  packId: string;
+  version: number;
+  language: string;
+  license: string;
+  attribution: string;
+  items: PackItem[];
+}
+
+export interface PackFileEntry {
+  /** Relative to the folder of the pack version, with forward slashes. */
+  path: string;
+  byteLength: number;
+  sha256: string;
+}
+
+export interface PackManifest {
+  packId: string;
+  version: number;
+  byteLength: number;
+  sha256: string;
+  itemCount: number;
+  schemaVersion: number;
+  minAppVersion: string;
+  files: PackFileEntry[];
+}
