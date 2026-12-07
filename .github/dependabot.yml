@@ -34,6 +34,11 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    # The @types/node major version must match the Node version in .nvmrc.
+    # Change both in the same PR. See docs/dependencies.md.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: build
       include: scope
