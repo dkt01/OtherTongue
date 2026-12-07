@@ -224,7 +224,7 @@ Otherwise the lesson is **draft**. The state is not a field in the lesson file, 
 
 **Alpha mode.** Bead OtherTongue-6l7.157 designs the alpha mode. It decides the draft flag for each lesson and each clip. It decides the banner "Draft lesson, not yet checked by a native speaker". It also decides how the build selects the mode, the alpha release path and the label rule of [factory.md](../factory.md) section 5. Alpha 0 does not use the strict release workflow.
 
-[ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) gives the alpha mode and answers the question below (section 10, row A9).
+[ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) gives the alpha mode and answers the question below (section 10, row A8).
 
 Question for bead OtherTongue-6l7.157: in an alpha pack, a draft lesson can have items with no clip. On a device with no Telugu voice, this ADR proposes that listening steps use the skip of ADR-0006 D12, rule 1. This conflicts with ADR-0006 D12 rule 4. Consequences lists the amendment.
 

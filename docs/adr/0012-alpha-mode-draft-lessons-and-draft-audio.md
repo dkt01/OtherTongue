@@ -4,9 +4,9 @@
 - **Date:** 2026-12-06
 - **Deciders:** Project owner (human approver); architect-frontend
 - **Bead:** OtherTongue-6l7.157
-- **Decision record:** in the `--design` field of the bead. It waits for the skeptic answer and the human scope answer (open).
+- **Decision record:** in the `--design` field of the bead. The human answered the three panel questions on 2026-12-07 (AH6 to AH8). The record waits for acceptance.
 - **Spec:** [docs/specs/lessons.md](../specs/lessons.md), section "Alpha mode" (written in this bead)
-- **Relation to other ADRs:** When accepted, this ADR supersedes in part these accepted rules, for alpha packs only: [ADR-0002](0002-offline-storage-and-sync.md) "Signature" (Alpha 0), [ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D4 rule 6 and its `screened` row, D6 rule 4, D9 rule 6, D10 rule 6 and D12 rule 4, [ADR-0008](0008-content-schema.md) section 10 "What ships", and [ADR-0009](0009-generated-audio-build-storage-and-pinning.md) section 6 row `screened`. Section 10 lists each change. Strict mode keeps every one of these rules.
+- **Relation to other ADRs:** When accepted, this ADR supersedes some accepted rules in part, for alpha packs only. Section 10 lists each rule. Strict mode keeps every one of these rules.
 
 ## Context
 
@@ -17,32 +17,35 @@ Human decisions that this ADR applies. Do not change them here.
 | # | Decision | Source |
 |---|---|---|
 | AH1 | Alpha 0 and Alpha 1 can ship lessons and lesson audio that the native speaker has not approved. Each draft lesson shows the banner "Draft lesson, not yet checked by a native speaker". The banner goes away when the speaker approves the lesson. Gate G3 still needs speaker approval of all lesson text and audio. | Human, 2026-12-06 (project memory `draft-lessons-alpha-human-2026-12-06`; bead OtherTongue-6l7.157) |
-| AH2 | Alpha 0 is a local-only static PWA for the human and a few friends. No accounts, no sync, device text-to-speech, romanized recall. | Human, 2026-12-06 (bead OtherTongue-6l7.161; ADR-0010 ADR-H4) |
+| AH2 | Alpha 0 is a local-only static PWA for the human and a few friends. No accounts, no sync, device text-to-speech, romanized recall, no on-screen keyboard. | Human, 2026-12-06 (bead OtherTongue-6l7.161; ADR-0010 ADR-H4) |
 | AH3 | Alpha 1 has about 5 users, accounts, sync, the keyboard, the dictionary, the problem report and Parler audio. Then gate G3 follows. | Human, 2026-12-06 (project memory `draft-lessons-alpha-human-2026-12-06`) |
 | AH4 | Both test phones (iPhone and Android) have a Telugu voice. | Human, 2026-12-06 (bead OtherTongue-6l7.158 notes) |
 | AH5 | The native-verified-only rule stays as the strict-mode rule. | Human, 2026-12-06 (bead OtherTongue-6l7.24 notes) |
+| AH6 | "#78 agree with the three recommendations": keep the "Did you hear Telugu?" check in Alpha 0; no `screened` Parler clips in Alpha 1 lessons; one origin for Alpha 0, Alpha 1 and production. | Human, 2026-12-07 (PR #78, panel run 1) |
+| AH7 | "Learners shouldn't be able to skip quizes". A quiz step with no audio facet has no skip. | Human, 2026-12-07 (PR #78) |
+| AH8 | "Keep the audio skip". A step with an audio facet keeps its skip with no penalty. | Human, 2026-12-07 (PR #78) |
 
 These accepted rules stop an alpha pack today:
 
 1. ADR-0008 section 10 "What ships": only `native-verified` items go into built-in lessons.
-2. ADR-0006 D4 rule 6 and ADR-0009 section 6: lesson audio ships only in state `approved`.
-3. ADR-0006 D9 rule 6: pack items never use the device voice. Alpha 0 has no pack clips (AH2).
-4. ADR-0006 D6 rule 4 and D12 rule 4: the pack build refuses a pack with too many items with no audio, and a listening-only step whose item has no clip.
-5. ADR-0002 "Signature": every pack is signed. Alpha 0 has no signing key yet.
+2. ADR-0006 D9 (intro and rule 6): pack items never use the device voice. Alpha 0 has no pack clips (AH2).
+3. ADR-0006 D6 rule 4 limits the items with no audio to 5 %. It also needs audio on every dialogue line.
+4. ADR-0006 D12 rule 4: the pack build refuses a listening-only step whose item has no clip.
+5. ADR-0002 "Signature" and content packs rule 4: every pack is signed. Alpha 0 has no signing key yet.
 
 ## Decision
 
-The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with `agent-checked` records and lesson clips in state `screened`. The build marks each such lesson and clip with a derived `draft` flag. The app shows the banner on a draft lesson and the label "Draft audio" on draft audio. Alpha 0 and Alpha 1 ship alpha packs. Gate G3 and every later build ship strict packs.
+The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with `agent-checked` records. The build gives each lesson a derived `draft` flag. The app shows the banner on a draft lesson. Lesson clips ship only when `approved`, in both modes. Unreviewed lesson audio comes only from the device voice, with the label "Draft audio". Alpha 0 and Alpha 1 ship alpha packs. Gate G3 and every later build ship strict packs.
 
 | # | Decision | Section |
 |---|---|---|
 | D1 | The pack build takes `--mode strict` (the default) or `--mode alpha`. The manifest records the mode. The validator has no mode. | 1 |
 | D2 | An alpha pack keeps lessons with `agent-checked` records. It leaves out lessons with a ref to a `draft` record. | 2 |
-| D3 | A lesson clip ships in an alpha pack if it is `approved` or `screened`. | 2 |
-| D4 | The pack has a `draft` flag on each lesson and on each audio file. The build derives both. Source files never hold them. | 3, 4 |
+| D3 | A lesson clip ships only in state `approved`, in both modes (AH6). | 2 |
+| D4 | Each lesson in the pack has a `draft` flag. The build derives it. Source files never hold it. | 3, 4 |
 | D5 | The banner and the label "Draft audio" are visible text. | 5 |
-| D6 | In an alpha pack, the device voice can speak a pack item that has no clip. A step with an audio facet and no clip stays, with a skip. | 6 |
-| D7 | Alpha 0 deploys without the strict release workflow. Alpha 1 deploys signed alpha packs. G3 uses the strict release workflow. | 7 |
+| D6 | In an alpha pack, the device voice can speak a pack item that has no clip. A step with an audio facet and no clip stays, with its skip. Other quiz steps have no skip. | 6 |
+| D7 | One origin for all builds. One version sequence for each pack. The G3 app refuses alpha packs. | 7 |
 | D8 | Alpha 0 packs are not signed. Alpha 1 and later packs are signed. | 8 |
 
 ## 1. Pack modes and how the build selects the mode
@@ -51,89 +54,99 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 2. The manifest records the mode in the field `mode` ([ADR-0002](0002-offline-storage-and-sync.md) content packs, rule 1). This is the field of ADR-0010 section 6, rule 5.
 3. Only the alpha deploy jobs pass `--mode alpha` (section 7). The strict release workflow always uses strict mode. It refuses a manifest whose `mode` is `alpha` (ADR-0010 section 6, rule 5).
 4. Do not select the mode from an environment variable, a branch name or a file in `content/`. The option on the command line is the only input.
-5. **The validator has no mode.** `npm run content:validate` runs one set of checks. For each lesson, its report gives the state in strict mode and in alpha mode: `verified`, `draft` or `left out`. A `draft` or `left out` lesson is a report line, not a failure (ADR-0010 section 6, rule 4). This is the default answer to scope cut 1 of the decision record. If the human keeps a validator mode, this rule changes.
-6. The app does not read `mode`. It reads only the flags (section 3). In a strict pack every lesson flag is `false`.
+5. **The validator has no mode.** `npm run content:validate` runs one set of checks. For each lesson, its report gives the state in each mode: `verified`, `draft` or `left out`. A `draft` or `left out` lesson is a report line, not a failure (ADR-0010 section 6, rule 4). This applies scope cut 1 of the decision record.
+6. The app reads the lesson flags (section 3). It reads `mode` only for the check in section 7, rule 4.
+7. **Strict invariant.** The strict pack build and the strict release workflow fail if a lesson in the pack has `draft: true`.
 
 ## 2. What an alpha pack holds
 
 1. **Records.** Records in state `native-verified` and `agent-checked` can go into lessons. Records in state `draft` never ship ([ADR-0008](0008-content-schema.md) section 10).
 2. **Lessons.** The build leaves out each lesson with a ref to a `draft` record. The other lessons are kept. Then the build applies the repeat rule of ADR-0010 section 6, rule 2 to the kept lessons. So an alpha pack never quizzes an item whose teaching lesson was left out.
 3. ADR-0010 section 6, rule 3 applies: the build removes left-out lesson IDs from `unit.lessons` and empty units from `track.units`.
-4. **Clips on lesson items.** A clip in state `approved` or `screened` ships ([ADR-0009](0009-generated-audio-build-storage-and-pinning.md) section 6). A clip in any other state never ships: `generated`, `screen-failed`, `screen-borderline`, `rejected`, `superseded` or `withdrawn`. Its item ships with no clip.
-5. A `screened` clip ships only after the provenance checks of ADR-0009 section 7.8 run in CI and in the pack build (ADR-0009 Q8 answer). Until then, an alpha pack ships `approved` clips only. The other items ship with no clip.
-6. **No-audio limit.** ADR-0006 D6 rule 4 does not apply to an alpha pack. This covers the 5 % limit and the rule that every dialogue line has audio. The build still prints the counts of ADR-0006 D6 rule 5. ADR-0006 D6 rule 3 stays: no known-bad clip ships.
-7. **Dictionary.** Alpha mode does not change the dictionary. `agent-checked` items and `screened` clips ship with the "unverified" label (ADR-0006 D4, Q2), in both modes.
-8. **Report.** The build prints each draft lesson with the refs and clips that make it draft, as in ADR-0010 section 6, rule 4. The build does not fail on a draft lesson.
+4. **Clips on lesson items.** Only a clip in state `approved` ships, as in strict mode ([ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D4 rule 6; AH6). A clip in any other state does not ship. Its item ships with no clip.
+5. **No-audio limit.** ADR-0006 D6 rule 4 does not apply to an alpha pack. This covers the 5 % limit and the rule that every dialogue line has audio. The build still prints the counts of ADR-0006 D6 rule 5. ADR-0006 D6 rule 3 stays: no known-bad clip ships.
+6. **Dictionary.** Alpha mode does not change the dictionary. `agent-checked` items and `screened` clips ship with the "unverified" label (ADR-0006 D4, Q2), in both modes.
+7. **Report.** The build prints each draft lesson with the refs and clips that make it draft, as in ADR-0010 section 6, rule 4. The build does not fail on a draft lesson.
 
-## 3. Draft flags
+## 3. The lesson draft flag
 
-1. **Lesson flag.** Each lesson record in the pack has the field `draft` (boolean). The build writes `true` if the lesson is not verified (ADR-0010 section 6, items 1 and 2). Else it writes `false`.
-2. **Clip flag.** Each audio entry in the manifest `files` list has the field `draft` (boolean), next to `synthetic` and `generator` (ADR-0006 D10 rule 3; ADR-0009 section 10, rule 6). The build writes `true` if the status of the audio entry is not `approved`. In practice this is `screened`.
-3. A lesson is not verified if an item that it uses has an audio entry that is not `approved` (ADR-0010 section 6, item 2). This is true if the clip ships (`screened`) and if it does not ship (section 2, rule 4). So the lesson flag is `true`.
-4. An item with no audio key (ADR-0006 D5 step 6) does not make a lesson draft. The lesson flag then follows the records only.
-5. A strict pack has the same fields. Every lesson flag is `false`. A clip flag is `true` only on a dictionary clip.
-6. **Not in source files.** The lesson source schema has no `draft` field (ADR-0010 D4). The audio entry files of ADR-0009 have no `draft` field. The build computes both flags on each run. Nobody writes them.
+1. Each lesson record in the pack has the field `draft` (boolean). The build writes `true` if the lesson is not verified (ADR-0010 section 6, items 1 and 2). Else it writes `false`.
+2. **Audio keys.** An item counts against the lesson if its audio key names an entry that is not `approved`. A key with no audio entry counts the same way. In both cases the clip does not ship, and the lesson flag is `true`.
+3. An item with no audio key (ADR-0006 D5 step 6) does not make a lesson draft. Alpha 0 content has no audio keys, so its flag follows the records only.
+4. A strict pack has the same field. Every lesson flag is `false` (section 1, rule 7).
+5. **Not in source files.** The lesson source schema has no `draft` field (ADR-0010 D4). The build computes the flag on each run. Nobody writes it.
+6. **No clip flag.** Only `approved` clips ship in lessons (section 2, rule 4). So the pack has no draft flag for each clip. The dictionary keeps its "unverified" label.
 
-## 4. How a flag clears
+## 4. How the flag clears
 
-1. Nobody sets or clears a flag by hand. Each pack build computes it again.
+1. Nobody sets or clears the flag by hand. Each pack build computes it again.
 2. A record becomes `native-verified` only through the speaker's answer and a promotion PR by a maintainer ([ADR-0008](0008-content-schema.md) section 10; [factory.md](../factory.md) hard rule 7).
-3. A clip becomes `approved` only through the speaker's answer and a review record (ADR-0009 section 6).
-4. When the last record and the last clip of a lesson pass, the next pack build writes `draft: false`. The app installs the new pack version ([ADR-0002](0002-offline-storage-and-sync.md) content packs, rule 8). The banner goes away. The lesson ID and the learner's progress do not change.
+3. A clip becomes `approved` only through the speaker's answer and a review record ([ADR-0009](0009-generated-audio-build-storage-and-pinning.md) section 6).
+4. When the last record and the last clip of a lesson pass, the next pack build writes `draft: false`. The app installs the new pack version ([ADR-0002](0002-offline-storage-and-sync.md) content packs, rules 6 to 8). The banner goes away. The lesson ID and the learner's progress do not change.
 5. "The speaker approves the lesson" (AH1) means this: the speaker approved every record and every clip of the lesson. No lesson-level approval exists (ADR-0010 section 6).
-6. A flag can come back. If a record is reopened (ADR-0008) or a clip is withdrawn (ADR-0009), the next alpha pack shows the banner again. A strict pack leaves the lesson out, and the release check of ADR-0010 section 6, rule 6 reports it.
+6. The flag can come back. If a record is reopened (ADR-0008) or a clip is withdrawn (ADR-0009), the next alpha pack shows the banner again. A strict pack leaves the lesson out. Then the release check of ADR-0010 section 6, rule 6 fails, unless the human names the lesson in the override input.
 
 ## 5. Banner and labels in the app
 
 1. **Banner.** The text is exactly "Draft lesson, not yet checked by a native speaker". It is English text in the UI message catalog (ADR-0010 section 3, rule 2), not content.
 2. A lesson with `draft: true` shows the banner at lesson start and on each step. A lesson with `draft: false` shows no banner.
-3. The banner is visible text. It does not use color alone, and it is not only a tooltip or a `title` attribute ([ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D10 rule 6). Screen readers read it once at lesson start. It is not a live region on each step.
-4. **Draft audio label.** The text is exactly "Draft audio". It shows as visible text next to the play control of each clip with `draft: true`.
-5. Every play control that uses the device voice also shows "Draft audio" (section 6, rule 2). The device voice is never reviewed (ADR-0006 D9 rule 6).
-6. The label is part of the accessible description of the play control. The accessible name follows ADR-0006 D12 rule 5. In a quiz, the name and the description never give the answer away.
-7. The "synthetic voice" label of ADR-0006 D10 rule 6 stays on every synthetic clip.
-8. The lesson engine does not know about draft state (ADR-0010 section 10, rule 9). The player reads the flags from the pack.
-9. Beads OtherTongue-6l7.159 (banner) and OtherTongue-6l7.160 (label) build these rules with the design of bead OtherTongue-6l7.31.
+3. The banner is plain text before the first content of the step. It has no `alert` role and no live region. It does not move the focus. Screen readers meet it once at lesson start, in reading order.
+4. The banner is visible text. It does not use color alone, and it is not only a tooltip or a `title` attribute ([ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D10 rule 6). Its text has a contrast of 4.5:1 or more in both themes. It has an icon and a border, and both stay visible in forced-colors mode.
+5. **Draft audio label.** The text is exactly "Draft audio". It is visible text next to each play control that uses the device voice (section 6, rule 2). It is also in the accessible description of the control. The device voice is never reviewed (ADR-0006 D9 rule 6).
+6. A step shows the label once, even if it has more than one device-voice control.
+7. The accessible name follows ADR-0006 D12 rule 5. In a quiz, the name and the description never give the answer away.
+8. The lesson engine does not know about draft state (ADR-0010 section 10, rule 9). The player reads the flag from the pack.
+9. Beads OtherTongue-6l7.159 (banner) and OtherTongue-6l7.160 (label) build these rules with the design of bead OtherTongue-6l7.31. A `qa` bead adds NVDA and TalkBack checks for both.
 
 ## 6. Audio in alpha packs
 
-1. **Alpha 0 has no pack clips.** Lesson text plays with the device voice (bead OtherTongue-6l7.158).
-2. **Device voice for pack items.** In a lesson of an alpha pack, the device voice can speak the `script` of an item that has no shipped clip. ADR-0006 D9 rules 1 to 5 apply: a Telugu voice only, the "Did you hear Telugu?" check, a user gesture, and the naming rules. A shipped clip always wins over the device voice.
-3. **Steps with an audio facet and no clip.** The alpha pack build keeps a step with an `audio` facet whose item has no shipped clip. This covers `listening`, a `recall` or `recognition` step with an `audio` prompt, and a `matching` step with an `audio` side. ADR-0006 D12 rule 4 does not apply to an alpha pack.
-4. In such a step, the player uses the device voice if the voice check passed. Else the player shows the text "Audio is not available on this device" (ADR-0006 D12 rule 7) and offers the skip with no penalty (ADR-0006 D12 rule 1). The skip gives the outcome `skipped`, so no review record (ADR-0010 section 10, rules 5 and 6). This answers the question in ADR-0010 section 6.
-5. **Alpha 1.** Alpha 1 ships Parler clips. An `approved` clip has no draft label. A `screened` clip has the label "Draft audio" (section 2, rule 5). An item with no shipped clip uses the device voice, as in rule 2.
-6. **Strict mode.** ADR-0006 D4 rule 6, D6 rule 4, D9 rule 6 and D12 rule 4 apply with no change. The device voice never speaks a pack item.
+1. **Alpha 0 has no pack clips.** Lesson text plays with the device voice (bead OtherTongue-6l7.158). Alpha 1 adds `approved` Parler clips. Items with no shipped clip keep the device voice.
+2. **Device voice for pack items.** In a lesson of an alpha pack, the device voice can speak the `script` of an item that has no shipped clip. A shipped clip always wins over the device voice. ADR-0006 D9 rules 1 to 5 apply, with the "Did you hear Telugu?" check (AH6).
+3. **Device voice control.** Speech starts only when the learner presses the control. A second press stops it. The player stops speech on a skip and when the learner leaves the step. A press after the end plays it again. The slow toggle of ADR-0006 D12 rule 6 sets the speech rate to 0.75.
+4. **Steps with an audio facet and no clip.** The alpha pack build keeps such a step. This covers `listening`, a `recall` or `recognition` step with an `audio` prompt, and a `matching` step with an `audio` side. ADR-0006 D12 rule 4 does not apply to an alpha pack.
+5. **Sound steps setting.** The device settings hold a setting "Sound steps", on or off. The default is on. The voice-check answer "I cannot hear audio" sets it to off (ADR-0006 D9 rule 3). The learner can change it in the settings.
+6. If "Sound steps" is off, the player skips each step with an audio facet. It shows one notice at lesson start: "Steps with sound are off. You can turn them on in Settings."
+7. If "Sound steps" is on and the device has no Telugu voice, or the voice check answer is "No", the step shows: "This step needs sound. Skip it, or turn sound steps off in Settings." It offers the skip.
+8. If playback fails on a device that passed the check, the step shows "Audio is not available on this device" (ADR-0006 D12 rule 7) and offers the skip.
+9. **Skip rules.** The skip gives the outcome `skipped`, so no review record (ADR-0010 section 10, rules 5 and 6). A skipped step never blocks lesson completion. The skip control has a target of 44 by 44 CSS pixels or more. The messages of rules 7 and 8 are in a polite status region. The focus stays on the play control.
+10. **No other skips.** Only a step with an audio facet offers a skip (ADR-0010 section 5, rule 8; AH8). Other quiz steps have no skip (AH7).
+11. This answers the question in ADR-0010 section 6.
+12. **Strict mode.** ADR-0006 D6 rule 4, D9 rule 6 and D12 rule 4 apply with no change. The device voice never speaks a pack item.
 
-## 7. Release paths: Alpha 0, Alpha 1, then G3
+## 7. Release paths, origin and pack versions
 
 | Step | Users | Pack mode | Signed | Lesson audio | How it ships |
 |---|---|---|---|---|---|
-| Alpha 0 | The human and a few friends | `alpha` | No (section 8) | Device voice only | Static deploy of the PWA and the pack. Not the strict release workflow. |
-| Alpha 1 | About 5 users (AH3) | `alpha` | Yes | `approved` clips, `screened` clips with the label, device voice for the rest | Alpha deploy job from `main` that signs in the protected environment (ADR-0002 Q2) |
+| Alpha 0 | The human and a few friends | `alpha` | No (section 8) | Device voice only | Alpha deploy job. Not the strict release workflow. |
+| Alpha 1 | About 5 users (AH3) | `alpha` | Yes | `approved` clips, device voice for the rest | Alpha deploy job from `main` that signs in the protected environment (ADR-0002 Q2) |
 | G3 and later | All users | `strict` | Yes | `approved` clips only | Strict release workflow (ADR-0010 section 6, rules 5 to 7) |
 
-1. Alpha 0 does not use the strict release workflow. Its deploy job builds the pack with `--mode alpha`. The bead that builds the Alpha 0 deploy describes the job in [deploy.md](../deploy.md) (factory.md hard rule 9).
-2. Alpha 1 signs its packs with the key of ADR-0002 Q2. The job runs only on `main`, in the protected environment with the human as required reviewer.
-3. Gate G3 needs speaker approval of all lesson text and audio of units 1 to 9 ([plan](../plan.md) Phase 3). The G3 build is a strict pack. The human checks that it leaves out no lesson of units 1 to 9 (ADR-0010 section 6, rule 7).
-4. **From alpha to strict.** Lesson IDs do not change, so progress events stay valid. If strict mode leaves out a lesson, the path screen does not show it. Its events stay in the log, and the path screen ignores them (ADR-0010 section 2, rule 4).
+1. **One origin.** Alpha 0, Alpha 1 and production use the same origin for the app shell, the manifest and the packs (AH6; [ADR-0005](0005-hosting-deployment-and-tls.md)).
+2. **One version sequence.** Each pack ID has one version sequence for both modes. Each new pack has a higher version than every earlier pack of that ID. So the G3 strict pack replaces the last alpha pack (ADR-0002 content packs, rule 14).
+3. Alpha 0 does not use the strict release workflow. Its deploy job builds the pack with `--mode alpha`. The bead that builds the Alpha 0 deploy describes the job in [deploy.md](../deploy.md) (factory.md hard rule 9).
+4. **At G3.** The G3 app refuses a manifest whose `mode` is `alpha`. The alpha deploy job is removed in the same release.
+5. Gate G3 needs speaker approval of all lesson text and audio of units 1 to 9 ([plan](../plan.md) Phase 3). The G3 build is a strict pack. The human checks that it leaves out no lesson of units 1 to 9 (ADR-0010 section 6, rule 7).
+6. **From alpha to strict.** Lesson IDs do not change, so progress events stay valid. If strict mode leaves out a lesson, the path screen does not show it. Its events stay in the log, and the path screen ignores them (ADR-0010 section 2, rule 4).
 
 ## 8. Pack signature in Alpha 0
 
 Question from the bead: can Alpha 0 ship content packs with no Ed25519 signature? Answer: yes, with the conditions below.
 
 1. An Alpha 0 pack has no signature file. The Alpha 0 app has no signature check.
-2. **Why this is safe.** ADR-0002 "Signature", item 5: the signature protects against a changed mirror, CDN or separate pack store. It does not protect against a compromised app server, because that server also sends the app shell and its public keys. Alpha 0 serves the manifest and the pack from the same origin as the app shell, over HTTPS (ADR-0005). So a signature adds no protection there.
-3. The Alpha 0 app keeps all other checks of ADR-0002 content packs, rule 4: `packId` and `version`, then the size and the SHA-256 of the pack file. It keeps rules 5 to 14, and the rollback rule ("Signature", item 4).
-4. If Alpha 0 serves a pack from another origin, a CDN or a separate store, the pack needs a signature. This ADR then does not apply to that pack.
+2. **Why this is safe.** The signature protects against a changed mirror, CDN or separate pack store (ADR-0002 "Signature", item 5). It does not protect against a compromised app server, because that server also sends the app shell. Alpha 0 serves the pack from the app shell origin, over HTTPS (section 7, rule 1).
+3. The Alpha 0 app keeps the other checks of ADR-0002 content packs, rule 4. It checks `packId` and `version`. Then it checks the size and the SHA-256 of the pack file. It keeps rules 5 to 14 and the rollback rule ("Signature", item 4).
+4. If a pack comes from another origin, a CDN or a separate store, it needs a signature. This section then does not apply to that pack.
 5. Alpha 1 is the first build that signs packs. From Alpha 1, the app refuses a manifest with no valid signature. No setting turns the check off.
-6. The ADR-0002 Q2 key custody must exist before Alpha 1.
+6. **Unsigned packs on a device.** At start, the Alpha 1 app treats a pack installed with no signature as not installed. It installs the current signed pack before it shows content.
+7. The ADR-0002 Q2 key custody must exist before Alpha 1.
 
 ## 9. Content PRs and the native speaker label
 
 1. A PR that adds or changes draft lesson content does not need the label `needs native speaker` ([factory.md](../factory.md) section 5). Draft lesson content is a `track`, `unit`, `lesson` or `note` record, or an `agent-checked` record that a lesson refers to. An alpha pack shows it with the banner. A strict pack leaves it out.
 2. Hard rule 7 stays. No agent marks content `native-verified`. A promotion PR comes from a maintainer (ADR-0008, H7).
 3. A PR still needs the label if it must not merge until the speaker answers a question (factory.md section 5).
-4. Native speaker batch beads use the draft lesson report (section 2, rule 8) to choose rows, lowest confidence first.
+4. Native speaker batch beads use the draft lesson report (section 2, rule 7) to choose rows, lowest confidence first.
+5. Before G3, every `agent-checked` record that a lesson uses goes into a batch. The linguist does not leave it out as a high-confidence item.
 
 ## 10. Changes to accepted rules
 
@@ -141,26 +154,25 @@ Each accepted ADR gets a one-line pointer at the rule. The rule text does not ch
 
 | # | Accepted rule | Strict mode (no change) | Alpha mode (this ADR) |
 |---|---|---|---|
-| A1 | ADR-0006 D4 rule 6 and the `screened` row of the D4 table | Lesson audio ships only in state `approved`. | `screened` lesson clips also ship, with "Draft audio" (sections 2 and 5). |
-| A2 | ADR-0006 D6 rule 4 | At most 5 % of items with no audio. Every dialogue line has audio. | Does not apply. The counts are printed (section 2, rule 6). |
-| A3 | ADR-0006 D9 rule 6 | Pack items never use the device voice. | The device voice can speak an item with no shipped clip, with "Draft audio" (section 6, rule 2). |
+| A1 | ADR-0006 D4 rule 6 | Lesson audio ships only in state `approved`. | No change: alpha packs keep it (section 2, rule 4). |
+| A2 | ADR-0006 D6 rule 4 | At most 5 % of items with no audio. Every dialogue line has audio. | Does not apply. The counts are printed (section 2, rule 5). |
+| A3 | ADR-0006 D9, its intro and rule 6 | The device voice speaks only text that is not in a pack. | The device voice can speak an item with no shipped clip, with "Draft audio" (section 6, rule 2). |
 | A4 | ADR-0006 D10 rule 6 | Labels "synthetic voice", "recorded by a native speaker" and "unverified". | Adds the banner and "Draft audio" (section 5). |
-| A5 | ADR-0006 D12 rule 4 | The build refuses a listening-only step whose item has no clip. | The step stays. The player uses the device voice or the skip (section 6, rules 3 and 4). |
-| A6 | ADR-0009 section 6, row `screened` | Dictionary only, never in a lesson. | Also in a lesson, after the Q8 checks run (section 2, rule 5). |
-| A7 | ADR-0008 section 10, "What ships" | `native-verified` items go into built-in lessons. | `agent-checked` items also go into lessons, and the lesson has `draft: true` (sections 2 and 3). |
-| A8 | ADR-0002 "Signature" | Every pack is signed. | Alpha 0 packs are not signed (section 8). |
-| A9 | ADR-0010 section 6, "Alpha mode" and the question after it | Gives the alpha mode to this ADR. | Answered here. ADR-0010 gets a pointer. |
+| A5 | ADR-0006 D12 rule 4 | The build refuses a listening-only step whose item has no clip. | The step stays, with the device voice or the skip (section 6, rules 4 to 9). |
+| A6 | ADR-0008 section 10, "What ships" | `native-verified` items go into built-in lessons. | `agent-checked` items also go into lessons, and the lesson has `draft: true` (sections 2 and 3). |
+| A7 | ADR-0002 "Signature" and content packs rule 4 | Every pack is signed and verified. | Alpha 0 packs are not signed (section 8). |
+| A8 | ADR-0010 section 6, "Alpha mode" and the question after it | Gives the alpha mode to this ADR. | Answered here. ADR-0010 gets a pointer. |
 
 ## Options considered
 
 | Option | Advantages | Disadvantages |
 |---|---|---|
-| A. A pack build mode with derived flags (chosen) | One content tree. Flags cannot go stale. G3 uses the same build in strict mode. | Two pack modes to test. Alpha packs can hold unreviewed Telugu. |
+| A. A pack build mode with a derived lesson flag (chosen) | One content tree. The flag cannot go stale. G3 uses the same build in strict mode. | Two pack modes to test. Alpha packs can hold unreviewed Telugu. |
 | B. A `draft` or `approved` field in source lesson files | Easy to read. | Goes stale when an item is demoted (ADR-0010 option C). |
 | C. A lesson-level speaker approval record | Matches the words "approves the lesson". | A second approval path. The speaker approves the same items twice. |
 | D. Mode from an environment variable or the branch name | No option to pass. | A hidden input. A CI job can pick the wrong mode with no trace. |
 | E. A separate alpha content folder | Strict content stays clean. | Two copies of lessons. Merge conflicts. |
-| F. Device voice in Alpha 0 with no label | Less UI. | Unreviewed audio that looks reviewed. |
+| F. `screened` Parler clips in Alpha 1 lessons, with a clip flag | More Parler audio in Alpha 1. | A second flag and label. Unreviewed stress errors. The human cut it (AH6). |
 | G. Signed packs in Alpha 0 | One rule for all packs. | Needs the key custody of ADR-0002 Q2 before the first try-out. No gain on one origin. |
 
 ## Consequences
@@ -168,7 +180,7 @@ Each accepted ADR gets a one-line pointer at the rule. The rule text does not ch
 - **Good:**
   - Alpha users can learn from day one. The speaker's time goes to the rows that matter (section 9, rule 4).
   - G3 is unchanged: a strict pack, with speaker approval of all lesson text and audio.
-  - A promotion clears a flag with no extra step.
+  - A promotion clears the flag with no extra step.
 - **Bad:**
   - Alpha users can learn a wrong form or a wrong sound. The banner and the label tell them. The speaker's later fixes reach them in the next pack.
   - The device voice is not reviewed, and phones differ.
@@ -176,11 +188,13 @@ Each accepted ADR gets a one-line pointer at the rule. The rule text does not ch
   - The Alpha 0 app has no signature check. Alpha 1 adds it.
 - **Follow-up:**
   - Bead OtherTongue-6l7.48: the validator report for both modes (section 1, rule 5). Its acceptance criterion "In release mode, a lesson with an agent-checked item fails validation" conflicts with ADR-0010 section 6, rule 4 and with this ADR. The orchestrator edits it.
-  - Bead OtherTongue-6l7.49: `--mode`, the manifest field `mode` and the lesson flag.
-  - Bead OtherTongue-6l7.50: the clip flag in `files`.
-  - Beads OtherTongue-6l7.158, OtherTongue-6l7.159 and OtherTongue-6l7.160: the device voice, the banner and the label.
+  - Bead OtherTongue-6l7.49: `--mode`, the manifest field `mode`, the lesson flag and the strict invariant.
+  - Bead OtherTongue-6l7.50: no clip flag (section 3, rule 6). The orchestrator edits its notes.
+  - Bead OtherTongue-6l7.160: the label now applies to device-voice controls only. The orchestrator edits it.
+  - Beads OtherTongue-6l7.158 and OtherTongue-6l7.159: the device voice, the "Sound steps" setting and the banner.
   - The Alpha 0 deploy bead: the alpha deploy job, with no signature, and its section in deploy.md.
-  - The Alpha 1 sync bead: the signature check and the signing job.
+  - The Alpha 1 sync bead: the signature check, the signing job and the reinstall of unsigned packs.
+  - The G3 release bead: refuse `mode: alpha` and remove the alpha deploy job.
 
 ## Revisit when
 
@@ -191,5 +205,5 @@ Each accepted ADR gets a one-line pointer at the rule. The rule text does not ch
 ## Links
 
 - Spec: [docs/specs/lessons.md](../specs/lessons.md), section "Alpha mode"
-- [ADR-0002](0002-offline-storage-and-sync.md), [ADR-0006](0006-tts-model-credits-and-clip-replacement.md), [ADR-0008](0008-content-schema.md), [ADR-0009](0009-generated-audio-build-storage-and-pinning.md), [ADR-0010](0010-lesson-and-quiz-format.md)
+- [ADR-0002](0002-offline-storage-and-sync.md), [ADR-0005](0005-hosting-deployment-and-tls.md), [ADR-0006](0006-tts-model-credits-and-clip-replacement.md), [ADR-0008](0008-content-schema.md), [ADR-0009](0009-generated-audio-build-storage-and-pinning.md), [ADR-0010](0010-lesson-and-quiz-format.md)
 - [plan](../plan.md) section 3.4 and Phase 3; [factory.md](../factory.md) section 5

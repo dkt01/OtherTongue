@@ -124,7 +124,7 @@ Rules:
 4. **Consistency check.** Each production review batch has 3 hidden repeat pairs (the spike also used 3 pairs). A pair disagrees if either score ("correct sounds" or "natural") differs by more than 1 point between the two copies, or if one copy is `approved` and the other is `rejected`. So a pair that crosses the approval bar disagrees, even with a 1-point difference. This rule has not been tried on real review sessions (Q1). If 2 or more of the 3 pairs disagree, do not use the batch. Ask for a second session.
 5. The reviewer is `ns-1` or another native speaker with an opaque ID ([ADR-0007](0007-content-licence-and-source-use.md) section 5). The clip record stores the opaque ID only.
 6. Lesson audio ships only in state `approved`. This follows [pedagogy](../pedagogy.md) principle 7: a native speaker checks all lesson audio.
-   - Alpha packs: [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A1 changes this rule and the `screened` row above. Strict mode keeps them.
+   - Alpha packs keep this rule ([ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A1).
 7. If the written text is wrong, fix the content first. Then make the clip again. Do not rate a clip against wrong text.
 
 ### D5. Replacement ladder for a bad clip
