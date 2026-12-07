@@ -95,7 +95,7 @@ A **ref** is the ID of a lexeme, a form or an example. ADR-0008 IDs are unique i
 
 | Kind | Fields | What the learner does |
 |---|---|---|
-| `present` | `items` (1 to 5 refs), `say_aloud` (boolean), `romanization` (`show`, `fade` or `hide`), `fonts` (font IDs, section 11) | Sees each item in script with its meaning and audio. Says it aloud if `say_aloud` is true (not scored, curriculum section 3, rule 3). A dialogue is a `present` step with example refs in order. |
+| `present` | `items` (1 to 5 refs), `say_aloud` (boolean), `romanization` (rule 9), `fonts` (section 11) | Sees each item in script, with meaning and audio. Says it aloud if `say_aloud` is true (not scored). A dialogue lists example refs in order. |
 | `note` | `note` (a note ID) | Reads an English teaching note (section 4). |
 | `quiz` | `quiz` (section 5) | Answers one quiz item. |
 
@@ -105,13 +105,16 @@ Rules:
 
 1. **No Telugu in a lesson file.** The validator rejects any character of the Telugu block (U+0C00 to U+0C7F) in a `track`, `unit` or `lesson` file. So every Telugu string that a lesson shows comes from a record with `verification`.
 2. **No free text about Telugu in a lesson file.** The only free text is `title_en`. Instructions such as "Listen and repeat" come from the UI message catalog, keyed by step kind and quiz type. They are not content.
-3. Each item in `new_items` is met in the same lesson, before the first quiz step that refers to it.
+3. Each item in `new_items` is met in the same lesson, before the first quiz step that refers to it. The validator warns if no scored quiz step of the lesson has it as a target. Tracing does not count. Virama, doubled and conjunct items are exempt.
 4. **Earlier, in the same strand.** A quiz step refers only to items met earlier in the same strand. Earlier means in an earlier lesson, or in an earlier step of this lesson. This applies to targets, `choices`, `pairs` and `accepts`. The script path (curriculum A10) has only script lessons, so a script lesson cannot need a speech lesson. The reverse is also true.
-5. **Decodable words (Q6).** A script lesson can also quiz a word whose akshara are all met earlier in the script strand. No `present` step needs to show the word. The spec gives the check.
+5. **Decodable words (Q6).** A script lesson can also quiz a word whose akshara are all met earlier in the script strand. No `present` step needs to show the word. Such a word can appear only in `recognition`, `listening` and `matching` steps. It can appear only on the `script`, `audio` and `romanization` facets, never `gloss`. The validator rejects other uses. The spec gives the check.
 6. An item is in `new_items` of at most one lesson in the track. A word that a script lesson reads after a speech lesson taught it is reading practice, not a new item (curriculum A15).
 7. A superseded item is not a ref (ADR-0008 section 2, retired items, rule 7).
 8. A lesson is linear. v1 has no branches and no optional steps.
-9. **Romanization fade (Q7).** The author sets `romanization` on each `present` step by lesson position (curriculum section 3, rule 2). The default is `show`. The learner can always reveal a faded or hidden romanization in one action. The engine passes the field to the player. The ux-designer gives the look of `fade`.
+9. **Romanization fade (Q7).** The field `romanization` is `show` (the default), `fade` or `hide`. The author sets it by lesson position (curriculum section 3, rule 2). The validator warns on `fade` or `hide` in a speech lesson. The field also covers the ISO form of an akshara. Note item lists always show romanization.
+   - `fade` is a collapsed reveal control, not dimmed text, so it meets contrast. The ux-designer gives its look.
+   - The learner can always reveal the romanization in one action. This is player-local UI state, not the engine `reveal` action, and gives no event.
+   - v1 always shows script. The curriculum reading plan's "audio plus romanization only" display is a later ADR.
 
 ## 4. Note records and script items
 
@@ -121,7 +124,7 @@ Rules:
 |---|---|
 | `schema_version`, `type`, `id`, `language`, `revision` | ADR-0008 section 2. `type` is `note`. |
 | `text_en` | English text. No Telugu block characters. No placeholders. |
-| `items` | Refs that the note talks about, in order. The player shows them as a list under the text: script in a `lang="te"` span, the main casual romanization and the meaning. |
+| `items` | Refs that the note talks about, in order. The player lists them under the text: script (`lang="te"`), romanization and meaning. |
 | `tags`, `sources`, `questions`, `note`, `superseded_by` | As in an ADR-0008 example record. |
 | `verification` | ADR-0008 section 10. The required aspect is the new aspect `note`: fields `text_en` and `items`, with the order of `items` (Q5). |
 
@@ -157,7 +160,7 @@ Rules:
 5. **Fold.** Telugu ISO 15919 does not use f, q, w, x or z, so the fold is reversible. Other ISO letters stay the same. The spec gives the full table.
    - A dot below adds `x` (ṭ `tx`, ḥ `hx`). A dot above adds `z` (ṁ `mz`). An acute adds `q` (ś `sq`). A tilde adds `f` (ñ `nf`).
    - A ring below adds `w` (r̥ `rw`, l̥ `lw`). A macron repeats the last letter of the folded vowel (ā `aa`, r̥̄ `rww`, l̥̄ `lww`).
-   - The ISO form can use a colon as a separator (romanization.md 2.1, rule 9). An ID never has one. So the validator rejects an akshara item whose ISO form needs a colon, for example the stop-plus-h conjunct క్హ.
+   - The ISO form can use a colon as a separator (romanization.md 2.1, rule 9). An ID never has one. So the validator rejects an akshara item whose ISO form needs a colon. Stop-plus-h conjuncts such as క్హ are not taught in v1.
    - Any other mark (for example ṟ) is an error.
    - The validator computes each akshara ID from `script` and `akshara_kind` and rejects a mismatch. It rejects two akshara items with the same ID. Each ID matches ADR-0008 item ID rule 1.
 6. **Same script.** A syllable item and a vowel-sign item never have the same script. They do not appear in one quiz step.
@@ -171,7 +174,7 @@ Rules:
 11. **Display.** A `present` step shows an akshara with its ISO 15919 form beside the casual form.
 12. **Romanization.** Romanized recall never asks for an akshara. So akshara are exempt from the sibling rule (romanization.md section 5, rule 3). They are also exempt from the warning of ADR-0008 section 12, rule 7.
 13. The dictionary and search do not show akshara. Telugu digits use `numeral`, as now. The spec gives the gloss wording (for example "the letter ka").
-14. **Visarga and rare letters.** Curriculum A5 proposes recognition only for ఋ, ృ, ఘ, ఝ, ఠ, ఢ, ఙ and ఞ. The speaker has not answered for ఋ and ృ (keyboard.md question Q-N6). ౠ, ఌ and ౡ are not taught. The curriculum does not list ః yet. This ADR proposes ః as recognition only, in unit 9 and script path step S5 (curriculum section 4).
+14. **Visarga and rare letters.** Curriculum A5 proposes recognition only for ఋ, ృ, ఘ, ఝ, ఠ, ఢ, ఙ and ఞ. Curriculum A5 says ఌ and ౡ are not taught, and ఋ and ౠ are Sanskrit-only. The speaker has not answered for ఋ, ౠ and ృ (A5). keyboard.md Q-N6 asks only about ృ. The curriculum does not list ః yet. This ADR proposes ః as recognition only, in unit 9 and script path step S5 (curriculum section 4).
 
 ## 5. Quiz types
 
@@ -180,7 +183,7 @@ A quiz step has a `type` and the fields of that type. A **facet** is one side of
 | Type | v1 | Fields | Answer | `allowRomanized` |
 |---|---|---|---|---|
 | `recognition` | yes | `target`, `prompt` facet, `answer` facet, `choices` (2 or 3 other refs) | Pick one choice | `false` (no typed answer) |
-| `recall` | yes | `target` (a lexeme or a form), `prompt` facet (`gloss`, `audio` or `script`), `accepts` (optional refs) | Type the word | `true` (curriculum A8). Script answers also count (keyboard.md 6.3). |
+| `recall` | yes | `target` (a lexeme or a form), `prompt` facet (`gloss` or `audio`), `accepts` (optional refs) | Type the word | `true` (curriculum A8). Script answers also count (keyboard.md 6.3). |
 | `listening` | yes | `target`, `answer` facet, `choices` (2 or 3 other refs) | Hear the audio, pick one choice | `false` (no typed answer) |
 | `matching` | yes | `pairs` (2 to 5 refs), `left` facet, `right` facet | Pair each left side with its right side | `false` (no typed answer) |
 | `tracing` | yes, unscored | `target` (an akshara, kinds in section 4) | Trace over a guide, then tap "Done" | `false` (no typed answer) |
@@ -190,13 +193,13 @@ Rules:
 
 1. `allowRomanized` is one constant for each quiz type, in one table in code. It is not a field in a lesson. v1 has no key for each track.
 2. `prompt` and `answer` are different facets. A `listening` prompt is always `audio`. In v1 a listening step is answered by a pick only. The `left` and `right` facets of a matching step are different, and at most one is `audio`.
-3. **Recall targets.** A recall target is a lexeme or a form, never an example. A `script` prompt is allowed only in a `script` lesson, and never with an akshara target (section 4).
+3. **Recall.** A recall target is a lexeme or a form, never an example. v1 has no `script` prompt for recall; recognition covers script to meaning. The answer facet is `script` (section 10, rule 7).
 4. **Gloss prompts.** A step with a `gloss` prompt shows a disambiguator beside the gloss. The disambiguator comes from the record: the register and, for a kin term, the kin path from its kin rule. The validator warns when two lexemes in the same track have the same `gloss_en`.
 5. **Accepts.** A recall step can list other refs whose answers also count, for example a synonym. The engine adds their accept sets to the target's accept set. It leaves them out of `otherAcceptSets` for that step, so typing one of them does not give `ambiguous` (section 9).
 6. The answer choices are authored refs, not generated. So the native speaker sees every choice in its own record. The engine shuffles the order with a seed (section 10).
 7. **Distinct choices.** In one step, all facet values on the screen are different. For `recognition` and `listening`, this applies to the target and its `choices` on the `answer` facet. For `matching`, it applies to the `pairs` on each side. The validator rejects a step that breaks this.
 8. A step with an `audio` facet offers a skip with no penalty. It is for a learner who cannot use audio ([ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D12, rule 1).
-9. **Tracing (Q1).** The player shows the letter in the primary font as a guide and owns the drawing canvas. v1 has no stroke check, no score, no review record and no SRS entry. "Done" works with no tracing, so a learner who cannot trace is not blocked (curriculum A13). A later ADR adds stroke grading.
+9. **Tracing (Q1).** The player shows the letter in the primary font as a guide and owns the drawing canvas. For a vowel-sign item, the guide is the whole carrier syllable. v1 has no stroke check, no score, no review record and no SRS entry. "Done" works with no tracing, so a learner who cannot trace is not blocked (curriculum A13). A later ADR adds stroke grading.
 10. A type that is not in v1 is not in the schema enum. The validator rejects it.
 11. Speaking is not a quiz type. `say_aloud` steps are not scored.
 
@@ -211,8 +214,8 @@ Otherwise the lesson is **draft**. The state is not a field in the lesson file, 
 
 **Strict mode (Q4).** Strict mode applies to the G3 build and to every build after G3. v1 ships one pack for each language, and refs resolve inside it (beads OtherTongue-6l7.49 and OtherTongue-6l7.51).
 
-1. A lesson with a ref to a `draft` record is draft (rule 2). The validator reports it (rule 4) and does not fail.
-2. The pack build leaves out each lesson that is not verified. The other lessons are **kept**. Then the build checks each item that a quiz step of a kept lesson refers to. The item must be met in a kept earlier lesson of the same strand. Or it must be met in an earlier step of the same lesson. A decodable word needs its akshara met in kept lessons (section 3, rule 5). If not, the build leaves out that lesson. It repeats this until nothing changes. So strict mode never quizzes an item whose teaching lesson was left out.
+1. A lesson with a ref to a `draft` record is draft (verified state, item 1). The validator reports it (rule 4) and does not fail.
+2. The pack build leaves out each lesson that is not verified. The other lessons are **kept**. Then the build checks each item that a quiz step of a kept lesson refers to. The item must be met in a kept earlier lesson of the same strand. Or it must be met in an earlier step of the same lesson. For a decodable word, the build checks that its akshara are met in kept earlier script lessons (section 3, rule 5). If not, the build leaves out that lesson. It repeats this until nothing changes. So strict mode never quizzes an item whose teaching lesson was left out.
 3. The pack build removes the IDs of left-out lessons from `unit.lessons` in the pack. It removes a unit with no lessons from `track.units`.
 4. The validator (`npm run content:validate`) and the pack build print each left-out lesson, with the refs and clips that make it draft. This is a report, not a failure, so lessons with `agent-checked` items can merge. Native speaker batch beads use the list, lowest confidence first ([factory.md](../factory.md) section 5, human decision 2026-12-06).
 5. The pack manifest records the mode (field name in the spec). The release workflow refuses a manifest whose mode is `alpha`.
@@ -228,9 +231,11 @@ Question for bead OtherTongue-6l7.157: in an alpha pack, a draft lesson can have
 1. A lesson has at most 3 entries in `new_items` (curriculum A15). The first lesson of the track has no due reviews, so it has at most 5. More is a validator warning, not an error, because the numbers are estimates (bead OtherTongue-6l7.48).
 2. **Due reviews.** They do not appear in the lesson file. The SRS ADR (bead OtherTongue-6l7.25) decides how many go into a lesson. Bead OtherTongue-6l7.66 adds them and tests these rules:
    - A due-review step is a copy of an authored `recognition`, `listening` or `recall` step from a kept lesson. It is never a `matching` or `tracing` step.
-   - Its target is the due item. Its prompt and answer facets match the review record.
+   - The authored target is the due item. The prompt and answer facets match the review record. If several steps match, take the last in track order. The choices stay unchanged.
+   - The validator warns on a matching pair whose facet combination has no step to copy.
    - If the installed pack has no such step, the caller does not add the item.
    - In a strict pack, the caller adds due reviews only for items that are `native-verified` in the installed pack.
+   - The same copy rule applies to the review session of bead OtherTongue-6l7.67.
 3. The 15-minute limit is a design guess. The alpha test measures the real time.
 
 ## 8. Refresher quizzes
@@ -243,7 +248,7 @@ Question for bead OtherTongue-6l7.157: in an alpha pack, a draft lesson can have
 ## 9. Quiz session and answer-conflict pool
 
 1. **Session.** One run of one lesson is one quiz session. Due reviews that the engine adds to a lesson are part of its session. A review session outside lessons (bead OtherTongue-6l7.67) is its own session.
-2. **Pool.** The pool has one entry for each item that the quiz steps of the session ask for: each `target` and each item of `pairs`. A form counts as its lexeme. An example counts as itself. `choices` are not in the pool ([romanization.md](../specs/romanization.md) section 4.1). An akshara is never a pool entry, because it is never a typed answer.
+2. **Pool.** The pool has one entry for each item that the quiz steps of the session ask for: each `target` and each item of `pairs`. A form counts as its lexeme. An example counts as itself. `choices` are not in the pool ([romanization.md](../specs/romanization.md) section 4.1). Targets of `recognition`, `listening` and `matching` steps are entries too, as romanization.md 4.1 says. An akshara is never a pool entry, because it is never a typed answer.
 3. **Accept set of an entry.** A lexeme entry has one accept set. It is the lexeme's own set plus the sets of its forms that the session asks for (romanization.md section 4.1).
 4. For a recall answer, the engine passes the accept sets of the other pool entries as `otherAcceptSets` ([keyboard.md](../specs/keyboard.md) 6.3). It leaves out the entries of refs in the step's `accepts` (section 5, rule 5). Scoring of `ambiguous` follows keyboard.md 6.4 rule 8.
 
@@ -266,7 +271,7 @@ Rules:
 5. **Outcomes.** Each scored step ends with one outcome. A `matching` step ends with one outcome for each pair (the spec gives the rule). The outcomes are `correct` (`exact` or `variant`), `wrong` (`near`, `wrong`), `hint` (two `ambiguous` answers, or `reveal`) or `skipped`. One `ambiguous` answer or one `wrong-script` answer asks again with no outcome. A `tracing` step has no outcome.
 6. **Events.** The engine returns event intents. It does not store them. The caller stamps `occurredAt` and appends them ([ADR-0002](0002-offline-storage-and-sync.md), user event log). Intents: `lesson.started`, one review record for each scored outcome except `skipped`, and `lesson.completed`.
 7. **Review records.** Each review record carries the item ref, the quiz type, the prompt facet and the answer facet. So the SRS can schedule each item and facet. A `matching` step gives one review record for each pair. For `recall`, the answer facet is `script` (the typed form); bead OtherTongue-6l7.26 makes the final choice and gives the payloads.
-8. **Completion.** A lesson is complete when the learner reaches the last step. v1 has no pass mark. A learner can redo any lesson (bead OtherTongue-6l7.70).
+8. **Completion.** A lesson is complete when the learner finishes the last step. `lesson.completed` is the last event. v1 has no pass mark and does not count practice (tracing, `say_aloud`); bead OtherTongue-6l7.26 may decide later. A learner can redo any lesson (bead OtherTongue-6l7.70).
 9. The engine does not know about draft state. It passes the `romanization` field of a `present` step to the player.
 
 ## 11. Fonts
@@ -305,7 +310,7 @@ Rules:
 | Typed listening (dictation) | Listening is a pick only in v1. Recall with an `audio` prompt covers typed answers. | Additive |
 | Generated distractors | Authored choices are reviewed. Generated ones are not. | Additive |
 | Real-world fonts in quiz steps | `present` steps meet curriculum section 3, rule 7. | Additive |
-| Matching a kin term to a kin path | Unit 8 ([curriculum.md](../curriculum.md) section 6) now lists "matching (term to kin path)". The curriculum changes it to terms to meanings. A gloss prompt shows the kin path (section 5, rule 4). | A later ADR |
+| Matching a kin term to a kin path | Unit 8 changes to terms to meanings. A gloss prompt shows the kin path (section 5, rule 4). | A later ADR |
 | Pass mark, retry queue, branches | Redo and the SRS schedule cover practice. | Revisit after the alpha |
 
 **Human answers** (ADR-H7, 2026-12-06): "Q1- I would like to keep tracing. Q2- agree. Q3- agree. Q4- agree. Q5-agree. Q6- yes. Q7-keep the fade". On the tracing step: "I agree with the compromise v1 tracing proposal you gave."
@@ -343,13 +348,15 @@ Rules:
   - Authors write choices and notes as records. This is more files than inline text.
   - Notes add rows to native speaker batches (Q5).
   - A strict pack can have gaps until the speaker verifies the items.
+  - The record type `note` has the same name as the ADR-0008 field `note`. The spec documents both.
 - **Amendments that other documents need** (see the follow-up list below):
   - [ADR-0008](0008-content-schema.md) sections 1, 2, 3, 10 and 13: the additive changes of D1 and the `akshara_kind` field. Section 10 gets a `note` aspect row: fields `text_en` and `items`, order included. Bead OtherTongue-6l7.48 writes the additive amendment note (ADR-0008 section 13, rule 4).
   - [ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D12 rule 2 ("Romanization shows by default"): the default follows the `romanization` field (Q7).
   - [curriculum.md](../curriculum.md):
     - Unit 8: matching of terms to meanings, not to kin paths.
     - Section 5: the recall row ("a word or a letter name") loses letters (section 4, rule 9). The listening row ("pick or give") becomes pick only. The tracing row is unscored in v1.
-    - A8 ("recognition, matching and order"): order comes with a later ADR.
+    - A8 ("recognition, matching and order"): order comes with a later ADR. A13: "Done" is the non-gesture way through a tracing step.
+    - Reading plan (section 3) and unit 4: v1 always shows script. "Audio and romanization only" is a later ADR.
     - Refreshers and lesson counts (Q2). ః in unit 9 and S5 (section 4, rule 14).
     - Virama, doubled and conjunct items leave quizzes (section 4, rule 10). This changes the unit 5 doubling goal and unit 10 ("which conjunct is in the word", "conjunct to its parts"). It also changes section 3 rule 3 ("a listening item and a reading item") and rule 4 (every letter enters the review schedule).
   - [plan](../plan.md) Phase 3: the quiz list "recognition, recall, listening, typing" defers typing (and order).
@@ -358,11 +365,11 @@ Rules:
 - **Amendments for the alpha case** (bead OtherTongue-6l7.157 decides and makes them):
   - [ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D4 rule 6 (approved clips only) and D9 rule 6 (no device voice for pack items).
   - ADR-0006 D10 rule 6 (labels: the draft banner) and D12 rule 4 (no listening-only exercise without a clip).
-  - [ADR-0009](0009-generated-audio-build-storage-and-pinning.md) status table, row `screened`. ADR-0008 section 10 "What ships" and [plan](../plan.md) section 3.4.
+  - [ADR-0009](0009-generated-audio-build-storage-and-pinning.md) section 6 status table, row `screened` (see its table "Changes needed in other ADRs", row X5). ADR-0008 section 10 "What ships" and [plan](../plan.md) section 3.4.
 - **Follow-up:**
   - Bead OtherTongue-6l7.48 completes [docs/specs/lessons.md](../specs/lessons.md) and adds the checks.
   - Bead OtherTongue-6l7.54: the engine. Beads OtherTongue-6l7.25 and OtherTongue-6l7.26: the SRS ADR and the event payloads (sections 7, 9 and 10).
-  - New bead (pm creates it): the tracing step UI, with the canvas and the guide (section 5, rule 9).
+  - New bead (pm creates it): the tracing step UI (section 5, rule 9). The spec lists its criteria.
   - New bead: the curriculum, plan, romanization, keyboard and ADR-0006 D12 rule 2 amendments above.
   - Bead edits for the orchestrator:
     - OtherTongue-6l7.49: strict mode in the pack build and the manifest mode field. Also the release check, the override input, and the removal of left-out lessons and empty units.
@@ -376,6 +383,7 @@ Rules:
 - The alpha shows that lessons take much more or less than 15 minutes.
 - Authors need branches or adaptive steps.
 - A second language needs a quiz type that the v1 types cannot express.
+- The language pack file reaches 2 MiB.
 
 ## Links
 

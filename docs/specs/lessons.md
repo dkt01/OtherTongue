@@ -12,7 +12,7 @@ Bead OtherTongue-6l7.48 writes these sections, except item 7. Each section follo
 3. `akshara` lexemes (ADR-0010 section 4):
    - the `akshara_kind` values;
    - the full ISO 15919 fold table, with an example for each mark and the colon rule;
-   - the allowed positions of the unit in the clip word W, for each letter;
+   - the allowed positions of the letter in the clip word W, for each letter;
    - the closed list of rare letters that are recognition only (curriculum A5);
    - the gloss wording;
    - the clip text frame for each kind, with the options. The linguist confirms each frame by native listening.
@@ -28,7 +28,11 @@ Bead OtherTongue-6l7.48 writes these sections, except item 7. Each section follo
    - the akshara ID fold check, the colon check and the ID collision check;
    - the warning for a `doubled` or `conjunct` item that no quiz target of its lesson contains;
    - the detection of Latin-letter Telugu words in note `text_en`;
-   - the `romanization` field values of a `present` step, and the tracing target kinds.
+   - the `romanization` field values of a `present` step, and the tracing target kinds;
+   - a `recall` step with a `script` prompt (failing fixture);
+   - a decodable word that was not met: passing on `script`, `audio` or `romanization` in recognition, listening or matching; failing on `gloss` or in `recall`;
+   - the warnings for a new item with no scored quiz step, and for `fade` or `hide` in a speech lesson;
+   - the warning for a matching pair with no step to copy for due reviews.
 7. Alpha mode: the validator mode, the draft flag of a lesson and of a clip, and how each flag clears. Bead OtherTongue-6l7.157 writes this section (ADR-0010 section 6).
 8. The default refresher placement: one refresher at the end of each stage for each strand (ADR-0010 section 8).
 9. The lesson engine API (ADR-0010 section 10):
@@ -36,13 +40,20 @@ Bead OtherTongue-6l7.48 writes these sections, except item 7. Each section follo
    - `LessonInput` holds only resolved records. The caller reads them in one transaction through the active-pack pointer.
    - A missing lesson ref: the caller refuses to start. A missing due-review ref: the caller drops that step.
    - Matching: a pair is correct only if its left side matched the right side on the first try. A wrong attempt from a left side marks that left item wrong.
+   - Error state for a missing lesson ref: show "This lesson needs a content update", go back to the path screen and log the IDs.
 10. Test cases for the answer-conflict pool (ADR-0010 section 9). Cover these cases:
     - a lesson with due reviews and a refresher;
     - forms of one lexeme;
     - a recall step with `accepts`;
     - a due-review step copied from an authored step (ADR-0010 section 7, rule 2);
     - an akshara and a word with the same script: the akshara is not a pool entry.
-11. Native speaker question: are suffixes such as ని, కి, లో and గారు particle lexemes or forms (ADR-0010 section 4)?
+11. Tracing UI bead criteria (ADR-0010 section 5, rule 9):
+    - no drawing library; the canvas code is in the lesson route chunk or loads when a tracing step appears, within the CI budget;
+    - the guide letter is DOM text in a `lang="te"` element, with a transparent canvas over it;
+    - the canvas is `aria-hidden`, or `role="img"` with an English label;
+    - "Done" is the first control that the keyboard reaches;
+    - stroke colors work in light, dark and forced-colors modes.
+12. Native speaker question: are suffixes such as ని, కి, లో and గారు particle lexemes or forms (ADR-0010 section 4)?
 
 ## Spec questions
 
