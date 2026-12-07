@@ -1,5 +1,6 @@
 /**
- * Test data for the lesson engine and, later, the lesson player. It is not course content: no
+ * Test data for the lesson engine and, later, the lesson player. Only tests import it: production
+ * code must not import from `src/test/`. It is not course content: no
  * native speaker verified this selection, and the note text does not exist.
  * `stubCompare` stands in for `compareAnswer` until `lang-te` has it. Do not ship either.
  */
@@ -10,7 +11,7 @@ import type {
   Lesson,
   LessonInput,
   LexemeRecord,
-} from './types';
+} from '../lib/lesson/types';
 
 function lexeme(
   id: string,

@@ -59,13 +59,11 @@ export function stepItemRefs(step: Step): string[] {
  * the caller refuses to start. For a missing due-review ref, the caller drops that step.
  */
 export function missingRefs(step: Step, index: RecordIndex): string[] {
-  const missing = new Set<string>();
   let refs = stepItemRefs(step);
   if (step.kind === 'note') {
     const note = index.notes.get(step.note);
-    if (note) refs = note.items;
-    else missing.add(step.note);
+    if (!note) return [step.note];
+    refs = note.items;
   }
-  for (const ref of refs) if (!index.items.has(ref)) missing.add(ref);
-  return [...missing];
+  return [...new Set(refs.filter((ref) => !index.items.has(ref)))];
 }

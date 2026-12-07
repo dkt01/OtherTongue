@@ -6,12 +6,14 @@
  * An action that does not fit the current step (for example a second tap on "Continue") returns the
  * same state object and no events.
  */
-import { recallCompareArgs } from './answers';
+import { compareRecall, recallCompareCalls } from './answers';
 import { seededRandom, shuffle } from './random';
 import { indexRecords, missingRefs } from './refs';
 import type {
   Action,
   CompareAnswer,
+  ContentRecord,
+  DueReviewStep,
   EngineResult,
   EngineState,
   Facet,
@@ -67,12 +69,23 @@ export function canContinue(step: StepState): boolean {
   }
 }
 
-export interface Score {
-  correct: number;
-  wrong: number;
-  hint: number;
-  skipped: number;
+/** The action types that do something on this step now. */
+export function availableActions(step: StepState | null): Action['type'][] {
+  if (!step) return [];
+  const actions: Action['type'][] = [];
+  if (canContinue(step)) actions.push('continue');
+  if (step.kind === 'tracing') actions.push('done');
+  const open =
+    (step.kind === 'choice' || step.kind === 'recall' ? step.outcome === null : false) ||
+    (step.kind === 'matching' && !step.closed);
+  if (open) {
+    actions.push('answer', 'reveal');
+    if ('quiz' in step && hasAudioFacet(step.quiz)) actions.push('skip');
+  }
+  return actions;
 }
+
+export type Score = Record<Outcome, number>;
 
 /** The count of each outcome so far. v1 has no pass mark. */
 export function scoreOf(state: EngineState): Score {
@@ -94,6 +107,7 @@ function enterStep(step: Step, seed: number, position: number): StepState {
   }
   if (step.kind === 'note') return { kind: 'note', note: step.note };
 
+  // 0x9e3779b1 is 2^32 / the golden ratio. It spreads the positions over the seed space.
   const random = seededRandom((seed ^ Math.imul(position + 1, 0x9e3779b1)) >>> 0);
   const quiz = step.quiz;
   switch (quiz.type) {
@@ -107,21 +121,51 @@ function enterStep(step: Step, seed: number, position: number): StepState {
         outcome: null,
       };
     case 'recall':
-      return { kind: 'recall', quiz, ambiguousCount: 0, lastResult: null, outcome: null };
-    case 'matching':
+      return {
+        kind: 'recall',
+        quiz,
+        attempts: 0,
+        ambiguousCount: 0,
+        lastResult: null,
+        outcome: null,
+      };
+    case 'matching': {
+      const left = shuffle(quiz.pairs, random);
+      let right = shuffle(quiz.pairs, random);
+      // Two equal columns give the answers away. The size test stops a loop on bad content.
+      while (new Set(left).size > 1 && right.every((ref, i) => ref === left[i])) {
+        right = shuffle(quiz.pairs, random);
+      }
       return {
         kind: 'matching',
         quiz,
-        left: shuffle(quiz.pairs, random),
-        right: shuffle(quiz.pairs, random),
+        left,
+        right,
         matched: [],
         outcomes: {},
         lastAttempt: null,
         closed: false,
       };
+    }
     case 'tracing':
       return { kind: 'tracing', quiz };
   }
+}
+
+/**
+ * The due reviews that resolve, and the missing IDs of the others. The caller uses it before
+ * `startLesson`, so that a missing due-review ref does not stop the lesson.
+ */
+export function resolvableDueReviews(
+  dueReviews: readonly DueReviewStep[],
+  records: readonly ContentRecord[],
+): { dueReviews: DueReviewStep[]; missingRefs: string[] } {
+  const index = indexRecords(records);
+  const checked = dueReviews.map((step) => ({ step, missing: missingRefs(step, index) }));
+  return {
+    dueReviews: checked.filter((c) => c.missing.length === 0).map((c) => c.step),
+    missingRefs: [...new Set(checked.flatMap((c) => c.missing))],
+  };
 }
 
 export function startLesson(input: LessonInput): EngineResult {
@@ -198,7 +242,10 @@ function settle(
 function giveUp(state: EngineState, step: StepState, outcome: 'hint' | 'skipped'): EngineResult {
   if (step.kind === 'choice' || step.kind === 'recall') {
     if (step.outcome !== null) return unchanged(state);
-    return settle(state, { ...step, outcome }, [{ item: step.quiz.target, outcome }]);
+    // An earlier `ambiguous` or `wrong-script` result no longer describes the step.
+    const ended =
+      step.kind === 'recall' ? { ...step, lastResult: null, outcome } : { ...step, outcome };
+    return settle(state, ended, [{ item: step.quiz.target, outcome }]);
   }
   if (step.kind === 'matching') {
     if (step.closed) return unchanged(state);
@@ -208,7 +255,7 @@ function giveUp(state: EngineState, step: StepState, outcome: 'hint' | 'skipped'
     for (const ref of open) outcomes[ref] = outcome;
     return settle(
       state,
-      { ...step, outcomes, closed: true },
+      { ...step, outcomes, lastAttempt: null, closed: true },
       open.map((item) => ({ item, outcome })),
     );
   }
@@ -219,66 +266,89 @@ function unchanged(state: EngineState): EngineResult {
   return { state, events: [] };
 }
 
+type AnswerValue = Extract<Action, { type: 'answer' }>['value'];
+type Of<K extends StepState['kind']> = Extract<StepState, { kind: K }>;
+
+function answerChoice(state: EngineState, step: Of<'choice'>, value: AnswerValue): EngineResult {
+  if (step.outcome !== null || typeof value !== 'string' || !step.options.includes(value)) {
+    return unchanged(state);
+  }
+  const outcome: Outcome = value === step.quiz.target ? 'correct' : 'wrong';
+  return settle(state, { ...step, chosen: value, outcome }, [{ item: step.quiz.target, outcome }]);
+}
+
+/** Nothing but spaces and invisible format characters, for example a zero-width space. */
+const isBlank = (text: string) => text.replace(/[\s\p{Cf}]/gu, '') === '';
+
+function answerRecall(
+  state: EngineState,
+  step: Of<'recall'>,
+  value: AnswerValue,
+  compareAnswer: CompareAnswer,
+): EngineResult {
+  if (step.outcome !== null || typeof value !== 'string' || isBlank(value)) {
+    return unchanged(state);
+  }
+  const calls = recallCompareCalls(step.quiz, state.steps, indexRecords(state.records));
+  const result = compareRecall(compareAnswer, value, calls);
+  const attempts = step.attempts + 1;
+  const ambiguousCount = step.ambiguousCount + (result.kind === 'ambiguous' ? 1 : 0);
+  let outcome: Outcome | null = null;
+  if (result.kind === 'exact' || result.kind === 'variant') outcome = 'correct';
+  else if (result.kind === 'near' || result.kind === 'wrong') outcome = 'wrong';
+  else if (result.kind === 'ambiguous' && ambiguousCount >= 2) outcome = 'hint';
+  // `wrong-script`, and the first `ambiguous` answer, ask again with no outcome.
+  return settle(
+    state,
+    { ...step, attempts, ambiguousCount, lastResult: result, outcome },
+    outcome ? [{ item: step.quiz.target, outcome }] : [],
+  );
+}
+
+function answerMatching(
+  state: EngineState,
+  step: Of<'matching'>,
+  value: AnswerValue,
+): EngineResult {
+  if (step.closed || typeof value === 'string') return unchanged(state);
+  const { left, right } = value;
+  const open = (ref: string) => step.quiz.pairs.includes(ref) && !step.matched.includes(ref);
+  if (!open(left) || !open(right)) return unchanged(state);
+
+  const correct = left === right;
+  const matched = correct ? [...step.matched, left] : step.matched;
+  // Only the first try from a left side gives its outcome.
+  const first = !Object.hasOwn(step.outcomes, left);
+  const outcome: Outcome = correct ? 'correct' : 'wrong';
+  return settle(
+    state,
+    {
+      ...step,
+      matched,
+      outcomes: first ? { ...step.outcomes, [left]: outcome } : step.outcomes,
+      lastAttempt: { left, right, correct },
+      closed: matched.length === step.quiz.pairs.length,
+    },
+    first ? [{ item: left, outcome }] : [],
+  );
+}
+
 function answer(
   state: EngineState,
   step: StepState,
-  value: Extract<Action, { type: 'answer' }>['value'],
+  value: AnswerValue,
   compareAnswer: CompareAnswer,
 ): EngineResult {
-  if (step.kind === 'choice') {
-    if (step.outcome !== null || typeof value !== 'string' || !step.options.includes(value)) {
+  switch (step.kind) {
+    case 'choice':
+      return answerChoice(state, step, value);
+    case 'recall':
+      return answerRecall(state, step, value, compareAnswer);
+    case 'matching':
+      return answerMatching(state, step, value);
+    default:
       return unchanged(state);
-    }
-    const outcome: Outcome = value === step.quiz.target ? 'correct' : 'wrong';
-    return settle(state, { ...step, chosen: value, outcome }, [
-      { item: step.quiz.target, outcome },
-    ]);
   }
-
-  if (step.kind === 'recall') {
-    if (step.outcome !== null || typeof value !== 'string' || value.trim() === '') {
-      return unchanged(state);
-    }
-    const args = recallCompareArgs(step.quiz, state.steps, indexRecords(state.records));
-    const result = compareAnswer(value, args.expected, args.accepted, args.opts);
-    const ambiguousCount = step.ambiguousCount + (result.kind === 'ambiguous' ? 1 : 0);
-    let outcome: Outcome | null = null;
-    if (result.kind === 'exact' || result.kind === 'variant') outcome = 'correct';
-    else if (result.kind === 'near' || result.kind === 'wrong') outcome = 'wrong';
-    else if (result.kind === 'ambiguous' && ambiguousCount >= 2) outcome = 'hint';
-    // `wrong-script`, and the first `ambiguous` answer, ask again with no outcome.
-    return settle(
-      state,
-      { ...step, ambiguousCount, lastResult: result, outcome },
-      outcome ? [{ item: step.quiz.target, outcome }] : [],
-    );
-  }
-
-  if (step.kind === 'matching') {
-    if (step.closed || typeof value === 'string') return unchanged(state);
-    const { left, right } = value;
-    const open = (ref: string) => step.quiz.pairs.includes(ref) && !step.matched.includes(ref);
-    if (!open(left) || !open(right)) return unchanged(state);
-
-    const correct = left === right;
-    const matched = correct ? [...step.matched, left] : step.matched;
-    // Only the first try from a left side gives its outcome.
-    const first = !Object.hasOwn(step.outcomes, left);
-    const outcome: Outcome = correct ? 'correct' : 'wrong';
-    return settle(
-      state,
-      {
-        ...step,
-        matched,
-        outcomes: first ? { ...step.outcomes, [left]: outcome } : step.outcomes,
-        lastAttempt: { left, right, correct },
-        closed: matched.length === step.quiz.pairs.length,
-      },
-      first ? [{ item: left, outcome }] : [],
-    );
-  }
-
-  return unchanged(state);
 }
 
 function advanceWith(

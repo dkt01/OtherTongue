@@ -1,8 +1,9 @@
 /**
  * Types of the lesson engine (ADR-0010 sections 3, 5, 9 and 10).
  *
- * The content types hold only the fields that the engine reads. A full content record has more
- * fields and is still assignable. Everything here except `CompareAnswer` is plain JSON.
+ * The record types list only the fields that the engine reads. A full content record has more
+ * fields and is still assignable. The lesson and step types follow ADR-0010 sections 3 and 5. All
+ * data types are plain JSON. `CompareAnswer` is a function and never goes into the state.
  */
 
 // --- Content: lesson, steps and quizzes -------------------------------------------------------
@@ -155,7 +156,10 @@ export type CompareAnswer = (
 /** The caller reads the records in one transaction through the active-pack pointer. */
 export interface LessonInput {
   lesson: Lesson;
-  /** Every lexeme, example and note that a step refers to. A form comes inside its lexeme. */
+  /**
+   * Every lexeme, example and note that a step refers to, and every item that those notes list. A
+   * form comes inside its lexeme.
+   */
   records: ContentRecord[];
   /** The engine puts these before the steps of the lesson. */
   dueReviews: DueReviewStep[];
@@ -198,6 +202,8 @@ export type StepState =
   | {
       kind: 'recall';
       quiz: RecallQuiz;
+      /** Counts every compared answer, so the player can announce a repeated result again. */
+      attempts: number;
       ambiguousCount: number;
       /** The last compare result, for the feedback and for the ask-again hint. */
       lastResult: AnswerResult | null;
@@ -248,7 +254,7 @@ export interface ReviewEvent {
 
 /**
  * Event intents. The caller stamps `occurredAt` and appends them. Bead 6l7.26 decides the stored
- * event names and payloads.
+ * event names and payloads: the `review` intent is not a stored name (such as `srs.reviewed`).
  */
 export type EngineEvent =
   | { type: 'lesson.started'; lessonId: string }

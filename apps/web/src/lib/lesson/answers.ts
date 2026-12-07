@@ -3,7 +3,17 @@
  * (ADR-0010 sections 5 and 9, keyboard.md 6.3 and 6.4, romanization.md 4.1).
  */
 import type { Item, RecordIndex } from './refs';
-import type { AcceptSet, CompareOptions, QuizType, RecallQuiz, Spellings, Step } from './types';
+import type {
+  AcceptSet,
+  AnswerResult,
+  CompareAnswer,
+  CompareOptions,
+  LexemeRecord,
+  QuizType,
+  RecallQuiz,
+  Spellings,
+  Step,
+} from './types';
 
 /** One constant for each quiz type. It is not a field in a lesson (section 5, rule 1). */
 export const ALLOW_ROMANIZED: Readonly<Record<QuizType, boolean>> = {
@@ -32,6 +42,10 @@ function entryId(item: Item): string {
   return item.kind === 'example' ? item.spellings.id : item.lexeme.id;
 }
 
+function headword(lexeme: LexemeRecord): Item {
+  return { kind: 'lexeme', lexeme, spellings: lexeme };
+}
+
 /** The spellings that answer for one ref. A headword also takes its short and colloquial forms. */
 function answeringSpellings(item: Item): Spellings[] {
   if (item.kind !== 'lexeme') return [item.spellings];
@@ -43,7 +57,8 @@ function answeringSpellings(item: Item): Spellings[] {
 
 /**
  * One accept set for each item that the quiz steps of the session ask for: each target and each
- * item of `pairs`. Choices are not in the pool. An akshara is never a pool entry.
+ * item of `pairs`. The set of a word holds its own spellings, its short and colloquial forms, and
+ * each other form that the session asks for. Choices are not in the pool. An akshara is never a pool entry.
  */
 export function answerPool(steps: readonly Step[], index: RecordIndex): AcceptSet[] {
   const pool = new Map<string, Set<string>>();
@@ -55,9 +70,12 @@ export function answerPool(steps: readonly Step[], index: RecordIndex): AcceptSe
       if (item.kind !== 'example' && item.lexeme.part_of_speech === 'akshara') continue;
       const id = entryId(item);
       const set = pool.get(id) ?? new Set<string>();
-      // The lexeme's own set, plus the set of each of its forms that the session asks for.
-      if (item.kind === 'form') romanizationsOf(item.lexeme).forEach((r) => set.add(r));
-      romanizationsOf(item.spellings).forEach((r) => set.add(r));
+      // Every spelling that answers for the word (so that H8 forms collide too), plus the asked form.
+      const spellings =
+        item.kind === 'form'
+          ? [...answeringSpellings(headword(item.lexeme)), item.spellings]
+          : answeringSpellings(item);
+      spellings.flatMap(romanizationsOf).forEach((r) => set.add(r));
       pool.set(id, set);
     }
   }
@@ -70,36 +88,77 @@ export interface CompareArgs {
   opts: CompareOptions;
 }
 
-/** The arguments of `compareAnswer` for one recall step. */
-export function recallCompareArgs(
+/**
+ * The calls of `compareAnswer` for one recall step. The first call is for the target. Its
+ * `romanizations` are only the casual list of the target, so the feedback shows no other word
+ * (keyboard.md 6.4, rules 4 and 7). Each further call is for one more spelling that also counts: a
+ * short or colloquial form, or a ref in `accepts`.
+ */
+export function recallCompareCalls(
   quiz: RecallQuiz,
   steps: readonly Step[],
   index: RecordIndex,
-): CompareArgs {
+): [CompareArgs, ...CompareArgs[]] {
   const target = itemFor(index, quiz.target);
   const others = (quiz.accepts ?? []).map((ref) => itemFor(index, ref));
-  const spellings = [target, ...others].flatMap(answeringSpellings);
-  const { script, romanization_iso15919: iso } = target.spellings;
-
-  const accepted = new Set(spellings.flatMap((s) => [s.script, ...(s.accepted_spellings ?? [])]));
-  accepted.delete(script);
-
-  // The main form of the target stays first. The target's ISO form goes in `iso`.
-  const romanizations = new Set(
-    spellings.flatMap((s) => (s === target.spellings ? s.romanization_casual : romanizationsOf(s))),
-  );
+  const alternates = [
+    ...answeringSpellings(target).slice(1),
+    ...others.flatMap(answeringSpellings),
+  ];
 
   // The target and the `accepts` refs never give `ambiguous` (section 5, rule 5).
   const own = new Set([target, ...others].map(entryId));
+  const otherAcceptSets = answerPool(steps, index).filter((entry) => !own.has(entry.id));
 
-  return {
-    expected: script,
-    accepted: [...accepted],
+  const call = (spellings: Spellings, accepted: string[]): CompareArgs => ({
+    expected: spellings.script,
+    accepted,
     opts: {
       allowRomanized: ALLOW_ROMANIZED.recall,
-      romanizations: [...romanizations],
-      iso,
-      otherAcceptSets: answerPool(steps, index).filter((entry) => !own.has(entry.id)),
+      romanizations: spellings.romanization_casual,
+      iso: spellings.romanization_iso15919,
+      otherAcceptSets,
     },
-  };
+  });
+
+  // The first call takes every accepted script spelling, so a script answer needs one call.
+  const scripts = new Set(
+    [target.spellings, ...alternates].flatMap((s) => [s.script, ...(s.accepted_spellings ?? [])]),
+  );
+  scripts.delete(target.spellings.script);
+
+  return [
+    call(target.spellings, [...scripts]),
+    ...alternates.map((s) => call(s, s.accepted_spellings ?? [])),
+  ];
+}
+
+const isCorrect = (result: AnswerResult) => result.kind === 'exact' || result.kind === 'variant';
+
+/**
+ * The result of one typed recall answer. A correct target wins, then a correct alternate, then
+ * `ambiguous` (with `inTarget` if any call says so). Otherwise it is the result for the target, so
+ * the diff is against the target.
+ */
+export function compareRecall(
+  compareAnswer: CompareAnswer,
+  input: string,
+  calls: [CompareArgs, ...CompareArgs[]],
+): AnswerResult {
+  const run = (c: CompareArgs) => compareAnswer(input, c.expected, c.accepted, c.opts);
+  const [first, ...rest] = calls;
+  const main = run(first);
+  if (isCorrect(main)) return main;
+
+  const alternates = rest.map((c) => ({ result: run(c), expected: c.expected }));
+  const hit = alternates.find((a) => isCorrect(a.result));
+  if (hit) {
+    // No `otherForms`: they would be the forms of the alternate, not of the target.
+    const matched = hit.result.kind === 'variant' ? hit.result.matched : hit.expected;
+    return { kind: 'variant', matched };
+  }
+  const ambiguous = [main, ...alternates.map((a) => a.result)].filter(
+    (r) => r.kind === 'ambiguous',
+  );
+  return ambiguous.find((r) => r.inTarget) ?? ambiguous[0] ?? main;
 }

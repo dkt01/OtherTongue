@@ -2,16 +2,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   LessonInputError,
+  availableActions,
   canContinue,
   createLessonEngine,
   hasAudioFacet,
+  resolvableDueReviews,
   scoreOf,
 } from './engine';
-import { dueReviews, fixtureInput, lesson, records, stubCompare } from './fixtures';
+import { dueReviews, fixtureInput, lesson, records, stubCompare } from '../../test/lesson-fixtures';
 import type {
   Action,
   AnswerResult,
   CompareAnswer,
+  DueReviewStep,
   EngineEvent,
   EngineState,
   LessonInput,
@@ -172,11 +175,20 @@ describe('start', () => {
     });
 
     expect(() => engine.startLesson(input)).toThrow(LessonInputError);
-    try {
-      engine.startLesson(input);
-    } catch (error) {
-      expect((error as LessonInputError).missingRefs).toEqual(['te-akka', 'te-note-family']);
-    }
+    expect(() => engine.startLesson(input)).toThrow(
+      expect.objectContaining({ missingRefs: ['te-akka', 'te-note-family'] }),
+    );
+  });
+
+  it('lets the caller drop a due review that does not resolve', () => {
+    const lost: DueReviewStep = {
+      kind: 'quiz',
+      quiz: { type: 'recall', target: 'te-gone', prompt: 'gloss' },
+    };
+    const result = resolvableDueReviews([lost, ...dueReviews, lost], records);
+
+    expect(result).toEqual({ dueReviews, missingRefs: ['te-gone'] });
+    expect(() => engine.startLesson(fixtureInput({ dueReviews: result.dueReviews }))).not.toThrow();
   });
 
   it('refuses a lesson with no steps', () => {
@@ -208,6 +220,33 @@ describe('choice order', () => {
 
     expect(seen.size).toBeGreaterThan(1);
   });
+
+  it.each([[['te-amma', 'te-akka']], [['te-amma', 'te-akka', 'te-anna']]])(
+    'never shows the two matching columns in the same order: %s',
+    (pairs) => {
+      const input = quizzes({ type: 'matching', pairs, left: 'script', right: 'gloss' });
+      for (let seed = 0; seed < 100; seed++) {
+        const { step } = engine.startLesson({ ...input, seed }).state;
+
+        expect(step?.kind === 'matching' && step.left.join() !== step.right.join()).toBe(true);
+      }
+    },
+  );
+});
+
+describe('available actions', () => {
+  it('lists what does something on each step', () => {
+    const of = (quiz: Quiz, ...taken: Action[]) =>
+      availableActions(run(quizzes(quiz), taken).state.step);
+
+    expect(availableActions(engine.startLesson(fixtureInput()).state.step)).toEqual(['continue']);
+    expect(of(recognition)).toEqual(['answer', 'reveal']);
+    expect(of(recall, reveal)).toEqual(['continue']);
+    expect(of(matching)).toEqual(['answer', 'reveal', 'skip']);
+    expect(of(matching, skip)).toEqual(['continue']);
+    expect(of({ type: 'tracing', target: 'te-akshara-a' })).toEqual(['done']);
+    expect(of(recall, reveal, next)).toEqual([]);
+  });
 });
 
 describe('actions that do not fit', () => {
@@ -220,6 +259,7 @@ describe('actions that do not fit', () => {
     ['a text answer on a matching step', matching, say('te-amma')],
     ['a matching attempt with an unknown ref', matching, pair('te-amma', 'te-kaalu')],
     ['an empty recall answer', recall, say('  ')],
+    ['a recall answer of invisible characters', recall, say('\u200b\u200c \ufeff')],
     ['skip with no audio facet', recognition, skip],
     ['done on a scored step', recognition, done],
     ['continue on tracing', { type: 'tracing', target: 'te-akshara-a' }, next],
@@ -331,11 +371,20 @@ describe('recall outcomes', () => {
     });
   });
 
+  it.each([reveal, skip])('drops the earlier result on $type', (action) => {
+    const compare = vi.fn<CompareAnswer>().mockReturnValue(ambiguous);
+    const heard: Quiz = { type: 'recall', target: 'te-anna', prompt: 'audio' };
+    const { state } = run(quizzes(heard), [say('typed'), action], createLessonEngine(compare));
+
+    expect(state.step).toMatchObject({ lastResult: null });
+  });
+
   it('asks again after a wrong-script answer, each time', () => {
     const wrongScript: AnswerResult = { kind: 'wrong-script' };
 
     expect(withResults(wrongScript, wrongScript, wrongScript).state.step).toMatchObject({
       outcome: null,
+      attempts: 3,
       ambiguousCount: 0,
     });
   });
@@ -362,15 +411,38 @@ describe('properties', () => {
     });
   }
 
-  it('gives the same state, events and score for the same input and answers', () => {
-    for (let seed = 0; seed < 200; seed++) {
+  /** The state and events after the start and after each action. */
+  function trace(input: LessonInput, taken: Action[]) {
+    const results = [engine.startLesson(input)];
+    for (const action of taken) {
+      results.push(engine.advance(results[results.length - 1]!.state, action));
+    }
+    return results;
+  }
+
+  it('gives the same states and events for the same input and answers', () => {
+    for (let seed = 0; seed < 100; seed++) {
       const input = fixtureInput({ seed, dueReviews });
       const taken = randomRun(seed);
-      const a = run(input, taken);
-      const b = run(structuredClone(input), structuredClone(taken));
 
-      expect(b).toEqual(a);
-      expect(scoreOf(b.state)).toEqual(scoreOf(a.state));
+      expect(trace(structuredClone(input), structuredClone(taken))).toEqual(trace(input, taken));
+    }
+  });
+
+  it('gives the same score and review events when only the seed differs', () => {
+    // The seed changes the order on the screen, and nothing that counts.
+    const counted = ({ state, events }: ReturnType<typeof engine.startLesson>) => ({
+      position: state.position,
+      score: scoreOf(state),
+      results: state.results,
+      events,
+    });
+    for (let seed = 0; seed < 100; seed++) {
+      const taken = randomRun(seed);
+      const a = trace(fixtureInput({ seed, dueReviews }), taken);
+      const b = trace(fixtureInput({ seed: seed + 1000, dueReviews }), taken);
+
+      expect(b.map(counted)).toEqual(a.map(counted));
     }
   });
 
