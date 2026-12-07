@@ -25,6 +25,9 @@ export default defineConfig({
         // App shell only for now. Content packs and audio get their own caches (offline ADR).
         // The font licence and notice ship with the app shell (ADR-0003, "Licences").
         globPatterns: ['**/*.{js,css,html,svg,woff2}', 'fonts/**/*.txt'],
+        // These file names have a content hash. With no cache-busting, the precache can reuse the
+        // browser's HTTP cache and does not download the font a second time on the first visit.
+        dontCacheBustURLsMatching: /^assets\/|\.[0-9a-f]{8}\.woff2$/,
       },
     }),
   ],

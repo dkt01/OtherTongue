@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import record from '../../../../scripts/fonts/noto-sans-telugu.source.json';
 
-// Vitest runs in apps/web.
-const repo = join(process.cwd(), '..', '..');
+const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const read = (path: string) => readFileSync(join(repo, path));
 const text = (path: string) => read(path).toString('utf8');
 const sha256 = (path: string) => createHash('sha256').update(read(path)).digest('hex');
@@ -20,30 +20,39 @@ describe('self-hosted Telugu font', () => {
     expect(read(record.output.path).subarray(0, 4).toString('latin1')).toBe('wOF2');
   });
 
-  it('ships the upstream licence and a notice next to the font', () => {
-    expect(sha256(`${fontDir}/OFL.txt`)).toBe(record.licence.sha256);
+  it('has one subset, with the content hash in its name', () => {
+    const files = readdirSync(join(repo, fontDir)).filter((file) => file.endsWith('.woff2'));
+    expect(files).toEqual([`NotoSansTelugu-wght-subset.${record.output.sha256.slice(0, 8)}.woff2`]);
+    expect(record.output.path).toBe(`${fontDir}/${files[0]}`);
+  });
+
+  it('uses one source commit in the record, the URLs and the notice', () => {
+    expect(record.font.url).toContain(`/${record.commit}/`);
+    expect(record.licence.url).toContain(`/${record.commit}/`);
     expect(text(`${fontDir}/NOTICE.txt`)).toContain(record.commit);
+    expect(text(`${fontDir}/NOTICE.txt`)).toContain(record.output.path.split('/').at(-1));
+  });
+
+  it('ships the upstream licence next to the font', () => {
+    expect(sha256(`${fontDir}/OFL.txt`)).toBe(record.licence.sha256);
   });
 
   it('declares the font from the app origin with font-display: swap', () => {
     const face = /@font-face\s*{([^}]*)}/.exec(css)?.[1] ?? '';
     const url = /url\('([^']+)'\)/.exec(face)?.[1] ?? '';
-    expect(url.startsWith('/')).toBe(true);
-    expect(url.startsWith('//')).toBe(false);
-    expect(existsSync(join(repo, 'apps/web/public', url))).toBe(true);
+    expect(`apps/web/public${url}`).toBe(record.output.path);
     expect(face).toContain('font-display: swap');
-    expect(face).toContain('font-weight: 100 900');
+    expect(face).toContain('font-weight: 400 700');
+  });
+
+  it('keeps romanized Telugu out of the Telugu font, also inside Telugu text', () => {
+    expect(css).toMatch(/:where\(:lang\(te-Latn\)\)\s*{\s*font-family: system-ui, sans-serif;/);
   });
 
   it('uses the font stack for Telugu script only', () => {
     expect(css).toMatch(
       /:lang\(te\):not\(:where\(:lang\(te-Latn\)\)\)\s*{\s*font-family: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;/,
     );
-  });
-
-  it('puts the font and its licence in the precache patterns', () => {
-    const config = text('apps/web/vite.config.ts');
-    expect(config).toMatch(/globPatterns: \[.*woff2.*'fonts\/\*\*\/\*\.txt'\]/);
   });
 
   it('has no reference to Google Fonts in the app', () => {

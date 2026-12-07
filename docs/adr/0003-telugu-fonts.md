@@ -42,7 +42,7 @@ Use **Noto Sans Telugu**, self-hosted and subset with all OpenType layout featur
 | Item | Decision |
 |---|---|
 | Family | Noto Sans Telugu (Google), OFL 1.1 |
-| Axes | Variable, weight axis only (wght 100-900). Regular, medium and bold come from one file. Remove the `wdth` axis. The app does not need it, and the spike did not verify `wdth` in Safari. |
+| Axes | Variable, weight axis only (wght 400-700; changed from 100-900 on 2026-12-07 by human decision, "Allow the font limits in F1.", bead OtherTongue-uei.12). Regular, medium and bold come from one file. Remove the `wdth` axis. The app does not need it, and the spike did not verify `wdth` in Safari. |
 | Size | Spike 0002 gives about 36 KB WOFF2. That figure is the Google Telugu subset of a static regular instance. The variable file with the full weight axis is larger. Bead OtherTongue-uei.12 measures the real subset. |
 | Use | All Telugu text in the UI, lessons, dictionary and keyboard |
 | Delivery | Served from the app origin. In the Workbox precache, so it works offline after the first visit. |

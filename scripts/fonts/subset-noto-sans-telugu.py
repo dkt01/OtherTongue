@@ -2,12 +2,13 @@
 
 Usage, from the repository root, in a virtual environment outside the repository:
 
-    pip install -r scripts/fonts/requirements.txt
+    pip install --require-hashes -r scripts/fonts/requirements.txt
     python scripts/fonts/subset-noto-sans-telugu.py
 
 The script downloads the two source files from the pinned google/fonts commit,
-checks their SHA-256, writes the WOFF2 subset and OFL.txt, and prints the result.
-To change the source, edit noto-sans-telugu.source.json.
+checks their SHA-256, and writes the WOFF2 subset and OFL.txt. The file name of
+the subset has the first 8 characters of its SHA-256. The script exits with an
+error if the output differs from noto-sans-telugu.source.json.
 """
 
 import hashlib
@@ -16,13 +17,17 @@ import json
 import urllib.request
 from pathlib import Path
 
+# The HarfBuzz repacker changes the output bytes. fontTools uses it only if this
+# package is present, so require it.
+import uharfbuzz  # noqa: F401
 from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
 RECORD = HERE / "noto-sans-telugu.source.json"
-OUT_DIR = HERE.parents[1] / "apps" / "web" / "public" / "fonts" / "noto-sans-telugu"
+NAME = "NotoSansTelugu-wght-subset"
 
 UNICODES = ",".join(
     [
@@ -31,6 +36,7 @@ UNICODES = ",".join(
         "U+0964-0965",  # danda and double danda
         "U+0C00-0C7F",  # Telugu
         "U+2000-206F",  # General Punctuation, with ZWNJ and ZWJ (U+200C-200D)
+        "U+20B9",  # rupee sign
         "U+25CC",  # dotted circle
     ]
 )
@@ -52,8 +58,8 @@ def main():
     licence = fetch(record["licence"])
 
     font = TTFont(io.BytesIO(ttf), recalcTimestamp=False)
-    # Keep the weight axis only. The app does not use the width axis.
-    font = instancer.instantiateVariableFont(font, {"wdth": 100})
+    # Keep the weight axis only, from regular to bold (ADR-0003, "Primary font").
+    font = instancer.instantiateVariableFont(font, {"wdth": 100, "wght": (400, 700)})
     # Save and load again. The subsetter fails on the instancer's in-memory tables.
     buffer = io.BytesIO()
     font.save(buffer)
@@ -65,23 +71,41 @@ def main():
             "--layout-features=*",  # all features, or conjuncts break
             "--name-IDs=0,1,2,3,4,5,6,7,13,14",  # fvar and STAT names stay too
             "--notdef-outline",
+            "--harfbuzz-repacker",  # fail without uharfbuzz
         ]
     )
     subsetter = subset.Subsetter(options)
     subsetter.populate(unicodes=subset.parse_unicodes(UNICODES))
     subsetter.subset(font)
+    # Mark the unique ID (name record 3), so the file is not taken for the original.
+    for name in font["name"].names:
+        if name.nameID == 3:
+            name.string = f"{name.toUnicode()};subset"
     font.flavor = "woff2"
+    buffer = io.BytesIO()
+    font.save(buffer)
+    data = buffer.getvalue()
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    output = HERE.parents[1] / record["output"]["path"]
-    font.save(output)
-    (OUT_DIR / "OFL.txt").write_bytes(licence)
-
-    data = output.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
-    print(f"{output.name}: {len(data)} bytes, SHA-256 {digest}")
-    if digest != record["output"]["sha256"] or len(data) != record["output"]["bytes"]:
-        print(f"The output changed. Update 'output' in {RECORD.name}.")
+    out_dir = (REPO / record["output"]["path"]).parent
+    output = out_dir / f"{NAME}.{digest[:8]}.woff2"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for old in out_dir.glob("*.woff2"):
+        old.unlink()
+    output.write_bytes(data)
+    (out_dir / "OFL.txt").write_bytes(licence)
+
+    result = {
+        "path": output.relative_to(REPO).as_posix(),
+        "bytes": len(data),
+        "sha256": digest,
+    }
+    print(json.dumps(result, indent=2))
+    if result != record["output"]:
+        raise SystemExit(
+            f"The output changed. Copy the values above to 'output' in {RECORD.name}. "
+            "Then update the file name in app.css and NOTICE.txt."
+        )
 
 
 if __name__ == "__main__":

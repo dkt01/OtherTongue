@@ -1,9 +1,9 @@
 /* Self-hosted subset (ADR-0003). Build it with scripts/fonts/. Licence: OFL.txt next to the file. */
 @font-face {
   font-family: 'Noto Sans Telugu';
-  src: url('/fonts/noto-sans-telugu/NotoSansTelugu-wght-subset.woff2') format('woff2');
+  src: url('/fonts/noto-sans-telugu/NotoSansTelugu-wght-subset.2a725e16.woff2') format('woff2');
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 400 700;
   font-display: swap;
 }
 
@@ -41,4 +41,9 @@ body {
    :where() keeps the specificity low, so a component can set another font. */
 :lang(te):not(:where(:lang(te-Latn))) {
   font-family: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;
+}
+
+/* Romanized Telugu inside a Telugu element must not inherit the Telugu font. */
+:where(:lang(te-Latn)) {
+  font-family: system-ui, sans-serif;
 }

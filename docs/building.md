@@ -40,7 +40,7 @@ API settings come from environment variables (this is the only list until `docs/
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. |
-| `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Run after `npm run build`. |
+| `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache. Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
 
@@ -90,25 +90,45 @@ Not done yet:
 
 The app serves its own subset of Noto Sans Telugu ([ADR-0003](adr/0003-telugu-fonts.md)). The files are in `apps/web/public/fonts/noto-sans-telugu/`:
 
-- `NotoSansTelugu-wght-subset.woff2`: the weight axis (100 to 900) and all OpenType layout features that apply to the kept characters.
+- `NotoSansTelugu-wght-subset.<hash>.woff2`: the font. `<hash>` is the first 8 characters of its SHA-256.
 - `OFL.txt`: the upstream licence, byte for byte. pre-commit does not change it.
 - `NOTICE.txt`: says that the font is not under the BSD licence of the project.
 
-The build and the tests use the committed files. They do not need Python or the network. The service worker precaches the three files.
+The build and the tests use the committed files. They do not need Python or the network. The service worker precaches the three files. `node scripts/check-bundle-size.mjs` fails if one of them is not in the precache.
 
-`scripts/fonts/noto-sans-telugu.source.json` records the source commit of `google/fonts`, the source URLs, and the SHA-256 of the source and output files. A Vitest test (`apps/web/src/lib/fonts.test.ts`) fails if the committed subset or licence differs from the record.
+### What the subset contains
 
-Rebuild the subset only when the source or the character list changes. You need Python 3 and network access. Make the virtual environment outside the repository:
+- Characters: Basic Latin, Latin-1 punctuation, danda and double danda, the Telugu block, General Punctuation (with ZWNJ and ZWJ), the rupee sign and the dotted circle. The list is in the script. A character that is not in the list shows in a fallback font.
+- Weights: 400 (regular) to 700 (bold). For a weight outside this range, the browser uses the nearest weight.
+- OpenType layout features: the script keeps all features. `ccmp`, `locl` and `mkmk` are not in the output. In the source font, they act only on Latin letters and combining marks that the subset does not have.
+
+### Source record
+
+`scripts/fonts/noto-sans-telugu.source.json` records the source commit of `google/fonts`, the source URLs, and the SHA-256 of the source files and the output. `apps/web/src/lib/fonts.test.ts` fails if the committed subset or licence differs from the record.
+
+### Rebuild the subset
+
+Rebuild only when the source, the tools, the characters or the weights change. You need Python 3.11 or later (the committed file was built with Python 3.14) and network access. Make the virtual environment outside the repository:
 
 ```bash
 python -m venv ~/ot-fonts-venv
-~/ot-fonts-venv/bin/pip install -r scripts/fonts/requirements.txt   # Windows: ~/ot-fonts-venv/Scripts/pip
-~/ot-fonts-venv/bin/python scripts/fonts/subset-noto-sans-telugu.py  # Windows: ~/ot-fonts-venv/Scripts/python
+~/ot-fonts-venv/bin/pip install --require-hashes -r scripts/fonts/requirements.txt
+~/ot-fonts-venv/bin/python scripts/fonts/subset-noto-sans-telugu.py
 ```
 
-The script stops if a source file does not match its SHA-256. It prints the size and SHA-256 of the output. If they differ from the record, update `output` in the record. If you change the source, also update `commit`, the URLs, the SHA-256 values, `version` and `NOTICE.txt`, and read the new `OFL.txt` for Reserved Font Names. Then check conjuncts in the app by eye. CI does not yet compare the shaping of the subset with the full font.
+On Windows, use `~/ot-fonts-venv/Scripts/` in place of `~/ot-fonts-venv/bin/`.
 
-The character list is in the script: Basic Latin, Latin-1 punctuation, danda and double danda, the Telugu block, General Punctuation (with ZWNJ and ZWJ) and the dotted circle. A character outside this list shows in a fallback font.
+The script stops if a source file does not match its SHA-256. It writes the subset, deletes the old one and prints the path, size and SHA-256. If these differ from the record, the script exits with an error. Then do these steps:
+
+1. Copy the printed values to `output` in the record.
+2. Change the file name in `apps/web/src/app.css` and `NOTICE.txt`.
+3. Run the script again. It must exit with no error.
+4. Run `npm test`.
+5. Check the conjuncts in the app by eye. CI does not yet compare the shaping of the subset with the full font.
+
+If you change the source, first change `commit`, the URLs, their SHA-256 values and `version` in the record, and the commit and version in `NOTICE.txt`. Read the new `OFL.txt` for Reserved Font Names.
+
+`requirements.txt` pins `fonttools`, `brotli` and `uharfbuzz`, with hashes. All three are necessary to get the same bytes. When you change a version, replace its hashes with the SHA-256 values of the files of that release on PyPI.
 
 ## What runs where
 

@@ -2,6 +2,7 @@
 // "Initial" = the entry chunk and its static imports, from Vite's manifest.
 // Lazy chunks (dynamic imports) are not counted, so code-splitting is never punished.
 // Budgets guard low-end phones; architect-frontend owns the numbers.
+// It also fails if the Telugu font or its licence files are not in the precache.
 // Run after `npm run build`.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -43,6 +44,22 @@ for (const kind of ['js', 'css']) {
     `${over ? 'FAIL' : 'OK  '} initial ${kind.toUpperCase()} (gzip): ${size.toFixed(1)} KiB of ${BUDGET[kind]} KiB (${files[kind].size} files)`,
   );
 }
+// The Telugu font and its licence files must work offline, so they must be in the precache.
+const fontRecord = JSON.parse(
+  readFileSync(join('scripts', 'fonts', 'noto-sans-telugu.source.json'), 'utf8'),
+);
+const fontUrl = fontRecord.output.path.replace('apps/web/public/', '');
+const folder = fontUrl.slice(0, fontUrl.lastIndexOf('/'));
+const serviceWorker = readFileSync(join(dist, 'sw.js'), 'utf8');
+const missing = [fontUrl, `${folder}/OFL.txt`, `${folder}/NOTICE.txt`].filter(
+  (url) => !serviceWorker.includes(`"${url}"`),
+);
+if (missing.length > 0) {
+  console.error(`FAIL not in the service worker precache: ${missing.join(', ')}`);
+  process.exit(1);
+}
+console.log('OK   the Telugu font and its licence files are in the precache');
+
 if (failed) {
   console.error(
     'Budget exceeded. Reduce the initial load, or ask architect-frontend to change the budget.',
