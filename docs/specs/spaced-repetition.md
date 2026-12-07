@@ -1,0 +1,41 @@
+# Spec: spaced repetition scheduler
+
+- **Status:** Stub. To be completed in bead OtherTongue-6l7.63 (scheduler).
+- **Decision:** [ADR-0011](../adr/0011-spaced-repetition-scheduler.md). This spec gives the details. If this spec and the ADR disagree, the ADR wins.
+
+## What the complete spec must contain
+
+Bead OtherTongue-6l7.63 writes these sections. Each section follows the ADR section in brackets.
+
+1. The TypeScript types: `Card`, `ItemRef`, the signatures of `schedule` and `dueCards`, and the module path in `apps/web` (ADR-0011 sections 2 and 3).
+2. The constants table: the box intervals, `GRACE`, `MAX_DUE_IN_LESSON` and `MAX_DUE_IN_SESSION` (ADR-0011 section 2, rule 5 and section 5, rule 1).
+3. The transition table, with one worked example for each row (ADR-0011 section 2).
+4. The parse of `occurredAt`, the sort keys and the skip rules for unknown versions, duplicates, rejected events and parse failures (ADR-0011 section 3).
+5. The JSON Schema of the `srs.reviewed` v1 payload: the ID pattern, the enum values and the check that the two facets differ (ADR-0011 section 4).
+6. The caller steps that choose due reviews for a lesson and for a review session (ADR-0011 section 5).
+7. The test cases. Cover these cases:
+   - the same events in any arrival order give the same cards (property test);
+   - duplicate and rejected events do not change the result;
+   - an early `correct` in the lesson that enrolls an item;
+   - `hint` and `wrong` at box 1 and at box 7;
+   - `correct` at box 7;
+   - a review exactly at `due - GRACE`, and 1 ms before it;
+   - a matching step with 3 pairs gives 3 cards;
+   - a long break: 50 overdue cards give 10 due reviews in a lesson, most overdue first;
+   - a card whose ref is missing from the pack, or superseded, is not offered;
+   - a refresher: no due review for an item that the refresher quizzes;
+   - a snapshot fold and a full rebuild give the same cards (ADR-0011 section 3, rule 7).
+8. The time budget of the fold on the reference phone, measured as ADR-0002 Q4 says.
+
+## Spec questions
+
+Bead OtherTongue-6l7.63 answers these, unless the human answers them first.
+
+1. ADR-0011 section 8, questions Q1 to Q5. Apply the human answers.
+
+## Links
+
+- [ADR-0011](../adr/0011-spaced-repetition-scheduler.md): spaced repetition scheduler
+- [ADR-0002](../adr/0002-offline-storage-and-sync.md): event log and derived state
+- [ADR-0010](../adr/0010-lesson-and-quiz-format.md): lesson and quiz format, review records and due-review steps
+- [lessons.md](lessons.md): lessons, quizzes and the lesson engine

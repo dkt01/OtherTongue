@@ -60,7 +60,7 @@ Bead OtherTongue-6l7.48 writes these sections, except item 7. Each section follo
 Bead OtherTongue-6l7.48 answers these.
 
 1. In a listening step, can the carrier word W in the clip give the answer away?
-2. The SRS ADR (bead OtherTongue-6l7.25) must state that items with no quiz are not enrolled.
+2. The SRS ADR (bead OtherTongue-6l7.25) must state that items with no quiz are not enrolled. Proposed answer: [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) section 1, rule 5.
 3. ఞ in జ్ఞ sounds like "gn". Do the allowed positions mean the written letter or the sound? The linguist confirms.
 4. Add a validator check that the clip word W is met, shown or decodable?
 
