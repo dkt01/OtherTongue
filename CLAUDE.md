@@ -84,4 +84,6 @@ Role agents live in `.claude/agents/`. All agents follow `docs/factory.md` (stat
 
 Docs are part of done: a change to setup, build, config, deploy or operations updates the matching doc in the same PR (hard rule 9 in `docs/factory.md`).
 
-_Add your project-specific conventions here_
+**Beads data is local only.** This repository is public. Do not run `bd dolt push`, and do not commit a beads export. This rule is stronger than the Beads block above.
+
+Do not put details of the owner's home network (provider, hardware, addresses, other services, router state) in a committed file, a commit message or a pull request. Keep them in local beads.

@@ -71,5 +71,6 @@
 # - linear.api_key  → use LINEAR_API_KEY env var instead
 # - github.token    → use GITHUB_TOKEN env var instead
 
-sync:
-    remote: "git+https://github.com/dkt01/OtherTongue.git"
+# Do not push beads data to the public remote (see CLAUDE.md).
+dolt:
+    auto-push: false

@@ -8,7 +8,7 @@ This part says where the DNS of `othertongue.net` lives and which records it hol
 
 Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 to 4 (D2, D4, D4a) and the questions Q1 to Q3 and Q7 at the end of that ADR. The setup was done in bead OtherTongue-uei.23.
 
-**Design change (human, 2026-12-06).** An existing reverse proxy (SWAG) on the NAS already owns public ports 80 and 443. It gets the Let's Encrypt certificate for `app.othertongue.net` and sends plain HTTP to Caddy on port 8081 (see [Caddy behind SWAG](#caddy-behind-swag)). Caddy does not terminate TLS. ADR-0005 still describes the earlier plan (Caddy on 8443 and 8080); bead OtherTongue-ii2 amends it and holds the steps that are specific to the proxy. This part follows the new design. The plan is DNS-01 with the `caddy-acme` token. SWAG has one validation method for each container, and the existing proxy may use another one. So bead OtherTongue-ii2 still confirms DNS-01 or HTTP-01. If it uses HTTP-01, the `caddy-acme` token is not needed. Its name will change when the proxy holds it.
+**Design change (human, 2026-12-06).** A front reverse proxy owns public ports 80 and 443. It gets the Let's Encrypt certificate for `app.othertongue.net` and sends plain HTTP to Caddy on port 8081 (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy)). Caddy does not terminate TLS. ADR-0005 still describes the earlier plan (Caddy on 8443 and 8080); bead OtherTongue-ii2 amends it and holds the steps that are specific to the proxy. This part follows the new design. The plan is DNS-01 with the `caddy-acme` token. The front proxy supports one validation method at a time, and that method can be different. So bead OtherTongue-ii2 still confirms DNS-01 or HTTP-01. If it uses HTTP-01, the `caddy-acme` token is not needed. The token name will change when the front proxy holds it.
 
 ### Facts
 
@@ -18,9 +18,9 @@ Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 to 4 (D
 | DNS host | deSEC (free, non-profit). Namebright delegates the zone to the deSEC nameservers `ns1.desec.io` and `ns2.desec.org` (ADR-0005 D4a; bead OtherTongue-uei.23 records the check). |
 | App host | `app.othertongue.net` serves the app and the API. The landing site is at `othertongue.net` (ADR-0005 Q3). |
 | Home connection | The address changes, so an updater keeps the A record current. |
-| CGNAT | No. The orchestrator checked on 2026-12-06: the home connection has a public IPv4 address and a global IPv6 address. |
+| CGNAT | Check before the first build (router steps, step 2). |
 | IP version | IPv4 only at first. See [IPv6](#ipv6). |
-| NAS | CPU architecture x86_64. Build images for `linux/amd64` only. The base image of the updater has this platform. |
+| Platform | Build images for the CPU architecture of the host (ADR-0005 Q1). Bead OtherTongue-uei.53 sets the value. |
 | DNSSEC | Off. See [DNSSEC](#dnssec). |
 
 ### DNS records at deSEC
@@ -131,7 +131,7 @@ It needs `bash`, `curl` and `python3`. It also needs a new `temp-admin` token, b
 3. Make the `temp-admin` token. It must be allowed to manage tokens. Set `max_age` to one day or less.
 4. Run `bash infra/dns/desec-setup.sh`. It asks for the `temp-admin` secret. Without `--no-test`, it also asks for the two other secrets. It does not echo, print or store them.
 5. At the end, the script asks `Delete the temp-admin token now? [Y/n]`. Press Enter to delete the token. If you answer `n`, or if the script stops early, delete the token in the panel.
-6. Replace the secret file of the updater on the NAS and restart the stack (bead OtherTongue-uei.8). Replace the token in the reverse proxy too.
+6. Replace the secret file of the updater on the NAS and restart the stack (bead OtherTongue-uei.8). Replace the token in the front proxy too.
 
 | Option | Effect |
 |---|---|
@@ -152,15 +152,15 @@ To turn it on later, add the DS record that deSEC shows for the zone to the Name
 
 ### Router and home network
 
-The traffic path from outside is: public port 443 on the router, then the existing reverse proxy on the NAS. The proxy holds the certificate for `app.othertongue.net`. It sends plain HTTP to Caddy on port 8081. Public port 80 also goes to the proxy, which redirects to HTTPS.
+The traffic path from outside is: public port 443 on the router, then the front reverse proxy. The proxy holds the certificate for `app.othertongue.net`. It sends plain HTTP to Caddy on port 8081. Public port 80 also goes to the proxy, which redirects to HTTPS.
 
-The router already forwards public 80 and 443 to the proxy for another app (owner, 2026-12-06). So no new router forward is needed for `app.othertongue.net`. Do not change, move or remove the existing rules for other apps. The router cannot split traffic by host name, so the proxy must stay the one owner of public 80 and 443.
+Forward public ports 80 and 443 to the front proxy, if the router does not do this yet. The router cannot split traffic by host name, so the proxy must be the one owner of both ports. Do not change, move or remove the rules for other apps.
 
-Do not forward port 8081, the API port, PostgreSQL or the Caddy admin port. Caddy on port 8081 must be reachable from the proxy only. The first choice is a Docker network that SWAG and Caddy share, with no published port (see [Caddy behind SWAG](#caddy-behind-swag)). Beads OtherTongue-ii2 and OtherTongue-uei.53 own that bind. Only the proxy is open to the internet. The steps that are specific to the proxy (the site file, the certificate by DNS-01, the header for the client IP) are in bead OtherTongue-ii2.
+Do not forward port 8081, the API port, PostgreSQL or the Caddy admin port. Caddy on port 8081 must be reachable from the proxy only. The first choice is a Docker network that the front proxy and Caddy share, with no published port (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy)). Beads OtherTongue-ii2 and OtherTongue-uei.53 own that bind. Only the proxy is open to the internet. The steps that are specific to the proxy (the site file, the certificate by DNS-01, the header for the client IP) are in bead OtherTongue-ii2.
 
 #### Check the ports on the NAS
 
-Do this check only if SWAG cannot join the Docker network of Caddy, so that port 8081 must be published on the NAS. Do it before you deploy the stack. It shows which ports are in use, so the Caddy port does not clash with another container.
+Do this check only if the front proxy cannot join the Docker network of Caddy, so that port 8081 must be published on the NAS. Do it before you deploy the stack. It shows which ports are in use, so the Caddy port does not clash with another container.
 
 1. On the NAS, run `ss -ltn`. As an alternative, open the container list in Portainer and read the published ports.
 2. Port 8081 must not be in use. If it is, choose another free port and tell the pm. The proxy site file and the Compose file must use the same port.
@@ -171,8 +171,8 @@ Do this check only if SWAG cannot join the Docker network of Caddy, so that port
 Do these steps on the router admin page. The names of the menus differ by router.
 
 1. Give the NAS a fixed LAN address. Add a DHCP reservation for the NAS, or set a static address that is outside the DHCP range. Write the address in your own notes, not in this repo.
-2. Check for CGNAT. Read the WAN IPv4 address in the router admin page. Open `https://ifconfig.me` on a computer at home. If the two addresses differ, stop and tell the pm (ADR-0005 "Revisit when"). Do the same if the WAN address is in `100.64.0.0/10` (it starts with `100.64` to `100.127`). The check on 2026-12-06 found no CGNAT. Do it again if the ISP changes the plan or the router.
-3. Check that the existing rules for public TCP 80 and 443 point to the NAS. Change nothing.
+2. Check for CGNAT. Read the WAN IPv4 address in the router admin page. Open `https://ifconfig.me` on a computer at home. If the two addresses differ, stop and tell the pm (ADR-0005 "Revisit when"). Do the same if the WAN address is in `100.64.0.0/10` (it starts with `100.64` to `100.127`). Do it again if the ISP changes the plan or the router.
+3. Check that the rules for public TCP 80 and 443 point to the front proxy. Do not change rules for other apps.
 4. After the stack runs (bead OtherTongue-uei.8), test from outside. On a phone with Wi-Fi off, open `https://app.othertongue.net`.
 5. On a computer, check that public DNS gives the home address. Run `dig +short app.othertongue.net @ns1.desec.io`. On Windows, run `nslookup app.othertongue.net ns1.desec.io`. Compare the result with the WAN address in the router admin page. Do not copy either address into a bead or doc.
 
@@ -183,7 +183,7 @@ If the page loads from outside but not from inside the home network, use the nex
 A device on the home network that asks for `app.othertongue.net` gets the public address. Many routers do not send that traffic back in ("NAT loopback"). ADR-0005 Q2 decided to use a local DNS record on the router.
 
 1. In the router admin page, find the local DNS setting. It can be called "DNS host mapping", "local DNS" or "static DNS".
-2. Add a record: `app.othertongue.net` to the NAS LAN address from step 1 of the router steps. The address is that of the reverse proxy, not of Caddy.
+2. Add a record that points `app.othertongue.net` to the NAS LAN address from step 1 of the router steps. Use the address of the front proxy, not of Caddy.
 3. On a computer on the home network, flush the DNS cache. Run `nslookup app.othertongue.net`. The answer must be the NAS LAN address.
 4. Open `https://app.othertongue.net` on that computer. The certificate must be valid and the page must load.
 5. On a phone on mobile data, run the same lookup, or open the page. It must still use the public address.
@@ -194,7 +194,7 @@ A device that uses its own DNS resolver (for example a DNS server set on the dev
 
 ### IPv6
 
-Start with IPv4 only. The home connection has a global IPv6 address. Inbound IPv6 needs a rule in the router firewall that allows TCP 80 and 443 to the NAS. Without it, a client that prefers IPv6 gets a timeout.
+Start with IPv4 only. Before you publish an AAAA record, check that the connection has a global IPv6 address. Inbound IPv6 needs a rule in the router firewall that allows TCP 80 and 443 to the NAS. Without it, a client that prefers IPv6 gets a timeout.
 
 - Do not publish an AAAA record for `app.othertongue.net` until that rule exists and a test from outside over IPv6 works.
 - Check in the deSEC panel that no AAAA record for `app` exists now. If one exists, delete it, or set up the rule.
@@ -367,17 +367,17 @@ Read the reports (XML files, usually zipped, sent to the report address) about o
 - **New sending domain or provider:** repeat sections 1 to 4 for the new values. Update this page in the same PR (hard rule 9 in [factory.md](factory.md)).
 - **DNS tokens:** A token that edits these records must change only these records. See [Tokens](#tokens) and the token rules in [ADR-0005](adr/0005-hosting-deployment-and-tls.md) (bead OtherTongue-uei.23).
 
-## Caddy behind SWAG
+## Caddy behind the front proxy
 
-Decision (human, 2026-12-06): an existing SWAG (nginx) proxy owns public ports 80 and 443. SWAG ends TLS. [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 and 3 say that Caddy ends TLS. Bead OtherTongue-ii2 updates the ADR.
+Decision (human, 2026-12-06): a front reverse proxy owns public ports 80 and 443. The front proxy ends TLS. [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 and 3 say that Caddy ends TLS. Bead OtherTongue-ii2 updates the ADR.
 
 | Item | Value |
 |---|---|
 | File | `infra/caddy/Caddyfile`. It has no settings. |
 | Listener | Plain HTTP, port 8081 inside the container. |
-| Network | Put SWAG and Caddy on one Docker network. SWAG proxies to `http://caddy:8081`. Publish no port. If SWAG cannot join the network, publish the port on the address that SWAG uses, not on all addresses. Never forward it from the router. |
-| Certificate | SWAG holds a separate certificate for the app host, from Let's Encrypt by DNS-01 at deSEC (bead OtherTongue-ii2 confirms the method). Caddy has no certificate, no DNS plugin and no token. |
-| CAA | The CAA record at the apex names the ACME account of SWAG in `accounturi` (bead OtherTongue-uei.16). |
+| Network | Put the front proxy and Caddy on one Docker network. The proxy sends requests to `http://caddy:8081`. Publish no port. If the proxy cannot join the network, publish the port on the address that the proxy uses, not on all addresses. Never forward it from the router. |
+| Certificate | The front proxy holds a separate certificate for the app host, from Let's Encrypt by DNS-01 at deSEC (bead OtherTongue-ii2 confirms the method). Caddy has no certificate, no DNS plugin and no token. |
+| CAA | The CAA record at the apex names the ACME account of the front proxy in `accounturi` (bead OtherTongue-uei.16). |
 | Image | The official Caddy image, with the built PWA in `/srv`. No plugin is needed. Run it as a non-root user with a read-only root filesystem. Bead OtherTongue-uei.51 builds it. |
 | Admin API | Off. |
 
@@ -388,18 +388,18 @@ What Caddy does:
 - It caches `/assets/*` for one year (`immutable`). It sets `no-cache` on `sw.js` and the other service worker files.
 - It compresses responses. It adds the security headers of ADR-0004 section 5 and HSTS with `max-age=86400`.
 
-Set up SWAG:
+Set up the front proxy:
 
 1. Make a proxy host for the app host name. Proxy to `http://caddy:8081`.
 2. Use DNS-01 validation with the deSEC plugin. Use the `caddy-acme` token (see [Tokens](#tokens)). It can change only `_acme-challenge.app` TXT records (ADR-0005 section 4). Test that it fails on any other record.
-3. Keep the token in a file in the SWAG `dns-conf` folder with mode 600. Do not put it in this repository or in the stack text. Rotate it on a schedule and after any leak.
-4. Redirect HTTP to HTTPS in SWAG.
-5. Add no security headers in SWAG for this host. Caddy adds them. A second header (for example a second CSP) would apply together with the first.
+3. Keep the token in a file that only the front proxy can read, with mode 600. Do not put it in this repository or in the stack text. Rotate it on a schedule and after any leak.
+4. Redirect HTTP to HTTPS in the front proxy.
+5. Add no security headers in the front proxy for this host. Caddy adds them. A second header (for example a second CSP) would apply together with the first.
 6. Send `X-Forwarded-Proto`. Do not remove the headers that Caddy adds.
 
-The `/api` block in the Caddyfile is a comment until Alpha 1. It needs a decision on the chain of two proxies (bead OtherTongue-ii2). Caddy always puts its direct peer (SWAG) at the right of `X-Forwarded-For`, so the API cannot read the real client address yet. For Alpha 1, add these lines:
+The `/api` block in the Caddyfile is a comment until Alpha 1. It needs a decision on the chain of two proxies (bead OtherTongue-ii2). Caddy always puts its direct peer (the front proxy) at the right of `X-Forwarded-For`, so the API cannot read the real client address yet. For Alpha 1, add these lines:
 
-- In the global options: `servers { trusted_proxies static <SWAG address> }` and `trusted_proxies_strict` inside it.
+- In the global options: `servers { trusted_proxies static <front proxy address> }` and `trusted_proxies_strict` inside it.
 - In the `/api` block: `header_up X-Forwarded-For {client_ip}`.
 
 The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console on the first real build. Audio will probably need `media-src 'self' blob:` (bead OtherTongue-uei.51).
