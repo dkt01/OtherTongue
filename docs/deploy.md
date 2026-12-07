@@ -1,6 +1,6 @@
 # Deployment
 
-This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8. Only the email DNS part is written so far.
+This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8. Only the email DNS part and the Caddy part are written so far.
 
 ## Email DNS
 
@@ -103,3 +103,34 @@ Read the reports (XML files, usually zipped, sent to the report address) about o
 
 - **New sending domain or provider:** repeat sections 1 to 4 for the new values. Update this page in the same PR (hard rule 9 in [factory.md](factory.md)).
 - **DNS tokens:** A token that edits these records must change only these records. See the token rules in [ADR-0005](adr/0005-hosting-deployment-and-tls.md) (bead OtherTongue-uei.23).
+
+## Caddy behind SWAG
+
+Decision (human, 2026-12-07): an existing SWAG (nginx) proxy owns public ports 80 and 443 and the NAS ports 80, 8080 and 8443. SWAG terminates TLS. This differs from the Caddy-terminates-TLS text in [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 and 3. A follow-up bead updates the ADR.
+
+| Item | Value |
+|---|---|
+| File | `infra/caddy/Caddyfile` |
+| Listener | Plain HTTP, port 8081 inside the container. Publish it on a free NAS port, for example 8081. Do not forward it from the router. |
+| Certificate | SWAG gets the Let's Encrypt certificate for the app host (ACME DNS-01 at deSEC). Caddy has no certificate, no DNS plugin and no token. |
+| Image | The official Caddy image, with the built PWA in `/srv`. No plugin is needed (bead OtherTongue-uei.51). |
+| Admin API | Off. |
+| `OT_TRUSTED_PROXY` | Optional. The address or range of SWAG. Default: the private networks. |
+
+What Caddy does: it serves the PWA with the SPA fallback (a path that is not a file gets `index.html`), compresses responses, and adds the security headers of ADR-0004 section 5 and HSTS with `max-age=86400`. It sets `no-cache` on `index.html` and the service worker files, and a one-year `immutable` cache on `/assets/*`.
+
+Set up SWAG:
+
+1. Make a proxy host for the app host name. Proxy to `http://<NAS address>:<Caddy port>`.
+2. Use the DNS-01 validation with the deSEC plugin and a token that can change only `_acme-challenge.app` TXT records (ADR-0005 section 4).
+3. Redirect HTTP to HTTPS in SWAG. Do not add a second `Strict-Transport-Security` header in SWAG.
+4. Send `X-Forwarded-For` and `X-Forwarded-Proto`. Do not remove the headers that Caddy adds.
+
+The `/api` block in the Caddyfile is a comment until Alpha 1.
+
+Check the file (needs Docker):
+
+```sh
+docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile
+docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2 caddy fmt --diff /etc/caddy/Caddyfile
+```

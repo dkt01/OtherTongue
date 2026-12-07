@@ -3,3 +3,7 @@
 Deployment files go here in Phase 2: Docker Compose (`api`, `postgres`, `caddy`), the Caddy configuration, and backup scripts. See [ADR-0001](../docs/adr/0001-technology-stack.md) and [docs/plan.md](../docs/plan.md).
 
 Never commit real secrets here. Use `.env.example` for example values.
+
+## Caddy
+
+`caddy/Caddyfile` serves the built PWA (`apps/web/dist`, copied to `/srv` in the image) over plain HTTP on port 8081 inside the container. SWAG (nginx) terminates TLS and proxies to it. See [docs/deploy.md](../docs/deploy.md), section "Caddy behind SWAG".

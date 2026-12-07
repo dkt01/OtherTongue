@@ -1,0 +1,59 @@
+# Caddyfile for the app host: plain HTTP behind SWAG (ADR-0005 sections 2 and 3, ADR-0004 section 5).
+#
+# SWAG (nginx) owns public ports 80 and 443. It holds the Let's Encrypt certificate for the app host
+# (ACME DNS-01 at deSEC) and proxies plain HTTP to this Caddy. So Caddy gets no certificate, has no
+# DNS plugin and needs no token. Do not publish this port on the internet. Only SWAG connects to it.
+#
+# Settings (environment variables, no secrets):
+#   OT_TRUSTED_PROXY  Address or range of SWAG, for X-Forwarded-Proto and X-Forwarded-For.
+#                     Default: private_ranges (the private networks). Set the exact SWAG address if known.
+{
+	# No admin API (ADR-0005 section 2). Restart the container to load a new config.
+	admin off
+
+	# No certificates and no redirects here. SWAG redirects HTTP to HTTPS.
+	auto_https off
+
+	servers {
+		trusted_proxies static {$OT_TRUSTED_PROXY:private_ranges}
+	}
+}
+
+# One site on an internal port. Any Host header is served: SWAG selects the host name.
+:8081 {
+	# Response headers (ADR-0004 section 5, ADR-0005 section 3). HSTS: 1 day until the hosting is stable.
+	# SWAG must not add a second Strict-Transport-Security header.
+	header {
+		Strict-Transport-Security "max-age=86400"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), publickey-credentials-get=(self), publickey-credentials-create=(self)"
+		Cross-Origin-Opener-Policy "same-origin"
+		-Server
+	}
+
+	# Alpha 1: send /api to the API. Same origin, so the API needs no CORS (ADR-0004 section 5).
+	# The API reads the rightmost X-Forwarded-For value (ADR-0005 section 2). SWAG must set it, and
+	# Caddy appends the address of SWAG only if it does not trust it. Check this when you turn the block on.
+	#
+	# handle /api/* {
+	# 	reverse_proxy api:8080
+	# }
+
+	# The built PWA. The image copies apps/web/dist to /srv.
+	handle {
+		root * /srv
+		encode zstd gzip
+
+		# The service worker and the HTML must not stay stale. Hashed assets can be cached for a long time.
+		@revalidate path /index.html /sw.js /registerSW.js /manifest.webmanifest /workbox-*.js
+		header @revalidate Cache-Control "no-cache"
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+
+		# SPA fallback: a path that is not a file gets index.html.
+		try_files {path} /index.html
+		file_server
+	}
+}

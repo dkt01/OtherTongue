@@ -130,3 +130,16 @@ jobs:
         env:
           CONTENT_BASE: ${{ steps.base.outputs.sha }}
         run: npm run content:validate
+
+  caddy:
+    name: Caddyfile (validate, format)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The official image has all modules that the Caddyfile uses. No plugin is needed.
+      - name: Validate the Caddyfile
+        run: docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile
+      - name: Check the Caddyfile format
+        run: docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2 caddy fmt --diff /etc/caddy/Caddyfile
