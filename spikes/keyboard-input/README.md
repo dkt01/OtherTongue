@@ -46,4 +46,47 @@ Device: Nexus 6 (shamu), LineageOS 20 (Android 13, API 33), Chrome 158.0.8127.10
 | Toggle `inputmode` to `text` with blur and refocus (in a `click` handler) | The field had focus again. Gboard opened (`mInputShown=true`, viewport 251 CSS px). |
 | Toggle back to `none` with blur and refocus | Gboard closed. The field had focus. Keys still worked. |
 
-Not checked: a toggle in a `pointerdown` handler, a toggle while Gboard composes a word, other keyboards and browsers (for example Samsung), iOS Safari, desktop Chrome, Firefox and Safari (bead OtherTongue-6l7.3 stays open for these). The tap script moved no finger over a key, so drag and long-press behavior is not covered.
+Not checked on Android: a toggle in a `pointerdown` handler and a toggle while Gboard composes a word. Other keyboards and browsers, for example Samsung, are not checked. (bead OtherTongue-6l7.3 stays open for these). The tap script moved no finger over a key, so drag and long-press behavior is not covered.
+
+### iOS (2026-12-06)
+
+Device: iPhone 15 Pro Max, iOS 27.2.1 (reported by the owner; the user agent says Safari 27.2 and a frozen "iPhone OS 18_7"), standard iOS keyboard. A person tapped. The page was served over the LAN. The log is `results-ios-2026-12-06.jsonl`. The screen is 430 CSS px wide with 3 device pixels per CSS px.
+
+| Check | Result |
+|---|---|
+| Tap on the `inputmode="none"` field | `focusin` fired and the caret showed. No keyboard: the viewport stayed at 775 CSS px. |
+| Tap a key button | One `insertText` input event per tap. Focus stayed in the field. The caret stayed where it was set. |
+| Tap in a gap between keys | `pointerdown` target was the panel. A character was entered (the `click` went to the nearest key). Focus stayed in the field. |
+| Tap on the dead area | Focus stayed in the field. No character. The panel padding was not tested on iOS. |
+| Tap on the page heading (control) | The field lost focus (`focusout`), as expected. |
+| Toggle `inputmode` to `text` with blur and refocus (in a `click` handler) | The iOS keyboard opened (viewport 775 to 453 CSS px). The field had focus. A letter typed on it entered at the end of the value. |
+| Toggle back to `none` | The keyboard closed (viewport back to 775). The field had focus. Keys still worked. |
+| Caret at `focusin` | `selectionStart` read 0 at `focusin` even when the caret was at the end (5 or 6 a moment later). A controller that reads the edit state in a `focusin` handler gets a wrong caret on iOS. Desktop Chrome reports the real caret. KB-5a reads it after `focusin`. |
+| `touchstart` handler | The page has none on the panel. Focus stayed anyway (Q12). |
+| Run automatic checks | Inserted text, moved the caret, received the `InputEvent`s. The value matched. |
+
+One unexplained entry: the viewport height changed to 484 and later to 1155 while the field had no focus. It looks like a double-tap zoom and then a pinch (log lines 761 to 801). No keyboard check depends on it. The spec has no `touch-action` rule. KB-14 checks whether the panel needs `touch-action: manipulation`.
+
+### Desktop Chrome (2026-12-06)
+
+Chrome 158.0.8127.108 (read from the installed program) on Windows 11, driven by Playwright mouse input (`desktop-check.mjs`, which needs the `playwright-core` package). The page log is `results-desktop-chrome-2026-12-06.jsonl`. The script output, with the press-without-release state, is `results-desktop-chrome-script-2026-12-06.json`.
+
+| Check | Result |
+|---|---|
+| Click on a key, in the middle of a gap, on the panel padding and on the dead area | Focus stayed in the field every time. The caret stayed. A click in the gap entered no character (desktop Chrome does not move a click to a key). |
+| Mouse down on the gap with no release | Focus stayed in the field (script output, not in the page log). |
+| Click on the heading (control) | The field lost focus. |
+| Toggle `inputmode` (blur and refocus) | `inputmode` changed to `text` and back to `none`. The field had focus after each. |
+| Run automatic checks | Pass (caret at the end, `InputEvent`s received, value matched). |
+
+### Desktop Firefox (2026-12-06)
+
+Firefox 161.0.1 on Windows 11, driven by the owner with a mouse and the physical keyboard. No log was kept. The owner reported the results.
+
+| Check | Result |
+|---|---|
+| Steps 1 to 5 | Worked the same as on iOS Safari. |
+| Click between on-screen keys | No character typed. Focus stayed in the field. |
+| Click "Telugu keys (toggle)" | No on-screen keyboard appears. Desktop has none. Typing with the physical keyboard worked. |
+
+Not checked: desktop Safari. The owner decided on 2026-12-06 to skip it for now. It moves to KB-11.
