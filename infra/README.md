@@ -5,3 +5,7 @@ Deployment files go here in Phase 2: Docker Compose (`api`, `postgres`, `caddy`)
 - `dns/`: the DNS updater (`update.sh`, `Dockerfile`, tests) and `desec-setup.sh`. See [docs/deploy.md](../docs/deploy.md).
 
 Never commit real secrets here. Use `.env.example` for example values.
+
+## Caddy
+
+`caddy/Caddyfile` serves the built PWA (`apps/web/dist`, copied to `/srv` in the image) over plain HTTP on port 8081 inside the container. SWAG (nginx) ends TLS and proxies to it. See [docs/deploy.md](../docs/deploy.md), section "Caddy behind SWAG".
