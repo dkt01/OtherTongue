@@ -29,7 +29,7 @@ This ADR records these decisions. It does not make them again.
 | D2 | Start passkey work only after the app runs on the production-intent domain `othertongue.net` (owned). Use RP ID `othertongue.net`. Do the passkey device tests there. | Human, bead OtherTongue-bsw (2026-12-05); `bd memories tls` |
 | D3 | TLS from the first build that users touch, with Let's Encrypt certificates on the final `othertongue.net` host name. | Human, beads OtherTongue-sup and OtherTongue-uei.13 (2026-12-05) |
 | D4 | Phase 2 has a roles table. Only the `student` role is exposed. | [plan.md Phase 2](../plan.md#phase-2--walking-skeleton-deployed) |
-| D5 | Email provider: Zoho ZeptoMail (human, 2026-12-05). Data centre: US (human, 2026-12-06; the first plan was EU). Setup is done: [email-dns.md](email-dns.md). Beads OtherTongue-uei.20, OtherTongue-uei.27 and OtherTongue-4be. | [plan.md section 6](../plan.md#6-open-questions-decide-at-the-named-gate) |
+| D5 | Email provider: Zoho ZeptoMail (human, 2026-12-05). Data centre: US (human, 2026-12-06; the first plan was EU or India). Setup is done: [deploy.md, Email DNS](../deploy.md#email-dns). Beads OtherTongue-uei.20, OtherTongue-uei.27 and OtherTongue-4be. | [plan.md section 6](../plan.md#6-open-questions-decide-at-the-named-gate) |
 | D6 | Every account has a recovery path from signup: a verified email or saved recovery codes. Recovery ships in the same release as sign-in. | Human, bead OtherTongue-uei.14 (2026-12-05) |
 | D7 | Signup is invite-only for now. | Human: bead OtherTongue-uei.24, 2026-12-05 (former open question Q8 of this ADR) |
 | D8 | The API deletes an account and its data after 18 months with no sign-in. It sends a warning email 30 days before, 7 days before and on the day of deletion. The privacy policy must say so. This replaces the earlier decision of 2026-12-05 (no automatic deletion for now). | Human, ADR-0002 Q6 (2026-12-05) |
@@ -83,7 +83,7 @@ The "Source" column in each table gives the origin of each item:
 | Item | Value | Source |
 |---|---|---|
 | Transport | SMTP. Host, port, TLS mode, user name, password and sender address come from environment variables. The final names go in `docs/configuration.md` (bead OtherTongue-uei.7). | Plan |
-| Provider | Zoho ZeptoMail, US data centre (human, 2026-12-06). Bead OtherTongue-uei.20. Setup: [email-dns.md](email-dns.md). | Human, 2026-12-05 (Q1) |
+| Provider | Zoho ZeptoMail, US data centre (human, 2026-12-06). Bead OtherTongue-uei.20. Setup: [deploy.md, Email DNS](../deploy.md#email-dns). | Human, 2026-12-05 (Q1) |
 | Recovery path | Every account has a recovery path from signup: a verified email or saved recovery codes. Recovery ships in the same release as sign-in. Email stays optional, because every account gets recovery codes (below). | Decided: D6; Proposed (codes for every account) |
 | Address comparison | Compare addresses in lowercase. A verified address belongs to one account only: a partial unique index on the lowercase address where `email_verified_at` is set. | Proposed |
 | Verification | An address can receive a reset link only after the user verifies it. | Proposed |
