@@ -1,8 +1,8 @@
 // The map that review:email writes next to the emails and review:parse reads.
 // It fixes each number to a row ID, so a number never moves to another row later.
-import { createHash } from 'node:crypto';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sha256 } from '../hash.ts';
 import type { Batch } from './batch.ts';
 import type { Email } from './render.ts';
 
@@ -17,7 +17,7 @@ export interface ReviewMap {
   rows: Record<string, string>;
 }
 
-export const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
+export { sha256 };
 
 export function makeMap(
   batchName: string,

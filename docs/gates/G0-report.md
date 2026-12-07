@@ -39,7 +39,7 @@ Open `human` beads outside Phase 0, listed so nothing is lost: `uei.27` (ZeptoMa
 
 Open items inside the merged ADRs (not beads of Phase 0):
 
-- ADR-0005 Q1: still to check: CPU architecture, whether NAS ports 80 and 443 are free, whether the router WAN address is public (CGNAT), and the Xfinity inbound port 80 behaviour (unverified).
+- ADR-0005 Q1: still to check: CPU architecture, whether NAS ports 80 and 443 are free, whether the router WAN address is public (CGNAT), and whether inbound port 80 reaches the NAS (unverified).
 - ADR-0005 D4a and the Caddy deSEC plugin: not yet tested with the scoped token (`uei.5`).
 - `plan.md` named DuckDNS, "HTTP first" and the old passkey order. A separate PR updates it.
 - Follow-up minors in `uei.18` and `uei.19`.

@@ -27,6 +27,17 @@ const checks = [
   { name: 'npm', cmd: 'npm', args: ['--version'], required: true },
   { name: 'rustup', cmd: 'rustup', args: ['--version'], required: true },
   { name: 'cargo', cmd: 'cargo', args: ['--version'], required: true },
+  // The DNS updater tests in `npm test` start `sh`, which calls `curl`.
+  // Not every `sh` knows --version, so run a command. No shell wrapper: it would split it.
+  {
+    name: 'sh',
+    cmd: 'sh',
+    args: ['-c', 'echo found'],
+    shell: false,
+    required: true,
+    note: 'on Windows, use Git Bash',
+  },
+  { name: 'curl', cmd: 'curl', args: ['--version'], required: true },
   {
     name: 'pre-commit',
     cmd: 'pre-commit',
@@ -60,7 +71,7 @@ const checks = [
 if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/').replace(/^\/?/, '/')}`) {
   let failed = false;
   for (const c of checks) {
-    const r = spawnSync(c.cmd, c.args, { encoding: 'utf8', shell: win });
+    const r = spawnSync(c.cmd, c.args, { encoding: 'utf8', shell: c.shell ?? win });
     const out = `${r.stdout ?? ''}`.trim().split('\n')[0];
     const ok = r.status === 0 && out;
     const wrongVersion = ok && c.range && !satisfies(out, c.range);
