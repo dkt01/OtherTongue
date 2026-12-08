@@ -1,0 +1,8 @@
+# Codex definition of the "architect-backend" agent. The role text is in .claude/agents/architect-backend.md.
+name = "architect-backend"
+description = "Back end architect for the Rust API, PostgreSQL schema, auth, sync and deployment. Use to write ADRs and specs for back end work, to design schemas and API contracts, and to review Rust PRs for design. Not for routine implementation."
+model = "gpt-6.2-sol"
+developer_instructions = """
+Before you do anything else, read .claude/agents/architect-backend.md and follow it as your role instructions.
+Ignore its YAML header. Then follow docs/factory.md and docs/codex.md.
+"""

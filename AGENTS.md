@@ -16,7 +16,8 @@ This project uses **bd** (beads) for issue tracking. Run `bd prime` for full wor
 ## Project and Software Factory
 
 - Plan, phases and gates: `docs/plan.md`. Decisions: `docs/adr/`.
-- Role agents: `.claude/agents/`. All agents follow `docs/factory.md` (stations, hard rules, finding format, Review Packet).
+- Role agents: `.claude/agents/` (Codex: `.codex/agents/`). All agents follow `docs/factory.md` (stations, hard rules, finding format, Review Packet).
+- Codex setup, skills, model tiers and tool names: `docs/codex.md`. Trust the project hooks before you work.
 - The human merges every PR and approves every gate bead (label `human`).
 - Docs index: `docs/README.md`. Build and CI commands: `docs/building.md`. Docs are part of done (hard rule 9 in `docs/factory.md`).
 
@@ -27,8 +28,26 @@ bd ready              # Find available work
 bd show <id>          # View issue details
 bd update <id> --claim  # Claim work atomically
 bd close <id>         # Complete work
-bd dolt push          # Push beads data to remote
 ```
+
+## Project Rules
+
+- Do not put details of the owner's home network (provider, hardware, addresses, other services, router state) in a committed file, a commit message or a pull request. Keep them in local beads.
+- Agents never merge a pull request. The human merges.
+- Docs are part of done: a change to setup, build, config, deploy or operations updates the matching doc in the same PR (hard rule 9 in `docs/factory.md`).
+
+## Build and Test
+
+Setup: `docs/dev-setup.md`. Every command and what CI runs: `docs/building.md`. Check tools: `node scripts/doctor.mjs`.
+
+```bash
+npm install                                   # JS deps (workspaces: apps/web, apps/site)
+cargo fmt --all -- --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked
+npm run format:check && npm run lint && npm run check && npm test && npm run build
+pre-commit run --all-files                    # fast checks only; CI runs more (docs/building.md)
+```
+
+Windows Git Bash: Rust is in `~/.cargo/bin`; if `cargo` is not found, run `export PATH="$HOME/.cargo/bin:$PATH"`.
 
 ## Non-Interactive Shell Commands
 

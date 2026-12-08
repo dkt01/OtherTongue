@@ -13,10 +13,24 @@ export async function readEvent() {
   }
 }
 
-/** Block the tool call: Claude Code shows stderr to the agent when exit code is 2. */
+/** Block the tool call: Claude Code and Codex show stderr to the agent when exit code is 2. */
 export function block(reason) {
   process.stderr.write(`BLOCKED by project hook: ${reason}\nSee docs/factory.md section 3.\n`);
   process.exit(2);
+}
+
+/**
+ * The command text of a tool call. A string is returned as it is. For an argument
+ * list that starts a shell, such as ["bash", "-lc", "<script>"], the script is
+ * everything after the command flag. Any other argument list is the program and
+ * its arguments.
+ */
+export function commandText(raw) {
+  if (!Array.isArray(raw)) return String(raw ?? '');
+  const shell = /(^|[\\/])(bash|sh|zsh|pwsh|powershell|cmd)(\.exe)?$/i.test(String(raw[0]));
+  if (!shell) return raw.join(' ');
+  const flag = raw.findIndex((a) => /^(-[a-z]*c|\/c|-Command)$/i.test(String(a)));
+  return flag === -1 ? String(raw.at(-1) ?? '') : raw.slice(flag + 1).join(' ');
 }
 
 export const PROTECTED_BRANCHES = new Set(['main', 'master']);

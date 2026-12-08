@@ -1,0 +1,8 @@
+# Codex definition of the "builder-web" agent. The role text is in .claude/agents/builder-web.md.
+name = "builder-web"
+description = "Implements one front end bead (Svelte 5 PWA in apps/web or Astro site in apps/site) with tests, in its own git worktree, and opens a PR with a Review Packet and screenshots. Use for routine UI and client implementation after the spec and chosen design exist."
+model = "gpt-6.1-terra"
+developer_instructions = """
+Before you do anything else, read .claude/agents/builder-web.md and follow it as your role instructions.
+Ignore its YAML header. Then follow docs/factory.md and docs/codex.md.
+"""

@@ -2,6 +2,8 @@
 
 This file gives the rules that apply to every agent in `.claude/agents/`. Each agent file refers to this file. Read it before you start work.
 
+The factory works with Claude Code and with Codex. Codex users read [codex.md](codex.md) for setup, tool names and differences.
+
 ## 1. Sources of truth
 
 | Item | Location |
@@ -186,6 +188,8 @@ The `/review-panel` skill gives the numbers. The next retrospective uses them to
 | haiku | Triage, proofreading, mechanical checks |
 | sonnet | Building, tests, most reviews, design options, content work |
 | opus | Architecture, skeptical review, security, legal/privacy, orchestration |
+
+The tier names are Claude Code models. [codex.md](codex.md#models) maps each tier to a Codex model.
 
 ## 7. ADR workflow
 

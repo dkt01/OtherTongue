@@ -49,7 +49,7 @@ DNS updater settings (`infra/dns/update.sh`; this is the only list until `docs/c
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
 | `npm run lint` | ESLint. |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). |
-| `npm test` | Vitest (web), the content tool and lang-te tests (`node --test`), the Claude Code hook tests and the DNS updater tests (`npm run test:infra`). |
+| `npm test` | Vitest (web), the content tool and lang-te tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree) and the DNS updater tests (`npm run test:infra`). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Needs `sh` and `curl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test is skipped on Windows. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. Install the browser once ([dev-setup.md](dev-setup.md)). CI does not run it yet (bead OtherTongue-uei.2). See [End-to-end tests](#end-to-end-tests). |
 | `npm run content:validate` | Checks all content under `content/`. CI runs it as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
