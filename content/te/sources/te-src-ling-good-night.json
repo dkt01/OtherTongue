@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-ling-good-night",
+  "language": "te",
+  "source_type": "website",
+  "title": "Learn To Say Good Night In Telugu With 4+ Easy Phrases",
+  "url": "https://ling-app.com/blog/good-night-in-telugu/",
+  "accessed": "2026-12-08",
+  "published": "2024-12-24",
+  "author": "Joseph Kota",
+  "note": "Fetched with curl on 2026-12-08. Used as evidence; no source examples are copied."
+}

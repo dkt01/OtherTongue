@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-shubhodayam",
+  "language": "te",
+  "script": "శుభోదయం",
+  "romanization_iso15919": "śubhōdayaṁ",
+  "romanization_casual": ["shubhodayam", "subhodayam"],
+  "gloss_en": ["good morning"],
+  "part_of_speech": "interjection",
+  "register": "formal",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-wikt-shubhodayam",
+      "locator": "Interjection section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-omniglot-phrases",
+      "locator": "Good morning row",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-ling-good-night",
+      "locator": "Greeting vocabulary table",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source gives the English loan first and this word second."
+    }
+  ],
+  "note": "Core entry list GRT-17. Draft; usage and romanization need linguistic review. No source labels the register; formal follows the core list. Ask if people say it or only write it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

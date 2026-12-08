@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-jagratta",
+  "language": "te",
+  "script": "జాగ్రత్త",
+  "romanization_iso15919": "jāgratta",
+  "romanization_casual": ["jagratta", "jagrattha"],
+  "gloss_en": ["care; caution", "careful"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-wikt-jagratta",
+      "locator": "Noun and adjective sections",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Story dialogue: advice to someone who leaves with a plant",
+      "note": "The story uses the spoken form జాగర్త."
+    },
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Saying Goodbye",
+      "note": "The source says take care with a longer form built on this word."
+    }
+  ],
+  "note": "Core entry list GRT-22. Draft; usage and romanization need linguistic review. The core list gloss is take care. No source shows this exact spelling used alone as a goodbye; confirm that use before adding the gloss.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-eemaata-chinna-request",
+  "language": "te",
+  "source_type": "website",
+  "title": "చిన్న రిక్వెస్ట్",
+  "url": "https://eemaata.com/em/issues/202611/45509.html",
+  "accessed": "2026-12-08",
+  "published": "2026-11",
+  "author": "శ్రావణి జన్నాభట్ల",
+  "note": "Published by Eemaata. Fetched with curl on 2026-12-08. Used as evidence; no source examples are copied."
+}

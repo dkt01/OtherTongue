@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-enti-sangati",
+  "language": "te",
+  "script": "ఏంటి సంగతి?",
+  "romanization_iso15919": "ēṁṭi saṁgati?",
+  "romanization_casual": ["enti sangati", "enti sangathi"],
+  "gloss_en": ["What's up?"],
+  "part_of_speech": "phrase",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ling-how-are-you",
+      "locator": "Section on asking what is up",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Starting A Conversation",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list GRT-07. Draft; usage and romanization need linguistic review. No source labels the register clearly; colloquial follows the core list.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-wikt-swagatam",
+  "language": "te",
+  "source_type": "dictionary",
+  "title": "Wiktionary: స్వాగతం, Telugu entry",
+  "url": "https://en.wiktionary.org/w/index.php?title=%E0%B0%B8%E0%B1%8D%E0%B0%B5%E0%B0%BE%E0%B0%97%E0%B0%A4%E0%B0%82&oldid=85356301",
+  "accessed": "2026-12-08",
+  "author": "Wiktionary contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read through the MediaWiki API on 2026-12-08. No quotation or usage example is imported."
+}

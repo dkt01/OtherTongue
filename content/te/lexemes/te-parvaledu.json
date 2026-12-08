@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-parvaledu",
+  "language": "te",
+  "script": "పర్వాలేదు",
+  "romanization_iso15919": "parvālēdu",
+  "romanization_casual": ["parvaledu", "parvaaledu"],
+  "gloss_en": ["it's OK", "no problem"],
+  "part_of_speech": "phrase",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ling-thank-you",
+      "locator": "Replies to thank you",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source puts a word before it."
+    },
+    {
+      "source": "te-src-eemaata-pejeela-madhya",
+      "locator": "Story dialogue between a daughter and her mother",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-chinna-request",
+      "locator": "Story dialogue: a father comforts his daughter",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list GRT-24. Draft; usage and romanization need linguistic review. No source labels the register; colloquial follows the core list. The list also names పర్లేదు and ఫరవాలేదు; no source for them was read.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-ling-how-are-you",
+  "language": "te",
+  "source_type": "website",
+  "title": "How Are You In Telugu? Ela Unnaru And 4+ More Ways",
+  "url": "https://ling-app.com/telugu/how-are-you-in-telugu/",
+  "accessed": "2026-12-08",
+  "published": "2024-09-10",
+  "author": "Joseph Kota",
+  "note": "Fetched with curl on 2026-12-08. Used as evidence; no source examples are copied."
+}

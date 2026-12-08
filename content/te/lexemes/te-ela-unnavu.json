@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-ela-unnavu",
+  "language": "te",
+  "script": "ఎలా ఉన్నావు?",
+  "romanization_iso15919": "elā unnāvu?",
+  "romanization_casual": ["ela unnavu", "ela unnaavu"],
+  "gloss_en": ["How are you? (informal, to one person)"],
+  "part_of_speech": "phrase",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ling-how-are-you",
+      "locator": "Section on asking how are you",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The source calls it informal, for people close to the speaker."
+    },
+    {
+      "source": "te-src-eemaata-chinna-request",
+      "locator": "Story dialogue: a character greets someone at an airport",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list GRT-05. Draft; usage and romanization need linguistic review. The core list says it is for a friend or a younger person; the sources do not state the younger person use.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

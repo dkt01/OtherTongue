@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-eemaata-phone-tamasha",
+  "language": "te",
+  "source_type": "website",
+  "title": "ఫోన్‌ తమాషా",
+  "url": "https://eemaata.com/em/issues/202504/37590.html",
+  "accessed": "2026-12-08",
+  "published": "2025-04",
+  "author": "పూడూరి రాజిరెడ్డి",
+  "note": "Published by Eemaata. Fetched with curl on 2026-12-08. Used as evidence; no source examples are copied."
+}
