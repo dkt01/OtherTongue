@@ -46,6 +46,40 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const f=()=>{console.error('BLOCKED: cannot load the project guard guard-git');process.exit(2)};try{import(require('url').pathToFileURL(require('child_process').execSync('git rev-parse --show-toplevel').toString().trim()+'/.claude/hooks/guard-git.mjs').href).catch(f)}catch{f()}\" codex",
+            "statusMessage": "Checking the git command"
+          }
+        ]
+      },
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const f=()=>{console.error('BLOCKED: cannot load the project guard guard-secrets');process.exit(2)};try{import(require('url').pathToFileURL(require('child_process').execSync('git rev-parse --show-toplevel').toString().trim()+'/.claude/hooks/guard-secrets.mjs').href).catch(f)}catch{f()}\"",
+            "statusMessage": "Checking for secrets"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"import(require('url').pathToFileURL(require('child_process').execSync('git rev-parse --show-toplevel').toString().trim()+'/.claude/hooks/check-format.mjs').href)\"",
+            "timeout": 150,
+            "statusMessage": "Checking format"
+          }
+        ]
+      }
     ]
   }
 }

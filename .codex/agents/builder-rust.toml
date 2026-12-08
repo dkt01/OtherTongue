@@ -1,0 +1,8 @@
+# Codex definition of the "builder-rust" agent. The role text is in .claude/agents/builder-rust.md.
+name = "builder-rust"
+description = "Implements one back end bead in Rust (apps/api) with tests, in its own git worktree, and opens a PR with a Review Packet. Use for routine back end implementation after the spec exists."
+model = "gpt-6.1-terra"
+developer_instructions = """
+Before you do anything else, read .claude/agents/builder-rust.md and follow it as your role instructions.
+Ignore its YAML header. Then follow docs/factory.md and docs/codex.md.
+"""

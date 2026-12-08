@@ -11,7 +11,10 @@ const event = await readEvent();
 // Do not loop: if this hook already made the agent continue once, stop.
 if (event.stop_hook_active) process.exit(0);
 
-const root = process.env.CLAUDE_PROJECT_DIR || event.cwd || process.cwd();
+// Codex sets no project variable, and its session folder can be a subfolder.
+const here = event.cwd || process.cwd();
+const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: here, encoding: 'utf8' });
+const root = process.env.CLAUDE_PROJECT_DIR || top.stdout?.trim() || here;
 const win = process.platform === 'win32';
 const checks = [];
 

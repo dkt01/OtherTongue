@@ -1,0 +1,8 @@
+# Codex definition of the "architect-frontend" agent. The role text is in .claude/agents/architect-frontend.md.
+name = "architect-frontend"
+description = "Front end architect for the Svelte 5 PWA and Astro site. Use to write ADRs and specs for client state, offline storage, sync, service worker, performance budgets and component structure, and to review web PRs for design."
+model = "gpt-6.2-sol"
+developer_instructions = """
+Before you do anything else, read .claude/agents/architect-frontend.md and follow it as your role instructions.
+Ignore its YAML header. Then follow docs/factory.md and docs/codex.md.
+"""

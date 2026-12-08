@@ -1,20 +1,33 @@
-// PreToolUse hook for Write, Edit, MultiEdit and NotebookEdit.
+// PreToolUse hook for Write, Edit, MultiEdit, NotebookEdit and Codex apply_patch.
 // Blocks writing likely secrets and writing real .env files.
 // This is a fast first line. gitleaks in pre-commit and CI is the second line.
-import { readEvent, block } from './lib.mjs';
+import { readEvent, block, commandText } from './lib.mjs';
 
 const event = await readEvent();
 const input = event?.tool_input ?? {};
-const filePath = String(input.file_path ?? input.notebook_path ?? '').replace(/\\/g, '/');
+const paths = [String(input.file_path ?? input.notebook_path ?? '')];
 const parts = [input.content, input.new_string, input.new_source];
 if (Array.isArray(input.edits)) for (const e of input.edits) parts.push(e?.new_string);
+// Codex apply_patch: the patch text is the command. Check the files that the
+// patch writes and the lines that it adds, not the lines that it removes.
+if (event?.tool_name === 'apply_patch') {
+  const patch = commandText(input.command);
+  for (const line of patch.split(/\r?\n/)) {
+    const file = line.match(/^\*\*\* (?:Add File|Update File|Move to): (.+)$/);
+    if (file) paths.push(file[1].trim());
+    else if (line.startsWith('+')) parts.push(line.slice(1));
+  }
+}
 const text = parts.filter((p) => typeof p === 'string').join('\n');
+const filePath = paths.filter(Boolean).join(', ').replace(/\\/g, '/');
 
-const base = filePath.split('/').pop() ?? '';
-if (/^\.env(rc|\..+)?$/i.test(base) && !/\.(example|sample|template)$/i.test(base)) {
-  block(
-    `do not write "${base}". Put example values in .env.example; real values stay outside git.`,
-  );
+for (const path of paths) {
+  const base = path.replace(/\\/g, '/').split('/').pop() ?? '';
+  if (/^\.env(rc|\..+)?$/i.test(base) && !/\.(example|sample|template)$/i.test(base)) {
+    block(
+      `do not write "${base}". Put example values in .env.example; real values stay outside git.`,
+    );
+  }
 }
 
 const PATTERNS = [
