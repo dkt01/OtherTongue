@@ -17,6 +17,12 @@
       "source": "te-src-telugu-varnamala-phrases",
       "locator": "Your first 21 Telugu phrases",
       "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Talking About Work",
+      "supports": ["meaning"],
+      "note": "The source uses the longer form అయిపోయిందా for completion; confirm the shorter form's usage."
     }
   ],
   "note": "Core entry list PHR-30. Draft; usage and romanization need linguistic review. The source uses the form in a question about a meal; review the broader gloss and use.",

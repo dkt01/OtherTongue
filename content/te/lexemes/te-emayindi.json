@@ -14,8 +14,8 @@
   "tags": ["phrases"],
   "sources": [
     {
-      "source": "te-src-wordmastery-telugu",
-      "locator": "Item 912",
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Dialogue after the flowers bloom",
       "supports": ["existence", "meaning", "form"]
     }
   ],
