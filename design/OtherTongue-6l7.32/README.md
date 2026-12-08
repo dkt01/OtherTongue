@@ -1,7 +1,7 @@
 # Home, progress and redo screens: 3 options
 
 - **Bead:** OtherTongue-6l7.32. The human selects in bead OtherTongue-6l7.33.
-- **Status:** Options ready, 2026-12-07. Not selected. The `accessibility` agent re-checked head 8a2aeb6: no blockers or majors remain. See [Accessibility notes](#accessibility-notes).
+- **Status:** Options ready, 2026-12-07. Not selected. The `accessibility` agent re-checked commit 8a2aeb6: no blockers or majors remain. Later changes are not re-checked. See [Accessibility notes](#accessibility-notes).
 - **Fits with:** the chosen lesson player, [option C of bead 6l7.30](../OtherTongue-6l7.30/README.md). Same colors, banner, helper switches, two-pane desktop layout and button order.
 
 ## Short comparison
@@ -13,16 +13,18 @@
 | Redo | Open a row in the list | Buttons beside the chosen lesson | "Redo" button opens a dialog |
 | Good at | Calm start. Least to learn | Finding any lesson. Redo is easy to find | Fewest page changes. Speech and script side by side |
 | Bad at | Course and progress are one step away | On a phone, the home page is long | Crowded, most of all on a phone and with large text |
+| On a phone | Short home page | Long home page | Crowded |
 | Access ranking | Best | Close second, acceptable with the fixes | Worst |
 | Build size | Smallest | Medium | Largest |
 
 ## Recommendation
 
-**Option B.** It is the closest to the player that you chose: the list stays in one pane and the work is in the other. The script path is a tab of its own, so it is equal to the main path (curriculum A10). A done lesson has one clear place for the two redo actions.
+**Option A.** I changed my advice from B to A after the review.
 
-**Access ranking against this advice.** The accessibility review ranks A first and B a close second that is acceptable with fixes. I keep B. The fixes for B are now drawn, and B gives the course and redo a clearer place. The cost is more to build and test: two layouts, a skip link and focus moves between panes. If access and low effort count most, choose A.
+- A is better on a phone, for access and for build size. The first testers use phones.
+- B is better only on desktop, and because redo is easier to find.
 
-If you want the calmest start for friends and family on phones, choose A. A weak point of B that you can fix: on a phone, remove the lesson list below the next lesson and show only the open unit.
+If you use a computer most, or you expect to redo lessons often, choose B. Weigh these points yourself. The main weak point of A is that redo is inside a list row. The text "Redo options" on each done row reduces this problem.
 
 ## Questions for you
 
@@ -30,15 +32,27 @@ Each question has a default. If you give no answer, the build uses the default.
 
 | # | Question | Default |
 |---|---|---|
-| 1 | Which option: A, B or C? | B |
-| 2 | Which lesson is "Next"? | The first lesson in course order that is not done. The script path uses its own order. So a lesson that you reset becomes "Next". |
+| 1 | Which option: A, B or C? | A |
+| 2 | Which lesson is "Next"? See [The "Next" rule](#the-next-rule). Do you also want a "Speech only" filter, with its own "Next"? | The first lesson that is not done, after the furthest lesson that you completed in course order. No "Speech only" filter. |
 | 3 | Are all lessons open, with no locks? | Yes. Then there are no "unlocked" notices. |
-| 4 | Is "Start again from scratch" the right name? It resets the done mark, but not your review schedule (ADR-0011 question Q4). | Keep the name. The text under the button and the dialog say what stays. The accessibility reviewer proposes "Mark as not done" as an other name. It says what the button does. |
+| 4 | Is "Start again from scratch" the right name? The action clears the done mark, but not your review schedule (ADR-0011 question Q4). The accessibility reviewer proposes "Mark as not done". | Keep "Start again from scratch". The text under the button and the dialog say what stays. |
 | 5 | Is redo for one lesson only, not for a unit or the whole course? | One lesson only. |
-| 6 | The app records no speaking or tracing (ADR-0010 section 10, rule 8). Bead 6l7.69 asks for counts of them. Add the records? | No. The progress view says that they are practice and are not counted. The pm changes bead 6l7.69. |
-| 7 | How do lists mark draft lessons? In an alpha, almost every lesson is a draft. | The full banner on the next lesson. A short "Draft" tag on each draft lesson, with one line that explains it. |
-| 8 | Are the "Romanization" and "English" switches on home the same saved setting as in a lesson? | Yes, one setting for each. |
-| 9 | The chosen player's start screen says "about 10 minutes". The app has no such number, and the curriculum says not to state a duration (A2, P14). Remove it in the build? | Yes. Bead 6l7.55 leaves it out. The 6l7.30 files do not change. |
+| 6 | Bead 6l7.69 asks for counts of speaking and writing practice. The app records no speaking or tracing (ADR-0010 section 10, rule 8). Do you want new records for them? | No. The progress view says that they are practice and are not counted. The pm changes bead 6l7.69. The pm also adds the "Typed recall" row to that bead. |
+| 7 | How do lists mark draft lessons? In an alpha, almost every lesson is a draft. | The full banner on the next lesson. A short "Draft" tag on each draft lesson, with one line that explains the tag. |
+| 8 | Do home and the lesson player share one saved "Romanization" switch and one saved "English" switch? | Yes. |
+| 9 | The start screen of the chosen player says "about 10 minutes". The app has no such number. The curriculum says not to state a duration (A2, P14). Do we remove the text in the build? | Yes. Bead 6l7.55 leaves it out. The 6l7.30 files do not change. |
+
+## The "Next" rule
+
+This is the default of question 2.
+
+1. **Main path.** Find the furthest lesson in course order that the learner ever completed. "Next" is the first lesson after it that is not done. With no completed lesson, "Next" is the first lesson.
+2. **Script path.** The same rule, with script lessons only.
+3. **"Next" does not go backward.** A lesson that the learner passed over stays "Not started". The learner opens it from the list.
+4. **Reset.** A reset lesson still counts for "the furthest lesson that the learner ever completed". So a reset never moves "Next". The reset of an early lesson shows that lesson as "Not started" (screen 8). ADR-0011 section 5, step 4 reads reset lessons in a similar way. `rebuildProgress` does not give this value yet, so bead 6l7.26 must add it.
+5. **Speech-only learner.** The course order mixes speech and script lessons. So "Next" on the main path is often a script lesson just ahead. It is never an older script lesson. The learner opens the next speech lesson from the list. After the learner completes it, "Next" is after it. A "Speech only" filter removes this problem, but it adds a third view to design and test. Curriculum A10 lets a learner take speech with no script lessons.
+6. **Script-first learner.** A learner who goes far on the script path moves "Next" on the main path forward too. The main path then passes over earlier speech lessons.
+7. **End of the course.** If every lesson after the furthest one is done, but some earlier lessons are not done, show no "Next". Say how many lessons are not done, and link to the list. This state is not drawn.
 
 ## How to open
 
@@ -61,7 +75,7 @@ The folder has no image files, as in bead 6l7.30.
 
 ## What the 3 options share
 
-- **Next lesson** shows its title, its strand and its new words in script, casual romanization and English.
+- **Next lesson** follows the ["Next" rule](#the-next-rule). It shows its title, its strand and its new words in script, casual romanization and English.
 - **Due reviews** are a count only. There is no review session and no review button (ADR-0011 section 5). A lesson starts with up to 10 due items. The screens do not list the due words, because the list would give away answers.
 - **Two paths.** The main path has all lessons. The script path has the script lessons only. A done script lesson is done in both. Neither path blocks the other (curriculum A10).
 - **Lesson states** use an icon and words: "Done", "Next", "Not started" and "Started, not finished". A started lesson begins again at step 1 (ADR-0010 section 10, rule 4).
@@ -92,14 +106,22 @@ The folder has no image files, as in bead 6l7.30.
 | On screen | Source |
 |---|---|
 | Unit and lesson titles, strand, new words, draft flag, lesson totals | Content pack (ADR-0010 sections 2 and 3, ADR-0012 section 3). Totals count the lessons that are in the installed pack. |
+| Done counts | Only lesson IDs in the installed pack. An event for another ID does not count (ADR-0010 section 2, rule 4). |
+| "Next" | The ["Next" rule](#the-next-rule) |
 | Done, started, times done, last activity | `lesson.started`, `lesson.completed` and `lesson.reset` events (`rebuildProgress`) |
 | Items due now | ADR-0011 section 5, rule 7 |
-| Words and letters in review, "In review" on a letter | Items that have a review card (ADR-0011 section 1) |
+| Items in review, "In review" on a letter | Items that have a review card (ADR-0011 section 1). An item can be a word, a form, a sentence or a letter. |
 | Listening | Review events with an `audio` facet |
-| Reading script | Review events with a `script` facet, except `recall` |
+| Reading script | Review events with a `script` facet, except `recall`, for answers given with no romanization on screen |
 | Typed recall | Review events with quiz type `recall` |
 
 The last three rows are a **proposal for bead 6l7.26**, which writes the progress spec. It has not decided them. The event types and their payloads can change there.
+
+**Open for bead 6l7.26.** An answer with romanization on screen does not show that the learner can read the script. The `srs.reviewed` v1 payload does not record what was on screen (ADR-0011 section 4). So bead 6l7.26 must choose: hide romanization on those quiz steps, or record it in a new payload version. Until then, the app cannot count "Reading script" as this table says.
+
+**Bead 6l7.69** lists listening, reading, speaking and writing. "Typed recall" is not writing in Telugu script, because English letters count. The bead needs a change for this third row.
+
+**New pack.** When a pack adds lessons, the totals grow and they show as "Not started". A new lesson before "Next" does not become "Next". The "All lessons done" state then ends. A new lesson after the furthest completed lesson becomes "Next".
 
 **Mock data:** lesson titles, counts, dates and the order of lessons in unit 3 are invented. Unit titles and lesson totals come from the curriculum. Some unit titles are shortened. Words come from `content/te/lexemes` and the curriculum. They are drafts, and no native speaker checked them. The letter records (`akshara`) do not exist yet, so their romanization is sample text.
 
@@ -157,7 +179,7 @@ The last three rows are a **proposal for bead 6l7.26**, which writes the progres
 
 **Weaknesses**
 
-1. The phone screen is still crowded. At 320 px with 200 % text, home is very long.
+1. The phone screen is still crowded. At 320 px with 200% text, home is very long.
 2. The two columns suggest that speech and script run in pairs. The course order goes across the columns.
 3. It has many small controls, so a keyboard user presses Tab many times.
 
@@ -227,7 +249,7 @@ These are automated checks of the static files. They are not an accessibility re
 
 - axe-core, WCAG 2.0 to 2.2 A and AA rules (this includes text contrast) and the heading order rule: no violations in the 3 files. The landmark rule reports only the gallery text outside the frames.
 - Every button, link and filter in the frames is 44 by 44 CSS px or more. The skip link counts when it shows.
-- Phone frames at 360 px, and at 320 px with 200 % text: no content goes past the frame edge. This test changes the root font size in Chromium. It is not browser zoom on a real phone.
+- Phone frames at 360 px, and at 320 px with 200% text: no content goes past the frame edge. This test changes the root font size in Chromium. It is not browser zoom on a real phone.
 - States use words and icons or border styles, not only color.
 - Telugu text has `lang="te"`, a larger size and more line height.
 
@@ -235,7 +257,7 @@ These are automated checks of the static files. They are not an accessibility re
 
 ## Accessibility notes
 
-The `accessibility` agent reviewed head f9b9b47 (2026-12-07). The designer wrote this section from the summary that the orchestrator sent. It is not the full text of the review.
+The `accessibility` agent reviewed commit f9b9b47 (2026-12-07). The designer wrote this section from the summary that the orchestrator sent. It is not the full text of the review.
 
 ### Plain comparison
 
@@ -249,7 +271,7 @@ The `accessibility` agent reviewed head f9b9b47 (2026-12-07). The designer wrote
 
 | Option | Severity | Change |
 |---|---|---|
-| All | Major | Letter tiles say "short e", "long e", "short o", "long o" and the other vowel names. The order is letter, name, state, with the romanization after the name. |
+| All | Major | Letter tiles say "short e", "long e", "short o", "long o" and the other vowel names. The order is letter, name, romanization, state. |
 | B | Major | The selected row and the current tab use a bar and a fill. Only focus has a full outline. |
 | C | Major | The redo dialog starts on "Close" at the top. One dialog serves both steps, with a written focus return chain. |
 | C | Major | The next lesson is at the top of the page. |
@@ -264,7 +286,7 @@ These are the known limits after the fixes and the re-check.
 
 | Option | Open |
 |---|---|
-| All | The name "Start again from scratch" (question 4). The "about 10 minutes" line in the player (question 9). Almost every row has a "Draft" tag, which is repeated reading. No screen or rule says what "Romanization" and "English" hide. With "English" off, word lists must keep a spoken letter name. Focus is not defined when "Got it" removes the tip. A load error can be read twice (alert and focus move). The reset has no undo, and the focus move can cut off the status message. The light accent color passes AA but not AAA. |
+| All | The name "Start again from scratch" (question 4). The "about 10 minutes" line in the player (question 9). Almost every row has a "Draft" tag, which is repeated reading. No screen or rule says what the "Romanization" and "English" switches hide. When "English" is off, a screen reader must still get the letter name in word lists. Focus is not defined when "Got it" removes the tip. A screen reader can read a load error twice, from the alert and from the focus move. The reset has no undo, and the focus move can cut off the status message. The light accent color passes AA but not AAA. |
 | A | The course, script path and progress are one step from home. Redo is inside a list row. |
 | B | The phone home page is long, and the tabs are at its end. The phone and desktop layouts differ, so both need tests. On desktop, no control returns focus from the lesson pane to the chosen row. |
 | C | Still crowded, most of all with large text. Many Tab stops. The two columns do not show the course order. The filter changes content above itself. |
