@@ -5,7 +5,7 @@
 - **Deciders:** Project owner (human approver), architect-frontend
 - **Bead:** OtherTongue-6l7.25
 - **Decision record:** in the `--design` field of the bead. The skeptic answered in panel run 1 (2026-12-06). The human answered the scope question and accepted the record on 2026-12-07 (SRS-H5). The human accepted the ADR on 2026-12-07, with the default of each open question in section 8.
-- **Spec:** [docs/specs/spaced-repetition.md](../specs/spaced-repetition.md) (stub, to be completed in bead OtherTongue-6l7.63)
+- **Spec:** [docs/specs/spaced-repetition.md](../specs/spaced-repetition.md) (completed in bead OtherTongue-6l7.63)
 
 ## Context
 
