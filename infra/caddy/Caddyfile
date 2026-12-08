@@ -33,6 +33,7 @@
 	# ADR-0013 section 3 gives the rule for the chain of two proxies. Before you turn this block on, add:
 	#   in the global options: servers { trusted_proxies static <front proxy address>
 	#                                    trusted_proxies_strict }
+	#   (if the front proxy has no fixed address, use the subnet of the dedicated hop network instead)
 	#   in the block below:    header_up X-Forwarded-For {client_ip}
 	#
 	# handle /api/* {
