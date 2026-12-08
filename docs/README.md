@@ -19,7 +19,7 @@
 |---|---|
 | Configuration (all settings) | `configuration.md` (planned: bead OtherTongue-uei.7) |
 | Sign-in, sessions, email reset and roles | Decisions: [ADR-0004](adr/0004-authentication-and-sessions.md). Settings: `configuration.md` (planned: bead OtherTongue-uei.7) |
-| Deployment (Docker Compose, Caddy, TLS, backups) | [deploy.md](deploy.md) (a stub with the DNS and network, DNS updater, email DNS and Caddy parts; the full guide is beads OtherTongue-uei.8 and OtherTongue-uei.59). Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) |
+| Deployment (Docker Compose, Caddy, TLS, backups) | [deploy.md](deploy.md) (a stub with the DNS and network, DNS updater, email DNS and Caddy parts; the full guide is beads OtherTongue-uei.8 and OtherTongue-uei.59). Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md), [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (Proposed: TLS at the front reverse proxy) |
 | Operations (upgrades, restore, certificates, incidents) | `operations.md` (planned: bead OtherTongue-tqm.1) |
 
 ## Project and decisions

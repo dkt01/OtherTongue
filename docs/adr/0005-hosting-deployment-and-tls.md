@@ -4,6 +4,7 @@
 - **Date:** 2026-12-05
 - **Deciders:** Project owner (human approver); architect-backend
 - **Bead:** OtherTongue-iq3.24
+- **Partly superseded:** [ADR-0013](0013-tls-at-the-front-reverse-proxy.md) (Proposed) moves TLS for the app host to a front reverse proxy. When it is accepted, it supersedes the parts of this ADR that its section 6 lists.
 
 ## Context
 
