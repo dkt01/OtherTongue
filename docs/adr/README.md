@@ -21,7 +21,7 @@ An ADR records one important decision, why we made it, and what it costs.
 | [0002](0002-offline-storage-and-sync.md) | Offline storage, content packs and event sync | Accepted |
 | [0003](0003-telugu-fonts.md) | Telugu fonts | Accepted |
 | [0004](0004-authentication-and-sessions.md) | Authentication, sessions and roles | Accepted |
-| [0005](0005-hosting-deployment-and-tls.md) | Hosting, deployment and TLS | Accepted |
+| [0005](0005-hosting-deployment-and-tls.md) | Hosting, deployment and TLS | Accepted (parts superseded by ADR-0013) |
 | [0006](0006-tts-model-credits-and-clip-replacement.md) | Text-to-speech model, credits and clip replacement | Accepted |
 | [0007](0007-content-licence-and-source-use.md) | Content licence and source-use policy | Accepted |
 | [0008](0008-content-schema.md) | Content schema for lexemes, kin terms, sources and verification | Accepted |
@@ -29,3 +29,4 @@ An ADR records one important decision, why we made it, and what it costs.
 | [0010](0010-lesson-and-quiz-format.md) | Lesson and quiz format, and the lesson engine | Accepted |
 | [0011](0011-spaced-repetition-scheduler.md) | Spaced repetition scheduler | Accepted |
 | [0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) | Alpha mode for draft lessons and draft audio | Accepted |
+| [0013](0013-tls-at-the-front-reverse-proxy.md) | TLS at the front reverse proxy for the app host | Accepted |
