@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-enti",
+  "language": "te",
+  "script": "ఏంటి",
+  "romanization_iso15919": "ēṁṭi",
+  "romanization_casual": ["enti"],
+  "gloss_en": ["what"],
+  "part_of_speech": "pronoun",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-indian-bank-telugu",
+      "locator": "Page 7, interrogative words",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-12. Draft; part of speech and usage need linguistic review.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

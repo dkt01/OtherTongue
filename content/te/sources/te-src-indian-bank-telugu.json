@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-indian-bank-telugu",
+  "language": "te",
+  "source_type": "book",
+  "title": "Aao Telugu Seekhen",
+  "url": "https://www.indianbank.in/wp-content/uploads/2019/07/Aao-Telugu-Seekhen.pdf",
+  "accessed": "2026-12-07",
+  "author": "Indian Bank",
+  "locator": "Page 7, interrogative words",
+  "note": "Fetched by standard web reader on 2026-12-07. Used as evidence for individual words; no examples are copied."
+}

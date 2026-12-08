@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-aagandi",
+  "language": "te",
+  "script": "ఆగండి",
+  "romanization_iso15919": "āgaṁḍi",
+  "romanization_casual": ["aagandi"],
+  "gloss_en": ["Please stop; please wait"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Everyday commands",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-26. Draft; usage and romanization need linguistic review. Polite imperative.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

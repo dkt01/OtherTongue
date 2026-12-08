@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-ayindaa",
+  "language": "te",
+  "script": "అయిందా?",
+  "romanization_iso15919": "ayiṁdā?",
+  "romanization_casual": ["ayindaa"],
+  "gloss_en": ["Is it done?"],
+  "part_of_speech": "phrase",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-varnamala-phrases",
+      "locator": "Your first 21 Telugu phrases",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Talking About Work",
+      "note": "The source uses the longer form అయిపోయిందా for completion; confirm the shorter form's usage."
+    }
+  ],
+  "note": "Core entry list PHR-30. Draft; usage and romanization need linguistic review. The source uses the form in a question about a meal; review the broader gloss and use.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

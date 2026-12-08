@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-telugu-vaakyam",
+  "language": "te",
+  "source_type": "website",
+  "title": "Telugu vaakyaṁ",
+  "url": "https://upload.wikimedia.org/wikisource/te/1/1c/%E0%B0%A4%E0%B1%86%E0%B0%B2%E0%B1%81%E0%B0%97%E0%B1%81_%E0%B0%B5%E0%B0%BE%E0%B0%95%E0%B1%8D%E0%B0%AF%E0%B0%82.pdf",
+  "accessed": "2026-12-07",
+  "locator": "Page 90, item 211",
+  "note": "Fetched by standard web reader on 2026-12-07. Used as evidence; no source examples are copied."
+}

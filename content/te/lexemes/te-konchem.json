@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-konchem",
+  "language": "te",
+  "script": "కొంచెం",
+  "romanization_iso15919": "koṁceṁ",
+  "romanization_casual": ["konchem"],
+  "gloss_en": ["a little"],
+  "part_of_speech": "adverb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Making Requests Politely",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-33. Draft; usage and romanization need linguistic review.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

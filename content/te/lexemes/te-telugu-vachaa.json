@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-telugu-vachaa",
+  "language": "te",
+  "script": "తెలుగు వచ్చా?",
+  "romanization_iso15919": "telugu vaccā?",
+  "romanization_casual": ["telugu vachaa"],
+  "gloss_en": ["Do you know Telugu?"],
+  "part_of_speech": "phrase",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Ten sentences to try writing yourself",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-09. Draft; usage and romanization need linguistic review. The source puts a polite second-person marker before this phrase.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

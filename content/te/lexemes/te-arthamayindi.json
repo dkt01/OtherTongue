@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-arthamayindi",
+  "language": "te",
+  "script": "అర్థమైంది",
+  "romanization_iso15919": "arthamaiṁdi",
+  "romanization_casual": ["arthamayindi"],
+  "gloss_en": ["I understood"],
+  "part_of_speech": "phrase",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Introducing yourself",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-06. Draft; usage and romanization need linguistic review. The source uses the phrase with నాకు; standalone usage needs review.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

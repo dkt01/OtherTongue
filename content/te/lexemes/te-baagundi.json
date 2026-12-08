@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-baagundi",
+  "language": "te",
+  "script": "బాగుంది",
+  "romanization_iso15919": "bāguṁdi",
+  "romanization_casual": ["baagundi"],
+  "gloss_en": ["It is good; nice"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Complimenting Someone",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-28. Draft; usage and romanization need linguistic review.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

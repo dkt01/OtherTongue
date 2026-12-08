@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-emayindi",
+  "language": "te",
+  "script": "ఏమైంది?",
+  "romanization_iso15919": "ēmaiṁdi?",
+  "romanization_casual": ["emayindi"],
+  "gloss_en": ["What happened?"],
+  "part_of_speech": "phrase",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Dialogue after the flowers bloom",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-18. Draft; usage and romanization need linguistic review. Register and usage need review.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

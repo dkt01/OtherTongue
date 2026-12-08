@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-enni-gantalu",
+  "language": "te",
+  "script": "ఎన్ని గంటలు?",
+  "romanization_iso15919": "enni gaṁṭalu?",
+  "romanization_casual": ["enni gantalu"],
+  "gloss_en": ["What time is it?"],
+  "part_of_speech": "phrase",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-mayu-time",
+      "locator": "How do you ask what time it is?",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-19. Draft; usage and romanization need linguistic review. The phrase also literally asks how many hours; context matters.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
