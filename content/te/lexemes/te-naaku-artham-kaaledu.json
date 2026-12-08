@@ -22,10 +22,15 @@
       "source": "te-src-telugu-daily-phrases",
       "locator": "Introducing yourself",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-ilearntelugu-lesson2",
+      "locator": "Essential Phrases – 2",
+      "note": "The source writes అర్ధము కాలేదు, with ధ."
     }
   ],
   "questions": ["pending-phr-ardham-spelling"],
-  "note": "Core entry list PHR-05. People also type ardham (the LING page does).",
+  "note": "Core entry list PHR-05. People also type ardham (the LING page does). The iLearnTelugu page writes అర్ధ with ధ.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

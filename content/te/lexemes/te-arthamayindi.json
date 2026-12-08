@@ -17,10 +17,15 @@
       "source": "te-src-telugu-daily-phrases",
       "locator": "Introducing yourself",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-ilearntelugu-lesson2",
+      "locator": "Essential Phrases – 2",
+      "note": "The source writes నాకు అర్ధమైనది, with ధ."
     }
   ],
   "questions": ["pending-phr-arthamayindi-alone", "pending-phr-ardham-spelling"],
-  "note": "Core entry list PHR-06. The source gives నాకు అర్థమైంది. Telugu can drop నాకు when context shows the person.",
+  "note": "Core entry list PHR-06. The source gives నాకు అర్థమైంది. Telugu can drop నాకు when context shows the person. The iLearnTelugu page writes అర్ధ with ధ.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

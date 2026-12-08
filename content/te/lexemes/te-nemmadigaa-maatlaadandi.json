@@ -21,10 +21,15 @@
       "source": "te-src-telugu-varnamala-phrases",
       "locator": "Your first 21 Telugu phrases",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Introducing yourself",
+      "note": "The source asks for slower speech with మెల్లగా."
     }
   ],
   "questions": ["pending-phr-nemmadi-mellagaa"],
-  "note": "Core entry list PHR-08. Another cited learner page (telugu.cc) gives మెల్లగా మాట్లాడండి for the same request.",
+  "note": "Core entry list PHR-08. A second cited page (telugu.cc) gives మెల్లగా మాట్లాడండి for the same request.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

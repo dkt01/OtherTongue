@@ -5,7 +5,7 @@
   "language": "te",
   "script": "సహాయం చేయండి",
   "romanization_iso15919": "sahāyaṁ cēyaṁḍi",
-  "romanization_casual": ["sahaayam cheyandi", "sahayam cheyandi", "sahayam cheyyandi"],
+  "romanization_casual": ["sahaayam cheyandi", "sahayam cheyandi"],
   "gloss_en": ["Please help (me)"],
   "part_of_speech": "phrase",
   "forms": [
@@ -32,12 +32,11 @@
     {
       "source": "te-src-ling-conversation",
       "locator": "Offering Help To Someone",
-      "supports": ["existence"],
       "note": "The source uses the noun సాయం."
     }
   ],
   "questions": ["pending-phr-help-sahaayam"],
-  "note": "Core entry list PHR-31. The source gives నాకు సహాయం చేయండి. The spoken సాయం is on the LING page, but not with చేయండి.",
+  "note": "Core entry list PHR-31. The spoken సాయం is on the LING page, but not with చేయండి.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
