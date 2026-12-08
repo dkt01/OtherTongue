@@ -8,7 +8,7 @@ This part says where the DNS of `othertongue.net` lives and which records it hol
 
 Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 to 4 (D2, D4, D4a) and the questions Q1 to Q3 and Q7 at the end of that ADR. The setup was done in bead OtherTongue-uei.23.
 
-**Design change (human, 2026-12-06).** A front reverse proxy owns public ports 80 and 443. It ends TLS for `app.othertongue.net` and sends plain HTTP to Caddy on port 8081 (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy)). Caddy does not terminate TLS. ADR-0005 still describes the earlier plan (Caddy on 8443 and 8080). [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (Proposed, provisional) is to supersede those parts. It proposes a small ACME client service in our stack that gets the certificate, and the proxy serves it (ADR-0013 Q2). It recommends DNS-01 with the scoped `caddy-acme` token, which keeps its name in v1 (ADR-0013 Q3 and section 5).
+**Design change (human, 2026-12-06).** A front reverse proxy owns public ports 80 and 443. It ends TLS for `app.othertongue.net` and sends plain HTTP to Caddy on port 8081 (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy)). Caddy does not terminate TLS. ADR-0005 still describes the earlier plan (Caddy on 8443 and 8080). [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) supersedes those parts. A small ACME client service in our stack gets the certificate, and the proxy serves it (ADR-0013 Q2). It uses DNS-01 with the scoped `caddy-acme` token, which keeps its name in v1 (ADR-0013 Q3 and section 5).
 
 ### Facts
 
@@ -372,7 +372,7 @@ Read the reports (XML files, usually zipped, sent to the report address) about o
 
 ## Caddy behind the front proxy
 
-Decision (human, 2026-12-06): a front reverse proxy owns public ports 80 and 443. The front proxy ends TLS. [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 and 3 say that Caddy ends TLS. [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (Proposed, provisional) is to supersede those parts.
+Decision (human, 2026-12-06): a front reverse proxy owns public ports 80 and 443. The front proxy ends TLS. [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 and 3 say that Caddy ends TLS. [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) supersedes those parts.
 
 | Item | Value |
 |---|---|
