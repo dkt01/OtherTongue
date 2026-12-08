@@ -27,10 +27,12 @@ A bead is stacked when its notes say `stacked on <bead>` or `stack bottom`.
 1. The bottom PR of the stack merges first.
 2. Each layer is its own PR. Each layer has its own panel run and its own Review Packet.
 3. The first line of the PR body of each layer above the bottom is `Stacked on #N (merge #N first)`. `N` is the PR number of the layer below. The bottom PR has no such line.
-4. A stack has ONE worktree, `../OtherTongue-wt/stack-<bottom-id>`. Only one agent at a time works in it. Remove it only after the top PR merges.
+4. A stack has ONE worktree, `stack-<bottom-id>` under the factory worktree root. Resolve the root from the primary checkout, as in `/build-bead` section 2. Only one agent at a time works in the worktree. Remove it only after the top PR merges.
 5. Join a stack with the command that fits the case:
-   - The parent is a plain branch with an open PR, and not in a stack. Remove the parent's bead worktree first.
-     - Do this only after `git status` shows it clean and the branch is pushed.
+   - The parent is a plain branch with an open PR, and not in a stack. Find the checkout holding the parent branch with `git worktree list`. Check its path and ownership in the parent bead.
+     - If a checkout holds it, check that `git status` shows it clean and that the branch is pushed.
+     - Remove only the verified factory-owned checkout. If it is host-managed or ownership is unknown, stop and report that its owner must release the branch.
+     - If no checkout holds the parent branch, fetch the remote and verify that the local parent ref matches its pushed ref.
      - Then make the stack worktree.
      - Run `gh stack init <parent-branch> <own-branch>`.
      - Then run `gh stack submit --auto`. It keeps the parent PR and opens the child as a draft.
