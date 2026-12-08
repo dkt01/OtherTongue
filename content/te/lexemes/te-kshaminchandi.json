@@ -14,6 +14,12 @@
   "tags": ["phrases"],
   "sources": [
     {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Courtesy & apologies",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source lists two uses: to say sorry, and to call a person who is not looking."
+    },
+    {
       "source": "te-src-omniglot-phrases",
       "locator": "Excuse me row",
       "supports": ["existence", "meaning", "form"]
@@ -22,16 +28,16 @@
       "source": "te-src-ling-conversation",
       "locator": "Apologizing In Different Situations",
       "supports": ["existence", "meaning", "form"],
-      "note": "The source uses it at the end of longer apologies."
+      "note": "The source uses it at the end of longer apologies. Not read in the i3w.44 check."
     }
   ],
-  "note": "Core entry list GRT-11. Draft; usage and romanization need linguistic review. The core list gives neutral or formal. No source labels the register.",
+  "note": "Core entry list GRT-11. The core list gives neutral or formal. No source that was read labels the register.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
