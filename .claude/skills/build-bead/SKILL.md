@@ -33,11 +33,13 @@ Do this when an earlier session started the bead. Do not make a second branch or
 1. Run `bd show <id>`. Read the notes. Use the PR from section 1, step 0. If there is more than one, use the one with the highest number.
 2. If the PR merged, do section 8, steps 5 and 6. Then stop.
 3. If the PR was closed without a merge, stop and report. If the bead has label `human`, look in this chat for the human's answer. If there is none, stop and report. If there is one, log the exact words and the local date in a bead note. Then run `bd label remove <id> human` and continue.
-4. Find the worktree with `git worktree list`. Before using it, verify that it is dedicated to this bead and is not the shared primary checkout. If the bead branch is in the shared checkout, preserve the work, report the conflict, and stop. Do not switch or edit that checkout.
+4. Find worktrees with `git worktree list --porcelain`. The shared primary checkout must not be used for this bead. If the bead branch is in that checkout, preserve the work, report the conflict, and stop.
    - `<branch>` is the branch of this bead: the head branch of the PR, or the branch from section 1, step 0.
-   - If the worktree is gone, run `git fetch origin`. Then run `git worktree prune`.
-   - Not stacked: run `git worktree add <factory-root>/<id> <branch>`.
-   - Stacked: run `git worktree add <factory-root>/stack-<bottom-id> <branch>`. Then run `gh stack view --json` there. If that fails, stop and report.
+   - Not stacked: find the checkout holding `<branch>`. Verify that it is dedicated to this bead and is not the shared primary checkout.
+   - Stacked: find the stack checkout by `<factory-root>/stack-<bottom-id>`, even if it holds another layer's branch. Verify that it is dedicated to this stack, is not the shared primary checkout, and is idle. If it is in use or you cannot verify that it is idle, stop and report. Use step 5 to switch layers.
+   - If the appropriate worktree is gone, run `git fetch origin`. Then run `git worktree prune`.
+   - For a missing non-stacked worktree, run `git worktree add <factory-root>/<id> <branch>`.
+   - For a missing stack worktree, run `git worktree add <factory-root>/stack-<bottom-id> <branch>`. Then run `gh stack view --json` there. If that fails, stop and report.
 5. Apply section 2, step 6 before editing. Record the actual worktree path and its owner in the bead, including when you recreate it. Run `git status` in the worktree. If it has changes that are not committed, read them before you continue. Do not discard them.
    - A stack worktree can have the branch of a different layer checked out. If it does and there are no changes, run `git switch <branch>`. If it does and there are changes, stop and report.
 6. If there is no PR, continue at section 3.
@@ -74,7 +76,7 @@ Do this when an earlier session started the bead. Do not make a second branch or
      - If a checkout holds it, check that `git status` shows it clean and that the branch is pushed.
      - If the factory owns the checkout and its path is verified, remove that exact worktree with `git worktree remove`.
      - If the host owns it or ownership is unknown, do not remove it. Stop and report that its owner must release the branch.
-     - If no checkout holds the parent branch, fetch the remote and verify that the local parent ref matches its pushed ref. Then make the stack worktree without removing a checkout.
+     - If no checkout holds the parent branch, fetch the remote and verify that the local parent ref matches its pushed ref.
      - Run `git worktree add <factory-root>/stack-<bottom-id> <parent-branch>`.
      - In that folder, run `git switch -c bead/<id>-<slug>`.
      - Run `gh stack init <parent-branch> bead/<id>-<slug>`.
@@ -146,7 +148,7 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 2. Check that CI passes on the latest commit (`gh pr checks <pr-number>`). Then mark the PR ready, as `docs/factory.md` section 5 says: `gh pr ready <pr-number>`, swap the label `agent: working` for `ready for human`, and set the packet Status row to `Ready for human review`.
 3. Do not merge. Do not close the bead until the acceptance criteria are met.
 4. Report: PR URL, risk tier, panel verdict, and the "Human, look at these" list.
-5. After the human merges, the orchestrator does rule 8 of `docs/stacked-prs.md`. Then the orchestrator runs `gh stack sync` in each stack worktree where no builder works. Then the orchestrator does rules 9 to 12 of that file. Use the actual worktree path recorded in the bead. For a host-managed worktree, leave cleanup to the host or human; do not remove a different path. If ownership or the path cannot be verified, skip worktree deletion and report it. For a factory-created, non-stacked worktree, verify the recorded path and that it is not used by another session, then run `git worktree remove` on that path. Remove a factory-created stack worktree only after the top PR merges. Run `bd close <id>` when the acceptance criteria are met. For a verified factory-created worktree only, on Windows `git worktree remove` can fail on long `node_modules` paths. If the folder stays, use `git worktree list` to confirm that the recorded path is no longer listed. Resolve the absolute path and verify it is the intended factory-created worktree under `<factory-root>`. Only then remove that exact path with PowerShell `Remove-Item -LiteralPath <verified-path> -Recurse -Force`. This deletes all files in it. Then run `git worktree prune`.
+5. After the human merges, the orchestrator does rule 8 of `docs/stacked-prs.md`. Then the orchestrator runs `gh stack sync` in each stack worktree where no builder works. Then the orchestrator does rules 9 to 12 of that file. Use the actual worktree path recorded in the bead. For a host-managed worktree, leave cleanup to the host or human; do not remove a different path. If ownership or the path cannot be verified, skip worktree deletion and report it. For a factory-created, non-stacked worktree, verify the recorded path and that it is not used by another session, then run `git worktree remove` on that path. Remove a factory-created stack worktree only after the top PR merges. Run `bd close <id>` when the acceptance criteria are met. For a verified factory-created worktree only, on Windows `git worktree remove` can fail on long `node_modules` paths. If the folder stays, use `git worktree list` to confirm that the recorded path is no longer listed. Resolve the absolute path and verify it is the intended factory-created worktree under `<factory-root>`. Assign the verified absolute path to a task-specific variable. Only then remove it with PowerShell `Remove-Item -LiteralPath $verifiedWorktreePath -Recurse -Force`. This deletes all files in it. Then run `git worktree prune`.
 6. After the human merges, list the Python venvs, model downloads and caches that the bead created outside the worktree. Delete them. Check free disk space with `Get-PSDrive C` in PowerShell.
 
 ## 9. Working with agents

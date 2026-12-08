@@ -32,7 +32,7 @@ A bead is stacked when its notes say `stacked on <bead>` or `stack bottom`.
    - The parent is a plain branch with an open PR, and not in a stack. Find the checkout holding the parent branch with `git worktree list`. Check its path and ownership in the parent bead.
      - If a checkout holds it, check that `git status` shows it clean and that the branch is pushed.
      - Remove only the verified factory-owned checkout. If it is host-managed or ownership is unknown, stop and report that its owner must release the branch.
-     - If no checkout holds the parent branch, fetch the remote and verify that the local parent ref matches its pushed ref. Then make the stack worktree without removing a checkout.
+     - If no checkout holds the parent branch, fetch the remote and verify that the local parent ref matches its pushed ref.
      - Then make the stack worktree.
      - Run `gh stack init <parent-branch> <own-branch>`.
      - Then run `gh stack submit --auto`. It keeps the parent PR and opens the child as a draft.
