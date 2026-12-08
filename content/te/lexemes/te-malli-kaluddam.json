@@ -5,7 +5,7 @@
   "language": "te",
   "script": "మళ్ళీ కలుద్దాం",
   "romanization_iso15919": "maḷḷī kaluddāṁ",
-  "romanization_casual": ["malli kaluddam", "malli kaluddaam"],
+  "romanization_casual": ["mallee kaluddaam", "malli kaluddam", "malli kaluddaam"],
   "accepted_spellings": ["మళ్లీ కలుద్దాం"],
   "gloss_en": ["Let's meet again"],
   "part_of_speech": "phrase",
@@ -18,9 +18,14 @@
       "source": "te-src-ling-conversation",
       "locator": "Saying Goodbye",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-kaalarekha",
+      "locator": "Story dialogue: a friend takes leave at an airport",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list GRT-21. Draft; usage and romanization need linguistic review. One source only. No source labels the register.",
+  "note": "Core entry list GRT-21. Draft; usage and romanization need linguistic review. No source labels the register.",
   "verification": {
     "state": "draft",
     "reviewer": null,

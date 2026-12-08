@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఉంటాను",
   "romanization_iso15919": "uṁṭānu",
-  "romanization_casual": ["untanu", "untaanu"],
+  "romanization_casual": ["untaanu", "untanu"],
   "gloss_en": ["I'll be going now; bye"],
   "part_of_speech": "phrase",
   "register": "colloquial",
@@ -18,9 +18,15 @@
       "locator": "Saying Goodbye",
       "supports": ["existence", "meaning", "form"],
       "note": "The source shows it with a word before it and an English bye after it."
+    },
+    {
+      "source": "te-src-eemaata-kaalarekha",
+      "locator": "Story dialogue: a friend takes leave at an airport",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The story adds a familiar address ending to the word."
     }
   ],
-  "note": "Core entry list GRT-20. Draft; usage and romanization need linguistic review. The core list says that it means literally I will stay and is a phone goodbye; the source says neither.",
+  "note": "Core entry list GRT-20. Draft; usage and romanization need linguistic review. The core list says that it means literally I will stay and is a phone goodbye; neither cited source says this.",
   "verification": {
     "state": "draft",
     "reviewer": null,

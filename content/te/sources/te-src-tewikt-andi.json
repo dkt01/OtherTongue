@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-tewikt-andi",
+  "language": "te",
+  "source_type": "dictionary",
+  "title": "Telugu Wiktionary: అండి",
+  "url": "https://te.wiktionary.org/w/index.php?title=%E0%B0%85%E0%B0%82%E0%B0%A1%E0%B0%BF&oldid=884730",
+  "accessed": "2026-12-08",
+  "author": "Wiktionary contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read through the MediaWiki API on 2026-12-08. No quotation or usage example is imported."
+}

@@ -5,8 +5,8 @@
   "language": "te",
   "script": "జాగ్రత్త",
   "romanization_iso15919": "jāgratta",
-  "romanization_casual": ["jagratta", "jagrattha"],
-  "gloss_en": ["care; caution", "careful"],
+  "romanization_casual": ["jaagratta", "jagratta", "jagrattha"],
+  "gloss_en": ["care; caution"],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
@@ -15,7 +15,7 @@
   "sources": [
     {
       "source": "te-src-wikt-jagratta",
-      "locator": "Noun and adjective sections",
+      "locator": "Noun section",
       "supports": ["existence", "meaning", "form"]
     },
     {

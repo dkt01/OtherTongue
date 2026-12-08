@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-eemaata-bhaddarrao",
+  "language": "te",
+  "source_type": "website",
+  "title": "భద్దర్రావు వస్తాడు",
+  "url": "https://eemaata.com/em/issues/202308/31657.html",
+  "accessed": "2026-12-08",
+  "published": "2023-08",
+  "author": "ఇంద్రప్రసాద్",
+  "licence": "all-rights-reserved",
+  "note": "Published by Eemaata. Fetched with the standard web reader, then curl, on 2026-12-08. Used as evidence; no source examples are copied."
+}

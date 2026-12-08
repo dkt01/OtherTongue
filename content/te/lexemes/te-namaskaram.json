@@ -5,7 +5,7 @@
   "language": "te",
   "script": "నమస్కారం",
   "romanization_iso15919": "namaskāraṁ",
-  "romanization_casual": ["namaskaram", "namaskaaram"],
+  "romanization_casual": ["namaskaaram", "namaskaram"],
   "gloss_en": ["hello (respectful)"],
   "part_of_speech": "interjection",
   "register": "neutral",
@@ -25,7 +25,7 @@
       "note": "The good evening row labels the word formal."
     }
   ],
-  "note": "Core entry list GRT-01. Draft; usage and romanization need linguistic review. Register conflict: the core list gives neutral or formal, and one source labels the word formal.",
+  "note": "Core entry list GRT-01. Draft; usage and romanization need linguistic review. The core list gives neutral or formal. One source labels the word formal in its good evening row.",
   "verification": {
     "state": "draft",
     "reviewer": null,
