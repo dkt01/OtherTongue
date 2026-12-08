@@ -5,7 +5,7 @@
 - **Deciders:** Project owner (human approver); architect-frontend
 - **Bead:** OtherTongue-6l7.24
 - **Decision record:** in the `--design` field of the bead. The human accepted the skeptic's cuts and answered Q1 to Q7 on 2026-12-06 (section 13, "Human answers"). The human accepted the ADR on 2026-12-06.
-- **Spec:** [docs/specs/lessons.md](../specs/lessons.md) (stub, to be completed in bead OtherTongue-6l7.48)
+- **Spec:** [docs/specs/lessons.md](../specs/lessons.md) (completed in bead OtherTongue-6l7.48)
 
 ## Context
 

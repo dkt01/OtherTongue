@@ -613,6 +613,19 @@ These rules apply to every Telugu-script string: `script`, `tts_text`, `accepted
 7. **The app tolerates unknown values.** An additive enum value can ship with no pack version bump. So the app must accept an unknown enum value in a pack. It shows a neutral fallback, for example no register label.
 8. Content lives in git. A migration is a normal PR, and git keeps the old files. No backup step is needed beyond git. Later, the API can store content in PostgreSQL. That database migration then needs its own runbook step.
 
+### Amendment 1: lesson records (additive, bead OtherTongue-6l7.48)
+
+[ADR-0010](0010-lesson-and-quiz-format.md) makes these additive changes. `schema_version` stays `1`. [docs/specs/lessons.md](../specs/lessons.md) gives the fields and the checks.
+
+| Section | Change |
+|---|---|
+| 1 and 2 | New record types `track`, `unit`, `lesson` and `note`, in the folders `tracks/`, `units/`, `lessons/` and `notes/`. New ID prefixes `te-track-`, `te-unit-`, `te-lesson-` and `te-note-`. A lexeme ID must not start with one of them. `track`, `unit` and `lesson` records have no `revision` and no `verification`. |
+| 3 | New `part_of_speech` value `akshara`. New lexeme field `akshara_kind`, required for `akshara` and not allowed otherwise. The pack ships it. |
+| 6, rule 3 | The letter rule of `tts_text` does not apply to an `akshara` lexeme, because its clip says the unit and then a word (ADR-0010 section 4). In its place, the letters of `tts_text` start with the unit (spec section 3). |
+| 10 | New aspect `note`: the fields `text_en` and `items` of a `note` record, with the order of `items`. It is not per target. A `note` record has `verification`, and the rules of this section apply to it. `native-verified` needs coverage of `note`. |
+| 12, rules 3 and 7 | In an `akshara` `script`, U+200C and U+200D are an error. An `akshara` lexeme gives no shared-spelling warning. |
+| 14 | The validator also runs the lesson checks of the spec, section 6, and prints the lesson report. |
+
 ## 14. The validator
 
 **Tool.** The validator is TypeScript on Node, in a new npm workspace `packages/content-tools`. Ajv validates the JSON Schema (draft 2020-12) files. TypeScript code runs the checks that JSON Schema cannot express. Node runs the `.ts` files directly with its built-in type stripping, so there is no build step. The code uses erasable TypeScript syntax only. The Telugu checks, `normalizeTelugu`, `normalizeLatin` and the transliteration come from the subpath `@othertongue/lang-te/text` (keyboard spec section 6). They do not live in `content-tools`.

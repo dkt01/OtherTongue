@@ -94,11 +94,13 @@ Cross-entry checks (they run on the files that passed the checks on each file):
 - Kin rules: path grammar, normal form, sex of W and H steps, prefix against `rel_age_to_speaker`, duplicate meaning, `basis` rules, vocative forms, and unique scripts of kin-term lexemes (H11).
 - Verification: states, role kinds, and evidence. Each evidence row must exist in the batch files of the `review` folder, be answered, and match the reviewer. Coverage with `reopened` and the batch file header lines and row IDs are checked too.
 - Sources and regions: author, `url` and deny list, region claims and `region_notes`.
+- Lessons: the track, unit, lesson, note and script item checks. [specs/lessons.md](specs/lessons.md) section 6 lists each error and warning. The akshara rules are in `@othertongue/lang-te/akshara`.
 
 Output and exit codes:
 
 - Each error prints the file, the item ID, the field and the problem. Control characters are escaped. A warning starts with `warning:` and goes to stderr. It does not fail the run.
-- The summary has `Entries`, `By state`, `By type` and `By tag`, then the counts of errors and warnings. `Entries` counts the lexemes, examples and kin rules. The G1 report uses the summary. `By tag` ends with `(no tag) N` for entries with no tag. The counts include only files that passed the checks on each file.
+- The summary has `Entries`, `By state`, `By type` and `By tag`, then the counts of errors and warnings. `Entries` counts the lexemes, examples, kin rules and notes. The G1 report uses the summary. `By tag` ends with `(no tag) N` for entries with no tag. The counts include only files that passed the checks on each file.
+- After the summary, a lesson report gives one line for each lesson with its state in strict mode and in alpha mode ([specs/lessons.md](specs/lessons.md), "Lesson states in the report"). A state never fails the run. The validator has no mode option. With no lesson, it prints `Lessons: (none)`.
 - With errors, the errors and the summary go to stderr. Without errors, the summary goes to stdout.
 - The run prints a notice that `--base` does not exist yet, so the change rule is skipped.
 - Exit code 0: no error. 1: errors in the content. 2: a bad argument, a missing folder or an unexpected failure of the tool.
@@ -127,6 +129,7 @@ Paths in `files` are relative to `<packId>/<version>/`. The list is empty until 
 - Only `agent-checked` and `native-verified` items ship. Each item keeps its state in `verification`.
 - `draft` items do not ship, so a pack can be empty. The command then prints a warning.
 - Lexemes (with their forms), examples and kin rules ship. A kin rule ships only if all its terms ship.
+- Tracks, units, lessons and notes do not ship yet (bead OtherTongue-6l7.49).
 - The build removes links to items that do not ship.
 - A superseded item or form ships as `{ "id", "type": "alias", "superseded_by" }`, if its target is in the pack.
 - Only the fields in `SHIPPED` in `src/pack/build.ts` ship. Put each new schema field in `SHIPPED` or `NOT_SHIPPED`. If you do not, a test fails.

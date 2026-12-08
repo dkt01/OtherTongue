@@ -17,6 +17,11 @@ interface Holder {
   search: string[];
   accepted: string[];
   tts: string | null;
+  /**
+   * The letters that the `tts_text` of a script item must start with: its clip says the unit and
+   * then a word (ADR-0010 section 4). Empty for no rule. Absent for other items.
+   */
+  ttsStart?: string;
 }
 
 interface Placed {
@@ -95,7 +100,11 @@ function checkHolder(r: Report, m: TextModule, file: string, h: Holder): string[
   });
   if (h.tts !== null) {
     checkNative(r, m, file, id, at('tts_text'), h.tts, 'tts');
-    if (m.scriptLetters(h.tts) !== m.scriptLetters(h.script)) {
+    if (h.ttsStart !== undefined) {
+      if (!m.scriptLetters(h.tts).startsWith(h.ttsStart)) {
+        r.error(file, id, at('tts_text'), `must start with the letters "${h.ttsStart}"`);
+      }
+    } else if (m.scriptLetters(h.tts) !== m.scriptLetters(h.script)) {
       r.error(
         file,
         id,
@@ -172,6 +181,12 @@ function toHolder(
   };
 }
 
+/** A virama clip is the word only. A doubled or conjunct unit has అ before it. */
+function clipStart(script: string, kind: string | undefined): string {
+  if (kind === 'virama') return '';
+  return kind === 'doubled' || kind === 'conjunct' ? `అ${script}` : script;
+}
+
 /** Check 5: text and romanization rules (ADR-0008 section 12) and the tts_text letter rule (section 6). */
 export function checkText(corpus: Corpus, r: Report): void {
   const spellings = new Map<string, Placed[]>();
@@ -200,9 +215,14 @@ export function checkText(corpus: Corpus, r: Report): void {
 
   for (const { file, rec } of corpus.lexemes) {
     const kind: ScriptKind = rec.part_of_speech === 'phrase' ? 'sentence' : 'word';
-    run(file, toHolder(rec.id, rec.language, kind, '', rec), true);
+    // Romanized recall never asks for a script item, so it can share a spelling (ADR-0010
+    // section 4, rule 12).
+    const akshara = rec.part_of_speech === 'akshara';
+    const holder = toHolder(rec.id, rec.language, kind, '', rec);
+    if (akshara) holder.ttsStart = clipStart(rec.script, rec.akshara_kind);
+    run(file, holder, !akshara);
     rec.forms?.forEach((f, i) =>
-      run(file, toHolder(rec.id, rec.language, kind, `forms[${i}].`, f), true),
+      run(file, toHolder(rec.id, rec.language, kind, `forms[${i}].`, f), !akshara),
     );
   }
   for (const { file, rec } of corpus.examples) {
