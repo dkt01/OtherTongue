@@ -56,10 +56,19 @@ export function lexeme(
   };
 }
 
+/** The clip text frame of the kind. A visarga needs none. */
+function clipText(script: string, kind: string): Json {
+  if (kind === 'visarga') return {};
+  if (kind === 'virama') return { tts_text: 'అమ్మ' };
+  const unit = kind === 'doubled' || kind === 'conjunct' ? `అ${script}` : script;
+  return { tts_text: `${unit}, అమ్మ` };
+}
+
 export function akshara(id: string, script: string, kind: string, iso: string): Json {
   return lexeme(id, script, iso, iso.normalize('NFKD').replace(/\p{M}/gu, ''), `the unit ${id}`, {
     part_of_speech: 'akshara',
     akshara_kind: kind,
+    ...clipText(script, kind),
   });
 }
 

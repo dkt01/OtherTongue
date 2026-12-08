@@ -1,4 +1,5 @@
 import { aksharaId } from '@othertongue/lang-te/akshara';
+import { hasJoiner } from '@othertongue/lang-te/text';
 import type { Corpus } from './records.ts';
 import type { Report } from './report.ts';
 
@@ -8,7 +9,10 @@ const ID_PROBLEMS = {
   mark: 'the ISO 15919 form has a mark that an ID cannot hold',
 };
 
-/** Checks of the script items (ADR-0010 section 4). */
+/**
+ * Checks of the script items (ADR-0010 section 4). v1 lesson rules are Telugu only: a second
+ * language needs its own script item module here.
+ */
 export function checkAkshara(corpus: Corpus, r: Report): void {
   const computed = new Map<string, string>();
   const syllables = new Map<string, string>();
@@ -23,7 +27,14 @@ export function checkAkshara(corpus: Corpus, r: Report): void {
     // The schema requires the field. Superseded records are frozen.
     const kind = rec.akshara_kind;
     if (kind === undefined || rec.superseded_by !== undefined) continue;
-    if (/[‌‍]/u.test(rec.script)) {
+    if ((rec.forms?.length ?? 0) > 0) {
+      r.error(file, rec.id, 'forms', 'a script item has no forms');
+    }
+    // A visarga clip is the unit alone, so `script` is enough for it.
+    if (kind !== 'visarga' && (rec.tts_text ?? null) === null) {
+      r.warn(file, rec.id, 'tts_text', 'a script item needs the clip text of its kind');
+    }
+    if (hasJoiner(rec.script)) {
       r.error(file, rec.id, 'script', 'a script item must not have U+200C or U+200D');
       continue;
     }

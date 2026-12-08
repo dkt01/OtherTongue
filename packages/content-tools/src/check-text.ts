@@ -18,8 +18,8 @@ interface Holder {
   accepted: string[];
   tts: string | null;
   /**
-   * The letters that the `tts_text` of a script item must start with: its clip says the unit and
-   * then a word (ADR-0010 section 4). Empty for no rule. Absent for other items.
+   * What the `tts_text` of a script item must start with: its clip says the unit and then a word
+   * (ADR-0010 section 4). Empty for no rule. Absent for other items.
    */
   ttsStart?: string;
 }
@@ -79,6 +79,14 @@ function checkRoman(
   }
 }
 
+/**
+ * True when `tts` is the unit, or the unit and then a space, a comma or a full stop. A bare prefix
+ * test is not enough: `కా` starts with `క`, and a word can start with the unit.
+ */
+function startsWithUnit(tts: string, unit: string): boolean {
+  return tts.startsWith(unit) && ['', ' ', ',', '.'].includes(tts.charAt(unit.length));
+}
+
 /** Check 5 for one holder. Returns its casual spellings after `normalizeLatin`. */
 function checkHolder(r: Report, m: TextModule, file: string, h: Holder): string[] {
   const id = h.recordId;
@@ -101,8 +109,13 @@ function checkHolder(r: Report, m: TextModule, file: string, h: Holder): string[
   if (h.tts !== null) {
     checkNative(r, m, file, id, at('tts_text'), h.tts, 'tts');
     if (h.ttsStart !== undefined) {
-      if (!m.scriptLetters(h.tts).startsWith(h.ttsStart)) {
-        r.error(file, id, at('tts_text'), `must start with the letters "${h.ttsStart}"`);
+      if (h.ttsStart !== '' && !startsWithUnit(h.tts, h.ttsStart)) {
+        r.error(
+          file,
+          id,
+          at('tts_text'),
+          `must be "${h.ttsStart}", or "${h.ttsStart}" and then a space, a comma or a full stop`,
+        );
       }
     } else if (m.scriptLetters(h.tts) !== m.scriptLetters(h.script)) {
       r.error(
@@ -181,7 +194,10 @@ function toHolder(
   };
 }
 
-/** A virama clip is the word only. A doubled or conjunct unit has అ before it. */
+/**
+ * A virama clip is the word only. A doubled or conjunct unit has అ before it. v1 script items are
+ * Telugu only.
+ */
 function clipStart(script: string, kind: string | undefined): string {
   if (kind === 'virama') return '';
   return kind === 'doubled' || kind === 'conjunct' ? `అ${script}` : script;

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
+import { AKSHARA_KINDS } from '@othertongue/lang-te/akshara';
 import { formatLessonStates } from '../src/lesson-states.ts';
 import type { ClipStatus, LessonState } from '../src/lesson-states.ts';
 import { validateContent } from '../src/validate.ts';
@@ -421,7 +422,7 @@ const CASES: Case[] = [
   {
     name: 'an akshara has no joiner',
     level: 'error',
-    fail: (t) => (rec(t, PATHS.word(MMA)).script = 'మ్‍మ'),
+    fail: (t) => (rec(t, PATHS.word(MMA)).script = 'మ్\u200dమ'),
     match: /a script item must not have U\+200C or U\+200D/,
   },
   {
@@ -441,11 +442,80 @@ const CASES: Case[] = [
     name: 'the tts_text of an akshara starts with the unit',
     level: 'error',
     pass: (t) => {
-      rec(t, PATHS.word(A)).tts_text = 'అ, అమ్మ';
-      rec(t, PATHS.word(MMA)).tts_text = 'అమ్మ, అమ్మ';
+      rec(t, PATHS.word(A)).tts_text = 'అ. అమ్మ';
+      rec(t, PATHS.word(MA)).tts_text = 'మ';
+      rec(t, PATHS.word(MMA)).tts_text = 'అమ్మ అమ్మ';
     },
     fail: (t) => (rec(t, PATHS.word(A)).tts_text = 'నా, అమ్మ'),
-    match: /tts_text: must start with the letters "అ"/,
+    match: /te-akshara-a: tts_text: must be "అ"/,
+  },
+  {
+    name: 'the tts_text of an akshara is not another akshara with the same first letter',
+    level: 'error',
+    pass: (t) => add(t, akshara('te-akshara-ka', 'క', 'consonant', 'ka')),
+    fail: (t) =>
+      add(t, { ...akshara('te-akshara-ka', 'క', 'consonant', 'ka'), tts_text: 'కా, అమ్మ' }),
+    match: /te-akshara-ka: tts_text: must be "క"/,
+  },
+  {
+    name: 'the tts_text of an akshara is not the word alone',
+    level: 'error',
+    fail: (t) => (rec(t, PATHS.word(A)).tts_text = 'అమ్మ'),
+    match: /te-akshara-a: tts_text: must be "అ"/,
+  },
+  {
+    name: 'a doubled item has అ before the unit in its tts_text',
+    level: 'error',
+    fail: (t) => (rec(t, PATHS.word(MMA)).tts_text = 'మ్మ, అమ్మ'),
+    match: /te-akshara-mma: tts_text: must be "అమ్మ"/,
+  },
+  {
+    name: 'a script item has clip text',
+    level: 'warning',
+    pass: teach(visarga, choiceStep('te-akshara-sign-hx')),
+    fail: (t) => delete rec(t, PATHS.word(A)).tts_text,
+    match: /tts_text: a script item needs the clip text/,
+  },
+  {
+    name: 'a script item has no forms',
+    level: 'error',
+    fail: (t) =>
+      (rec(t, PATHS.word(MA)).forms = [
+        {
+          id: 'te-akshara-ma-pl',
+          kind: 'plural',
+          script: 'మలు',
+          romanization_iso15919: 'malu',
+          romanization_casual: ['malu'],
+        },
+      ]),
+    match: /te-akshara-ma: forms: a script item has no forms/,
+  },
+  ...(
+    [
+      ['ఌ', 'vowel', 'lw'],
+      ['ౡ', 'vowel', 'lww'],
+      ['కౢ', 'vowel-sign', 'sign-lw'],
+      ['కౣ', 'vowel-sign', 'sign-lww'],
+    ] as const
+  ).map(([script, kind, id]): Case => ({
+    name: `v1 has no script item ${script}`,
+    level: 'error',
+    fail: (t) => add(t, akshara(`te-akshara-${id}`, script, kind, 'a')),
+    match: /script does not hold what akshara_kind says/,
+  })),
+  {
+    name: 'two values that differ only by a joiner look equal',
+    level: 'error',
+    fail: (t) => (rec(t, PATHS.word(AKKA)).script = 'అమ్\u200cమ'),
+    match: /"te-amma" and "te-akka" have the same script value/,
+  },
+  {
+    name: 'a title has no Telugu word in Latin letters',
+    level: 'warning',
+    pass: (t) => (rec(t, PATHS.hello).title_en = 'Mother and father'),
+    fail: (t) => (rec(t, PATHS.hello).title_en = 'Say amma'),
+    match: /te-lesson-hello: title_en: "amma" looks like a Telugu word/,
   },
   // Quiz rules.
   {
@@ -779,6 +849,13 @@ describe('each lesson check has a passing and a failing fixture', () => {
   }
 });
 
+test('the akshara kinds of lang-te and of the schema are equal', () => {
+  const common = JSON.parse(readFileSync(join(schemaDir, 'common.json'), 'utf8')) as {
+    $defs: { aksharaKind: { enum: string[] } };
+  };
+  assert.deepEqual(common.$defs.aksharaKind.enum, [...AKSHARA_KINDS]);
+});
+
 test('the lesson example of the spec passes, with only the warnings that the spec names', () => {
   const spec = readFileSync(join(repoRoot, 'docs', 'specs', 'lessons.md'), 'utf8');
   const block = /```json\r?\n(\{\r?\n[\s\S]*?)\r?\n```/.exec(spec)?.[1];
@@ -872,6 +949,45 @@ describe('lesson states in strict mode and alpha mode', () => {
     });
   }
 
+  test('a form of an agent-checked lexeme makes its lesson draft', () => {
+    const map = states((t) => {
+      const forms = [
+        {
+          id: 'te-aavu-pl',
+          kind: 'plural',
+          script: 'ఆవులు',
+          romanization_iso15919: 'āvulu',
+          romanization_casual: ['aavulu'],
+        },
+      ];
+      add(t, lexeme('te-aavu', 'ఆవు', 'āvu', 'aavu', 'cow', { forms }));
+      setState(PATHS.word('te-aavu'), 'agent-checked')(t);
+      steps(t, PATHS.hello).push(present('te-aavu-pl'));
+    });
+    assert.deepEqual(modes(map, 'hello'), ['left out', 'draft']);
+    assert.deepEqual(map.get('te-lesson-hello')?.refs, [
+      { id: 'te-aavu-pl', state: 'agent-checked' },
+    ]);
+  });
+
+  // te-lesson-hello teaches both items. te-lesson-more names each in one quiz field only.
+  for (const [field, id] of [
+    ['choices', NANNA],
+    ['accepts', ANNA],
+  ] as const) {
+    test(`an agent-checked item only in ${field} makes the lesson draft`, () => {
+      const map = states((t) => {
+        steps(t, PATHS.more).push(
+          quiz({ type: 'recall', target: AKKA, prompt: 'gloss', accepts: [ANNA] }),
+        );
+        // The matching step of the lesson names only AMMA and AKKA.
+        setState(PATHS.word(id), 'agent-checked')(t);
+      });
+      assert.equal(map.get('te-lesson-more')?.alpha, 'draft', field);
+      assert.deepEqual(map.get('te-lesson-more')?.refs, [{ id, state: 'agent-checked' }]);
+    });
+  }
+
   test('case 5: a ref to a draft record leaves the lesson out in both modes', () => {
     const map = states(setState(PATHS.word(AKKA), 'draft'));
     assert.deepEqual(modes(map, 'more'), ['left out', 'left out']);
@@ -902,8 +1018,12 @@ describe('lesson states in strict mode and alpha mode', () => {
   });
 
   test('case 7: an alpha pack keeps a listening step with no clip', () => {
-    const map = states(setState(PATHS.word(MA), 'agent-checked'));
-    assert.equal(map.get('te-lesson-letters')?.alpha, 'draft');
+    // te-lesson-letters has a listening step on MA. Its audio key has no entry.
+    const map = states((t) => (rec(t, PATHS.word(MA)).audio = [KEY]));
+    assert.deepEqual(modes(map, 'letters'), ['left out', 'draft']);
+    assert.deepEqual(map.get('te-lesson-letters')?.clips, [
+      { item: MA, key: KEY, status: 'missing' },
+    ]);
   });
 
   test('case 8: a promotion of the last agent-checked record clears the draft state', () => {

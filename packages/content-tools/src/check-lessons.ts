@@ -1,6 +1,10 @@
-/** Lesson steps, quizzes and the new-item budget (ADR-0010 sections 3 to 7). */
+/**
+ * Lesson steps, quizzes and the new-item budget (ADR-0010 sections 3 to 7). The script item and
+ * decodable word rules of v1 are Telugu only.
+ */
 import { hasRareLetter } from '@othertongue/lang-te/akshara';
 import type { AksharaKind } from '@othertongue/lang-te/akshara';
+import { ZWJ, ZWNJ } from '@othertongue/lang-te/text';
 import { checkItemRef } from './check-course.ts';
 import {
   courses,
@@ -52,7 +56,7 @@ function facetValue(item: Item, facet: Facet): string {
     gloss: item.gloss,
     romanization: item.romanization,
   }[facet];
-  return value.normalize('NFC').replace(/[‌‍]/gu, '').toLowerCase();
+  return value.normalize('NFC').replaceAll(ZWNJ, '').replaceAll(ZWJ, '').toLowerCase();
 }
 
 function checkDistinct(r: Report, at: Where, field: string, items: Item[], facet: Facet): void {

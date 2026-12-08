@@ -1,9 +1,8 @@
 /** Track, unit and note records (ADR-0010 sections 1, 2 and 4). */
+import { hasTelugu } from '@othertongue/lang-te/text';
 import { resolveItem } from './lesson-model.ts';
 import type { Base, Corpus, Loaded } from './records.ts';
 import type { Report } from './report.ts';
-
-const TELUGU = /[ఀ-౿]/u;
 
 /**
  * Report a ref that does not name a live lexeme, form or example of the language. Returns true
@@ -85,7 +84,7 @@ function words(s: string): string[] {
 
 const plain = (s: string): string => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 /** Marks of ISO 15919. English words in a note have none. */
-const ISO_MARK = /[̣̥̃̄̇]/u;
+const ISO_MARK = /[\u0303\u0304\u0307\u0323\u0325]/u;
 /** Short words match English too often. */
 const MIN_WORD = 3;
 
@@ -103,13 +102,21 @@ function knownWords(corpus: Corpus): Set<string> {
   return known;
 }
 
-function checkNotes(corpus: Corpus, r: Report): void {
-  const known = knownWords(corpus);
+/** The words of `text` that look Telugu and are not in `linked`. */
+function teluguWords(text: string, known: Set<string>, linked = new Set<string>()): string[] {
+  return [...new Set(words(text))].filter((w) => {
+    const key = plain(w);
+    if (linked.has(key)) return false;
+    return ISO_MARK.test(w.normalize('NFD')) || (key.length >= MIN_WORD && known.has(key));
+  });
+}
+
+function checkNotes(corpus: Corpus, r: Report, known: Set<string>): void {
   for (const { file, rec } of corpus.notes) {
     if (rec.superseded_by !== undefined) continue;
     const at = { file, id: rec.id, language: rec.language };
     rec.items.forEach((ref, i) => checkItemRef(corpus, r, { ...at, field: `items[${i}]` }, ref));
-    if (TELUGU.test(rec.text_en)) {
+    if (hasTelugu(rec.text_en)) {
       r.error(file, rec.id, 'text_en', 'has Telugu characters; put the item in items instead');
     }
     if (/[{}]/.test(rec.text_en)) {
@@ -121,14 +128,8 @@ function checkNotes(corpus: Corpus, r: Report): void {
         for (const w of words(s)) linked.add(plain(w));
       }
     }
-    for (const w of new Set(words(rec.text_en))) {
-      const key = plain(w);
-      if (linked.has(key)) continue;
-      const telugu =
-        ISO_MARK.test(w.normalize('NFD')) || (key.length >= MIN_WORD && known.has(key));
-      if (telugu) {
-        r.warn(file, rec.id, 'text_en', `"${w}" looks like a Telugu word that items do not have`);
-      }
+    for (const w of teluguWords(rec.text_en, known, linked)) {
+      r.warn(file, rec.id, 'text_en', `"${w}" looks like a Telugu word that items do not have`);
     }
   }
 }
@@ -149,10 +150,20 @@ export function checkCourse(corpus: Corpus, r: Report): void {
     'lesson',
   );
   // Every Telugu string of a lesson comes from a record with verification (section 3, rule 1).
+  // A title makes no claim about Telugu (ADR-0010 section 3), so romanized Telugu is a warning.
+  const known = knownWords(corpus);
   for (const { file, rec } of [...corpus.tracks, ...corpus.units, ...corpus.lessons]) {
-    if (TELUGU.test(JSON.stringify(rec))) {
-      r.error(file, rec.id, 'title_en', 'a track, unit or lesson file must have no Telugu text');
+    if (hasTelugu(JSON.stringify(rec))) {
+      r.error(file, rec.id, '(file)', 'a track, unit or lesson file must have no Telugu text');
+    }
+    for (const w of teluguWords(rec.title_en, known)) {
+      r.warn(
+        file,
+        rec.id,
+        'title_en',
+        `"${w}" looks like a Telugu word; write the title in English`,
+      );
     }
   }
-  checkNotes(corpus, r);
+  checkNotes(corpus, r, known);
 }

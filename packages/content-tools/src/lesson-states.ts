@@ -94,7 +94,8 @@ export function lessonStates(
         alpha: refs.some((x) => x.state === 'draft' || x.state === 'missing'),
       };
       const untaught: LessonState['untaught'] = { strict: [], alpha: [] };
-      const kept = (mode: Mode): boolean => {
+      /** Apply the repeat rule in one mode. A kept lesson teaches its items to later lessons. */
+      const keep = (mode: Mode): boolean => {
         const seen = met[mode][rec.strand];
         untaught[mode] = untaughtRefs(corpus, rec, seen);
         if (blocked[mode] || untaught[mode].length > 0) return false;
@@ -103,10 +104,12 @@ export function lessonStates(
         }
         return true;
       };
+      const strict = keep('strict') ? 'verified' : 'left out';
+      const alpha = !keep('alpha') ? 'left out' : draft ? 'draft' : 'verified';
       return {
         id: rec.id,
-        strict: kept('strict') ? ('verified' as const) : ('left out' as const),
-        alpha: kept('alpha') ? (draft ? 'draft' : 'verified') : 'left out',
+        strict,
+        alpha,
         refs,
         clips,
         untaught,

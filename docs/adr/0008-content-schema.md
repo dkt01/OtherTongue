@@ -620,8 +620,8 @@ These rules apply to every Telugu-script string: `script`, `tts_text`, `accepted
 | Section | Change |
 |---|---|
 | 1 and 2 | New record types `track`, `unit`, `lesson` and `note`, in the folders `tracks/`, `units/`, `lessons/` and `notes/`. New ID prefixes `te-track-`, `te-unit-`, `te-lesson-` and `te-note-`. A lexeme ID must not start with one of them. `track`, `unit` and `lesson` records have no `revision` and no `verification`. |
-| 3 | New `part_of_speech` value `akshara`. New lexeme field `akshara_kind`, required for `akshara` and not allowed otherwise. The pack ships it. |
-| 6, rule 3 | The letter rule of `tts_text` does not apply to an `akshara` lexeme, because its clip says the unit and then a word (ADR-0010 section 4). In its place, the letters of `tts_text` start with the unit (spec section 3). |
+| 3 | New `part_of_speech` value `akshara`. New lexeme field `akshara_kind`, required for `akshara` and not allowed otherwise. The pack ships it. An `akshara` lexeme has no `forms`. |
+| 6, rule 3 | The letter rule of `tts_text` does not apply to an `akshara` lexeme, because its clip says the unit and then a word (ADR-0010 section 4). In its place, `tts_text` starts with the unit, followed by the end of the text, a space, a comma or a full stop (spec section 3). A `virama` item has no such rule. This row is pending OtherTongue-641: the human has not confirmed the exception. |
 | 10 | New aspect `note`: the fields `text_en` and `items` of a `note` record, with the order of `items`. It is not per target. A `note` record has `verification`, and the rules of this section apply to it. `native-verified` needs coverage of `note`. |
 | 12, rules 3 and 7 | In an `akshara` `script`, U+200C and U+200D are an error. An `akshara` lexeme gives no shared-spelling warning. |
 | 14 | The validator also runs the lesson checks of the spec, section 6, and prints the lesson report. |

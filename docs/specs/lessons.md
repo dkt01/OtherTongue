@@ -135,9 +135,11 @@ A script item is an ADR-0008 lexeme with `part_of_speech` `akshara` and the fiel
 | `doubled` | a consonant, virama and the same consonant | none | `అక్క, W` | the doubled ka |
 | `conjunct` | a consonant, virama and another consonant, or a longer stack | none | `అస్త, W` | the conjunct sta |
 
-The validator checks `script` against the kind. The gloss wording is the `gloss_en` convention; the validator does not check it.
+The validator checks `script` against the kind. The gloss wording is the `gloss_en` convention; the validator does not check it. The Latin letters in the gloss wording are the casual romanization ([romanization.md](romanization.md) section 4) of the letter, the sign or the stack. For `doubled`, they are the casual form of the single consonant. Casual forms merge some sounds (for example ట and త), so a `present` step also shows the ISO 15919 form (ADR-0010 section 4, rule 11).
 
-A conjunct has no vowel sign. A syllable item and a vowel-sign item never have the same `script`. An akshara `script` has no U+200C and no U+200D.
+These rules are for v1, which has Telugu only. v1 has no script item for ఌ, ౡ or their signs ౢ and ౣ (curriculum A5). The validator reports such a `script` as a kind error. Other words can still hold these letters ([romanization.md](romanization.md) section 2.2), but such a word is not decodable.
+
+A conjunct has no vowel sign. A syllable item and a vowel-sign item never have the same `script`. An akshara `script` has no U+200C and no U+200D. An akshara lexeme has no `forms`.
 
 ### Clip text frames
 
@@ -147,7 +149,13 @@ W is a `native-verified` word (ADR-0010 section 4). The frames above are proposa
 2. A full stop, for a longer pause: `అ. W`.
 3. The unit twice: `అ, అ, W`.
 
-The ADR-0008 rule "`tts_text` has the same letters as `script`" does not apply to a script item, because the clip says W too. In its place, the letters of `tts_text` start with the unit. For `doubled` and `conjunct` they start with అ and the unit. A `virama` item has no such rule. ADR-0006 D5 step 4 and ADR-0009 also state the same-letters rule. The human confirms the exception there (bead OtherTongue-641).
+The ADR-0008 rule "`tts_text` has the same letters as `script`" does not apply to a script item, because the clip says W too. In its place, this boundary rule applies to the text as written:
+
+1. `tts_text` starts with the unit. For `doubled` and `conjunct`, it starts with అ and then the unit.
+2. After that start, the text ends, or the next character is a space, a comma or a full stop. So `కా, W` is an error on the item క, and a word that only begins with the unit is an error too.
+3. A `virama` item has no such rule.
+
+A script item with no `tts_text` gives a warning. A `visarga` item is exempt, because its clip says only its `script`. ADR-0006 D5 step 4 and ADR-0009 also state the same-letters rule. The human confirms the exception there (bead OtherTongue-641).
 
 ### ID and fold
 
@@ -190,7 +198,7 @@ The closed list: ఋ, ృ, ఘ, ఝ, ఠ, ఢ, ఙ and ఞ (curriculum A5). An a
 
 ### Decodable words
 
-A script lesson can quiz a word that no `present` step showed, if all its akshara are met (ADR-0010 section 3, rule 5). A word is a lexeme or a form that is not a `phrase` and not an `akshara`. An example is not a word. The validator splits the word into clusters and needs these met items. ZWJ is ignored. ZWNJ ends a cluster, so the virama shows.
+A script lesson can quiz a word that no `present` step showed, if all its akshara are met (ADR-0010 section 3, rule 5). A word is a lexeme or a form that is not a `phrase` and not an `akshara`. An example is not a word. The validator splits the word at spaces and at `.`, `,`, `?` and `!`, and then into clusters. ZWJ is ignored. ZWNJ ends a cluster, so the virama shows. The clusters need these met items.
 
 | In the word | Items that must be met |
 |---|---|
@@ -202,7 +210,7 @@ A script lesson can quiz a word that no `present` step showed, if all its akshar
 | ం, ః | the `anusvara` item, the `visarga` item |
 | Any other character | the word is not decodable |
 
-Such a word can be only in `recognition`, `listening` and `matching` steps, and only on the `script`, `audio` and `romanization` facets. An akshara in the same step has no `romanization` facet. So a decodable word on that facet needs choices that are words.
+Such a word can be only in `recognition`, `listening` and `matching` steps. It can use only the `script`, `audio` and `romanization` facets. An akshara has no `romanization` facet. So if a step asks a decodable word on `romanization`, all its choices or pairs must be words.
 
 ## 4. Real-world fonts
 
@@ -224,7 +232,7 @@ Decision: ADR-0010 section 6. The pack build (bead OtherTongue-6l7.49) implement
 
 1. **Verified.** A lesson is verified if each record that it refers to is `native-verified` and each audio key of its items names an `approved` entry. The records are `new_items`, `present` items, notes and their items, quiz targets, `choices`, `pairs` and `accepts`. A form has the state of its lexeme.
 2. **Report.** The lines of "Lesson states in the report" below.
-3. **Repeat rule.** The build keeps the verified lessons. Then each quiz ref of a kept lesson must be met in a kept earlier lesson of the same strand, or in an earlier step of the lesson, or be decodable from those. A lesson that fails is left out. A lesson depends only on earlier lessons, so one pass in track order is enough.
+3. **Repeat rule.** The build keeps the verified lessons. Then it checks each quiz ref of each kept lesson. The ref must be met in a kept earlier lesson of the same strand or in an earlier step of this lesson. A word that is decodable from the items met in those places also passes. The build leaves out a lesson that fails this check. A lesson depends only on earlier lessons, so one pass in track order is enough.
 4. **Removal.** The build removes the IDs of left-out lessons from `unit.lessons` in the pack. It removes a unit with no lessons from `track.units`. Source files do not change.
 5. **Manifest.** The field `mode` is `strict` or `alpha`.
 6. **Release checks.** The strict release workflow fails on a manifest whose `mode` is `alpha`, and on a lesson with `draft: true`. It fails when strict mode leaves out a lesson of the last released manifest. After G3, it fails when strict mode leaves out a lesson of units 1 to 9. A retired lesson does not count.
@@ -247,7 +255,7 @@ The checks of ADR-0008 apply to the new records too: schema, file name, folder, 
 | Text | A track, unit or lesson file has a character of the Telugu block. |
 | Refs | A ref is missing, is not a lexeme, form or example, is of another language or is superseded. A note step names no note, a superseded note or a note of another language. |
 | Notes | `text_en` has Telugu characters or a `{` or `}`. A `native-verified` note has no evidence for the aspect `note`. |
-| Script items | The script does not fit the kind. The ID is not the computed ID. Two items are the same unit. The ISO form needs a colon or has a mark with no fold. The script has a joiner. A syllable and a vowel sign share a script. `tts_text` does not start with the unit. |
+| Script items | The script does not fit the kind. The ID is not the computed ID. Two items are the same unit. The ISO form needs a colon or has a mark with no fold. The script has a joiner. A syllable and a vowel sign share a script. The item has `forms`. `tts_text` breaks the boundary rule (section 3, "Clip text frames"). |
 | Quiz fields | `prompt` equals `answer`. A listening answer is `audio`. `left` equals `right`. A recall target is an example. A tracing target is not an akshara. A choice is the target. Two values on the screen are equal. |
 | Akshara quizzes | A quiz type that the kind or a rare letter does not allow (section 3). A `gloss` or `romanization` facet on an akshara. A `recall` target or `accepts` entry that is an akshara. |
 | Order | An item of `new_items` has no `present` step before its first quiz. A quiz ref is not met earlier in the same strand and is not decodable. A decodable word has a `gloss` facet or is in a `recall` or `tracing` step. An item is new in two lessons. |
@@ -257,6 +265,8 @@ The checks of ADR-0008 apply to the new records too: schema, file name, folder, 
 
 | Area | Warning |
 |---|---|
+| Script items | A script item that is not a `visarga` has no `tts_text`. |
+| Titles | A `title_en` of a track, unit or lesson has a Latin-letter Telugu word (found as in the note check below). |
 | Budget | More than 3 items in `new_items`, or more than 5 in the first lesson of the track. |
 | Practice | A new item has no scored quiz step in its lesson. `virama`, `doubled` and `conjunct` items are exempt. |
 | Practice | No quiz target of the lesson contains a new `doubled` or `conjunct` item of the lesson. |
@@ -266,17 +276,22 @@ The checks of ADR-0008 apply to the new records too: schema, file name, folder, 
 | Notes | An item of a note step is not met before the step. |
 | Notes | A Latin-letter Telugu word in `text_en` is not a spelling of an item in `items`. |
 
-**How the note check finds a Telugu word.** A word of `text_en` is taken as Telugu if it has an ISO 15919 mark (dot, macron, tilde or ring), or if it has 3 letters or more and equals a one-word casual or ISO spelling of a lexeme or form in `content/` (marks and case ignored; script items excluded). It is linked if it equals a word of a spelling of an item in `items`. The check does not find a Telugu word that is not in `content/` and has no mark. An English word that equals a Telugu spelling gives a false warning.
+**How the note check finds a Telugu word.** The check takes a word of `text_en` as Telugu in either of these cases:
+
+- The word has an ISO 15919 mark (dot, macron, tilde or ring).
+- The word has 3 letters or more, and it equals a one-word casual or ISO spelling of a lexeme or form in `content/`. The compare ignores marks and case. Script items do not count.
+
+A word is linked if it equals a word of a spelling of an item in `items`. A title has no `items`, so no word in it is linked. The check does not find a Telugu word that is not in `content/` and has no mark. An English word that equals a Telugu spelling gives a false warning.
 
 **Not checked.** The validator does not check the clip word W or its position (no field names it). It does not check the gloss wording of an akshara, or lesson length in minutes.
 
-## Alpha mode
-
-This is section 7 of this spec. Other documents link to it by its name.
+## 7. Alpha mode
 
 Decision: [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md). This section gives the field names, the report and the test cases.
 
 ### Modes
+
+Not built yet: the pack build has no `--mode` option, writes no `mode` or `draft` field, and prints no lesson report. Bead OtherTongue-6l7.49 builds these parts. The rules for the pack build in this section are requirements for that bead. The validator report is built.
 
 | Tool | Mode input | Values | Default |
 |---|---|---|---|
@@ -374,7 +389,7 @@ Cases 1 to 8 are validator fixtures in `packages/content-tools/test/lessons.test
 
 ## 8. Refreshers
 
-A refresher is a lesson with an empty `new_items` (ADR-0010 section 8). The default placement is one refresher at the end of each stage for each strand that the stage has (curriculum section 3). Units 1 to 9 get 4. The validator has no check for the placement.
+A refresher is a lesson with an empty `new_items` (ADR-0010 section 8). The default placement is one refresher at the end of each stage for each strand that the stage has (curriculum section 3). So units 1 to 9 have 4 refreshers. The validator does not check the placement.
 
 ## 9. Lesson engine API
 

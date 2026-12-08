@@ -4,7 +4,9 @@ import type { AksharaKind, MetAkshara } from '@othertongue/lang-te/akshara';
 import type {
   Corpus,
   Facet,
+  Form,
   Lesson,
+  Lexeme,
   Loaded,
   Note,
   Quiz,
@@ -35,32 +37,38 @@ export interface Item {
 }
 
 export function resolveItem(corpus: Corpus, id: string): Item | undefined {
-  const owner = corpus.formOwner.get(id);
-  const lex = corpus.lexemeById.get(id) ?? owner?.lexeme;
-  if (lex) {
-    const rec = lex.rec;
-    const part = owner && !corpus.lexemeById.has(id) ? owner.form : rec;
-    return {
-      id,
-      type: part === rec ? 'lexeme' : 'form',
-      lexemeId: rec.id,
-      partOfSpeech: rec.part_of_speech,
-      aksharaKind: rec.part_of_speech === 'akshara' ? rec.akshara_kind : undefined,
-      language: rec.language,
-      script: part.script,
-      romanization: part.romanization_casual[0] ?? '',
-      spellings: [
-        ...part.romanization_casual,
-        part.romanization_iso15919,
-        ...(part.accepted_spellings ?? []),
-      ],
-      gloss: part.gloss_en?.[0] ?? rec.gloss_en?.[0] ?? '',
-      ttsText: part.tts_text ?? part.script,
-      audioKey: part.audio?.[0],
-      state: rec.verification.state,
-      superseded: rec.superseded_by !== undefined || part.superseded_by !== undefined,
-    };
-  }
+  const lexeme = corpus.lexemeById.get(id);
+  if (lexeme) return lexemeItem(id, lexeme.rec, lexeme.rec);
+  const owned = corpus.formOwner.get(id);
+  if (owned) return lexemeItem(id, owned.lexeme.rec, owned.form);
+  return exampleItem(corpus, id);
+}
+
+/** `part` is the lexeme itself or one of its forms. */
+function lexemeItem(id: string, rec: Lexeme, part: Lexeme | Form): Item {
+  return {
+    id,
+    type: part === rec ? 'lexeme' : 'form',
+    lexemeId: rec.id,
+    partOfSpeech: rec.part_of_speech,
+    aksharaKind: rec.part_of_speech === 'akshara' ? rec.akshara_kind : undefined,
+    language: rec.language,
+    script: part.script,
+    romanization: part.romanization_casual[0] ?? '',
+    spellings: [
+      ...part.romanization_casual,
+      part.romanization_iso15919,
+      ...(part.accepted_spellings ?? []),
+    ],
+    gloss: part.gloss_en?.[0] ?? rec.gloss_en?.[0] ?? '',
+    ttsText: part.tts_text ?? part.script,
+    audioKey: part.audio?.[0],
+    state: rec.verification.state,
+    superseded: rec.superseded_by !== undefined || part.superseded_by !== undefined,
+  };
+}
+
+function exampleItem(corpus: Corpus, id: string): Item | undefined {
   const found = corpus.byId.get(id);
   if (found?.rec.type !== 'example') return undefined;
   const ex = corpus.examples.find((e) => e.rec === found.rec)?.rec;

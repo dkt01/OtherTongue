@@ -129,6 +129,7 @@ Paths in `files` are relative to `<packId>/<version>/`. The list is empty until 
 - Only `agent-checked` and `native-verified` items ship. Each item keeps its state in `verification`.
 - `draft` items do not ship, so a pack can be empty. The command then prints a warning.
 - Lexemes (with their forms), examples and kin rules ship. A kin rule ships only if all its terms ship.
+- Script items (`akshara` lexemes) ship as lexemes, with `akshara_kind`. The dictionary and search must not show them ([ADR-0010](adr/0010-lesson-and-quiz-format.md) section 4, rule 13).
 - Tracks, units, lessons and notes do not ship yet (bead OtherTongue-6l7.49).
 - The build removes links to items that do not ship.
 - A superseded item or form ships as `{ "id", "type": "alias", "superseded_by" }`, if its target is in the pack.

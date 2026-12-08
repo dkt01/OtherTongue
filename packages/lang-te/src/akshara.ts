@@ -16,6 +16,8 @@ export const AKSHARA_KINDS = [
 ] as const;
 export type AksharaKind = (typeof AKSHARA_KINDS)[number];
 
+import { FORBIDDEN_INVISIBLE, ZWJ, ZWNJ } from './text.ts';
+
 const VIRAMA = '్';
 
 /** ISO 15919 of the independent vowels and of their signs (romanization spec section 2.2). */
@@ -109,12 +111,17 @@ const MODIFIERS: Record<string, string> = {
 /** Consonants whose ISO form reads as an aspirate when a bare `h` follows (spec 2.1, rule 9). */
 const COLON_BEFORE_H = ['క', 'గ', 'చ', 'జ', 'ట', 'డ', 'త', 'ద', 'ప', 'బ'];
 
+const INVISIBLE = new Set([ZWNJ, ZWJ, ...Object.keys(FORBIDDEN_INVISIBLE)]);
+
 /**
- * ISO 15919 of Telugu text (romanization spec sections 2.1 to 2.4), in NFC. It writes the colon
- * where the standard needs it. A character with no rule stays as it is.
+ * ISO 15919 of Telugu text (romanization spec sections 2.1 to 2.4), in NFC. The input is put in
+ * NFC, and joiners and other invisible characters are removed first (rule 2.1.1). U+0C46 U+0C55,
+ * which NFC does not join, reads as ē (section 2.4). It writes the colon where the standard needs
+ * it. A character with no rule stays as it is.
  */
 export function toIso15919(s: string): string {
-  const chars = [...s];
+  const joined = s.normalize('NFC').replaceAll('\u0c46\u0c55', '\u0c47');
+  const chars = [...joined].filter((ch) => !INVISIBLE.has(ch));
   let out = '';
   for (let i = 0; i < chars.length; i++) {
     const ch = chars[i] as string;
@@ -166,8 +173,9 @@ export function foldIso(iso: string): string | null {
 }
 
 const C = '[\\u0c15-\\u0c28\\u0c2a-\\u0c39\\u0c58-\\u0c5a]';
-const V = '[\\u0c05-\\u0c0c\\u0c0e-\\u0c10\\u0c12-\\u0c14\\u0c60\\u0c61]';
-const S = '[\\u0c3e-\\u0c44\\u0c46-\\u0c48\\u0c4a-\\u0c4c\\u0c62\\u0c63]';
+// v1 does not teach ఌ, ౡ or their signs (curriculum A5), so no script item can hold them.
+const V = '[\\u0c05-\\u0c0b\\u0c0e-\\u0c10\\u0c12-\\u0c14\\u0c60]';
+const S = '[\\u0c3e-\\u0c44\\u0c46-\\u0c48\\u0c4a-\\u0c4c]';
 
 const SHAPES: Record<AksharaKind, RegExp> = {
   vowel: new RegExp(`^${V}$`, 'u'),
@@ -227,8 +235,8 @@ export function isDecodable(word: string, met: readonly MetAkshara[]): boolean {
   const sign = (s: string): boolean => has('vowel-sign', `క${s}`);
   // A ZWNJ shows the virama, so it ends a cluster. A ZWJ has no effect here.
   const chunks = word
-    .replaceAll('‍', '')
-    .split(/[\s.,?!‌]+/u)
+    .replaceAll(ZWJ, '')
+    .split(/[\s.,?!\u200c]+/u)
     .filter((c) => c !== '');
   if (chunks.length === 0) return false;
   for (const chunk of chunks) {

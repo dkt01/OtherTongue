@@ -21,6 +21,13 @@ describe('ISO 15919 and the ID fold', () => {
     assert.equal(toIso15919('శ్ర'), 'śra');
   });
 
+  test('removes invisible characters and reads U+0C46 U+0C55 as the long e', () => {
+    assert.equal(toIso15919('క్\u200cష'), 'kṣa');
+    assert.equal(toIso15919('క్\u200dహ'), 'k:ha');
+    assert.equal(toIso15919('మ\u200b'), 'ma');
+    assert.equal(toIso15919('క\u0c46\u0c55'), 'kē');
+  });
+
   test('folds each mark', () => {
     const table = [
       ['ṭ', 'tx'],
@@ -110,8 +117,12 @@ describe('decodable words', () => {
   test('a visible virama needs the virama item; a ZWNJ shows it', () => {
     const more: MetAkshara[] = [...met, { kind: 'virama', script: 'క్' }];
     assert.equal(isDecodable('మక్', more), true);
-    assert.equal(isDecodable('క్‌మ', more), true);
-    assert.equal(isDecodable('క్‌మ', met), false);
+    assert.equal(isDecodable('క్\u200cమ', more), true);
+    assert.equal(isDecodable('క్\u200cమ', met), false);
     assert.equal(isDecodable('క్మ', more), false);
+  });
+
+  test('a ZWJ has no effect', () => {
+    assert.equal(isDecodable('అమ్\u200dమ', met), true);
   });
 });
