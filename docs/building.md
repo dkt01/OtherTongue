@@ -51,6 +51,7 @@ DNS updater settings (`infra/dns/update.sh`; this is the only list until `docs/c
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). |
 | `npm test` | Vitest (web), the content tool and lang-te tests (`node --test`), the Claude Code hook tests and the DNS updater tests (`npm run test:infra`). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Needs `sh` and `curl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test is skipped on Windows. |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. Install the browser once ([dev-setup.md](dev-setup.md)). CI does not run it yet (bead OtherTongue-uei.2). See [End-to-end tests](#end-to-end-tests). |
 | `npm run content:validate` | Checks all content under `content/`. CI runs it as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
@@ -63,6 +64,10 @@ DNS updater settings (`infra/dns/update.sh`; this is the only list until `docs/c
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
 
 Web unit tests run in `happy-dom`, which `apps/web/vite.config.ts` sets. Each test file that loads Dexie, directly or through the settings store, must import `fake-indexeddb/auto` first.
+
+### End-to-end tests
+
+The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, because the app has no lesson screen yet. A normal build does not contain it.
 
 ### Content validator
 
@@ -176,6 +181,7 @@ pre-commit runs the fast checks. CI runs the full checks for code and dependenci
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, precache check | Hook tests only | `Web (format, lint, check, test, build)` |
+| End-to-end tests (`npm run test:e2e`) | No | — (bead OtherTongue-uei.2) |
 | DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
