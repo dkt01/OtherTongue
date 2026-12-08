@@ -31,7 +31,10 @@ pub enum DbError {
     #[error("cannot use the database: {0}")]
     Connect(#[source] sqlx::Error),
     /// The server is older than ADR-0001 allows.
-    #[error("PostgreSQL 16 or later is required, but server_version_num is {0}")]
+    #[error(
+        "PostgreSQL {min} or later is required, but server_version_num is {0}",
+        min = MIN_SERVER_VERSION / 10_000
+    )]
     ServerTooOld(i32),
     /// A migration did not apply.
     #[error("cannot apply the migrations: {0}")]
@@ -41,10 +44,18 @@ pub enum DbError {
 /// Connect, check the server version and apply the pending migrations
 /// (ADR-0005 section 5: the API runs migrations at start).
 pub async fn connect_and_migrate(url: &DatabaseUrl) -> Result<PgPool, DbError> {
+    connect_with_timeout(url, ACQUIRE_TIMEOUT).await
+}
+
+/// [`connect_and_migrate`] with a chosen wait, so a test does not take the full one.
+async fn connect_with_timeout(
+    url: &DatabaseUrl,
+    acquire_timeout: Duration,
+) -> Result<PgPool, DbError> {
     let options = PgConnectOptions::from_str(url.expose()).map_err(|_| DbError::InvalidUrl)?;
     let pool = PgPoolOptions::new()
         .max_connections(MAX_CONNECTIONS)
-        .acquire_timeout(ACQUIRE_TIMEOUT)
+        .acquire_timeout(acquire_timeout)
         .connect_with(options)
         .await
         .map_err(DbError::Connect)?;
@@ -70,8 +81,9 @@ fn check_version(version: i32) -> Result<(), DbError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sqlx::migrate::MigrationType;
 
-    /// Versions of the migrations that the database records as applied.
+    /// Number of migrations that the database records as applied.
     async fn applied(pool: &PgPool) -> usize {
         use sqlx::migrate::Migrate;
         let mut conn = pool.acquire().await.unwrap();
@@ -81,11 +93,17 @@ mod tests {
             .len()
     }
 
-    fn up_migrations() -> usize {
+    /// Versions of the embedded migration files of one direction.
+    fn versions(wanted: fn(&MigrationType) -> bool) -> Vec<i64> {
         MIGRATOR
             .iter()
-            .filter(|m| m.migration_type.is_up_migration())
-            .count()
+            .filter(|m| wanted(&m.migration_type))
+            .map(|m| m.version)
+            .collect()
+    }
+
+    fn up_migrations() -> usize {
+        versions(MigrationType::is_up_migration).len()
     }
 
     #[sqlx::test(migrations = false)]
@@ -101,14 +119,10 @@ mod tests {
     #[test]
     fn every_migration_has_an_up_and_a_down_step() {
         assert!(up_migrations() > 0);
-        let versions = |up: bool| -> Vec<i64> {
-            MIGRATOR
-                .iter()
-                .filter(|m| m.migration_type.is_down_migration() != up)
-                .map(|m| m.version)
-                .collect()
-        };
-        assert_eq!(versions(true), versions(false));
+        assert_eq!(
+            versions(MigrationType::is_up_migration),
+            versions(MigrationType::is_down_migration)
+        );
     }
 
     #[sqlx::test(migrations = false)]
@@ -118,10 +132,9 @@ mod tests {
 
     #[test]
     fn an_old_server_is_refused() {
-        assert!(matches!(
-            check_version(150_010),
-            Err(DbError::ServerTooOld(150_010))
-        ));
+        let error = check_version(150_010).unwrap_err();
+        assert!(matches!(error, DbError::ServerTooOld(150_010)));
+        assert!(error.to_string().starts_with("PostgreSQL 16 or later"));
         assert!(check_version(160_000).is_ok());
     }
 
@@ -137,7 +150,9 @@ mod tests {
     async fn an_unreachable_server_is_an_error_without_the_password() {
         // Nothing listens on port 1.
         let url = DatabaseUrl::new("postgres://app:s3cretpw@127.0.0.1:1/db".into());
-        let error = connect_and_migrate(&url).await.unwrap_err();
+        let error = connect_with_timeout(&url, Duration::from_millis(500))
+            .await
+            .unwrap_err();
         assert!(matches!(error, DbError::Connect(_)));
         assert!(!format!("{error} {error:?}").contains("s3cretpw"));
     }

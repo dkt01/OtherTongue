@@ -115,7 +115,8 @@ fn read_database_url(
         .ok_or_else(|| error("not set; it names the file with the database URL".into()))?;
     let content =
         read_file(&path).map_err(|e| error(format!("cannot read the file: {}", e.kind())))?;
-    let url = content.trim();
+    // Some Windows editors put a byte order mark at the start of a text file.
+    let url = content.strip_prefix('\u{feff}').unwrap_or(&content).trim();
     if !(url.starts_with("postgres://") || url.starts_with("postgresql://")) {
         return Err(error(
             "the file must hold one postgres:// or postgresql:// URL".into(),
@@ -190,6 +191,13 @@ mod tests {
     }
 
     #[test]
+    fn database_url_file_can_start_with_a_byte_order_mark() {
+        let vars = [("OT_DATABASE_URL_FILE", "url-file")];
+        let c = load(&vars, &format!("\u{feff}{URL}\n")).unwrap();
+        assert_eq!(c.database_url.expose(), URL);
+    }
+
+    #[test]
     fn database_url_file_is_required() {
         for vars in [&[][..], &[("OT_DATABASE_URL_FILE", "")][..]] {
             let err = load(vars, URL).unwrap_err();
@@ -205,7 +213,7 @@ mod tests {
     }
 
     #[test]
-    fn bad_file_content_is_refused_and_not_shown() {
+    fn a_file_without_a_postgres_url_is_refused_and_not_shown() {
         for content in ["", "  \n", "mysql://app:s3cretpw@localhost/db", "s3cretpw"] {
             let err = load(&[("OT_DATABASE_URL_FILE", "url-file")], content).unwrap_err();
             assert_eq!(err.var, "OT_DATABASE_URL_FILE");

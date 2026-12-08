@@ -82,6 +82,13 @@ jobs:
           trap 'kill "$api"' EXIT
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
             http://127.0.0.1:8080/api/openapi.json -o packages/api-client/openapi.json
+          # The revert removed every row, so these rows come from the API start.
+          expected=$(find apps/api/migrations -name '*.up.sql' | wc -l)
+          applied=$(psql "$APP_DATABASE_URL" -v ON_ERROR_STOP=1 -tAc 'SELECT count(*) FROM _sqlx_migrations WHERE success')
+          if [ "$applied" -ne "$expected" ]; then
+            echo "::error::The API applied $applied of $expected migrations at start."
+            exit 1
+          fi
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
