@@ -1,7 +1,7 @@
 # Home, progress and redo screens: 3 options
 
 - **Bead:** OtherTongue-6l7.32. The human selects in bead OtherTongue-6l7.33.
-- **Status:** Options ready, 2026-12-07. Not selected. The `accessibility` agent reviewed them, and the files now hold the fixes. The fixes are not re-checked. See [Accessibility notes](#accessibility-notes).
+- **Status:** Options ready, 2026-12-07. Not selected. The `accessibility` agent re-checked head 8a2aeb6: no blockers or majors remain. See [Accessibility notes](#accessibility-notes).
 - **Fits with:** the chosen lesson player, [option C of bead 6l7.30](../OtherTongue-6l7.30/README.md). Same colors, banner, helper switches, two-pane desktop layout and button order.
 
 ## Short comparison
@@ -245,7 +245,7 @@ The `accessibility` agent reviewed head f9b9b47 (2026-12-07). The designer wrote
 | 2 | B | Close second. Acceptable with the fixes. |
 | 3 | C | Worst. Crowded, with the most controls on one page. |
 
-### Fixed after the review (not re-checked)
+### Fixed after the review (re-checked from source)
 
 | Option | Severity | Change |
 |---|---|---|
@@ -254,20 +254,20 @@ The `accessibility` agent reviewed head f9b9b47 (2026-12-07). The designer wrote
 | C | Major | The redo dialog starts on "Close" at the top. One dialog serves both steps, with a written focus return chain. |
 | C | Major | The next lesson is at the top of the page. |
 | All | Minor | The draft legend is not hidden, and rows say only "Draft". The title comes before the banner. `main` and `nav` landmarks. Page titles and focus rules written. Redo texts are short. Loading and error live regions. |
-| B | Minor | Skip link drawn. Heading levels fixed. "Back to list". Helper switches on the phone lesson page. "All lessons done" comes after the `h1`. |
+| B | Minor | Skip link drawn. Heading levels fixed. "Back to list" on the phone. Helper switches on the phone lesson page. "All lessons done" comes after the `h1`. |
 | A | Minor | "Redo options" on done rows. An open row that is not done, with "Open lesson". "Settings" in the same place. |
 | C | Minor | Skill panel directly after its button. Row buttons have `aria-describedby`. Radio buttons for the filter. The next card does not look like focus. No zero counts at first run. |
 
 ### Still open
 
-These are the known limits after the fixes. The list comes from the designer, so compare it with the full review.
+These are the known limits after the fixes and the re-check.
 
 | Option | Open |
 |---|---|
-| All | The name "Start again from scratch" (question 4). The "about 10 minutes" line in the player (question 9). Almost every row has a "Draft" tag, which is repeated reading. |
+| All | The name "Start again from scratch" (question 4). The "about 10 minutes" line in the player (question 9). Almost every row has a "Draft" tag, which is repeated reading. No screen or rule says what "Romanization" and "English" hide. With "English" off, word lists must keep a spoken letter name. Focus is not defined when "Got it" removes the tip. A load error can be read twice (alert and focus move). The reset has no undo, and the focus move can cut off the status message. The light accent color passes AA but not AAA. |
 | A | The course, script path and progress are one step from home. Redo is inside a list row. |
-| B | The phone home page is long, and the tabs are at its end. The phone and desktop layouts differ, so both need tests. |
-| C | Still the most crowded, most of all with large text. Many Tab stops. The two columns do not show the course order. The filter changes content above itself. |
+| B | The phone home page is long, and the tabs are at its end. The phone and desktop layouts differ, so both need tests. On desktop, no control returns focus from the lesson pane to the chosen row. |
+| C | Still crowded, most of all with large text. Many Tab stops. The two columns do not show the course order. The filter changes content above itself. |
 
 ### Not tested
 
