@@ -1,13 +1,13 @@
 # Python 3.11 (3.12 is untested). Install torch first from the CPU index (see README.md).
 # Versions are the ones the spike ran with on 2026-12-05.
-torch==2.5.1
+torch==2.13.0
 torchaudio==2.5.1
-transformers==4.46.1
+transformers==5.10.1
 parler-tts @ git+https://github.com/huggingface/parler-tts.git@d108732cd57788ec86bc857d99a6cabd66663d68
 huggingface-hub==0.36.2
 numpy==2.4.6
 soundfile==0.14.0
 imageio-ffmpeg==0.8.2
 # sentencepiece 0.2.1+ needs protobuf 6+; descript-audiotools needs protobuf <5.
-sentencepiece==0.2.0
-protobuf==4.25.9
+sentencepiece==0.2.1
+protobuf==5.29.6
