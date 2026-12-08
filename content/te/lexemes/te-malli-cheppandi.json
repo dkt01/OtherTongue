@@ -3,9 +3,10 @@
   "type": "lexeme",
   "id": "te-malli-cheppandi",
   "language": "te",
-  "script": "మళ్లీ చెప్పండి",
-  "romanization_iso15919": "maḷlī ceppaṁḍi",
-  "romanization_casual": ["malli cheppandi"],
+  "script": "మళ్ళీ చెప్పండి",
+  "romanization_iso15919": "maḷḷī ceppaṁḍi",
+  "romanization_casual": ["malli cheppandi", "mali cheppandi", "malli chepandi"],
+  "accepted_spellings": ["మళ్లీ చెప్పండి"],
   "gloss_en": ["Please say it again"],
   "part_of_speech": "phrase",
   "register": "neutral",
@@ -17,15 +18,21 @@
       "source": "te-src-telugu-varnamala-phrases",
       "locator": "Your first 21 Telugu phrases",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Introducing yourself",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-07. Draft; usage and romanization need linguistic review. The source uses the spelling మళ్ళీ.",
+  "questions": ["pending-phr-malli-spelling"],
+  "note": "Core entry list PHR-07. Both cited pages write మళ్ళీ. The spelling మళ్లీ is also common and is accepted.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -5,10 +5,10 @@
   "language": "te",
   "script": "అర్థమైంది",
   "romanization_iso15919": "arthamaiṁdi",
-  "romanization_casual": ["arthamayindi"],
-  "gloss_en": ["I understood"],
+  "romanization_casual": ["arthamayindi", "arthamaindi", "ardhamayindi"],
+  "gloss_en": ["I understood; got it"],
   "part_of_speech": "phrase",
-  "register": "colloquial",
+  "register": "neutral",
   "regions": [],
   "region_notes": null,
   "tags": ["phrases"],
@@ -19,13 +19,14 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-06. Draft; usage and romanization need linguistic review. The source uses the phrase with నాకు; standalone usage needs review.",
+  "questions": ["pending-phr-arthamayindi-alone", "pending-phr-ardham-spelling"],
+  "note": "Core entry list PHR-06. The source gives నాకు అర్థమైంది. Telugu can drop నాకు when context shows the person.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

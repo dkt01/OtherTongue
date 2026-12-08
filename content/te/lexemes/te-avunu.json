@@ -5,7 +5,8 @@
   "language": "te",
   "script": "అవును",
   "romanization_iso15919": "avunu",
-  "romanization_casual": ["avunu"],
+  "romanization_casual": ["avunu", "aunu"],
+  "accepted_spellings": ["ఔను"],
   "gloss_en": ["yes"],
   "part_of_speech": "interjection",
   "register": "neutral",
@@ -17,15 +18,21 @@
       "source": "te-src-telugu-varnamala-phrases",
       "locator": "Your first 21 Telugu phrases",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Question words & answers",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-23. Draft; usage and romanization need linguistic review.",
+  "questions": ["pending-phr-aunu"],
+  "note": "Core entry list PHR-23. The spelling ఔను is agent knowledge. No source was read for it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

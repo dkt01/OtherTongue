@@ -5,9 +5,19 @@
   "language": "te",
   "script": "బాగుంది",
   "romanization_iso15919": "bāguṁdi",
-  "romanization_casual": ["baagundi"],
+  "romanization_casual": ["baagundi", "bagundi"],
   "gloss_en": ["It is good; nice"],
   "part_of_speech": "phrase",
+  "forms": [
+    {
+      "id": "te-baagundi-colloquial",
+      "kind": "colloquial",
+      "script": "బావుంది",
+      "romanization_iso15919": "bāvuṁdi",
+      "romanization_casual": ["baavundi", "bavundi"],
+      "register": "colloquial"
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -17,15 +27,28 @@
       "source": "te-src-ling-conversation",
       "locator": "Complimenting Someone",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Food & eating",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source gives చాలా బాగుంది."
+    },
+    {
+      "source": "te-src-eemaata-paridhi",
+      "locator": "A reply in the dialogue",
+      "supports": ["existence", "form"],
+      "note": "For the form బావుంది."
     }
   ],
-  "note": "Core entry list PHR-28. Draft; usage and romanization need linguistic review.",
+  "questions": ["pending-phr-baavundi"],
+  "note": "Core entry list PHR-28. The spoken form బావుంది is in the cited story.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -5,7 +5,11 @@
   "language": "te",
   "script": "నెమ్మదిగా మాట్లాడండి",
   "romanization_iso15919": "nemmadigā māṭlāḍaṁḍi",
-  "romanization_casual": ["nemmadiga matladandi"],
+  "romanization_casual": [
+    "nemmadiga matladandi",
+    "nemmadigaa maatlaadandi",
+    "nemmadiga maatladandi"
+  ],
   "gloss_en": ["Please speak slowly"],
   "part_of_speech": "phrase",
   "register": "neutral",
@@ -19,13 +23,14 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-08. Draft; usage and romanization need linguistic review.",
+  "questions": ["pending-phr-nemmadi-mellagaa"],
+  "note": "Core entry list PHR-08. Another cited learner page (telugu.cc) gives మెల్లగా మాట్లాడండి for the same request.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

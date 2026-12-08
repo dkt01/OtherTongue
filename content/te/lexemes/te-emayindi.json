@@ -5,8 +5,9 @@
   "language": "te",
   "script": "ఏమైంది?",
   "romanization_iso15919": "ēmaiṁdi?",
-  "romanization_casual": ["emayindi"],
-  "gloss_en": ["What happened?"],
+  "romanization_casual": ["emayindi", "emaindi", "eemaindi"],
+  "accepted_spellings": ["ఏమయింది?"],
+  "gloss_en": ["What happened?; What's wrong?"],
   "part_of_speech": "phrase",
   "register": "colloquial",
   "regions": [],
@@ -19,13 +20,13 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-18. Draft; usage and romanization need linguistic review. Register and usage need review.",
+  "note": "Core entry list PHR-18. The cited story has both ఏమైంది and ఏమయింది, asked with worry.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

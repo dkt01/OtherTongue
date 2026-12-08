@@ -5,7 +5,7 @@
   "language": "te",
   "script": "నాకు అర్థం కాలేదు",
   "romanization_iso15919": "nāku arthaṁ kālēdu",
-  "romanization_casual": ["naaku artham kaaledu"],
+  "romanization_casual": ["naaku artham kaaledu", "naku artham kaledu", "naaku ardham kaaledu"],
   "gloss_en": ["I did not understand"],
   "part_of_speech": "phrase",
   "register": "neutral",
@@ -17,15 +17,21 @@
       "source": "te-src-telugu-varnamala-phrases",
       "locator": "Your first 21 Telugu phrases",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Introducing yourself",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-05. Draft; usage and romanization need linguistic review.",
+  "questions": ["pending-phr-ardham-spelling"],
+  "note": "Core entry list PHR-05. People also type ardham (the LING page does).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -6,7 +6,7 @@
   "script": "ఎన్ని గంటలు?",
   "romanization_iso15919": "enni gaṁṭalu?",
   "romanization_casual": ["enni gantalu"],
-  "gloss_en": ["What time is it?"],
+  "gloss_en": ["What time is it?; How many hours?"],
   "part_of_speech": "phrase",
   "register": "colloquial",
   "regions": [],
@@ -19,7 +19,8 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-19. Draft; usage and romanization need linguistic review. The phrase also literally asks how many hours; context matters.",
+  "questions": ["pending-phr-time-question"],
+  "note": "Core entry list PHR-19. Draft. Alone, the phrase can also mean 'how many hours'. Only one weak source gives the time meaning. Other read pages ask the time with టైం ఎంత.",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -27,5 +28,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

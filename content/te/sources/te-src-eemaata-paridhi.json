@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-eemaata-paridhi",
+  "language": "te",
+  "source_type": "website",
+  "title": "పరిధి",
+  "url": "https://eemaata.com/em/issues/201903/19258.html",
+  "accessed": "2026-12-08",
+  "published": "2019-03",
+  "author": "Eemaata",
+  "note": "Fetched with curl on 2026-12-08. Used as evidence; no source examples are copied."
+}

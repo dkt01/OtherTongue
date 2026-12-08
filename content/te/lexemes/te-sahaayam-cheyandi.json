@@ -5,27 +5,45 @@
   "language": "te",
   "script": "సహాయం చేయండి",
   "romanization_iso15919": "sahāyaṁ cēyaṁḍi",
-  "romanization_casual": ["sahaayam cheyandi"],
-  "gloss_en": ["Please help"],
+  "romanization_casual": ["sahaayam cheyandi", "sahayam cheyandi", "sahayam cheyyandi"],
+  "gloss_en": ["Please help (me)"],
   "part_of_speech": "phrase",
+  "forms": [
+    {
+      "id": "te-sahaayam-cheyandi-colloquial",
+      "kind": "colloquial",
+      "script": "సాయం చేయండి",
+      "romanization_iso15919": "sāyaṁ cēyaṁḍi",
+      "romanization_casual": ["saayam cheyandi", "sayam cheyandi"],
+      "register": "colloquial"
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
   "tags": ["phrases"],
   "sources": [
     {
-      "source": "te-src-howtosay-help",
-      "locator": "Formal Ways to Say Help in Telugu",
-      "supports": ["existence", "meaning", "form"]
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Courtesy & apologies",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source gives నాకు సహాయం చేయండి."
+    },
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Offering Help To Someone",
+      "supports": ["existence"],
+      "note": "The source uses the noun సాయం."
     }
   ],
-  "note": "Core entry list PHR-31. Draft; usage and romanization need linguistic review. Polite imperative; check everyday register.",
+  "questions": ["pending-phr-help-sahaayam"],
+  "note": "Core entry list PHR-31. The source gives నాకు సహాయం చేయండి. The spoken సాయం is on the LING page, but not with చేయండి.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
