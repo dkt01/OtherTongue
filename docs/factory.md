@@ -223,7 +223,7 @@ Each model call sends the full context again. A long context costs more at each 
 
 ### Rules for agents
 
-1. Use a new agent for each fix round and each revision round. This applies to every author agent (an agent that changes files). Reviewers are also new for each panel run.
+1. Use a new agent for each fix round and each revision round. A fix round follows panel findings. A revision round follows a change request from the human or from a design review. This applies to every author agent (an agent that changes files). Start a new reviewer for each panel run.
 2. Send a message to an agent only to correct or complete its current task, while it runs. Do not send more work to an agent that gave its final report.
 3. Give a new agent the bead id, the worktree path, the base branch, and the PR number if one exists. For a fix round, also give the findings to fix. Do not paste what it can read for itself.
 4. Before an author agent ends, it adds a hand-off note to the bead (`bd update <id> --append-notes`). The note has 10 lines or fewer. It says what the agent did, what it tried that failed, and each choice that a later agent must not undo, with the reason.
@@ -247,7 +247,7 @@ claude --bg -n <id> "/build-bead <id>"
 claude agents   # list the sessions, read their state, answer their questions
 ```
 
-1. Run beads in parallel only if they have no blocking dependency between them and are not expected to change the same files.
+1. Run beads in parallel only if no blocking dependency links them. They must also be unlikely to change the same files.
 2. Start only one session for a bead at a time. The bead claim does not stop a second session.
 3. A stack has one worktree. Run only one session for each stack at a time.
 4. After a merge, only one session at a time runs `gh stack sync`.

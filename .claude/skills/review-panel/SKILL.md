@@ -69,6 +69,7 @@ Post one PR comment (`gh pr comment <n> --body-file <file>`) in this format:
 ```
 ## Review panel run <n> — <PASS | CHANGES REQUESTED>
 Reviewers: <list with each verdict>
+Reviewed head: <full SHA of the head that the reviewers read>
 
 ### Blockers
 - [reviewer] file:line — problem. Fix: ...

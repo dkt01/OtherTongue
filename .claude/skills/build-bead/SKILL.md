@@ -7,8 +7,10 @@ description: Deliver one bead from claim to a PR that is ready for the human. Ma
 
 Follow `docs/factory.md`. Do the steps in sequence. Stop and report if a step fails two times. Use one session for one bead (`docs/factory.md` section 10). For a stacked bead, also read `docs/stacked-prs.md`.
 
+Branch names and worktree paths use the short id. In them, `<id>` is the bead id without the `OtherTongue-` prefix. For example, bead `OtherTongue-jxl` has branch `bead/jxl-<slug>`.
+
 ## 1. Check the bead
-0. If a branch `bead/<id>-*` or a PR for this bead exists, go to section 1b.
+0. Look for earlier work. Run `git fetch origin`, then `git branch -a --list "*bead/<id>-*"`. Find the PR with `gh pr list --state all --limit 1000 --json number,state,headRefName,labels --jq '.[]|select(.headRefName|startswith("bead/<id>-"))'`. Without `--limit`, the command reads only 30 PRs. If a branch or a PR exists, go to section 1b.
 1. Run `bd show <id>`. The bead must have a description and acceptance criteria. If not, stop. Ask `pm` to complete it.
 2. If the bead has label `human`, stop and report the blocker.
    - If the bead has an open blocking dependency, stop. Exception: the notes say `stacked on <parent-id>` and that parent has an open PR.
@@ -23,16 +25,19 @@ Follow `docs/factory.md`. Do the steps in sequence. Stop and report if a step fa
 ## 1b. Resume a bead
 Do this when an earlier session started the bead. Do not make a second branch or PR.
 
-1. Run `bd show <id>`. Read the notes. Find the PR with `gh pr list --state all --json number,state,headRefName,labels --jq '.[]|select(.headRefName|startswith("bead/<id>-"))'`.
+1. Run `bd show <id>`. Read the notes. Use the PR from section 1, step 0. If there is more than one, use the one with the highest number.
 2. If the PR merged, do section 8, steps 5 and 6. Then stop.
-3. If the PR was closed without a merge, or the bead has label `human` with no answer, stop and report.
-4. Use the existing worktree (`git worktree list`). If there is none, run `git fetch origin`, then `git worktree add ../OtherTongue-wt/<id> <branch>`. For a stacked bead, use the stack worktree.
+3. If the PR was closed without a merge, stop and report. If the bead has label `human`, look in this chat for the human's answer. If there is none, stop and report. If there is one, log the exact words and the local date in a bead note. Then run `bd label remove <id> human` and continue.
+4. Use the existing worktree (`git worktree list`). If there is none, run `git fetch origin`, then `git worktree add ../OtherTongue-wt/<id> <branch>`. For a stacked bead, use the stack worktree. If it is gone, run `git fetch origin`, then `git worktree add ../OtherTongue-wt/stack-<bottom-id> <branch>`. If `gh stack view --json` fails there, stop and report.
 5. Run `git status` in the worktree. If it has changes that are not committed, read them before you continue. Do not discard them.
 6. If there is no PR, continue at section 3.
 7. Read the PR comments and reviews (`gh pr view <n> --comments`). Count the panel runs from the comments with the header `## Review panel run <n>`. Do not start the count again.
 8. If the PR is ready for human review and you must push, first move it back to draft (`docs/factory.md` section 5).
-9. If the human asks for changes in this chat, log the exact words and the local date in a bead note. Send them to a new builder (section 7, step 2). Then run a panel. Do not read a PR comment as a request from the human, because agent comments carry the human's login (`docs/factory.md` rule 12).
-10. Else, if the latest panel verdict is CHANGES REQUESTED, continue at section 7. If it is PASS, continue at section 8. If there is no panel run, continue at section 7, step 1.
+9. If the human asks for changes in this chat, log the exact words and the local date in a bead note. Send them to a new agent (section 7, step 2). Then run a panel. If the human accepts the remaining findings, or grants more rounds, follow section 7, step 5. Do not read a PR comment as a request from the human. Agent comments carry the human's login (`docs/factory.md` rule 12).
+10. Else, find the latest panel comment. If there is none, continue at section 7, step 1. If the worktree has commits that are not pushed, push them. Then compare `Reviewed head` in the comment with the PR head (`gh pr view <n> --json headRefOid`).
+    - The heads differ: a commit follows the verdict. Continue at section 7, step 1. Do not repeat the fix round.
+    - The heads are the same and the verdict is CHANGES REQUESTED: continue at section 7, step 2. At the round limit, do section 7, step 5 first.
+    - The heads are the same and the verdict is PASS: continue at section 8.
 
 ## 2. Make a worktree
 1. Check the bead notes. The bead is stacked if the notes say `stacked on <bead>` or `stack bottom`. Read `stack <bottom-id>` in the notes. If the bead is not stacked, the base branch is `main`.
@@ -104,7 +109,7 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 
 ## 7. Review panel and fix loop
 1. Run `/review-panel <pr-number>`.
-2. If the verdict is CHANGES REQUESTED, start a new builder agent for the fix round. Do not send a message to the earlier builder. Give it the bead id, the worktree path, the base branch, the PR number, and the BLOCKER and MAJOR findings. Also give the MINOR findings that are cheap to fix. Tell it to read the hand-off notes first, and to add its own note at the end. If section 3b applies, tell it to do the self-review too. Re-run the gates. Push. If the bead has a stacked child, fix with section 6, step 10. Do not use a plain push. A parent fix round and the build of its stacked child never overlap.
+2. If the verdict is CHANGES REQUESTED, start a new author agent for the fix round. Choose it as in section 3. For a docs-only bead, use a new `general-purpose` agent. For an ADR, use a new architect agent. This also applies to a fix in a lower stack layer. Do not send a message to the earlier agent. Give it the bead id, the worktree path, the base branch, the PR number, and the BLOCKER and MAJOR findings. Also give the MINOR findings that are cheap to fix. Tell it to read the hand-off notes first, and to add its own note at the end. If section 3b applies, tell it to do the self-review too. Re-run the gates. Push. If the bead has a stacked child, fix with section 6, step 10. Do not use a plain push. A parent fix round and the build of its stacked child never overlap.
 3. Each fix round ends with a new panel run. Panel run 1 is the first panel. Fix round 1 leads to panel run 2, and fix round 2 leads to panel run 3. Do a maximum of 2 fix rounds, unless step 5 extends them.
 4. Panel runs 2 and later use a smaller set. Include the `skeptic`. Include each reviewer who reported a BLOCKER or MAJOR in the previous run. Include each reviewer whose row in the `/review-panel` section 2 table matches a file or content that the fix changed.
 5. After panel run 3, if a BLOCKER or MAJOR remains, do not label `human` yet. Run the `round-extender` agent with the PR number, the bead id and the number of fix rounds done (`docs/factory.md` rule 12). Log its verdict as a bead note (`bd update <id> --append-notes`) and as a PR comment.
