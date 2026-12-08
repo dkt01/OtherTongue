@@ -13,7 +13,7 @@ This guide works on Windows, macOS and Linux.
 | `sh` and `curl` | any recent. Needed by `npm test` (DNS updater tests). Git Bash on Windows has both. macOS and Linux have both. | Windows: install Git for Windows. Run `npm test` in Git Bash, or put the Git `bin` folder on `PATH`. |
 | Docker | any recent | Docker Desktop (Windows, macOS) or Docker Engine (Linux). Not needed until Phase 2. |
 | GitHub CLI (`gh`) | optional | <https://cli.github.com/> |
-| `gh stack` extension | optional; needed for stacked PRs (`docs/factory.md` section 9) | `gh extension install github/gh-stack` |
+| `gh stack` extension | optional; needed for stacked PRs (`docs/stacked-prs.md`) | `gh extension install github/gh-stack` |
 | beads (`bd`) | optional | <https://github.com/gastownhall/beads> |
 
 For stacked PRs, run these two commands once in each clone:
