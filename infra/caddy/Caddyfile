@@ -1,6 +1,6 @@
 # Caddyfile for the app host: plain HTTP behind a front reverse proxy (ADR-0013, ADR-0005, ADR-0004 section 5).
 #
-# A front proxy owns public ports 80 and 443. It holds the Let's Encrypt certificate for the app host
+# A front proxy owns public ports 80 and 443. It serves the Let's Encrypt certificate for the app host
 # (ADR-0013 sections 1 and 2) and proxies plain HTTP to this Caddy. So Caddy gets no certificate, has no
 # DNS plugin and needs no token. Do not publish this port on the internet. Only the front proxy connects to it.
 #

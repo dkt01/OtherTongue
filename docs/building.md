@@ -29,7 +29,7 @@ DNS updater settings (`infra/dns/update.sh`; this is the only list until `docs/c
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `OT_DNS_UPDATER_TOKEN_FILE` | none (required) | Path of the file with the `home-ip-updater` token. Compose `secrets:` mounts it. It is not the DNS-01 token, which only the front reverse proxy holds, if it uses DNS-01 (ADR-0013). |
+| `OT_DNS_UPDATER_TOKEN_FILE` | none (required) | Path of the file with the `home-ip-updater` token. Compose `secrets:` mounts it. It is not the DNS-01 token of the ACME client service (ADR-0013). |
 | `OT_DNS_DOMAIN`, `OT_DNS_SUBNAME` | `othertongue.net`, `app` | Zone and host name of the record. |
 | `OT_DNS_IPV6` | `0` | Set `1` to keep the AAAA record too. |
 | `OT_DNS_INTERVAL` | `300` | Seconds between checks. A whole number, at least 1. |

@@ -8,7 +8,7 @@ This part says where the DNS of `othertongue.net` lives and which records it hol
 
 Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 to 4 (D2, D4, D4a) and the questions Q1 to Q3 and Q7 at the end of that ADR. The setup was done in bead OtherTongue-uei.23.
 
-**Design change (human, 2026-12-06).** A front reverse proxy owns public ports 80 and 443. It gets the Let's Encrypt certificate for `app.othertongue.net` and sends plain HTTP to Caddy on port 8081 (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy)). Caddy does not terminate TLS. ADR-0005 still describes the earlier plan (Caddy on 8443 and 8080). [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (Proposed, provisional) is to supersede those parts. This part follows the new design. The certificate and the validation method are open (ADR-0013 Q2 and Q3). ADR-0013 recommends HTTP-01. Then the `caddy-acme` token is not needed, and bead OtherTongue-28d deletes it. With DNS-01, bead OtherTongue-28d renames it to `app-acme` (ADR-0013 section 5).
+**Design change (human, 2026-12-06).** A front reverse proxy owns public ports 80 and 443. It ends TLS for `app.othertongue.net` and sends plain HTTP to Caddy on port 8081 (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy)). Caddy does not terminate TLS. ADR-0005 still describes the earlier plan (Caddy on 8443 and 8080). [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (Proposed, provisional) is to supersede those parts. It proposes a small ACME client service in our stack that gets the certificate, and the proxy serves it (ADR-0013 Q2). It recommends DNS-01 with the scoped token, renamed `app-acme` (ADR-0013 Q3 and section 5, bead OtherTongue-28d).
 
 ### Facts
 
@@ -32,7 +32,7 @@ The zone `othertongue.net` at deSEC holds these records. The table lists what th
 | NS | `othertongue.net` | deSEC nameservers | deSEC | The zone itself. Set at Namebright (the registrar), not in the zone. |
 | A | `app.othertongue.net` | The current public IPv4 address of the home connection | Updater (token `home-ip-updater`) | The app host. The updater keeps it current. |
 | AAAA | `app.othertongue.net` | Not set at first | Updater (token `home-ip-updater`) | See [IPv6](#ipv6). |
-| TXT | `_acme-challenge.app.othertongue.net` | A short-lived challenge value | The reverse proxy (token `caddy-acme`), only with DNS-01 (ADR-0013 Q3) | Let's Encrypt DNS-01 proof. The proxy creates the record and removes it after the check. It is empty most of the time. |
+| TXT | `_acme-challenge.app.othertongue.net` | A short-lived challenge value | The ACME client service (token `caddy-acme`), only with DNS-01 (ADR-0013 Q3) | Let's Encrypt DNS-01 proof. The client creates the record and removes it after the check. It is empty most of the time. |
 | TXT | `6162516._domainkey.mail.othertongue.net` | DKIM public key | Human, in the panel | Email. See [Email DNS](#email-dns). |
 | CNAME | `bounce-zem.mail.othertongue.net` | `cluster89.zeptomail.com` | Human, in the panel | Email. See [Email DNS](#email-dns). |
 | TXT | `_dmarc.othertongue.net` | `v=DMARC1; p=none; ...` | Human, in the panel | Email. See [Email DNS](#email-dns). |
@@ -50,7 +50,7 @@ Every deSEC token also has a default policy (domain, host name and type all empt
 
 | Token | Policies (in the zone `othertongue.net`) | Used by | Writes that fail |
 |---|---|---|---|
-| `caddy-acme` | 2 policies: the default policy, and TXT at `_acme-challenge.app` with write on. | The reverse proxy, for the DNS-01 certificate check (the proxy holds the token). Not used with HTTP-01 (ADR-0013 section 5). | An A or AAAA record. A TXT record at any other host. |
+| `caddy-acme` | 2 policies: the default policy, and TXT at `_acme-challenge.app` with write on. | The ACME client service, for the DNS-01 certificate check (ADR-0013 section 2). Not used with HTTP-01 (ADR-0013 section 5). | An A or AAAA record. A TXT record at any other host. |
 | `home-ip-updater` | 3 policies: the default policy, A at `app` with write on, and AAAA at `app` with write on. ADR-0005 section 4 says that deSEC needs both for a dynamic update. | The [DNS updater](#dns-updater) container | A TXT record. A record at any other host, including the apex. |
 
 A third token, `temp-admin`, exists only while the setup script runs. The script offers to delete it at the end. The owner deleted it on 2026-12-05. No admin token exists now.
@@ -131,7 +131,7 @@ It needs `bash`, `curl` and `python3`. It also needs a new `temp-admin` token, b
 3. Make the `temp-admin` token. It must be allowed to manage tokens. Set `max_age` to one day or less.
 4. Run `bash infra/dns/desec-setup.sh`. It asks for the `temp-admin` secret. Without `--no-test`, it also asks for the two other secrets. It does not echo, print or store them.
 5. At the end, the script asks `Delete the temp-admin token now? [Y/n]`. Press Enter to delete the token. If you answer `n`, or if the script stops early, delete the token in the panel.
-6. Replace the secret file of the updater on the NAS and restart the stack (bead OtherTongue-uei.8). Replace the token in the front proxy too.
+6. Replace the secret file of the updater on the NAS and restart the stack (bead OtherTongue-uei.8). Replace the token file of the ACME client service too.
 
 | Option | Effect |
 |---|---|
@@ -207,8 +207,8 @@ Start with IPv4 only. Before you publish an AAAA record, check that the connecti
 
 | Symptom | Likely cause |
 |---|---|
-| A DNS-01 certificate request fails with an authorization error | The `caddy-acme` token in the reverse proxy is wrong, or the proxy cannot write the record. Read the proxy log, without the token. ADR-0013 section 2 gives the fallback. |
-| An HTTP-01 certificate request fails | Public port 80 does not reach the proxy from outside (router steps, step 4). An AAAA record exists, but inbound IPv6 does not work (see [IPv6](#ipv6)). The proxy does not answer `/.well-known/acme-challenge/` for the app host. The CAA record names another ACME account. Read the proxy log. Use the staging endpoint while you test. |
+| A DNS-01 certificate request fails with an authorization error | The `caddy-acme` token of the ACME client is wrong, or the client cannot write the record. Read the client log, without the token. ADR-0013 section 2 gives the fallback. |
+| An HTTP-01 certificate request fails | Public port 80 does not reach the proxy from outside (router steps, step 4). An AAAA record exists, but inbound IPv6 does not work (see [IPv6](#ipv6)). The proxy does not serve `/.well-known/acme-challenge/` for the app host from the client folder. The CAA record names another ACME account. Read the client log and the proxy log. Use the staging endpoint while you test. |
 | `dig` gives an old home address | The address changed less than about 65 minutes ago, the updater did not run, or its token is wrong. See [Watch the logs](#watch-the-logs). |
 | The page loads on mobile data but not at home | No LAN DNS record, and no NAT loopback. See [LAN DNS record](#lan-dns-record). |
 | The page loads at home but not from outside | A router rule is missing, the ISP blocks the port, or a client uses IPv6 and an AAAA record exists. |
@@ -378,8 +378,8 @@ Decision (human, 2026-12-06): a front reverse proxy owns public ports 80 and 443
 | File | `infra/caddy/Caddyfile`. It has no settings. |
 | Listener | Plain HTTP, port 8081 inside the container. |
 | Network | Create a dedicated Docker network by hand, with `internal` set and a small subnet. Both Compose files name it with `external: true`. Only the front proxy and Caddy join it. Give Caddy a unique alias on it (bead OtherTongue-uei.53). The proxy sends requests to `http://<alias>:8081`. Publish no port. Fallback, only if the proxy uses the host network: publish the port on `127.0.0.1`. In any other case, ask the pm. Never forward the port from the router. |
-| Certificate | The front proxy holds a separate certificate for the app host, from Let's Encrypt only. If the proxy cannot hold a separate certificate, stop: the human decides (ADR-0013 section 1, Q2). The method is HTTP-01 or DNS-01 at deSEC (ADR-0013 Q3). Caddy has no certificate, no DNS plugin and no token. |
-| CAA | At the apex: `issue` for Let's Encrypt with the ACME account of the front proxy in `accounturi`, and `issuewild ";"`. Add them right after the first production certificate (ADR-0013 section 4, bead OtherTongue-uei.16). |
+| Certificate | An ACME client service in our stack gets a separate certificate for the app host only, from Let's Encrypt only (ADR-0013 section 1, bead OtherTongue-6ym). The proxy reads the files in the site config of the app host. Its own certificate does not change. The method is DNS-01 at deSEC or HTTP-01 (ADR-0013 Q3). Caddy has no certificate, no DNS plugin and no token. |
+| CAA | At the apex: `issue` for Let's Encrypt with the ACME account of the client service in `accounturi`, and `issuewild ";"`. Add them right after the first production certificate (ADR-0013 section 4, bead OtherTongue-uei.16). |
 | Image | The official Caddy image, with the built PWA in `/srv`. No plugin is needed. Run it as a non-root user with a read-only root filesystem. Bead OtherTongue-uei.51 builds it. |
 | Admin API | Off. |
 
@@ -393,8 +393,8 @@ What Caddy does:
 Set up the front proxy:
 
 1. Make a proxy host for the app host name. Proxy to `http://<alias>:8081`. For this host, offer TLS 1.3, and TLS 1.2 only with ECDHE and AEAD ciphers. If the proxy sets this for the whole listener, do not change it for other names. Tell the pm instead.
-2. Get a separate certificate for the app host from Let's Encrypt. Get a staging certificate first. If the proxy cannot hold a separate certificate, stop and tell the pm (ADR-0013 section 1).
-3. With HTTP-01: let the proxy answer `/.well-known/acme-challenge/` on port 80. With DNS-01: use the deSEC plugin and the scoped token (see [Tokens](#tokens)). Keep the token in a file that only the front proxy can read, with mode 600. Do not put it in this repository or in the stack text. If DNS-01 fails, use HTTP-01. Never make the token wider (ADR-0013 section 2).
+2. In the site config of the app host, name the certificate and key files that the ACME client service writes. Get a staging certificate first. Do not change the proxy's own certificate or method.
+3. Make the proxy load the files again after each renewal: with its file watch, or with a daily reload from the host task scheduler (ADR-0013 section 1). With HTTP-01 only: let the proxy serve `/.well-known/acme-challenge/` for the app host on port 80 from the client folder. With DNS-01, the client keeps the scoped token in a secret file (see [Tokens](#tokens)). If DNS-01 fails, use HTTP-01. Never make the token wider (ADR-0013 section 2).
 4. Redirect HTTP to HTTPS in the front proxy.
 5. Add no security headers in the front proxy for this host. Caddy adds them. A second header (for example a second CSP) would apply together with the first.
 6. Append the client address to `X-Forwarded-For` and send `X-Forwarded-Proto`. Do not remove the headers that Caddy adds.
