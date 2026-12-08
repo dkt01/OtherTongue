@@ -15,12 +15,16 @@ The Codex agent and skill files are short. They tell Codex to read the Claude Co
 
 ## Set up
 
-1. Install Node.js 20 or later, `git`, `gh` and `bd`. See [dev-setup.md](dev-setup.md).
+1. Install the tools in [dev-setup.md](dev-setup.md), `gh`, `bd` and the Codex CLI (`codex`). This setup was written for version 0.160.0.
 2. Start Codex in the repository folder. Trust the project when Codex asks. Codex ignores the `.codex/` folder of a project that you do not trust.
-3. Run `/hooks`. Read each project hook, then trust it. Codex does not run a hook that you did not trust. After a hook definition changes, trust it again.
-4. Check that the merge guard works. Ask Codex to run `gh pr merge --help`. The hook must block the command with the text `BLOCKED by project hook`. The command only shows help, so it is safe if the hook is off. If Codex shows the help text, stop: the guard is not active.
+3. Run `/hooks`. Read each project hook, then trust it. Codex does not run a hook that you did not trust. After a command in `.codex/hooks.json` changes, trust it again. Trust covers only that command line. It does not cover the scripts in `.claude/hooks/`, which can change without a new question. Review each pull request that changes them. Do not run Codex with trusted hooks on a branch that you do not trust.
+4. Start Codex with `--add-dir ../OtherTongue-wt --ask-for-approval on-request`. The factory makes worktrees in that folder, outside the project. Make the folder first if it does not exist. Approve network commands such as `git push` and `gh` one at a time. If you turn on network access for the whole sandbox, you lose the second protection against a merge.
+5. Check the guards. Nobody has run these checks in a real Codex session yet.
+   - Ask Codex to run `gh pr merge --help`. The hook must block it with `BLOCKED by project hook`. The command only shows help, so it is safe if the hook is off.
+   - Ask Codex: "Have the triage agent run `gh pr merge --help`". It must be blocked too. This shows that hooks also run in spawned agents.
+   - Ask Codex to create a file named `.env` with the text `A=1` by `apply_patch`. The hook must block it. If Codex makes the file, delete it.
 
-Do step 4 again after each Codex upgrade. The hook is the only control that stops an agent from a merge.
+If a check is not blocked, stop: the guard is not active. Do step 5 again after each Codex upgrade.
 
 ## Models
 
@@ -32,9 +36,9 @@ The tiers of [factory.md section 6](factory.md#6-model-tiers) map to these Codex
 | `sonnet` | `gpt-6.1-terra` |
 | `haiku` | `gpt-6-luna` |
 
-The human chose this mapping on 2026-12-07. Not every account can use every model. If an agent fails to start with `model_not_found`, your account does not have its model. On 2026-12-07, a test with a ChatGPT login accepted `gpt-6-luna` and rejected the other two.
+The human chose this mapping on 2026-12-07. The Sol and Terra models need a subscription that includes them. Without it, an agent of those tiers fails with `model_not_in_accessible_catalog`.
 
-To use a different model for a tier, change the `model` line in each agent file of that tier, and the `MODEL` table in `.claude/hooks/test/codex.test.mjs`.
+To use a different model for a tier, change the `model` line in each agent file of that tier. Then change this table and the `MODEL` table in `.claude/hooks/test/codex.test.mjs`.
 
 ## Run the factory
 
@@ -49,6 +53,7 @@ The agent and skill text uses Claude Code names. Use this table:
 | `SendMessage` to an agent | Send a follow-up to the same agent thread |
 | `AskUserQuestion` | Ask the human in the chat, then stop |
 | `Read`, `Grep`, `Glob`, `Write`, `Edit` | Shell commands and `apply_patch` |
+| `Bash`, `PowerShell` | The Codex shell tool |
 | `WebSearch`, `WebFetch` | Codex web search (`codex --search`) |
 | `mcp__playwright__*` tools | The Playwright MCP server in your own Codex config |
 | `CLAUDE.md` | `AGENTS.md` |
@@ -60,11 +65,12 @@ Commit and pull request attribution lines come from the tool that you use. Do no
 - **Reviewer agents can edit files.** A Codex agent file cannot limit tools, and a spawned agent gets the sandbox of the main session. Only the instructions stop a reviewer from a change. For a review-only session, start Codex with `--sandbox read-only`. A reviewer then cannot write files or reach the network, so give it the diff.
 - **Permission rules differ.** `.claude/settings.json` does not apply to Codex. Set your own sandbox and approval mode.
 - **The Playwright browser is not set up.** The `corpus-collector` and `linguist` agents need it only when a plain fetch fails. See [dev-setup.md, section 5](dev-setup.md#5-optional-playwright-browser-for-research-agents) and add the same server with `codex mcp add`.
+- **A running shell is not checked.** Codex runs no hook on text that an agent types into a command that is already running. The git guard blocks a bare interactive shell, but another program can still read typed commands.
 - **The guards are a first line only.** The limits in [the hooks README](../.claude/hooks/README.md#limits) apply to both tools.
 
 ## Add or change an agent or skill
 
 1. Change the file in `.claude/`.
 2. For a new agent, add `.codex/agents/<name>.toml`. For a new skill, add `.agents/skills/<name>/SKILL.md`. Copy an existing file and change the names.
-3. If you change a `name`, `description`, `model` or `tools` line, make the same change in the Codex file.
+3. If you change a `name` or `description`, make the same change in the Codex file. If you change a `model`, use the Codex model from the Models table.
 4. Run `npm run test:hooks`. It fails when the two sides differ. CI runs it too.

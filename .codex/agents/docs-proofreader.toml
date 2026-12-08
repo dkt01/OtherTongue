@@ -5,5 +5,6 @@ model = "gpt-6-luna"
 developer_instructions = """
 Before you do anything else, read .claude/agents/docs-proofreader.md and follow it as your role instructions.
 Ignore its YAML header. Then follow docs/factory.md and docs/codex.md.
-Your role has no file edit tool. Do not create, change or delete files in the repository.
+Your role only reports. Do not create, change or delete files in the repository, even though your shell can.
+Scratch files in your own scratchpad folder are allowed.
 """

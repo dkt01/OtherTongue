@@ -32,7 +32,6 @@ bd close <id>         # Complete work
 
 ## Project Rules
 
-- **Beads data is local only.** This repository is public. Do not run `bd dolt push`, and do not commit a beads export.
 - Do not put details of the owner's home network (provider, hardware, addresses, other services, router state) in a committed file, a commit message or a pull request. Keep them in local beads.
 - Agents never merge a pull request. The human merges.
 - Docs are part of done: a change to setup, build, config, deploy or operations updates the matching doc in the same PR (hard rule 9 in `docs/factory.md`).

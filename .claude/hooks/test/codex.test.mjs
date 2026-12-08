@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, parse } from 'node:path';
 import { readdirSync, readFileSync } from 'node:fs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -16,9 +16,9 @@ const hookCommand = (event, matcher) =>
   config[event].find((entry) => entry.matcher === matcher).hooks[0].command;
 
 /** Run the command from .codex/hooks.json through the shell, from a subfolder. */
-function run(command, event, shell) {
+function run(command, event) {
   const r = spawnSync(command, {
-    shell: shell ?? true,
+    shell: true,
     cwd: join(root, 'docs'),
     input: JSON.stringify({ cwd: root, ...event }),
     encoding: 'utf8',
@@ -26,8 +26,8 @@ function run(command, event, shell) {
   });
   return r.status;
 }
-const git = (command, shell) =>
-  run(hookCommand('PreToolUse', '^Bash$'), { tool_name: 'Bash', tool_input: { command } }, shell);
+const git = (command) =>
+  run(hookCommand('PreToolUse', '^Bash$'), { tool_name: 'Bash', tool_input: { command } });
 const patch = (...lines) =>
   run(hookCommand('PreToolUse', '^apply_patch$'), {
     tool_name: 'apply_patch',
@@ -43,8 +43,49 @@ test('Codex git guard blocks merges and pushes to main', () => {
   assert.equal(git('git status'), 0);
 });
 
-test('Codex git guard reads PowerShell escapes', () => {
-  assert.equal(git('gh pr mer`ge 1'), 2);
+test('Codex git guard reads an argument list without a shell', () => {
+  assert.equal(git(['gh', 'pr', 'merge', '1']), 2);
+  assert.equal(git(['git', 'push', 'origin', 'main']), 2);
+  assert.equal(git(['git', 'status']), 0);
+});
+
+test('Codex git guard blocks merge text and interactive shells', () => {
+  for (const c of [
+    'bash -c "gh pr merge 1"',
+    'cmd /c gh pr merge 1',
+    "Start-Process gh -ArgumentList 'pr merge 1'",
+    'echo 1 | xargs gh pr merge',
+    'pwsh',
+    'bash -i',
+    'powershell -NoProfile',
+    'python3',
+  ]) {
+    assert.equal(git(c), 2, c);
+  }
+  for (const c of ['node --version', 'node scripts/doctor.mjs', 'bash -lc "git status"']) {
+    assert.equal(git(c), 0, c);
+  }
+});
+
+test(
+  'Codex git guard reads PowerShell escapes on Windows',
+  { skip: process.platform !== 'win32' },
+  () => {
+    assert.equal(git('git pu`sh origin main'), 2);
+  },
+);
+
+test('a Codex guard that cannot load blocks the call', () => {
+  for (const matcher of ['^Bash$', '^apply_patch$']) {
+    const r = spawnSync(hookCommand('PreToolUse', matcher), {
+      shell: true,
+      cwd: parse(root).root,
+      input: '{}',
+      encoding: 'utf8',
+      env: { ...process.env, GIT_DIR: join(root, 'no-such-dir') },
+    });
+    assert.equal(r.status, 2, matcher);
+  }
 });
 
 test(
@@ -112,3 +153,21 @@ for (const name of names('.claude/skills')) {
     assert.ok(read(`.agents/skills/${name}/SKILL.md`).includes(`.claude/skills/${name}/SKILL.md`));
   });
 }
+
+test('each Codex skill except beads has a Claude skill', () => {
+  const codex = names('.agents/skills').filter((n) => n !== 'beads');
+  assert.deepEqual(codex.sort(), names('.claude/skills').sort());
+});
+
+test('AGENTS.md has the same project rules and commands as CLAUDE.md', () => {
+  const agents = read('AGENTS.md');
+  const claude = read('CLAUDE.md');
+  const shared = claude
+    .split('## Build & Test')[1]
+    .split('```bash\n')[1]
+    .split('```')[0]
+    .trim()
+    .split('\n');
+  shared.push(claude.match(/^Do not put details of the owner's home network.*$/m)[0]);
+  for (const line of shared) assert.ok(agents.includes(line), line);
+});

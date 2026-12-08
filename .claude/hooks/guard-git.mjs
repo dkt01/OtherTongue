@@ -1,6 +1,9 @@
 // PreToolUse hook for Bash and PowerShell. Used by Claude Code and by Codex.
 // Codex passes the argument `codex`. It reports every shell as "Bash", also
-// PowerShell on Windows, so the command is checked as both dialects.
+// PowerShell on Windows, so there the command is checked as both dialects.
+// Codex also runs no hook on input that it later types into a running shell,
+// so in that mode the guard blocks a bare interactive shell, and any text that
+// looks like a merge, quoted or not.
 // Blocks: commits on a protected branch, pushes to a protected branch,
 // skipping git hooks, and merging pull requests (only the human merges).
 //
@@ -10,7 +13,15 @@
 // command really acts on. It cannot see inside wrapped shells
 // (`bash -c "..."`); GitHub branch protection is the second line.
 import { execFileSync } from 'node:child_process';
-import { readEvent, block, currentBranch, resolveDir, lex, PROTECTED_BRANCHES } from './lib.mjs';
+import {
+  readEvent,
+  block,
+  commandText,
+  currentBranch,
+  resolveDir,
+  lex,
+  PROTECTED_BRANCHES,
+} from './lib.mjs';
 
 function isLocalBranch(dir, name) {
   try {
@@ -26,14 +37,25 @@ function isLocalBranch(dir, name) {
 }
 
 const event = await readEvent();
-const raw = event?.tool_input?.command;
-// An argument list such as ["bash", "-lc", "<script>"] carries the script last.
-const command = String((Array.isArray(raw) ? raw.at(-1) : raw) ?? '');
+const command = commandText(event?.tool_input?.command);
 if (!command) process.exit(0);
 
-const dialects = process.argv.includes('codex')
-  ? ['bash', 'powershell']
-  : [event.tool_name === 'PowerShell' ? 'powershell' : 'bash'];
+const codex = process.argv.includes('codex');
+let dialects = [event.tool_name === 'PowerShell' ? 'powershell' : 'bash'];
+if (codex && process.platform === 'win32') dialects = ['bash', 'powershell'];
+
+const MERGE_TEXT = [
+  /\bgh(\.exe)?\b[^\n;|&]*\bpr\s+merge\b/i,
+  /\bstack\s+merge\b/i,
+  /pulls\/\d+\/merge\b/,
+];
+if (codex && MERGE_TEXT.some((re) => re.test(command))) {
+  block(
+    'agents must not merge pull requests. The human merges. If this is only text, put it in a file and pass the file.',
+  );
+}
+const INTERPRETER = /(^|[\\/])(bash|sh|zsh|pwsh|powershell|cmd|node|python3?)(\.exe)?$/i;
+const INTERACTIVE_FLAG = /^(-i|-l|-il|-s|-q|--login|-NoProfile|-NoLogo|-NoExit|\/k)$/i;
 
 const baseCwd = event.cwd || process.cwd();
 let cwd = baseCwd;
@@ -65,6 +87,11 @@ function check(tokens) {
   const t = tokens.slice(k);
   if (!t.length) return;
   const head = t[0];
+
+  if (codex && INTERPRETER.test(head) && t.slice(1).every((a) => INTERACTIVE_FLAG.test(a)))
+    block(
+      'do not start an interactive shell. Codex runs no hook on the input you type into it. Run each command on its own.',
+    );
 
   // Directory changes.
   if (/^(cd|pushd|Set-Location|sl|Push-Location)$/i.test(head)) {

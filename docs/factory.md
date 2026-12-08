@@ -183,13 +183,13 @@ The `/review-panel` skill gives the numbers. The next retrospective uses them to
 
 ## 6. Model tiers
 
-| Tier (Claude Code) | Codex model | Use for |
-|---|---|---|
-| haiku | `gpt-6-luna` | Triage, proofreading, mechanical checks |
-| sonnet | `gpt-6.1-terra` | Building, tests, most reviews, design options, content work |
-| opus | `gpt-6.2-sol` | Architecture, skeptical review, security, legal/privacy, orchestration |
+| Tier | Use for |
+|---|---|
+| haiku | Triage, proofreading, mechanical checks |
+| sonnet | Building, tests, most reviews, design options, content work |
+| opus | Architecture, skeptical review, security, legal/privacy, orchestration |
 
-The human chose the Codex mapping on 2026-12-07. [codex.md](codex.md#models) says what to do if your account does not have a model.
+The tier names are Claude Code models. [codex.md](codex.md#models) maps each tier to a Codex model.
 
 ## 7. ADR workflow
 
