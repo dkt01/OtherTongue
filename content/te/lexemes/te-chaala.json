@@ -5,8 +5,8 @@
   "language": "te",
   "script": "చాలా",
   "romanization_iso15919": "cālā",
-  "romanization_casual": ["chaala"],
-  "gloss_en": ["very; a lot"],
+  "romanization_casual": ["chaala", "chala"],
+  "gloss_en": ["very; a lot; many"],
   "part_of_speech": "adverb",
   "register": "neutral",
   "regions": [],
@@ -17,15 +17,20 @@
       "source": "te-src-ilearntelugu-lesson2",
       "locator": "New Words",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Food & eating",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-32. Draft; usage and romanization need linguistic review.",
+  "note": "Core entry list PHR-32. Means 'very' before a description and 'many' or 'much' before a noun. The gloss 'many' is agent knowledge. No cited page shows it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఎక్కడ ఉంది?",
   "romanization_iso15919": "ekkaḍa uṁdi?",
-  "romanization_casual": ["ekkada undi"],
+  "romanization_casual": ["ekkada undi", "ekada undi", "ekkada vundi"],
   "gloss_en": ["Where is it?"],
   "part_of_speech": "phrase",
   "register": "neutral",
@@ -19,13 +19,13 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-11. Draft; usage and romanization need linguistic review. The cited example asks where a QR code is.",
+  "note": "Core entry list PHR-11. The cited example asks where a QR code is.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

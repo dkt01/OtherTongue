@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఆకలేస్తోంది",
   "romanization_iso15919": "ākalēstōṁdi",
-  "romanization_casual": ["aakalestondi"],
+  "romanization_casual": ["aakalestondi", "akalestondi", "aakalesthondi"],
   "gloss_en": ["I am hungry"],
   "part_of_speech": "phrase",
   "register": "colloquial",
@@ -14,18 +14,19 @@
   "tags": ["phrases"],
   "sources": [
     {
-      "source": "te-src-prasthanam-2006",
-      "locator": "Page 34",
+      "source": "te-src-andhrajyothy-council-2026",
+      "locator": "Reported speech about a lunch break",
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-27. Draft; usage and romanization need linguistic review. Colloquial spelling and usage need review.",
+  "questions": ["pending-phr-hungry"],
+  "note": "Core entry list PHR-27. Spoken join of ఆకలి వేస్తోంది. The word నాకు before it is optional. A news report quotes it. A learner page gives నాకు ఆకలిగా ఉంది.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

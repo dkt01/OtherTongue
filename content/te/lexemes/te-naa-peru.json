@@ -5,7 +5,7 @@
   "language": "te",
   "script": "నా పేరు",
   "romanization_iso15919": "nā pēru",
-  "romanization_casual": ["naa peru"],
+  "romanization_casual": ["naa peru", "na peru"],
   "gloss_en": ["my name is"],
   "part_of_speech": "phrase",
   "register": "neutral",
@@ -17,15 +17,20 @@
       "source": "te-src-telugu-varnamala-phrases",
       "locator": "Your first 21 Telugu phrases",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Introducing yourself",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-01. Draft; usage and romanization need linguistic review. Add a name after this phrase.",
+  "note": "Core entry list PHR-01. Add a name after this phrase. No verb is necessary.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
