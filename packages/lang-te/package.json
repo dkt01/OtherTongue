@@ -9,11 +9,12 @@
   },
   "scripts": {
     "check": "tsc -p . && tsc -p tsconfig.test.json",
-    "test": "node --test \"test/*.test.ts\""
+    "test": "vitest run"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   },
   "sideEffects": false
 }
