@@ -1,7 +1,7 @@
 # Home, progress and redo screens: 3 options
 
 - **Bead:** OtherTongue-6l7.32. The human selects in bead OtherTongue-6l7.33.
-- **Status:** Option B selected by the human, 2026-12-07. The `accessibility` agent re-checked commit 8a2aeb6: no blockers or majors remain. It did not check later changes. See [Accessibility notes](#accessibility-notes).
+- **Status:** Option B selected by the human, 2026-12-07. The `accessibility` agent checked commit 42a5304: no blockers or majors. It has not checked later changes. See [Accessibility notes](#accessibility-notes).
 - **Fits with:** the chosen lesson player, [option C of bead 6l7.30](../OtherTongue-6l7.30/README.md). Same colors, banner, helper switches, two-pane desktop layout and button order.
 
 ## Selected: option B
@@ -19,6 +19,16 @@ The orchestrator gave the 3 points as follows:
 1. Change the "Next" rule: a speech strand with no completed lesson offers the first speech lesson. The script path with no completed script lesson offers the first script lesson.
 2. Keep option B, and add "Redo options" to finished lesson rows.
 3. Fix the minor findings of review panel run 4.
+
+The next review found that a learner could still lose the early letters from the Script tab. The orchestrator recommended this change:
+
+> "Script tab: 'Next' is the first script lesson that the learner never completed."
+
+The human answered on the same day, as the orchestrator sent it:
+
+> "1. I agree with the recommendation."
+
+This changes step 5 of the "Next" rule. A reset lesson counts as completed. The rule for the main "Next" does not change.
 
 [option-b.html](option-b.html) holds the selected design. [option-a.html](option-a.html) and [option-c.html](option-c.html) stay as a record.
 
@@ -46,7 +56,7 @@ This was the designer's advice. The human chose option B.
 - A is better on a phone, for access and for build size.
 - B is better on desktop.
 
-At that time, redo was easier to find in B only on the lesson page. Now both options say "Redo options" on done rows. In both, redo is one tap from the list.
+When the designer gave this advice, the lesson list of B did not say "Redo options". Only the lesson page of B showed the redo buttons. Now the done rows of A and B both say "Redo options".
 
 ## Decisions
 
@@ -59,7 +69,7 @@ All 9 questions are closed on 2026-12-07 by the words in "Selected: option B".
 | 3 | Are all lessons open? | Yes, with no locks and no "unlocked" notices. |
 | 4 | What is the name of the reset action? | "Start again from scratch". The text under the button and the dialog say what stays. The other name, "Mark as not done", is not used. |
 | 5 | How much can a learner redo at once? | One lesson only. |
-| 6 | Are there new records for speaking and tracing? | No. The progress view says that they are practice and are not counted. Bead 6l7.69 does not match this decision yet, and it has no "Typed recall" row. |
+| 6 | Are there new records for speaking and tracing? | No. The progress view says that they are practice and are not counted. Bead 6l7.69 does not match this decision yet, and it has no "Typed recall" row. The `pm` agent owns that change. |
 | 7 | How do lists mark draft lessons? | The full banner on the next lesson. A short "Draft" tag on each draft lesson, with one line that explains the tag. |
 | 8 | Do home and the lesson player share the helper switches? | Yes. One saved "Romanization" switch and one saved "English" switch. |
 | 9 | Does the player start screen keep "about 10 minutes"? | No. Bead 6l7.55 leaves it out. The 6l7.30 files do not change. |
@@ -68,61 +78,63 @@ All 9 questions are closed on 2026-12-07 by the words in "Selected: option B".
 
 1. **Two layouts.** The phone and desktop layouts differ. Build and test both. On a phone, the list and the lesson are two pages. On desktop, they are two panes. Tabs, focus moves, headings and the skip link differ too.
 2. **How redo is found.** Each done row says "Redo options". The words are part of the row link, not a separate target. One tap opens the lesson page or pane with "Practice again" and "Start again from scratch". A closed unit does not show its rows, and the next lesson card does not mention redo. Check with alpha users that they find redo.
-3. **No "Next" state.** Screen 11 of option B now draws it, on a phone and on desktop, in light and dark. The `accessibility` agent has not checked this drawing.
+3. **No "Next" state.** Screen 11 of option B now draws it, on a phone and on desktop, in light and dark. The `accessibility` agent checked commit 42a5304 and found no blockers or majors.
 4. **Progress data.** Bead 6l7.26 must add "ever completed" to `rebuildProgress` (see the "Next" rule), and decide "Reading script" (see "Where each number comes from").
 5. **Accessibility.** Meet [Build requirements for option B](#build-requirements-for-option-b).
-6. **Check "Next" with alpha users.** A speech-only learner may often be offered a script lesson. A learner who starts the script late sees "Next" move back (see [What the rule costs](#what-the-rule-costs)).
+6. **Check "Next" with alpha users.** A speech-only learner may often be offered a script lesson. A learner who starts the script late sees the main "Next" move back (see [What the rule costs](#what-the-rule-costs)).
 
 ## The "Next" rule
 
-The human accepted the first form of this rule and then agreed to change steps 2 and 5 (2026-12-07). The two strands are speech and script. "Furthest" means furthest in course order.
+The human accepted the first form of this rule, then agreed to change steps 2 and 5, and then step 5 again (all on 2026-12-07). The two strands are speech and script. "Furthest" means furthest in course order.
 
 1. **A strand with a completed lesson** offers its first lesson that is not done after its own furthest completed lesson.
-2. **A strand with no completed lesson:**
+2. **What a strand with no completed lesson offers to the main "Next":**
    - The speech strand offers the first speech lesson.
-   - The script strand offers its first script lesson after the furthest completed lesson of any strand.
-3. **"Next"** on the main path is the earliest in course order of the lessons that the two strands offer.
-4. **First run.** Nothing is completed. "Next" is the first lesson of the course.
-5. **Script path (the Script tab).** With a completed script lesson, "Next" follows step 1. With none, "Next" is the first script lesson. So the Script tab and the main "Next" can show different script lessons.
-6. **Reset.** A reset lesson still counts as completed in steps 1, 2 and 5. So a reset never moves "Next". The reset of an early lesson shows that lesson as "Not started" (screen 8). ADR-0011 section 5, step 4 reads reset lessons in a similar way. `rebuildProgress` does not give this value yet, so bead 6l7.26 must add it.
-7. **Pack changes.** "Furthest" uses all lessons ever completed, at their current place in the installed pack. A removed lesson does not count, and a removed or reordered lesson can make "Next" jump forward or backward, which we accept.
-8. **No "Next".** No strand offers a lesson, but some lessons are not done. Then show no "Next". Say how many lessons are not done, and mark the units that hold them (screen 11 of option B).
+   - The script strand offers its first script lesson after the furthest completed lesson of any strand. This is not the Script tab (step 5).
+3. **The main "Next"** is the earliest, in course order, of the lessons that the two strands offer in steps 1 and 2.
+4. **First run.** Nothing is completed. The main "Next" is the first lesson of the course.
+5. **The Script tab.** Its "Next" is the first script lesson, in course order, that the learner never completed. Steps 1 and 2 do not apply to it. So the Script tab and the main "Next" can show different script lessons.
+6. **Reset.** A reset lesson still counts as completed in steps 1, 2 and 5. So a reset never moves the main "Next" or the Script tab "Next". The reset of an early lesson shows that lesson as "Not started" (screen 8). ADR-0011 section 5, step 4 reads reset lessons in a similar way. `rebuildProgress` does not give this value yet, so bead 6l7.26 must add it.
+7. **Pack changes.** "Furthest" uses all lessons ever completed, at their current place in the installed pack. A removed lesson does not count. After a pack removes or moves lessons, the main "Next" can jump forward or back. We accept this. A new script lesson at an early place becomes the Script tab "Next".
+8. **No "Next".** The main path has no "Next" when no strand offers a lesson. The Script tab has none when every script lesson was completed at least once. The two are separate. If lessons are not done and there is no "Next", say how many, and mark the units that hold them. Screen 11 of option B draws this for the main path. The Script tab uses the same pattern, which is not drawn.
 
 ### What the rule costs
 
-**The rule can still pass over lessons, and no message tells the learner.**
+**The main "Next" can still pass over lessons, and no message tells the learner.**
 
-- **Script lessons, for a speech-first learner.** On the main path, the script strand starts at the learner's place. The earlier script lessons are not offered there. The Script tab still offers the first one.
-- **If that learner completes the offered script lesson,** the script strand then continues from it. The earlier script lessons are not offered on either path.
-- **A lesson opened out of order.** A learner completes a later lesson from the list. Its strand continues from that lesson. The lessons before it in that strand are not offered.
+- **Script lessons, for a speech-first learner.** The script strand offers the main "Next" a lesson near the learner's place. The main "Next" does not offer the earlier script lessons. The Script tab does.
+- **A speech lesson opened out of order.** A learner completes a later speech lesson from the list. The speech strand continues from it. The earlier speech lessons are not offered anywhere, because there is no speech tab.
+- **A script lesson opened out of order.** The main "Next" does not offer the earlier script lessons. The Script tab does.
 
 The passed lessons stay "Not started" in the list.
 
-**"Next" can also move back.** A speech-first learner has no completed script lesson. Then they complete the first letters lesson from the Script tab. The main "Next" moves back to the second letters lesson. It offers script lessons in order until the script strand reaches the speech position. No message says why. The card shows the strand and the unit.
+The Script tab passes over no script lesson that the learner never completed. A speech strand with no completed lesson passes over nothing.
+
+**The main "Next" can also move back.** A speech-first learner has no completed script lesson. Then they complete the first letters lesson from the Script tab. The main "Next" moves back to the second letters lesson. It offers script lessons in order until the script strand reaches the speech position. No message says why. The card shows the strand and the unit.
 
 **Other costs:**
 
-- A speech-only learner sometimes sees a script lesson just ahead as "Next". In unit 3, where the strands alternate, this happens often.
-- A script-only learner has the first speech lesson as the main "Next". The Script tab has their next script lesson.
-
-Speech lessons are never passed over because the learner started speech late.
+- A speech-only learner sometimes sees a script lesson just ahead as the main "Next". In unit 3, where the strands alternate, this happens often.
+- A script-only learner has the first speech lesson as the main "Next".
+- The Script tab can offer a lesson that is far behind the main "Next".
 
 ### Examples
 
-In unit 3 of the mockups, lessons 1, 3, 5, 7, 9 and 10 are speech. Lessons 2, 4, 6 and 8 are script. Units 1 and 2 have speech lessons only. "L" is a lesson of unit 3.
+The lesson types of unit 3 are assumed here. Lessons 1, 3, 5, 7, 9 and 10 are speech, and lessons 2, 4, 6 and 8 are script. The mockups draw lessons 1 to 6. Units 1 and 2 have speech lessons only. "L" is a lesson of unit 3.
 
-| Completed | Speech offers | Script offers to the main path | Main "Next" | Script tab "Next" |
+| Completed | Speech offers | Script strand offers to the main "Next" | Main "Next" | Script tab "Next" |
 |---|---|---|---|---|
 | Nothing | Unit 1, lesson 1 | L2 | Unit 1, lesson 1 | L2 |
 | Units 1 and 2 | L1 | L2 | L1 | L2 |
 | Units 1 and 2, L1, L2 (screens 2 to 7) | L3 | L4 | L3 | L4 |
 | The same, then a reset of L1 (screen 8) | L3 | L4 | L3 | L4 |
+| Units 1 and 2, L1, L2, then a reset of L2 | L3 | L4 | L3 | L4 |
 | Speech only: units 1 and 2, L1, L3 | L5 | L4 | L4 (L2 is passed over) | L2 |
 | Script only: L2 | Unit 1, lesson 1 | L4 | Unit 1, lesson 1 | L4 |
 | Speech first: units 1 and 2, L1, L3, L5, L7 | L9 | L8 | L8 (L2, L4 and L6 are passed over) | L2 |
 | The same, then L2 from the Script tab | L9 | L4 | L4 (moved back from L8) | L4 |
-| Or the same, then L8 from the main "Next" | L9 | First script lesson of unit 4 | L9 | First script lesson of unit 4 (L2, L4 and L6 are passed over) |
-| Everything but 4 earlier lessons (screen 11) | Nothing | Nothing | None | None |
+| Or the same, then L8 from the main "Next" | L9 | First script lesson of unit 4 | L9 (L2, L4 and L6 are passed over) | L2 |
+| Everything but 4 earlier lessons, one of them L4 (screen 11) | Nothing | Nothing | None | L4 |
 
 ## How to open
 
@@ -285,7 +297,7 @@ Build the "All options" and "B" rules. The "A" and "C" rules stay as a record.
 6. The redo and confirm dialogs use native `<dialog>` with `showModal()`. They trap focus.
 7. After a reset, close the dialog, move focus as the option says below, and put the result text in a status region that is already in the page.
 8. Loading: the status region is in the page first, then gets "Loading your lessons". The skeleton boxes are hidden from assistive technology.
-9. Load error: move focus to the error heading. Do not use `role="alert"`, so a screen reader reads the error once. "Try again" is the next stop.
+9. Load error: move focus to the error heading, also on the first load of the app. This is the exception to rule 1. Do not use `role="alert"`, so a screen reader reads the error once. "Try again" is the next stop.
 
 ### A
 
@@ -373,17 +385,17 @@ These come from the open items that apply to B. The builders must meet each one,
 1. Define what the "Romanization" and "English" switches hide on each page.
 2. When "English" is off, a screen reader must still get the letter name in word lists.
 3. Define where focus goes when "Got it" removes the tip.
-4. On a load error, move focus to the error heading, with no `role="alert"`.
+4. On a load error, also on the first load, move focus to the error heading, with no `role="alert"`.
 5. The focus move after a reset must not cut off the status message. The reset has no undo, so the confirm step must stay.
 6. On desktop, give a way to move focus from the lesson pane back to the chosen row.
 7. On a phone, the home page is long and the tabs are at its end. Test that a keyboard, switch and screen reader user can reach the tabs. A tab bar that is fixed must not cover a focused control.
 8. Test the phone layout and the desktop layout.
 9. In the no "Next" state, each unit row with lessons that are not done says how many, for example "1 not done". The skip link is named "Skip to message", because the pane holds no lesson.
 10. When the layout changes between phone and desktop (rotation, zoom, window size), keep the focus on the same control, or on the heading of the same lesson.
-11. Add automated tests: Playwright for keyboard and focus, and NVDA and TalkBack runs for the lesson list, redo and reset.
+11. Add automated tests. Playwright tests the focus rules under "All options" and "B", on the phone and desktop layouts. Automated NVDA and TalkBack runs cover the lesson list, the Script tab, redo, reset, the load error and the no "Next" state.
 12. Check 320 px reflow, 200% text, text spacing, forced colors and landscape on both layouts.
 13. Check with alpha users how often a speech-only learner is offered a script lesson.
-14. The helper switches are in the same place on every state of a page.
+14. The helper switches are in the same place on every state of a page that shows the lesson list or a lesson.
 
 Known, with no build action: almost every row has a "Draft" tag, which is repeated reading (decision 7). The light accent color passes AA but not AAA, and the target is AA.
 
