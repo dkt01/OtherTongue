@@ -26,6 +26,29 @@ The Codex agent and skill files are short. They tell Codex to read the Claude Co
 
 If a check is not blocked, stop: the guard is not active. Do step 5 again after each Codex upgrade.
 
+## Worktree access in managed sessions
+
+The CLI `--add-dir` instruction above is for a local Codex CLI launch.
+Desktop and managed sessions can have a different workspace boundary and
+approval policy. A worktree and its Git metadata must both be writable.
+Check the active session's writable roots before starting. Use
+`git rev-parse --git-dir --git-common-dir` to find both metadata paths.
+If either path or the sibling worktree folder is outside the writable roots,
+request access to create and use the worktree. You can also start the session
+with that worktree selected. Do not assume that creating a worktree also makes its
+files writable. If access is denied, report the exact blocker and keep the
+shared checkout unchanged.
+
+The Codex desktop **Worktree** option creates an isolated checkout per chat.
+It can start detached: create the expected bead branch in that checkout before editing. Do not create a second worktree for the same bead when the
+existing managed checkout is already isolated. Record its actual path and
+owner in the bead. Leave host-managed worktree cleanup to the host.
+A worktree protects files, not shared Beads or Git state. Use atomic bead
+claims and avoid concurrent
+changes to the same bead. Set the working directory of every editing and test
+command to the recorded worktree. A directory change in one tool call does not
+set it for later calls.
+
 ## Models
 
 The tiers of [factory.md section 6](factory.md#6-model-tiers) map to these Codex models:
@@ -42,7 +65,7 @@ To use a different model for a tier, change the `model` line in each agent file 
 
 ## Run the factory
 
-Type `$build-bead <bead-id>` or `$review-panel <pr-number>`. The `/skills` command lists the skills. To use a role agent, name it in your request, for example "Have the skeptic agent review PR 12".
+An assignment to implement a bead invokes `$build-bead` by default. This applies even when the human does not name it. The skill continues through the PR and review handoff unless the request sets a narrower scope. You can also type `$build-bead <bead-id>` or `$review-panel <pr-number>`. The `/skills` command lists the skills. To use a role agent, name it in your request, for example "Have the skeptic agent review PR 12".
 
 The agent and skill text uses Claude Code names. Use this table:
 

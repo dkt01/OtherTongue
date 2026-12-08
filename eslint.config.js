@@ -34,4 +34,29 @@ export default tseslint.config(
       parserOptions: { parser: tseslint.parser, extraFileExtensions: ['.svelte'] },
     },
   },
+  {
+    // The keyboard engine must not import Telugu code (keyboard spec section 3.1, rule 2).
+    // It can import only files in its own folder, so it can move to its own package later.
+    files: ['packages/lang-te/src/engine/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(?!\\./)|/\\.\\.(/|$)',
+              message: 'src/engine/ imports only files in its own folder.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ImportExpression, TSImportType',
+          message: 'src/engine/ uses static import declarations only.',
+        },
+      ],
+    },
+  },
 );
