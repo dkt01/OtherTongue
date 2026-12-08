@@ -1,10 +1,20 @@
+/* Self-hosted subset (ADR-0003). Build it with scripts/fonts/. Licence: OFL.txt next to the file. */
+@font-face {
+  font-family: 'Noto Sans Telugu';
+  src: url('/fonts/noto-sans-telugu/NotoSansTelugu-wght-subset.2a725e16.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 /* Placeholder theme. The visual design is chosen in Phase 2 (3 options from ux-designer). */
 :root {
   color-scheme: light dark;
   --bg: #ffffff;
   --fg: #111827;
   --muted: #4b5563;
-  font-family: system-ui, sans-serif;
+  --font-ui: system-ui, sans-serif;
+  font-family: var(--font-ui);
   background: var(--bg);
   color: var(--fg);
 }
@@ -26,4 +36,15 @@ body {
   /* rem, not em: nested Telugu elements must not grow. */
   font-size: 1.25rem;
   line-height: 1.8;
+}
+
+/* Telugu script only. English keeps the system font. */
+:lang(te) {
+  font-family: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;
+}
+
+/* Romanized Telugu keeps the system font, also inside a Telugu element.
+   This rule has the same specificity as the rule above, so it must come after it. */
+:lang(te-Latn) {
+  font-family: var(--font-ui);
 }

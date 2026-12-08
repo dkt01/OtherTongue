@@ -1,0 +1,21 @@
+{
+  "family": "Noto Sans Telugu",
+  "version": "Version 2.005",
+  "repository": "https://github.com/google/fonts",
+  "commit": "8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5",
+  "licenceId": "OFL-1.1",
+  "reservedFontNames": [],
+  "font": {
+    "url": "https://raw.githubusercontent.com/google/fonts/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/notosanstelugu/NotoSansTelugu%5Bwdth%2Cwght%5D.ttf",
+    "sha256": "e618af7bf999df192ed4f388eba2e563f2b5015034e9cbb317b5bd793bd7334d"
+  },
+  "licence": {
+    "url": "https://raw.githubusercontent.com/google/fonts/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/notosanstelugu/OFL.txt",
+    "sha256": "481c72a8f1b4f645a7e6b10326be41b2da2c15cb470ff48a07fab773eed00102"
+  },
+  "output": {
+    "path": "apps/web/public/fonts/noto-sans-telugu/NotoSansTelugu-wght-subset.2a725e16.woff2",
+    "bytes": 76176,
+    "sha256": "2a725e16d179a8e512ee2c538b6ff04aee11739d6f45dade9b293520455e04df"
+  }
+}

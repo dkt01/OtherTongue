@@ -27,6 +27,8 @@ git config remote.pushDefault origin
 
 The first `cargo` command in the repo installs the pinned Rust version automatically.
 
+A rebuild of the Telugu font subset is rare. It needs Python 3.11 or later and three Python packages in a virtual environment. See [building.md, "Telugu font subset"](building.md#telugu-font-subset).
+
 ## 2. Check the tools
 
 ```sh
@@ -52,7 +54,7 @@ Quick start:
 - `npm run dev:web` starts the web app on <http://localhost:5173>. It sends `/api` to the API.
 - `pre-commit run --all-files` runs the fast checks. CI runs more checks.
 
-Never commit real setting values. Put examples in `.env.example`.
+Never commit real setting values. Git ignores `.env` and `.env.*` files. If you add an example file, name it `.env.example` and use placeholder values only.
 
 ### End-to-end tests
 

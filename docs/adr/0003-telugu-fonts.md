@@ -42,8 +42,8 @@ Use **Noto Sans Telugu**, self-hosted and subset with all OpenType layout featur
 | Item | Decision |
 |---|---|
 | Family | Noto Sans Telugu (Google), OFL 1.1 |
-| Axes | Variable, weight axis only (wght 100-900). Regular, medium and bold come from one file. Remove the `wdth` axis. The app does not need it, and the spike did not verify `wdth` in Safari. |
-| Size | Spike 0002 gives about 36 KB WOFF2. That figure is the Google Telugu subset of a static regular instance. The variable file with the full weight axis is larger. Bead OtherTongue-uei.12 measures the real subset. |
+| Axes | Variable, weight axis only (wght 400-700). Regular, medium and bold come from one file. Changed on 2026-12-07 (human decision, bead OtherTongue-uei.12): limit the weights to 400-700, not 100-900, to cut the file from 142 KB to 76 KB. Remove the `wdth` axis. The app does not need it, and the spike did not verify `wdth` in Safari. |
+| Size | The subset is 76,176 bytes of WOFF2: weight 400-700, with Basic Latin and punctuation (measured on 2026-12-07, bead OtherTongue-uei.12). Spike 0002 gave about 36 KB, for the Google Telugu subset of a static regular instance. |
 | Use | All Telugu text in the UI, lessons, dictionary and keyboard |
 | Delivery | Served from the app origin. In the Workbox precache, so it works offline after the first visit. |
 
@@ -116,6 +116,7 @@ Licence rules for the project:
    - Dotted circle U+25CC (the keyboard shows vowel signs on it)
    - Punctuation
 5. Keep all OpenType layout features (`--layout-features='*'`). If a feature is dropped, conjuncts break. Never drop `pres`, `blws`, `abvs`, `psts`, `half`, `vatu`, `akhn`, `rphf` or `locl`.
+   - Note of 2026-12-07 (bead OtherTongue-uei.12): the Noto Sans Telugu subset has no `locl`, `ccmp` or `mkmk` feature. The build requests all features. In the source font, each lookup of these three needs a glyph that is not in the subset: U+015E or U+015F, or a combining mark in U+0300-0328. So the shaping of the kept characters does not change. This is not permission to drop a feature that acts on a kept character.
 6. Keep the name records 0 (copyright), 7 (trademark), 13 (licence description) and 14 (licence URL). Also keep the family and style names (records 1 to 6). With `pyftsubset`, use `--name-IDs=0,1,2,3,4,5,6,7,13,14`.
 7. For the variable font, also keep the name records that the `fvar` and `STAT` tables use (256 and higher). Bead OtherTongue-uei.12 checks that the subset keeps them.
 8. Output WOFF2.

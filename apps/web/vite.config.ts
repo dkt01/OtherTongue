@@ -24,10 +24,14 @@ export default defineConfig({
       workbox: {
         // App shell only. Content packs in public/packs/ stay out of the precache: app code
         // fetches them and keeps them in IndexedDB (ADR-0002, "Service worker caching").
-        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        // The font licence and notice ship with the app shell (ADR-0003, "Licences").
+        globPatterns: ['**/*.{js,css,html,svg,woff2}', 'fonts/**/*.txt'],
         // Without this, a pack font would match the pattern above. scripts/check-precache.mjs
         // checks the result.
         globIgnores: ['**/node_modules/**/*', 'packs/**'],
+        // These file names have a content hash. With no cache-busting, the precache can reuse the
+        // browser's HTTP cache and does not download the font a second time on the first visit.
+        dontCacheBustURLsMatching: /^assets\/|\.[0-9a-f]{8}\.woff2$/,
       },
     }),
   ],

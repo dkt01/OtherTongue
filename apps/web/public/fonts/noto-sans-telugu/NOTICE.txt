@@ -1,0 +1,10 @@
+The font files in this folder are not covered by the BSD-3-Clause licence of Other Tongue.
+
+NotoSansTelugu-wght-subset.2a725e16.woff2 is a changed version of Noto Sans Telugu,
+Version 2.005: a subset of the characters, with the weight axis only, from 400 to 700.
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/telugu)
+
+It is licensed under the SIL Open Font License, Version 1.1. See OFL.txt in this folder.
+The licence declares no Reserved Font Name.
+Source: https://github.com/google/fonts, commit 8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5,
+folder ofl/notosanstelugu.
