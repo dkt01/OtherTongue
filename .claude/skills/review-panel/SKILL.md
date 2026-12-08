@@ -8,7 +8,7 @@ description: Run the factory review panel on a pull request or branch. Chooses r
 Follow `docs/factory.md`. Reviewers report. They do not change files.
 
 ## 1. Collect the change
-- For a PR: `gh pr view <n> --json number,title,body,baseRefName,headRefName,files` and `gh pr diff <n> --name-only`.
+- For a PR: `gh pr view <n> --json number,title,body,baseRefName,headRefName,headRefOid,files` and `gh pr diff <n> --name-only`.
 - For a branch: `git diff --name-only origin/main...<branch>`.
 - The caller gives the panel run number `<n>` (1 to 6, or higher when the human grants more rounds). Use it in the PR comment header.
 - Find the bead id in the PR title, body or commits (`Refs: <id>`). Run `bd show <id>` for the acceptance criteria.
@@ -49,7 +49,7 @@ Run `date -u +%FT%TZ` before you start the reviewers, and again after the last o
 Start all the reviewers in one message with the Agent tool. Give each one the same short brief:
 
 ```
-Review PR #<n> (<title>) in repo <owner/repo>. Base <base>, head <head>.
+Review PR #<n> (<title>) in repo <owner/repo>. Base <base>, head <headRefOid>.
 Bead <id>. Acceptance criteria: <list>.
 Read the diff yourself (gh pr diff <n>). Read nearby code as needed.
 Report in the finding format from docs/factory.md section 4. End with the VERDICT line.
@@ -69,7 +69,7 @@ Post one PR comment (`gh pr comment <n> --body-file <file>`) in this format:
 ```
 ## Review panel run <n> — <PASS | CHANGES REQUESTED>
 Reviewers: <list with each verdict>
-Reviewed head: <full SHA of the head that the reviewers read>
+Reviewed head: <headRefOid from section 1>
 
 ### Blockers
 - [reviewer] file:line — problem. Fix: ...

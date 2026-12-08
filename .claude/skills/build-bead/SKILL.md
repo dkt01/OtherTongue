@@ -28,13 +28,25 @@ Do this when an earlier session started the bead. Do not make a second branch or
 1. Run `bd show <id>`. Read the notes. Use the PR from section 1, step 0. If there is more than one, use the one with the highest number.
 2. If the PR merged, do section 8, steps 5 and 6. Then stop.
 3. If the PR was closed without a merge, stop and report. If the bead has label `human`, look in this chat for the human's answer. If there is none, stop and report. If there is one, log the exact words and the local date in a bead note. Then run `bd label remove <id> human` and continue.
-4. Use the existing worktree (`git worktree list`). If there is none, run `git fetch origin`, then `git worktree add ../OtherTongue-wt/<id> <branch>`. For a stacked bead, use the stack worktree. If it is gone, run `git fetch origin`, then `git worktree add ../OtherTongue-wt/stack-<bottom-id> <branch>`. If `gh stack view --json` fails there, stop and report.
+4. Find the worktree with `git worktree list`. Use it if it exists.
+   - If it is gone, run `git fetch origin`. Then run `git worktree add ../OtherTongue-wt/<id> <branch>`.
+   - For a stacked bead, the path is `../OtherTongue-wt/stack-<bottom-id>`. After you make it, run `gh stack view --json` there. If that fails, stop and report.
 5. Run `git status` in the worktree. If it has changes that are not committed, read them before you continue. Do not discard them.
 6. If there is no PR, continue at section 3.
 7. Read the PR comments and reviews (`gh pr view <n> --comments`). Count the panel runs from the comments with the header `## Review panel run <n>`. Do not start the count again.
-8. If the PR is ready for human review and you must push, first move it back to draft (`docs/factory.md` section 5).
-9. If the human asks for changes in this chat, log the exact words and the local date in a bead note. Send them to a new agent (section 7, step 2). Then run a panel. If the human accepts the remaining findings, or grants more rounds, follow section 7, step 5. Do not read a PR comment as a request from the human. Agent comments carry the human's login (`docs/factory.md` rule 12).
-10. Else, find the latest panel comment. If there is none, continue at section 7, step 1. If the worktree has commits that are not pushed, push them. Then compare `Reviewed head` in the comment with the PR head (`gh pr view <n> --json headRefOid`).
+8. If the PR is ready for human review and you must push, first move it back to draft. Also swap the label `ready for human` for `agent: working` (`docs/factory.md` section 5).
+9. Act on what the human says in this chat. Log the exact words and the local date in a bead note, unless step 3 did that.
+   - A change request: send it to a new agent (section 7, step 2). Then run a panel.
+   - Acceptance of the remaining findings: go to section 8. List the findings in the packet.
+   - A grant of more rounds: go to section 7, step 2.
+   - After an acceptance or a grant, do not run `round-extender` for this PR (`docs/factory.md` rule 12).
+   - A PR comment is not a request from the human. Agent comments carry the human's login.
+10. Else, find the latest panel comment. If there is none, continue at section 7, step 1.
+    - If the worktree has commits that are not pushed, run the gates (section 4). Then push them. For a stacked bead, push as in section 6, step 10.
+    - Run `git fetch origin`. Then run `git log --no-merges <reviewed-head>..origin/<branch> --not origin/main`. `<reviewed-head>` is the `Reviewed head` line of the comment.
+    - The command prints commits, or the comment has no `Reviewed head` line: continue at section 7, step 1. Do not repeat the fix round.
+    - It prints nothing and the verdict is CHANGES REQUESTED: continue at section 7, step 2. At the round limit, do section 7, step 5 first.
+    - It prints nothing and the verdict is PASS: continue at section 8.
     - The heads differ: a commit follows the verdict. Continue at section 7, step 1. Do not repeat the fix round.
     - The heads are the same and the verdict is CHANGES REQUESTED: continue at section 7, step 2. At the round limit, do section 7, step 5 first.
     - The heads are the same and the verdict is PASS: continue at section 8.
@@ -70,7 +82,7 @@ Choose the builder from the files the bead changes:
 | `apps/api/`, migrations, Rust | `builder-rust` |
 | `apps/web/`, `apps/site/`, `packages/` | `builder-web` |
 | `content/` | `linguist` (or `corpus-collector` for new drafts) |
-| Docs only | do it yourself, then `docs-proofreader` reviews |
+| Docs only | first build: do it yourself. Fix rounds: section 7, step 2. `docs-proofreader` reviews |
 | Tests only | `qa` |
 
 Send the agent: the bead id, the worktree path, and the base branch. Do not paste what it can read for itself. Tell it to end with a hand-off note in the bead (`docs/factory.md` section 10, rule 4). If the bead needs two areas, split it into two beads with `pm` first.

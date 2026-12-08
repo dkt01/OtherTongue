@@ -235,12 +235,12 @@ A session is one Claude Code or Codex conversation.
 
 1. Use one session for each bead. In that session, run `/build-bead <id>`.
 2. End the session when the PR is ready for human review, or when the bead waits for a decision.
-3. For review comments, a decision, or the steps after the merge, start a new session and run `/build-bead <id>` again. Say in the chat what you want changed or what you decided. The session continues from the PR ([`/build-bead` section 1b](../.claude/skills/build-bead/SKILL.md)).
+3. For review comments, a decision, or the steps after the merge, start a new session. In it, run `/build-bead <id>` again. Put your request or decision in the same message, after the id. The session continues from the PR ([`/build-bead` section 1b](../.claude/skills/build-bead/SKILL.md)).
 4. To choose work, use `bd ready`, or ask `pm` in a short session. Do not build in that session.
 
 ### Parallel sessions
 
-Each bead has its own session and its own worktree. In Claude Code, start one background session for each bead from the repository folder:
+Each bead has its own session. Each bead has its own worktree, but the beads of a stack share one. In Claude Code, start one background session for each bead from the repository folder:
 
 ```sh
 claude --bg -n <id> "/build-bead <id>"
