@@ -1,6 +1,7 @@
 //! Other Tongue API server entry point.
 
 use othertongue_api::config::Config;
+use othertongue_api::state::AppState;
 use tracing_subscriber::{EnvFilter, fmt};
 
 #[tokio::main]
@@ -24,7 +25,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let listener = tokio::net::TcpListener::bind(config.addr).await?;
     tracing::info!(addr = %config.addr, "listening");
-    axum::serve(listener, othertongue_api::app())
+    axum::serve(listener, othertongue_api::app(AppState::default()))
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
