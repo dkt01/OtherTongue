@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఇది ఎంత?",
   "romanization_iso15919": "idi eṁta?",
-  "romanization_casual": ["idi entha"],
+  "romanization_casual": ["idi entha", "idi enta", "idhi entha"],
   "gloss_en": ["How much is this?"],
   "part_of_speech": "phrase",
   "register": "neutral",
@@ -17,15 +17,20 @@
       "source": "te-src-ling-conversation",
       "locator": "Useful Phrases For Shopping",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Shopping & money",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-10. Draft; usage and romanization need linguistic review.",
+  "note": "Core entry list PHR-10. Used to ask a price.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

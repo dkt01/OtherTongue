@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఆగండి",
   "romanization_iso15919": "āgaṁḍi",
-  "romanization_casual": ["aagandi"],
+  "romanization_casual": ["aagandi", "agandi"],
   "gloss_en": ["Please stop; please wait"],
   "part_of_speech": "phrase",
   "register": "neutral",
@@ -19,13 +19,13 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-26. Draft; usage and romanization need linguistic review. Polite imperative.",
+  "note": "Core entry list PHR-26. Polite or plural imperative. The same page also gives కొంచెం ఆగండి.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
