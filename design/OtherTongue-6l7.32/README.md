@@ -1,10 +1,20 @@
 # Home, progress and redo screens: 3 options
 
 - **Bead:** OtherTongue-6l7.32. The human selects in bead OtherTongue-6l7.33.
-- **Status:** Options ready, 2026-12-07. Not selected. The `accessibility` agent re-checked commit 8a2aeb6: no blockers or majors remain. Later changes are not re-checked. See [Accessibility notes](#accessibility-notes).
+- **Status:** Option B selected by the human, 2026-12-07. The `accessibility` agent re-checked commit 8a2aeb6: no blockers or majors remain. It did not check later changes. See [Accessibility notes](#accessibility-notes).
 - **Fits with:** the chosen lesson player, [option C of bead 6l7.30](../OtherTongue-6l7.30/README.md). Same colors, banner, helper switches, two-pane desktop layout and button order.
 
+## Selected: option B
+
+The human chose option B on 2026-12-07. The orchestrator sent these exact words to the designer:
+
+> "I choose option B.  I accept the recommended next behavior. Accept other defaults"
+
+[option-b.html](option-b.html) holds the selected design. [option-a.html](option-a.html) and [option-c.html](option-c.html) stay as a record.
+
 ## Short comparison
+
+The designer wrote this comparison before the choice.
 
 | | [A: Next lesson first](option-a.html) | [B: Course desk](option-b.html) | [C: One page](option-c.html) |
 |---|---|---|---|
@@ -17,50 +27,77 @@
 | Access ranking | Best | Close second, acceptable with the fixes | Worst |
 | Build size | Smallest | Medium | Largest |
 
-## Recommendation
+## Recommendation before the choice
 
-**Option A.** I changed my advice from B to A after the review.
+This was the designer's advice. The human chose option B.
+
+**Option A.** The designer changed the advice from B to A after the review.
 
 - A is better on a phone, for access and for build size. The first testers use phones.
 - B is better only on desktop, and because redo is easier to find.
 
-If you use a computer most, or you expect to redo lessons often, choose B. Weigh these points yourself. The main weak point of A is that redo is inside a list row. The text "Redo options" on each done row reduces this problem.
+The main weak point of A was that redo is inside a list row.
 
-## Questions for you
+## Decisions
 
-Each question has a default. If you give no answer, the build uses the default.
+All 9 questions are closed on 2026-12-07 by the words in "Selected: option B".
 
-| # | Question | Default |
+| # | Question | Decision |
 |---|---|---|
-| 1 | Which option: A, B or C? | A |
-| 2 | Which lesson is "Next"? See [The "Next" rule](#the-next-rule). Note: with the default, "Next" offers no script lesson until the learner completes one. | The per-strand rule. A strand counts after the learner completes one lesson of it. The other choice: both strands always count. Then a speech-only learner gets the first script lesson as "Next" until they complete it. |
-| 3 | Are all lessons open, with no locks? | Yes. Then there are no "unlocked" notices. |
-| 4 | Is "Start again from scratch" the right name? The action clears the done mark, but not your review schedule (ADR-0011 question Q4). The accessibility reviewer proposes "Mark as not done". | Keep "Start again from scratch". The text under the button and the dialog say what stays. |
-| 5 | Is redo for one lesson only, not for a unit or the whole course? | One lesson only. |
-| 6 | Bead 6l7.69 asks for counts of speaking and writing practice. The app records no speaking or tracing (ADR-0010 section 10, rule 8). Do you want new records for them? | No. The progress view says that they are practice and are not counted. The pm changes bead 6l7.69. The pm also adds the "Typed recall" row to that bead. |
-| 7 | How do lists mark draft lessons? In an alpha, almost every lesson is a draft. | The full banner on the next lesson. A short "Draft" tag on each draft lesson, with one line that explains the tag. |
-| 8 | Do home and the lesson player share one saved "Romanization" switch and one saved "English" switch? | Yes. |
-| 9 | The start screen of the chosen player says "about 10 minutes". The app has no such number. The curriculum says not to state a duration (A2, P14). Do we remove the text in the build? | Yes. Bead 6l7.55 leaves it out. The 6l7.30 files do not change. |
+| 1 | Which option? | B |
+| 2 | Which lesson is "Next"? | [The "Next" rule](#the-next-rule) |
+| 3 | Are all lessons open? | Yes, with no locks and no "unlocked" notices. |
+| 4 | What is the name of the reset action? | "Start again from scratch". The text under the button and the dialog say what stays. The other name, "Mark as not done", is not used. |
+| 5 | How much can a learner redo at once? | One lesson only. |
+| 6 | Are there new records for speaking and tracing? | No. The progress view says that they are practice and are not counted. The pm changes bead 6l7.69, also for the "Typed recall" row. |
+| 7 | How do lists mark draft lessons? | The full banner on the next lesson. A short "Draft" tag on each draft lesson, with one line that explains the tag. |
+| 8 | Do home and the lesson player share the helper switches? | Yes. One saved "Romanization" switch and one saved "English" switch. |
+| 9 | Does the player start screen keep "about 10 minutes"? | No. Bead 6l7.55 leaves it out. The 6l7.30 files do not change. |
+
+## Follow-ups for the build of option B
+
+1. **Two layouts.** The phone and desktop layouts differ. Build and test both. On a phone, the list and the lesson are two pages. On desktop, they are two panes. Tabs, focus moves, headings and the skip link differ too.
+2. **How redo is found.** The learner presses a done lesson in the list. The lesson page or pane then shows "Practice again" and "Start again from scratch". Home and the list rows do not say that redo exists. The builder must keep every done row able to open. Check with alpha users that they find redo. Option A had the text "Redo options" on done rows. Add it to B only with a new decision.
+3. **No "Next" state.** Screen 11 of option B now draws it, on a phone and on desktop, in light and dark. The `accessibility` agent has not checked this drawing.
+4. **Progress data.** Bead 6l7.26 must add "ever completed" to `rebuildProgress` (see the "Next" rule), and decide "Reading script" (see "Where each number comes from").
+5. **Accessibility.** Meet [Build requirements for option B](#build-requirements-for-option-b).
 
 ## The "Next" rule
 
-This is the default of question 2. The two strands are speech and script.
+The human accepted this rule on 2026-12-07. The two strands are speech and script. "Furthest" means furthest in course order.
 
-1. **Furthest lesson.** For each strand, find the furthest lesson in course order that the learner ever completed.
-2. **Next in a strand.** It is the first lesson of that strand after the furthest one that is not done.
-3. **Main path.** Only a strand with at least one completed lesson counts. "Next" is the earliest in course order of the "next" lessons of those strands. With nothing completed, "Next" is the first lesson of the course.
-4. **Script path.** "Next" is the "next" lesson of the script strand. With no completed script lesson, it is the first script lesson.
-5. **No backward move in a strand.** A lesson that the learner passed over stays "Not started". The learner opens it from the list. One strand can be far behind the other. Then "Next" is in the strand that is behind, and no lesson of it is passed over.
-6. **Reset.** A reset lesson still counts as completed for step 1. So a reset never moves "Next". The reset of an early lesson shows that lesson as "Not started" (screen 8). ADR-0011 section 5, step 4 reads reset lessons in a similar way. `rebuildProgress` does not give this value yet, so bead 6l7.26 must add it.
-7. **Speech-only learner.** "Next" is always a speech lesson. No "Speech only" filter is needed (curriculum A10).
-8. **Script-only learner.** After the first completed script lesson, "Next" on both paths is a script lesson.
-9. **Learner who wants both.** "Next" offers no script lesson until the learner completes one. The learner opens the first one from the list or the script path. The first-run tip says this. Curriculum section 3 says that the main path does both strands, so this is a real cost of the rule.
-10. **Pack changes.** "Furthest" uses all lessons ever completed, at their current place in the installed pack. A removed lesson does not count, and a removed or reordered lesson can make "Next" jump forward or backward, which we accept.
-11. **No "Next".** No counted strand has a "next" lesson, but some lessons are not done. Then show no "Next". Say how many lessons are not done, and link to the list. Screen 11 of option A draws this state. If you choose B or C, beads 6l7.55 and 6l7.68 must design it.
+1. **A strand with a completed lesson** offers its first lesson that is not done after its own furthest completed lesson.
+2. **A strand with no completed lesson** offers its first lesson after the furthest completed lesson of any strand.
+3. **"Next"** is the earliest in course order of the lessons that the two strands offer.
+4. **First run.** Nothing is completed. "Next" is the first lesson of the course.
+5. **Script path.** "Next" on the script path is the lesson that the script strand offers. With nothing completed at all, it is the first script lesson.
+6. **Reset.** A reset lesson still counts as completed in steps 1 and 2. So a reset never moves "Next". The reset of an early lesson shows that lesson as "Not started" (screen 8). ADR-0011 section 5, step 4 reads reset lessons in a similar way. `rebuildProgress` does not give this value yet, so bead 6l7.26 must add it.
+7. **Pack changes.** "Furthest" uses all lessons ever completed, at their current place in the installed pack. A removed lesson does not count, and a removed or reordered lesson can make "Next" jump forward or backward, which we accept.
+8. **No "Next".** No strand offers a lesson, but some lessons are not done. Then show no "Next". Say how many lessons are not done, and point to the list (screen 11 of options A and B).
+
+### What the rule costs
+
+- **A speech-only learner sometimes sees a script lesson just ahead** as "Next". In unit 3, where the strands alternate, this happens often. The learner opens the speech lesson from the list.
+- A script-only learner sometimes sees a speech lesson just ahead on the main path, in the same way. The script path offers script lessons only.
+- **A strand that the learner starts late passes over its earlier lessons.** For example, a learner completes script lessons up to unit 9 and no speech lesson. Then "Next" does not offer the speech lessons of units 1 to 9. It works the other way for the script strand too, on both paths. The passed lessons stay "Not started" in the list. No message says that they were passed over.
+
+### Examples
+
+In unit 3, lessons 1, 3 and 5 are speech. Lessons 2, 4 and 6 are script. Units 1 and 2 have speech lessons only.
+
+| Completed | Speech offers | Script offers | "Next" |
+|---|---|---|---|
+| Nothing | Lesson 1 of unit 1 | The first script lesson | Lesson 1 of unit 1 |
+| Units 1 and 2 | Unit 3, lesson 1 | Unit 3, lesson 2 | Unit 3, lesson 1 |
+| Units 1 and 2, unit 3 lessons 1 and 2 (screens 2 to 7) | Lesson 3 | Lesson 4 | Lesson 3. Script path: lesson 4. |
+| The same, then a reset of lesson 1 (screen 8) | Lesson 3 | Lesson 4 | Lesson 3 |
+| Speech only: units 1 and 2, unit 3 lessons 1 and 3 | Lesson 5 | Lesson 4 | Lesson 4, a script lesson just ahead |
+| Script only: unit 3 lesson 2 | Lesson 3 | Lesson 4 | Lesson 3, a speech lesson just ahead. The earlier speech lessons are passed over. |
+| Everything but 4 earlier lessons (screen 11) | Nothing | Nothing | None |
 
 ## How to open
 
-Open a file in a browser. Each file is static and self-contained. Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. Use the links at the top to go to a screen. Screens 1 to 10 have the same numbers in all 3 files, so you can compare them. Nothing works when you press it.
+Open a file in a browser. Each file is static and self-contained. Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. Use the links at the top to go to a screen. Screens 1 to 10 have the same numbers in all 3 files, so you can compare them. Options A and B also have screen 11. Nothing works when you press it.
 
 | # | Screen |
 |---|---|
@@ -74,7 +111,7 @@ Open a file in a browser. Each file is static and self-contained. Each screen sh
 | 8 | After the reset |
 | 9 | All lessons done, reviews still due |
 | 10 | Loading and content error |
-| 11 | Option A only: no "Next", but lessons are not done |
+| 11 | Options A and B only: no "Next", but lessons are not done |
 
 The folder has no image files, as in bead 6l7.30.
 
@@ -126,7 +163,7 @@ The last three rows are a **proposal for bead 6l7.26**, which writes the progres
 
 **Bead 6l7.69** lists listening, reading, speaking and writing. "Typed recall" is not writing in Telugu script, because English letters count. The bead needs a change for this third row.
 
-**New pack.** When a pack adds lessons, the totals grow, and the new lessons show as "Not started". The "All lessons done" state then ends. A new lesson can become "Next" only if it is in a counted strand, after the furthest completed lesson of that strand.
+**New pack.** When a pack adds lessons, the totals grow, and the new lessons show as "Not started". The "All lessons done" state then ends. A new lesson becomes "Next" only if the "Next" rule offers it.
 
 **Mock data:** lesson titles, counts, dates and the order of lessons in unit 3 are invented. Unit titles and lesson totals come from the curriculum. Some unit titles are shortened. Words come from `content/te/lexemes` and the curriculum. They are drafts, and no native speaker checked them. The letter records (`akshara`) do not exist yet, so their romanization is sample text.
 
@@ -206,6 +243,8 @@ Each page sets a unique `title` (WCAG 2.4.2).
 | Load error | Lessons could not load - Other Tongue |
 
 ## Focus order (for builders)
+
+Build the "All options" and "B" rules. The "A" and "C" rules stay as a record.
 
 ### All options
 
@@ -287,14 +326,30 @@ The `accessibility` agent reviewed commit f9b9b47 (2026-12-07). The designer wro
 
 ### Still open
 
-These are the known limits after the fixes and the re-check.
+These are the known limits after the fixes and the re-check, as recorded before the choice. Decisions 4 and 9 close the name and the duration items.
 
 | Option | Open |
 |---|---|
-| All | The name "Start again from scratch" (question 4). The "about 10 minutes" line in the player (question 9). Almost every row has a "Draft" tag, which is repeated reading. No screen or rule says what the "Romanization" and "English" switches hide. When "English" is off, a screen reader must still get the letter name in word lists. Focus is not defined when "Got it" removes the tip. A screen reader can read a load error twice, from the alert and from the focus move. The reset has no undo, and the focus move can cut off the status message. The light accent color passes AA but not AAA. |
+| All | The name "Start again from scratch" (decision 4). The "about 10 minutes" line in the player (decision 9). Almost every row has a "Draft" tag, which is repeated reading. No screen or rule says what the "Romanization" and "English" switches hide. When "English" is off, a screen reader must still get the letter name in word lists. Focus is not defined when "Got it" removes the tip. A screen reader can read a load error twice, from the alert and from the focus move. The reset has no undo, and the focus move can cut off the status message. The light accent color passes AA but not AAA. |
 | A | The course, script path and progress are one step from home. Redo is inside a list row. |
 | B | The phone home page is long, and the tabs are at its end. The phone and desktop layouts differ, so both need tests. On desktop, no control returns focus from the lesson pane to the chosen row. |
 | C | Still crowded, most of all with large text. Many Tab stops. The two columns do not show the course order. The filter changes content above itself. |
+
+### Build requirements for option B
+
+These come from the open items that apply to B. The builders must meet each one, or record why not.
+
+1. Define what the "Romanization" and "English" switches hide on each page.
+2. When "English" is off, a screen reader must still get the letter name in word lists.
+3. Define where focus goes when "Got it" removes the tip.
+4. A screen reader must not read a load error twice, from the alert and from the focus move.
+5. The focus move after a reset must not cut off the status message. The reset has no undo, so the confirm step must stay.
+6. On desktop, give a way to move focus from the lesson pane back to the chosen row.
+7. On a phone, the home page is long and the tabs are at its end. Test that a keyboard, switch and screen reader user can reach the tabs. A tab bar that is fixed must not cover a focused control.
+8. Test the phone layout and the desktop layout.
+9. In the no "Next" state, the learner must be able to find the lessons that are not done. Each unit row says how many are done.
+
+Known, with no build action: almost every row has a "Draft" tag, which is repeated reading (decision 7). The light accent color passes AA but not AAA, and the target is AA.
 
 ### Not tested
 
