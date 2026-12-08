@@ -8,7 +8,7 @@ This part says where the DNS of `othertongue.net` lives and which records it hol
 
 Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 to 4 (D2, D4, D4a) and the questions Q1 to Q3 and Q7 at the end of that ADR. The setup was done in bead OtherTongue-uei.23.
 
-**Design change (human, 2026-12-06).** A front reverse proxy owns public ports 80 and 443. It gets the Let's Encrypt certificate for `app.othertongue.net` and sends plain HTTP to Caddy on port 8081 (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy)). Caddy does not terminate TLS. ADR-0005 still describes the earlier plan (Caddy on 8443 and 8080). [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (Proposed) supersedes those parts. This part follows the new design. The validation method is open (ADR-0013 Q1). ADR-0013 recommends HTTP-01: then the `caddy-acme` token is not needed and is deleted. With DNS-01, the token is renamed `app-acme` (ADR-0013 section 5).
+**Design change (human, 2026-12-06).** A front reverse proxy owns public ports 80 and 443. It gets the Let's Encrypt certificate for `app.othertongue.net` and sends plain HTTP to Caddy on port 8081 (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy)). Caddy does not terminate TLS. ADR-0005 still describes the earlier plan (Caddy on 8443 and 8080). [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (Proposed, provisional) is to supersede those parts. This part follows the new design. The certificate and the validation method are open (ADR-0013 Q2 and Q3). ADR-0013 recommends HTTP-01. Then the `caddy-acme` token is not needed, and bead OtherTongue-28d deletes it. With DNS-01, bead OtherTongue-28d renames it to `app-acme` (ADR-0013 section 5).
 
 ### Facts
 
@@ -32,7 +32,7 @@ The zone `othertongue.net` at deSEC holds these records. The table lists what th
 | NS | `othertongue.net` | deSEC nameservers | deSEC | The zone itself. Set at Namebright (the registrar), not in the zone. |
 | A | `app.othertongue.net` | The current public IPv4 address of the home connection | Updater (token `home-ip-updater`) | The app host. The updater keeps it current. |
 | AAAA | `app.othertongue.net` | Not set at first | Updater (token `home-ip-updater`) | See [IPv6](#ipv6). |
-| TXT | `_acme-challenge.app.othertongue.net` | A short-lived challenge value | The reverse proxy (token `caddy-acme`), only with DNS-01 (ADR-0013 Q1) | Let's Encrypt DNS-01 proof. The proxy creates the record and removes it after the check. It is empty most of the time. |
+| TXT | `_acme-challenge.app.othertongue.net` | A short-lived challenge value | The reverse proxy (token `caddy-acme`), only with DNS-01 (ADR-0013 Q3) | Let's Encrypt DNS-01 proof. The proxy creates the record and removes it after the check. It is empty most of the time. |
 | TXT | `6162516._domainkey.mail.othertongue.net` | DKIM public key | Human, in the panel | Email. See [Email DNS](#email-dns). |
 | CNAME | `bounce-zem.mail.othertongue.net` | `cluster89.zeptomail.com` | Human, in the panel | Email. See [Email DNS](#email-dns). |
 | TXT | `_dmarc.othertongue.net` | `v=DMARC1; p=none; ...` | Human, in the panel | Email. See [Email DNS](#email-dns). |
@@ -152,15 +152,15 @@ To turn it on later, add the DS record that deSEC shows for the zone to the Name
 
 ### Router and home network
 
-The traffic path from outside is: public port 443 on the router, then the front reverse proxy. The proxy holds the certificate for `app.othertongue.net`. It sends plain HTTP to Caddy on port 8081. Public port 80 also goes to the proxy, which redirects to HTTPS.
+A front reverse proxy owns public ports 80 and 443. It holds the certificate for `app.othertongue.net` and ends TLS. It sends plain HTTP to Caddy on port 8081. It redirects HTTP to HTTPS.
 
-Forward public ports 80 and 443 to the front proxy, if the router does not do this yet. The router cannot split traffic by host name, so the proxy must be the one owner of both ports. Do not change, move or remove the rules for other apps.
+Forward public TCP ports 80 and 443 to the front proxy. Do not change other forwarding rules.
 
 Do not forward port 8081, the API port, PostgreSQL or the Caddy admin port. Caddy on port 8081 must be reachable from the proxy only. The first choice is a dedicated Docker network that only the front proxy and Caddy join, with no published port (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy) and ADR-0013 section 3). Bead OtherTongue-uei.53 sets up that network. Only the proxy is open to the internet. The steps for the proxy are in [Caddy behind the front proxy](#caddy-behind-the-front-proxy).
 
 #### Check the ports on the NAS
 
-Do this check only if the front proxy cannot join the Docker network of Caddy, so that port 8081 must be published on the NAS. Do it before you deploy the stack. It shows which ports are in use, so the Caddy port does not clash with another container.
+Do this check only in the fallback of ADR-0013 section 3: the front proxy uses the host network, so Caddy publishes port 8081 on `127.0.0.1`. In every other case, Caddy publishes no port and you can skip this check. Do it before you deploy the stack. It shows which ports are in use, so the Caddy port does not clash with a port that is in use.
 
 1. On the NAS, run `ss -ltn`. As an alternative, open the container list in Portainer and read the published ports.
 2. Port 8081 must not be in use. If it is, choose another free port and tell the pm. The proxy site file and the Compose file must use the same port.
@@ -172,9 +172,10 @@ Do these steps on the router admin page. The names of the menus differ by router
 
 1. Give the NAS a fixed LAN address. Add a DHCP reservation for the NAS, or set a static address that is outside the DHCP range. Write the address in your own notes, not in this repo.
 2. Check for CGNAT. Read the WAN IPv4 address in the router admin page. Open `https://ifconfig.me` on a computer at home. If the two addresses differ, stop and tell the pm (ADR-0005 "Revisit when"). Do the same if the WAN address is in `100.64.0.0/10` (it starts with `100.64` to `100.127`). Do it again if the ISP changes the plan or the router.
-3. Check that the rules for public TCP 80 and 443 point to the front proxy. Do not change rules for other apps.
-4. After the stack runs (bead OtherTongue-uei.8), test from outside. On a phone with Wi-Fi off, open `https://app.othertongue.net`.
-5. On a computer, check that public DNS gives the home address. Run `dig +short app.othertongue.net @ns1.desec.io`. On Windows, run `nslookup app.othertongue.net ns1.desec.io`. Compare the result with the WAN address in the router admin page. Do not copy either address into a bead or doc.
+3. Check that public TCP 80 and 443 are forwarded to the front proxy. Do not change other rules.
+4. Before the first certificate request with HTTP-01, test port 80 from outside. On a phone with Wi-Fi off, open `http://app.othertongue.net/`. The front proxy must answer, for example with a redirect to HTTPS. A timeout means that port 80 does not reach the proxy. Fix that first.
+5. After the stack runs (bead OtherTongue-uei.8), test from outside. On a phone with Wi-Fi off, open `https://app.othertongue.net`.
+6. On a computer, check that public DNS gives the home address. Run `dig +short app.othertongue.net @ns1.desec.io`. On Windows, run `nslookup app.othertongue.net ns1.desec.io`. Compare the result with the WAN address in the router admin page. Do not copy either address into a bead or doc.
 
 If the page loads from outside but not from inside the home network, use the next section.
 
@@ -206,11 +207,12 @@ Start with IPv4 only. Before you publish an AAAA record, check that the connecti
 
 | Symptom | Likely cause |
 |---|---|
-| The certificate check fails with an authorization error | The `caddy-acme` token in the reverse proxy is wrong, or the proxy cannot write the record. Read the proxy log, without the token. See ADR-0013 section 2 for the fallback. |
+| A DNS-01 certificate request fails with an authorization error | The `caddy-acme` token in the reverse proxy is wrong, or the proxy cannot write the record. Read the proxy log, without the token. ADR-0013 section 2 gives the fallback. |
+| An HTTP-01 certificate request fails | Public port 80 does not reach the proxy from outside (router steps, step 4). An AAAA record exists, but inbound IPv6 does not work (see [IPv6](#ipv6)). The proxy does not answer `/.well-known/acme-challenge/` for the app host. The CAA record names another ACME account. Read the proxy log. Use the staging endpoint while you test. |
 | `dig` gives an old home address | The address changed less than about 65 minutes ago, the updater did not run, or its token is wrong. See [Watch the logs](#watch-the-logs). |
 | The page loads on mobile data but not at home | No LAN DNS record, and no NAT loopback. See [LAN DNS record](#lan-dns-record). |
 | The page loads at home but not from outside | A router rule is missing, the ISP blocks the port, or a client uses IPv6 and an AAAA record exists. |
-| The proxy answers but the page does not load | Caddy is not running, or the proxy uses a different port from Caddy. Check the port (see [Check the ports on the NAS](#check-the-ports-on-the-nas)). |
+| The proxy answers but the page does not load | Caddy is not running, or the proxy uses a different port from Caddy. Check the alias and the port (see [Caddy behind the front proxy](#caddy-behind-the-front-proxy)). |
 
 ## DNS updater
 
@@ -369,15 +371,15 @@ Read the reports (XML files, usually zipped, sent to the report address) about o
 
 ## Caddy behind the front proxy
 
-Decision (human, 2026-12-06): a front reverse proxy owns public ports 80 and 443. The front proxy ends TLS. [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 and 3 say that Caddy ends TLS. [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (Proposed) supersedes those parts.
+Decision (human, 2026-12-06): a front reverse proxy owns public ports 80 and 443. The front proxy ends TLS. [ADR-0005](adr/0005-hosting-deployment-and-tls.md) sections 2 and 3 say that Caddy ends TLS. [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (Proposed, provisional) is to supersede those parts.
 
 | Item | Value |
 |---|---|
 | File | `infra/caddy/Caddyfile`. It has no settings. |
 | Listener | Plain HTTP, port 8081 inside the container. |
-| Network | Make a dedicated Docker network that only the front proxy and Caddy join. Give Caddy a unique alias on it (bead OtherTongue-uei.53). The proxy sends requests to `http://<alias>:8081`. Publish no port. If the proxy cannot join the network, publish the port on the address that the proxy uses, not on all addresses. Never forward it from the router. |
-| Certificate | The front proxy holds a separate certificate for the app host, from Let's Encrypt only. Do not add the app host to a certificate of another site. The method is HTTP-01 or DNS-01 at deSEC (ADR-0013 Q1). Caddy has no certificate, no DNS plugin and no token. |
-| CAA | The CAA record at the apex names the ACME account of the front proxy in `accounturi` and the chosen method in `validationmethods` (ADR-0013 section 4, bead OtherTongue-uei.16). |
+| Network | Create a dedicated Docker network by hand, with `internal` set and a small subnet. Both Compose files name it with `external: true`. Only the front proxy and Caddy join it. Give Caddy a unique alias on it (bead OtherTongue-uei.53). The proxy sends requests to `http://<alias>:8081`. Publish no port. Fallback, only if the proxy uses the host network: publish the port on `127.0.0.1`. In any other case, ask the pm. Never forward the port from the router. |
+| Certificate | The front proxy holds a separate certificate for the app host, from Let's Encrypt only. If the proxy cannot hold a separate certificate, stop: the human decides (ADR-0013 section 1, Q2). The method is HTTP-01 or DNS-01 at deSEC (ADR-0013 Q3). Caddy has no certificate, no DNS plugin and no token. |
+| CAA | At the apex: `issue` for Let's Encrypt with the ACME account of the front proxy in `accounturi`, and `issuewild ";"`. Add them right after the first production certificate (ADR-0013 section 4, bead OtherTongue-uei.16). |
 | Image | The official Caddy image, with the built PWA in `/srv`. No plugin is needed. Run it as a non-root user with a read-only root filesystem. Bead OtherTongue-uei.51 builds it. |
 | Admin API | Off. |
 
@@ -390,16 +392,19 @@ What Caddy does:
 
 Set up the front proxy:
 
-1. Make a proxy host for the app host name. Proxy to `http://<alias>:8081`. Offer TLS 1.2 and 1.3 only.
+1. Make a proxy host for the app host name. Proxy to `http://<alias>:8081`. For this host, offer TLS 1.3, and TLS 1.2 only with ECDHE and AEAD ciphers. If the proxy sets this for the whole listener, do not change it for other names. Tell the pm instead.
 2. Get a separate certificate for the app host from Let's Encrypt. Get a staging certificate first. If the proxy cannot hold a separate certificate, stop and tell the pm (ADR-0013 section 1).
 3. With HTTP-01: let the proxy answer `/.well-known/acme-challenge/` on port 80. With DNS-01: use the deSEC plugin and the scoped token (see [Tokens](#tokens)). Keep the token in a file that only the front proxy can read, with mode 600. Do not put it in this repository or in the stack text. If DNS-01 fails, use HTTP-01. Never make the token wider (ADR-0013 section 2).
 4. Redirect HTTP to HTTPS in the front proxy.
 5. Add no security headers in the front proxy for this host. Caddy adds them. A second header (for example a second CSP) would apply together with the first.
-6. Send `X-Forwarded-Proto`. Do not remove the headers that Caddy adds.
+6. Append the client address to `X-Forwarded-For` and send `X-Forwarded-Proto`. Do not remove the headers that Caddy adds.
+7. Log no request body and no `Cookie`, `Authorization` or `Set-Cookie` header for this host. Keep the access log for at most 14 days.
+8. From outside, check the response headers. Run `curl -sI https://app.othertongue.net/`. The answer must have exactly one `Strict-Transport-Security` header and exactly one `Content-Security-Policy` header.
+9. From outside, check the TLS settings with a TLS scanner (for example `testssl.sh app.othertongue.net`). Only TLS 1.2 and 1.3 may be offered.
 
 The `/api` block in the Caddyfile is a comment until Alpha 1. ADR-0013 section 3 sets the rule for the chain of two proxies. Caddy always puts its direct peer (the front proxy) at the right of `X-Forwarded-For`, so the API cannot read the real client address yet. For Alpha 1, add these lines:
 
-- In the global options: `servers { trusted_proxies static <front proxy address> }` and `trusted_proxies_strict` inside it.
+- In the global options: `servers { trusted_proxies static <front proxy address> }` and `trusted_proxies_strict` inside it. If the proxy has no fixed address, use the subnet of the dedicated network (ADR-0013 section 3).
 - In the `/api` block: `header_up X-Forwarded-For {client_ip}`.
 
 The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console on the first real build. Audio will probably need `media-src 'self' blob:` (bead OtherTongue-uei.51).
