@@ -1,7 +1,7 @@
-# Caddyfile for the app host: plain HTTP behind a front reverse proxy (ADR-0005 sections 2 and 3, ADR-0004 section 5).
+# Caddyfile for the app host: plain HTTP behind a front reverse proxy (ADR-0013, ADR-0005, ADR-0004 section 5).
 #
-# A front proxy owns public ports 80 and 443. It holds the Let's Encrypt certificate for the app host
-# (ACME DNS-01 at deSEC) and proxies plain HTTP to this Caddy. So Caddy gets no certificate, has no
+# A front proxy owns public ports 80 and 443. It serves the Let's Encrypt certificate for the app host
+# (ADR-0013 sections 1 and 2) and proxies plain HTTP to this Caddy. So Caddy gets no certificate, has no
 # DNS plugin and needs no token. Do not publish this port on the internet. Only the front proxy connects to it.
 #
 # This file has no settings. Nothing here reads the client address, so it sets no trusted proxies.
@@ -30,9 +30,10 @@
 	# Alpha 1: send /api to the API. Same origin, so the API needs no CORS (ADR-0004 section 5).
 	# Caddy always puts the address of its direct peer (the front proxy) at the right of X-Forwarded-For.
 	# The API reads the rightmost value (ADR-0005 section 2), so it would see the front proxy for every user.
-	# Before you turn this block on, decide the chain of two proxies (bead OtherTongue-ii2). Then add:
+	# ADR-0013 section 3 gives the rule for the chain of two proxies. Before you turn this block on, add:
 	#   in the global options: servers { trusted_proxies static <front proxy address>
 	#                                    trusted_proxies_strict }
+	#   (if the front proxy has no fixed address, use the subnet of the dedicated hop network instead)
 	#   in the block below:    header_up X-Forwarded-For {client_ip}
 	#
 	# handle /api/* {

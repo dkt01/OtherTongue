@@ -19,7 +19,7 @@
 |---|---|
 | Configuration (all settings) | `configuration.md` (planned: bead OtherTongue-uei.7) |
 | Sign-in, sessions, email reset and roles | Decisions: [ADR-0004](adr/0004-authentication-and-sessions.md). Settings: `configuration.md` (planned: bead OtherTongue-uei.7) |
-| Deployment (Docker Compose, Caddy, TLS, backups) | [deploy.md](deploy.md) (a stub with the DNS and network, DNS updater, email DNS and Caddy parts; the full guide is beads OtherTongue-uei.8 and OtherTongue-uei.59). Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) |
+| Deployment (Docker Compose, Caddy, TLS, backups) | [deploy.md](deploy.md) (a stub with the DNS and network, DNS updater, email DNS and Caddy parts; the full guide is beads OtherTongue-uei.8 and OtherTongue-uei.59). Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md), [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (TLS at the front reverse proxy) |
 | Operations (upgrades, restore, certificates, incidents) | `operations.md` (planned: bead OtherTongue-tqm.1) |
 
 ## Project and decisions
@@ -40,6 +40,8 @@
 | Alpha mode: draft lessons, draft audio, the draft banner, Alpha 0 and Alpha 1 packs | Decisions: [ADR-0012](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md). Details: [specs/lessons.md](specs/lessons.md), section "Alpha mode" |
 | Evidence: is the 1903 edition of Brown's dictionary public domain? (result: proof fails; use the 1852 edition) | [legal/brown-1903-public-domain.md](legal/brown-1903-public-domain.md) |
 | Software factory rules (agents) | [factory.md](factory.md) |
+| Run factory sessions, also in parallel | [factory.md, section 10](factory.md#10-sessions-and-agent-contexts) |
+| Stacked PR rules (agents) | [stacked-prs.md](stacked-prs.md) |
 | Use Codex with the project and the factory | [codex.md](codex.md) |
 | Retrospective: why PRs #36 to #44 needed so many review rounds (with proposed changes) | [retro/2026-12-adr-review-cycles.md](retro/2026-12-adr-review-cycles.md) |
 
