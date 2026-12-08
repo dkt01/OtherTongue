@@ -14,6 +14,12 @@
   "tags": ["phrases"],
   "sources": [
     {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source calls it slightly more pan-Indian than నమస్కారం and equally acceptable."
+    },
+    {
       "source": "te-src-eemaata-ikkada-em-pani",
       "locator": "Story dialogue: a visitor greets a poet on arrival, and visitors take leave",
       "supports": ["existence", "meaning", "form"]
@@ -25,13 +31,14 @@
       "note": "The source gives it as an informal evening greeting."
     }
   ],
-  "note": "Core entry list GRT-02. Draft; usage and romanization need linguistic review. Register conflict: one source labels it informal. The story also uses it when visitors leave.",
+  "questions": ["pending-grt-namaste-register"],
+  "note": "Core entry list GRT-02. Register conflict: Omniglot labels it informal. The story uses it to a respected person, and when visitors leave.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

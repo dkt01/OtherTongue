@@ -17,13 +17,13 @@
       "source": "te-src-ling-thank-you",
       "locator": "Formal thanks and closing advice",
       "supports": ["existence", "meaning", "form"],
-      "note": "The source says to add it to be formal, with strangers or elders."
+      "note": "The source says to add it to be formal, with strangers or elders. Not read in the i3w.44 check."
     },
     {
       "source": "te-src-ling-good-night",
       "locator": "Common mistakes",
       "supports": ["existence", "meaning"],
-      "note": "The source names it as a respect marker, in Latin letters in this section."
+      "note": "The source names it as a respect marker, in Latin letters in this section. Not read in the i3w.44 check."
     },
     {
       "source": "te-src-tewikt-andi",
@@ -32,13 +32,13 @@
       "note": "The source says that it is added inside or after a sentence to show respect to the person addressed."
     }
   ],
-  "note": "Core entry list GRT-14. Draft; usage and romanization need linguistic review. It joins to verbs and other words in many forms. Neutral means polite everyday use; check this.",
+  "note": "Core entry list GRT-14. It joins to verbs and other words in many forms, for example పర్లేదండీ. Neutral means polite everyday use (agent judgment).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-eemaata-cheekati-chandamama",
+  "language": "te",
+  "source_type": "website",
+  "title": "చీకటి చందమామ",
+  "url": "https://eemaata.com/em/issues/202608/44105.html",
+  "accessed": "2026-12-08",
+  "published": "2026-08",
+  "author": "స. మం.",
+  "licence": "all-rights-reserved",
+  "note": "Published by Eemaata. Fetched with the standard web reader, then curl, on 2026-12-08. Used as evidence; no source examples are copied."
+}

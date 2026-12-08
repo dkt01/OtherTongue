@@ -17,21 +17,28 @@
       "source": "te-src-ling-thank-you",
       "locator": "Basic ways to say thank you",
       "supports": ["existence", "meaning", "form", "register"],
-      "note": "The source says it is for casual or informal talk."
+      "note": "The source says it is for casual or informal talk. Not read in the i3w.44 check."
     },
     {
       "source": "te-src-eemaata-pejeela-madhya",
       "locator": "Story dialogue: a short reply to a teasing remark",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Questions about the phrases: the formal thank-you",
+      "supports": ["register"],
+      "note": "The source says that friends and family often use the English word thanks."
     }
   ],
-  "note": "Core entry list GRT-09. Draft; usage and romanization need linguistic review. English loan. Check the spelling against థ్యాంక్స్.",
+  "questions": ["pending-grt-thanks-spelling"],
+  "note": "Core entry list GRT-09. English loan. The spelling థ్యాంక్స్ is possible; no source for it was read.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

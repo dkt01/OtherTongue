@@ -5,7 +5,15 @@
   "language": "te",
   "script": "స్వాగతం",
   "romanization_iso15919": "svāgataṁ",
-  "romanization_casual": ["svaagatham", "swagatam", "svagatam", "swagatham"],
+  "romanization_casual": [
+    "svaagatham",
+    "swagatam",
+    "svagatam",
+    "swagatham",
+    "svaagatam",
+    "swaagatam",
+    "swaagatham"
+  ],
   "gloss_en": ["welcome"],
   "part_of_speech": "noun",
   "register": "formal",
@@ -13,6 +21,12 @@
   "region_notes": null,
   "tags": ["phrases"],
   "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source says that it is for a guest who arrives."
+    },
     {
       "source": "te-src-wikt-swagatam",
       "locator": "Noun section",
@@ -30,13 +44,14 @@
       "note": "The source gives the longer word సుస్వాగతం."
     }
   ],
-  "note": "Core entry list GRT-16. Draft; usage and romanization need linguistic review. No source labels the register; formal follows the core list. Omniglot gives సుస్వాగతం for welcome.",
+  "questions": ["pending-grt-loan-typing"],
+  "note": "Core entry list GRT-16. No source that was read labels the register; formal follows the core list. Omniglot gives సుస్వాగతం for welcome.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

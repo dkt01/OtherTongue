@@ -14,6 +14,12 @@
   "tags": ["phrases"],
   "sources": [
     {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The source calls it somewhat formal, common in writing and on radio."
+    },
+    {
       "source": "te-src-wikt-shubhodayam",
       "locator": "Interjection section",
       "supports": ["existence", "meaning", "form"]
@@ -27,16 +33,17 @@
       "source": "te-src-ling-good-night",
       "locator": "Greeting vocabulary table",
       "supports": ["existence", "meaning", "form"],
-      "note": "The source gives the English loan first and this word second."
+      "note": "The source gives the English loan first and this word second. Not read in the i3w.44 check."
     }
   ],
-  "note": "Core entry list GRT-17. Draft; usage and romanization need linguistic review. No source labels the register; formal follows the core list. Ask if people say it or only write it.",
+  "questions": ["pending-grt-good-wishes-spoken"],
+  "note": "Core entry list GRT-17. It is not clear that people say it aloud in family talk.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

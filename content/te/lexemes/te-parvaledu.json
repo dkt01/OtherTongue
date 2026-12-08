@@ -6,18 +6,35 @@
   "script": "పర్వాలేదు",
   "romanization_iso15919": "parvālēdu",
   "romanization_casual": ["parvaaledu", "parvaledu"],
+  "accepted_spellings": ["పరవాలేదు"],
   "gloss_en": ["it's OK", "no problem"],
   "part_of_speech": "phrase",
+  "forms": [
+    {
+      "id": "te-parvaledu-colloquial",
+      "kind": "colloquial",
+      "script": "పర్లేదు",
+      "romanization_iso15919": "parlēdu",
+      "romanization_casual": ["parledu"],
+      "register": "colloquial"
+    }
+  ],
   "register": "colloquial",
   "regions": [],
   "region_notes": null,
   "tags": ["phrases"],
   "sources": [
     {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Courtesy & apologies",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source calls it the reply to an apology and very common."
+    },
+    {
       "source": "te-src-ling-thank-you",
       "locator": "Replies to thank you",
       "supports": ["existence", "meaning", "form"],
-      "note": "The source puts a word before it."
+      "note": "The source puts a word before it. Not read in the i3w.44 check."
     },
     {
       "source": "te-src-eemaata-pejeela-madhya",
@@ -28,15 +45,28 @@
       "source": "te-src-eemaata-chinna-request",
       "locator": "Story dialogue: a father comforts his daughter",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-cheekati-chandamama",
+      "locator": "Story dialogue: replies between two people who meet, one after an apology",
+      "supports": ["existence", "meaning", "form"],
+      "note": "For the form పర్లేదు, also with the polite ending."
+    },
+    {
+      "source": "te-src-wikt-paravaledu",
+      "locator": "Verb section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "For the spelling పరవాలేదు."
     }
   ],
-  "note": "Core entry list GRT-24. Draft; usage and romanization need linguistic review. No source labels the register; colloquial follows the core list. The list also names పర్లేదు and ఫరవాలేదు; no source for them was read.",
+  "questions": ["pending-grt-parvaledu-form"],
+  "note": "Core entry list GRT-24. No source that was read labels the register; colloquial follows the core list. The list also names ఫరవాలేదు; no source for it was read.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

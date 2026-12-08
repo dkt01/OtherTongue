@@ -5,7 +5,13 @@
   "language": "te",
   "script": "శుభరాత్రి",
   "romanization_iso15919": "śubharātri",
-  "romanization_casual": ["shubharaathri", "shubharatri", "subha ratri"],
+  "romanization_casual": [
+    "shubharaathri",
+    "shubharatri",
+    "subha ratri",
+    "shubharaatri",
+    "shubharathri"
+  ],
   "accepted_spellings": ["శుభ రాత్రి"],
   "gloss_en": ["good night"],
   "part_of_speech": "interjection",
@@ -20,10 +26,16 @@
       "supports": ["existence", "meaning", "form"]
     },
     {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "meaning"],
+      "note": "The source writes two words. It says that people say it on parting at night, not on going to bed."
+    },
+    {
       "source": "te-src-ling-good-night",
       "locator": "Opening section on good night",
       "supports": ["existence", "meaning"],
-      "note": "The source writes two words. It says that people today say the English good night instead."
+      "note": "The source writes two words. It says that people today say the English good night instead. Not read in the i3w.44 check."
     },
     {
       "source": "te-src-omniglot-phrases",
@@ -32,13 +44,14 @@
       "note": "The source writes two words."
     }
   ],
-  "note": "Core entry list GRT-18. Draft; usage and romanization need linguistic review. No source labels the register; formal follows the core list. Check if learners should say it at all.",
+  "questions": ["pending-grt-good-wishes-spoken"],
+  "note": "Core entry list GRT-18. No source that was read labels the register; formal follows the core list. It is not clear that learners should say it aloud.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

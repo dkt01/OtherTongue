@@ -30,13 +30,13 @@
       "supports": ["existence", "form"]
     }
   ],
-  "note": "Core entry list GRT-15. Draft; usage and romanization need linguistic review. In batch 1 (C6) the native speaker said that they do not add it to aunt and uncle terms, but some people do for in-laws.",
+  "note": "Core entry list GRT-15. It is written joined to the word before it. In batch 1 (C6) the native speaker said that they do not add it to aunt and uncle terms, but some people do for in-laws. Question B2-16c asks about this.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -17,26 +17,33 @@
       "source": "te-src-ling-how-are-you",
       "locator": "Section on asking what is up",
       "supports": ["existence", "meaning", "form", "register"],
-      "note": "The source calls it a much more casual greeting."
+      "note": "The source calls it a much more casual greeting. Not read in the i3w.44 check."
     },
     {
       "source": "te-src-ling-conversation",
       "locator": "Starting A Conversation",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "meaning", "form"],
+      "note": "Not read in the i3w.44 check."
     },
     {
       "source": "te-src-eemaata-bhaddarrao",
       "locator": "Story dialogue: answering a phone call from someone not heard from for a long time",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["register"],
+      "note": "The source gives the related phrase ఏమిటి సంగతులు? and calls it casual."
     }
   ],
-  "note": "Core entry list GRT-07. Draft; usage and romanization need linguistic review.",
+  "note": "Core entry list GRT-07.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

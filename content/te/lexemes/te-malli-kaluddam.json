@@ -5,7 +5,12 @@
   "language": "te",
   "script": "మళ్ళీ కలుద్దాం",
   "romanization_iso15919": "maḷḷī kaluddāṁ",
-  "romanization_casual": ["mallee kaluddaam", "malli kaluddam", "malli kaluddaam"],
+  "romanization_casual": [
+    "mallee kaluddaam",
+    "malli kaluddam",
+    "malli kaluddaam",
+    "mallee kaluddam"
+  ],
   "accepted_spellings": ["మళ్లీ కలుద్దాం"],
   "gloss_en": ["Let's meet again"],
   "part_of_speech": "phrase",
@@ -15,9 +20,16 @@
   "tags": ["phrases"],
   "sources": [
     {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The source calls it a warm, standard goodbye."
+    },
+    {
       "source": "te-src-ling-conversation",
       "locator": "Saying Goodbye",
-      "supports": ["existence", "meaning", "form"]
+      "supports": ["existence", "meaning", "form"],
+      "note": "Not read in the i3w.44 check."
     },
     {
       "source": "te-src-eemaata-kaalarekha",
@@ -25,13 +37,13 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list GRT-21. Draft; usage and romanization need linguistic review. No source labels the register.",
+  "note": "Core entry list GRT-21. The spelling మళ్లీ is also common and is accepted, as in PHR-07.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

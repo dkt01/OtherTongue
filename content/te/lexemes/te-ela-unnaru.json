@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఎలా ఉన్నారు?",
   "romanization_iso15919": "elā unnāru?",
-  "romanization_casual": ["elaa unnaaru", "ela unnaru", "ela unnaaru"],
+  "romanization_casual": ["elaa unnaaru", "ela unnaru", "ela unnaaru", "elaa unnaru"],
   "gloss_en": ["How are you? (polite or plural)"],
   "part_of_speech": "phrase",
   "register": "neutral",
@@ -14,25 +14,32 @@
   "tags": ["phrases"],
   "sources": [
     {
-      "source": "te-src-ling-how-are-you",
-      "locator": "Section on asking how are you",
-      "supports": ["existence", "meaning", "form"],
-      "note": "The source calls this ending formal or plural, and the phrase formal or polite."
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The source puts the polite word for you before the phrase. It says that the phrase is a little more formal than బాగున్నారా."
     },
     {
       "source": "te-src-telugu-varnamala-phrases",
       "locator": "Your first 21 Telugu phrases",
       "supports": ["existence", "meaning", "form"],
-      "note": "The source puts the polite word for you before the phrase."
+      "note": "The source puts the polite word for you before the phrase and calls it polite."
+    },
+    {
+      "source": "te-src-ling-how-are-you",
+      "locator": "Section on asking how are you",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source calls this ending formal or plural, and the phrase formal or polite. Not read in the i3w.44 check."
     }
   ],
-  "note": "Core entry list GRT-04. Draft; usage and romanization need linguistic review. Neutral here means polite everyday use. Check this against the formal label in the source.",
+  "questions": ["pending-grt-how-are-you-reply"],
+  "note": "Core entry list GRT-04. Neutral here means polite everyday use (agent judgment). The telugu.cc page says that బాగున్నారా? is the usual greeting. No source that was read shows the plural sense (agent knowledge).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -25,18 +25,25 @@
       "supports": ["existence", "meaning", "form"]
     },
     {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Courtesy & apologies",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source says that it is used less than English please, because the polite verb ending usually does the work."
+    },
+    {
       "source": "te-src-eemaata-chinna-request",
-      "locator": "Story dialogue: a daughter makes a request",
+      "locator": "Story dialogue: a daughter makes a request to her mother",
       "supports": ["existence", "form"]
     }
   ],
-  "note": "Core entry list GRT-10. Draft; usage and romanization need linguistic review. No source labels the register; formal follows the core list. A story uses it in family talk, so check this.",
+  "questions": ["pending-grt-dayachesi-home"],
+  "note": "Core entry list GRT-10. No source that was read labels the register; formal follows the core list. A story uses it from a daughter to her mother in a serious request.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
