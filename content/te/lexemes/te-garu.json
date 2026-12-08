@@ -30,6 +30,7 @@
       "supports": ["existence", "form"]
     }
   ],
+  "questions": ["B2-16c"],
   "note": "Core entry list GRT-15. It is written joined to the word before it. In batch 1 (C6) the native speaker said that they do not add it to aunt and uncle terms, but some people do for in-laws. Question B2-16c asks about this.",
   "verification": {
     "state": "agent-checked",

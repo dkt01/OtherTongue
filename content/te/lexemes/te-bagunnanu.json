@@ -34,7 +34,7 @@
       "source": "te-src-telugu-daily-phrases",
       "locator": "Greetings",
       "supports": ["existence", "meaning", "form"],
-      "note": "The source puts the word for I before it and calls it the expected reply."
+      "note": "The source puts the word for I before it and gives it as the usual answer."
     },
     {
       "source": "te-src-ling-how-are-you",

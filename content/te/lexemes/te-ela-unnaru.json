@@ -16,8 +16,8 @@
     {
       "source": "te-src-telugu-daily-phrases",
       "locator": "Greetings",
-      "supports": ["existence", "meaning", "form", "register"],
-      "note": "The source puts the polite word for you before the phrase. It says that the phrase is a little more formal than బాగున్నారా."
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source puts the polite word for you before the phrase. It ranks the phrase slightly above బాగున్నారా in formality."
     },
     {
       "source": "te-src-telugu-varnamala-phrases",

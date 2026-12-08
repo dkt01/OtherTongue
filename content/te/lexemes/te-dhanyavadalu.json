@@ -17,7 +17,7 @@
       "source": "te-src-telugu-daily-phrases",
       "locator": "Courtesy & apologies",
       "supports": ["existence", "meaning", "form", "register"],
-      "note": "The source calls it formal and stiff among friends."
+      "note": "The source says that the word suits officials and service workers, and sounds too serious between friends."
     },
     {
       "source": "te-src-ling-thank-you",
@@ -41,7 +41,7 @@
       "note": "The source gives the form ధన్యవాదములు."
     }
   ],
-  "note": "Core entry list GRT-08. Omniglot gives the longer written form ధన్యవాదములు.",
+  "note": "Core entry list GRT-08. Omniglot gives the longer written form ధన్యవాదములు. The evidence for the formal label is weak: one learner page with no named editor, and a Ling page that was not read in this check.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

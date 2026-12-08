@@ -17,7 +17,7 @@
       "source": "te-src-telugu-daily-phrases",
       "locator": "Greetings",
       "supports": ["existence", "meaning", "form", "register"],
-      "note": "The source calls it respectful and universal."
+      "note": "The source says that it shows respect and fits any listener."
     },
     {
       "source": "te-src-telugu-varnamala-phrases",

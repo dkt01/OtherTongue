@@ -33,8 +33,7 @@
     {
       "source": "te-src-telugu-daily-phrases",
       "locator": "Greetings",
-      "supports": ["register"],
-      "note": "The source gives the related phrase ఏమిటి సంగతులు? and calls it casual."
+      "note": "The source gives the related phrase ఏమిటి సంగతులు? for talk with people you know. It does not give this phrase."
     }
   ],
   "note": "Core entry list GRT-07.",

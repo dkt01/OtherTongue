@@ -5,7 +5,7 @@
   "language": "te",
   "script": "పర్వాలేదు",
   "romanization_iso15919": "parvālēdu",
-  "romanization_casual": ["parvaaledu", "parvaledu"],
+  "romanization_casual": ["parvaaledu", "parvaledu", "paravaaledu", "paravaledu"],
   "accepted_spellings": ["పరవాలేదు"],
   "gloss_en": ["it's OK", "no problem"],
   "part_of_speech": "phrase",
@@ -28,7 +28,7 @@
       "source": "te-src-telugu-daily-phrases",
       "locator": "Courtesy & apologies",
       "supports": ["existence", "meaning", "form"],
-      "note": "The source calls it the reply to an apology and very common."
+      "note": "The source says that people often answer an apology with it."
     },
     {
       "source": "te-src-ling-thank-you",

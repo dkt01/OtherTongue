@@ -12,7 +12,8 @@
     "swagatham",
     "svaagatam",
     "swaagatam",
-    "swaagatham"
+    "swaagatham",
+    "svagatham"
   ],
   "gloss_en": ["welcome"],
   "part_of_speech": "noun",
@@ -25,7 +26,7 @@
       "source": "te-src-telugu-daily-phrases",
       "locator": "Greetings",
       "supports": ["existence", "meaning", "form"],
-      "note": "The source says that it is for a guest who arrives."
+      "note": "The source uses it to greet a visitor."
     },
     {
       "source": "te-src-wikt-swagatam",

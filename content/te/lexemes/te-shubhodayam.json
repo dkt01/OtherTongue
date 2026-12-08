@@ -17,7 +17,7 @@
       "source": "te-src-telugu-daily-phrases",
       "locator": "Greetings",
       "supports": ["existence", "meaning", "form", "register"],
-      "note": "The source calls it somewhat formal, common in writing and on radio."
+      "note": "The source rates it as rather formal and finds it often in text and in broadcasts."
     },
     {
       "source": "te-src-wikt-shubhodayam",

@@ -12,7 +12,7 @@
     "shubhaakankshalu",
     "shubhakaankshalu"
   ],
-  "gloss_en": ["best wishes", "congratulations"],
+  "gloss_en": ["best wishes", "greetings for an occasion"],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
@@ -32,12 +32,13 @@
     },
     {
       "source": "te-src-prabha-panchayat-2026",
-      "locator": "Last paragraph of the report",
-      "supports": ["existence", "meaning", "form"],
-      "note": "The report uses it for congratulations to the winners of an election."
+      "locator": "Last sentence of the report",
+      "supports": ["existence", "form"],
+      "note": "The main word for congratulations in this report is అభినందనలు. The last sentence sends శుభాకాంక్షలు to the winners. There it can mean congratulations or good wishes."
     }
   ],
-  "note": "Core entry list GRT-23. The core list gives neutral or formal. No source that was read labels the register. Omniglot uses అభినందనలు in its congratulations row.",
+  "questions": ["pending-grt-congratulations"],
+  "note": "Core entry list GRT-23. The core list gives neutral or formal. No source that was read labels the register. Omniglot uses అభినందనలు in its congratulations row. The core list gloss congratulations is left out until the speaker answers.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

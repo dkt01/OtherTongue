@@ -28,10 +28,10 @@
       "source": "te-src-telugu-daily-phrases",
       "locator": "Questions about the phrases: the formal thank-you",
       "supports": ["register"],
-      "note": "The source says that friends and family often use the English word thanks."
+      "note": "The source names the English word thanks as one choice between people who are close."
     }
   ],
-  "questions": ["pending-grt-thanks-spelling"],
+  "questions": ["pending-grt-thanks-spelling", "pending-grt-loan-typing"],
   "note": "Core entry list GRT-09. English loan. The spelling థ్యాంక్స్ is possible; no source for it was read.",
   "verification": {
     "state": "agent-checked",

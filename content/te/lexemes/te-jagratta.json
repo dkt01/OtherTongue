@@ -35,7 +35,7 @@
       "source": "te-src-telugu-daily-phrases",
       "locator": "Greetings",
       "supports": ["existence", "meaning", "form"],
-      "note": "The source says that it is said when someone leaves."
+      "note": "The source gives it as a parting phrase."
     },
     {
       "source": "te-src-wikt-jagratta",

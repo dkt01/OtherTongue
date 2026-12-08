@@ -29,7 +29,7 @@
       "source": "te-src-telugu-daily-phrases",
       "locator": "Greetings",
       "supports": ["existence", "meaning"],
-      "note": "The source writes two words. It says that people say it on parting at night, not on going to bed."
+      "note": "The source writes two words. It treats the phrase as a goodbye late in the day, and not as a bedtime wish."
     },
     {
       "source": "te-src-ling-good-night",

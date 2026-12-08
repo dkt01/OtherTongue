@@ -23,7 +23,7 @@
       "source": "te-src-telugu-daily-phrases",
       "locator": "Greetings",
       "supports": ["existence", "meaning", "form"],
-      "note": "The source says that it avoids a flat statement of leaving."
+      "note": "The source explains that the phrase promises a return, so it does not sound like a last goodbye."
     },
     {
       "source": "te-src-omniglot-phrases",
