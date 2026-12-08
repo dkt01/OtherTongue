@@ -68,6 +68,23 @@ jobs:
       - name: Content packs stay out of the precache
         run: node scripts/check-precache.mjs
 
+  e2e:
+    name: End-to-end (Playwright, axe, TTI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Offline case, axe scan and time-to-interactive budget (docs/building.md).
+      - run: npm run test:e2e
+
   secrets:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest

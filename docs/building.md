@@ -8,7 +8,7 @@ Run all commands from the repository root. On Windows Git Bash, if `cargo` is no
 
 | Command | What it does |
 |---|---|
-| `npm install` | Installs the JavaScript dependencies for the workspaces (npm workspaces: `apps/web`, `apps/site`, `packages/content-tools`, `packages/lang-te`). CI uses `npm ci`, which installs the exact versions in `package-lock.json`. |
+| `npm install` | Installs the JavaScript dependencies for the workspaces (npm workspaces: `apps/web`, `apps/site` and `packages/*`). CI uses `npm ci`, which installs the exact versions in `package-lock.json`. |
 | `pre-commit install` | Installs the Git hook that runs the fast checks before each commit. |
 | `npm run doctor` | Checks that the required tools and versions are installed. |
 | `gh extension install github/gh-stack` | Optional. Needed only for stacked PRs. Then run `git config rerere.enabled true` and `git config remote.pushDefault origin`. See [dev-setup.md](dev-setup.md). |
@@ -47,11 +47,11 @@ DNS updater settings (`infra/dns/update.sh`; this is the only list until `docs/c
 | `cargo clippy --all-targets --locked -- -D warnings` | Rust lints. Any warning fails. |
 | `cargo test --locked` | Rust tests. |
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
-| `npm run lint` | ESLint. |
-| `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). |
-| `npm test` | Vitest (web), the content tool and lang-te tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree) and the DNS updater tests (`npm run test:infra`). |
+| `npm run lint` | ESLint. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |
+| `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
+| `npm test` | Vitest (web and lang-te), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree) and the DNS updater tests (`npm run test:infra`). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Needs `sh` and `curl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test is skipped on Windows. |
-| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. Install the browser once ([dev-setup.md](dev-setup.md)). CI does not run it yet (bead OtherTongue-uei.2). See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. Install the browser once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
 | `npm run content:validate` | Checks all content under `content/`. CI runs it as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
@@ -68,6 +68,52 @@ Web unit tests run in `happy-dom`, which `apps/web/vite.config.ts` sets. Each te
 ### End-to-end tests
 
 The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, because the app has no lesson screen yet. A normal build does not contain it.
+
+| File in `apps/web/e2e/` | What it checks |
+|---|---|
+| `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
+| `axe.spec.ts` | axe scan of the app in the light and dark themes, with the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA. One violation fails the test. A pass does not show that the app is accessible. |
+| `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests. |
+
+Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` files in `e2e/lib/`.
+
+To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti --no-deps`.
+
+### TTI budget
+
+TTI (time to interactive) is the time from the start of the navigation until these are true:
+
+- the browser painted the first content;
+- the app rendered its main heading (`main h1`);
+- the last long task (more than 50 ms) ended.
+
+The test then waits 5 s with no new long task. This is not the Lighthouse metric: it does not wait for a quiet network.
+
+| Setting | Value |
+|---|---|
+| Budget | The median of 5 runs is at most 3500 ms. |
+| Network | Chrome DevTools "Slow 4G": 562.5 ms latency, 1,440,000 bit/s down, 675,000 bit/s up |
+| CPU | 4 times slower than the test machine |
+| Visit | First visit: empty cache, service worker blocked |
+
+The numbers are in `apps/web/e2e/lib/tti.ts`. `architect-frontend` owns them.
+
+Source of the numbers. No spec or ADR gave a TTI budget before this one. The bead OtherTongue-uei.2 set 3500 ms:
+
+- On 2026-12-08, a developer machine measured a median of 1552 ms for the app shell (5 runs from 1528 to 1568 ms).
+- The budget is about 2 times that value. This leaves room for a slow shared CI runner and for small features.
+- It is below 3800 ms, the limit of a good TTI score in Lighthouse.
+- The CPU rate is the same as in [specs/keyboard.md](specs/keyboard.md) section 9.
+
+How the test stays stable and honest:
+
+- It uses the median, so one slow run does not fail it.
+- It has no retry.
+- It fails if the network throttle is not active. It has no such check for the CPU throttle.
+
+The budget does not measure memory, a repeat visit, or the service worker download. It runs the `e2e` build in Chromium on a desktop, not on a phone.
+
+If the test fails, read the `TTI run` lines in the log. Reduce the work at start, or ask `architect-frontend` to change the budget.
 
 ### Content validator
 
@@ -236,12 +282,12 @@ pre-commit runs the fast checks. CI runs the full checks for code and dependenci
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |
-| End-to-end tests (`npm run test:e2e`) | No | — (bead OtherTongue-uei.2) |
+| End-to-end tests (`npm run test:e2e`): offline case, axe scan, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
 | DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
 
-The four CI job names other than `Content (schema, validate)` are required checks on `main`. `Content (schema, validate)` is not required yet. [ADR-0008](adr/0008-content-schema.md) section 14 (CI job, rule 7) names three conditions for it:
+`Rust (fmt, clippy, test)`, `Rust dependencies (cargo-deny)`, `Web (format, lint, check, test, build)` and `Secret scan (gitleaks)` are required checks on `main`. `End-to-end (Playwright, axe, TTI)` must be a required check too. A human adds it to the branch ruleset. `Content (schema, validate)` is not required yet. [ADR-0008](adr/0008-content-schema.md) section 14 (CI job, rule 7) names three conditions for it:
 
 - The branch ruleset requires up-to-date branches and applies to administrators too (question H9).
 - Batch 1 and batch 2 have their `**Batch:**` and `**Reviewer:**` header lines (added in the PR for bead i3w.12).
