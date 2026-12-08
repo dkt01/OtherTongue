@@ -10,12 +10,14 @@
     "packs": "node ../../packages/content-tools/src/pack/cli.ts",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "dexie": "^4.4.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tsconfig/svelte": "^5.0.9",
     "fake-indexeddb": "^6.2.9",

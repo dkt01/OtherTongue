@@ -56,6 +56,16 @@ Quick start:
 
 Never commit real setting values. Git ignores `.env` and `.env.*` files. If you add an example file, name it `.env.example` and use placeholder values only.
 
+### End-to-end tests
+
+To run the end-to-end tests, also download the Chromium build for Playwright once. Do it again after a Playwright update.
+
+```sh
+npx playwright install chromium
+```
+
+On Linux, add `--with-deps` to install the system libraries too.
+
 ## 5. Optional: Playwright browser for research agents
 
 The `corpus-collector` and `linguist` agents can read web pages in a browser when a plain fetch is blocked. See `.claude/skills/fetch-source/SKILL.md`. The browser comes from the Playwright MCP server. It is not in the repo. Add it to your own Claude Code config:

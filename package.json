@@ -18,6 +18,7 @@
     "lint": "eslint .",
     "check": "npm run check --workspaces --if-present",
     "test": "npm run test --workspaces --if-present && npm run test:hooks && npm run test:infra",
+    "test:e2e": "npm run test:e2e -w apps/web",
     "test:hooks": "node --test .claude/hooks/test/hooks.test.mjs",
     "test:infra": "node --test infra/dns/updater.test.mjs",
     "build": "npm run build --workspaces --if-present",
