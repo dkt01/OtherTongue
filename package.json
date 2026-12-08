@@ -9,8 +9,7 @@
   "workspaces": [
     "apps/web",
     "apps/site",
-    "packages/content-tools",
-    "packages/lang-te"
+    "packages/*"
   ],
   "scripts": {
     "format": "prettier --write .",
