@@ -6,7 +6,7 @@
  */
 import { compareReplayKeys, parseOccurredAt } from '../events/progress';
 import type { UserEvent } from '../events/types';
-import type { Facet, QuizType } from '../lesson/types';
+import type { Facet, ReviewEvent } from '../lesson/types';
 
 // --- Constants (spec section 2). A change needs a spec PR. ------------------------------------
 
@@ -26,12 +26,13 @@ export const SRS_EVENT_VERSION = 1;
 /** A lexeme, form, example or akshara ID. */
 export type ItemRef = string;
 
-export type Grade = 'correct' | 'hint' | 'wrong';
+/** The outcome of a scored step. A skipped step gives no event. */
+export type Grade = ReviewEvent['outcome'];
 
 /** The payload of `srs.reviewed` v1 (ADR-0011 section 4). */
 export interface SrsReviewedPayload {
   itemRef: ItemRef;
-  quizType: Exclude<QuizType, 'tracing'>;
+  quizType: ReviewEvent['quizType'];
   promptFacet: Facet;
   answerFacet: Facet;
   grade: Grade;
@@ -57,14 +58,18 @@ export interface Card {
 // --- Payload check ----------------------------------------------------------------------------
 
 const ITEM_ID = /^[a-z0-9-]{1,64}$/;
-const GRADES: readonly unknown[] = ['correct', 'hint', 'wrong'] satisfies Grade[];
-const QUIZ_TYPES: readonly unknown[] = [
-  'recognition',
-  'recall',
-  'listening',
-  'matching',
-] satisfies SrsReviewedPayload['quizType'][];
-const FACETS: readonly unknown[] = ['script', 'audio', 'gloss', 'romanization'] satisfies Facet[];
+// A `Record` makes the type check fail when an enum gets a value that is not listed here.
+const GRADES: Record<Grade, true> = { correct: true, hint: true, wrong: true };
+const QUIZ_TYPES: Record<SrsReviewedPayload['quizType'], true> = {
+  recognition: true,
+  recall: true,
+  listening: true,
+  matching: true,
+};
+const FACETS: Record<Facet, true> = { script: true, audio: true, gloss: true, romanization: true };
+
+const isKey = (record: object, value: unknown) =>
+  typeof value === 'string' && Object.hasOwn(record, value);
 
 type ReadFields = Omit<SrsReviewedPayload, 'lessonId'>;
 
@@ -74,11 +79,11 @@ function readPayload(payload: Record<string, unknown> | undefined): ReadFields |
   const valid =
     typeof itemRef === 'string' &&
     ITEM_ID.test(itemRef) &&
-    QUIZ_TYPES.includes(quizType) &&
-    FACETS.includes(promptFacet) &&
-    FACETS.includes(answerFacet) &&
+    isKey(QUIZ_TYPES, quizType) &&
+    isKey(FACETS, promptFacet) &&
+    isKey(FACETS, answerFacet) &&
     promptFacet !== answerFacet &&
-    GRADES.includes(grade);
+    isKey(GRADES, grade);
   return valid ? ({ itemRef, quizType, promptFacet, answerFacet, grade } as ReadFields) : null;
 }
 
@@ -88,7 +93,8 @@ const intervalMs = (box: number) => INTERVAL_DAYS[box - 1]! * DAY_MS;
 
 /** The card after one review at time `t` (the transition table of ADR-0011 section 2). */
 function review(card: Card | undefined, p: ReadFields, t: number): Card {
-  // A due review never copies a `matching` step, so its facets are of no use.
+  // The facets say which step a due review copies. It never copies a `matching` step, so a
+  // `matching` review leaves the facets as they are (ADR-0011 section 2, rule 3).
   const facets: CardFacets | null =
     p.quizType === 'matching'
       ? (card?.facets ?? null)
@@ -111,18 +117,18 @@ function review(card: Card | undefined, p: ReadFields, t: number): Card {
  */
 export function schedule(events: Iterable<UserEvent>): Map<ItemRef, Card> {
   // Each time is parsed once. A parse inside the sort made the rebuild many times slower.
-  const unique = new Map<string, { t: number; e: UserEvent }>();
+  const unique = new Map<string, { id: string; t: number; p: ReadFields }>();
   for (const e of events) {
     if (e.type !== SRS_EVENT_TYPE || e.v !== SRS_EVENT_VERSION || e.rejected) continue;
     const t = parseOccurredAt(e.occurredAt);
-    if (!Number.isNaN(t)) unique.set(e.id, { t, e });
+    const p = readPayload(e.payload);
+    if (p && !Number.isNaN(t)) unique.set(e.id, { id: e.id, t, p });
   }
 
-  const ordered = [...unique.values()].sort((a, b) => compareReplayKeys(a.t, a.e.id, b.t, b.e.id));
+  const ordered = [...unique.values()].sort((a, b) => compareReplayKeys(a.t, a.id, b.t, b.id));
   const cards = new Map<ItemRef, Card>();
-  for (const { t, e } of ordered) {
-    const p = readPayload(e.payload);
-    if (p) cards.set(p.itemRef, review(cards.get(p.itemRef), p, t));
+  for (const { t, p } of ordered) {
+    cards.set(p.itemRef, review(cards.get(p.itemRef), p, t));
   }
   return cards;
 }
@@ -134,5 +140,5 @@ export function schedule(events: Iterable<UserEvent>): Map<ItemRef, Card> {
 export function dueCards(cards: ReadonlyMap<ItemRef, Card>, now: number): Card[] {
   return [...cards.values()]
     .filter((card) => now >= card.due - GRACE_MS)
-    .sort((a, b) => a.due - b.due || (a.itemRef < b.itemRef ? -1 : a.itemRef > b.itemRef ? 1 : 0));
+    .sort((a, b) => compareReplayKeys(a.due, a.itemRef, b.due, b.itemRef));
 }

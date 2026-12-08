@@ -57,7 +57,10 @@ function toBox(box: number): { events: UserEvent[]; due: number } {
   return { events, due };
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe('constants', () => {
   it('match the table of the spec', () => {
@@ -145,11 +148,11 @@ describe('worked examples of the spec (section 3)', () => {
   });
 
   it.each([
-    ['correct', '2026-03-19T20:00:00.000Z', 4, '2026-04-02T20:00:00.000Z'],
-    ['correct', '2026-03-19T19:59:59.999Z', 3, '2026-03-20T08:00:00.000Z'],
-    ['hint', '2026-03-15T09:00:00.000Z', 2, '2026-03-18T09:00:00.000Z'],
-    ['wrong', '2026-03-25T09:00:00.000Z', 1, '2026-03-26T09:00:00.000Z'],
-  ] as const)('%s at %s', (grade, at, box, due) => {
+    ['correct, on time', 'correct', '2026-03-19T20:00:00.000Z', 4, '2026-04-02T20:00:00.000Z'],
+    ['correct, early', 'correct', '2026-03-19T19:59:59.999Z', 3, '2026-03-20T08:00:00.000Z'],
+    ['hint', 'hint', '2026-03-15T09:00:00.000Z', 2, '2026-03-18T09:00:00.000Z'],
+    ['wrong', 'wrong', '2026-03-25T09:00:00.000Z', 1, '2026-03-26T09:00:00.000Z'],
+  ] as const)('row "%s"', (_row, grade, at, box, due) => {
     expect(after([...box3(), ev(Date.parse(at), grade)])).toEqual([box, due]);
   });
 });
@@ -255,29 +258,35 @@ describe('event selection and order', () => {
     expect(card([at])?.due).toBe(Date.parse('2026-01-02T00:00:00.000Z'));
   });
 
-  it('does not change for duplicate, rejected or unusable events', () => {
+  it('counts a duplicate ID once', () => {
+    // A second `hint` would move the card down again, so this fails without deduplication.
+    const { events, due } = toBox(3);
+    const hint = ev(due, 'hint');
+    expect(card([...events, hint, { ...hint }, hint])).toMatchObject({ box: 2 });
+  });
+
+  const later = T0 + 2 * DAY;
+  it.each<[string, UserEvent]>([
+    ['a rejected event', ev(later, 'wrong', {}, { rejected: 'invalid_payload' })],
+    ['an unknown version', ev(later, 'wrong', {}, { v: 2 })],
+    ['another event type', ev(later, 'wrong', {}, { type: 'quiz.answered' })],
+    ['a time with an offset', ev(later, 'wrong', {}, { occurredAt: '2026-03-03T08:00+05:30' })],
+    ['a time that is not a date', ev(later, 'wrong', {}, { occurredAt: 'yesterday' })],
+    ['no payload', ev(later, 'wrong', {}, { payload: undefined as never })],
+    ['an itemRef with a space', ev(later, 'wrong', { itemRef: 'Te Amma' })],
+    ['an itemRef of 65 characters', ev(later, 'wrong', { itemRef: 'a'.repeat(65) })],
+    ['a number as itemRef', ev(later, 'wrong', { itemRef: 7 as never })],
+    ['a tracing quizType', ev(later, 'wrong', { quizType: 'tracing' as never })],
+    ['an unknown prompt facet', ev(later, 'wrong', { promptFacet: 'video' as Facet })],
+    ['an array as prompt facet', ev(later, 'wrong', { promptFacet: ['script'] as never })],
+    ['no answer facet', ev(later, 'wrong', { answerFacet: undefined })],
+    ['two equal facets', ev(later, 'wrong', { promptFacet: 'gloss', answerFacet: 'gloss' })],
+    ['a skipped grade', ev(later, 'skipped' as Grade)],
+    ['an inherited name as grade', ev(later, 'toString' as Grade)],
+  ])('skips %s', (_name, bad) => {
     const base = [ev(T0, 'correct'), ev(T0 + DAY, 'correct')];
-    const at = T0 + 2 * DAY;
-    const noise: UserEvent[] = [
-      base[0]!,
-      { ...base[1]! },
-      ev(at, 'wrong', {}, { rejected: 'invalid_payload' }),
-      ev(at, 'wrong', {}, { v: 2 }),
-      ev(at, 'wrong', {}, { type: 'quiz.answered' }),
-      ev(at, 'wrong', {}, { occurredAt: '2026-03-03T08:00:00+05:30' }),
-      ev(at, 'wrong', {}, { occurredAt: 'yesterday' }),
-      ev(at, 'wrong', {}, { payload: undefined as never }),
-      ev(at, 'wrong', { itemRef: 'Te Amma' }),
-      ev(at, 'wrong', { itemRef: 'a'.repeat(65) }),
-      ev(at, 'wrong', { itemRef: 7 as never }),
-      ev(at, 'wrong', { quizType: 'tracing' as never }),
-      ev(at, 'wrong', { promptFacet: 'video' as Facet }),
-      ev(at, 'wrong', { answerFacet: undefined }),
-      ev(at, 'wrong', { promptFacet: 'gloss', answerFacet: 'gloss' }),
-      ev(at, 'skipped' as Grade),
-    ];
-    expect(schedule([...noise, ...base])).toEqual(schedule(base));
     expect(card(base)?.box).toBe(2);
+    expect(schedule([bad, ...base])).toEqual(schedule(base));
   });
 
   it('does not read lessonId or extra fields', () => {
@@ -294,12 +303,21 @@ describe('event selection and order', () => {
   });
 
   it('reads no clock and no random source', () => {
-    const fail = () => {
+    const events = [ev(T0, 'correct'), ev(T0 + DAY, 'correct')];
+    const fail = (): never => {
       throw new Error('not pure');
     };
-    vi.spyOn(Date, 'now').mockImplementation(fail);
+    // `new Date()` and `Date()` read the clock too, without a call to `Date.now`.
+    class NoClock extends Date {
+      constructor(...args: [] | [string | number]) {
+        if (args.length === 0) fail();
+        super(...(args as [number]));
+      }
+      static override now = fail;
+    }
+    vi.stubGlobal('Date', NoClock);
+    vi.spyOn(performance, 'now').mockImplementation(fail);
     vi.spyOn(Math, 'random').mockImplementation(fail);
-    const events = [ev(T0, 'correct'), ev(T0 + DAY, 'correct')];
     expect(dueCards(schedule(events), T0 + 10 * DAY)).toHaveLength(1);
   });
 });
