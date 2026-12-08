@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-ilearntelugu-lesson2",
+  "language": "te",
+  "source_type": "website",
+  "title": "Spoken Telugu Lesson 2",
+  "url": "https://ilearntelugu.com/spoken-telugu-lesson-2/",
+  "accessed": "2026-12-07",
+  "locator": "Essential Phrases – 2",
+  "note": "Fetched by standard web reader on 2026-12-07. Used as evidence for forms and meanings; no examples are copied."
+}

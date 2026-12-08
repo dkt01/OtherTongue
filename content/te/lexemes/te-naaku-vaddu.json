@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-naaku-vaddu",
+  "language": "te",
+  "script": "నాకు వద్దు",
+  "romanization_iso15919": "nāku vaddu",
+  "romanization_casual": ["naaku vaddu"],
+  "gloss_en": ["I do not want it"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ilearntelugu-lesson2",
+      "locator": "Essential Phrases – 2",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-21. Draft; usage and romanization need linguistic review.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

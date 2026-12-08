@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-aakalestondi",
+  "language": "te",
+  "script": "ఆకలేస్తోంది",
+  "romanization_iso15919": "ākalēstōṁdi",
+  "romanization_casual": ["aakalestondi"],
+  "gloss_en": ["I am hungry"],
+  "part_of_speech": "phrase",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-prasthanam-2006",
+      "locator": "Page 34",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-27. Draft; usage and romanization need linguistic review. Colloquial spelling and usage need review.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

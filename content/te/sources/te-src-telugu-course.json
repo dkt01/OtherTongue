@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-telugu-course",
+  "language": "te",
+  "source_type": "website",
+  "title": "Learn Telugu – A Free 10-Lesson Course for Beginners",
+  "url": "https://telugu.cc/learn",
+  "accessed": "2026-12-07",
+  "locator": "Ten sentences to try writing yourself",
+  "note": "Fetched by standard web reader on 2026-12-07. Used as evidence; no source examples are copied."
+}

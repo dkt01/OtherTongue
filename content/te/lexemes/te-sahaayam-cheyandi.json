@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-sahaayam-cheyandi",
+  "language": "te",
+  "script": "సహాయం చేయండి",
+  "romanization_iso15919": "sahāyaṁ cēyaṇḍi",
+  "romanization_casual": ["sahaayam cheyandi"],
+  "gloss_en": ["Please help"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-howtosay-help",
+      "locator": "Formal Ways to Say Help in Telugu",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-31. Draft; usage and romanization need linguistic review. Polite imperative; check everyday register.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

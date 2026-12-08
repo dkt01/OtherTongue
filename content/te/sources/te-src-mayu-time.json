@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-mayu-time",
+  "language": "te",
+  "source_type": "website",
+  "title": "How to tell time and talk about days in Telugu",
+  "url": "https://www.heymayu.com/blog/telling-time-in-telugu",
+  "accessed": "2026-12-07",
+  "locator": "How do you ask what time it is?",
+  "note": "Fetched by standard web reader on 2026-12-07. Used as evidence; no source examples are copied."
+}

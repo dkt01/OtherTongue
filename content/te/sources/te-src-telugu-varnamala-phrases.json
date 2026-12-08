@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-telugu-varnamala-phrases",
+  "language": "te",
+  "source_type": "website",
+  "title": "Learn Telugu: Free Lessons for Beginners, Step by Step",
+  "url": "https://teluguvarnamala.com/learn-telugu/",
+  "accessed": "2026-12-07",
+  "locator": "Your first 21 Telugu phrases",
+  "note": "Fetched by standard web reader on 2026-12-07. Used as evidence for phrases; no examples are copied."
+}

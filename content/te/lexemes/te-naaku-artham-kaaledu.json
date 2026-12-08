@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-naaku-artham-kaaledu",
+  "language": "te",
+  "script": "నాకు అర్థం కాలేదు",
+  "romanization_iso15919": "nāku arthaṁ kālēdu",
+  "romanization_casual": ["naaku artham kaaledu"],
+  "gloss_en": ["I did not understand"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-varnamala-phrases",
+      "locator": "Your first 21 Telugu phrases",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-05. Draft; usage and romanization need linguistic review.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

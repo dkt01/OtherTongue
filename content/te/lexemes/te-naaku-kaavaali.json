@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-naaku-kaavaali",
+  "language": "te",
+  "script": "నాకు కావాలి",
+  "romanization_iso15919": "nāku kāvāli",
+  "romanization_casual": ["naaku kaavali"],
+  "gloss_en": ["I want; I need"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ilearntelugu-lesson2",
+      "locator": "Essential Phrases – 2",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-20. Draft; usage and romanization need linguistic review.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

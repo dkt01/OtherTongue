@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-mee-peru-enti",
+  "language": "te",
+  "script": "మీ పేరు ఏంటి?",
+  "romanization_iso15919": "mī pēru ēṁṭi?",
+  "romanization_casual": ["mee peru enti"],
+  "gloss_en": ["What is your name?"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Starting A Conversation",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-02. Draft; usage and romanization need linguistic review. Polite form.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

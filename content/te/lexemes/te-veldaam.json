@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-veldaam",
+  "language": "te",
+  "script": "వెళ్దాం",
+  "romanization_iso15919": "veḷdāṁ",
+  "romanization_casual": ["veldaam"],
+  "gloss_en": ["Let's go"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-vaakyam",
+      "locator": "Page 90, item 211",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-29. Draft; usage and romanization need linguistic review. The source uses this form within a longer sentence.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

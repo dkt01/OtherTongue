@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-evaru",
+  "language": "te",
+  "script": "ఎవరు",
+  "romanization_iso15919": "evaru",
+  "romanization_casual": ["evaru"],
+  "gloss_en": ["who"],
+  "part_of_speech": "pronoun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-indian-bank-telugu",
+      "locator": "Page 7, interrogative words",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list PHR-15. Draft; part of speech and usage need linguistic review.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
