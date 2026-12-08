@@ -51,11 +51,21 @@ const MERGE_TEXT = [
 ];
 if (codex && MERGE_TEXT.some((re) => re.test(command))) {
   block(
-    'agents must not merge pull requests. The human merges. If this is only text, put it in a file and pass the file.',
+    'agents must not merge pull requests. The human merges. For a commit message or PR text that names a merge command, use git commit -F <file> or --body-file <file>.',
   );
 }
-const INTERPRETER = /(^|[\\/])(bash|sh|zsh|pwsh|powershell|cmd|node|python3?)(\.exe)?$/i;
-const INTERACTIVE_FLAG = /^(-i|-l|-il|-s|-q|--login|-NoProfile|-NoLogo|-NoExit|\/k)$/i;
+const INTERPRETER =
+  /(^|[\\/])(bash|sh|zsh|pwsh|powershell|cmd|wsl|node|py|python(3(\.\d+)?)?|perl|ruby)(\.exe)?$/i;
+const INTERACTIVE_FLAG =
+  /^(-i|-l|-il|-s|-q|-x|--login|--noprofile|--norc|--interactive|-NoProfile|-NoLogo|-NoExit|\/k)$/i;
+/** True if the arguments start a program that then reads commands that are typed into it. */
+const isInteractive = (args) =>
+  args.every(
+    (a, i) =>
+      INTERACTIVE_FLAG.test(a) ||
+      (/^-(Command|File)$/i.test(a) && args[i + 1] === '-') ||
+      (a === '-' && /^-(Command|File)$/i.test(args[i - 1] ?? '')),
+  );
 
 const baseCwd = event.cwd || process.cwd();
 let cwd = baseCwd;
@@ -88,7 +98,7 @@ function check(tokens) {
   if (!t.length) return;
   const head = t[0];
 
-  if (codex && INTERPRETER.test(head) && t.slice(1).every((a) => INTERACTIVE_FLAG.test(a)))
+  if (codex && INTERPRETER.test(head) && isInteractive(t.slice(1)))
     block(
       'do not start an interactive shell. Codex runs no hook on the input you type into it. Run each command on its own.',
     );
@@ -131,6 +141,11 @@ function check(tokens) {
       block('agents must not merge stacked pull requests (gh stack merge). The human merges.');
     if (g[0] === 'pr' && g[1] === 'merge')
       block('agents must not merge pull requests. The human merges.');
+    if (
+      g[0] === 'api' &&
+      t.some((a) => /\b(mergePullRequest|enablePullRequestAutoMerge|mergeBranch)\b/i.test(a))
+    )
+      block('agents must not merge pull requests (GraphQL merge mutation). The human merges.');
     if (g[0] === 'api' && t.some((a) => /pulls\/\d+\/merge\b/.test(a))) {
       block('agents must not merge pull requests (gh api .../merge). The human merges.');
     }

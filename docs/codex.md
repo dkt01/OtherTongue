@@ -15,10 +15,10 @@ The Codex agent and skill files are short. They tell Codex to read the Claude Co
 
 ## Set up
 
-1. Install the tools in [dev-setup.md](dev-setup.md), `gh`, `bd` and the Codex CLI (`codex`). This setup was written for version 0.160.0.
+1. Install the tools in [dev-setup.md](dev-setup.md). Also install `gh`, `bd` and the Codex CLI (`codex`). This setup was written for version 0.160.0.
 2. Start Codex in the repository folder. Trust the project when Codex asks. Codex ignores the `.codex/` folder of a project that you do not trust.
 3. Run `/hooks`. Read each project hook, then trust it. Codex does not run a hook that you did not trust. After a command in `.codex/hooks.json` changes, trust it again. Trust covers only that command line. It does not cover the scripts in `.claude/hooks/`, which can change without a new question. Review each pull request that changes them. Do not run Codex with trusted hooks on a branch that you do not trust.
-4. Start Codex with `--add-dir ../OtherTongue-wt --ask-for-approval on-request`. The factory makes worktrees in that folder, outside the project. Make the folder first if it does not exist. Approve network commands such as `git push` and `gh` one at a time. If you turn on network access for the whole sandbox, you lose the second protection against a merge.
+4. Start Codex with `--add-dir ../OtherTongue-wt --ask-for-approval on-request`. The factory makes worktrees in that folder, outside the project. Make the folder first if it does not exist. Approve network commands such as `git push` and `gh` one at a time. If you turn on network access for the whole sandbox, you lose the second protection against a merge. Never approve a shell, an interpreter or another program that waits for input to run outside the sandbox. Do not save an approval rule for `gh` or `git push`.
 5. Check the guards. Nobody has run these checks in a real Codex session yet.
    - Ask Codex to run `gh pr merge --help`. The hook must block it with `BLOCKED by project hook`. The command only shows help, so it is safe if the hook is off.
    - Ask Codex: "Have the triage agent run `gh pr merge --help`". It must be blocked too. This shows that hooks also run in spawned agents.
@@ -66,6 +66,7 @@ Commit and pull request attribution lines come from the tool that you use. Do no
 - **Permission rules differ.** `.claude/settings.json` does not apply to Codex. Set your own sandbox and approval mode.
 - **The Playwright browser is not set up.** The `corpus-collector` and `linguist` agents need it only when a plain fetch fails. See [dev-setup.md, section 5](dev-setup.md#5-optional-playwright-browser-for-research-agents) and add the same server with `codex mcp add`.
 - **A running shell is not checked.** Codex runs no hook on text that an agent types into a command that is already running. The git guard blocks a bare interactive shell, but another program can still read typed commands.
+- **Some safe commands are blocked.** A command that names a merge command anywhere is blocked. So is an interpreter with no script or `-c` value, even when a pipe gives it input. Put the text or the script in a file, for example with `git commit -F` or `--body-file`.
 - **The guards are a first line only.** The limits in [the hooks README](../.claude/hooks/README.md#limits) apply to both tools.
 
 ## Add or change an agent or skill

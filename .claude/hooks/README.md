@@ -1,12 +1,12 @@
 # Agent hooks (Claude Code and Codex)
 
-Claude Code registers these hooks in `.claude/settings.json`. Codex registers them in `.codex/hooks.json` and runs them only after you trust them ([docs/codex.md](../../docs/codex.md#set-up)). In Codex, `guard-secrets` runs on `apply_patch`, and `guard-git` checks each command as bash, and on Windows also as PowerShell. In Codex, `guard-git` also blocks merge text anywhere in a command and a bare interactive shell. If a Codex guard cannot load, it blocks the call.
+Claude Code registers these hooks in `.claude/settings.json`. Codex registers them in `.codex/hooks.json` and runs them only after you trust them ([docs/codex.md](../../docs/codex.md#set-up)). In Codex, `guard-secrets` runs on `apply_patch`, and `guard-git` checks each command as bash, and on Windows also as PowerShell. In Codex, `guard-git` also blocks merge text anywhere in a command and a bare interactive shell. If a Codex guard script cannot load, it blocks the call.
 
 These hooks enforce the hard rules in [docs/factory.md](../../docs/factory.md). They need Node.js 20 or later. They have no dependencies.
 
 | Hook | Event | What it does |
 |---|---|---|
-| `guard-git.mjs` | PreToolUse (Bash, PowerShell) | Blocks a commit on `main` or `master`. Blocks a push to `main` or `master`, and `git push --all` or `--mirror`. Blocks `--no-verify` on commit or push, `-n` on commit, and changes to `core.hooksPath`. Blocks `gh pr merge`, `gh stack merge` (also through `gh extension exec`, `gh-stack`, `gs` or a full path to `gh`) and `gh api .../pulls/<n>/merge`. Blocks a `gh alias set` that names `stack` or `merge`. Blocks `gh stack alias`. |
+| `guard-git.mjs` | PreToolUse (Bash, PowerShell) | Blocks a commit on `main` or `master`. Blocks a push to `main` or `master`, and `git push --all` or `--mirror`. Blocks `--no-verify` on commit or push, `-n` on commit, and changes to `core.hooksPath`. Blocks `gh pr merge`, `gh stack merge` (also through `gh extension exec`, `gh-stack`, `gs` or a full path to `gh`) and `gh api .../pulls/<n>/merge`. Blocks the GraphQL merge and auto-merge mutations in `gh api`. Blocks a `gh alias set` that names `stack` or `merge`. Blocks `gh stack alias`. |
 | `guard-secrets.mjs` | PreToolUse (Write, Edit, MultiEdit, NotebookEdit) | Blocks text that looks like a secret: private keys, tokens, API keys, JWTs, and URLs with a password for a non-local host. Blocks `.env` and `.envrc` files. Allows `.env.example`, `.env.sample` and `.env.template`. |
 | `check-format.mjs` | Stop | Runs `cargo fmt --all -- --check` if a `Cargo.toml` exists. Runs `npm run format:check` if `package.json` has that script. If a check fails, the agent must fix it before it stops. A tool that is not installed is skipped. The hook runs once for each stop. |
 
@@ -25,7 +25,7 @@ Codex runs no hook on text typed into a command that is already running.
 
 An agent can bypass these hooks, for example with `bash -c "git push origin main"` or `git push origin $(echo main)`. If the hook cannot read a directory that the command changes to, it checks the session directory instead. The hooks are the first line of defense. For commits and pushes, the second line is pre-commit, CI (gitleaks, formatters, linters) and GitHub branch protection on `main`. Branch protection does not stop an agent from merging a PR if the ruleset needs 0 approvals. For merges, the hook is the only control.
 
-If `node` is missing, the hooks fail open: Claude Code treats the error as non-blocking. Node.js 20 or later is a project requirement.
+If `node` is missing, the hooks fail open: Claude Code and Codex both treat the error as non-blocking. Node.js 20 or later is a project requirement.
 
 ## Test
 

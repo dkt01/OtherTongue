@@ -47,6 +47,23 @@ test('Codex git guard reads an argument list without a shell', () => {
   assert.equal(git(['gh', 'pr', 'merge', '1']), 2);
   assert.equal(git(['git', 'push', 'origin', 'main']), 2);
   assert.equal(git(['git', 'status']), 0);
+  assert.equal(git(['bash', '-c', 'gh pr merge "$0"', '1']), 2);
+  assert.equal(git(['bash', '-c', 'git push origin "$0"', 'main']), 2);
+  assert.equal(git(['cmd', '/c', 'gh', 'pr', 'merge', '1']), 2);
+  assert.equal(git(['pwsh', '-Command', 'gh', 'pr', 'merge', '1']), 2);
+});
+
+test('both tools block a merge through the GraphQL API', () => {
+  for (const mutation of ['mergePullRequest', 'enablePullRequestAutoMerge', 'mergeBranch']) {
+    const command = `gh api graphql -f query='mutation{${mutation}(input:{}){clientMutationId}}'`;
+    assert.equal(git(command), 2, mutation);
+    const claude = spawnSync(process.execPath, [join(root, '.claude/hooks/guard-git.mjs')], {
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: root }),
+      encoding: 'utf8',
+    });
+    assert.equal(claude.status, 2, mutation);
+  }
+  assert.equal(git("gh api graphql -f query='query{viewer{login}}'"), 0);
 });
 
 test('Codex git guard blocks merge text and interactive shells', () => {
@@ -59,6 +76,13 @@ test('Codex git guard blocks merge text and interactive shells', () => {
     'bash -i',
     'powershell -NoProfile',
     'python3',
+    'python3.12',
+    'py',
+    'pwsh -Command -',
+    'powershell -File -',
+    'bash --noprofile --norc',
+    'sh -x',
+    'node --interactive',
   ]) {
     assert.equal(git(c), 2, c);
   }
@@ -169,5 +193,6 @@ test('AGENTS.md has the same project rules and commands as CLAUDE.md', () => {
     .trim()
     .split('\n');
   shared.push(claude.match(/^Do not put details of the owner's home network.*$/m)[0]);
+  shared.push('Do not run `bd dolt push`, and do not commit a beads export.');
   for (const line of shared) assert.ok(agents.includes(line), line);
 });
