@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-omniglot-phrases",
+  "language": "te",
+  "source_type": "website",
+  "title": "Useful phrases in Telugu",
+  "url": "https://web.archive.org/web/20260808003746id_/https://omniglot.com/language/phrases/telugu.php",
+  "accessed": "2026-12-08",
+  "author": "Omniglot",
+  "licence": "all-rights-reserved",
+  "note": "Fetched (Wayback snapshot 20260808003746) with curl on 2026-12-08. The page has some spelling errors. Used to check facts only; no source examples are copied."
+}

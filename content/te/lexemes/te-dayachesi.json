@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-dayachesi",
+  "language": "te",
+  "script": "దయచేసి",
+  "romanization_iso15919": "dayacēsi",
+  "romanization_casual": ["dayachesi"],
+  "gloss_en": ["please"],
+  "part_of_speech": "adverb",
+  "register": "formal",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-wikt-dayachesi",
+      "locator": "Adverb section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source describes it as a word for a polite request."
+    },
+    {
+      "source": "te-src-omniglot-phrases",
+      "locator": "Rows for asking someone to speak slowly or repeat",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-chinna-request",
+      "locator": "Story dialogue: a daughter makes a request",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list GRT-10. Draft; usage and romanization need linguistic review. No source labels the register; formal follows the core list. A story uses it in family talk, so check this.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

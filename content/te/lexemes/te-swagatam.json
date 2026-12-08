@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-swagatam",
+  "language": "te",
+  "script": "స్వాగతం",
+  "romanization_iso15919": "svāgataṁ",
+  "romanization_casual": ["svaagatham", "swagatam", "svagatam", "swagatham"],
+  "gloss_en": ["welcome"],
+  "part_of_speech": "noun",
+  "register": "formal",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-wikt-swagatam",
+      "locator": "Noun section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source calls it another form of స్వాగతము."
+    },
+    {
+      "source": "te-src-eemaata-new-books",
+      "locator": "Article title that welcomes new books",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-omniglot-phrases",
+      "locator": "Welcome row",
+      "note": "The source gives the longer word సుస్వాగతం."
+    }
+  ],
+  "note": "Core entry list GRT-16. Draft; usage and romanization need linguistic review. No source labels the register; formal follows the core list. Omniglot gives సుస్వాగతం for welcome.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

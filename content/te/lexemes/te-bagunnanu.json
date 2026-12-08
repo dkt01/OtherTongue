@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bagunnanu",
+  "language": "te",
+  "script": "బాగున్నాను",
+  "romanization_iso15919": "bāgunnānu",
+  "romanization_casual": ["baagunnaanu", "bagunnanu", "bagunnaanu"],
+  "gloss_en": ["I am well"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-varnamala-phrases",
+      "locator": "Your first 21 Telugu phrases",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source puts the word for I before it."
+    },
+    {
+      "source": "te-src-ling-how-are-you",
+      "locator": "Replies to how are you",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The word starts a longer reply that asks about the other person."
+    },
+    {
+      "source": "te-src-eemaata-chinna-request",
+      "locator": "Story dialogue: reply to a greeting at an airport",
+      "note": "The reply uses the related form బానే ఉన్నాను."
+    }
+  ],
+  "note": "Core entry list GRT-06. Draft; usage and romanization need linguistic review. A story reply uses the related form బానే ఉన్నాను; check which reply is most usual.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

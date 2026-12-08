@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-sorry",
+  "language": "te",
+  "script": "సారీ",
+  "romanization_iso15919": "sārī",
+  "romanization_casual": ["sorry", "saari"],
+  "gloss_en": ["sorry"],
+  "part_of_speech": "interjection",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Story dialogue: apology for trying to take a plant without asking",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list GRT-12. Draft; usage and romanization need linguistic review. English loan. No source labels the register.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-namaste",
+  "language": "te",
+  "script": "నమస్తే",
+  "romanization_iso15919": "namastē",
+  "romanization_casual": ["namasthe", "namaste"],
+  "gloss_en": ["hello"],
+  "part_of_speech": "interjection",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-ikkada-em-pani",
+      "locator": "Story dialogue: a visitor greets a poet on arrival, and visitors take leave",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-omniglot-phrases",
+      "locator": "Good evening row",
+      "supports": ["existence", "form"],
+      "note": "The source gives it as an informal evening greeting."
+    }
+  ],
+  "note": "Core entry list GRT-02. Draft; usage and romanization need linguistic review. Register conflict: one source labels it informal. The story also uses it when visitors leave.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-kshaminchandi",
+  "language": "te",
+  "script": "క్షమించండి",
+  "romanization_iso15919": "kṣamiṁcaṁḍi",
+  "romanization_casual": ["kshaminchandi"],
+  "gloss_en": ["sorry (polite)", "excuse me"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-omniglot-phrases",
+      "locator": "Excuse me row",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Apologizing In Different Situations",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source uses it at the end of longer apologies."
+    }
+  ],
+  "note": "Core entry list GRT-11. Draft; usage and romanization need linguistic review. The core list gives neutral or formal. No source labels the register.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

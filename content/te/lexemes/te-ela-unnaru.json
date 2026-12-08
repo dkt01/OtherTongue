@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-ela-unnaru",
+  "language": "te",
+  "script": "ఎలా ఉన్నారు?",
+  "romanization_iso15919": "elā unnāru?",
+  "romanization_casual": ["elaa unnaaru", "ela unnaru", "ela unnaaru"],
+  "gloss_en": ["How are you? (polite or plural)"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ling-how-are-you",
+      "locator": "Section on asking how are you",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source calls this ending formal or plural, and the phrase formal or polite."
+    },
+    {
+      "source": "te-src-telugu-varnamala-phrases",
+      "locator": "Your first 21 Telugu phrases",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source puts the polite word for you before the phrase."
+    }
+  ],
+  "note": "Core entry list GRT-04. Draft; usage and romanization need linguistic review. Neutral here means polite everyday use. Check this against the formal label in the source.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

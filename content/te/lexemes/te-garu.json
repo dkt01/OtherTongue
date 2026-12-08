@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-garu",
+  "language": "te",
+  "script": "గారు",
+  "romanization_iso15919": "gāru",
+  "romanization_casual": ["gaaru", "garu"],
+  "gloss_en": ["respect word after a name or title"],
+  "part_of_speech": "particle",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-wikt-garu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source calls it an honorific affix."
+    },
+    {
+      "source": "te-src-eemaata-ikkada-em-pani",
+      "locator": "Story dialogue: added to the word for poet",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-phone-tamasha",
+      "locator": "Essay: added to a person's name",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list GRT-15. Draft; usage and romanization need linguistic review. In batch 1 (C6) the native speaker said that they do not add it to aunt and uncle terms, but some people do for in-laws.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

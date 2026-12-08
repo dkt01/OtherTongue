@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-andi",
+  "language": "te",
+  "script": "అండి",
+  "romanization_iso15919": "aṁḍi",
+  "romanization_casual": ["andi"],
+  "gloss_en": ["polite word added after a phrase"],
+  "part_of_speech": "particle",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ling-thank-you",
+      "locator": "Formal thanks and closing advice",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source says to add it to be formal, with strangers or elders."
+    },
+    {
+      "source": "te-src-ling-good-night",
+      "locator": "Common mistakes",
+      "supports": ["existence", "meaning"],
+      "note": "The source names it as a respect marker, in Latin letters in this section."
+    },
+    {
+      "source": "te-src-tewikt-andi",
+      "locator": "Meaning section, second sense",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source says that it is added inside or after a sentence to show respect to the person addressed."
+    }
+  ],
+  "note": "Core entry list GRT-14. Draft; usage and romanization need linguistic review. It joins to verbs and other words in many forms. Neutral means polite everyday use; check this.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

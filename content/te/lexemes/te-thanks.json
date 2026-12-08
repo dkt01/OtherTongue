@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-thanks",
+  "language": "te",
+  "script": "థాంక్స్",
+  "romanization_iso15919": "thāṁks",
+  "romanization_casual": ["thanks"],
+  "gloss_en": ["thanks"],
+  "part_of_speech": "interjection",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ling-thank-you",
+      "locator": "Basic ways to say thank you",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The source says it is for casual or informal talk."
+    },
+    {
+      "source": "te-src-eemaata-pejeela-madhya",
+      "locator": "Story dialogue: a short reply to a teasing remark",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list GRT-09. Draft; usage and romanization need linguistic review. English loan. Check the spelling against థ్యాంక్స్.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
