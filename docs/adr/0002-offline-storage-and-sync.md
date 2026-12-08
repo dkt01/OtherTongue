@@ -171,10 +171,12 @@ Events do not conflict, because events are only added and each ID is unique. The
 
 | Data | Rule |
 |---|---|
-| Lesson completion, best score | Order does not matter: `max(score)` and a count of completions |
+| Lesson completion | Order does not matter: a count of completions. v1 has no score ([progress spec](../specs/progress.md) section 1, rule 3). |
 | Reset ("redo from scratch") | Order matters: use the total order `(occurredAt, id)` |
 | Settings that sync (future) | Last writer wins by `(occurredAt, id)` |
 | SRS reviews (future) | Replay reviews in `(occurredAt, id)` order. The scheduler must be a pure function of the review history. Scheduler: [ADR-0011](0011-spaced-repetition-scheduler.md). |
+
+Amended 2026-12-08 (bead OtherTongue-6l7.26). The first row was "Lesson completion, best score" with `max(score)`. The [progress spec](../specs/progress.md) drops the score and gives the Phase 3 event types, the fold output, redo and the time budget.
 
 Rules:
 
@@ -315,5 +317,6 @@ Each question has a recommendation. The human answered all of them on 2026-12-05
 - Bead OtherTongue-i3w.3 (retention, human decision)
 - Bead OtherTongue-0qc (data export)
 - [ADR-0001: Technology stack](0001-technology-stack.md)
+- [Spec: learner progress events, the progress fold and redo](../specs/progress.md)
 - [ADR-0005: Hosting, deployment and TLS](0005-hosting-deployment-and-tls.md) (PR #22)
 - [docs/plan.md](../plan.md) section 1
