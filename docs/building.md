@@ -19,11 +19,11 @@ Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` sele
 
 | Command | What it does |
 |---|---|
-| `cargo run -p othertongue-api` | Starts the API on `127.0.0.1:8080`. Health check: <http://127.0.0.1:8080/api/health>. |
+| `cargo run -p othertongue-api` | Starts the API on `127.0.0.1:8080`. It needs a [database](#database), and applies the pending migrations first. Health check: <http://127.0.0.1:8080/api/health>. OpenAPI document: <http://127.0.0.1:8080/api/openapi.json>. |
 | `npm run dev:web` | Builds the content packs (problems are warnings), then starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to the API on `127.0.0.1:8080`. |
 | `npm run dev:site` | Starts the landing site dev server (Astro). |
 
-API settings come from environment variables (this is the only list until `docs/configuration.md` exists): `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`; use `json` in containers) and `RUST_LOG` (log filter, default `info`, for example `othertongue_api=debug`).
+API settings come from environment variables (this is the only list until `docs/configuration.md` exists): `OT_DATABASE_URL_FILE` (required, no default: path of a file that holds the PostgreSQL URL, `postgres://user:password@host:port/database`; the URL is a secret, so no variable holds it), `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`; use `json` in containers) and `RUST_LOG` (log filter, default `info`, for example `othertongue_api=debug`).
 
 DNS updater settings (`infra/dns/update.sh`; this is the only list until `docs/configuration.md` exists). All are environment variables. Only the token is secret, and it comes from a file. The updater refuses a setting that is not a whole number.
 
@@ -39,13 +39,76 @@ DNS updater settings (`infra/dns/update.sh`; this is the only list until `docs/c
 | `OT_DNS_API` | `https://desec.io/api/v1` | deSEC API base. Use https. |
 | `OT_DNS_TEST_MODE`, `OT_DNS_MAX_CYCLES`, `OT_DNS_SLEEP_CMD` | `0`, `0`, `sleep` | Tests only. Test mode allows a 0 interval and a 0 base. `OT_DNS_MAX_CYCLES` stops the script after that many checks. `OT_DNS_SLEEP_CMD` replaces `sleep`. Plain http is allowed in test mode only, and only for `http://127.0.0.1` with a numeric port. |
 
+## Database
+
+The API uses PostgreSQL 16 or later ([ADR-0001](adr/0001-technology-stack.md)). It does not start without a database, or with an older server. The connection does not use TLS, because the `sqlx` crate has no TLS feature here. Keep the database on the same host or on an internal network.
+
+Start a database for development (needs Docker). It listens on your machine only. The password is for this use only:
+
+```bash
+docker run -d --name ot-postgres -e POSTGRES_PASSWORD=dev-only -p 127.0.0.1:5432:5432 postgres:18-alpine
+mkdir -p ~/.othertongue
+echo "postgres://postgres:dev-only@127.0.0.1:5432/postgres" > ~/.othertongue/database-url
+export OT_DATABASE_URL_FILE="$HOME/.othertongue/database-url"   # for cargo run
+export DATABASE_URL="postgres://postgres:dev-only@127.0.0.1:5432/postgres"   # for cargo test
+```
+
+These commands work in a POSIX shell (Git Bash on Windows). `docker rm -f -v ot-postgres` removes the database and its data.
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `DATABASE_URL` | `cargo test`, `sqlx`, `cargo sqlx`, and the query macros at compile time | Database for development and tests. Each `#[sqlx::test]` test makes its own database, so the role needs `CREATEDB`. The running API does not read it. |
+| `SQLX_OFFLINE` | `cargo build`, `clippy`, `test` | `true` compiles the queries from `.sqlx/`, not from a live database. CI sets it. Set it when `DATABASE_URL` names a database without the current migrations. |
+
+With neither variable, `cargo build` and `cargo clippy` use `.sqlx/`. `cargo test` needs `DATABASE_URL`: the database tests fail without it.
+
+### Migrations and query data
+
+Migrations are in `apps/api/migrations/`. Each one has an `.up.sql` and a `.down.sql` file. The API contains them and applies them at start ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). Do not change a migration that `main` has: the API does not start if an applied migration differs.
+
+The `sqlx` command comes from `sqlx-cli`. Install the same version as the `sqlx` crate:
+
+```bash
+cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features postgres
+```
+
+| Task | Command |
+|---|---|
+| Add a migration | `sqlx migrate add -r --source apps/api/migrations <name>` |
+| Apply the pending migrations | `sqlx migrate run --source apps/api/migrations` |
+| Revert the last migration | `sqlx migrate revert --source apps/api/migrations` |
+| Update the query data after a change to a query or a migration | Apply the migrations, then run `cargo sqlx prepare --workspace -- --all-targets`. Commit `.sqlx/`. |
+| Check the query data, as CI does | `cargo sqlx prepare --check --workspace -- --all-targets` |
+
+## API client
+
+`packages/api-client` (`@othertongue/api-client`) makes the TypeScript client from the OpenAPI document ([ADR-0001](adr/0001-technology-stack.md)). The generator is `@hey-api/openapi-ts`. The app does not import the client yet.
+
+| Path in `packages/api-client/` | Contents |
+|---|---|
+| `openapi.json` | Copy of `GET /api/openapi.json`. Git ignores it. |
+| `src/generated/` | The generated client. Git ignores it. Do not edit it. |
+
+To make the client, start the API. Then run:
+
+```bash
+curl --fail http://127.0.0.1:8080/api/openapi.json -o packages/api-client/openapi.json
+npm run generate -w packages/api-client
+npm run check:generated -w packages/api-client
+```
+
+CI does the same in the `Rust (fmt, clippy, test)` job. It keeps both items for 7 days in the artifact `api-client`.
+
+To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with `routes!` in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together.
+
 ## Check and test
 
 | Command | What it does |
 |---|---|
 | `cargo fmt --all -- --check` | Checks Rust formatting. Run `cargo fmt --all` to fix. |
 | `cargo clippy --all-targets --locked -- -D warnings` | Rust lints. Any warning fails. |
-| `cargo test --locked` | Rust tests. |
+| `cargo test --locked` | Rust tests. The database tests need `DATABASE_URL` ([Database](#database)). |
+| `cargo sqlx prepare --check --workspace -- --all-targets` | Checks that `.sqlx/` matches the queries and the schema. Needs `sqlx-cli` and a database with the migrations ([Database](#database)). |
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
 | `npm run lint` | ESLint. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
@@ -275,6 +338,7 @@ pre-commit runs the fast checks. CI runs the full checks for code and dependenci
 | Secret scan (gitleaks) | Yes (staged changes only, also with `--all-files`) | `Secret scan (gitleaks)` (full history) |
 | `cargo fmt`, `cargo clippy` | Yes (when `.rs` files change) | `Rust (fmt, clippy, test)` |
 | `cargo test` | No | `Rust (fmt, clippy, test)` |
+| Migrations apply and revert, `cargo sqlx prepare --check`, API start, OpenAPI document, TypeScript client generation and type check | No | `Rust (fmt, clippy, test)` (with a PostgreSQL service) |
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |
