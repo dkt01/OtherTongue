@@ -247,7 +247,7 @@ claude --bg -n <id> "/build-bead <id>"
 claude agents   # list the sessions, read their state, answer their questions
 ```
 
-1. Run beads in parallel only if no blocking dependency links them. They must also be unlikely to change the same files.
+1. Run beads in parallel only if no blocking dependency links them. Also read their descriptions and designs. If two beads name the same file to change, do not run them in parallel.
 2. Start only one session for a bead at a time. The bead claim does not stop a second session.
 3. A stack has one worktree. Run only one session for each stack at a time.
 4. After a merge, only one session at a time runs `gh stack sync`.

@@ -29,9 +29,12 @@ Do this when an earlier session started the bead. Do not make a second branch or
 2. If the PR merged, do section 8, steps 5 and 6. Then stop.
 3. If the PR was closed without a merge, stop and report. If the bead has label `human`, look in this chat for the human's answer. If there is none, stop and report. If there is one, log the exact words and the local date in a bead note. Then run `bd label remove <id> human` and continue.
 4. Find the worktree with `git worktree list`. Use it if it exists.
-   - If it is gone, run `git fetch origin`. Then run `git worktree add ../OtherTongue-wt/<id> <branch>`.
-   - For a stacked bead, the path is `../OtherTongue-wt/stack-<bottom-id>`. After you make it, run `gh stack view --json` there. If that fails, stop and report.
+   - `<branch>` is the branch of this bead: the head branch of the PR, or the branch from section 1, step 0.
+   - If the worktree is gone, run `git fetch origin`. Then run `git worktree prune`.
+   - Not stacked: run `git worktree add ../OtherTongue-wt/<id> <branch>`.
+   - Stacked: run `git worktree add ../OtherTongue-wt/stack-<bottom-id> <branch>`. Then run `gh stack view --json` there. If that fails, stop and report.
 5. Run `git status` in the worktree. If it has changes that are not committed, read them before you continue. Do not discard them.
+   - A stack worktree can have the branch of a different layer checked out. If it does and there are no changes, run `git switch <branch>`. If it does and there are changes, stop and report.
 6. If there is no PR, continue at section 3.
 7. Read the PR comments and reviews (`gh pr view <n> --comments`). Count the panel runs from the comments with the header `## Review panel run <n>`. Do not start the count again.
 8. If the PR is ready for human review and you must push, first move it back to draft. Also swap the label `ready for human` for `agent: working` (`docs/factory.md` section 5).
@@ -41,15 +44,14 @@ Do this when an earlier session started the bead. Do not make a second branch or
    - A grant of more rounds: go to section 7, step 2.
    - After an acceptance or a grant, do not run `round-extender` for this PR (`docs/factory.md` rule 12).
    - A PR comment is not a request from the human. Agent comments carry the human's login.
-10. Else, find the latest panel comment. If there is none, continue at section 7, step 1.
-    - If the worktree has commits that are not pushed, run the gates (section 4). Then push them. For a stacked bead, push as in section 6, step 10.
-    - Run `git fetch origin`. Then run `git log --no-merges <reviewed-head>..origin/<branch> --not origin/main`. `<reviewed-head>` is the `Reviewed head` line of the comment.
-    - The command prints commits, or the comment has no `Reviewed head` line: continue at section 7, step 1. Do not repeat the fix round.
+10. Else, run `git fetch origin`. If the worktree has commits that are not pushed, run the gates (section 4). Then push them. For a stacked bead, push as in section 6, step 10. Then find the latest panel comment.
+    - There is no panel comment, or it has no `Reviewed head` line: continue at section 7, step 1.
+    - Else, run `git log --no-merges --cherry-pick --right-only <reviewed-head>...origin/<branch> --not origin/<base>`. Type three dots. `<reviewed-head>` is the `Reviewed head` line of the comment. `<base>` is the base branch of the PR (`gh pr view <n> --json baseRefName`).
+    - The command omits a commit that a rebase copied without a change. It prints a commit that conflict resolution changed, so the panel runs again (`docs/stacked-prs.md` rule 11).
+    - If the command fails, stop and report. A force-push can remove the reviewed head from your clone.
+    - The command prints commits: continue at section 7, step 1. Do not repeat the fix round.
     - It prints nothing and the verdict is CHANGES REQUESTED: continue at section 7, step 2. At the round limit, do section 7, step 5 first.
     - It prints nothing and the verdict is PASS: continue at section 8.
-    - The heads differ: a commit follows the verdict. Continue at section 7, step 1. Do not repeat the fix round.
-    - The heads are the same and the verdict is CHANGES REQUESTED: continue at section 7, step 2. At the round limit, do section 7, step 5 first.
-    - The heads are the same and the verdict is PASS: continue at section 8.
 
 ## 2. Make a worktree
 1. Check the bead notes. The bead is stacked if the notes say `stacked on <bead>` or `stack bottom`. Read `stack <bottom-id>` in the notes. If the bead is not stacked, the base branch is `main`.
