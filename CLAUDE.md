@@ -2,6 +2,36 @@
 
 This file provides instructions and context for AI coding agents working on this project.
 
+## Bead implementation workflow
+
+When the human assigns a bead for implementation, use the `build-bead`
+skill. Do this even if the request says "begin implementation" or does
+not name the skill. Read the bead and check blockers. Claim new work before
+editing. Follow the skill's resume path for existing work. A
+request that explicitly limits the work to a partial investigation or draft
+keeps that limit.
+
+Before changing project files, create a dedicated worktree for the bead as
+the skill describes. A branch alone is not isolation. If the session already
+has its own managed worktree for this bead, use it. Create or switch to the
+expected bead branch there.
+For a declared stack, use its dedicated stack worktree. Do not switch the
+shared checkout to the bead branch or edit another bead's files. If sandbox
+permissions prevent the worktree, request the required access or report the
+exact blocker. Do not continue in the shared checkout.
+
+For bead implementation only, this repository opts in to the factory's
+commit and push workflow. For these assignments, this opt-in takes precedence
+over the generic conservative and minimal Beads session-close examples below.
+An ordinary assignment authorizes the workflow through a reviewed PR ready
+for the human. This includes necessary commits, branch pushes, and PR updates.
+It does not authorize merging a PR, approving
+a human gate, or Beads remote sync. Continue through the acceptance criteria,
+validation, review, and fixes. Do not hand off a partial batch as completed.
+Honor an explicit narrower request, a higher-priority constraint, or a real
+blocker. State any unfinished work and its exact blocker in the bead and the
+handoff.
+
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:46cd31e7 -->
 ## Beads Issue Tracker
 
