@@ -33,7 +33,7 @@ Each question has a default. If you give no answer, the build uses the default.
 | # | Question | Default |
 |---|---|---|
 | 1 | Which option: A, B or C? | A |
-| 2 | Which lesson is "Next"? See [The "Next" rule](#the-next-rule). Do you also want a "Speech only" filter, with its own "Next"? | The first lesson that is not done, after the furthest lesson that you completed in course order. No "Speech only" filter. |
+| 2 | Which lesson is "Next"? See [The "Next" rule](#the-next-rule). Note: with the default, "Next" offers no script lesson until the learner completes one. | The per-strand rule. A strand counts after the learner completes one lesson of it. The other choice: both strands always count. Then a speech-only learner gets the first script lesson as "Next" until they complete it. |
 | 3 | Are all lessons open, with no locks? | Yes. Then there are no "unlocked" notices. |
 | 4 | Is "Start again from scratch" the right name? The action clears the done mark, but not your review schedule (ADR-0011 question Q4). The accessibility reviewer proposes "Mark as not done". | Keep "Start again from scratch". The text under the button and the dialog say what stays. |
 | 5 | Is redo for one lesson only, not for a unit or the whole course? | One lesson only. |
@@ -44,19 +44,23 @@ Each question has a default. If you give no answer, the build uses the default.
 
 ## The "Next" rule
 
-This is the default of question 2.
+This is the default of question 2. The two strands are speech and script.
 
-1. **Main path.** Find the furthest lesson in course order that the learner ever completed. "Next" is the first lesson after it that is not done. With no completed lesson, "Next" is the first lesson.
-2. **Script path.** The same rule, with script lessons only.
-3. **"Next" does not go backward.** A lesson that the learner passed over stays "Not started". The learner opens it from the list.
-4. **Reset.** A reset lesson still counts for "the furthest lesson that the learner ever completed". So a reset never moves "Next". The reset of an early lesson shows that lesson as "Not started" (screen 8). ADR-0011 section 5, step 4 reads reset lessons in a similar way. `rebuildProgress` does not give this value yet, so bead 6l7.26 must add it.
-5. **Speech-only learner.** The course order mixes speech and script lessons. So "Next" on the main path is often a script lesson just ahead. It is never an older script lesson. The learner opens the next speech lesson from the list. After the learner completes it, "Next" is after it. A "Speech only" filter removes this problem, but it adds a third view to design and test. Curriculum A10 lets a learner take speech with no script lessons.
-6. **Script-first learner.** A learner who goes far on the script path moves "Next" on the main path forward too. The main path then passes over earlier speech lessons.
-7. **End of the course.** If every lesson after the furthest one is done, but some earlier lessons are not done, show no "Next". Say how many lessons are not done, and link to the list. This state is not drawn.
+1. **Furthest lesson.** For each strand, find the furthest lesson in course order that the learner ever completed.
+2. **Next in a strand.** It is the first lesson of that strand after the furthest one that is not done.
+3. **Main path.** Only a strand with at least one completed lesson counts. "Next" is the earliest in course order of the "next" lessons of those strands. With nothing completed, "Next" is the first lesson of the course.
+4. **Script path.** "Next" is the "next" lesson of the script strand. With no completed script lesson, it is the first script lesson.
+5. **No backward move in a strand.** A lesson that the learner passed over stays "Not started". The learner opens it from the list. One strand can be far behind the other. Then "Next" is in the strand that is behind, and no lesson of it is passed over.
+6. **Reset.** A reset lesson still counts as completed for step 1. So a reset never moves "Next". The reset of an early lesson shows that lesson as "Not started" (screen 8). ADR-0011 section 5, step 4 reads reset lessons in a similar way. `rebuildProgress` does not give this value yet, so bead 6l7.26 must add it.
+7. **Speech-only learner.** "Next" is always a speech lesson. No "Speech only" filter is needed (curriculum A10).
+8. **Script-only learner.** After the first completed script lesson, "Next" on both paths is a script lesson.
+9. **Learner who wants both.** "Next" offers no script lesson until the learner completes one. The learner opens the first one from the list or the script path. The first-run tip says this. Curriculum section 3 says that the main path does both strands, so this is a real cost of the rule.
+10. **Pack changes.** "Furthest" uses all lessons ever completed, at their current place in the installed pack. A removed lesson does not count, and a removed or reordered lesson can make "Next" jump forward or backward, which we accept.
+11. **No "Next".** No counted strand has a "next" lesson, but some lessons are not done. Then show no "Next". Say how many lessons are not done, and link to the list. Screen 11 of option A draws this state. If you choose B or C, beads 6l7.55 and 6l7.68 must design it.
 
 ## How to open
 
-Open a file in a browser. Each file is static and self-contained. Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. Use the links at the top to go to a screen. Screen numbers are the same in all 3 files, so you can compare them. Nothing works when you press it.
+Open a file in a browser. Each file is static and self-contained. Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. Use the links at the top to go to a screen. Screens 1 to 10 have the same numbers in all 3 files, so you can compare them. Nothing works when you press it.
 
 | # | Screen |
 |---|---|
@@ -70,6 +74,7 @@ Open a file in a browser. Each file is static and self-contained. Each screen sh
 | 8 | After the reset |
 | 9 | All lessons done, reviews still due |
 | 10 | Loading and content error |
+| 11 | Option A only: no "Next", but lessons are not done |
 
 The folder has no image files, as in bead 6l7.30.
 
@@ -121,7 +126,7 @@ The last three rows are a **proposal for bead 6l7.26**, which writes the progres
 
 **Bead 6l7.69** lists listening, reading, speaking and writing. "Typed recall" is not writing in Telugu script, because English letters count. The bead needs a change for this third row.
 
-**New pack.** When a pack adds lessons, the totals grow and they show as "Not started". A new lesson before "Next" does not become "Next". The "All lessons done" state then ends. A new lesson after the furthest completed lesson becomes "Next".
+**New pack.** When a pack adds lessons, the totals grow, and the new lessons show as "Not started". The "All lessons done" state then ends. A new lesson can become "Next" only if it is in a counted strand, after the furthest completed lesson of that strand.
 
 **Mock data:** lesson titles, counts, dates and the order of lessons in unit 3 are invented. Unit titles and lesson totals come from the curriculum. Some unit titles are shortened. Words come from `content/te/lexemes` and the curriculum. They are drafts, and no native speaker checked them. The letter records (`akshara`) do not exist yet, so their romanization is sample text.
 
