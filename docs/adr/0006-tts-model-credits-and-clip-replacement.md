@@ -124,6 +124,7 @@ Rules:
 4. **Consistency check.** Each production review batch has 3 hidden repeat pairs (the spike also used 3 pairs). A pair disagrees if either score ("correct sounds" or "natural") differs by more than 1 point between the two copies, or if one copy is `approved` and the other is `rejected`. So a pair that crosses the approval bar disagrees, even with a 1-point difference. This rule has not been tried on real review sessions (Q1). If 2 or more of the 3 pairs disagree, do not use the batch. Ask for a second session.
 5. The reviewer is `ns-1` or another native speaker with an opaque ID ([ADR-0007](0007-content-licence-and-source-use.md) section 5). The clip record stores the opaque ID only.
 6. Lesson audio ships only in state `approved`. This follows [pedagogy](../pedagogy.md) principle 7: a native speaker checks all lesson audio.
+   - Alpha packs keep this rule ([ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A1).
 7. If the written text is wrong, fix the content first. Then make the clip again. Do not rate a clip against wrong text.
 
 ### D5. Replacement ladder for a bad clip
@@ -164,6 +165,7 @@ The amended spike rule 3 asks for this limit. Q3 asks the human to confirm the n
 2. **Sentences first.** The spike rated no lesson-length sentence. Before the first production review batch, run one blind batch of about 20 lesson-length lines with `te-lalitha-v1`. Use the method in "New voice or new pin". If it fails, stop and flag it to the human.
 3. **Ship limit.** A known-bad clip never ships. The share of bad clips in a shipped pack is 0 %. Each bad clip is fixed by the ladder or goes to step 6.
 4. **No-audio limit.** At most 5 % of the items in a pack can ship with no audio (ladder step 6). Count only items that have an audio slot. Every lesson dialogue line must have audio. If a line has no approved clip, rewrite the line. Above the limit, fix more items with content fixes, presets or hints. If the pack is still above the limit, the human decides: ship it with the gap shown, or move the items to a later pack. Recordings can close the gap, but the pack does not wait for them.
+   - Alpha packs: [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A2 changes this rule. Strict mode keeps it.
 5. The pack build prints these counts: clips for each state, the share of bad clips, the share of `rejected` clips, ladder steps used, items with no audio. The limit in rule 1 uses bad clips only. The share of `rejected` clips shows the review cost. The counts go into the Review Packet of the content PR.
 
 **New voice or new pin.** A new default preset, a new speaker, or a new model pin needs a native rating first. Use the spike method: a blind set of at least 20 clips, with 3 repeat pairs. Include words and lesson-length lines. Report the share of `rejected` clips too. It passes if the median "correct sounds" is 4 or higher and at most 3 clips of 20 are bad (the spike rate). A set of 20 is small. Treat a narrow pass or a narrow fail as a reason to rate 20 more.
@@ -228,6 +230,7 @@ The device voice (`speechSynthesis`) speaks only text that is not in a pack: use
 4. Start speech only from a user gesture (iOS needs it).
 5. The speak button has an accessible name that includes the text it speaks (the naming rules in D12 rule 5 apply). For runtime user input, the name is "Speak" plus the input text. The ux-designer sets the rest. In a quiz, D12 rule 5 wins: the name does not include the text, because that would give the answer away.
 6. Pack items never use the device voice, also when they have no clip. The quality of the device voice is not reviewed.
+   - Alpha packs: [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A3 changes this rule. Strict mode keeps it.
 7. The spike did not test device voices on phones. The front-end bead for runtime speech tests one Android phone and one iPhone first.
 
 The ux-designer writes the wording and the layout. This ADR sets only the rules.
@@ -244,6 +247,7 @@ The ux-designer writes the wording and the layout. This ADR sets only the rules.
 4. The app shows the same credits on its About screen. The landing site shows them too. Bead OtherTongue-6l7.23 builds this.
 5. The card asks users to consider citing the Indic Parler-TTS paper. Put the citation on the credits page. It is a courtesy, not a licence duty.
 6. **Labels in the app.** Mark each clip as "synthetic voice" or "recorded by a native speaker". Show this label and the "unverified" label as visible text. Do not show them with colour alone, and not only as a tooltip or a `title` attribute. legal-privacy checks if any law asks for a label on synthetic audio (follow-up).
+   - Alpha packs: [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A4 adds the draft banner and the label "Draft audio".
 7. When the first audio pack ships, move the credit line into `content/NOTICE.md` ([ADR-0007](0007-content-licence-and-source-use.md) follow-up). Then the spike `NOTICE.md` is not the only copy.
 8. **Takedown contact.** The takedown contact and process from [ADR-0007](0007-content-licence-and-source-use.md) risk R8 must exist before the first audio pack ships.
 
@@ -263,6 +267,7 @@ The ux-designer writes the wording and the layout. This ADR sets only the rules.
 2. Script and meaning are always available for an item. Romanization shows by default and is always available in one action, except in a listening exercise or a quiz. There, script, romanization and meaning show after the answer, or in the text-only version (rule 1). Audio is never the only way to get them.
 3. An item with no clip shows the text "No audio for this word". Do not show an empty or disabled play button with no text.
 4. The pack build refuses a listening-only exercise whose item has no clip.
+   - Alpha packs: [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A5 changes this rule. Strict mode keeps it.
 5. Clips play only when the learner presses a button. Do not autoplay. Name the play button as follows:
    - In lessons and the dictionary: the name is visible text. It holds the word in a `lang="te"` span, plus the romanization or the meaning. Example: "Play అమ్మ (amma)".
    - In quizzes: the name is "Play audio" and the item number, for example "Play audio, item 3". The name must not give the answer away.

@@ -224,6 +224,8 @@ Otherwise the lesson is **draft**. The state is not a field in the lesson file, 
 
 **Alpha mode.** Bead OtherTongue-6l7.157 designs the alpha mode. It decides the draft flag for each lesson and each clip. It decides the banner "Draft lesson, not yet checked by a native speaker". It also decides how the build selects the mode, the alpha release path and the label rule of [factory.md](../factory.md) section 5. Alpha 0 does not use the strict release workflow.
 
+[ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) gives the alpha mode and answers the question below (section 10, row A8).
+
 Question for bead OtherTongue-6l7.157: in an alpha pack, a draft lesson can have items with no clip. On a device with no Telugu voice, this ADR proposes that listening steps use the skip of ADR-0006 D12, rule 1. This conflicts with ADR-0006 D12 rule 4. Consequences lists the amendment.
 
 ## 7. New-item budget and lesson length
@@ -236,6 +238,7 @@ Question for bead OtherTongue-6l7.157: in an alpha pack, a draft lesson can have
    - If the installed pack has no such step, the caller does not add the item.
    - In a strict pack, the caller adds due reviews only for items that are `native-verified` in the installed pack.
    - The same copy rule applies to the review session of bead OtherTongue-6l7.67.
+   - Amendment: [ADR-0011](0011-spaced-repetition-scheduler.md) section 5, steps 4 and 5 copy only from lessons that the learner completed. They add a fallback when no step matches the facets.
 3. The 15-minute limit is a design guess. The alpha test measures the real time.
 
 ## 8. Refresher quizzes
