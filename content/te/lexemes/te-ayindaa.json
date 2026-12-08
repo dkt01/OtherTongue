@@ -21,7 +21,6 @@
     {
       "source": "te-src-ling-conversation",
       "locator": "Talking About Work",
-      "supports": ["meaning"],
       "note": "The source uses the longer form అయిపోయిందా for completion; confirm the shorter form's usage."
     }
   ],
