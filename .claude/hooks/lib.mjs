@@ -13,7 +13,7 @@ export async function readEvent() {
   }
 }
 
-/** Block the tool call: Claude Code shows stderr to the agent when exit code is 2. */
+/** Block the tool call: Claude Code and Codex show stderr to the agent when exit code is 2. */
 export function block(reason) {
   process.stderr.write(`BLOCKED by project hook: ${reason}\nSee docs/factory.md section 3.\n`);
   process.exit(2);

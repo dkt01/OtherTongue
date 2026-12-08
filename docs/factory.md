@@ -2,6 +2,8 @@
 
 This file gives the rules that apply to every agent in `.claude/agents/`. Each agent file refers to this file. Read it before you start work.
 
+The factory works with Claude Code and with Codex. Codex users read [codex.md](codex.md) for setup, tool names and differences.
+
 ## 1. Sources of truth
 
 | Item | Location |
@@ -181,11 +183,13 @@ The `/review-panel` skill gives the numbers. The next retrospective uses them to
 
 ## 6. Model tiers
 
-| Tier | Use for |
-|---|---|
-| haiku | Triage, proofreading, mechanical checks |
-| sonnet | Building, tests, most reviews, design options, content work |
-| opus | Architecture, skeptical review, security, legal/privacy, orchestration |
+| Tier (Claude Code) | Codex model | Use for |
+|---|---|---|
+| haiku | `gpt-6-luna` | Triage, proofreading, mechanical checks |
+| sonnet | `gpt-6.1-terra` | Building, tests, most reviews, design options, content work |
+| opus | `gpt-6.2-sol` | Architecture, skeptical review, security, legal/privacy, orchestration |
+
+The human chose the Codex mapping on 2026-12-07. [codex.md](codex.md#models) says what to do if your account does not have a model.
 
 ## 7. ADR workflow
 

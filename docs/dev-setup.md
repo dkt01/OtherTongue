@@ -27,6 +27,8 @@ git config remote.pushDefault origin
 
 The first `cargo` command in the repo installs the pinned Rust version automatically.
 
+To work with an AI coding agent, use Claude Code or Codex. Codex needs a few more steps, which include trust of the project hooks. See [codex.md](codex.md).
+
 A rebuild of the Telugu font subset is rare. It needs Python 3.11 or later and three Python packages in a virtual environment. See [building.md, "Telugu font subset"](building.md#telugu-font-subset).
 
 ## 2. Check the tools

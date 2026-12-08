@@ -1,4 +1,6 @@
-# Claude Code hooks
+# Agent hooks (Claude Code and Codex)
+
+Claude Code registers these hooks in `.claude/settings.json`. Codex registers them in `.codex/hooks.json` and runs them only after you trust them ([docs/codex.md](../../docs/codex.md#set-up)). In Codex, `guard-secrets` runs on `apply_patch`, and `guard-git` checks each command as bash and as PowerShell.
 
 These hooks enforce the hard rules in [docs/factory.md](../../docs/factory.md). They need Node.js 20 or later. They have no dependencies.
 
@@ -14,6 +16,7 @@ The `SessionStart` entry in `settings.json` (`bd prime`) belongs to beads, not t
 
 - It lexes the command. Text in quotes, PowerShell here-strings and bash heredocs is data, not commands. So a commit message that contains "gh pr merge" is allowed.
 - Bash uses `\` as the escape character. PowerShell uses `` ` ``.
+- It skips wrapper words such as `env`, `time`, `rtk` and `rtk proxy` before a command.
 - It follows `cd <dir>`, `git -C <dir>`, and `git checkout` or `git switch` inside one command. It checks the branch of the repository that the command acts on. This matters for builder agents that work in worktrees.
 
 ## Limits
@@ -25,7 +28,7 @@ If `node` is missing, the hooks fail open: Claude Code treats the error as non-b
 ## Test
 
 ```sh
-node --test .claude/hooks/test/hooks.test.mjs
+npm run test:hooks
 ```
 
 The tests make temporary git repositories in the system temp folder. They use the variable `OT_HOOK_BRANCH` to set a branch without git. The hooks read this variable only when `NODE_ENV=test`.

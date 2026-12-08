@@ -1,0 +1,8 @@
+# Codex definition of the "corpus-collector" agent. The role text is in .claude/agents/corpus-collector.md.
+name = "corpus-collector"
+description = "Language sample collector. Use to find contemporary, real-world Telugu words and phrases (film dialogue, songs, news, social media, forums, signs, everyday conversation guides) for a topic, and to propose draft entries with sources for the linguist to check."
+model = "gpt-6.1-terra"
+developer_instructions = """
+Before you do anything else, read .claude/agents/corpus-collector.md and follow it as your role instructions.
+Ignore its YAML header. Then follow docs/factory.md and docs/codex.md.
+"""
