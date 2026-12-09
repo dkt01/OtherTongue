@@ -5,9 +5,20 @@
   "language": "te",
   "script": "బాగున్నాను",
   "romanization_iso15919": "bāgunnānu",
-  "romanization_casual": ["baagunnaanu", "bagunnanu", "bagunnaanu"],
+  "romanization_casual": ["baagunnaanu", "bagunnanu", "bagunnaanu", "baagunnanu"],
   "gloss_en": ["I am well"],
   "part_of_speech": "phrase",
+  "forms": [
+    {
+      "id": "te-bagunnanu-colloquial",
+      "kind": "colloquial",
+      "script": "బానే ఉన్నాను",
+      "romanization_iso15919": "bānē unnānu",
+      "romanization_casual": ["baane unnaanu", "bane unnanu", "baane unnanu", "bane unnaanu"],
+      "gloss_en": ["I am fine"],
+      "register": "colloquial"
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -20,24 +31,32 @@
       "note": "The source puts the word for I before it."
     },
     {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source puts the word for I before it and gives it as the usual answer."
+    },
+    {
       "source": "te-src-ling-how-are-you",
       "locator": "Replies to how are you",
       "supports": ["existence", "meaning", "form"],
-      "note": "The word starts a longer reply that asks about the other person."
+      "note": "The word starts a longer reply that asks about the other person. Not read in the i3w.44 check."
     },
     {
       "source": "te-src-eemaata-chinna-request",
       "locator": "Story dialogue: reply to a greeting at an airport",
-      "note": "The reply uses the related form బానే ఉన్నాను."
+      "supports": ["existence", "meaning", "form"],
+      "note": "For the form బానే ఉన్నాను."
     }
   ],
-  "note": "Core entry list GRT-06. Draft; usage and romanization need linguistic review. A story reply uses the related form బానే ఉన్నాను; check which reply is most usual.",
+  "questions": ["pending-grt-how-are-you-reply"],
+  "note": "Core entry list GRT-06. The register of the form బానే ఉన్నాను is agent judgment.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

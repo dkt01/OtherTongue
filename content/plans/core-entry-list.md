@@ -228,7 +228,7 @@ Three rows add a form of a seed lexeme and say so: NUM-11 (నూట), BOD-11 (�
 | GRT-08 | ధన్యవాదాలు | dhanyavādālu | thank you (formal). OM spells it ధన్యవాదములు | frm | WV, OM; OS 239 |
 | GRT-09 | థాంక్స్ | thāṁks | thanks (English loan) | col | WV, LI; OS 0 |
 | GRT-10 | దయచేసి | dayacēsi | please | frm | WV, OM; OS 149 |
-| GRT-11 | క్షమించండి | kṣamiñcaṁḍi | sorry, excuse me (polite) | neu / frm | WV, LI, OM; OS 58 |
+| GRT-11 | క్షమించండి | kṣamiṁcaṁḍi | sorry, excuse me (polite) | neu / frm | WV, LI, OM; OS 58 |
 | GRT-12 | సారీ | sārī | sorry (English loan) | col | Reason: common in speech; OS 2 |
 | GRT-13 | ఏమండీ | ēmaṁḍī | excuse me; to get attention | neu | LI; OS 0 |
 | GRT-14 | అండి | aṁḍi | polite particle added to a sentence. "Sir, madam" is సార్ and మేడం (English loans) | neu | LI; OS 0 |
