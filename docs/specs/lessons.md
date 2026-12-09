@@ -210,7 +210,7 @@ A script lesson can quiz a word that no `present` step showed, if all its akshar
 | ం, ః | the `anusvara` item, the `visarga` item |
 | Any other character | the word is not decodable |
 
-Such a word can be only in `recognition`, `listening` and `matching` steps. It can use only the `script`, `audio` and `romanization` facets. An akshara has no `romanization` facet. So if a step asks a decodable word on `romanization`, all its choices or pairs must be words.
+Only `recognition`, `listening` and `matching` steps can quiz such a word. For that word, a step can use only the `script`, `audio` and `romanization` facets. An akshara has no `romanization` facet. So if a step asks a decodable word on `romanization`, all its choices or pairs must be words.
 
 ## 4. Real-world fonts
 
@@ -317,7 +317,7 @@ Not built yet: the pack build has no `--mode` option, writes no `mode` or `draft
 
 ### Lesson states in the report
 
-For each lesson in a track, the validator and the pack build print one line with the state in each mode. The table gives the cases.
+For each lesson in a track, the validator prints one line with the state in each mode. The pack build must print the same line (bead OtherTongue-6l7.49). The table gives the cases.
 
 | Case | Strict mode | Alpha mode |
 |---|---|---|
@@ -463,11 +463,13 @@ Are suffixes such as ని, కి, లో and గారు particle lexemes or
 
 ## Spec questions
 
+The human accepted these 4 answers on 2026-12-08 (review of PR #98). None of them needs a new validator check.
+
 | # | Question | Answer |
 |---|---|---|
-| 1 | In a listening step, can the carrier word W in the clip give the answer away? | Proposal: no new rule. The clip says the unit first, and W only repeats its sound. W is not on the screen. The linguist checks this with the frames (bead OtherTongue-grp). |
+| 1 | In a listening step, can the carrier word W in the clip give the answer away? | No new rule. The clip says the unit first, and W only repeats its sound. W is not on the screen. The linguist checks this with the frames (bead OtherTongue-grp). |
 | 2 | Does the SRS ADR state that items with no quiz are not enrolled? | Yes: [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) section 1, rule 5. |
-| 3 | ఞ in జ్ఞ sounds like "gn". Do the allowed positions mean the written letter or the sound? | Proposal: the written letter, because the quiz tests reading. Open until the linguist confirms (bead OtherTongue-grp). |
+| 3 | ఞ in జ్ఞ sounds like "gn". Do the allowed positions mean the written letter or the sound? | The written letter, because the quiz tests reading. The allowed positions in section 3 are still proposals (bead OtherTongue-grp). |
 | 4 | Add a validator check that W is met, shown or decodable? | Not in v1. No field names W, and a guess from `tts_text` depends on a frame that is not confirmed. Authors and the audio review check W. A field for W is an additive change. |
 
 ## Links

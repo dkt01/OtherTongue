@@ -3,6 +3,8 @@
  * section 4. The lesson spec (docs/specs/lessons.md, section 3) gives the tables.
  */
 
+import { FORBIDDEN_INVISIBLE, ZWJ, ZWNJ } from './text.ts';
+
 export const AKSHARA_KINDS = [
   'vowel',
   'consonant',
@@ -15,8 +17,6 @@ export const AKSHARA_KINDS = [
   'conjunct',
 ] as const;
 export type AksharaKind = (typeof AKSHARA_KINDS)[number];
-
-import { FORBIDDEN_INVISIBLE, ZWJ, ZWNJ } from './text.ts';
 
 const VIRAMA = '్';
 
