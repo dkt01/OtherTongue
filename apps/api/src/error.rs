@@ -6,6 +6,7 @@
 
 use axum::{
     Json,
+    extract::rejection::{JsonRejection, PathRejection, QueryRejection},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
@@ -20,6 +21,27 @@ pub enum ApiError {
     /// The path exists, but not for this method.
     #[error("method not allowed")]
     MethodNotAllowed,
+    /// The request body could not be read.
+    #[error("bad request")]
+    BadRequest,
+    /// The request body is not valid JSON.
+    #[error("invalid json")]
+    InvalidJson,
+    /// The body is valid JSON, but a field is missing or has the wrong type.
+    #[error("invalid body")]
+    InvalidBody,
+    /// The query string does not match the parameters of the route.
+    #[error("invalid query")]
+    InvalidQuery,
+    /// A path parameter has the wrong form.
+    #[error("invalid path")]
+    InvalidPath,
+    /// The request body is larger than the limit.
+    #[error("payload too large")]
+    PayloadTooLarge,
+    /// The `Content-Type` is not `application/json`.
+    #[error("unsupported media type")]
+    UnsupportedMediaType,
     /// SMTP is not configured, so no mail can be sent (ADR-0004 section 3).
     #[error("email unavailable")]
     EmailUnavailable,
@@ -40,6 +62,15 @@ impl ApiError {
         match self {
             Self::NotFound => (StatusCode::NOT_FOUND, "not_found"),
             Self::MethodNotAllowed => (StatusCode::METHOD_NOT_ALLOWED, "method_not_allowed"),
+            Self::BadRequest => (StatusCode::BAD_REQUEST, "bad_request"),
+            Self::InvalidJson => (StatusCode::BAD_REQUEST, "invalid_json"),
+            Self::InvalidBody => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_body"),
+            Self::InvalidQuery => (StatusCode::BAD_REQUEST, "invalid_query"),
+            Self::InvalidPath => (StatusCode::BAD_REQUEST, "invalid_path"),
+            Self::PayloadTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, "payload_too_large"),
+            Self::UnsupportedMediaType => {
+                (StatusCode::UNSUPPORTED_MEDIA_TYPE, "unsupported_media_type")
+            }
             Self::EmailUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "email_unavailable"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
@@ -53,6 +84,39 @@ impl IntoResponse for ApiError {
         }
         let (status, error) = self.status_and_code();
         (status, Json(ErrorBody { error })).into_response()
+    }
+}
+
+// The rejection texts can quote the input, so they are dropped here. They go
+// neither to the client nor to the log.
+
+impl From<JsonRejection> for ApiError {
+    fn from(rejection: JsonRejection) -> Self {
+        match rejection {
+            JsonRejection::JsonSyntaxError(_) => Self::InvalidJson,
+            JsonRejection::JsonDataError(_) => Self::InvalidBody,
+            JsonRejection::MissingJsonContentType(_) => Self::UnsupportedMediaType,
+            other if other.status() == StatusCode::PAYLOAD_TOO_LARGE => Self::PayloadTooLarge,
+            _ => Self::BadRequest,
+        }
+    }
+}
+
+impl From<QueryRejection> for ApiError {
+    fn from(_: QueryRejection) -> Self {
+        Self::InvalidQuery
+    }
+}
+
+impl From<PathRejection> for ApiError {
+    fn from(rejection: PathRejection) -> Self {
+        // A server error means that the handler and its route do not agree.
+        // That text names no input, so it can go to the log.
+        if rejection.status().is_server_error() {
+            Self::Internal(Box::new(rejection))
+        } else {
+            Self::InvalidPath
+        }
     }
 }
 
@@ -74,6 +138,17 @@ mod tests {
         let cases = [
             (ApiError::NotFound, 404, "not_found"),
             (ApiError::MethodNotAllowed, 405, "method_not_allowed"),
+            (ApiError::BadRequest, 400, "bad_request"),
+            (ApiError::InvalidJson, 400, "invalid_json"),
+            (ApiError::InvalidBody, 422, "invalid_body"),
+            (ApiError::InvalidQuery, 400, "invalid_query"),
+            (ApiError::InvalidPath, 400, "invalid_path"),
+            (ApiError::PayloadTooLarge, 413, "payload_too_large"),
+            (
+                ApiError::UnsupportedMediaType,
+                415,
+                "unsupported_media_type",
+            ),
             (ApiError::EmailUnavailable, 503, "email_unavailable"),
             (ApiError::Internal("boom".into()), 500, "internal"),
         ];

@@ -174,6 +174,20 @@ CI generates the client in the `Rust (fmt, clippy, test)` job. CI keeps `openapi
 
 To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with `routes!` in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together.
 
+To read input, use `ApiJson`, `ApiQuery` and `ApiPath` from `apps/api/src/extract.rs`, not the axum extractors. The axum extractors reject with plain text. Do not use the raw `Bytes`, `String` or `Form` extractors for input. Add the responses that apply to the `#[utoipa::path]` annotation of the endpoint:
+
+| Cause | Status and `error` code |
+|---|---|
+| The body is not valid JSON. | `400 invalid_json` |
+| The body cannot be read. | `400 bad_request` |
+| The query string does not match the route. | `400 invalid_query` |
+| A path parameter is not valid. | `400 invalid_path` |
+| The body is larger than 512 KiB. | `413 payload_too_large` |
+| The `Content-Type` is missing or is not `application/json`. | `415 unsupported_media_type` |
+| The JSON does not have the expected fields or types. | `422 invalid_body` |
+
+A handler that panics returns `500 internal`. The log has the source location of the panic. It does not have the panic message, because the message can quote input.
+
 ## Check and test
 
 | Command | What it does |

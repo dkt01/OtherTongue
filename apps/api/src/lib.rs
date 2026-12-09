@@ -6,24 +6,64 @@
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod extract;
 pub mod mail;
 mod routes;
 pub mod state;
 
-use axum::{Router, extract::Request};
-use tower_http::trace::TraceLayer;
+use std::any::Any;
+
+use axum::{
+    Router,
+    extract::{DefaultBodyLimit, Request},
+    response::{IntoResponse, Response},
+};
+use tower_http::{catch_panic::CatchPanicLayer, trace::TraceLayer};
 
 use crate::error::ApiError;
 use crate::state::AppState;
 
+/// Largest request body that an extractor reads (ADR-0002, "Server limits").
+const BODY_LIMIT: usize = 512 * 1024;
+
 /// Build the application router.
 pub fn app(state: AppState) -> Router {
     let (router, _document) = routes::router().split_for_parts();
+    finish(router, state)
+}
+
+/// Add the fallbacks, the layers and the state that every route gets.
+fn finish(router: Router<AppState>, state: AppState) -> Router {
     router
         .fallback(|| async { ApiError::NotFound })
         .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
+        .layer(DefaultBodyLimit::max(BODY_LIMIT))
+        // Inside the trace layer, so the log of a panic has the request span.
+        .layer(CatchPanicLayer::custom(panic_response))
         .layer(TraceLayer::new_for_http().make_span_with(path_only_span))
         .with_state(state)
+}
+
+/// Replace the default panic hook, which writes the panic message to stderr.
+/// The message can hold input, so this hook logs the source location only.
+/// Call it after the log subscriber is set up.
+pub fn install_panic_hook() {
+    std::panic::set_hook(Box::new(|panic| match panic.location() {
+        Some(at) => tracing::error!(
+            file = at.file(),
+            line = at.line(),
+            column = at.column(),
+            "panic"
+        ),
+        None => tracing::error!("panic at an unknown location"),
+    }));
+}
+
+/// Response for a handler that panics. The panic message can hold input, so it
+/// is dropped here: it reaches neither the client nor the log. The panic hook
+/// ([`install_panic_hook`]) has already logged the source location.
+fn panic_response(_panic: Box<dyn Any + Send>) -> Response {
+    ApiError::Internal("handler panicked".into()).into_response()
 }
 
 /// Request span with the method and path only. The query string is left out
@@ -33,7 +73,7 @@ fn path_only_span(request: &Request) -> tracing::Span {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use axum::body::Body;
     use axum::http::{Method, Request, StatusCode, header};
@@ -42,7 +82,7 @@ mod tests {
     use tower::ServiceExt;
 
     /// State with a pool that never connects, for routes that do not use the database.
-    fn state() -> AppState {
+    pub(crate) fn state() -> AppState {
         AppState::new(sqlx::PgPool::connect_lazy("postgres://localhost/unused").unwrap())
     }
 
