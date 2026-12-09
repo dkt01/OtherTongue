@@ -188,7 +188,7 @@ To add an endpoint, annotate the handler with `#[utoipa::path]` and register it 
 | `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree) and the DNS updater tests (`npm run test:infra`). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Needs `sh` and `curl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test is skipped on Windows. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175. Install the browser once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
-| `npm run content:validate` | Checks all content under `content/`. CI runs it as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
+| `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
 | `docker build -f apps/api/Dockerfile -t othertongue-api .` | Builds the API image from the repository root. CI builds and tests it on pull requests and pushes to `main` for both Linux amd64 and arm64. See [API image](deploy.md#api-image). |
 | `npm run build -w apps/web` then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-caddy .` | Builds the PWA and its content packs, then the Caddy image. CI tests it on pull requests and pushes the tested image on `main`. See [Caddy image](deploy.md#caddy-image). |
@@ -283,9 +283,9 @@ If the test fails, read the `TTI run` lines in the log. Reduce the work at start
 
 ### Content validator
 
-`npm run content:validate [-- --root <content folder>]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
+`npm run content:validate [-- [--root <content folder>] [--base <git ref>]]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
 
-Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Checks 9, 10 and 13 are not done yet (see the end of this section).
+Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Check 9 is done in part ([Rules against a base commit](#rules-against-a-base-commit)). Checks 10 and 13 are not done yet (see the end of this section).
 
 Checks on each file (JSON Schema and layout):
 
@@ -314,12 +314,36 @@ Output and exit codes:
 - The summary has `Entries`, `By state`, `By type` and `By tag`, then the counts of errors and warnings. `Entries` counts the lexemes, examples, kin rules and notes. The G1 report uses the summary. `By tag` ends with `(no tag) N` for entries with no tag. The counts include only files that passed the checks on each file.
 - After the summary, a lesson report gives one line for each lesson with its state in strict mode and in alpha mode ([specs/lessons.md](specs/lessons.md), "Lesson states in the report"). A state never fails the run. The validator has no mode option. With no lesson, it prints `Lessons: (none)`.
 - With errors, the errors and the summary go to stderr. Without errors, the summary goes to stdout.
-- The run prints a notice that `--base` does not exist yet, so the change rule is skipped.
-- Exit code 0: no error. 1: errors in the content. 2: a bad argument, a missing folder or an unexpected failure of the tool.
+- Without `--base`, the run prints a notice that the rules against a base commit are skipped. With `--base`, it prints the commit that it compared with.
+- Exit code 0: no error. 1: errors in the content. 2: a bad argument (for `--base`: no value, or a value that starts with `-`), a missing folder, a base that git cannot read, a `shipped-ids.json` at the base that is not valid, or an unexpected failure of the tool.
+
+#### Rules against a base commit
+
+`--base <git ref>` reads the records and `shipped-ids.json` of the content folder at that commit with `git`. Then it compares the content in your folder with them. To check your branch, run `git fetch origin`, then `npm run content:validate -- --base origin/main`. Rebase on `origin/main` first. If you do not, newer changes on `main` can show as errors.
+
+| Rule ([ADR-0008](adr/0008-content-schema.md)) | What is an error |
+|---|---|
+| Revision (section 10, change rules 1 and 2) | A new file with a `revision` other than 1. A content change without base `revision` + 1. A new `revision` with no content change. `source`, `language`, `track`, `unit` and `lesson` records have no `revision`. |
+| Append-only evidence (change rule 3) | An `evidence` or `reopened` item of the base that is removed or edited. |
+| Shipped items (change rule 7) | A record whose ID is in `shipped-ids.json` drops to `draft` and has no `superseded_by`. |
+| Shipped IDs (section 2, retired items rule 9) | An entry of `shipped-ids.json` at the base that is removed, or whose `first_pack` changes. A missing file at the base counts as empty. |
+
+A content change is any change of the parsed JSON, but not of `revision`, `verification`, `audio` or `tts_text`, or of the `audio` or `tts_text` of a form. A change of format, of key order or of the order of `forms` is not a content change.
+
+The rules compare files by path, so a deleted file gets no error from them. A base file that is not valid JSON gives a warning, and the record rules skip it.
+
+If the `schema_version` of a file differs from the base, the validator first migrates the base file with the scripts in `packages/content-tools/migrations/`. A script is named `<from>-to-<to>.ts` (for example `0001-to-0002.ts`). It exports `migrate(record)`, which returns the new record with the new `schema_version`. A missing script is an error that names it.
 
 Not done yet:
 
-- Rules that need a base commit (`--base`, ADR-0008 check 9, bead OtherTongue-i3w.53): the change rule, kin rule 7 (evidence and `reopened` targets are paths of the rule), "evidence targets exist", the batch file rule 6 warning, and the verification report.
+- The rest of check 9:
+  - Reopen, demotion, promotion and supersede rules (bead OtherTongue-i3w.54).
+  - Rules for evidence and `reopened` items that a PR adds: their targets (also kin rule 7) and the batch file rule 6 warning (bead OtherTongue-i3w.55).
+  - Batch file change rules (bead OtherTongue-i3w.56).
+  - Question ID kinds, and closing and replacing a question (bead OtherTongue-i3w.57).
+  - Repair of a duplicate and the audio open-row fill (bead OtherTongue-i3w.58).
+  - The verification report and the list of items that are ready for `native-verified` (bead OtherTongue-i3w.59).
+  - The git-history warning and the re-promotion history (bead OtherTongue-i3w.60).
 - The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
 - The audio checks (check 13, the ADR-0009 beads).
 
@@ -412,7 +436,7 @@ To prepare a content change with new IDs:
 2. Inspect both JSON files and commit them.
 3. Run the normal pack build.
 
-The append-only comparison of shipped IDs with the base commit is the work of bead OtherTongue-i3w.53.
+The file is append-only. `npm run content:validate -- --base <git ref>` rejects a removed or changed entry ([Rules against a base commit](#rules-against-a-base-commit)).
 
 ## Telugu font subset
 
@@ -488,6 +512,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
 | Pack version check against the base commit (`check-base-cli.ts`, run from the repository root) | No | `Content (schema, validate)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
+| Content rules against the base commit (`npm run content:validate -- --base <git ref>`) | No | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
 
 `Rust (fmt, clippy, test)`, `Rust dependencies (cargo-deny)`, `Web (format, lint, check, test, build)` and `Secret scan (gitleaks)` are required checks on `main`. `End-to-end (Playwright, axe, TTI)` must be a required check too. A human adds it to the branch ruleset. `Content (schema, validate)` is not required yet. [ADR-0008](adr/0008-content-schema.md) section 14 (CI job, rule 7) names three conditions for it:
@@ -500,11 +525,13 @@ When all three hold, a human adds the job to the branch ruleset.
 
 On a pull request the job works out the base as the first parent of the merge commit. On a push to `main` the base is the commit before the push. The job fails if that commit is missing or is not an ancestor of `HEAD`.
 
-The validator has no `--base` option yet. The change rule comes with bead OtherTongue-i3w.53. Until then the job sets `CONTENT_BASE`, but the validator does not read it. No local recovery command exists for a failed push run until bead OtherTongue-i3w.53 adds `--base`.
+The job gives that commit to the validator (`--base`) and to the pack version check.
+
+If a push run has no usable base, find the last commit on `main` that passed the job. Check out the head of `main` and run `npm run content:validate -- --base <last good SHA>`. Record that SHA in the commit or the PR.
 
 Each push to `main` has its own concurrency group, so a later push does not cancel or replace an earlier run. On a pull request, a new run cancels the older run for the same ref.
 
-The pre-commit hook `content-validate` checks the whole tree, but it skips `content/seed/` and `content/plans/`.
+The pre-commit hook `content-validate` runs without `--base`. It checks the whole tree, but it skips `content/seed/` and `content/plans/`.
 
 Do not rename a job unless you also change the branch ruleset.
 

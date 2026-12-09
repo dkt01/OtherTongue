@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readBase } from './base.ts';
 import { loadBatches } from './batches.ts';
+import { checkChanges } from './check-changes.ts';
 import { checkIds } from './check-ids.ts';
 import { checkKin } from './check-kin.ts';
 import { checkRefs } from './check-refs.ts';
@@ -35,6 +37,7 @@ import { checkLessons } from './check-lessons.ts';
 import { lessonStates } from './lesson-states.ts';
 import type { ClipStatus, LessonState } from './lesson-states.ts';
 import { readShippedIds } from './shipped-ids.ts';
+import type { ShippedId } from './shipped-ids.ts';
 
 export interface ValidateOptions {
   /** The `content/` folder. */
@@ -46,6 +49,12 @@ export interface ValidateOptions {
    * by default every key is `missing`, and a lesson that has one is draft.
    */
   clipStatus?: ClipStatus;
+  /** A git ref. With it, the rules that compare the content with that commit run too. */
+  base?: string;
+  /** The git working folder in which `base` is read. Default: `root`. */
+  gitDir?: string;
+  /** Folder of the schema migration scripts. Default: `packages/content-tools/migrations`. */
+  migrationsDir?: string;
 }
 
 export interface ValidateResult {
@@ -58,6 +67,8 @@ export interface ValidateResult {
   corpus: Corpus;
   /** The state of each lesson in both pack modes (ADR-0012 section 1, rule 5). */
   lessons: LessonState[];
+  /** The commit of `base`, if the base rules ran. */
+  baseCommit?: string;
 }
 
 /** Find `\uXXXX` escapes of code points above U+007F in raw JSON text (ADR-0008 section 1, rule 3). */
@@ -276,7 +287,10 @@ function buildCorpus(results: FileResult[], batches: Corpus['batches']): Corpus 
   return corpus;
 }
 
+/** Throws if `base` is given and git cannot read it. */
 export function validateContent(opts: ValidateOptions): ValidateResult {
+  const base =
+    opts.base === undefined ? undefined : readBase(opts.base, opts.root, opts.gitDir ?? opts.root);
   const schemas = loadSchemas(opts.schemaDir ?? join(opts.root, 'schema', 'v1'));
   const errors: ContentError[] = [];
   const { files, problems } = discover(opts.root);
@@ -293,8 +307,10 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
 
   // Cross-entry checks (ADR-0008 section 14, checks 3 to 8). Run on the files that passed.
   const corpus = buildCorpus(results, set);
+  let shipped: ShippedId[] | null = null;
   try {
-    corpus.shippedIds = new Set(readShippedIds(opts.root).map((entry) => entry.id));
+    shipped = readShippedIds(opts.root);
+    corpus.shippedIds = new Set(shipped.map((entry) => entry.id));
     for (const id of corpus.shippedIds) {
       if (!corpus.byId.has(id) && !corpus.formOwner.has(id) && !corpus.skippedIds.has(id)) {
         errors.push({
@@ -323,6 +339,7 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
   checkAkshara(corpus, report);
   checkCourse(corpus, report);
   checkLessons(corpus, report);
+  if (base) checkChanges(corpus, shipped, base, report, opts.migrationsDir);
   errors.push(...report.errors);
 
   return {
@@ -332,5 +349,6 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
     summary: summarize(corpus),
     corpus,
     lessons: lessonStates(corpus, opts.clipStatus),
+    baseCommit: base?.commit,
   };
 }

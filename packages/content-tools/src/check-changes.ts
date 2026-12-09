@@ -1,0 +1,173 @@
+/**
+ * The rules that compare the content with a base commit (ADR-0008 section 14, check 9):
+ * change rules 1, 2, 3 and 7 of section 10, and the append-only rule of section 2, rule 9.
+ */
+import { isDeepStrictEqual } from 'node:util';
+import type { BaseTree } from './base.ts';
+import { isContentChange } from './content-change.ts';
+import { migrateRecord } from './migrate.ts';
+import type { Corpus, Loaded, Verification } from './records.ts';
+import type { Report } from './report.ts';
+import { SHIPPED_FILE } from './shipped-ids.ts';
+import type { ShippedId } from './shipped-ids.ts';
+
+type Json = Record<string, unknown>;
+
+/** A record with a `revision` and a `verification`. The other record types have neither. */
+interface Versioned {
+  id: string;
+  schema_version?: unknown;
+  revision: number;
+  verification: Verification;
+  superseded_by?: string;
+}
+
+/** Change rule 2: the revision of a new file, and of a file with or without a content change. */
+function checkRevision(
+  { file, rec }: { file: string; rec: Versioned },
+  base: Json | undefined,
+  report: Report,
+): void {
+  const fail = (problem: string) => report.error(file, rec.id, 'revision', problem);
+  if (base === undefined) {
+    if (rec.revision !== 1) fail(`a new file starts at revision 1, not ${rec.revision}`);
+    return;
+  }
+  const old = base.revision;
+  if (typeof old !== 'number') return;
+  if (isContentChange(base, rec as unknown as Json)) {
+    if (rec.revision !== old + 1) {
+      fail(
+        `the content changed, so revision must be ${old + 1} (base ${old} + 1), not ${rec.revision}`,
+      );
+    }
+  } else if (rec.revision !== old) {
+    fail(`the content did not change, so revision must stay ${old}, not ${rec.revision}`);
+  }
+}
+
+const describeItem: Record<'evidence' | 'reopened', (item: Json) => string> = {
+  evidence: (i) => `batch ${String(i.batch)}, item ${String(i.item)}`,
+  reopened: (i) => `aspect ${String(i.aspect)}, revision ${String(i.revision)}`,
+};
+
+/** Change rule 3: the head keeps every `evidence` and `reopened` item of the base, unchanged. */
+function checkAppendOnly(
+  { file, rec }: { file: string; rec: Versioned },
+  base: Json,
+  report: Report,
+): void {
+  const verification = base.verification as Partial<Record<string, unknown>> | undefined;
+  for (const field of ['evidence', 'reopened'] as const) {
+    const old = verification?.[field];
+    if (!Array.isArray(old)) continue;
+    // Each head item can keep only one base item.
+    const unused: unknown[] = [...rec.verification[field]];
+    for (const item of old as Json[]) {
+      const at = unused.findIndex((candidate) => isDeepStrictEqual(candidate, item));
+      if (at === -1) {
+        report.error(
+          file,
+          rec.id,
+          `verification.${field}`,
+          `the item of the base (${describeItem[field](item ?? {})}) was removed or changed; ${field} is append-only`,
+        );
+      } else {
+        unused.splice(at, 1);
+      }
+    }
+  }
+}
+
+/** Change rule 7: a shipped item can drop to `agent-checked`, but not to `draft`. */
+function checkShippedState(
+  { file, rec }: { file: string; rec: Versioned },
+  base: Json,
+  shipped: Set<string>,
+  report: Report,
+): void {
+  const before = (base.verification as { state?: unknown } | undefined)?.state;
+  if (before === 'draft' || rec.verification.state !== 'draft') return;
+  if (!shipped.has(rec.id) || rec.superseded_by !== undefined) return;
+  report.error(
+    file,
+    rec.id,
+    'verification.state',
+    'a shipped item cannot drop to draft; use agent-checked, or set superseded_by',
+  );
+}
+
+/** Section 2, rule 9: no entry of the base is removed, and no `first_pack` changes. */
+function checkShippedIds(base: ShippedId[], head: ShippedId[], report: Report): void {
+  const now = new Map(head.map((entry) => [entry.id, entry.first_pack]));
+  for (const { id, first_pack: first } of base) {
+    const next = now.get(id);
+    if (next === undefined) {
+      report.error(
+        SHIPPED_FILE,
+        id,
+        'id',
+        'the entry of the base was removed; the file is append-only',
+      );
+    } else if (!isDeepStrictEqual(next, first)) {
+      report.error(
+        SHIPPED_FILE,
+        id,
+        'first_pack',
+        `changed from ${first.packId} version ${first.version} to ${next.packId} version ${next.version}; the file is append-only`,
+      );
+    }
+  }
+}
+
+/**
+ * Run the base rules on the records that passed the head checks. `headShipped` is null if the
+ * shipped ID file of the head cannot be read (the head checks report that).
+ */
+export function checkChanges(
+  corpus: Corpus,
+  headShipped: ShippedId[] | null,
+  base: BaseTree,
+  report: Report,
+  migrationsDir?: string,
+): void {
+  if (headShipped !== null) checkShippedIds(base.shippedIds, headShipped, report);
+  const shipped = new Set([...base.shippedIds, ...(headShipped ?? [])].map((entry) => entry.id));
+
+  const records = [
+    ...corpus.lexemes,
+    ...corpus.examples,
+    ...corpus.kinRules,
+    ...corpus.notes,
+  ] as unknown as (Loaded & { rec: Versioned })[];
+  // One missing script stops every record, so report each migration problem once.
+  const migrationProblems = new Set<string>();
+  for (const loaded of records) {
+    const { file, rec } = loaded;
+    if (base.unreadable.has(file)) {
+      report.warn(
+        file,
+        rec.id,
+        '',
+        'the file of the base is not a JSON object; base rules skipped',
+      );
+      continue;
+    }
+    const old = base.records.get(file);
+    if (old === undefined) {
+      checkRevision(loaded, undefined, report);
+      continue;
+    }
+    const migrated = migrateRecord(old, rec.schema_version, migrationsDir);
+    if ('problem' in migrated) {
+      if (!migrationProblems.has(migrated.problem)) {
+        migrationProblems.add(migrated.problem);
+        report.error(file, rec.id, 'schema_version', migrated.problem);
+      }
+      continue;
+    }
+    checkRevision(loaded, migrated.record, report);
+    checkAppendOnly(loaded, migrated.record, report);
+    checkShippedState(loaded, migrated.record, shipped, report);
+  }
+}
