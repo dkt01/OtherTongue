@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { checkBase } from './check-base.ts';
 
 const base = process.argv[2];
-if (!base || process.argv.length !== 3) {
+if (!base || base.startsWith('-') || process.argv.length !== 3) {
   console.error('Usage: node packages/content-tools/src/pack/check-base-cli.ts <base commit>');
   process.exitCode = 2;
 } else {

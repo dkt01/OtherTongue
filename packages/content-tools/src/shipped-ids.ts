@@ -45,6 +45,6 @@ export function readShippedIds(root: string): ShippedId[] {
 }
 
 export function writeShippedIds(root: string, ids: ShippedId[]): void {
-  ids.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  writeFileSync(join(root, SHIPPED_FILE), `${JSON.stringify(ids, null, 2)}\n`);
+  const sorted = [...ids].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  writeFileSync(join(root, SHIPPED_FILE), `${JSON.stringify(sorted, null, 2)}\n`);
 }

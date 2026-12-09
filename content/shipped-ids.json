@@ -3,14 +3,14 @@
     "id": "te-aagandi",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-aakalestondi",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
@@ -24,28 +24,28 @@
     "id": "te-arthamayindi",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-avunu",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-baagundi",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-baagundi-colloquial",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
@@ -66,7 +66,7 @@
     "id": "te-chaala",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
@@ -87,21 +87,21 @@
     "id": "te-edi",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-ekkada-undi",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-ela",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
@@ -122,21 +122,21 @@
     "id": "te-emayindi",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-enduku",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-enti",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
@@ -150,14 +150,14 @@
     "id": "te-eppudu",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-evaru",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
@@ -178,7 +178,7 @@
     "id": "te-idi-entha",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
@@ -199,14 +199,14 @@
     "id": "te-kaadu",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-konchem",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
@@ -220,14 +220,14 @@
     "id": "te-ledu",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-malli-cheppandi",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
@@ -241,56 +241,56 @@
     "id": "te-mee-peru-enti",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-naa-peru",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-naaku-artham-kaaledu",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-naaku-kaavaali",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-naaku-teliyadu",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-naaku-teliyadu-colloquial",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-naaku-telusu",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-naaku-vaddu",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
@@ -311,7 +311,7 @@
     "id": "te-nemmadigaa-maatlaadandi",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
@@ -332,21 +332,21 @@
     "id": "te-sahaayam-cheyandi",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-sahaayam-cheyandi-colloquial",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
     "id": "te-sare",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
@@ -388,7 +388,7 @@
     "id": "te-telugu-vachaa",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {
@@ -409,7 +409,7 @@
     "id": "te-veldaam",
     "first_pack": {
       "packId": "te-core",
-      "version": 5
+      "version": 3
     }
   },
   {

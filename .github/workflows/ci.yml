@@ -342,8 +342,8 @@ jobs:
             fi
             echo "sha=$BEFORE" >> "$GITHUB_OUTPUT"
           fi
-      # The CLI has no --base option yet (bead i3w.12 adds the change rule). The base
-      # is exported as CONTENT_BASE so the next bead can switch to --base "$CONTENT_BASE".
+      # The validate CLI has no --base option yet (bead i3w.12 adds the change rule).
+      # CONTENT_BASE is exported for it. The pack version check below uses the base.
       - name: Validate content
         env:
           CONTENT_BASE: ${{ steps.base.outputs.sha }}

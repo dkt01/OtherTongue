@@ -100,7 +100,9 @@ function main({ root, out, bump, dev, register }: Options): number {
       })),
   );
   if (missing.length > 0 && !register) {
-    console.error(`shipped-ids.json does not list: ${missing.map((entry) => entry.id).join(', ')}`);
+    console.error(
+      `${dev ? 'warning: ' : ''}shipped-ids.json does not list: ${missing.map((entry) => entry.id).join(', ')}. Run "npm run content:pack -- --bump --register" and commit both JSON files.`,
+    );
     return dev ? 0 : 1;
   }
   if (bumped) writeLock(root, lock);

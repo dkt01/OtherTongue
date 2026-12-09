@@ -141,6 +141,7 @@ To add an endpoint, annotate the handler with `#[utoipa::path]` and register it 
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
 | `npm run content:pack [-- --root <content folder>] [--out <folder>] [--bump [--register] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build). |
+| `node packages/content-tools/src/pack/check-base-cli.ts <base commit>` | Compares `content/pack-version.json` with the file at the base commit. Run it from the repository root. It exits 1 if a pack entry is removed, a version goes down, or a hash changes with no higher version. It exits 2 for a bad argument (an argument that starts with `-` is bad) or a base that it cannot read. CI runs it in `Content (schema, validate)`. See [Pack version](#pack-version). |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
 | `node scripts/check-icons.mjs` | Fails if the manifest lacks a 192, a 512 or a maskable PNG icon, if a listed file is missing or has the wrong size, or if `index.html` has no touch icon. Run after `npm run build`. |
@@ -310,7 +311,7 @@ The committed file `content/pack-version.json` holds one entry for each pack: `v
 
 The build fails if the hash of the pack is not the hash in the file. `npm test` fails too. Raise the version when a change of content or of the build code changes what ships:
 
-1. Run `npm run content:pack -- --bump`. It adds 1 to the version of each changed pack and writes the new hash. A new pack starts at 1.
+1. Run `npm run content:pack -- --bump --register`. It adds 1 to the version of each changed pack and writes the new hash. A new pack starts at 1. With `--register`, it also lists each new shipped ID in `content/shipped-ids.json` (see [Shipped IDs](#shipped-ids)). It writes no pack.
 2. Commit `content/pack-version.json` with your change.
 
 A change that does not change what ships needs no bump. An example is a change to a `draft` item.
@@ -318,10 +319,10 @@ A change that does not change what ships needs no bump. An example is a change t
 Rules for the file:
 
 - Do not edit it by hand. Do not lower a version. The app refuses a version below one that it installed.
-- If `main` moved and the file has a merge conflict, take the file from `main`. Then run the bump again.
+- If `main` moved and a file has a merge conflict, take `content/pack-version.json` and `content/shipped-ids.json` from `main`. Then run `npm run content:pack -- --bump --register` again. If you do not, `first_pack` can name a version that is stale.
 - To undo a content change that was released, revert the content but keep `content/pack-version.json` from `main`. Then run the bump. The old content gets a new, higher number.
 
-The build compares the pack with the file only. It does not compare the file with `main`. So it cannot find a hand edit that changes the hash and keeps the version. Check this in the PR diff: a changed `sha256` must have a higher `version`.
+The build compares the pack with the file only. CI compares the file with the base commit. It rejects removed entries, lower versions, and a changed hash without a higher version. To run this check locally, use `node packages/content-tools/src/pack/check-base-cli.ts <base-commit>` from the repository root.
 
 #### Failures
 
@@ -331,17 +332,26 @@ The build fails in these cases, and writes nothing:
 - The content has no language.
 - A pack file is 2 MiB or more.
 - A pack does not agree with `content/pack-version.json`.
+- A shipped ID is not in `content/shipped-ids.json`.
 
 Exit code 0: built. 1: content errors or a pack that cannot be built. 2: a bad argument, a missing folder or an unexpected failure.
 
-With `--dev` (used by `npm run dev:web`), these failures are warnings and the exit code is 0, so the dev server starts:
+With `--dev` (used by `npm run dev:web`), these failures are warnings and the exit code is 0, so the dev server starts. The messages start with `warning:`. `--dev` keeps the old output and does not change a file:
 
 - A pack that does not agree with the version file is built with the old number. An app that installed that number does not install it again. Clear the site data, or run the bump.
 - For the other failures, the old output stays.
 
-`content/shipped-ids.json` lists each shipped record or form ID and its first pack ID and version. The build fails when a shipped ID is absent. The validator reports an entry without a record or form. To prepare a content change with new IDs, run `npm run content:pack -- --bump --register`, inspect and commit both JSON files, then run the normal pack build. The register command updates the files but does not write a pack. The first registry uses version 5 as its baseline; earlier pack versions predate the registry.
+#### Shipped IDs
 
-CI compares `content/pack-version.json` with the base commit. It rejects removed entries, lower versions, and a changed hash without a higher version. To run this check locally, use `node packages/content-tools/src/pack/check-base-cli.ts <base-commit>`. The append-only comparison of shipped IDs remains in bead OtherTongue-i3w.53.
+`content/shipped-ids.json` lists each shipped record or form ID with its first pack ID and version. The build fails when a shipped ID is not in the list. The validator reports an entry that has no record or form.
+
+To prepare a content change with new IDs:
+
+1. Run `npm run content:pack -- --bump --register`. The command updates both JSON files. It does not write a pack.
+2. Inspect both JSON files and commit them.
+3. Run the normal pack build.
+
+The append-only comparison of shipped IDs with the base commit is the work of bead OtherTongue-i3w.53.
 
 ## Telugu font subset
 
@@ -413,6 +423,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | End-to-end tests (`npm run test:e2e`): offline case, axe scan, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
 | API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`), push and publish (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)`, `Push API image (amd64)`, `Push API image (arm64)`, `Publish API image` |
 | DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
+| Pack version check against the base commit (`check-base-cli.ts`, run from the repository root) | No | `Content (schema, validate)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
 

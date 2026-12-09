@@ -23,6 +23,11 @@ export function readLock(root: string): Lock {
   } catch (e) {
     throw new PackError(`${LOCK_FILE} is not valid JSON: ${(e as Error).message}`);
   }
+  return parseLock(data);
+}
+
+/** Check the shape of parsed lock data. */
+export function parseLock(data: unknown): Lock {
   if (typeof data !== 'object' || data === null || Array.isArray(data)) {
     throw new PackError(`${LOCK_FILE} must be an object with one entry for each pack ID`);
   }
