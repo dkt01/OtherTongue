@@ -44,3 +44,7 @@ apps/web/public/packs/
 review-email-out/
 # KB-0 device check log (throwaway)
 spikes/keyboard-input/results.jsonl
+
+# Python bytecode
+__pycache__/
+*.pyc
