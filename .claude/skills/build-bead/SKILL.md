@@ -5,7 +5,7 @@ description: Deliver one bead from claim to a PR that is ready for the human. Ma
 
 # /build-bead <bead-id>
 
-Follow `docs/factory.md`. Do the steps in sequence. Find the cause of each failed command. Fix only a cause that you understand. Then run the command again. Count failures for each command. Stop and report after two failures of the same command for the same cause. Also stop and report after four failures of one command, whatever the cause. A sandbox or tool setup failure is not a test result. Correct the setup, then run the original gate. Do not run a gate outside the sandbox unless the human approves it in chat (`docs/codex.md`, Set up, step 4, and Windows sandbox failures). Never mark a gate passed without a successful run. Use one session for one bead (`docs/factory.md` section 10). For a stacked bead, also read `docs/stacked-prs.md`.
+Follow `docs/factory.md`. Do the steps in sequence. Find the cause of each failed command. Fix only a cause that you understand. Then run the command again. Count failures for each command. A failed retry after a fix counts as one failure. Stop and report after two failures of the same command for the same cause. Also stop and report after four failures of one command, whatever the cause. A sandbox or tool setup failure is not a test result. Correct the setup if you can do it inside the worktree, for example a missing dependency. If the sandbox blocks the gate, follow [Windows sandbox failures](../../../docs/codex.md#windows-sandbox-failures). Do not run a gate outside the sandbox. Never mark a gate passed without a successful run. Use one session for one bead (`docs/factory.md` section 10). For a stacked bead, also read `docs/stacked-prs.md`.
 
 Resolve the primary checkout from the first `worktree` record of
 `git worktree list --porcelain`. Its sibling `OtherTongue-wt` directory is
@@ -105,9 +105,10 @@ This step applies to every PR that adds or changes ADRs, specs, rules or agent o
 
 ## 4. Quality gates
 In the worktree, run every gate that applies. All must pass before the PR opens.
-- Run the gates in `docs/building.md` one at a time, not in parallel.
-- If a gate fails on files that are unchanged from the base, find its cause. Track the failure in a bead. Fix it in that bead or in its own branch.
+- Run the commands of the "Check and test" table in `docs/building.md` one at a time, not in parallel.
+- If a gate fails on files that are unchanged from the base, find its cause. Track the failure in its own bead. Fix it in that bead before this PR opens.
 - Do not silently change a gate. Do not claim a pass without a run. A PR does not open while a required gate fails, even for a failure on unchanged files. Stop and report it, or fix it in its own bead first.
+- If a gate cannot run here (for example a tool is missing), the change cannot affect it, and CI runs it, list it under "Not tested" with the reason. Otherwise stop and report.
 - Rust and web: every command in the "Check and test" table of `docs/building.md`, the same commands that CI runs (including `npm run build` and the bundle budget).
 - End-to-end tests: `npm run test:e2e`, when that script exists.
 - Content: the content schema validator (when it exists)

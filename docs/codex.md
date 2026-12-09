@@ -28,9 +28,9 @@ If a check is not blocked, stop: the guard is not active. Do step 5 again after 
 
 ## Windows sandbox failures
 
-On Windows, a gate such as `npm test` can stop with a `spawn EPERM` error. The sandbox then blocks a child process. This is a setup failure, not a test result. The gate needs these things:
+On Windows, a gate such as `npm test` can stop with a `spawn EPERM` error. The sandbox then blocks a child process. This is a setup failure, not a test result. The gate needs two things:
 
-- Git `sh` on `PATH`, because the infra tests use it.
+- Git `sh` and `curl` on `PATH`, because the infra tests use them.
 - A session whose sandbox lets a process start child processes.
 
 If a gate fails with `spawn EPERM`, report the exact command and error. Ask the human to start a session that allows child processes, or to run the gate. Do not approve a shell or an interpreter outside the sandbox (Set up, step 4). Do not mark the gate as passed.
