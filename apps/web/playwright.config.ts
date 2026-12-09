@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4174;
+const API_PORT = 4175;
 const chromium = { ...devices['Desktop Chrome'] };
 
 // A production build in `e2e` mode (see src/main.ts), so the service worker is real.
@@ -17,9 +18,19 @@ export default defineConfig({
     // After the other tests, so that they do not take CPU time from the measurement.
     { name: 'tti', use: chromium, testMatch: '**/tti.spec.ts', dependencies: ['chromium'] },
   ],
-  webServer: {
-    command: `npx vite build --mode e2e --outDir dist-e2e && npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: false,
-  },
+  webServer: [
+    {
+      command: `node e2e/lib/api-stub.mjs ${API_PORT}`,
+      // The stub answers every path.
+      url: `http://127.0.0.1:${API_PORT}`,
+      reuseExistingServer: false,
+    },
+    {
+      command: `npx vite build --mode e2e --outDir dist-e2e && npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: false,
+      // The preview server forwards /api to the stub, not to a real API.
+      env: { OT_API_URL: `http://127.0.0.1:${API_PORT}` },
+    },
+  ],
 });

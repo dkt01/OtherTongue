@@ -20,7 +20,7 @@ Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` sele
 | Command | What it does |
 |---|---|
 | `cargo run -p othertongue-api` | Starts the API on `127.0.0.1:8080`. It needs a [database](#database), and applies the pending migrations first. Health check: <http://127.0.0.1:8080/api/health>. OpenAPI document: <http://127.0.0.1:8080/api/openapi.json>. |
-| `npm run dev:web` | Builds the content packs (problems are warnings), then starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to the API on `127.0.0.1:8080`. |
+| `npm run dev:web` | Builds the content packs (problems are warnings), then starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to `127.0.0.1:8080` by default. Set `OT_API_URL` to send them elsewhere. |
 | `npm run dev:site` | Starts the landing site dev server (Astro). |
 
 ### API settings
@@ -34,9 +34,11 @@ The API reads its settings from environment variables. This is the only list unt
 | `OT_LOG_FORMAT` | `text` | `text` or `json`. Use `json` in containers. |
 | `RUST_LOG` | `info` | Log filter, for example `othertongue_api=debug`. |
 
+The web dev server and `vite preview` send `/api` to the URL in `OT_API_URL`. The default is `http://127.0.0.1:8080`. Only the end-to-end tests set it. They use a stub API (`apps/web/e2e/lib/api-stub.mjs`).
+
 ### DNS updater settings
 
-These are the settings of `infra/dns/update.sh`. This is the only list until `docs/configuration.md` exists. All are environment variables. Only the token is secret, and it comes from a file. The updater refuses a setting that is not a whole number.
+These are the settings of `infra/dns/update.sh`. This is the only list until `docs/configuration.md` exists. All are environment variables. Only the token is secret, and it comes from a file. The updater refuses a whole-number setting (for example `OT_DNS_INTERVAL`) that is not a whole number.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -131,7 +133,7 @@ To add an endpoint, annotate the handler with `#[utoipa::path]` and register it 
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
 | `npm test` | Vitest (web and lang-te), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree) and the DNS updater tests (`npm run test:infra`). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Needs `sh` and `curl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test is skipped on Windows. |
-| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. Install the browser once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175. Install the browser once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
 | `npm run content:validate` | Checks all content under `content/`. CI runs it as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
@@ -143,7 +145,7 @@ To add an endpoint, annotate the handler with `#[utoipa::path]` and register it 
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
 
-Web unit tests run in `happy-dom`, which `apps/web/vite.config.ts` sets. Each test file that loads Dexie, directly or through the settings store, must import `fake-indexeddb/auto` first.
+Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test file can choose another environment with a `// @vitest-environment` line. Each test file that loads Dexie, directly or through the settings store, must import `fake-indexeddb/auto` first.
 
 ### End-to-end tests
 
@@ -152,12 +154,30 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
 | `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
+| `offline.spec.ts` | [Service worker](#service-worker). With no network, the app shell, the Telugu font and a pack open. No request to `/api` is answered from a cache. The pack is a stand-in that the test writes, because the app cannot install a pack yet (bead OtherTongue-uei.29). |
 | `axe.spec.ts` | axe scan of the app in the light and dark themes, with the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA. One violation fails the test. A pass does not show that the app is accessible. |
 | `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests. |
 
-Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` files in `e2e/lib/`.
+Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` files. The other files in `e2e/lib/` are helpers.
 
 To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti --no-deps`.
+
+### Service worker
+
+The web build makes `sw.js` with vite-plugin-pwa. The rules are in `apps/web/src/lib/pwa/workbox.ts`. They follow [ADR-0002](adr/0002-offline-storage-and-sync.md), "Service worker caching".
+
+| Request | What the service worker does |
+|---|---|
+| App shell, icon, Telugu font and its licence files | Answers from the precache. |
+| Navigation to another app path | Answers with `index.html`, also with no network. |
+| `/api` and below | Network only. A navigation there never gets `index.html`. |
+| Content packs (`packs/`) | No rule. App code will fetch them and keep them in IndexedDB (bead OtherTongue-uei.29). They are not in the precache. |
+
+The precache is the only cache of the service worker. The names of pack caches start with `ot-pack-`, and app code owns them. No rule for pack audio exists yet.
+
+A new version of the app takes over at once, without asking the user (`registerType: 'autoUpdate'`). Bead OtherTongue-uei.49 will add the "Update ready" notice.
+
+The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`.
 
 ### TTI budget
 
@@ -241,7 +261,7 @@ Not done yet:
 
 `npm run content:pack` reads `content/` and runs the validator. Then it writes one pack for each language ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Content packs"). The pack ID is `<language>-core`.
 
-The default output folder is `apps/web/public/packs/`. Git ignores it. The web build copies it to `apps/web/dist/packs/`. The service worker does not precache it (`globIgnores` in `apps/web/vite.config.ts`).
+The default output folder is `apps/web/public/packs/`. Git ignores it. The web build copies it to `apps/web/dist/packs/`. The service worker does not precache it (`globIgnores` in `apps/web/src/lib/pwa/workbox.ts`).
 
 | File | Contents |
 |---|---|
