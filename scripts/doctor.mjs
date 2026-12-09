@@ -50,7 +50,7 @@ const checks = [
     cmd: 'docker',
     args: ['--version'],
     required: false,
-    note: 'needed for PostgreSQL and the full stack (Phase 2)',
+    note: 'needed for PostgreSQL (API and cargo test) and the full stack',
   },
   {
     name: 'GitHub CLI',

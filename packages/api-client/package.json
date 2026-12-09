@@ -1,0 +1,19 @@
+{
+  "name": "@othertongue/api-client",
+  "private": true,
+  "version": "0.1.0",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "exports": {
+    ".": "./src/generated/index.ts"
+  },
+  "scripts": {
+    "generate": "openapi-ts",
+    "check:generated": "tsc -p ."
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
+    "typescript": "^6.0.3"
+  },
+  "sideEffects": false
+}
