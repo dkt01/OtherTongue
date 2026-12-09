@@ -6,7 +6,8 @@
  */
 import { compareReplayKeys, parseOccurredAt } from '../events/progress';
 import type { UserEvent } from '../events/types';
-import type { Facet, ReviewEvent } from '../lesson/types';
+import type { Facet } from '../lesson/types';
+import { readSrsPayload, type Grade, type SrsReviewedPayload } from './payload';
 
 // --- Constants (spec section 2). A change needs a spec PR. ------------------------------------
 
@@ -27,17 +28,9 @@ export const SRS_EVENT_VERSION = 1;
 export type ItemRef = string;
 
 /** The outcome of a scored step. A skipped step gives no event. */
-export type Grade = ReviewEvent['outcome'];
+export type { Grade };
 
-/** The payload of `srs.reviewed` v1 (ADR-0011 section 4). */
-export interface SrsReviewedPayload {
-  itemRef: ItemRef;
-  quizType: ReviewEvent['quizType'];
-  promptFacet: Facet;
-  answerFacet: Facet;
-  grade: Grade;
-  lessonId: string;
-}
+export type { SrsReviewedPayload };
 
 export interface CardFacets {
   readonly prompt: Facet;
@@ -55,45 +48,8 @@ export interface Card {
   readonly facets: CardFacets;
 }
 
-// --- Payload check ----------------------------------------------------------------------------
-
-const ID = /^[a-z0-9-]{1,64}$/;
-// A `Record` makes the type check fail when an enum gets a value that is not listed here.
-const GRADES: Record<Grade, true> = { correct: true, hint: true, wrong: true };
-const QUIZ_TYPES: Record<SrsReviewedPayload['quizType'], true> = {
-  recognition: true,
-  recall: true,
-  listening: true,
-  matching: true,
-};
-const FACETS: Record<Facet, true> = { script: true, audio: true, gloss: true, romanization: true };
-
-const isKey = (record: object, value: unknown) =>
-  typeof value === 'string' && Object.hasOwn(record, value);
-
-const isId = (value: unknown) => typeof value === 'string' && ID.test(value);
-
 /** The fields that the scheduler uses. */
 type UsedFields = Pick<SrsReviewedPayload, 'itemRef' | 'promptFacet' | 'answerFacet' | 'grade'>;
-
-/**
- * The fields that the scheduler uses, or null for a payload that does not match the v1 schema
- * (ADR-0011 section 4, rule 2). The check covers the whole payload, also `quizType`, `lessonId`
- * and extra fields.
- */
-function readPayload(payload: Record<string, unknown> | undefined): UsedFields | null {
-  const { itemRef, quizType, promptFacet, answerFacet, grade, lessonId, ...extra } = payload ?? {};
-  const valid =
-    isId(itemRef) &&
-    isKey(QUIZ_TYPES, quizType) &&
-    isKey(FACETS, promptFacet) &&
-    isKey(FACETS, answerFacet) &&
-    promptFacet !== answerFacet &&
-    isKey(GRADES, grade) &&
-    isId(lessonId) &&
-    Object.keys(extra).length === 0;
-  return valid ? ({ itemRef, promptFacet, answerFacet, grade } as UsedFields) : null;
-}
 
 // --- The fold ---------------------------------------------------------------------------------
 
@@ -125,7 +81,7 @@ export function schedule(events: Iterable<UserEvent>): Map<ItemRef, Card> {
   for (const e of events) {
     if (e.type !== SRS_EVENT_TYPE || e.v !== SRS_EVENT_VERSION || e.rejected) continue;
     const t = parseOccurredAt(e.occurredAt);
-    const p = readPayload(e.payload);
+    const p = readSrsPayload(e.payload);
     if (p && !Number.isNaN(t)) unique.set(e.id, { id: e.id, t, p });
   }
 

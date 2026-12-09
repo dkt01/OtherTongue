@@ -34,7 +34,7 @@ const persistRecord = async (userId: string) =>
   (await rows(userId)).kv[PERSIST_KEY] as PersistRecord | undefined;
 
 const started: NewEvent = { type: 'lesson.started', payload: { lessonId: 'l1' } };
-const completed: NewEvent = { type: 'lesson.completed', payload: { lessonId: 'l1', score: 80 } };
+const completed: NewEvent = { type: 'lesson.completed', payload: { lessonId: 'l1' } };
 
 function stubNavigator(persist?: () => Promise<boolean>, userAgent = 'Chrome/130') {
   vi.stubGlobal('navigator', { userAgent, storage: persist ? { persist } : undefined });
@@ -89,9 +89,58 @@ describe('appendEvent', () => {
   });
 });
 
+/** Exactly the v1 payload fields of docs/specs/progress.md section 2, for each event type. */
+const V1_FIELDS: Record<string, string[]> = {
+  'lesson.started': ['lessonId'],
+  'lesson.completed': ['lessonId'],
+  'lesson.reset': ['lessonId'],
+  'srs.reviewed': ['itemRef', 'quizType', 'promptFacet', 'answerFacet', 'grade', 'lessonId'],
+  'onboarding.done': [],
+  'feature.unlocked': ['feature'],
+};
+
+describe('event types', () => {
+  const inputs: NewEvent[] = [
+    { type: 'lesson.started', payload: { lessonId: 'l1' } },
+    { type: 'lesson.completed', payload: { lessonId: 'l1' } },
+    { type: 'lesson.reset', payload: { lessonId: 'l1' } },
+    {
+      type: 'srs.reviewed',
+      payload: {
+        itemRef: 'w-1',
+        quizType: 'recognition',
+        promptFacet: 'script',
+        answerFacet: 'gloss',
+        grade: 'correct',
+        lessonId: 'l1',
+      },
+    },
+    { type: 'onboarding.done', payload: {} },
+    { type: 'feature.unlocked', payload: { feature: 'dictionary' } },
+  ];
+
+  it.each(inputs)('writes $type with schema version 1 and the v1 fields only', async (input) => {
+    const { log } = fresh();
+    const event = await log.appendEvent(input);
+    expect(event.v).toBe(1);
+    expect(Object.keys(event.payload).sort()).toEqual([...V1_FIELDS[input.type]!].sort());
+    for (const value of Object.values(event.payload)) expect(typeof value).toBe('string');
+  });
+
+  it('folds each type that it wrote', async () => {
+    const { log } = fresh();
+    for (const input of inputs) await log.appendEvent(input);
+    const progress = await log.progress();
+    expect(progress.lessons['l1']).toMatchObject({ status: 'not-started', everCompleted: true });
+    expect(progress.skills.readingScript.correct).toBe(1);
+    expect(progress.onboardingDone).toBe(true);
+    expect(progress.featureNotices).toEqual(['dictionary']);
+  });
+});
+
 describe('progress at start', () => {
   it('is empty for a new profile', async () => {
-    expect(await fresh().log.ready).toEqual({});
+    expect((await fresh().log.ready)?.lessons).toEqual({});
   });
 
   it('rebuilds from the stored events', async () => {
@@ -100,13 +149,16 @@ describe('progress at start', () => {
     await log.appendEvent(completed);
     await log.close();
     const { log: again } = fresh(userId);
-    expect((await again.ready)?.['l1']).toMatchObject({ status: 'completed', bestScore: 80 });
+    expect((await again.ready)?.lessons['l1']).toMatchObject({
+      status: 'completed',
+      completions: 1,
+    });
   });
 
   it('keeps users apart', async () => {
     const { log } = fresh();
     await log.appendEvent(completed);
-    expect(await fresh().log.progress()).toEqual({});
+    expect((await fresh().log.progress()).lessons).toEqual({});
   });
 
   it('uses one app-wide log for the local profile', async () => {

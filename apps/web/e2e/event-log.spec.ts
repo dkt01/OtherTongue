@@ -30,7 +30,7 @@ test('events are still there after a reload with no network', async ({ page, con
   await page.evaluate(async () => {
     const log = window.otEventLog!;
     await log.appendEvent({ type: 'lesson.started', payload: { lessonId: 'l1' } });
-    await log.appendEvent({ type: 'lesson.completed', payload: { lessonId: 'l1', score: 80 } });
+    await log.appendEvent({ type: 'lesson.completed', payload: { lessonId: 'l1' } });
   });
   await expect.poll(async () => (await stored(page)).kv).toContain('persist');
   const before = await stored(page);
@@ -41,7 +41,7 @@ test('events are still there after a reload with no network', async ({ page, con
   expect(await page.evaluate(() => navigator.onLine)).toBe(false);
 
   const progress = await page.evaluate(() => window.otEventLog!.ready);
-  expect(progress?.['l1']).toMatchObject({ status: 'completed', bestScore: 80, attempts: 1 });
+  expect(progress?.lessons['l1']).toMatchObject({ status: 'completed', completions: 1 });
   const after = await stored(page);
   expect(after).toEqual(before);
   expect(after.outbox.map((r) => r.id)).toEqual(after.events.map((r) => r.id));

@@ -1,15 +1,31 @@
-import { EVENT_VERSIONS, type EventType, type UserEvent } from './types';
+import { readSrsPayload } from '../srs/payload';
+import { EVENT_VERSIONS, type EventType, type FeatureId, type UserEvent } from './types';
 
 export interface LessonProgress {
   lessonId: string;
   status: 'not-started' | 'in-progress' | 'completed';
-  bestScore: number | null;
-  attempts: number;
+  /** `lesson.completed` events since the last `lesson.reset`. */
   completions: number;
+  /** True if any `lesson.completed` exists, also before a `lesson.reset`. */
+  everCompleted: boolean;
+  /** `occurredAt` of the latest `lesson.*` event of this lesson. */
   lastActivityAt: string;
 }
 
-export type Progress = Record<string, LessonProgress>;
+export interface AnswerCounts {
+  correct: number;
+  hint: number;
+  wrong: number;
+}
+
+export interface Progress {
+  /** Keys in code unit order. */
+  lessons: Record<string, LessonProgress>;
+  skills: { listening: AnswerCounts; readingScript: AnswerCounts; typedRecall: AnswerCounts };
+  onboardingDone: boolean;
+  /** `feature` values of `feature.unlocked` events, sorted, each once. */
+  featureNotices: string[];
+}
 
 /** ECMAScript date time string format with `Z` (ADR-0011 section 3). */
 const UTC_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{3})?)?Z$/;
@@ -42,21 +58,33 @@ export function compareReplayKeys(aTime: number, aId: string, bTime: number, bId
 const isKnown = (e: UserEvent) =>
   Object.hasOwn(EVENT_VERSIONS, e.type) && EVENT_VERSIONS[e.type as EventType] === e.v;
 
+const LESSON_ID = /^[a-z0-9-]{1,64}$/;
+/** The `feature` values of `feature.unlocked` v1. */
+const FEATURES: Record<FeatureId, true> = { dictionary: true };
+
+const lessonIdOf = (e: UserEvent): string | null => {
+  const payload = e.payload;
+  if (!payload || Object.keys(payload).length !== 1) return null;
+  const id = payload['lessonId'];
+  return typeof id === 'string' && LESSON_ID.test(id) ? id : null;
+};
+
 const fresh = (lessonId: string, at: string): LessonProgress => ({
   lessonId,
   status: 'not-started',
-  bestScore: null,
-  attempts: 0,
   completions: 0,
+  everCompleted: false,
   lastActivityAt: at,
 });
 
+const noCounts = (): AnswerCounts => ({ correct: 0, hint: 0, wrong: 0 });
+
 /**
- * Pure fold from events to lesson progress (ADR-0002, "Derived state and conflict rules").
- * - `lesson.started {lessonId}`: one more attempt; in progress unless completed.
- * - `lesson.completed {lessonId, score?}`: completed. The best score is the maximum of
- *   the numeric scores, or null if there is none.
- * - `lesson.reset {lessonId}`: back to not started. Order matters here.
+ * Pure fold from events to progress (docs/specs/progress.md section 3; ADR-0002, "Derived state
+ * and conflict rules"). It reads no content pack and no clock.
+ * - `lesson.*` events fold in `(occurredAt, id)` order and change `lessons` only.
+ * - `srs.reviewed` counts once by grade in the skill rows. It never makes a lesson entry.
+ * - `onboarding.done` and `feature.unlocked` set `onboardingDone` and `featureNotices`.
  * - Duplicate IDs count once. Rejected events are skipped.
  * - Unknown types, unknown versions, bad times and bad payloads are skipped, never an error.
  */
@@ -66,32 +94,68 @@ export function rebuildProgress(events: Iterable<UserEvent>): Progress {
     if (!e.rejected && !Number.isNaN(parseOccurredAt(e.occurredAt))) unique.set(e.id, e);
   }
 
-  const out = new Map<string, LessonProgress>();
-  for (const e of [...unique.values()].sort(compareEvents)) {
-    const lessonId = e.payload?.['lessonId'];
-    if (!isKnown(e) || typeof lessonId !== 'string') continue;
-    const p = out.get(lessonId) ?? fresh(lessonId, e.occurredAt);
+  const skills = { listening: noCounts(), readingScript: noCounts(), typedRecall: noCounts() };
+  const features = new Set<string>();
+  let onboardingDone = false;
+  const lessonEvents: { e: UserEvent; t: number; lessonId: string }[] = [];
+
+  for (const e of unique.values()) {
+    if (!isKnown(e)) continue;
     switch (e.type as EventType) {
-      case 'lesson.started':
-        p.attempts++;
-        if (p.status !== 'completed') p.status = 'in-progress';
-        break;
-      case 'lesson.completed': {
-        const score = e.payload['score'];
-        p.status = 'completed';
-        p.completions++;
-        if (typeof score === 'number' && Number.isFinite(score)) {
-          p.bestScore = Math.max(p.bestScore ?? score, score);
-        }
+      case 'srs.reviewed': {
+        const p = readSrsPayload(e.payload);
+        if (!p) break;
+        const audio = p.promptFacet === 'audio' || p.answerFacet === 'audio';
+        const script = p.promptFacet === 'script' || p.answerFacet === 'script';
+        if (audio) skills.listening[p.grade]++;
+        if (script && p.quizType !== 'recall') skills.readingScript[p.grade]++;
+        if (p.quizType === 'recall') skills.typedRecall[p.grade]++;
         break;
       }
+      case 'onboarding.done':
+        if (e.payload && Object.keys(e.payload).length === 0) onboardingDone = true;
+        break;
+      case 'feature.unlocked': {
+        const feature = e.payload && Object.keys(e.payload).length === 1 && e.payload['feature'];
+        if (typeof feature === 'string' && Object.hasOwn(FEATURES, feature)) features.add(feature);
+        break;
+      }
+      default: {
+        // lesson.started, lesson.completed, lesson.reset
+        const lessonId = lessonIdOf(e);
+        if (lessonId !== null) lessonEvents.push({ e, t: parseOccurredAt(e.occurredAt), lessonId });
+      }
+    }
+  }
+
+  // Each time is parsed once, before the sort.
+  lessonEvents.sort((a, b) => compareReplayKeys(a.t, a.e.id, b.t, b.e.id));
+  const lessons = new Map<string, LessonProgress>();
+  for (const { e, lessonId } of lessonEvents) {
+    const p = lessons.get(lessonId) ?? fresh(lessonId, e.occurredAt);
+    switch (e.type as EventType) {
+      case 'lesson.started':
+        if (p.status !== 'completed') p.status = 'in-progress';
+        break;
+      case 'lesson.completed':
+        p.status = 'completed';
+        p.completions++;
+        p.everCompleted = true;
+        break;
       case 'lesson.reset':
-        Object.assign(p, fresh(lessonId, e.occurredAt));
+        p.status = 'not-started';
+        p.completions = 0;
         break;
     }
     p.lastActivityAt = e.occurredAt;
-    out.set(lessonId, p);
+    lessons.set(lessonId, p);
   }
-  // Stable key order, so equal inputs give equal output also when serialized.
-  return Object.fromEntries([...out].sort(([a], [b]) => (a < b ? -1 : 1)));
+
+  return {
+    // Stable key order, so equal inputs give equal output also when serialized.
+    lessons: Object.fromEntries([...lessons].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
+    skills,
+    onboardingDone,
+    featureNotices: [...features].sort(),
+  };
 }
