@@ -1,26 +1,30 @@
 # Deployment
 
-This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The API image, DNS and network, DNS updater, email DNS, and Caddy parts are written so far.
+This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The API image, DNS and network, DNS updater, email DNS, and Caddy parts have been written so far.
 
 ## API image
 
 `apps/api/Dockerfile` builds the API with the pinned Rust toolchain and copies the release binary into a pinned distroless Debian runtime. The process runs as UID and GID 10001. It listens on port 8080 and logs JSON by default. The image has no shell. See [building.md](building.md) for API settings.
 
-CI builds and tests Linux amd64 and arm64 images on every pull request and push to `main`. It starts each with a read-only root file system, drops all capabilities, and checks `/api/health`. On `main`, CI publishes the tested images to `ghcr.io/dkt01/othertongue/api` and creates a multi-architecture tag `sha-<full commit SHA>`. Pull requests do not publish images. Pin the version tag and image digest when deploying. The Compose service is tracked in bead OtherTongue-uei.56.
+CI builds and tests Linux amd64 and arm64 images on every pull request and push to `main`. It starts each with a read-only root file system, drops all capabilities, and checks `/api/health`. On `main`, CI publishes the tested images to `ghcr.io/dkt01/othertongue/api` and creates a multi-architecture tag `sha-<full commit SHA>`. Pull requests do not publish images. Pin the `sha-<full commit SHA>` tag or the image digest when you deploy. CI also pushes the tags `sha-<full commit SHA>-amd64` and `sha-<full commit SHA>-arm64`. The Compose service is tracked in bead OtherTongue-uei.56.
 
-New GHCR packages are private by default. To pull a private image, authenticate the deployment host to GHCR with a credential that has `read:packages` and access to the package. Keep that credential out of the repository. The package owner can instead make the package public in its GitHub package settings.
+New GHCR packages are private by default. To pull a private image, sign in to GHCR on the deployment host. Use a credential that has `read:packages` and access to the package. Keep that credential out of the repository. The package owner can instead make the package public in its GitHub package settings.
 
-To build and check the image locally from the repository root, first prepare a PostgreSQL database and an application role that owns it. Set `API_NETWORK` to the Docker network that can reach the database. Set `DATABASE_URL_FILE` to the absolute path of a file that holds the connection URL. UID 10001 must be able to read that file. Keep it outside the repository.
+To build and check the image locally, first prepare a PostgreSQL database. Create a role `app` with `LOGIN`, and a database `othertongue` that `app` owns (the `api-image` job in `.github/workflows/ci.yml` shows the commands). Do not use the PostgreSQL superuser.
+
+Set `API_NETWORK` to the Docker network that can reach the database. Write the connection URL for `app` to a file outside the repository. Set `HOST_DATABASE_URL_FILE` to the absolute path of that file. This is a shell variable, not an API setting. UID 10001 must be able to read the file. On Linux, run `sudo chown 10001 <file>` and keep the mode 600.
+
+Then run these commands from the repository root:
 
 ```sh
 docker build -f apps/api/Dockerfile -t othertongue-api .
 docker run --rm --network "$API_NETWORK" --read-only --cap-drop ALL --security-opt no-new-privileges \
   -e OT_DATABASE_URL_FILE=/run/secrets/database-url \
-  -v "$DATABASE_URL_FILE:/run/secrets/database-url:ro" \
+  -v "$HOST_DATABASE_URL_FILE:/run/secrets/database-url:ro" \
   -p 127.0.0.1:8080:8080 othertongue-api
 ```
 
-In another terminal, run `curl --fail http://127.0.0.1:8080/api/health`. Stop the container after the check. To update a base image, inspect its multi-architecture digest with `docker buildx imagetools inspect`, update its tag and digest in the Dockerfile together, and rebuild and test. Keep the Rust version aligned with `rust-toolchain.toml`.
+In another terminal, run `curl --fail http://127.0.0.1:8080/api/health`. Stop the container after the check. To update a base image, follow these steps. Inspect its multi-architecture digest with `docker buildx imagetools inspect`. Update its tag and digest in the Dockerfile together. Rebuild and test the image. Keep the Rust version the same as in `rust-toolchain.toml`.
 
 ## DNS and network
 

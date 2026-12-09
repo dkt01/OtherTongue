@@ -385,6 +385,7 @@ pre-commit runs the fast checks. CI runs the full checks for code and dependenci
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |
 | End-to-end tests (`npm run test:e2e`): offline case, axe scan, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
+| API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`), push and publish (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)`, `Push API image (amd64)`, `Push API image (arm64)`, `Publish API image` |
 | DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |

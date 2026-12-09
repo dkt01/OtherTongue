@@ -28,6 +28,7 @@ jobs:
             runner: ubuntu-latest
           - arch: arm64
             runner: ubuntu-24.04-arm
+    timeout-minutes: 30
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
@@ -92,6 +93,7 @@ jobs:
     name: Push API image (${{ matrix.arch }})
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: api-image
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -121,6 +123,7 @@ jobs:
     name: Publish API image
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: api-image-push
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       packages: write
