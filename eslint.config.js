@@ -12,6 +12,7 @@ export default tseslint.config(
       '**/dist-e2e/',
       '**/test-results/',
       '**/playwright-report/',
+      'packages/api-client/src/generated/',
       '**/.astro/',
       'target/',
       'spikes/',

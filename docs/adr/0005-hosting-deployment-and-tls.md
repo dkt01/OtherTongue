@@ -138,7 +138,7 @@ All settings come from environment variables (D5). The API refuses to start if a
 | Secret values come from files through Compose `secrets:`. The variable for each secret ends in `_FILE` and holds the file path (for example `OT_DATABASE_URL_FILE`, `POSTGRES_PASSWORD_FILE`). | Proposed |
 | The API never logs its configuration values. It logs only the names of settings that are missing or wrong. | Proposed |
 
-The settings that exist now are in [docs/building.md](../building.md): `OT_API_ADDR`, `OT_LOG_FORMAT`, `RUST_LOG`. This ADR and ADR-0004 need more settings. The names below are proposals. `docs/configuration.md` (bead OtherTongue-uei.7) gives the final names.
+The settings that exist now are in [docs/building.md](../building.md): `OT_DATABASE_URL_FILE` (it is also in the table below), `OT_API_ADDR`, `OT_LOG_FORMAT`, `RUST_LOG`. This ADR and ADR-0004 need more settings. The names below are proposals. `docs/configuration.md` (bead OtherTongue-uei.7) gives the final names.
 
 | Proposed setting | Secret | Meaning |
 |---|---|---|

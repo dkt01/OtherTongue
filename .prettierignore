@@ -5,6 +5,8 @@ dist/
 target/
 package-lock.json
 Cargo.lock
+# Written by `cargo sqlx prepare`
+.sqlx/
 
 # Beads data and agent-tool config written by other tools
 .beads/

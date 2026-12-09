@@ -1,6 +1,7 @@
 //! Other Tongue API server entry point.
 
 use othertongue_api::config::Config;
+use othertongue_api::db;
 use othertongue_api::state::AppState;
 use tracing_subscriber::{EnvFilter, fmt};
 
@@ -23,9 +24,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         tracing::warn!(%err, "invalid RUST_LOG; using \"info\"");
     }
 
+    // Fail before the port opens, so a client never reaches an API without its database.
+    let pool = db::connect_and_migrate(&config.database_url)
+        .await
+        .inspect_err(|err| tracing::error!(%err, "database not ready"))?;
+    tracing::info!("database ready");
+
     let listener = tokio::net::TcpListener::bind(config.addr).await?;
     tracing::info!(addr = %config.addr, "listening");
-    axum::serve(listener, othertongue_api::app(AppState::default()))
+    axum::serve(listener, othertongue_api::app(AppState::new(pool)))
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())

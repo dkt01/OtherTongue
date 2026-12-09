@@ -10,11 +10,14 @@ CI builds and tests Linux amd64 and arm64 images on every pull request and push 
 
 New GHCR packages are private by default. To pull a private image, authenticate the deployment host to GHCR with a credential that has `read:packages` and access to the package. Keep that credential out of the repository. The package owner can instead make the package public in its GitHub package settings.
 
-To build and check the image locally from the repository root:
+To build and check the image locally from the repository root, first prepare a PostgreSQL database and an application role that owns it. Set `API_NETWORK` to the Docker network that can reach the database. Set `DATABASE_URL_FILE` to the absolute path of a file that holds the connection URL. UID 10001 must be able to read that file. Keep it outside the repository.
 
 ```sh
 docker build -f apps/api/Dockerfile -t othertongue-api .
-docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8080:8080 othertongue-api
+docker run --rm --network "$API_NETWORK" --read-only --cap-drop ALL --security-opt no-new-privileges \
+  -e OT_DATABASE_URL_FILE=/run/secrets/database-url \
+  -v "$DATABASE_URL_FILE:/run/secrets/database-url:ro" \
+  -p 127.0.0.1:8080:8080 othertongue-api
 ```
 
 In another terminal, run `curl --fail http://127.0.0.1:8080/api/health`. Stop the container after the check. To update a base image, inspect its multi-architecture digest with `docker buildx imagetools inspect`, update its tag and digest in the Dockerfile together, and rebuild and test. Keep the Rust version aligned with `rust-toolchain.toml`.

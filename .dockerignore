@@ -3,8 +3,13 @@
 !Cargo.toml
 !Cargo.lock
 !rust-toolchain.toml
+!.sqlx/
+!.sqlx/**
 !apps/
 !apps/api/
 !apps/api/Cargo.toml
+!apps/api/build.rs
+!apps/api/migrations/
+!apps/api/migrations/**
 !apps/api/src/
 !apps/api/src/**

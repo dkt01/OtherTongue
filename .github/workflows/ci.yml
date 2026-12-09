@@ -39,8 +39,34 @@ jobs:
         run: |
           set -eu
           test "$(docker image inspect api-test --format '{{.Config.User}}')" = '10001:10001'
-          id=$(docker run -d --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1::8080 api-test)
-          trap 'docker logs "$id"; docker rm -f "$id" >/dev/null' EXIT
+          network=$(docker network create "api-image-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ matrix.arch }}")
+          db=''
+          id=''
+          secret=$(mktemp)
+          cleanup() {
+            if [ -n "$id" ]; then docker logs "$id"; docker rm -f "$id" >/dev/null; fi
+            if [ -n "$db" ]; then docker rm -f "$db" >/dev/null; fi
+            docker network rm "$network" >/dev/null
+            rm -f "$secret"
+          }
+          trap cleanup EXIT
+          db=$(docker run -d --network "$network" --network-alias db \
+            -e POSTGRES_PASSWORD=ci-only \
+            postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411)
+          for attempt in $(seq 1 60); do
+            if docker exec "$db" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then break; fi
+            if [ "$attempt" -eq 60 ]; then exit 1; fi
+            sleep 1
+          done
+          docker exec "$db" psql -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE app LOGIN PASSWORD 'ci-only'" \
+            -c "CREATE DATABASE othertongue OWNER app"
+          # This throwaway credential is readable by the container's UID 10001.
+          printf 'postgres://%s:%s@%s:5432/othertongue\n' app ci-only db > "$secret"
+          chmod 644 "$secret"
+          id=$(docker run -d --network "$network" --read-only --cap-drop ALL --security-opt no-new-privileges \
+            -e OT_DATABASE_URL_FILE=/run/secrets/database-url -v "$secret:/run/secrets/database-url:ro" \
+            -p 127.0.0.1::8080 api-test)
           port=$(docker port "$id" 8080/tcp | sed 's/.*://')
           docker top "$id" -eo uid,pid | awk 'NR > 1 { if ($1 != 10001) exit 1; found = 1 } END { if (!found) exit 1 }'
           for attempt in $(seq 1 30); do
@@ -111,9 +137,32 @@ jobs:
           docker buildx imagetools create -t "$image:sha-$COMMIT" \
             "$image:sha-$COMMIT-amd64" "$image:sha-$COMMIT-arm64"
 
+  # Also checks the database and makes the API client. The name stays: the branch
+  # ruleset refers to it.
   rust:
     name: Rust (fmt, clippy, test)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        # Pin by tag and digest. Update by hand (docs/dependencies.md).
+        image: postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+        env:
+          POSTGRES_PASSWORD: ci-only # throwaway database on the runner, not a secret
+        ports: ['5432:5432']
+        # -h 127.0.0.1: during first start, the image listens on a socket only.
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      # Compile from the committed .sqlx data, as a machine without a database does.
+      SQLX_OFFLINE: 'true'
+      # `cargo test`: #[sqlx::test] makes a database for each test, so it needs CREATEDB.
+      DATABASE_URL: postgres://postgres:ci-only@localhost:5432/postgres
+      # A role that owns its database and is not a superuser (ADR-0005 section 5).
+      APP_DATABASE_URL: postgres://app:ci-only@localhost:5432/othertongue
     steps:
       - uses: actions/checkout@v7
         with:
@@ -124,6 +173,58 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
+      # Same version as the sqlx crate. rust-cache keeps the binary.
+      - run: cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features postgres
+      - name: Create the application role and database
+        env:
+          PGPASSWORD: ci-only
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE app LOGIN PASSWORD 'ci-only'" \
+            -c "CREATE DATABASE othertongue OWNER app"
+      - name: Migrations apply, revert and apply again
+        run: |
+          export DATABASE_URL="$APP_DATABASE_URL"
+          sqlx migrate run --source apps/api/migrations
+          sqlx migrate revert --source apps/api/migrations --target-version 0
+          sqlx migrate run --source apps/api/migrations
+      - name: Committed query data matches the queries and the schema
+        run: DATABASE_URL="$APP_DATABASE_URL" cargo sqlx prepare --check --workspace -- --all-targets --locked
+      - name: Start the API on a reverted schema, check the migrations and fetch the OpenAPI document
+        run: |
+          # Revert first, so the API itself applies the migrations at start.
+          DATABASE_URL="$APP_DATABASE_URL" sqlx migrate revert --source apps/api/migrations --target-version 0
+          printf '%s\n' "$APP_DATABASE_URL" > "$RUNNER_TEMP/database-url"
+          cargo build --locked
+          OT_DATABASE_URL_FILE="$RUNNER_TEMP/database-url" ./target/debug/othertongue-api &
+          api=$!
+          trap 'kill "$api"' EXIT
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
+            http://127.0.0.1:8080/api/openapi.json -o packages/api-client/openapi.json
+          # The revert deleted every row, so the API recorded all of these at start.
+          expected=$(find apps/api/migrations -name '*.up.sql' | wc -l)
+          applied=$(psql "$APP_DATABASE_URL" -v ON_ERROR_STOP=1 -tAc 'SELECT count(*) FROM _sqlx_migrations WHERE success')
+          if [ "$applied" -ne "$expected" ]; then
+            echo "::error::The API applied $applied of $expected migrations at start."
+            exit 1
+          fi
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --workspace packages/api-client --include-workspace-root
+      - name: Generate and type-check the TypeScript API client
+        run: |
+          npm run generate -w packages/api-client
+          npm run check:generated -w packages/api-client
+      - uses: actions/upload-artifact@v7
+        with:
+          name: api-client
+          path: |
+            packages/api-client/openapi.json
+            packages/api-client/src/generated/
+          if-no-files-found: error
+          retention-days: 7
 
   rust-deps:
     name: Rust dependencies (cargo-deny)

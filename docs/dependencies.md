@@ -10,6 +10,10 @@ This page tells you how dependency versions are kept current, and what a human m
 | npm packages (direct) | `package.json` files, `package-lock.json` | Dependabot, weekly: one PR for minor and patch updates, one PR for each major update (except `@types/node`, see below) |
 | Node.js | `.nvmrc`, and `@types/node` in `packages/content-tools` and `packages/lang-te` | By hand, in one PR |
 | Rust crates (direct) | `Cargo.toml` files, `Cargo.lock` | Dependabot, weekly: same grouping as npm |
+| `sqlx-cli` | `.github/workflows/ci.yml` and [building.md](building.md#migrations-and-query-data) | By hand, in the same PR as an update of the `sqlx` crate. Then run `cargo sqlx prepare` again. |
+| PostgreSQL image for tests | `.github/workflows/ci.yml` (tag and digest), and the tag in [building.md](building.md#database) | By hand. Dependabot does not update a service image. |
+| API client generator (`@hey-api/openapi-ts`) | `packages/api-client/package.json` (exact version, below 1.0) | Dependabot, in its own group `hey-api`. Read the release notes: the generated code can change. |
+| Fixed versions of `js-yaml` and `cross-spawn` for the API client generator (npm `overrides`) | root `package.json` | By hand. The generator pins versions with advisories, so the overrides select fixed ones. Remove an override when the generator no longer needs it. Dependabot does not update it. |
 | Rust toolchain | `rust-toolchain.toml`, and `rust-version` in `Cargo.toml` | The **Toolchain check** workflow opens an issue. Change both files in one PR. |
 | pre-commit hooks | `.pre-commit-config.yaml` | The **Toolchain check** workflow opens an issue. Run `pre-commit autoupdate` in a normal PR. |
 | gitleaks in CI | `.github/workflows/ci.yml` (`GITLEAKS_VERSION`, `GITLEAKS_SHA256`) | By hand, when the pre-commit gitleaks hook changes. Copy the SHA-256 from the release file `gitleaks_<version>_checksums.txt`. |
