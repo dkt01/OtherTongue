@@ -29,9 +29,6 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
-    permissions:
-      contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,8 +50,34 @@ jobs:
             sleep 1
           done
           exit 1
-      - name: Push the tested architecture image
+      - name: Save the tested image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save api-test -o api-image.tar
+      - name: Upload the tested image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-image-${{ matrix.arch }}
+          path: api-image.tar
+          compression-level: 0
+          retention-days: 1
+
+  api-image-push:
+    name: Push API image (${{ matrix.arch }})
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: api-image
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: api-image-${{ matrix.arch }}
+      - name: Push the tested architecture image
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPOSITORY: ${{ github.repository }}
@@ -62,6 +85,7 @@ jobs:
           ARCH: ${{ matrix.arch }}
         run: |
           set -eu
+          docker load -i api-image.tar
           image="ghcr.io/$(echo "$REPOSITORY" | tr '[:upper:]' '[:lower:]')/api"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker tag api-test "$image:sha-$COMMIT-$ARCH"
@@ -70,7 +94,7 @@ jobs:
   api-image-publish:
     name: Publish API image
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: api-image
+    needs: api-image-push
     runs-on: ubuntu-latest
     permissions:
       packages: write

@@ -8,6 +8,8 @@ This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, bac
 
 CI builds and tests Linux amd64 and arm64 images on every pull request and push to `main`. It starts each with a read-only root file system, drops all capabilities, and checks `/api/health`. On `main`, CI publishes the tested images to `ghcr.io/dkt01/othertongue/api` and creates a multi-architecture tag `sha-<full commit SHA>`. Pull requests do not publish images. Pin the version tag and image digest when deploying. The Compose service is tracked in bead OtherTongue-uei.56.
 
+New GHCR packages are private by default. To pull a private image, authenticate the deployment host to GHCR with a credential that has `read:packages` and access to the package. Keep that credential out of the repository. The package owner can instead make the package public in its GitHub package settings.
+
 To build and check the image locally from the repository root:
 
 ```sh
