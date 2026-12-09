@@ -35,7 +35,17 @@ Rules:
 
 The server checks each payload against the schema for its `(type, v)` (ADR-0002, "Sync protocol", row "Schema check"). The client writer uses the same schemas in its tests.
 
-**One machine-readable copy.** Each schema below also lives in one file: `schemas/events/<type>.v<v>.schema.json`, for example `schemas/events/lesson.started.v1.schema.json`. The first bead that builds a check of a type adds its file. The client tests and the server read the same file. If a file and this spec differ, this spec is the source.
+**One machine-readable copy.** Each schema below also lives in one file in `schemas/events/`:
+
+- `lesson.v1.schema.json` for `lesson.started`, `lesson.completed` and `lesson.reset` v1 (one shared file);
+- `<type>.v<v>.schema.json` for each other type, for example `srs.reviewed.v1.schema.json`.
+
+Rules for the files:
+
+1. The first bead that builds a check of a type adds its file. The client tests and the server read the same file.
+2. The API Docker build context must include `schemas/`.
+3. The bead that adds a file also adds a drift test. The test compares the file with the JSON block of this section. Any difference fails the test.
+4. If a file and this spec differ, this spec is the source. For `srs.reviewed`, the order of sources is: ADR-0011 section 4 first, then [spaced-repetition.md](spaced-repetition.md) section 5 (PR #96), then the copy in this section.
 
 `lesson.started` v1, `lesson.completed` v1 and `lesson.reset` v1 share one schema:
 
@@ -49,7 +59,7 @@ The server checks each payload against the schema for its `(type, v)` (ADR-0002,
 }
 ```
 
-`srs.reviewed` v1. This is the schema of [spaced-repetition.md](spaced-repetition.md) section 5 (PR #96). It follows the field table of ADR-0011 section 4. One difference: ADR-0011 says that `answerFacet` is `script` for `recall`, and the schema does not check this. The writer always writes `script` for `recall`. If the schema and ADR-0011 section 4 differ, ADR-0011 is the source.
+`srs.reviewed` v1. This copy follows the field table of ADR-0011 section 4. It is the schema of [spaced-repetition.md](spaced-repetition.md) section 5 (PR #96) plus one `if`/`then` check: for `recall`, `answerFacet` is `script` (ADR-0011 section 4, field `answerFacet`). PR #96 needs the same check (section 9).
 
 ```json
 {
@@ -79,6 +89,8 @@ The server checks each payload against the schema for its `(type, v)` (ADR-0002,
       }
     ]
   },
+  "if": { "properties": { "quizType": { "const": "recall" } }, "required": ["quizType"] },
+  "then": { "properties": { "answerFacet": { "const": "script" } } },
   "$defs": {
     "id": { "type": "string", "pattern": "^[a-z0-9-]{1,64}$" },
     "facet": { "enum": ["script", "audio", "gloss", "romanization"] }
@@ -104,13 +116,13 @@ The server checks each payload against the schema for its `(type, v)` (ADR-0002,
 }
 ```
 
-Server rules. Bead OtherTongue-6l7.65 applies them to the `lesson.*` events. Bead OtherTongue-1k8 applies them to `srs.reviewed`.
+Server rules. Bead OtherTongue-6l7.65 applies them to the `lesson.*` events. Bead OtherTongue-1k8 applies them to `srs.reviewed`. This section is the source of the server rules for both beads.
 
 1. **Time form.** `occurredAt` matches `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$`. Use `[0-9]`, not `\d`, because `\d` can match other digits in some regex engines. ADR-0011 section 3 gives the full form for `srs.reviewed`. This spec applies it to all Phase 3 types.
-2. **Real time.** The value must also be a real UTC time. Parse it, then format it again in the same form. The result must equal the value. So the server rejects `2026-02-30T10:00:00.000Z` and `2026-12-08T24:00:00.000Z`.
+2. **Real time.** The value must also be a real UTC time. The date must exist in the calendar. The hour is 00 to 23. The minute and the second are 00 to 59, so a leap second (`:60`) is rejected. Check these limits in the server code. Do not depend on a library parser, because parsers differ on `:60` and `T24:00`. So the server rejects `2026-02-30T10:00:00.000Z`, `2026-12-08T24:00:00.000Z` and `2026-12-08T10:00:60.000Z`. The client parser is looser on purpose (ADR-0011 section 3, "Time format"). It skips a value that it cannot parse and rejects nothing.
 3. **Permanent.** A failure of rule 1, rule 2 or a schema is a permanent rejection (ADR-0002, sync protocol, row "Rejected events"). Bead OtherTongue-uei.46 (sync endpoint) owns the reason codes.
 4. **Pull.** ADR-0002 question Q1 limits `occurredAt` on the server. The server returns a limited value in the same full form as rule 1.
-5. **Design first.** Bead OtherTongue-6l7.65 does not add the `onboarding.done` and `feature.unlocked` schemas until bead OtherTongue-6l7.37 records the design choice. Until then the server rejects these two types as `unknown_type_or_version`. That reason is retryable, so the client keeps the events.
+5. **Design first.** Bead OtherTongue-6l7.65 does not add the `onboarding.done` and `feature.unlocked` schemas. A separate small server bead adds them after bead OtherTongue-6l7.37 records the design choice. Beads OtherTongue-6l7.76 and OtherTongue-6l7.78 need that bead. Until then the server rejects these two types as `unknown_type_or_version`. That reason is retryable, so the client keeps the events.
 6. **No pack.** The server does not check that a `lessonId` or an `itemRef` exists. The server has no content pack. The client folds ignore unknown IDs (section 4).
 7. **New enum value.** A new enum value (for example a second `feature`) needs a new `v`. An old server then rejects it as `unknown_type_or_version`, which is retryable.
 
@@ -227,12 +239,12 @@ A lexeme is **learned** if `schedule(events)` has a card for the lexeme ID or fo
 The app rebuilds derived state from all events at start (ADR-0002, derived state, rule 1). The **full rebuild** is `rebuildProgress(events)` plus `schedule(events)`, on events that are already in memory.
 
 1. **Budget.** ADR-0002 question Q4 gives 100 ms on the reference phone. Bead OtherTongue-6l7.164 measures the rebuild on that phone. It decides the event count at which a snapshot is necessary.
-2. **CI guard.** Bead OtherTongue-6l7.64 adds a Playwright test with Chromium and a CPU throttle of 4x. The fixture has 10,000 events: 8,000 `srs.reviewed` and 2,000 `lesson.*`. The test takes the median of 10 runs. It fails if the median is more than 300 ms. This is a loose guard against a large slowdown. It does not measure the budget of rule 1, because CI is not the reference phone.
+2. **CI guard.** Bead OtherTongue-6l7.64 adds a Playwright test with Chromium and a CPU throttle of 4x. The fixture has 10,000 events: 8,000 `srs.reviewed` and 2,000 `lesson.*`. The test takes the median of 10 runs. It fails if the median is more than 300 ms. This is a loose guard against a large slowdown. It does not measure the budget of rule 1, because CI is not the reference phone. The guard runs in the CI end-to-end job of bead OtherTongue-uei.2. If that job is not on the branch yet, run the guard by hand with `npm run test:e2e`.
 3. **A miss.** If the CI guard fails, or bead OtherTongue-6l7.164 finds the budget missed, open a bead. Bead OtherTongue-6l7.64 does not build a snapshot.
 4. **Snapshot** (not in v1). A later bead can add one. Use these rules:
    - First, parse each `occurredAt` once and sort once. Give the sorted events to both folds. The order is the same for both (ADR-0011 section 3, step 3).
    - The snapshot stores the derived state and the largest `(occurredAt, id)` key that it folded, in `kv` of the user database. Then the app folds only events with a larger key.
-   - The app discards the snapshot and rebuilds in full if an event arrives with a key that is not larger than the snapshot key (for example from sync).
+   - An event from sync can have a key that is not larger than the snapshot key. If such an event arrives, the app discards the snapshot and rebuilds in full.
    - It also does this if an event gets a `rejected` mark, or if the app version changes. A new version can change the fold or a scheduler constant (ADR-0011 section 3, rule 6).
    - A snapshot must give the same result as a full rebuild. A property test checks this.
 
@@ -257,21 +269,28 @@ Estimate: Core units 1 to 9 have 81 lessons. With about 20 answers for each less
 | A word answered once with `wrong` | Learned | 6l7.75 |
 | A word only presented | Not learned | 6l7.75 |
 | Two `feature.unlocked` events for `dictionary` | `featureNotices` is `["dictionary"]` | 6l7.64 |
-| Each schema of section 2: a valid payload, then an extra field | Accepted, then rejected | 6l7.65, 1k8 |
-| `lessonId` `Te-Lesson-1`; `feature` `typing` | Rejected | 6l7.65 |
+| The `lesson.*` and `srs.reviewed` schemas of section 2: a valid payload, then an extra field | Accepted, then rejected | 6l7.65, 1k8 |
+| `srs.reviewed` with `quizType` `recall` and `answerFacet` `romanization` | Rejected | 1k8 |
+| `lessonId` `Te-Lesson-1` | Rejected | 6l7.65 |
 | `occurredAt` `2026-12-08T04:25:00Z` (no milliseconds) | Rejected by the server | 6l7.65, 1k8 |
 | `occurredAt` `2026-02-30T10:00:00.000Z`, and a value with a non-ASCII digit | Rejected, permanent | 6l7.65, 1k8 |
+| `occurredAt` `2026-12-08T24:00:00.000Z`, and `2026-12-08T10:00:60.000Z` | Rejected, permanent | 6l7.65, 1k8 |
+| Each schema file, changed by one character | The drift test fails | The bead that adds the file |
 | The 10,000-event fixture with a 4x CPU throttle | Median 300 ms or less | 6l7.64 |
 
 ## 9. Changes to other documents
 
-1. **ADR-0002**, derived state table, row "Lesson completion, best score": v1 has no score (section 1, rule 3). The row now says so and links here. Event rule 4 and the `payload` comment lose their score examples. The human approved the change on 2026-12-08 ("Drop score (Recommended)").
+1. **ADR-0002**, derived state table, row "Lesson completion" (it was "Lesson completion, best score"): v1 has no score (section 1, rule 3). The row now says so and links here. Event rule 4 and the `payload` comment lose their score examples. The human approved the change on 2026-12-08 ("Drop score (Recommended)").
 2. **Existing code** (bead OtherTongue-6l7.64): remove `score` from these files:
    - `EventInput` in `apps/web/src/lib/events/types.ts` (`score?`);
    - `apps/web/e2e/event-log.spec.ts` and `apps/web/src/lib/events/log.test.ts` (`score: 80`);
    - `apps/web/src/lib/events/progress.test.ts` (scores and the best-score test).
 3. **Bead OtherTongue-6l7.64** says "best score" in its description. The `pm` agent changes it to the output of section 3.
 4. **[spaced-repetition.md](spaced-repetition.md)**, section 6, step 4 (PR #96) says: do not use `rebuildProgress` to find completed lessons, because a reset clears its completions. After this spec, `everCompleted` gives the right value (section 4, rule 3). Bead OtherTongue-6l7.66 updates that sentence.
+5. **[spaced-repetition.md](spaced-repetition.md)**, section 5 (PR #96) needs these changes. PR #96 or a later bead makes them.
+   - Add the `if`/`then` check for `recall` to its schema, so that the two copies stay equal.
+   - Its server pattern uses `\d`. Change it to `[0-9]`, and add the real-time check of section 2, server rule 2.
+   - Name this spec, section 2, as the source of the server rules. Bead OtherTongue-1k8 follows this spec.
 
 ## Links
 
