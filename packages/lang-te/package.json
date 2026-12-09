@@ -5,7 +5,8 @@
   "license": "BSD-3-Clause",
   "type": "module",
   "exports": {
-    "./text": "./src/text.ts"
+    "./text": "./src/text.ts",
+    "./akshara": "./src/akshara.ts"
   },
   "scripts": {
     "check": "tsc -p . && tsc -p tsconfig.test.json",

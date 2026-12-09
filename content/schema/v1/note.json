@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "note.json",
+  "title": "Note record (ADR-0010 section 4)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "id",
+    "language",
+    "revision",
+    "text_en",
+    "items",
+    "verification"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.json#/$defs/schemaVersion" },
+    "type": { "const": "note" },
+    "id": { "$ref": "common.json#/$defs/id" },
+    "language": { "$ref": "common.json#/$defs/languageCode" },
+    "revision": { "$ref": "common.json#/$defs/revision" },
+    "text_en": { "type": "string", "minLength": 1, "maxLength": 1000 },
+    "items": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "common.json#/$defs/id" }
+    },
+    "tags": { "type": "array", "items": { "$ref": "common.json#/$defs/tagId" } },
+    "sources": { "$ref": "common.json#/$defs/sources" },
+    "questions": { "$ref": "common.json#/$defs/questions" },
+    "note": { "type": "string" },
+    "superseded_by": { "$ref": "common.json#/$defs/id" },
+    "verification": { "$ref": "common.json#/$defs/verification" }
+  }
+}

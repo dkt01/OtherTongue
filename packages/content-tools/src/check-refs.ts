@@ -54,7 +54,12 @@ export function checkRefs(corpus: Corpus, r: Report): void {
     }
   };
 
-  const withVerification: Holder[] = [...corpus.lexemes, ...corpus.examples, ...corpus.kinRules];
+  const withVerification: Holder[] = [
+    ...corpus.lexemes,
+    ...corpus.examples,
+    ...corpus.kinRules,
+    ...corpus.notes,
+  ];
   for (const { file, rec } of withVerification) {
     const id = rec.id;
     // A superseded record is frozen: its links are not checked, or it could not be fixed.
@@ -165,7 +170,8 @@ export function checkRefs(corpus: Corpus, r: Report): void {
       );
     }
   };
-  for (const list of [corpus.lexemes, corpus.examples, corpus.kinRules, corpus.sources]) {
+  const lists = [corpus.lexemes, corpus.examples, corpus.kinRules, corpus.sources, corpus.notes];
+  for (const list of lists) {
     for (const { file, rec } of list) {
       if (rec.superseded_by === undefined) continue;
       superseded(file, rec.id, 'superseded_by', rec.id, rec.type, rec.superseded_by, rec.language);

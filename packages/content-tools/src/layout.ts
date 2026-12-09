@@ -10,6 +10,10 @@ export const TYPE_FOLDERS: Record<string, string> = {
   examples: 'example',
   kin: 'kin-rule',
   sources: 'source',
+  tracks: 'track',
+  units: 'unit',
+  lessons: 'lesson',
+  notes: 'note',
 };
 
 export interface RecordFile {

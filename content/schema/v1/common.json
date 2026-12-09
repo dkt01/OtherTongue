@@ -39,9 +39,24 @@
         "conjunction",
         "interjection",
         "particle",
-        "phrase"
+        "phrase",
+        "akshara"
       ]
     },
+    "aksharaKind": {
+      "enum": [
+        "vowel",
+        "consonant",
+        "syllable",
+        "vowel-sign",
+        "anusvara",
+        "visarga",
+        "virama",
+        "doubled",
+        "conjunct"
+      ]
+    },
+    "title": { "type": "string", "minLength": 1, "maxLength": 80 },
     "citation": {
       "type": "object",
       "additionalProperties": false,
@@ -67,7 +82,8 @@
         "text",
         "kin-term",
         "kin-use",
-        "kin-path"
+        "kin-path",
+        "note"
       ]
     },
     "perTargetAspect": { "enum": ["romanization", "forms", "kin-term", "kin-use", "kin-path"] },

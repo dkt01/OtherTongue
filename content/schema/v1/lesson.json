@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lesson.json",
+  "title": "Lesson record (ADR-0010 sections 3, 5 and 11)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "id",
+    "language",
+    "strand",
+    "title_en",
+    "new_items",
+    "steps"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.json#/$defs/schemaVersion" },
+    "type": { "const": "lesson" },
+    "id": { "$ref": "common.json#/$defs/id" },
+    "language": { "$ref": "common.json#/$defs/languageCode" },
+    "strand": { "enum": ["speech", "script"] },
+    "title_en": { "$ref": "common.json#/$defs/title" },
+    "new_items": { "$ref": "#/$defs/refs" },
+    "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } }
+  },
+  "$defs": {
+    "refs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "common.json#/$defs/id" }
+    },
+    "facet": { "enum": ["script", "audio", "gloss", "romanization"] },
+    "font": { "enum": ["ntr", "timmana", "suravaram", "lakki-reddy", "chathura"] },
+    "choices": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": { "$ref": "common.json#/$defs/id" }
+    },
+    "present": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "items", "say_aloud"],
+      "properties": {
+        "kind": { "const": "present" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": { "$ref": "common.json#/$defs/id" }
+        },
+        "say_aloud": { "type": "boolean" },
+        "romanization": { "enum": ["show", "fade", "hide"] },
+        "fonts": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/font" } }
+      }
+    },
+    "noteStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "note"],
+      "properties": {
+        "kind": { "const": "note" },
+        "note": { "$ref": "common.json#/$defs/id" }
+      }
+    },
+    "quizStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "quiz"],
+      "properties": {
+        "kind": { "const": "quiz" },
+        "quiz": { "$ref": "#/$defs/quiz" }
+      }
+    },
+    "recognition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "target", "prompt", "answer", "choices"],
+      "properties": {
+        "type": { "const": "recognition" },
+        "target": { "$ref": "common.json#/$defs/id" },
+        "prompt": { "$ref": "#/$defs/facet" },
+        "answer": { "$ref": "#/$defs/facet" },
+        "choices": { "$ref": "#/$defs/choices" }
+      }
+    },
+    "recall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "target", "prompt"],
+      "properties": {
+        "type": { "const": "recall" },
+        "target": { "$ref": "common.json#/$defs/id" },
+        "prompt": { "enum": ["gloss", "audio"] },
+        "accepts": { "$ref": "#/$defs/refs" }
+      }
+    },
+    "listening": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "target", "answer", "choices"],
+      "properties": {
+        "type": { "const": "listening" },
+        "target": { "$ref": "common.json#/$defs/id" },
+        "answer": { "$ref": "#/$defs/facet" },
+        "choices": { "$ref": "#/$defs/choices" }
+      }
+    },
+    "matching": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "pairs", "left", "right"],
+      "properties": {
+        "type": { "const": "matching" },
+        "pairs": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": { "$ref": "common.json#/$defs/id" }
+        },
+        "left": { "$ref": "#/$defs/facet" },
+        "right": { "$ref": "#/$defs/facet" }
+      }
+    },
+    "tracing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "target"],
+      "properties": {
+        "type": { "const": "tracing" },
+        "target": { "$ref": "common.json#/$defs/id" }
+      }
+    },
+    "quiz": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["recognition", "recall", "listening", "matching", "tracing"] }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "recognition" } } },
+          "then": { "$ref": "#/$defs/recognition" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "recall" } } },
+          "then": { "$ref": "#/$defs/recall" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "listening" } } },
+          "then": { "$ref": "#/$defs/listening" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "matching" } } },
+          "then": { "$ref": "#/$defs/matching" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "tracing" } } },
+          "then": { "$ref": "#/$defs/tracing" }
+        }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": { "kind": { "enum": ["present", "note", "quiz"] } },
+      "allOf": [
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "const": "present" } } },
+          "then": { "$ref": "#/$defs/present" }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "const": "note" } } },
+          "then": { "$ref": "#/$defs/noteStep" }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "const": "quiz" } } },
+          "then": { "$ref": "#/$defs/quizStep" }
+        }
+      ]
+    }
+  }
+}

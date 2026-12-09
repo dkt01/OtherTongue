@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadBatches } from './batches.ts';
 import { checkIds } from './check-ids.ts';
@@ -15,13 +15,36 @@ import type { SchemaName } from './schemas.ts';
 import { Report } from './report.ts';
 import { summarize } from './summary.ts';
 import type { Summary } from './summary.ts';
-import type { Base, Corpus, Example, KinRule, Lexeme, Loaded, Role, Source } from './records.ts';
+import type {
+  Base,
+  Corpus,
+  Example,
+  KinRule,
+  Lesson,
+  Lexeme,
+  Loaded,
+  Note,
+  Role,
+  Source,
+  Track,
+  Unit,
+} from './records.ts';
+import { checkAkshara } from './check-akshara.ts';
+import { checkCourse } from './check-course.ts';
+import { checkLessons } from './check-lessons.ts';
+import { lessonStates } from './lesson-states.ts';
+import type { ClipStatus, LessonState } from './lesson-states.ts';
 
 export interface ValidateOptions {
   /** The `content/` folder. */
   root: string;
   /** Folder with the JSON Schema files. Default: `<root>/schema/v1`. */
   schemaDir?: string;
+  /**
+   * The status of the audio entry of a key. No audio manifest reader exists yet (ADR-0009), so
+   * by default every key is `missing`, and a lesson that has one is draft.
+   */
+  clipStatus?: ClipStatus;
 }
 
 export interface ValidateResult {
@@ -32,6 +55,8 @@ export interface ValidateResult {
   summary: Summary;
   /** The records that passed the checks on each file. The pack build reads them. */
   corpus: Corpus;
+  /** The state of each lesson in both pack modes (ADR-0012 section 1, rule 5). */
+  lessons: LessonState[];
 }
 
 /** Find `\uXXXX` escapes of code points above U+007F in raw JSON text (ADR-0008 section 1, rule 3). */
@@ -175,6 +200,26 @@ function checkVersions(
   }
 }
 
+/**
+ * The IDs in `shipped-ids.json` (ADR-0008 section 2, rule 9). Bead mjs fixes the shape of the
+ * file. Until then, every string under a key `id` counts.
+ */
+function readShippedIds(root: string, errors: ContentError[]): Set<string> {
+  const ids = new Set<string>();
+  const file = 'shipped-ids.json';
+  const path = join(root, file);
+  if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return ids;
+  try {
+    JSON.parse(readFileSync(path, 'utf8'), (key, value: unknown) => {
+      if (key === 'id' && typeof value === 'string') ids.add(value);
+      return value;
+    });
+  } catch (e) {
+    errors.push({ file, id: file, field: '', problem: `invalid JSON: ${(e as Error).message}` });
+  }
+  return ids;
+}
+
 /** Sort the clean files into a corpus for the cross-entry checks. */
 function buildCorpus(results: FileResult[], batches: Corpus['batches']): Corpus {
   const corpus: Corpus = {
@@ -183,6 +228,11 @@ function buildCorpus(results: FileResult[], batches: Corpus['batches']): Corpus 
     kinRules: [],
     sources: [],
     languages: [],
+    tracks: [],
+    units: [],
+    lessons: [],
+    notes: [],
+    shippedIds: new Set(),
     roles: [],
     tags: new Set(),
     byId: new Map(),
@@ -224,6 +274,18 @@ function buildCorpus(results: FileResult[], batches: Corpus['batches']): Corpus 
       case 'source':
         corpus.sources.push(loaded as unknown as Loaded<Source>);
         break;
+      case 'track':
+        corpus.tracks.push(loaded as unknown as Loaded<Track>);
+        break;
+      case 'unit':
+        corpus.units.push(loaded as unknown as Loaded<Unit>);
+        break;
+      case 'lesson':
+        corpus.lessons.push(loaded as unknown as Loaded<Lesson>);
+        break;
+      case 'note':
+        corpus.notes.push(loaded as unknown as Loaded<Note>);
+        break;
       case 'language':
         corpus.languages.push(loaded);
         continue;
@@ -250,6 +312,7 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
 
   // Cross-entry checks (ADR-0008 section 14, checks 3 to 8). Run on the files that passed.
   const corpus = buildCorpus(results, set);
+  corpus.shippedIds = readShippedIds(opts.root, errors);
   const report = new Report();
   checkIds(corpus, report);
   checkRefs(corpus, report);
@@ -257,6 +320,9 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
   checkKin(corpus, report);
   checkVerification(corpus, report);
   checkSources(corpus, report);
+  checkAkshara(corpus, report);
+  checkCourse(corpus, report);
+  checkLessons(corpus, report);
   errors.push(...report.errors);
 
   return {
@@ -265,5 +331,6 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
     filesChecked: files.length,
     summary: summarize(corpus),
     corpus,
+    lessons: lessonStates(corpus, opts.clipStatus),
   };
 }
