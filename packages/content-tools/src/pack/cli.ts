@@ -3,15 +3,17 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { escapeControl, formatError } from '../errors.ts';
 import { validateContent } from '../validate.ts';
-import { buildPack, PackError } from './build.ts';
+import { buildPack, idsOf, PackError } from './build.ts';
+import { readShippedIds, writeShippedIds } from '../shipped-ids.ts';
 import type { BuiltPack } from './build.ts';
 import { LOCK_FILE, lockProblem, readLock, writeLock } from './lock.ts';
 import { removeOtherPacks, writePack } from './write.ts';
 
 const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../../..');
 const USAGE =
-  'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--bump | --dev]';
-const BUMP = 'Run "npm run content:pack -- --bump" and commit content/pack-version.json.';
+  'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--bump [--register] | --dev]';
+const BUMP =
+  'Run "npm run content:pack -- --bump --register" and commit both JSON files (content/pack-version.json and content/shipped-ids.json).';
 
 interface Options {
   root: string;
@@ -20,6 +22,7 @@ interface Options {
   bump: boolean;
   /** For the dev server: problems are warnings, so that it can start. */
   dev: boolean;
+  register: boolean;
 }
 
 function parseArgs(argv: string[]): Options | null {
@@ -28,19 +31,21 @@ function parseArgs(argv: string[]): Options | null {
     out: join(repoRoot, 'apps', 'web', 'public', 'packs'),
     bump: false,
     dev: false,
+    register: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const name = argv[i];
     if (name === '--bump') options.bump = true;
+    else if (name === '--register') options.register = true;
     else if (name === '--dev') options.dev = true;
     else if ((name === '--root' || name === '--out') && argv[i + 1] !== undefined) {
       options[name === '--root' ? 'root' : 'out'] = resolve(argv[++i] as string);
     } else return null;
   }
-  return options.bump && options.dev ? null : options;
+  return (options.bump && options.dev) || (options.register && !options.bump) ? null : options;
 }
 
-function main({ root, out, bump, dev }: Options): number {
+function main({ root, out, bump, dev, register }: Options): number {
   if (!existsSync(root)) {
     console.error(`Content folder not found: ${root}`);
     return 2;
@@ -84,7 +89,26 @@ function main({ root, out, bump, dev }: Options): number {
     for (const p of problems) console.error(`${dev ? 'warning: ' : ''}${p}. ${BUMP}`);
     if (!dev) return 1;
   }
+  const shipped = readShippedIds(root);
+  const listed = new Set(shipped.map((entry) => entry.id));
+  const missing = packs.flatMap((built) =>
+    built.pack.items
+      .flatMap(idsOf)
+      .filter((id) => !listed.has(id))
+      .map((id) => ({
+        id,
+        first_pack: { packId: built.pack.packId, version: built.pack.version },
+      })),
+  );
+  if (missing.length > 0 && !register) {
+    console.error(
+      `${dev ? 'warning: ' : ''}shipped-ids.json does not list: ${missing.map((entry) => entry.id).join(', ')}. Run "npm run content:pack -- --bump --register" and commit both JSON files.`,
+    );
+    return dev ? 0 : 1;
+  }
   if (bumped) writeLock(root, lock);
+  if (missing.length > 0) writeShippedIds(root, [...shipped, ...missing]);
+  if (register) return 0;
 
   removeOtherPacks(
     out,

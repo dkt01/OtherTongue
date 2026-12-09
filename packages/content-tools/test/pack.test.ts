@@ -361,6 +361,14 @@ describe('pack command', () => {
     const root = writeTree(tree);
     const out = join(tempFolder(), 'packs');
     const args = ['--root', root, '--out', out];
+    const register = spawnSync(
+      process.execPath,
+      [join(repoRoot, 'packages/content-tools/src/pack/cli.ts'), ...args, '--bump', '--register'],
+      { encoding: 'utf8' },
+    );
+    assert.equal(register.status, 0, register.stderr);
+    // Keep the list but start the version tests with no version lock.
+    writeFileSync(join(root, 'pack-version.json'), '{}');
     const manifest = () => JSON.parse(readFileSync(join(out, 'te-core', 'manifest.json'), 'utf8'));
     return { root, out, args, manifest };
   };
@@ -390,6 +398,78 @@ describe('pack command', () => {
     // Nothing changed, so a second bump keeps the number.
     assert.equal(run(...args, '--bump').status, 0);
     assert.equal(readLock(root)['te-core']?.version, 1);
+  });
+
+  test('refuses to build when a shipped ID is missing, including with --bump', () => {
+    const { root, out, args } = setup();
+    writeFileSync(join(root, 'shipped-ids.json'), '[]');
+    const result = run(...args, '--bump');
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /shipped-ids.json does not list/);
+    assert.ok(!existsSync(out));
+    assert.deepEqual(readLock(root), {});
+  });
+
+  test('a missing shipped ID gives a hint, and a warning with --dev', () => {
+    const { root, args } = setup();
+    assert.equal(run(...args, '--bump').status, 0);
+    writeFileSync(join(root, 'shipped-ids.json'), '[]');
+    const strict = run(...args);
+    assert.equal(strict.status, 1);
+    assert.match(strict.stderr, /shipped-ids.json does not list.*--bump --register/s);
+    const dev = run(...args, '--dev');
+    assert.equal(dev.status, 0);
+    assert.match(dev.stderr, /warning: shipped-ids.json does not list.*--bump --register/s);
+  });
+
+  /** The IDs that ship in the `setup` fixture. */
+  const SHIPPED_BY_SETUP = [
+    'te-bava',
+    'te-kannu',
+    'te-kannu-oblique',
+    'te-kannu-plural',
+    'te-kin-bava-w-eb',
+  ];
+
+  describe('--register', () => {
+    const shippedOf = (root: string) =>
+      JSON.parse(readFileSync(join(root, 'shipped-ids.json'), 'utf8')) as {
+        id: string;
+        first_pack: { packId: string; version: number };
+      }[];
+
+    test('is refused without --bump', () => {
+      const { args, out } = setup();
+      const result = run(...args, '--register');
+      assert.equal(result.status, 2);
+      assert.match(result.stderr, /Bad arguments/);
+      assert.ok(!existsSync(out));
+    });
+
+    test('lists new IDs with the bumped version, and writes no pack', () => {
+      const { root, out, args } = setup();
+      writeFileSync(join(root, 'shipped-ids.json'), '[]');
+      const result = run(...args, '--bump', '--register');
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(readLock(root)['te-core']?.version, 1);
+      const shipped = shippedOf(root);
+      assert.deepEqual(shipped.map((e) => e.id).sort(), SHIPPED_BY_SETUP);
+      for (const e of shipped) assert.deepEqual(e.first_pack, { packId: 'te-core', version: 1 });
+      assert.ok(!existsSync(out));
+    });
+
+    test('leaves an ID that is already listed as it is', () => {
+      const { root, args } = setup();
+      const old = { id: 'te-bava', first_pack: { packId: 'te-core', version: 7 } };
+      writeFileSync(join(root, 'shipped-ids.json'), JSON.stringify([old]));
+      assert.equal(run(...args, '--bump', '--register').status, 0);
+      const shipped = shippedOf(root);
+      assert.deepEqual(
+        shipped.find((e) => e.id === 'te-bava'),
+        old,
+      );
+      assert.equal(shipped.length, SHIPPED_BY_SETUP.length);
+    });
   });
 
   test('changed contents fail without a new number, and --bump gives the next one', () => {

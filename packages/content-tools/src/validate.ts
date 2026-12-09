@@ -1,4 +1,4 @@
-import { lstatSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadBatches } from './batches.ts';
 import { checkIds } from './check-ids.ts';
@@ -34,6 +34,7 @@ import { checkCourse } from './check-course.ts';
 import { checkLessons } from './check-lessons.ts';
 import { lessonStates } from './lesson-states.ts';
 import type { ClipStatus, LessonState } from './lesson-states.ts';
+import { readShippedIds } from './shipped-ids.ts';
 
 export interface ValidateOptions {
   /** The `content/` folder. */
@@ -200,26 +201,6 @@ function checkVersions(
   }
 }
 
-/**
- * The IDs in `shipped-ids.json` (ADR-0008 section 2, rule 9). Bead mjs fixes the shape of the
- * file. Until then, every string under a key `id` counts.
- */
-function readShippedIds(root: string, errors: ContentError[]): Set<string> {
-  const ids = new Set<string>();
-  const file = 'shipped-ids.json';
-  const path = join(root, file);
-  if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return ids;
-  try {
-    JSON.parse(readFileSync(path, 'utf8'), (key, value: unknown) => {
-      if (key === 'id' && typeof value === 'string') ids.add(value);
-      return value;
-    });
-  } catch (e) {
-    errors.push({ file, id: file, field: '', problem: `invalid JSON: ${(e as Error).message}` });
-  }
-  return ids;
-}
-
 /** Sort the clean files into a corpus for the cross-entry checks. */
 function buildCorpus(results: FileResult[], batches: Corpus['batches']): Corpus {
   const corpus: Corpus = {
@@ -312,7 +293,26 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
 
   // Cross-entry checks (ADR-0008 section 14, checks 3 to 8). Run on the files that passed.
   const corpus = buildCorpus(results, set);
-  corpus.shippedIds = readShippedIds(opts.root, errors);
+  try {
+    corpus.shippedIds = new Set(readShippedIds(opts.root).map((entry) => entry.id));
+    for (const id of corpus.shippedIds) {
+      if (!corpus.byId.has(id) && !corpus.formOwner.has(id) && !corpus.skippedIds.has(id)) {
+        errors.push({
+          file: 'shipped-ids.json',
+          id,
+          field: 'id',
+          problem: 'shipped ID has no record or form',
+        });
+      }
+    }
+  } catch (e) {
+    errors.push({
+      file: 'shipped-ids.json',
+      id: 'shipped-ids.json',
+      field: '',
+      problem: (e as Error).message,
+    });
+  }
   const report = new Report();
   checkIds(corpus, report);
   checkRefs(corpus, report);
