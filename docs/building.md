@@ -23,11 +23,17 @@ Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` sele
 | `npm run dev:web` | Builds the content packs (problems are warnings), then starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to `127.0.0.1:8080` by default. Set `OT_API_URL` to send them elsewhere. |
 | `npm run dev:site` | Starts the landing site dev server (Astro). |
 
-API settings come from environment variables. They are listed here until `docs/configuration.md` exists. The settings are: `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`; use `json` in containers) and `RUST_LOG` (log filter, default `info`, for example `othertongue_api=debug`).
+API settings come from environment variables. This page lists them until `docs/configuration.md` exists.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OT_API_ADDR` | `127.0.0.1:8080` | Listen address. |
+| `OT_LOG_FORMAT` | `text` | `text` or `json`. Use `json` in containers. |
+| `RUST_LOG` | `info` | Log filter, for example `othertongue_api=debug`. |
 
 The web dev server and `vite preview` send `/api` to the URL in `OT_API_URL`. The default is `http://127.0.0.1:8080`. Only the end-to-end tests set it. They use a stub API (`apps/web/e2e/lib/api-stub.mjs`).
 
-DNS updater settings (`infra/dns/update.sh`; listed here until `docs/configuration.md` exists). All are environment variables. Only the token is secret, and it comes from a file. The updater refuses a setting that is not a whole number.
+DNS updater settings (`infra/dns/update.sh`; listed here until `docs/configuration.md` exists). All are environment variables. Only the token is secret, and it comes from a file. The updater refuses a whole-number setting (for example `OT_DNS_INTERVAL`) that is not a whole number.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -95,7 +101,7 @@ The web build makes `sw.js` with vite-plugin-pwa. The rules are in `apps/web/src
 
 The precache is the only cache of the service worker. The names of pack caches start with `ot-pack-`, and app code owns them. No rule for pack audio exists yet.
 
-A new version of the app takes over at once, with no question (`registerType: 'autoUpdate'`). Bead OtherTongue-uei.49 will add the "Update ready" notice.
+A new version of the app takes over at once, without asking the user (`registerType: 'autoUpdate'`). Bead OtherTongue-uei.49 will add the "Update ready" notice.
 
 The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`.
 
