@@ -26,6 +26,25 @@ The Codex agent and skill files are short. They tell Codex to read the Claude Co
 
 If a check is not blocked, stop: the guard is not active. Do step 5 again after each Codex upgrade.
 
+## Reading gate output in Codex
+
+Run `npm ci` in a new worktree before the gates. Some pre-commit hooks need
+the installed workspace packages. A command that returns an exit code has
+finished; a nonzero code is a failure, not evidence of a hang. If a gate shows
+no output, redirect its output to a file and read that file. In PowerShell,
+for example:
+
+```powershell
+pre-commit run --all-files *> "$env:TEMP\ot-precommit.log"
+$gateExit = $LASTEXITCODE
+Get-Content "$env:TEMP\ot-precommit.log"
+$gateExit
+```
+
+Wait for the command to finish before reading its final result. While it is
+running, the file can show partial progress. Do not use an old pre-commit log
+as evidence of the current run.
+
 ## Windows sandbox failures
 
 On Windows, a gate such as `npm test` can stop with a `spawn EPERM` error. The sandbox then blocks a child process. This is a setup failure, not a test result. The gate needs two things:
