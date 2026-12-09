@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 
 use lettre::message::{Mailbox, MultiPart};
 use lettre::{Address, Message};
-use tokio::sync::{Semaphore, mpsc};
+use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc};
 use uuid::Uuid;
 
 use crate::config::MailConfig;
@@ -129,7 +129,17 @@ impl Mailer {
         budgets: Budgets,
         retry: RetryPolicy,
     ) -> Self {
-        let (queue, jobs) = mpsc::channel(QUEUE_SIZE);
+        Self::with_queue_size(transport, config, budgets, retry, QUEUE_SIZE)
+    }
+
+    fn with_queue_size(
+        transport: Arc<dyn Transport>,
+        config: &MailConfig,
+        budgets: Budgets,
+        retry: RetryPolicy,
+        queue_size: usize,
+    ) -> Self {
+        let (queue, jobs) = mpsc::channel(queue_size);
         tokio::spawn(run_sender(jobs, transport, retry));
         Self {
             inner: Some(Arc::new(Inner {
@@ -173,29 +183,35 @@ impl Mailer {
         let class = class_of(&mail);
         let destination = address.to_string().to_lowercase();
 
+        // Build the message and reserve a queue slot first, so a failure here
+        // counts nothing against the budgets and limits.
+        let message = build_message(&inner.sender, Mailbox::new(None, address), &mail)
+            .map_err(|err| ApiError::Internal(Box::new(err)))?;
+        let slot = match inner.queue.try_reserve() {
+            Ok(slot) => slot,
+            Err(mpsc::error::TrySendError::Full(())) => {
+                tracing::error!(%user, "mail not queued: the send queue is full");
+                return Ok(Outcome::Refused(Refusal::QueueFull));
+            }
+            Err(mpsc::error::TrySendError::Closed(())) => {
+                return Err(ApiError::Internal(
+                    "the mail sender task has stopped".into(),
+                ));
+            }
+        };
+
         let admitted = lock(&inner.limits).admit(Instant::now(), user, &destination, class);
         if let Err(refusal) = admitted {
+            // Dropping `slot` gives the queue slot back.
             tracing::info!(%user, kind = kind_name(&mail), %refusal, "mail not queued");
             return Ok(Outcome::Refused(refusal));
         }
-
-        let message = build_message(&inner.sender, Mailbox::new(None, address), &mail)
-            .map_err(|err| ApiError::Internal(Box::new(err)))?;
-        let job = Job {
+        slot.send(Job {
             user,
             kind: kind_name(&mail),
             message,
-        };
-        match inner.queue.try_send(job) {
-            Ok(()) => Ok(Outcome::Queued),
-            Err(mpsc::error::TrySendError::Full(_)) => {
-                tracing::error!(%user, "mail not queued: the send queue is full");
-                Ok(Outcome::Refused(Refusal::QueueFull))
-            }
-            Err(mpsc::error::TrySendError::Closed(_)) => Err(ApiError::Internal(
-                "the mail sender task has stopped".into(),
-            )),
-        }
+        });
+        Ok(Outcome::Queued)
     }
 }
 
@@ -258,20 +274,29 @@ async fn run_sender(
         };
         let transport = Arc::clone(&transport);
         let retry = Arc::clone(&retry);
+        let in_flight = Arc::clone(&in_flight);
         tokio::spawn(async move {
-            deliver(transport.as_ref(), &retry, job).await;
-            drop(permit);
+            deliver(transport.as_ref(), &retry, &in_flight, permit, job).await;
         });
     }
 }
 
 /// Send one mail. Retry a temporary failure after each wait of the policy.
-async fn deliver(transport: &dyn Transport, retry: &RetryPolicy, job: Job) {
+/// The permit is given back during a wait, so a mail that waits for a retry
+/// does not block other mail. It is taken again before the next attempt.
+async fn deliver(
+    transport: &dyn Transport,
+    retry: &RetryPolicy,
+    in_flight: &Arc<Semaphore>,
+    first_permit: OwnedSemaphorePermit,
+    job: Job,
+) {
     let Job {
         user,
         kind,
         message,
     } = job;
+    let mut permit = Some(first_permit);
     let mut attempt = 0;
     loop {
         match transport.send(&message).await {
@@ -287,7 +312,12 @@ async fn deliver(transport: &dyn Transport, retry: &RetryPolicy, job: Job) {
                 Some(&wait) => {
                     tracing::warn!(%user, kind, ?code, attempt, ?wait, "temporary SMTP failure, will retry");
                     attempt += 1;
+                    drop(permit.take());
                     tokio::time::sleep(wait).await;
+                    match Arc::clone(in_flight).acquire_owned().await {
+                        Ok(p) => permit = Some(p),
+                        Err(_) => return,
+                    }
                 }
                 None => {
                     tracing::error!(%user, kind, ?code, attempts = attempt + 1, "mail dropped after repeated temporary failures");

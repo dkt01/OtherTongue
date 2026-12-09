@@ -293,3 +293,49 @@ async fn send_does_not_wait_for_a_slow_transport() {
         .unwrap();
     assert!(started.elapsed() < Duration::from_secs(1));
 }
+
+#[tokio::test]
+async fn a_full_queue_counts_nothing_against_the_limits() {
+    let fake = Fake::with_script(vec![]);
+    let budgets = Budgets {
+        per_user_hour: 2,
+        ..Budgets::default()
+    };
+    // The sender task does not run until this test awaits, so the queue of 1 stays full.
+    let mailer = Mailer::with_queue_size(fake.clone(), &config(None), budgets, fast_retry(0), 1);
+    let send = |to: &str| mailer.send(user(1), to, Mail::Reset { token: TOKEN });
+    assert_eq!(send("a@example.test").unwrap(), Outcome::Queued);
+    assert_eq!(
+        send("b@example.test").unwrap(),
+        Outcome::Refused(Refusal::QueueFull)
+    );
+    assert_eq!(
+        send("c@example.test").unwrap(),
+        Outcome::Refused(Refusal::QueueFull)
+    );
+    wait_for("the first mail", || fake.sent().len() == 1).await;
+    // Only one mail counted, so the user still has one of the 2 an hour.
+    assert_eq!(send("d@example.test").unwrap(), Outcome::Queued);
+    wait_for("the second mail", || fake.sent().len() == 2).await;
+}
+
+#[tokio::test]
+async fn a_mail_that_waits_for_a_retry_does_not_block_other_mail() {
+    // The first 4 attempts fail and wait a long time. The 5th mail must still go.
+    let temporary = || Err(SendFailure::Temporary { code: None });
+    let fake = Fake::with_script(vec![temporary(), temporary(), temporary(), temporary()]);
+    let retry = RetryPolicy {
+        delays: vec![Duration::from_secs(600)],
+    };
+    let mailer = mailer(&fake, Budgets::default(), retry);
+    for n in 0..5 {
+        mailer
+            .send(
+                user(n),
+                &format!("u{n}@example.test"),
+                Mail::Reset { token: TOKEN },
+            )
+            .unwrap();
+    }
+    wait_for("the fifth mail", || fake.sent().len() == 1).await;
+}

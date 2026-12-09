@@ -42,14 +42,32 @@ Mail is for password reset, email verification and security notices (ADR-0004 se
 |---|---|---|
 | `OT_SMTP_HOST` | none (mail off) | Host name of the SMTP relay. |
 | `OT_SMTP_PORT` | `587` (`starttls`), `465` (`tls`), `25` (`none`) | Port of the relay. |
-| `OT_SMTP_TLS` | `starttls` | `starttls`, `tls` (TLS from the first byte) or `none`. Use `none` for a local mail catcher only. It is refused together with a password. |
+| `OT_SMTP_TLS` | `starttls` | `starttls`, `tls` (TLS from the first byte) or `none`. Use `none` for a local mail catcher only. The API refuses `none` together with a password, and refuses it for a host that is not `localhost` or a loopback address unless `OT_SMTP_ALLOW_PLAINTEXT` is `true`. |
+| `OT_SMTP_ALLOW_PLAINTEXT` | none | Set to `true` to allow `OT_SMTP_TLS=none` to a host that is not loopback, for example a mail catcher in a container network. The API logs a warning. Never set it for a relay on the internet. |
 | `OT_SMTP_USER` | none | User name. Set it together with `OT_SMTP_PASSWORD_FILE`, or set neither. |
 | `OT_SMTP_PASSWORD_FILE` | none | Path of a file that holds the SMTP password. The password is a secret, so no variable holds it (ADR-0005 section 7). |
 | `OT_MAIL_FROM` | none (required with `OT_SMTP_HOST`) | Sender of every mail: `noreply@mail.example.net` or `Name <noreply@mail.example.net>`. It must be a sender that the relay accepts. |
 | `OT_MAIL_REPLY_TO` | none | Address for the `Reply-To` header. |
-| `OT_PUBLIC_ORIGIN` | none (required with `OT_SMTP_HOST`) | Public origin of the app, for example `https://app.othertongue.net`. Links in mail start with it. The reset link is `<origin>/reset-password#token=...` and the verification link is `<origin>/verify-email#token=...`. |
+| `OT_PUBLIC_ORIGIN` | none (required with `OT_SMTP_HOST`) | Public origin of the app, for example `https://app.othertongue.net`: a scheme and a host, with no path, query, fragment, user name or password. It must be `https`, except for `localhost` and loopback addresses. Links in mail start with it. The reset link is `<origin>/reset-password#token=...` and the verification link is `<origin>/verify-email#token=...`. |
 
-The limits are fixed in the code and kept in memory, so they reset when the API restarts. Per destination address: 3 mails each hour. Per user: 5 mails each hour. Reset mail and "address already in use" notices share 100 mails each day. Verification mail has 100 each day. Security notices have their own 200 each day, and 10 each day for one user. The first notice of each kind each day for a user always goes. The API logs an alert at 80% and at 100% of a budget.
+#### Mail limits and operations
+
+The limits are fixed in the code and kept in memory, so they reset when the API restarts.
+
+| Limit | Value |
+|---|---|
+| One destination address | 3 mails each hour |
+| One user | 5 mails each hour |
+| Reset mail and "address already in use" notices, together | 100 mails each day |
+| Verification mail | 100 mails each day |
+| Security notices, all users | 200 mails each day |
+| Security notices, one user | 10 mails each day |
+
+The first notice of each kind each day for a user always goes, even when the notice budget is used up.
+
+The API logs an alert (`warn`) when a budget reaches 80%, and an alert (`error`) once when it reaches 100%. Each mail that a budget or limit refuses is logged at `info`, with the user ID and the reason. If a 100% alert appears, find out whether it is an attack or real growth. Look for one user ID or many in the `info` lines. For an attack, stop it at the front (rate limit, block). For real growth, change the number in `apps/api/src/mail/limits.rs` (`Budgets::default`) and deploy. A restart resets all counters, but do not use it to clear a budget while an attack runs.
+
+The send queue is in memory (256 mails). Mail that waits in it when the API stops or restarts is lost, and the API does not send it later. A temporary SMTP failure is retried 3 times (after 1 s, 10 s and 60 s). After that, the API drops the mail and logs an `error`. When the queue is full, the API refuses new mail and logs an `error`. A refused mail counts nothing against a budget.
 
 The web dev server and `vite preview` send `/api` to the URL in `OT_API_URL`. The default is `http://127.0.0.1:8080`. Only the end-to-end tests set it. They use a stub API (`apps/web/e2e/lib/api-stub.mjs`).
 

@@ -40,9 +40,10 @@ pub trait Transport: Send + Sync + 'static {
 }
 
 /// The mail transport could not be built.
+/// The cause is a host name or TLS setup problem. It holds no secret.
 #[derive(Debug, thiserror::Error)]
-#[error("cannot set up the SMTP transport")]
-pub struct TransportError;
+#[error("cannot set up the SMTP transport: {0}")]
+pub struct TransportError(#[source] lettre::transport::smtp::Error);
 
 /// Delivery through an SMTP relay.
 pub struct SmtpTransport(AsyncSmtpTransport<Tokio1Executor>);
@@ -57,7 +58,7 @@ impl SmtpTransport {
                 &config.host,
             )),
         }
-        .map_err(|_| TransportError)?;
+        .map_err(TransportError)?;
         let mut builder = builder.port(config.port).timeout(Some(SMTP_TIMEOUT));
         if let Some(c) = &config.credentials {
             builder = builder.credentials(Credentials::new(

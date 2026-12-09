@@ -98,6 +98,19 @@ fn notice_text(kind: NoticeKind) -> (&'static str, &'static str) {
     }
 }
 
+/// What to do if the reader did not cause the event. A reset link goes to the
+/// address of the account, so for an address change it would go to the new one.
+fn notice_advice(kind: NoticeKind) -> &'static str {
+    match kind {
+        NoticeKind::AddressChanged => {
+            "If you did this, you do not need to do anything. If you did not, sign in with one of your recovery codes and change the address back."
+        }
+        _ => {
+            "If you did this, you do not need to do anything. If you did not, reset your password now and use your recovery codes if you cannot sign in."
+        }
+    }
+}
+
 /// Build the subject and bodies of `mail`. `origin` has no trailing slash.
 pub fn render(mail: &Mail<'_>, origin: &str) -> Rendered {
     match *mail {
@@ -119,8 +132,11 @@ pub fn render(mail: &Mail<'_>, origin: &str) -> Rendered {
         ),
         Mail::SecurityNotice(kind) => {
             let (headline, what) = notice_text(kind);
-            let advice = "If you did this, you do not need to do anything. If you did not, reset your password now and use your recovery codes if you cannot sign in.";
-            notice_mail(&format!("Security notice: {headline}"), what, advice)
+            notice_mail(
+                &format!("Security notice: {headline}"),
+                what,
+                notice_advice(kind),
+            )
         }
         Mail::AddressInUse => notice_mail(
             "Someone used your email address on Other Tongue",
@@ -200,6 +216,16 @@ mod tests {
         assert!(!r.html.contains("<script>"));
         assert!(!r.text.contains("<script>"));
         assert!(r.text.contains("#token=%22%3E%3Cscript%3E%26"));
+    }
+
+    #[test]
+    fn an_address_change_notice_does_not_advise_a_password_reset() {
+        let r = render(&Mail::SecurityNotice(NoticeKind::AddressChanged), ORIGIN);
+        assert!(!r.text.contains("reset your password"));
+        assert!(r.text.contains("recovery codes"));
+        assert!(r.text.contains("change the address back"));
+        let r = render(&Mail::SecurityNotice(NoticeKind::PasswordChanged), ORIGIN);
+        assert!(r.text.contains("reset your password"));
     }
 
     #[test]

@@ -175,10 +175,8 @@ fn read_database_url(
     let path = lookup("OT_DATABASE_URL_FILE")
         .filter(|p| !p.is_empty())
         .ok_or_else(|| error("not set; it names the file with the database URL".into()))?;
-    let content =
-        read_file(&path).map_err(|e| error(format!("cannot read the file: {}", e.kind())))?;
-    // Some Windows editors put a byte order mark at the start of a text file.
-    let url = content.strip_prefix('\u{feff}').unwrap_or(&content).trim();
+    let content = read_secret_file("OT_DATABASE_URL_FILE", &path, read_file)?;
+    let url = content.trim();
     if !(url.starts_with("postgres://") || url.starts_with("postgresql://")) {
         return Err(error(
             "the file must hold one postgres:// or postgresql:// URL".into(),
@@ -200,6 +198,52 @@ fn read_secret_file(
     })?;
     let value = content.strip_prefix('\u{feff}').unwrap_or(&content);
     Ok(value.trim_end_matches(['\r', '\n']).to_string())
+}
+
+/// Check `OT_PUBLIC_ORIGIN` and return it without a trailing slash. It must be
+/// an origin: scheme and host (and port) only. Plain `http` is for loopback.
+fn parse_public_origin(raw: &str) -> Result<String, ConfigError> {
+    let error = |reason: &str| ConfigError {
+        var: "OT_PUBLIC_ORIGIN",
+        reason: reason.into(),
+    };
+    let url = url::Url::parse(raw.trim())
+        .map_err(|_| error("expected an origin such as https://app.othertongue.net"))?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return Err(error("the scheme must be https"));
+    }
+    if url.host_str().is_none_or(str::is_empty) {
+        return Err(error("the origin needs a host name"));
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err(error("the origin must not hold a user name or password"));
+    }
+    if !matches!(url.path(), "" | "/") || url.query().is_some() || url.fragment().is_some() {
+        return Err(error(
+            "the origin must have no path, query or fragment: https://app.othertongue.net",
+        ));
+    }
+    let loopback = match url.host() {
+        Some(url::Host::Domain(d)) => d.eq_ignore_ascii_case("localhost"),
+        Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
+        Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+        None => false,
+    };
+    if url.scheme() == "http" && !loopback {
+        return Err(error(
+            "the scheme must be https (http is for localhost only)",
+        ));
+    }
+    Ok(url.origin().ascii_serialization())
+}
+
+/// True when `host` is `localhost` or a loopback IP address.
+fn is_loopback_host(host: &str) -> bool {
+    let bare = host.trim_start_matches('[').trim_end_matches(']');
+    bare.eq_ignore_ascii_case("localhost")
+        || bare
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
 }
 
 /// Read the mail settings. No `OT_SMTP_HOST` means mail is off.
@@ -272,6 +316,19 @@ fn read_mail(
         });
     }
 
+    if tls == SmtpTls::None && !is_loopback_host(&host) {
+        if get("OT_SMTP_ALLOW_PLAINTEXT").as_deref() == Some("true") {
+            tracing::warn!(
+                "OT_SMTP_TLS=none to a host that is not loopback: mail travels unencrypted"
+            );
+        } else {
+            return Err(ConfigError {
+                var: "OT_SMTP_TLS",
+                reason: "\"none\" is for localhost only; set OT_SMTP_ALLOW_PLAINTEXT=true to use it on a private network".into(),
+            });
+        }
+    }
+
     let mailbox = |var: &'static str, raw: &str| {
         raw.trim().parse::<Mailbox>().map_err(|_| ConfigError {
             var,
@@ -292,19 +349,7 @@ fn read_mail(
         .transpose()?;
 
     let public_origin = match get("OT_PUBLIC_ORIGIN") {
-        Some(raw) => {
-            let origin = raw.trim().trim_end_matches('/');
-            let valid = (origin.starts_with("https://") || origin.starts_with("http://"))
-                && !origin.contains(['#', '?', ' '])
-                && origin.matches("://").count() == 1;
-            if !valid {
-                return Err(ConfigError {
-                    var: "OT_PUBLIC_ORIGIN",
-                    reason: "expected an origin such as https://app.othertongue.net".into(),
-                });
-            }
-            origin.to_string()
-        }
+        Some(raw) => parse_public_origin(&raw)?,
         None => {
             return Err(ConfigError {
                 var: "OT_PUBLIC_ORIGIN",
@@ -535,13 +580,71 @@ mod tests {
     #[test]
     fn a_password_is_refused_without_tls() {
         let extra = [
+            ("OT_SMTP_HOST", "localhost"),
             ("OT_SMTP_TLS", "none"),
             ("OT_SMTP_USER", "u"),
             ("OT_SMTP_PASSWORD_FILE", "pw-file"),
         ];
         assert_eq!(mail_with(&extra, "pw").unwrap_err().var, "OT_SMTP_TLS");
-        let m = mail_with(&[("OT_SMTP_TLS", "none")], "").unwrap().unwrap();
+        let extra = [("OT_SMTP_HOST", "localhost"), ("OT_SMTP_TLS", "none")];
+        let m = mail_with(&extra, "").unwrap().unwrap();
         assert_eq!(m.port, 25);
+    }
+
+    #[test]
+    fn plain_smtp_needs_a_loopback_host_or_an_explicit_setting() {
+        let base = |host| {
+            let mut vars = MAIL_BASE.to_vec();
+            vars.retain(|(k, _)| *k != "OT_SMTP_HOST");
+            vars.push(("OT_SMTP_HOST", host));
+            vars.push(("OT_SMTP_TLS", "none"));
+            vars
+        };
+        for host in ["localhost", "127.0.0.1", "[::1]", "::1"] {
+            assert!(mail(&base(host), "").is_ok(), "{host}");
+        }
+        let err = mail(&base("mailpit"), "").unwrap_err();
+        assert_eq!(err.var, "OT_SMTP_TLS");
+        let mut vars = base("mailpit");
+        vars.push(("OT_SMTP_ALLOW_PLAINTEXT", "true"));
+        assert!(mail(&vars, "").is_ok());
+        let mut vars = base("mailpit");
+        vars.push(("OT_SMTP_ALLOW_PLAINTEXT", "yes"));
+        assert!(mail(&vars, "").is_err());
+    }
+
+    #[test]
+    fn public_origin_must_be_an_origin() {
+        for good in [
+            "https://app.example.test",
+            "https://app.example.test/",
+            "https://app.example.test:8443",
+            "http://localhost:5173",
+            "http://127.0.0.1:8080",
+            "http://[::1]:8080",
+        ] {
+            assert!(parse_public_origin(good).is_ok(), "{good}");
+        }
+        assert_eq!(
+            parse_public_origin("https://app.example.test/").unwrap(),
+            "https://app.example.test"
+        );
+        for bad in [
+            "app.example.test",
+            "http://app.example.test",
+            "https://",
+            "https://app.example.test/app",
+            "https://app.example.test/?a=1",
+            "https://app.example.test#frag",
+            "https://user@app.example.test",
+            "https://user:pw@app.example.test",
+            "ftp://app.example.test",
+            "https://app.example.test https://evil.test",
+            "",
+        ] {
+            let err = parse_public_origin(bad).unwrap_err();
+            assert_eq!(err.var, "OT_PUBLIC_ORIGIN", "{bad}");
+        }
     }
 
     #[test]

@@ -7,6 +7,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant};
 
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 const HOUR: Duration = Duration::from_secs(3600);
@@ -122,7 +123,7 @@ impl Window {
 #[derive(Debug)]
 pub struct Limits {
     budgets: Budgets,
-    per_destination: HashMap<String, Window>,
+    per_destination: HashMap<[u8; 32], Window>,
     per_user: HashMap<Uuid, Window>,
     reset_day: Window,
     verification_day: Window,
@@ -189,7 +190,7 @@ impl Limits {
         // Check everything first, so a refusal counts nothing.
         let per_destination = self
             .per_destination
-            .entry(destination.to_string())
+            .entry(destination_key(destination))
             .or_default();
         if per_destination.count(now, HOUR) >= b.per_destination_hour {
             return Err(Refusal::DestinationHourly);
@@ -199,11 +200,6 @@ impl Limits {
             return Err(Refusal::UserHourly);
         }
         if daily.count(now, DAY) >= daily_limit {
-            tracing::error!(
-                budget = name,
-                limit = daily_limit,
-                "mail budget used up (100%)"
-            );
             return Err(Refusal::DailyBudget);
         }
         per_destination.push(now);
@@ -222,14 +218,9 @@ impl Limits {
         let user_day = self.notice_user_day.entry(user).or_default();
         if !first {
             if user_day.count(now, DAY) >= b.notice_user_day {
-                tracing::error!(%user, "user reached the daily security notice cap");
                 return Err(Refusal::NoticeUserCap);
             }
             if self.notice_day.count(now, DAY) >= b.notice_day {
-                tracing::error!(
-                    limit = b.notice_day,
-                    "security notice budget used up (100%)"
-                );
                 return Err(Refusal::DailyBudget);
             }
         }
@@ -254,7 +245,14 @@ impl Limits {
     }
 }
 
-/// Log an alert when a budget reaches 80% and when it reaches 100%.
+/// The key of the per-destination window: a hash, so memory holds no address.
+/// `destination` is the lowercase address.
+fn destination_key(destination: &str) -> [u8; 32] {
+    Sha256::digest(destination.as_bytes()).into()
+}
+
+/// Log an alert once when a budget reaches 80% and once when it reaches 100%.
+/// A later refusal is logged at info by the caller.
 fn alert_on_budget(name: &str, used: usize, limit: usize) {
     if used == limit {
         tracing::error!(budget = name, used, limit, "mail budget reached 100%");
