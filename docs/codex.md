@@ -35,6 +35,20 @@ On Windows, a gate such as `npm test` can stop with a `spawn EPERM` error. The s
 
 If a gate fails with `spawn EPERM`, report the exact command and error. Ask the human to start a session that allows child processes, or to run the gate. Do not approve a shell or an interpreter outside the sandbox (Set up, step 4). Do not mark the gate as passed.
 
+## Claude-launched background Codex sessions
+
+On Windows, a Claude Code Bash tool can start Codex as a background task. Use this command. Replace the path with the absolute path of the bead's dedicated worktree and the ID with the bead ID:
+
+```sh
+codex exec --dangerously-bypass-approvals-and-sandbox -C 'C:/path/to/worktree' 'Resume and complete bead OtherTongue-<id> through a reviewed PR.'
+```
+
+Ask Claude to run the command with its Bash tool's `run_in_background` option, then collect the task output. This is a non-interactive Codex session. It has no Codex sandbox or approval prompts: commands and agents inherit the launching user's access, including Docker and network access. Use it only when the human has explicitly authorized unsandboxed execution for that work. The flag does not grant permission to merge a PR, approve a gate, or sync Beads. The project's hooks and their trust rules still apply. Do not use this configuration on untrusted work.
+
+Before relying on a new launch environment, ask the launched Codex to run `docker version` and check that it reports a server, and to run `node -e "require('node:child_process').execFileSync(process.execPath, ['--version'], {stdio: 'inherit'})"`. A client version alone does not prove Docker access. A failure is a setup failure, not a passed gate.
+
+On 2026-12-09, Claude Code 2.1.340 launched Codex CLI 0.175.0 as a background Bash task with the bypass flag. Docker Desktop's server responded and the Node child process printed its version. Earlier workspace-write diagnostics denied the Docker Desktop named pipe, while an unsandboxed diagnostic succeeded. A separate restricted session produced `spawn EPERM` for a Node child process; another workspace-write session started it successfully. These observations identify a sandbox-dependent access problem but do not establish the underlying Windows mechanism. They do not prove that every sandbox or launcher has the same behavior. Docker Desktop must be running and accessible to the launching user.
+
 ## Worktree access in managed sessions
 
 The CLI `--add-dir` instruction above is for a local Codex CLI launch.
