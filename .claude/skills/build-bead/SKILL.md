@@ -5,7 +5,7 @@ description: Deliver one bead from claim to a PR that is ready for the human. Ma
 
 # /build-bead <bead-id>
 
-Follow `docs/factory.md`. Do the steps in sequence. Stop and report if a step fails two times. Use one session for one bead (`docs/factory.md` section 10). For a stacked bead, also read `docs/stacked-prs.md`.
+Follow `docs/factory.md`. Do the steps in sequence. Diagnose a failed command and fix an authorized, understood cause before retrying. Count failures separately for each command and cause. Stop and report if the same command fails twice for the same unresolved cause. A sandbox or tool setup failure is not a test result; correct the setup or use an authorized execution environment, then run the original gate. Never mark a gate passed without a successful run. Use one session for one bead (`docs/factory.md` section 10). For a stacked bead, also read `docs/stacked-prs.md`.
 
 Resolve the primary checkout from the first `worktree` record of
 `git worktree list --porcelain`. Its sibling `OtherTongue-wt` directory is
@@ -105,6 +105,7 @@ This step applies to every PR that adds or changes ADRs, specs, rules or agent o
 
 ## 4. Quality gates
 In the worktree, run every gate that applies. All must pass before the PR opens.
+- Run resource-heavy gates sequentially on a development machine. If a gate fails on files unchanged from the base, investigate and track the baseline failure; fix it in an appropriate bead or branch. Do not silently change the gate or claim a pass.
 - Rust and web: every command in the "Check and test" table of `docs/building.md`, the same commands that CI runs (including `npm run build` and the bundle budget).
 - End-to-end tests: `npm run test:e2e`, when that script exists.
 - Content: the content schema validator (when it exists)

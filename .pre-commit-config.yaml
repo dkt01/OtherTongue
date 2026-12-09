@@ -13,8 +13,8 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: end-of-file-fixer
-        # Font licence files stay byte for byte as upstream ships them.
-        exclude: ^apps/web/public/fonts/.*/OFL\.txt$
+        # Preserve upstream license text and the original review response.
+        exclude: ^(apps/web/public/fonts/.*/OFL\.txt|content/LICENSE|content/review/2026-12-05-seed-batch\.md)$
       - id: trailing-whitespace
         args: ['--markdown-linebreak-ext=md']
         exclude: ^apps/web/public/fonts/.*/OFL\.txt$

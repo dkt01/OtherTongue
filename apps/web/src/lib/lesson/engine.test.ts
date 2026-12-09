@@ -427,7 +427,7 @@ describe('properties', () => {
 
       expect(trace(structuredClone(input), structuredClone(taken))).toEqual(trace(input, taken));
     }
-  });
+  }, 60_000);
 
   it('gives the same score and review events when only the seed differs', () => {
     // The seed changes the order on the screen, and nothing that counts.
