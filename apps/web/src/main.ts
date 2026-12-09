@@ -8,7 +8,7 @@ if (!target) throw new Error('Missing #app element');
 
 // Rebuild progress from the event log at app start (ADR-0002). Dexie loads on demand.
 const eventLog = getEventLog();
-// The app has no lesson screen yet, so the end-to-end test adds events through this hook.
+// The end-to-end tests add events through this hook.
 // Only `vite build --mode e2e` keeps this line.
 if (import.meta.env.MODE === 'e2e') {
   window.otEventLog = eventLog;

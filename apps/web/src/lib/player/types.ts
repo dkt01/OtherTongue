@@ -1,0 +1,22 @@
+import type { ContentRecord, DueReviewStep, Lesson } from '../lesson/types';
+
+/** The English fields that the player shows. The engine does not read them. */
+export interface EnglishFields {
+  /** Lexemes and forms. The first value is the main meaning. */
+  gloss_en?: string[];
+  /** Examples. */
+  translation_en?: string;
+  /** Notes. */
+  text_en?: string;
+}
+
+export type PlayerRecord = ContentRecord & EnglishFields;
+
+/** One lesson with every record that it needs, read from the installed pack. */
+export interface LoadedLesson {
+  lesson: Lesson;
+  records: PlayerRecord[];
+  dueReviews?: DueReviewStep[];
+  /** The pack flag of ADR-0012 section 3. The banner (bead 6l7.159) reads it. */
+  draft?: boolean;
+}

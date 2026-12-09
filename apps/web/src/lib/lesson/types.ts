@@ -179,6 +179,11 @@ export type Action =
   | { type: 'answer'; value: string | MatchingAttempt }
   | { type: 'skip' }
   | { type: 'reveal' }
+  /**
+   * The learner opens an earlier step while this scored step has no answer. The step counts as a
+   * hint and stays open. Nothing is shown (ADR-0010 section 10, rule 5).
+   */
+  | { type: 'look-back' }
   | { type: 'done' };
 
 /** What the player shows for the current step. `outcome` is null while the step is open. */
@@ -198,6 +203,8 @@ export type StepState =
       options: string[];
       chosen: string | null;
       outcome: Outcome | null;
+      /** Set by `look-back`. The record is made, and a later answer gives the outcome `hint`. */
+      hinted?: true;
     }
   | {
       kind: 'recall';
@@ -208,6 +215,7 @@ export type StepState =
       /** The last compare result, for the feedback and for the ask-again hint. */
       lastResult: AnswerResult | null;
       outcome: Outcome | null;
+      hinted?: true;
     }
   | {
       kind: 'matching';
@@ -220,6 +228,7 @@ export type StepState =
       outcomes: Record<string, Outcome>;
       lastAttempt: (MatchingAttempt & { correct: boolean }) | null;
       closed: boolean;
+      hinted?: true;
     }
   | { kind: 'tracing'; quiz: TracingQuiz };
 
@@ -253,8 +262,9 @@ export interface ReviewEvent {
 }
 
 /**
- * Event intents. The caller stamps `occurredAt` and appends them. Bead 6l7.26 decides the stored
- * event names and payloads: the `review` intent is not a stored name (such as `srs.reviewed`).
+ * Event intents. The caller stamps `occurredAt` and appends them. They are not the stored shapes:
+ * `toEventInput` in `../player/record.ts` maps each intent to its stored event
+ * (docs/specs/progress.md section 2, and docs/specs/spaced-repetition.md section 5).
  */
 export type EngineEvent =
   | { type: 'lesson.started'; lessonId: string }

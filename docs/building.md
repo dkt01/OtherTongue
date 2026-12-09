@@ -226,11 +226,12 @@ Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test fil
 
 ### End-to-end tests
 
-The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, because the app has no lesson screen yet. It also puts `window.otFullRebuild` there, which the fold-time guard calls. A normal build does not contain it.
+The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, so that a test can add events. It also puts `window.otFullRebuild` there, which the fold-time guard calls. Also in this mode only, the lesson player reads lessons from `window.otLessons`, which a test sets before the app starts. The app cannot install a lesson pack yet (beads OtherTongue-uei.29 and OtherTongue-6l7.49). A normal build contains none of these.
 
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
 | `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
+| `lesson.spec.ts` | The lesson player on a fixture lesson (`e2e/lib/lesson.ts`), at `/lesson/<id>`: the whole lesson, also with no network; "Back" and the back gesture; exit; keyboard only; the sound cases of the [lessons spec](specs/lessons.md) section 7; and axe on each screen in both themes. A pretend voice list stands in for the device voice. |
 | `fold-time.spec.ts` | Loose guard for the progress fold: `rebuildProgress` plus `schedule` on 10,000 events at 4x CPU throttle, median of 10 runs, at most 300 ms ([progress spec](specs/progress.md) section 7). It does not measure the 100 ms budget on the reference phone. |
 | `offline.spec.ts` | [Service worker](#service-worker). With no network, the app shell, the Telugu font and a pack open. No request to `/api` is answered from a cache. The pack is a stand-in that the test writes, because the app cannot install a pack yet (bead OtherTongue-uei.29). |
 | `axe.spec.ts` | axe scan of the app in the light and dark themes, with the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA. One violation fails the test. A pass does not show that the app is accessible. |

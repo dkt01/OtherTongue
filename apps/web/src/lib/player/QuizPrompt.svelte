@@ -1,0 +1,40 @@
+<!--
+  The question of a quiz step. It shows only the prompt facet of the target, so that the
+  "Romanization" switch never adds a facet before the answer (docs/specs/progress.md section 3.2).
+  The "English" switch never hides the question.
+-->
+<script lang="ts">
+  import type { Facet } from '../lesson/types';
+  import type { Items } from './items';
+  import PlayControl from './PlayControl.svelte';
+  import type { QuizStepState } from './quiz-items';
+
+  let {
+    step,
+    items,
+    number,
+    onfail,
+  }: { step: QuizStepState; items: Items; number: number; onfail: () => void } = $props();
+
+  const quiz = $derived(step.quiz);
+  const prompt = $derived.by((): Facet | null => {
+    if (quiz.type === 'listening') return 'audio';
+    if (quiz.type === 'recognition' || quiz.type === 'recall') return quiz.prompt;
+    return quiz.type === 'tracing' ? 'script' : null;
+  });
+</script>
+
+{#if quiz.type === 'matching'}
+  <p>Pair each word with its match.</p>
+{:else}
+  {@const target = items.item(quiz.target)}
+  {#if prompt === 'audio'}
+    <PlayControl quizItem={number} {onfail} />
+  {:else if prompt === 'script'}
+    <p class="huge" lang="te">{target.script}</p>
+  {:else if prompt === 'gloss'}
+    <p class="question">{target.meaning}</p>
+  {:else}
+    <p class="question" lang="te-Latn">{target.romanization}</p>
+  {/if}
+{/if}

@@ -1,0 +1,150 @@
+/**
+ * Helpers for the lesson player tests. The lesson is the engine fixture, with English text added.
+ * It is test data, not course content.
+ */
+import { expect, type Page } from '@playwright/test';
+import { DOUBLE_PRESS_MS } from '../../src/lib/player/press';
+import type { LoadedLesson, PlayerRecord } from '../../src/lib/player/types';
+import { lesson, records } from '../../src/test/lesson-fixtures';
+
+const MEANINGS: Record<string, string> = {
+  'te-amma': 'mother',
+  'te-akka': 'older sister',
+  'te-anna': 'older brother',
+  'te-kaalu': 'leg',
+  'te-kannu': 'eye',
+  'te-akshara-a': 'the letter a',
+};
+
+export const LESSON_ID = lesson.id;
+
+export const fixture: LoadedLesson = {
+  lesson,
+  records: records.map((record): PlayerRecord =>
+    record.type === 'note'
+      ? { ...record, text_en: 'Family words. This note is test text.' }
+      : { ...record, gloss_en: [MEANINGS[record.id]!] },
+  ),
+};
+
+/** Longer than the double-press guard of the player. */
+export const PAUSE_MS = DOUBLE_PRESS_MS + 20;
+
+/**
+ * Opens the fixture lesson. `voice` says if the pretend device has a Telugu voice. `data` replaces
+ * the fixture, under the same ID.
+ */
+export async function openLesson(page: Page, { voice = true, data = fixture } = {}) {
+  await page.addInitScript(
+    ({ id, data, lang }) => {
+      window.otLessons = { [id]: data };
+      // The test browser has no Telugu voice of its own.
+      Object.defineProperty(window, 'speechSynthesis', {
+        configurable: true,
+        value: {
+          getVoices: () => [{ lang, voiceURI: 'test' }],
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        },
+      });
+    },
+    { id: LESSON_ID, data, lang: voice ? 'te-IN' : 'en-US' },
+  );
+  await page.goto(`/lesson/${LESSON_ID}`);
+}
+
+export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+export async function press(page: Page, name: string) {
+  await page.waitForTimeout(PAUSE_MS);
+  await button(page, name).click();
+}
+
+export const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+
+export async function expectStep(page: Page, number: number, title: string | RegExp) {
+  await expect(page.locator('header')).toContainText(`Step ${number} of 7`);
+  await expect(heading(page)).toHaveText(title);
+}
+
+/** From the start screen to the end screen, with no answer controls (they are later beads). */
+export async function finishLesson(page: Page) {
+  await press(page, 'Start lesson');
+  await expectStep(page, 1, 'New words');
+  await press(page, 'Continue');
+  await expectStep(page, 2, 'Note');
+  await press(page, 'Continue');
+  await expectStep(page, 3, 'Choose the meaning');
+  await press(page, 'Show answer');
+  await press(page, 'Continue');
+  await expectStep(page, 4, 'Listen, then choose the word');
+  await press(page, 'Skip this step');
+  await expectStep(page, 5, 'Match the pairs');
+  await press(page, 'Show answer');
+  await press(page, 'Continue');
+  await expectStep(page, 6, 'Type the word');
+  await press(page, 'Show answer');
+  await press(page, 'Continue');
+  await expectStep(page, 7, 'Trace the letter');
+  await press(page, 'Done');
+  await expect(heading(page)).toHaveText('Lesson complete');
+}
+
+/** Goes from the start screen to step `number`, by the shortest way. */
+export async function goToStep(page: Page, number: number) {
+  await press(page, 'Start lesson');
+  const ways = [
+    ['Continue'],
+    ['Continue'],
+    ['Show answer', 'Continue'],
+    ['Skip this step'],
+    ['Show answer', 'Continue'],
+    ['Show answer', 'Continue'],
+  ];
+  for (const names of ways.slice(0, number - 1)) {
+    for (const name of names) await press(page, name);
+  }
+  await expect(page.locator('header')).toContainText(`Step ${number} of 7`);
+}
+
+/** The stored events, read with plain IndexedDB. */
+export function storedEvents(page: Page) {
+  return page.evaluate(async () => {
+    const wait = <T>(request: IDBRequest<T>) =>
+      new Promise<T>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const db = await wait(indexedDB.open('ot-user-local'));
+    const rows = await wait(
+      db.transaction('events').objectStore('events').getAll() as IDBRequest<
+        { id: string; type: string; payload: Record<string, string> }[]
+      >,
+    );
+    db.close();
+    // UUIDv7 IDs sort in the order of the appends.
+    return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
+  });
+}
+
+/** A stored setting, read with plain IndexedDB. The read waits for a write that is in progress. */
+export function storedSetting(page: Page, name: string) {
+  return page.evaluate(async (key) => {
+    const wait = <T>(request: IDBRequest<T>) =>
+      new Promise<T>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const db = await wait(indexedDB.open('ot-settings'));
+    const row = await wait(
+      db.transaction('kv').objectStore('kv').get(key) as IDBRequest<{ value: unknown } | undefined>,
+    );
+    db.close();
+    return row?.value;
+  }, `setting:${name}`);
+}
+
+export const reviews = async (page: Page) =>
+  (await storedEvents(page))
+    .filter((e) => e.type === 'srs.reviewed')
+    .map((e) => `${e.payload.quizType} ${e.payload.itemRef} ${e.payload.grade}`);

@@ -1,0 +1,66 @@
+<!--
+  The result of a quiz step. Right and wrong use words, an icon and a border style, not only color.
+  The player puts it in a status region that is already in the page.
+-->
+<script lang="ts">
+  import type { Outcome } from '../lesson/types';
+  import Icon from './Icon.svelte';
+  import type { Items } from './items';
+  import ItemList from './ItemList.svelte';
+  import { OUTCOME_TITLE } from './messages';
+  import type { QuizStepState } from './quiz-items';
+
+  let { step, items }: { step: QuizStepState; items: Items } = $props();
+
+  const outcome = $derived<Outcome | null>(
+    step.kind === 'choice' || step.kind === 'recall' ? step.outcome : null,
+  );
+  const tone = (value: Outcome) =>
+    value === 'correct' ? 'ok' : value === 'wrong' ? 'bad' : 'plain';
+</script>
+
+{#snippet title(value: Outcome)}
+  <p class="fb-title">
+    {#if value === 'correct'}<Icon name="check" />{:else if value === 'wrong'}<Icon
+        name="cross"
+      />{:else}<Icon name="info" />{/if}
+    <strong>{OUTCOME_TITLE[value]}</strong>
+  </p>
+{/snippet}
+
+{#if (step.kind === 'choice' || step.kind === 'recall') && outcome}
+  <div class="feedback {tone(outcome)}">
+    {@render title(outcome)}
+    {#if outcome !== 'skipped'}
+      {#if step.kind === 'choice' && step.chosen}
+        <p>
+          {step.chosen === step.quiz.target
+            ? 'You chose the right answer:'
+            : 'Your answer was not right. The answer is:'}
+        </p>
+      {:else}
+        <p>The answer is:</p>
+      {/if}
+      <ItemList items={[items.item(step.quiz.target)]} />
+    {/if}
+  </div>
+{:else if step.kind === 'recall' && step.lastResult?.kind === 'ambiguous'}
+  <div class="feedback plain">
+    <p>That spelling fits more than one word. Type it again, or use Telugu letters.</p>
+  </div>
+{:else if step.kind === 'recall' && step.lastResult?.kind === 'wrong-script'}
+  <div class="feedback plain"><p>Type the word in Telugu letters or English letters.</p></div>
+{:else if step.kind === 'matching' && step.closed}
+  <ul class="pairs">
+    {#each step.quiz.pairs as ref (ref)}
+      {@const result = step.outcomes[ref] ?? 'skipped'}
+      <li class="feedback {tone(result)}">
+        {@render title(result)}
+        <ItemList items={[items.item(ref)]} />
+      </li>
+    {/each}
+  </ul>
+{:else if step.kind === 'matching' && step.lastAttempt}
+  {@const result = step.lastAttempt.correct ? 'correct' : 'wrong'}
+  <div class="feedback {tone(result)}">{@render title(result)}</div>
+{/if}
