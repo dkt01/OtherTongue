@@ -264,6 +264,8 @@ jobs:
         run: node scripts/check-bundle-size.mjs
       - name: Content packs stay out of the precache
         run: node scripts/check-precache.mjs
+      - name: App icons match the manifest
+        run: node scripts/check-icons.mjs
 
   e2e:
     name: End-to-end (Playwright, axe, TTI)

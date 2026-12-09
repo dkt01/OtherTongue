@@ -143,6 +143,7 @@ To add an endpoint, annotate the handler with `#[utoipa::path]` and register it 
 | `npm run content:pack [-- --root <content folder>] [--out <folder>] [--bump \| --dev]` | Builds the content packs. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build). |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
+| `node scripts/check-icons.mjs` | Fails if the manifest lacks a 192, a 512 or a maskable PNG icon, if a listed file is missing or has the wrong size, or if `index.html` has no touch icon. Run after `npm run build`. |
 | `node scripts/check-precache.mjs` | Fails if the service worker precaches a content pack file. Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
@@ -166,7 +167,7 @@ To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti -
 
 ### App icons
 
-The manifest lists `icon-192.png` and `icon-512.png` (purpose `any`), `icon-maskable-512.png` (purpose `maskable`, with a safe zone) and `icon.svg`. `index.html` links `apple-touch-icon.png` for iOS. The PNG files in `apps/web/public` are committed. After you change `icon.svg`, run `node scripts/make-pwa-icons.mjs` and commit the new PNG files. The script uses `sharp` from the Astro dependency tree.
+The manifest lists `icon-192.png` and `icon-512.png` (purpose `any`), `icon-maskable-512.png` (purpose `maskable`, with a safe zone) and `icon.svg`. `index.html` links `apple-touch-icon.png` for iOS. The repository commits the PNG files in `apps/web/public`. After you change `icon.svg`, run `node scripts/make-pwa-icons.mjs`. Then commit the new PNG files. The script uses `sharp`, which the root `package.json` lists as a devDependency. After the build, `node scripts/check-icons.mjs` checks the icons.
 
 ### Service worker
 
