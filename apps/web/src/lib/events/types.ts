@@ -1,3 +1,5 @@
+import type { SrsReviewedPayload } from '../srs/payload';
+
 /** Local storage shapes of the user event log (ADR-0002, "User event log"). */
 export interface UserEvent {
   /** UUIDv7, made on the client; the idempotency key. */
@@ -30,19 +32,31 @@ export interface OutboxRow {
 }
 
 /**
- * The events that this app version writes and folds, with the payload version of each.
- * The payloads are provisional: bead OtherTongue-6l7.26 decides the stored names and fields.
+ * The events that this app version writes and folds, with the payload version of each
+ * (docs/specs/progress.md section 1).
  */
 export const EVENT_VERSIONS = {
   'lesson.started': 1,
   'lesson.completed': 1,
   'lesson.reset': 1,
+  'srs.reviewed': 1,
+  'onboarding.done': 1,
+  'feature.unlocked': 1,
 } as const;
 
 export type EventType = keyof typeof EVENT_VERSIONS;
 
+/** The values of `feature.unlocked` v1. A new value needs a new `v` (spec section 2, rule 7). */
+export type FeatureId = 'dictionary';
+
+/**
+ * What a caller may append. Each payload is exactly the v1 schema of the spec, section 2: no
+ * extra field, no free text and no score.
+ */
 export type EventInput =
   | { type: 'lesson.started'; payload: { lessonId: string } }
-  /** The lesson engine gives no score yet. */
-  | { type: 'lesson.completed'; payload: { lessonId: string; score?: number } }
-  | { type: 'lesson.reset'; payload: { lessonId: string } };
+  | { type: 'lesson.completed'; payload: { lessonId: string } }
+  | { type: 'lesson.reset'; payload: { lessonId: string } }
+  | { type: 'srs.reviewed'; payload: SrsReviewedPayload }
+  | { type: 'onboarding.done'; payload: Record<string, never> }
+  | { type: 'feature.unlocked'; payload: { feature: FeatureId } };

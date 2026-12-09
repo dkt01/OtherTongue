@@ -3,6 +3,16 @@ import { compareEvents, parseOccurredAt, rebuildProgress } from './progress';
 import type { UserEvent } from './types';
 import { uuidv7 } from './uuid';
 
+const srs = (over: Record<string, unknown> = {}) => ({
+  itemRef: 'w-1',
+  quizType: 'recognition',
+  promptFacet: 'script',
+  answerFacet: 'gloss',
+  grade: 'correct',
+  lessonId: 'l1',
+  ...over,
+});
+
 let clock = Date.UTC(2026, 0, 1);
 function ev(
   type: string,
@@ -43,95 +53,157 @@ function shuffle<T>(items: readonly T[], rand: () => number): T[] {
 }
 
 describe('rebuildProgress', () => {
-  it('gives the same result for 500 random arrival orders', () => {
+  it('picks one fixed winner for two different copies of one ID, in any order', () => {
+    const a = ev('lesson.completed', { lessonId: 'l1' }, { at: Date.UTC(2026, 0, 1, 0, 0, 5) });
+    const b = { ...a, occurredAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 1)).toISOString() };
+    const c = { ...a, type: 'lesson.started' };
+    const copies = [a, b, c];
+    const expected = JSON.stringify(rebuildProgress(copies));
+    // The earliest copy wins: `b` (completed at 00:00:01).
+    expect(rebuildProgress(copies).lessons['l1']).toMatchObject({
+      status: 'completed',
+      lastActivityAt: b.occurredAt,
+    });
+    const rand = rng(7);
+    for (let i = 0; i < 50; i++) {
+      expect(JSON.stringify(rebuildProgress(shuffle(copies, rand)))).toBe(expected);
+    }
+    // Same ID and time, different content: still a fixed winner.
+    const d = { ...a, type: 'lesson.reset' };
+    const same = JSON.stringify(rebuildProgress([a, d]));
+    expect(JSON.stringify(rebuildProgress([d, a]))).toBe(same);
+  });
+
+  it('orders all-digit lesson IDs first, in numeric order', () => {
+    const p = rebuildProgress([
+      ev('lesson.started', { lessonId: 'b' }),
+      ev('lesson.started', { lessonId: '10' }),
+      ev('lesson.started', { lessonId: '9' }),
+    ]);
+    expect(Object.keys(p.lessons)).toEqual(['9', '10', 'b']);
+  });
+
+  it('gives the same result for 500 random arrival orders, with duplicates', () => {
     const rand = rng(42);
     const types = ['lesson.started', 'lesson.completed', 'lesson.reset'];
     const events: UserEvent[] = [];
     for (let i = 0; i < 400; i++) {
-      const type = types[Math.floor(rand() * (rand() < 0.1 ? 3 : 2))]!;
+      const roll = rand();
       const lessonId = `l${Math.floor(rand() * 8)}`;
-      const score = Math.floor(rand() * 101);
       // Few distinct times, so many events tie and the ID breaks the tie.
-      events.push(
-        ev(type, type === 'lesson.completed' ? { lessonId, score } : { lessonId }, {
-          at: Date.UTC(2026, 0, 1) + Math.floor(rand() * 200) * 1000,
-          device: rand() < 0.5 ? 'dA' : 'dB',
-        }),
-      );
+      const opts = {
+        at: Date.UTC(2026, 0, 1) + Math.floor(rand() * 200) * 1000,
+        device: rand() < 0.5 ? 'dA' : 'dB',
+      };
+      if (roll < 0.6) {
+        events.push(ev(types[Math.floor(rand() * (rand() < 0.1 ? 3 : 2))]!, { lessonId }, opts));
+      } else if (roll < 0.95) {
+        const grade = ['correct', 'hint', 'wrong'][Math.floor(rand() * 3)];
+        events.push(ev('srs.reviewed', srs({ lessonId, grade }), opts));
+      } else if (roll < 0.97) {
+        events.push(ev('onboarding.done', {}, opts));
+      } else {
+        events.push(ev('feature.unlocked', { feature: 'dictionary' }, opts));
+      }
     }
     const expected = JSON.stringify(rebuildProgress(events));
     for (let i = 0; i < 500; i++) {
-      expect(JSON.stringify(rebuildProgress(shuffle(events, rand)))).toBe(expected);
+      const shuffled = shuffle([...events, ...events.slice(0, 50)], rand);
+      expect(JSON.stringify(rebuildProgress(shuffled))).toBe(expected);
     }
   });
 
+  it('is empty for no events', () => {
+    const zero = { correct: 0, hint: 0, wrong: 0 };
+    expect(rebuildProgress([])).toEqual({
+      lessons: {},
+      skills: { listening: zero, readingScript: zero, typedRecall: zero },
+      onboardingDone: false,
+      featureNotices: [],
+    });
+  });
+
   it('orders a reset by occurredAt, not by arrival', () => {
-    const done = ev('lesson.completed', { lessonId: 'l1', score: 90 });
+    const done = ev('lesson.completed', { lessonId: 'l1' });
     const reset = ev('lesson.reset', { lessonId: 'l1' });
-    const again = ev('lesson.completed', { lessonId: 'l1', score: 40 });
-    expect(rebuildProgress([reset, done])['l1']?.status).toBe('not-started');
-    expect(rebuildProgress([again, reset, done])['l1']).toEqual({
+    const again = ev('lesson.completed', { lessonId: 'l1' });
+    expect(rebuildProgress([reset, done]).lessons['l1']?.status).toBe('not-started');
+    expect(rebuildProgress([again, reset, done]).lessons['l1']).toEqual({
       lessonId: 'l1',
       status: 'completed',
-      bestScore: 40,
-      attempts: 0,
       completions: 1,
+      everCompleted: true,
       lastActivityAt: again.occurredAt,
     });
   });
 
+  it('keeps completed when a finished lesson is started again and not finished', () => {
+    const p = rebuildProgress([
+      ev('lesson.started', { lessonId: 'l1' }),
+      ev('lesson.completed', { lessonId: 'l1' }),
+      ev('lesson.started', { lessonId: 'l1' }),
+    ]).lessons['l1'];
+    expect(p).toMatchObject({ status: 'completed', completions: 1, everCompleted: true });
+  });
+
+  it('sets in-progress for a started lesson only', () => {
+    const p = rebuildProgress([ev('lesson.started', { lessonId: 'l1' })]).lessons['l1'];
+    expect(p).toMatchObject({ status: 'in-progress', completions: 0, everCompleted: false });
+  });
+
+  it('resets completions and keeps everCompleted', () => {
+    const p = rebuildProgress([
+      ev('lesson.completed', { lessonId: 'l1' }),
+      ev('lesson.completed', { lessonId: 'l1' }, { device: 'dB' }),
+      ev('lesson.reset', { lessonId: 'l1' }),
+    ]).lessons['l1'];
+    expect(p).toMatchObject({ status: 'not-started', completions: 0, everCompleted: true });
+  });
+
+  it('accepts a reset of a lesson that is not done', () => {
+    const reset = ev('lesson.reset', { lessonId: 'l1' });
+    expect(rebuildProgress([reset]).lessons['l1']).toEqual({
+      lessonId: 'l1',
+      status: 'not-started',
+      completions: 0,
+      everCompleted: false,
+      lastActivityAt: reset.occurredAt,
+    });
+  });
+
+  it('counts a completion after a reset', () => {
+    const p = rebuildProgress([
+      ev('lesson.completed', { lessonId: 'l1' }),
+      ev('lesson.reset', { lessonId: 'l1' }),
+      ev('lesson.completed', { lessonId: 'l1' }),
+    ]).lessons['l1'];
+    expect(p).toMatchObject({ status: 'completed', completions: 1 });
+  });
+
   it('breaks a tie on occurredAt with the event ID', () => {
     const at = Date.UTC(2026, 5, 1);
-    const done = ev('lesson.completed', { lessonId: 'l1', score: 50 }, { at });
+    const done = ev('lesson.completed', { lessonId: 'l1' }, { at });
     const reset = ev('lesson.reset', { lessonId: 'l1' }, { at }); // later ID
     expect(compareEvents(done, reset)).toBe(-1);
     expect(compareEvents(done, done)).toBe(0);
-    expect(rebuildProgress([reset, done])['l1']?.status).toBe('not-started');
+    expect(rebuildProgress([reset, done]).lessons['l1']?.status).toBe('not-started');
   });
 
   it('orders by occurredAt before the ID', () => {
     const reset = ev('lesson.reset', { lessonId: 'l1' }, { at: Date.UTC(2026, 6, 2) });
-    const done = ev(
-      'lesson.completed',
-      { lessonId: 'l1', score: 50 },
-      { at: Date.UTC(2026, 6, 1) },
-    );
-    expect(rebuildProgress([done, reset])['l1']?.status).toBe('not-started');
+    const done = ev('lesson.completed', { lessonId: 'l1' }, { at: Date.UTC(2026, 6, 1) });
+    expect(rebuildProgress([done, reset]).lessons['l1']?.status).toBe('not-started');
   });
 
   it('counts a duplicate ID once and skips a rejected event', () => {
     const a = ev('lesson.started', { lessonId: 'l1' });
-    const b = ev('lesson.completed', { lessonId: 'l1', score: 70 });
-    const bad = { ...ev('lesson.completed', { lessonId: 'l1', score: 100 }), rejected: 'invalid' };
-    expect(rebuildProgress([a, b, b, a, bad])).toEqual(rebuildProgress([a, b]));
-    expect(rebuildProgress([a, b, b])['l1']?.completions).toBe(1);
-  });
-
-  it('keeps completed status and the best score across more attempts', () => {
-    const p = rebuildProgress([
-      ev('lesson.completed', { lessonId: 'l2', score: 55 }),
-      ev('lesson.completed', { lessonId: 'l2', score: 95 }, { device: 'dB' }),
-      ev('lesson.started', { lessonId: 'l2' }),
-      ev('lesson.completed', { lessonId: 'l2', score: 70 }),
-    ])['l2'];
-    expect(p).toMatchObject({ status: 'completed', bestScore: 95, completions: 3, attempts: 1 });
-  });
-
-  it('counts a completion with no score and keeps the best score', () => {
-    const noScore = ev('lesson.completed', { lessonId: 'l1' });
-    expect(rebuildProgress([noScore])['l1']).toMatchObject({
-      status: 'completed',
-      completions: 1,
-      bestScore: null,
-    });
-    const p = rebuildProgress([
-      noScore,
-      ev('lesson.completed', { lessonId: 'l1', score: 60 }),
-      ev('lesson.completed', { lessonId: 'l1', score: 'high' }),
-      ev('lesson.completed', { lessonId: 'l1', score: NaN }),
-      ev('lesson.completed', { lessonId: 'l1' }),
-    ])['l1'];
-    expect(p).toMatchObject({ completions: 5, bestScore: 60 });
+    const b = ev('lesson.completed', { lessonId: 'l1' });
+    const r = ev('srs.reviewed', srs());
+    const bad = { ...ev('lesson.completed', { lessonId: 'l1' }), rejected: 'invalid' };
+    const badSrs = { ...ev('srs.reviewed', srs()), rejected: 'invalid' };
+    expect(rebuildProgress([a, b, b, a, r, r, bad, badSrs])).toEqual(rebuildProgress([a, b, r]));
+    expect(rebuildProgress([a, b, b]).lessons['l1']?.completions).toBe(1);
+    expect(rebuildProgress([r, r]).skills.readingScript.correct).toBe(1);
   });
 
   it('orders times as numbers, not as text', () => {
@@ -144,7 +216,7 @@ describe('rebuildProgress', () => {
       ...ev('lesson.reset', { lessonId: 'l1' }),
       occurredAt: '2026-01-01T00:00:00.500Z',
     };
-    expect(rebuildProgress([reset, done])['l1']?.status).toBe('not-started');
+    expect(rebuildProgress([reset, done]).lessons['l1']?.status).toBe('not-started');
   });
 
   it('parses only UTC times with Z', () => {
@@ -160,13 +232,85 @@ describe('rebuildProgress', () => {
       ev('lesson.started', { lessonId: 'l3' }),
       ev('srs.future-thing', { lessonId: 'l3' }),
       ev('srs.future-thing', { lessonId: 'l4' }),
-      ev('lesson.completed', { lessonId: 'l3', score: 100 }, { v: 2 }),
+      ev('lesson.completed', { lessonId: 'l3' }, { v: 2 }),
       ev('toString', { lessonId: 'l3' }),
       { ...ev('lesson.completed', { lessonId: 'l3' }), occurredAt: 'yesterday' },
-      ev('lesson.completed', { lessonId: 5, score: 1 }),
+      ev('lesson.completed', { lessonId: 5 }),
+      ev('lesson.completed', { lessonId: 'Te-Lesson-1' }),
+      ev('lesson.completed', { lessonId: 'l3', score: 80 }),
+      ev('srs.reviewed', srs({ grade: 'great' })),
+      ev('srs.reviewed', srs({ extra: 1 })),
+      ev('srs.reviewed', srs(), { v: 2 }),
+      ev('onboarding.done', { x: 1 }),
+      ev('feature.unlocked', { feature: 'nope' }),
+      ev('feature.unlocked', { feature: 'toString' }),
       odd,
     ]);
-    expect(Object.keys(p)).toEqual(['l3']);
-    expect(p['l3']).toMatchObject({ status: 'in-progress', completions: 0 });
+    expect(Object.keys(p.lessons)).toEqual(['l3']);
+    expect(p.lessons['l3']).toMatchObject({ status: 'in-progress', completions: 0 });
+    expect(p.skills.readingScript).toEqual({ correct: 0, hint: 0, wrong: 0 });
+    expect(p.onboardingDone).toBe(false);
+    expect(p.featureNotices).toEqual([]);
+  });
+
+  describe('srs.reviewed', () => {
+    it('makes no lesson entry and does not move lastActivityAt', () => {
+      const r = ev('srs.reviewed', srs({ lessonId: 'l9' }));
+      expect(rebuildProgress([r]).lessons).toEqual({});
+      const done = ev('lesson.completed', { lessonId: 'l1' });
+      const later = ev('srs.reviewed', srs({ lessonId: 'l1' }));
+      expect(rebuildProgress([done, later]).lessons['l1']?.lastActivityAt).toBe(done.occurredAt);
+    });
+
+    it('counts a listening answer with a script answer in two rows', () => {
+      const p = rebuildProgress([
+        ev(
+          'srs.reviewed',
+          srs({ quizType: 'listening', promptFacet: 'audio', answerFacet: 'script' }),
+        ),
+      ]);
+      expect(p.skills.listening.correct).toBe(1);
+      expect(p.skills.readingScript.correct).toBe(1);
+      expect(p.skills.typedRecall.correct).toBe(0);
+    });
+
+    it('counts a recall answer with an audio prompt as listening and typed recall', () => {
+      const p = rebuildProgress([
+        ev(
+          'srs.reviewed',
+          srs({ quizType: 'recall', promptFacet: 'audio', answerFacet: 'script', grade: 'wrong' }),
+        ),
+      ]);
+      expect(p.skills.listening.wrong).toBe(1);
+      expect(p.skills.typedRecall.wrong).toBe(1);
+      expect(p.skills.readingScript).toEqual({ correct: 0, hint: 0, wrong: 0 });
+    });
+
+    it('counts by grade and ignores gloss-only answers for listening and script', () => {
+      const p = rebuildProgress([
+        ev('srs.reviewed', srs({ grade: 'hint' })),
+        ev('srs.reviewed', srs({ grade: 'hint' })),
+        ev('srs.reviewed', srs({ promptFacet: 'gloss', answerFacet: 'romanization' })),
+      ]);
+      expect(p.skills.readingScript).toEqual({ correct: 0, hint: 2, wrong: 0 });
+      expect(p.skills.listening).toEqual({ correct: 0, hint: 0, wrong: 0 });
+    });
+  });
+
+  it('folds onboarding.done and each feature notice once', () => {
+    const p = rebuildProgress([
+      ev('onboarding.done', {}),
+      ev('feature.unlocked', { feature: 'dictionary' }),
+      ev('feature.unlocked', { feature: 'dictionary' }, { device: 'dB' }),
+    ]);
+    expect(p.onboardingDone).toBe(true);
+    expect(p.featureNotices).toEqual(['dictionary']);
+  });
+
+  it('gives lesson keys in code unit order', () => {
+    const p = rebuildProgress(
+      ['b', 'a', '1x', 'a-1'].map((id) => ev('lesson.started', { lessonId: id })),
+    );
+    expect(Object.keys(p.lessons)).toEqual(['1x', 'a', 'a-1', 'b']);
   });
 });
