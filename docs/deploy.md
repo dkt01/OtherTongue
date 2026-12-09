@@ -1,6 +1,21 @@
 # Deployment
 
-This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The DNS and network part, the DNS updater part, the email DNS part, and the Caddy part are written so far.
+This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The API image, DNS and network, DNS updater, email DNS, and Caddy parts are written so far.
+
+## API image
+
+`apps/api/Dockerfile` builds the API with the pinned Rust toolchain and copies the release binary into a pinned distroless Debian runtime. The process runs as UID and GID 10001. It listens on port 8080 and logs JSON by default. The image has no shell. See [building.md](building.md) for API settings.
+
+CI builds and tests Linux amd64 and arm64 images on every pull request and push to `main`. It starts each with a read-only root file system, drops all capabilities, and checks `/api/health`. On `main`, CI publishes the tested images to `ghcr.io/dkt01/othertongue/api` and creates a multi-architecture tag `sha-<full commit SHA>`. Pull requests do not publish images. Pin the version tag and image digest when deploying. The Compose service is tracked in bead OtherTongue-uei.56.
+
+To build and check the image locally from the repository root:
+
+```sh
+docker build -f apps/api/Dockerfile -t othertongue-api .
+docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8080:8080 othertongue-api
+```
+
+In another terminal, run `curl --fail http://127.0.0.1:8080/api/health`. Stop the container after the check. To update a base image, inspect its multi-architecture digest with `docker buildx imagetools inspect`, update its tag and digest in the Dockerfile together, and rebuild and test. Keep the Rust version aligned with `rust-toolchain.toml`.
 
 ## DNS and network
 

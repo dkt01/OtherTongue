@@ -18,6 +18,75 @@ concurrency:
 # Job names are stable: branch protection refers to them.
 # Third-party actions are pinned to a commit SHA; first-party actions/* use major tags.
 jobs:
+  api-image:
+    name: API image (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build the API image
+        run: docker build -f apps/api/Dockerfile -t api-test .
+      - name: Check the hardened container and health route
+        run: |
+          set -eu
+          test "$(docker image inspect api-test --format '{{.Config.User}}')" = '10001:10001'
+          id=$(docker run -d --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1::8080 api-test)
+          trap 'docker logs "$id"; docker rm -f "$id" >/dev/null' EXIT
+          port=$(docker port "$id" 8080/tcp | sed 's/.*://')
+          docker top "$id" -eo uid,pid | awk 'NR > 1 { if ($1 != 10001) exit 1; found = 1 } END { if (!found) exit 1 }'
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent "http://127.0.0.1:$port/api/health" | grep -q '"status":"ok"'; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+      - name: Push the tested architecture image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -eu
+          image="ghcr.io/$(echo "$REPOSITORY" | tr '[:upper:]' '[:lower:]')/api"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag api-test "$image:sha-$COMMIT-$ARCH"
+          docker push "$image:sha-$COMMIT-$ARCH"
+
+  api-image-publish:
+    name: Publish API image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: api-image
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - name: Publish the multi-architecture version tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -eu
+          image="ghcr.io/$(echo "$REPOSITORY" | tr '[:upper:]' '[:lower:]')/api"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create -t "$image:sha-$COMMIT" \
+            "$image:sha-$COMMIT-amd64" "$image:sha-$COMMIT-arm64"
+
   rust:
     name: Rust (fmt, clippy, test)
     runs-on: ubuntu-latest
