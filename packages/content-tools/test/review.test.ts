@@ -45,6 +45,7 @@ const mapOf = (b = BATCH, max = 30): ReviewMap => {
 };
 // Numbers: B9-01=1, B9-02=2, B9-04=3, B9-05=4, B9-06=5 (B9-03 is answered).
 
+// The `--\x20` line is the signature marker "-- ". The escape keeps its trailing space safe from the whitespace hook.
 const MESSY_REPLY = `Hi! here are my answers
 
 1: ok

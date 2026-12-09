@@ -13,7 +13,7 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: end-of-file-fixer
-        # Preserve upstream license text and the original review response.
+        # Keep the bytes of the upstream license text and of the original native-speaker response (a source record).
         exclude: ^(apps/web/public/fonts/.*/OFL\.txt|content/LICENSE|content/review/2026-12-05-seed-batch\.md)$
       - id: trailing-whitespace
         args: ['--markdown-linebreak-ext=md']
