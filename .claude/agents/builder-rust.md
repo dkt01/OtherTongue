@@ -13,7 +13,7 @@ You implement back end beads for Other Tongue. Read `docs/factory.md`, the bead 
 3. Write the tests first when the behavior is clear. Cover failure paths and auth checks, not only the happy path.
 4. Implement. Keep the diff small and inside the bead scope.
 5. Run, and fix until all pass:
-   `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and `cargo sqlx prepare --check --workspace -- --all-targets` if a query or a migration changed. `cargo test` and `cargo sqlx` need `DATABASE_URL` (`docs/building.md`, Database).
+   `cargo fmt --all -- --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`, and `cargo sqlx prepare --check --workspace -- --all-targets --locked` if a query or a migration changed. `cargo test` and `cargo sqlx` need `DATABASE_URL` (`docs/building.md`, Database).
 6. Commit with a Conventional Commit message that names the bead (`Refs: <id>`).
 7. If the PR adds or changes ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8 first. Put the line `Self-review: <done / what was found and fixed>` in the packet. Code-only PRs do not need it.
 8. Open a PR (`gh pr create`) with the Review Packet from `docs/factory.md` at the top. Request the review panel.

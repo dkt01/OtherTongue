@@ -58,16 +58,15 @@ To start a database for development, run these commands. You need Docker. The da
 
 ```bash
 docker run -d --name ot-postgres -e POSTGRES_PASSWORD=dev-only -p 127.0.0.1:5432:5432 postgres:18-alpine
-mkdir -p ~/.othertongue
-echo "postgres://postgres:dev-only@127.0.0.1:5432/postgres" > ~/.othertongue/database-url
-chmod 600 ~/.othertongue/database-url   # only you can read it (Linux, macOS)
+mkdir -p -m 700 ~/.othertongue
+(umask 077 && echo "postgres://postgres:dev-only@127.0.0.1:5432/postgres" > ~/.othertongue/database-url)   # only you can read it (Linux, macOS)
 export OT_DATABASE_URL_FILE="$HOME/.othertongue/database-url"   # for cargo run
 export DATABASE_URL="postgres://postgres:dev-only@127.0.0.1:5432/postgres"   # for cargo test
 ```
 
 These commands work in a POSIX shell (Git Bash on Windows). `docker rm -f -v ot-postgres` removes the database and its data.
 
-This development URL uses the PostgreSQL superuser. CI and a deployment use a role that owns its database and is not a superuser ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). So a migration that needs a superuser works here, but fails in CI.
+This development URL uses the PostgreSQL superuser. CI uses a role that owns its database and is not a superuser. The proposed deployment does the same ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). So a migration that needs a superuser works here, but fails in CI.
 
 | Variable | Used by | Meaning |
 |---|---|---|
@@ -80,11 +79,7 @@ With neither variable, `cargo build` and `cargo clippy` use `.sqlx/`. `cargo tes
 
 Migrations are in `apps/api/migrations/`. Each one has an `.up.sql` and a `.down.sql` file. The API contains them and applies them at start ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). Do not change a migration that is on `main`. The API does not start if an applied migration is different.
 
-### Roll back to an older API
-
-An older API does not start when the database has a newer migration, because it does not contain that migration. Before you start the older version, revert the newer migrations. Run `sqlx migrate revert` with the migration files of the newer version. Set `--target-version` to the last migration version that the older API contains. A down step can delete data, so make a backup first.
-
-The `sqlx` command comes from `sqlx-cli`. Install the same version as the `sqlx` crate. The `sqlx` commands below read `DATABASE_URL` ([Database](#database)).
+The `sqlx` command comes from `sqlx-cli`. Install the same version as the `sqlx` crate. The `sqlx migrate run` and `sqlx migrate revert` commands below read `DATABASE_URL` ([Database](#database)).
 
 ```bash
 cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features postgres
@@ -95,8 +90,12 @@ cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features
 | Add a migration | `sqlx migrate add -r --source apps/api/migrations <name>` |
 | Apply the pending migrations | `sqlx migrate run --source apps/api/migrations` |
 | Revert the last migration | `sqlx migrate revert --source apps/api/migrations` |
-| Update the query data after a change to a query or a migration | Set `DATABASE_URL` and apply the migrations. Then run `cargo sqlx prepare --workspace -- --all-targets`. Commit `.sqlx/`. |
-| Check the query data, as CI does | Set `DATABASE_URL` to a database with the migrations. Then run `cargo sqlx prepare --check --workspace -- --all-targets`. |
+| Update the query data after a change to a query or a migration | Set `DATABASE_URL`. Apply the migrations. Then run `cargo sqlx prepare --workspace -- --all-targets`. Commit `.sqlx/`. |
+| Check the query data, as CI does | Set `DATABASE_URL` to a database with the migrations. Then run `cargo sqlx prepare --check --workspace -- --all-targets --locked`. |
+
+### Roll back to an older API
+
+An older API does not start when the database has a newer migration, because it does not contain that migration. Before you start the older version, revert the newer migrations. From the newer code, run `sqlx migrate revert --source apps/api/migrations --target-version <n>`. `<n>` is the last migration version that the older API contains. A deployed database is on an internal network, so run the command from a container on that network. A down step can delete data, so make a backup first.
 
 ## API client
 
