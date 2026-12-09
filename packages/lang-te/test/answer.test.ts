@@ -7,6 +7,7 @@ import {
   diffText,
   normalizeLatin,
   normalizeTelugu,
+  type AnswerResult,
   type CompareOptions,
 } from '../src/text.ts';
 
@@ -14,55 +15,69 @@ const u = (...cps: number[]): string => String.fromCodePoint(...cps);
 const ZWJ = u(0x200d);
 const ZWNJ = u(0x200c);
 
+/** Seeded generator of strings from a pool of characters, so a failure repeats. */
+function randomStrings(pool: string[], count: number, length: number, seed = 7): string[] {
+  const out: string[] = [];
+  let state = seed;
+  for (let n = 0; n < count; n++) {
+    let s = '';
+    for (let k = 0; k < length; k++) {
+      state = (state * 1103515245 + 12345) & 0x7fffffff;
+      s += pool[state % pool.length];
+    }
+    out.push(s);
+  }
+  return out;
+}
+
+/** Telugu-script characters, digits, joiners and invisible characters. No Latin letters. */
+const TELUGU_POOL = [
+  'క',
+  'త',
+  'మ',
+  'డ',
+  'ష',
+  '్',
+  'ి',
+  'ా',
+  'ం',
+  u(0x0c46),
+  u(0x0c56),
+  'అ',
+  ' ',
+  '౧',
+  '1',
+  ZWJ,
+  ZWNJ,
+  u(0x200b),
+];
+
 describe('normalizeTelugu (spec 6.1)', () => {
-  it('1 NFC', () => assert.equal(normalizeTelugu(u(0x0c46, 0x0c56)), u(0x0c48)));
-  it('2 removes ZWNJ and ZWJ', () => {
+  it('step 1: NFC', () => assert.equal(normalizeTelugu(u(0x0c46, 0x0c56)), u(0x0c48)));
+  it('step 2: removes ZWNJ and ZWJ', () => {
     assert.equal(normalizeTelugu(`క్${ZWNJ}ష`), 'క్ష');
     assert.equal(normalizeTelugu(`క్${ZWJ}ష`), 'క్ష');
   });
-  it('3 removes each invisible format character', () => {
+  it('step 3: removes each invisible format character', () => {
     for (const cp of [0x200b, 0xfeff, 0x200e, 0x200f, 0x00ad]) {
       assert.equal(normalizeTelugu(`క${u(cp)}ష`), 'కష', `U+${cp.toString(16)}`);
     }
   });
-  it('4 collapses and trims white space', () => {
+  it('step 4: collapses and trims white space', () => {
     assert.equal(normalizeTelugu('  నా \t\n కు  '), 'నా కు');
   });
-  it('5 removes trailing punctuation and danda', () => {
+  it('step 5: removes trailing punctuation and danda', () => {
     assert.equal(normalizeTelugu('నా కు?!.,'), 'నా కు');
-    assert.equal(normalizeTelugu('నాకు\u0964\u0965'), 'నాకు');
+    assert.equal(normalizeTelugu('నాకు।॥'), 'నాకు');
     assert.equal(normalizeTelugu('నా. కు'), 'నా. కు');
   });
-  it('6 folds digits unless foldDigits is false', () => {
+  it('step 6: folds digits unless foldDigits is false', () => {
     assert.equal(normalizeTelugu('౧౨౩౪౫౬౭౮౯౦'), '1234567890');
     assert.equal(normalizeTelugu('౧౨', { foldDigits: false }), '౧౨');
     assert.equal(normalizeTelugu('౧౨', { foldDigits: true }), '12');
   });
   it('is idempotent on generated strings', () => {
-    const pool = [
-      'క',
-      '్',
-      'ష',
-      'ి',
-      u(0x0c46),
-      u(0x0c56),
-      ZWJ,
-      ZWNJ,
-      ' ',
-      '.',
-      '౧',
-      '1',
-      u(0x200b),
-      'a',
-      '\u0964',
-    ];
-    let seed = 7;
-    for (let n = 0; n < 500; n++) {
-      let s = '';
-      for (let k = 0; k < 12; k++) {
-        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-        s += pool[seed % pool.length];
-      }
+    for (const s of randomStrings([...TELUGU_POOL, '.', 'a', '।'], 500, 12)) {
       const once = normalizeTelugu(s);
       assert.equal(normalizeTelugu(once), once, JSON.stringify(s));
     }
@@ -73,6 +88,13 @@ describe('normalizeLatin (spec 6.4, rule 3)', () => {
   it('folds case, marks, spaces, hyphens, apostrophes', () => {
     assert.equal(normalizeLatin(" Tham-'mu du"), 'thammudu');
     assert.equal(normalizeLatin('goṁtu'), 'gomtu');
+  });
+  it('is idempotent on generated strings', () => {
+    const pool = ['T', 'a', 'ā', 'ṁ', 'm', ' ', '-', "'", '’', 'ṟ', 'Ḷ', 'ñ', 'k', '́'];
+    for (const s of randomStrings(pool, 500, 10)) {
+      const once = normalizeLatin(s);
+      assert.equal(normalizeLatin(once), once, JSON.stringify(s));
+    }
   });
 });
 
@@ -92,12 +114,20 @@ describe('aksharas (spec 6.2), fixed arrays', () => {
     ['', []],
     [`${ZWNJ}క`, [ZWNJ, 'క']],
     [`కా${ZWJ}`, [`కా${ZWJ}`]],
+    ['్క', ['్', 'క']], // a virama with no consonant before it does not stack
+    ['అ్క', ['అ్', 'క']], // nor does a virama after a vowel letter
+    ['ౝ్క', ['ౝ్క']], // U+0C5D is a consonant
   ];
   for (const [input, want] of cases) {
     it(JSON.stringify(input), () => assert.deepEqual(aksharas(input), want));
   }
   it('segments join back to the NFC input', () => {
     for (const [input] of cases) assert.equal(aksharas(input).join(''), input.normalize('NFC'));
+  });
+  it('segments join back to the NFC input for generated strings', () => {
+    for (const s of randomStrings([...TELUGU_POOL, 'a', '́'], 500, 12)) {
+      assert.equal(aksharas(s).join(''), s.normalize('NFC'), JSON.stringify(s));
+    }
   });
 });
 
@@ -109,15 +139,16 @@ const opts = (o: Partial<CompareOptions> = {}): CompareOptions => ({
 
 describe('compareAnswer script path (spec 6.3)', () => {
   const word = 'తమ్ముడు';
-  it('2 exact', () => assert.deepEqual(compareAnswer(word, word, [], opts()), { kind: 'exact' }));
-  it('3 variant from accepted forms only', () => {
+  it('rule 2: exact', () =>
+    assert.deepEqual(compareAnswer(word, word, [], opts()), { kind: 'exact' }));
+  it('rule 3: variant from accepted forms only', () => {
     assert.deepEqual(compareAnswer('అన్టే', 'అంటే', ['అన్టే'], opts()), {
       kind: 'variant',
       matched: 'అన్టే',
     });
     assert.equal(compareAnswer('అన్టే', 'అంటే', [], opts()).kind, 'wrong');
   });
-  it('4 near for one wrong akshara in 3 or more', () => {
+  it('rule 4: near for one wrong akshara in 3 or more', () => {
     const r = compareAnswer('తమ్మడు', word, [], opts());
     assert.equal(r.kind, 'near');
     const missing = compareAnswer('తముడు', word, [], opts());
@@ -125,20 +156,20 @@ describe('compareAnswer script path (spec 6.3)', () => {
     const extra = compareAnswer('తమ్ముడుగా', word, [], opts());
     assert.equal(extra.kind, 'near');
   });
-  it('4 a 2-akshara answer with one wrong akshara is wrong', () => {
+  it('rule 4: a 2-akshara answer with one wrong akshara is wrong', () => {
     assert.equal(compareAnswer('కలు', 'కాలు', [], opts()).kind, 'wrong');
     assert.equal(compareAnswer('నీల', 'నీరు', [], opts()).kind, 'wrong');
   });
-  it('5 wrong for two or more differences', () => {
+  it('rule 5: wrong for two or more differences', () => {
     assert.equal(compareAnswer('కకకక', word, [], opts()).kind, 'wrong');
   });
-  it('6 diff is by akshara', () => {
+  it('rule 6: diff is by akshara', () => {
     const r = compareAnswer('తమ్మడు', word, [], opts());
     assert.deepEqual(r.kind === 'near' && r.diff, [
       { op: 'wrong', index: 2, typed: 'మ్మ', expected: 'మ్ము' },
     ]);
   });
-  it('7 text form of the diff', () => {
+  it('rule 7: text form of the diff', () => {
     assert.equal(
       diffText(word, aksharaDiff('తమ్మడు', word)),
       'Expected తమ్ముడు. Akshara 2: you typed మ్మ, expected మ్ము.',
@@ -149,10 +180,22 @@ describe('compareAnswer script path (spec 6.3)', () => {
     );
     assert.equal(
       diffText('కలు', aksharaDiff('కలుకు', 'కలు')),
-      'Expected కలు. Akshara 3: extra కు.',
+      'Expected కలు. Your akshara 3 is extra: కు.',
     );
   });
-  it('8 panel and OS keyboard strings give exact', () => {
+  it('rule 7: a space segment is named', () => {
+    assert.equal(
+      diffText('నా కు', aksharaDiff('నాకు', 'నా కు')),
+      'Expected నా కు. Akshara 2: missing, expected space.',
+    );
+  });
+  it('near and wrong return the expected text as the caller gave it', () => {
+    const r = compareAnswer('తమ్మడు', ` ${word}. `, [], opts());
+    assert.equal(r.kind === 'near' && r.expected, ` ${word}. `);
+    const digits = compareAnswer('౧౩', '౧౨', [], opts());
+    assert.equal(digits.kind === 'wrong' && digits.expected, '౧౨');
+  });
+  it('rule 8: panel and OS keyboard strings give exact', () => {
     const panel = 'కైకలు';
     const os = [
       `క${u(0x0c46, 0x0c56)}కలు`,
@@ -163,7 +206,7 @@ describe('compareAnswer script path (spec 6.3)', () => {
     ];
     for (const s of os) assert.deepEqual(compareAnswer(s, panel, [], opts()), { kind: 'exact' });
   });
-  it('9 digits', () => {
+  it('rule 9: digits', () => {
     const f = (i: string, flag?: boolean): string =>
       compareAnswer(i, '౧౨', [], opts({ requireTeluguDigits: flag })).kind;
     assert.equal(f('12'), 'exact');
@@ -174,32 +217,27 @@ describe('compareAnswer script path (spec 6.3)', () => {
     assert.notEqual(f('౧2', true), 'variant');
     assert.equal(f('౧౨', true), 'exact');
   });
-  it('comparison is symmetric in kind', () => {
-    const pairs = [
-      ['తమ్ముడు', 'తమ్మడు'],
-      ['కలు', 'కాలు'],
-      ['నాకు', 'నా'],
-      ['తమ్ముడు', 'తమ్ముడు'],
-      ['ఇష్టం', 'ఇష్టము'],
-    ];
-    for (const [a, b] of pairs) {
-      assert.equal(compareAnswer(a!, b!, [], opts()).kind, compareAnswer(b!, a!, [], opts()).kind);
+  it('compareAnswer(x, x) is exact for generated normalized Telugu-script x (spec 12.2)', () => {
+    // Mixed Latin and Telugu text is excluded: it is wrong by spec 6.4, rule 6.
+    for (const raw of randomStrings(TELUGU_POOL, 500, 10)) {
+      const x = normalizeTelugu(raw);
+      assert.deepEqual(compareAnswer(x, x, [], opts()), { kind: 'exact' }, JSON.stringify(raw));
     }
   });
 });
 
 describe('compareAnswer romanized path (spec 6.4)', () => {
   const tam = opts({ romanizations: ['thammudu', 'tammudu'], iso: 'tam̐mudu' });
-  it('1 and 6 route by script', () => {
+  it('rules 1 and 6: route by script', () => {
     assert.equal(compareAnswer('తమ్ముడు', 'తమ్ముడు', [], tam).kind, 'exact');
     assert.equal(compareAnswer('తమ్ముడు a', 'తమ్ముడు', [], tam).kind, 'wrong');
   });
-  it('2 wrong-script when romanized is not allowed', () => {
+  it('rule 2: wrong-script when romanized is not allowed', () => {
     assert.deepEqual(compareAnswer('thammudu', 'తమ్ముడు', [], { ...tam, allowRomanized: false }), {
       kind: 'wrong-script',
     });
   });
-  it('3 and 4 normalizes input and listed forms (test 7 of romanization.md)', () => {
+  it('rules 3 and 4: normalizes input and listed forms (test 7 of romanization.md)', () => {
     for (const s of ['Thammudu', ' thammudu ', 'tham-mudu', "tham'mudu"]) {
       assert.deepEqual(compareAnswer(s, 'తమ్ముడు', [], tam), {
         kind: 'variant',
@@ -207,7 +245,7 @@ describe('compareAnswer romanized path (spec 6.4)', () => {
       });
     }
   });
-  it('5 listed forms only', () => {
+  it('rule 5: listed forms only', () => {
     assert.equal(compareAnswer('thamudu', 'తమ్ముడు', [], tam).kind, 'wrong');
     assert.equal(
       compareAnswer('kaalu', 'కలు', [], opts({ romanizations: ['kalu'] })).kind,
@@ -218,14 +256,26 @@ describe('compareAnswer romanized path (spec 6.4)', () => {
       'wrong',
     );
   });
-  it('7 main form has no otherForms; an alternative carries them', () => {
+  it('a romanized or mixed-script wrong answer has no akshara diff', () => {
+    assert.deepEqual(compareAnswer('thamudu', 'తమ్ముడు', [], tam), {
+      kind: 'wrong',
+      expected: 'తమ్ముడు',
+      diff: [],
+    });
+    assert.deepEqual(compareAnswer('తమ్ముడు a', 'తమ్ముడు', [], tam), {
+      kind: 'wrong',
+      expected: 'తమ్ముడు',
+      diff: [],
+    });
+  });
+  it('rule 7: the main form has no otherForms; an alternative carries them', () => {
     assert.deepEqual(compareAnswer('tammudu', 'తమ్ముడు', [], tam), {
       kind: 'variant',
       matched: 'tammudu',
       otherForms: ['thammudu'],
     });
   });
-  it('7 ISO form typed is a non-main match', () => {
+  it('rule 7: the ISO form typed is a non-main match', () => {
     const gontu = opts({ romanizations: ['gontu', 'gonthu'], iso: 'goṁtu' });
     assert.deepEqual(compareAnswer('goṁtu', 'గొంతు', [], gontu), {
       kind: 'variant',
@@ -234,10 +284,10 @@ describe('compareAnswer romanized path (spec 6.4)', () => {
     });
     assert.equal(compareAnswer('gontu', 'గొంతు', [], gontu).kind, 'variant');
   });
-  it('empty string does not match', () => {
+  it('an empty string does not match', () => {
     assert.equal(compareAnswer('', 'తమ్ముడు', [], tam).kind, 'wrong');
   });
-  it('8 ambiguous with siblings, and inTarget', () => {
+  it('rule 8: ambiguous with siblings, and inTarget', () => {
     const kallu = opts({
       romanizations: ['kallu', 'kalu'],
       otherAcceptSets: [{ id: 'kaalu', romanizations: ['kalu', 'kaalu'] }],
@@ -261,7 +311,7 @@ describe('compareAnswer romanized path (spec 6.4)', () => {
     });
     assert.equal(compareAnswer('vellu', 'వేళ్ళు', [], velu).kind, 'variant');
   });
-  it('8 true collision and script answers skip the pool', () => {
+  it('rule 8: a true collision is ambiguous, and a script answer skips the pool', () => {
     const padam = opts({
       romanizations: ['padam'],
       otherAcceptSets: [{ id: 'paadam', romanizations: ['padam', 'paadam'] }],
@@ -269,5 +319,78 @@ describe('compareAnswer romanized path (spec 6.4)', () => {
     const r = compareAnswer('padam', 'పదం', [], padam);
     assert.deepEqual(r, { kind: 'ambiguous', siblings: ['paadam'], inTarget: true });
     assert.equal(compareAnswer('పదం', 'పదం', [], padam).kind, 'exact');
+  });
+});
+
+describe('romanization.md section 7, tests 5 and 6 (pool cases)', () => {
+  // Listed forms of each word, main form first. The pool holds the words named in each test.
+  const forms: Record<string, string[]> = {
+    kallu: ['kallu', 'kalu'], // కళ్ళు
+    kaalu: ['kaalu', 'kalu'], // కాలు
+    vellu: ['vellu', 'velu'], // వేళ్ళు
+    velu: ['velu'], // వేలు
+    pallu: ['pallu', 'palu'], // పళ్ళు
+    paalu: ['paalu', 'palu'], // పాలు
+    mokallu: ['mokallu', 'mokalu'], // మోకాళ్ళు
+    mokaalu: ['mokaalu', 'mokalu'], // మోకాలు
+    padam: ['padam'], // పదం
+    paadam: ['paadam'], // పాదం
+    bava: ['bava'], // బావ
+    bavaa: ['bavaa'], // బావా
+  };
+  const ask = (id: string, typed: string, pool: string[]): AnswerResult =>
+    compareAnswer(typed, 'x', [], {
+      allowRomanized: true,
+      romanizations: forms[id] ?? [],
+      otherAcceptSets: pool.map((o) => ({ id: o, romanizations: forms[o] ?? [] })),
+    });
+
+  it('hint case (a): both lexemes in the pool give ambiguous', () => {
+    const pairs: [string, string, string][] = [
+      ['kallu', 'kalu', 'kaalu'],
+      ['vellu', 'velu', 'velu'],
+      ['pallu', 'palu', 'paalu'],
+      ['mokallu', 'mokalu', 'mokaalu'],
+    ];
+    for (const [id, typed, sibling] of pairs) {
+      const r = ask(id, typed, [sibling]);
+      assert.equal(r.kind, 'ambiguous', typed);
+      assert.deepEqual(r.kind === 'ambiguous' && r.siblings, [sibling]);
+    }
+  });
+  it('correct case (b): the short form is listed only for its own word', () => {
+    // velu for వేలు, and mokalu, kalu, palu for their own words: correct when alone in the pool.
+    assert.equal(ask('velu', 'velu', []).kind, 'variant');
+    assert.equal(ask('mokaalu', 'mokalu', []).kind, 'variant');
+    assert.equal(ask('kaalu', 'kalu', []).kind, 'variant');
+    assert.equal(ask('paalu', 'palu', []).kind, 'variant');
+  });
+  it('true collisions (c)', () => {
+    // padam is listed for both పదం and పాదం, so it is ambiguous in a pool with both.
+    const both: Record<string, string[]> = {
+      ...forms,
+      paadam: ['paadam', 'padam'],
+      bavaa: ['bavaa', 'bava'],
+    };
+    const askBoth = (id: string, typed: string, sibling: string): AnswerResult =>
+      compareAnswer(typed, 'x', [], {
+        allowRomanized: true,
+        romanizations: both[id] ?? [],
+        otherAcceptSets: [{ id: sibling, romanizations: both[sibling] ?? [] }],
+      });
+    assert.equal(askBoth('padam', 'padam', 'paadam').kind, 'ambiguous');
+    assert.equal(askBoth('bava', 'bava', 'bavaa').kind, 'ambiguous');
+    // paadam and bavaa name their own word only.
+    assert.equal(ask('paadam', 'paadam', ['padam']).kind, 'variant');
+    assert.equal(ask('bavaa', 'bavaa', ['bava']).kind, 'variant');
+    assert.equal(ask('bava', 'bavaa', []).kind, 'wrong');
+  });
+  it('main form and alternatives', () => {
+    assert.deepEqual(ask('kallu', 'kallu', []), { kind: 'variant', matched: 'kallu' });
+    assert.deepEqual(ask('kallu', 'kalu', []), {
+      kind: 'variant',
+      matched: 'kalu',
+      otherForms: ['kallu'],
+    });
   });
 });
