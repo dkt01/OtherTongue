@@ -14,6 +14,7 @@ Cargo.lock
 
 # Source records kept exactly as received
 content/seed/raw/
+content/audio/
 
 # Throwaway spikes are not held to project formatting
 spikes/
