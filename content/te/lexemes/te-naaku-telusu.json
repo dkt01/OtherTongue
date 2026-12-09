@@ -5,7 +5,7 @@
   "language": "te",
   "script": "నాకు తెలుసు",
   "romanization_iso15919": "nāku telusu",
-  "romanization_casual": ["naaku telusu"],
+  "romanization_casual": ["naaku telusu", "naku telusu", "naaku thelusu"],
   "gloss_en": ["I know"],
   "part_of_speech": "phrase",
   "register": "neutral",
@@ -19,13 +19,13 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-04. Draft; usage and romanization need linguistic review.",
+  "note": "Core entry list PHR-04. The cited page gives this exact phrase.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-dhanyavadalu",
+  "language": "te",
+  "script": "ధన్యవాదాలు",
+  "romanization_iso15919": "dhanyavādālu",
+  "romanization_casual": ["dhanyavaadaalu", "dhanyavadalu", "dhanyavaadalu", "dhanyavadaalu"],
+  "gloss_en": ["thank you (formal)"],
+  "part_of_speech": "interjection",
+  "register": "formal",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Courtesy & apologies",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The source says that the word suits officials and service workers, and sounds too serious between friends."
+    },
+    {
+      "source": "te-src-ling-thank-you",
+      "locator": "Basic ways to say thank you",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The source says it is formal. Not read in the i3w.44 check."
+    },
+    {
+      "source": "te-src-telugu-varnamala-phrases",
+      "locator": "Your first 21 Telugu phrases",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-time-terrorists",
+      "locator": "Story narration: thanks to people who came from far away",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-omniglot-phrases",
+      "locator": "Thank you row",
+      "note": "The source gives the form ధన్యవాదములు."
+    }
+  ],
+  "note": "Core entry list GRT-08. Omniglot gives the longer written form ధన్యవాదములు. The evidence for the formal label is weak: one learner page with no named editor, and a Ling page that was not read in this check.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

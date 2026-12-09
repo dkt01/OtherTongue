@@ -5,7 +5,7 @@
   "language": "te",
   "script": "నాకు కావాలి",
   "romanization_iso15919": "nāku kāvāli",
-  "romanization_casual": ["naaku kaavali"],
+  "romanization_casual": ["naaku kaavali", "naku kavali", "naaku kavali", "naaku kaavaali"],
   "gloss_en": ["I want; I need"],
   "part_of_speech": "phrase",
   "register": "neutral",
@@ -17,15 +17,21 @@
       "source": "te-src-ilearntelugu-lesson2",
       "locator": "Essential Phrases – 2",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Shopping & money",
+      "supports": ["existence", "meaning"],
+      "note": "The source has an object: నాకు ఇది కావాలి."
     }
   ],
-  "note": "Core entry list PHR-20. Draft; usage and romanization need linguistic review.",
+  "note": "Core entry list PHR-20.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

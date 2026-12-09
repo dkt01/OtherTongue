@@ -45,7 +45,7 @@ export default defineConfig({
     proxy: { '/api': 'http://127.0.0.1:8080' },
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'e2e/**/*.test.ts'],
     // Tests run in happy-dom, which provides the DOM.
     environment: 'happy-dom',
   },

@@ -5,9 +5,19 @@
   "language": "te",
   "script": "నాకు తెలియదు",
   "romanization_iso15919": "nāku teliyadu",
-  "romanization_casual": ["naaku teliyadu"],
+  "romanization_casual": ["naaku teliyadu", "naku teliyadu", "naaku theliyadu"],
   "gloss_en": ["I do not know"],
   "part_of_speech": "phrase",
+  "forms": [
+    {
+      "id": "te-naaku-teliyadu-colloquial",
+      "kind": "colloquial",
+      "script": "నాకు తెలీదు",
+      "romanization_iso15919": "nāku telīdu",
+      "romanization_casual": ["naaku teleedu", "naaku telidu", "naku telidu"],
+      "register": "colloquial"
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -17,15 +27,22 @@
       "source": "te-src-ilearntelugu-lesson2",
       "locator": "Essential Phrases – 2",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Question words & answers",
+      "supports": ["existence", "meaning"],
+      "note": "The source gives తెలియదు without నాకు."
     }
   ],
-  "note": "Core entry list PHR-03. Draft; usage and romanization need linguistic review.",
+  "questions": ["pending-phr-telidu"],
+  "note": "Core entry list PHR-03. The short spoken form తెలీదు is agent knowledge. No source was read for it.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

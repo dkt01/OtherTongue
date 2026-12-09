@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-ela-unnavu",
+  "language": "te",
+  "script": "ఎలా ఉన్నావు?",
+  "romanization_iso15919": "elā unnāvu?",
+  "romanization_casual": ["elaa unnaavu", "ela unnavu", "ela unnaavu", "elaa unnavu"],
+  "gloss_en": ["How are you? (informal, to one person)"],
+  "part_of_speech": "phrase",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ling-how-are-you",
+      "locator": "Section on asking how are you",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The source calls it informal, for people close to the speaker. Not read in the i3w.44 check."
+    },
+    {
+      "source": "te-src-eemaata-chinna-request",
+      "locator": "Story dialogue: a character greets someone at an airport",
+      "supports": ["existence", "meaning", "form"],
+      "note": "A man greets a woman whom he knows well."
+    }
+  ],
+  "note": "Core entry list GRT-05. The register is agent judgment: this is the form with నువ్వు. The core list says it is for a friend or a younger person; no source that was read states the younger person use.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

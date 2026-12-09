@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-halo",
+  "language": "te",
+  "script": "హలో",
+  "romanization_iso15919": "halō",
+  "romanization_casual": ["hello", "halo"],
+  "accepted_spellings": ["హెలో"],
+  "gloss_en": ["hello (also to answer the phone)"],
+  "part_of_speech": "interjection",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-jayaho-jeevanama",
+      "locator": "Story dialogue: a character answers a phone call; an earlier call opens with హెలో",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-phone-tamasha",
+      "locator": "Essay about phone calls",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "questions": ["pending-grt-loan-typing"],
+  "note": "Core entry list GRT-03. English loan. No source that was read labels the register; colloquial follows the core list.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

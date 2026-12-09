@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-eemaata-verlu",
+  "language": "te",
+  "source_type": "website",
+  "title": "వేర్లు",
+  "url": "https://eemaata.com/em/issues/202612/45749.html",
+  "accessed": "2026-12-08",
+  "published": "2026-12",
+  "author": "చిట్టత్తూరు మునిగోపాల్",
+  "licence": "all-rights-reserved",
+  "note": "Published by Eemaata. Fetched with curl on 2026-12-08. Used as evidence; no source examples are copied."
+}

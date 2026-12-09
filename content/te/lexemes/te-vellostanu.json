@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-vellostanu",
+  "language": "te",
+  "script": "వెళ్ళొస్తాను",
+  "romanization_iso15919": "veḷḷostānu",
+  "romanization_casual": ["vellosthaanu", "vellostanu", "vellostaanu", "vellosthanu"],
+  "accepted_spellings": ["వెళ్లొస్తాను"],
+  "gloss_en": ["goodbye (I'll go and come back)"],
+  "part_of_speech": "phrase",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-varnamala-phrases",
+      "locator": "Your first 21 Telugu phrases",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source explains that the phrase promises a return, so it does not sound like a last goodbye."
+    },
+    {
+      "source": "te-src-omniglot-phrases",
+      "locator": "Goodbye row",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Story dialogue: visitors take leave of an old man",
+      "note": "The story uses the plural form వెళ్లొస్తాం."
+    }
+  ],
+  "note": "Core entry list GRT-19. The core list writes వెళ్లొస్తాను. No source that was read labels the register; colloquial follows the core list.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

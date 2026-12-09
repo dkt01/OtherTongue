@@ -5,7 +5,7 @@
   "language": "te",
   "script": "మీ పేరు ఏంటి?",
   "romanization_iso15919": "mī pēru ēṁṭi?",
-  "romanization_casual": ["mee peru enti"],
+  "romanization_casual": ["mee peru enti", "mi peru enti", "mee peru eenti"],
   "gloss_en": ["What is your name?"],
   "part_of_speech": "phrase",
   "register": "neutral",
@@ -17,15 +17,22 @@
       "source": "te-src-ling-conversation",
       "locator": "Starting A Conversation",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Introducing yourself",
+      "supports": ["existence", "meaning"],
+      "note": "The source uses the fuller form ఏమిటి."
     }
   ],
-  "note": "Core entry list PHR-02. Draft; usage and romanization need linguistic review. Polite form.",
+  "questions": ["pending-phr-enti-emiti"],
+  "note": "Core entry list PHR-02. Polite because of మీ. Spoken ఏంటి; the fuller ఏమిటి is also used.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

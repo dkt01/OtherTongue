@@ -5,8 +5,9 @@
   "language": "te",
   "script": "అయిందా?",
   "romanization_iso15919": "ayiṁdā?",
-  "romanization_casual": ["ayindaa"],
-  "gloss_en": ["Is it done?"],
+  "romanization_casual": ["ayindaa", "ayinda", "aindaa", "ayyinda", "ayyindaa"],
+  "accepted_spellings": ["అయ్యిందా?"],
+  "gloss_en": ["Is it done?; Did it happen?"],
   "part_of_speech": "phrase",
   "register": "colloquial",
   "regions": [],
@@ -16,15 +17,28 @@
     {
       "source": "te-src-telugu-varnamala-phrases",
       "locator": "Your first 21 Telugu phrases",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "form"],
+      "note": "The source asks about a meal (భోజనం అయిందా)."
+    },
+    {
+      "source": "te-src-eemaata-no-exit",
+      "locator": "A one-word question in the dialogue",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Food & eating",
+      "supports": ["existence"],
+      "note": "The source gives the spelling అయ్యిందా after భోజనం."
     },
     {
       "source": "te-src-ling-conversation",
       "locator": "Talking About Work",
-      "note": "The source uses the longer form అయిపోయిందా for completion; confirm the shorter form's usage."
+      "note": "The source asks about a task with the longer form అయిపోయిందా."
     }
   ],
-  "note": "Core entry list PHR-30. Draft; usage and romanization need linguistic review. The source uses the form in a question about a meal; review the broader gloss and use.",
+  "questions": ["pending-phr-ayindaa-task"],
+  "note": "Core entry list PHR-30. Draft. Sources show the bare form for 'did it happen?', the form after భోజనం, and the longer అయిపోయిందా after పని. None shows the bare form for a finished task.",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -32,5 +46,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

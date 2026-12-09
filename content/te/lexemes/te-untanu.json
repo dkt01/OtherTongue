@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-untanu",
+  "language": "te",
+  "script": "ఉంటాను",
+  "romanization_iso15919": "uṁṭānu",
+  "romanization_casual": ["untaanu", "untanu"],
+  "gloss_en": ["I'll be going now; bye"],
+  "part_of_speech": "phrase",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Saying Goodbye",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source shows it with a word before it and an English bye after it. Not read in the i3w.44 check."
+    },
+    {
+      "source": "te-src-eemaata-kaalarekha",
+      "locator": "Story dialogue: a friend takes leave at an airport",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The story adds a familiar address ending to the word."
+    }
+  ],
+  "questions": ["pending-grt-untanu-phone"],
+  "note": "Core entry list GRT-20. The core list says that it means literally I will stay and is a phone goodbye. No source that was read says this; the story shows a goodbye in person. The register is agent judgment.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}
