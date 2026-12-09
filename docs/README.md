@@ -36,7 +36,7 @@
 | Language-teaching research and curriculum principles | [pedagogy.md](pedagogy.md) |
 | Curriculum outline | [curriculum.md](curriculum.md) |
 | Lessons, quizzes, script items, the strict lesson mode, refreshers and the lesson engine | Decisions: [ADR-0010](adr/0010-lesson-and-quiz-format.md). Details: [specs/lessons.md](specs/lessons.md) (record fields, validator checks and the engine API) |
-| Spaced repetition: the unit of review, the scheduler, the `srs.reviewed` event and due reviews in lessons | Decisions: [ADR-0011](adr/0011-spaced-repetition-scheduler.md). Details: [specs/spaced-repetition.md](specs/spaced-repetition.md) (stub, completed in bead OtherTongue-6l7.63) |
+| Spaced repetition: the unit of review, the scheduler, the `srs.reviewed` event and due reviews in lessons | Decisions: [ADR-0011](adr/0011-spaced-repetition-scheduler.md). Details: [specs/spaced-repetition.md](specs/spaced-repetition.md) |
 | Alpha mode: draft lessons, draft audio, the draft banner, Alpha 0 and Alpha 1 packs | Decisions: [ADR-0012](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md). Details: [specs/lessons.md](specs/lessons.md), section "Alpha mode" |
 | Evidence: is the 1903 edition of Brown's dictionary public domain? (result: proof fails; use the 1852 edition) | [legal/brown-1903-public-domain.md](legal/brown-1903-public-domain.md) |
 | Software factory rules (agents) | [factory.md](factory.md) |
