@@ -137,10 +137,17 @@ export function parseBatch(
     throw new Error('A batch cannot mix open and answered rows');
   const byId = new Map(rows.map((row) => [row.id, row]));
   const pairs: [AudioRow, AudioRow][] = [];
+  const masters = new Map<string, AudioRow[]>();
+  for (const row of rows) masters.set(row.master, [...(masters.get(row.master) ?? []), row]);
+  for (const same of masters.values()) {
+    if (same.length > 2 || (same.length === 2 && (!same[0]!.repeat || !same[1]!.repeat)))
+      throw new Error(`Duplicate master: ${same[0]!.master}`);
+  }
   for (const row of rows.filter((r) => r.repeat)) {
     const other = byId.get(row.repeat);
     if (
       !other ||
+      row.choices === 'pick / reject' ||
       other.repeat !== row.id ||
       other.master !== row.master ||
       other.rendition !== row.rendition ||

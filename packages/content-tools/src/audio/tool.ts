@@ -1,5 +1,12 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { audioId } from './key.ts';
 import { parseBatch } from './batch.ts';
 
@@ -20,10 +27,31 @@ type Request = { text: string; tts_text: string | null; seed: number; preset: st
 type Override = { text: string; seed: number; preset: string };
 type File<T> = { path: string; value: T };
 
-const read = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T;
+const read = <T>(path: string): T => {
+  if (!lstatSync(path).isFile()) throw new Error(`Not a regular file: ${path}`);
+  return JSON.parse(readFileSync(path, 'utf8')) as T;
+};
 const textGroup = (text: string) => text.replace(/[\u200c\u200d]/g, '');
 const hint = (holder: Holder) => holder.tts_text ?? null;
 const closed = new Set(['rejected', 'withdrawn', 'superseded']);
+// Check each existing component, including the content root, before reads and writes.
+function safePath(root: string, path: string): void {
+  const base = resolve(root);
+  const target = resolve(path);
+  const rel = relative(base, target);
+  if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel))
+    throw new Error(`Path outside content root: ${path}`);
+  let current = base;
+  for (const component of ['', ...rel.split(sep).filter(Boolean)]) {
+    if (component) current = join(current, component);
+    try {
+      if (lstatSync(current).isSymbolicLink())
+        throw new Error(`Unexpected symbolic link: ${current}`);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+  }
+}
 const files = (dir: string): string[] => {
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -46,9 +74,17 @@ export class AudioTool {
 
   constructor(root: string, language: string, profile: Profile) {
     if (!/^[a-z]{2,3}$/.test(language)) throw new Error('Invalid language ID');
-    this.root = root;
+    this.root = resolve(root);
     this.language = language;
     this.profile = profile;
+    for (const path of [
+      join(root, language, 'lexemes'),
+      join(root, language, 'examples'),
+      join(root, 'audio', language, 'entries'),
+      join(root, 'audio', language, 'requests.json'),
+      join(root, 'audio', language, 'overrides.json'),
+    ])
+      safePath(this.root, path);
     this.items = ['lexemes', 'examples'].flatMap((folder) =>
       files(join(root, language, folder)).map((path) => ({ path, value: read<Item>(path) })),
     );
@@ -142,6 +178,8 @@ export class AudioTool {
         const key = approved?.id ?? existing ?? audioId(this.recipe(holder));
         const entry = this.entry(key);
         if (entry && closed.has(entry.status)) throw new Error(`Closed audio ID: ${key}`);
+        if (entry && entry.recipe.text !== holder.script)
+          throw new Error(`Audio recipe does not match holder: ${key}`);
         for (const h of group)
           if (!h.audio?.length) {
             h.audio = [key];
@@ -156,6 +194,12 @@ export class AudioTool {
     if (!old || old.status === 'approved') throw new Error(`Cannot regenerate: ${oldId}`);
     const holders = this.holders().filter((h) => h.audio?.[0] === oldId);
     if (!holders.length) throw new Error(`No holders for: ${oldId}`);
+    if (
+      holders.some(
+        (holder) => holder.script !== old.recipe.text || hint(holder) !== hint(holders[0]!),
+      )
+    )
+      throw new Error(`Conflicting holders for: ${oldId}`);
     const key = audioId(this.recipe(holders[0] as Holder));
     const replacement = this.entry(key);
     if (replacement && closed.has(replacement.status)) throw new Error(`Closed audio ID: ${key}`);
@@ -188,7 +232,10 @@ export class AudioTool {
     ) {
       throw new Error('Replacement must be an approved entry in the same text group');
     }
-    for (const holder of this.holders().filter((h) => h.audio?.[0] === oldId)) {
+    const holders = this.holders().filter((h) => h.audio?.[0] === oldId);
+    if (holders.some((holder) => holder.script !== candidate.recipe.text))
+      throw new Error('Replacement recipe does not match holder text');
+    for (const holder of holders) {
       holder.audio = [candidateId];
       holder.tts_text = (candidate.recipe.tts_text as string | null) ?? null;
     }
@@ -208,6 +255,9 @@ export class AudioTool {
       throw new Error('Invalid review date');
     if (!/^[a-zA-Z0-9_-]+$/.test(batch)) throw new Error('Invalid batch name');
     const path = join(this.root, 'review', `${batch}.md`);
+    safePath(this.root, path);
+    const reviewersPath = join(this.root, 'reviewers.json');
+    safePath(this.root, reviewersPath);
     const entryFor = (master: string): Entry => {
       const matches = this.entries.filter(({ value }) => value.master.sha256 === master);
       if (matches.length !== 1) throw new Error(`Unknown or duplicate master: ${master}`);
@@ -216,6 +266,26 @@ export class AudioTool {
     const parsed = parseBatch(readFileSync(path, 'utf8'), (master) =>
       textGroup(String(entryFor(master).recipe.text)),
     );
+    const reviewers = read<{ reviewers: { id: string; kind: string; languages: string[] }[] }>(
+      reviewersPath,
+    );
+    if (
+      !reviewers.reviewers.some(
+        (r) =>
+          r.id === parsed.reviewer &&
+          r.kind === 'native-speaker' &&
+          r.languages.includes(this.language),
+      )
+    )
+      throw new Error(`Invalid native speaker reviewer: ${parsed.reviewer}`);
+    for (const row of parsed.rows) {
+      const entry = entryFor(row.master);
+      if (!entry.renditions.some((r) => r.sha256 === row.rendition))
+        throw new Error(`Unknown rendition in ${row.id}`);
+      const approved = entry.status === 'approved';
+      if ((row.choices === 'approve / withdraw') !== approved)
+        throw new Error(`Invalid choices for ${row.id}: ${entry.status}`);
+    }
     const output: string[] = [];
     let withdrew = false;
     for (const row of parsed.records) {
@@ -229,7 +299,7 @@ export class AudioTool {
         (row.verdict === 'reject' &&
           !['screened', 'screen-borderline', 'screen-failed'].includes(entry.status)) ||
         (row.verdict === 'approve' &&
-          !['screened', 'screen-borderline', 'approved'].includes(entry.status))
+          !['screened', 'screen-borderline', 'screen-failed', 'approved'].includes(entry.status))
       ) {
         throw new Error(`Invalid status for ${row.id}: ${entry.status}`);
       }
@@ -271,7 +341,18 @@ export class AudioTool {
         }
       } else {
         const holders = this.group(String(entry.recipe.text));
-        for (const id of new Set(holders.flatMap((holder) => holder.audio ?? []))) {
+        const otherApproved = this.entries
+          .map(({ value }) => value)
+          .filter(
+            (other) =>
+              other.status === 'approved' &&
+              textGroup(String(other.recipe.text)) === textGroup(String(entry.recipe.text)),
+          )
+          .map((other) => other.id);
+        for (const id of new Set([
+          ...holders.flatMap((holder) => holder.audio ?? []),
+          ...otherApproved,
+        ])) {
           if (id !== entry.id) output.push(`--replace ${id} --with ${entry.id}`);
         }
         if (holders.some((holder) => !holder.audio?.length)) {
@@ -289,6 +370,8 @@ export class AudioTool {
   }
 
   save(): void {
+    for (const file of [...this.items, ...this.entries, this.requests])
+      safePath(this.root, file.path);
     for (const file of [...this.items, ...this.entries, this.requests]) {
       if (this.original.get(file.path) === JSON.stringify(file.value)) continue;
       const content = JSON.stringify(file.value, null, 2) + '\n';
