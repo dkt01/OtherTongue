@@ -584,3 +584,50 @@ Copy `infra/.env.example` to `infra/.env` for the Compose CLI. For Portainer, se
 | `OT_CADDY_DIGEST`, `OT_UPDATER_DIGEST` | Corresponding registry SHA-256 digests without the `sha256:` prefix. |
 | `OT_DNS_UPDATER_SECRET_PATH` | Absolute host path of the updater token file. Compose mounts it as `/run/secrets/dns_updater_token`. |
 | `OT_HOP_NETWORK` | Name of the external internal network shared with the front proxy. |
+
+## Factory usage
+
+Run this command to report the transcript usage of a bead. `<id>` is the bead
+id without the `OtherTongue-` prefix.
+
+```bash
+python -I scripts/factory-usage.py --output scratchpad/<id>/usage.csv --bead OtherTongue-<id>
+```
+
+The command reads `~/.claude/projects` and `~/.codex/sessions` recursively. Use
+`--claude-root` and `--codex-root` to select other roots. A run without `--bead`
+and `--session` covers every project on the machine, not only this repository.
+
+Git ignores `scratchpad/`. Keep the CSV local. It contains session IDs and agent
+names. The command never writes prompt text.
+
+The first user prompt of a session identifies the bead. It must contain the full
+bead ID, or start the `build-bead` command with the ID as its first argument.
+Subagents inherit the bead of their parent session. A session whose first prompt
+has neither is unattributed: its `bead` column is empty, and `--bead` leaves it
+out. An example is a session started with `/review-panel <pr-number>`. A session
+that works on more than one bead counts only for the bead in its first prompt.
+
+Use `--session <session-id>` to add such a session and its subagents to the
+`--bead` result. Repeat the option for each session. The session ID is in the
+`session` column of a run without `--bead`. The command adds the whole session,
+including work on other beads. The total covers only attributed and added
+sessions. For the `Rounds` row, obey the rules in
+[Cost data for each panel run](factory.md#cost-data-for-each-panel-run).
+
+Claude tokens are the sum of input, cache reads, cache writes and output. Codex
+input includes cached input. The Codex total is the `total_tokens` value of the
+platform. If that value is absent, the total is input plus output.
+
+Costs are estimates from the historical Claude rate table in the script. An
+empty cost means that the model has no rate. Codex models have no rate. The
+summary line gives the priced and the unpriced tokens. The known cost covers
+only the priced tokens. An active session gives a snapshot, so run the command
+again after the review.
+
+CI does not run the tests of this script (bead `OtherTongue-prn`). Run them with
+this command:
+
+```bash
+python -I -m unittest discover -s scripts -p "test_factory_usage.py"
+```

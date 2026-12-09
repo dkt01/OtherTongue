@@ -13,6 +13,7 @@ The packet saves the human's time. Be accurate and short. Do not sell the change
 - The bead: find `Refs: <id>` in commits, then `bd show <id>`.
 - The latest "## Review panel" comment on the PR, if one exists.
 - Test and CI status: `gh pr checks <n>`.
+- Token and cost totals: after the panel, run `python -I scripts/factory-usage.py --output scratchpad/<id>/usage.csv --bead OtherTongue-<id>`. In this command, `<id>` has no `OtherTongue-` prefix. Add `--session <session-id>` for each session of the bead that the command does not find: a session started with `/review-panel <pr-number>`, or a session that worked on more than one bead. See [Factory usage](../../../docs/building.md#factory-usage).
 
 ## 2. Set the risk tier
 - **high:** auth, sessions, permissions, crypto, migrations that change or delete data, infra, CI, hooks, security headers, payments of any kind, content shown to all users as verified.
@@ -35,7 +36,7 @@ Do not list items that CI already proves.
 
 Use the template in `docs/factory.md` section 5 exactly: a four-row table (Status, Risk, Rounds, Bead), plus a `Native speaker` row when the PR needs native speaker input, then one `###` heading for each section.
 
-For a PR that changes ADRs, specs, rules or prompts, put one line `Self-review: <done / what was found and fixed>` in the "Review panel" section. It reports the author self-review (`docs/factory.md` section 8). Fill the `Rounds` row with the number of panel runs, the reviewer-runs and the tokens (`n/a` if the platform does not report them). Do not put UTC times in the row. They go in a bead note (`docs/factory.md` section 5).
+For a PR that changes ADRs, specs, rules or prompts, put one line `Self-review: <done / what was found and fixed>` in the "Review panel" section. It reports the author self-review (`docs/factory.md` section 8). Fill the `Rounds` row with the number of panel runs, the reviewer-runs, the tokens and the estimated cost. For tokens and cost, obey the rules in `docs/factory.md` section 5, "Cost data for each panel run". Do not put UTC times in the row. They go in a bead note (`docs/factory.md` section 5).
 
 Check off an acceptance criterion only if there is evidence (a test name, a screenshot, a command output). Put each criterion that is not met in "Not tested" with the reason.
 

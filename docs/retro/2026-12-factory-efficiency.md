@@ -193,12 +193,12 @@ Each re-evaluation compares these numbers with the numbers in section 3:
 
 ## 8. How to reproduce
 
-```bash
-python -I scripts/factory-usage.py "$HOME/.claude/projects/<project-folder>" usage.json
-```
+The numbers in this report came from the prototype script in commit
+5473287 (PR #111). It wrote one JSON row for each transcript: session,
+agent type, model, token counts, list-price cost, maximum context and tool
+counts. The current command writes a CSV without the last two fields. See
+[Factory usage](../building.md#factory-usage).
 
-The script writes one JSON row for each transcript: session, agent type,
-model, token counts, list-price cost, maximum context and tool counts.
 The PR and bead numbers come from `gh pr list --state all --json ...` and
 `bd list --all --json`.
 

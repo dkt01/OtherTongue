@@ -45,6 +45,9 @@ review-email-out/
 # KB-0 device check log (throwaway)
 spikes/keyboard-input/results.jsonl
 
+# Agent temporary files, such as usage CSV files (docs/factory.md rule 10)
+scratchpad/
+
 # Python bytecode
 __pycache__/
 *.pyc
