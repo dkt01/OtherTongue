@@ -66,7 +66,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{BODY_LIMIT, finish, state::AppState};
+    use crate::{BODY_LIMIT, finish, tests::state};
     use axum::{
         Router,
         body::{Body, Bytes},
@@ -112,9 +112,7 @@ mod tests {
             // A server bug: the handler expects a parameter that the route does not have.
             .route("/no-param", get(echo_path))
             .route("/panic", get(panics));
-        // The pool never connects: no test route uses the database.
-        let pool = sqlx::PgPool::connect_lazy("postgres://localhost/unused").unwrap();
-        finish(router, AppState::new(pool))
+        finish(router, state())
     }
 
     async fn send(app: Router, request: Request) -> (StatusCode, String, Vec<u8>) {
@@ -215,6 +213,19 @@ mod tests {
     #[tokio::test]
     async fn body_over_the_limit_is_payload_too_large() {
         let request = post_json(Some("application/json"), body_of_len(BODY_LIMIT + 1));
+        assert_error(request, StatusCode::PAYLOAD_TOO_LARGE, "payload_too_large").await;
+    }
+
+    #[tokio::test]
+    async fn chunked_body_over_the_limit_is_payload_too_large() {
+        // A stream has no known length, so the limit applies while the body is read.
+        let body = body_of_len(BODY_LIMIT + 1).into_bytes();
+        let chunks: Vec<Result<Bytes, std::io::Error>> = body
+            .chunks(64 * 1024)
+            .map(|chunk| Ok(Bytes::copy_from_slice(chunk)))
+            .collect();
+        let body = Body::from_stream(futures_util::stream::iter(chunks));
+        let request = post_json(Some("application/json"), body);
         assert_error(request, StatusCode::PAYLOAD_TOO_LARGE, "payload_too_large").await;
     }
 

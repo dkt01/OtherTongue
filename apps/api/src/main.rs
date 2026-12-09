@@ -21,6 +21,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         fmt().with_env_filter(filter).init();
     }
+    othertongue_api::install_panic_hook();
     if let Some(err) = bad_filter {
         tracing::warn!(%err, "invalid RUST_LOG; using \"info\"");
     }

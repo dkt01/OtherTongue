@@ -44,8 +44,24 @@ fn finish(router: Router<AppState>, state: AppState) -> Router {
         .with_state(state)
 }
 
+/// Replace the default panic hook, which writes the panic message to stderr.
+/// The message can hold input, so this hook logs the source location only.
+/// Call it after the log subscriber is set up.
+pub fn install_panic_hook() {
+    std::panic::set_hook(Box::new(|panic| match panic.location() {
+        Some(at) => tracing::error!(
+            file = at.file(),
+            line = at.line(),
+            column = at.column(),
+            "panic"
+        ),
+        None => tracing::error!("panic at an unknown location"),
+    }));
+}
+
 /// Response for a handler that panics. The panic message can hold input, so it
-/// is not logged here.
+/// is dropped here: it reaches neither the client nor the log. The panic hook
+/// ([`install_panic_hook`]) has already logged the source location.
 fn panic_response(_panic: Box<dyn Any + Send>) -> Response {
     ApiError::Internal("handler panicked".into()).into_response()
 }
@@ -57,7 +73,7 @@ fn path_only_span(request: &Request) -> tracing::Span {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use axum::body::Body;
     use axum::http::{Method, Request, StatusCode, header};
@@ -66,7 +82,7 @@ mod tests {
     use tower::ServiceExt;
 
     /// State with a pool that never connects, for routes that do not use the database.
-    fn state() -> AppState {
+    pub(crate) fn state() -> AppState {
         AppState::new(sqlx::PgPool::connect_lazy("postgres://localhost/unused").unwrap())
     }
 
