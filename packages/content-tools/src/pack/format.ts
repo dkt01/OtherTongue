@@ -49,6 +49,8 @@ export interface PackLexeme extends PackRecordBase, PackSpelling {
   type: 'lexeme';
   gloss_en: string[];
   part_of_speech: string;
+  /** Only on a script item (ADR-0010 section 4). */
+  akshara_kind?: string;
   register: string;
   tags?: string[];
   forms?: PackForm[];
