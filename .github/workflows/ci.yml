@@ -52,7 +52,7 @@ jobs:
       - name: Save the tested image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: docker save caddy-test -o caddy-image.tar
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           name: caddy-image-amd64
@@ -64,6 +64,7 @@ jobs:
     name: Push Caddy image (amd64)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: caddy-image
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       packages: write
