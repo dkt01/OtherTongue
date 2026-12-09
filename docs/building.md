@@ -141,7 +141,7 @@ To add an endpoint, annotate the handler with `#[utoipa::path]` and register it 
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
 | `npm run content:pack [-- --root <content folder>] [--out <folder>] [--bump [--register] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build). |
-| `node packages/content-tools/src/pack/check-base-cli.ts <base commit>` | Compares `content/pack-version.json` with the file at the base commit. Run it from the repository root. It exits 1 if a pack entry is removed, a version goes down, or a hash changes with no higher version. It exits 2 for a bad argument (an argument that starts with `-` is bad) or a base that it cannot read. CI runs it in `Content (schema, validate)`. See [Pack version](#pack-version). |
+| `node packages/content-tools/src/pack/check-base-cli.ts <base commit>` | Compares `content/pack-version.json` with the file at the base commit. Run it from the repository root. It exits 1 if a pack entry is removed, a version goes down, a hash changes with no higher version, or a new shipped ID names a version that is not the current version of its pack. It exits 2 if the argument is missing, is not one value, or starts with `-`. It also exits 2 if it cannot read the base. CI runs it in `Content (schema, validate)`. See [Pack version](#pack-version). |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
 | `node scripts/check-icons.mjs` | Fails if the manifest lacks a 192, a 512 or a maskable PNG icon, if a listed file is missing or has the wrong size, or if `index.html` has no touch icon. Run after `npm run build`. |
@@ -312,17 +312,19 @@ The committed file `content/pack-version.json` holds one entry for each pack: `v
 The build fails if the hash of the pack is not the hash in the file. `npm test` fails too. Raise the version when a change of content or of the build code changes what ships:
 
 1. Run `npm run content:pack -- --bump --register`. It adds 1 to the version of each changed pack and writes the new hash. A new pack starts at 1. With `--register`, it also lists each new shipped ID in `content/shipped-ids.json` (see [Shipped IDs](#shipped-ids)). It writes no pack.
-2. Commit `content/pack-version.json` with your change.
+2. Commit `content/pack-version.json` and `content/shipped-ids.json` with your change.
+
+Run the bump once for each PR. A second run adds 1 again. IDs that the first run registered then name a version that never reaches `main`, and CI fails. To redo it, take both files from `main`, then run the bump once.
 
 A change that does not change what ships needs no bump. An example is a change to a `draft` item.
 
 Rules for the file:
 
 - Do not edit it by hand. Do not lower a version. The app refuses a version below one that it installed.
-- If `main` moved and a file has a merge conflict, take `content/pack-version.json` and `content/shipped-ids.json` from `main`. Then run `npm run content:pack -- --bump --register` again. If you do not, `first_pack` can name a version that is stale.
+- If `main` moved, or you must bump again for any reason, take `content/pack-version.json` and `content/shipped-ids.json` from `main`. Then run `npm run content:pack -- --bump --register` once. If you do not, `first_pack` can name a version that is stale.
 - To undo a content change that was released, revert the content but keep `content/pack-version.json` from `main`. Then run the bump. The old content gets a new, higher number.
 
-The build compares the pack with the file only. CI compares the file with the base commit. It rejects removed entries, lower versions, and a changed hash without a higher version. To run this check locally, use `node packages/content-tools/src/pack/check-base-cli.ts <base-commit>` from the repository root.
+The build compares the pack with the file only. CI compares the file with the base commit. It rejects removed entries, lower versions, and a changed hash without a higher version. For a pack whose version is higher than at the base, it also rejects each new shipped ID whose `first_pack.version` is not the current version of the pack. A shipped ID file missing at the base counts as empty. While the version of a pack is unchanged, the check does not look at new IDs, because the build already fails for a changed pack with no bump. To run this check locally, use `node packages/content-tools/src/pack/check-base-cli.ts <base-commit>` from the repository root.
 
 #### Failures
 
@@ -334,12 +336,13 @@ The build fails in these cases, and writes nothing:
 - A pack does not agree with `content/pack-version.json`.
 - A shipped ID is not in `content/shipped-ids.json`.
 
-Exit code 0: built. 1: content errors or a pack that cannot be built. 2: a bad argument, a missing folder or an unexpected failure.
+Exit code 0: built. 1: content errors, a pack that cannot be built, or a shipped ID that is not in the list. 2: a bad argument, a missing folder or an unexpected failure.
 
-With `--dev` (used by `npm run dev:web`), these failures are warnings and the exit code is 0, so the dev server starts. The messages start with `warning:`. `--dev` keeps the old output and does not change a file:
+With `--dev` (used by `npm run dev:web`), these failures are warnings, so the dev server starts. The messages start with `warning:`. `--dev` never changes `content/pack-version.json` or `content/shipped-ids.json`. The build still writes the packs, except when a shipped ID is missing from the list:
 
 - A pack that does not agree with the version file is built with the old number. An app that installed that number does not install it again. Clear the site data, or run the bump.
-- For the other failures, the old output stays.
+- When a shipped ID is missing from the list, the old output stays and the exit code is 0.
+- When the content has errors, no pack is built.
 
 #### Shipped IDs
 

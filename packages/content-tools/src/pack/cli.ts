@@ -12,7 +12,8 @@ import { removeOtherPacks, writePack } from './write.ts';
 const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../../..');
 const USAGE =
   'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--bump [--register] | --dev]';
-const BUMP = 'Run "npm run content:pack -- --bump" and commit content/pack-version.json.';
+const BUMP =
+  'Run "npm run content:pack -- --bump --register" and commit both JSON files (content/pack-version.json and content/shipped-ids.json).';
 
 interface Options {
   root: string;

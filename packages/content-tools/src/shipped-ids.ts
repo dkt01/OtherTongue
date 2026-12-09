@@ -17,25 +17,43 @@ export function readShippedIds(root: string): ShippedId[] {
   } catch (e) {
     throw new Error(`invalid JSON: ${(e as Error).message}`, { cause: e });
   }
+  return parseShippedIds(data);
+}
+
+const isRecord = (x: unknown): x is Record<string, unknown> =>
+  !!x && typeof x === 'object' && !Array.isArray(x);
+const hasKeys = (x: Record<string, unknown>, keys: string) =>
+  Object.keys(x).sort().join(',') === keys;
+
+/** True if `x` is `{ packId, version }` with a pack ID like `te-core` and a positive integer. */
+function isFirstPack(x: unknown): boolean {
+  return (
+    isRecord(x) &&
+    hasKeys(x, 'packId,version') &&
+    typeof x.packId === 'string' &&
+    /^[a-z]{2,3}-core$/.test(x.packId) &&
+    Number.isSafeInteger(x.version) &&
+    (x.version as number) >= 1
+  );
+}
+
+/** True if `x` is `{ id, first_pack }` with a valid ID and first pack. */
+function isShippedEntry(x: unknown): x is ShippedId {
+  return (
+    isRecord(x) &&
+    hasKeys(x, 'first_pack,id') &&
+    typeof x.id === 'string' &&
+    /^[a-z0-9-]{1,64}$/.test(x.id) &&
+    isFirstPack(x.first_pack)
+  );
+}
+
+/** Check parsed JSON for the shipped ID file. Throws on a wrong shape or a duplicate ID. */
+export function parseShippedIds(data: unknown): ShippedId[] {
   if (!Array.isArray(data)) throw new Error('must be an array');
   const seen = new Set<string>();
   for (const item of data) {
-    if (
-      !item ||
-      typeof item !== 'object' ||
-      Array.isArray(item) ||
-      Object.keys(item).sort().join(',') !== 'first_pack,id' ||
-      typeof item.id !== 'string' ||
-      !/^[a-z0-9-]{1,64}$/.test(item.id) ||
-      !item.first_pack ||
-      typeof item.first_pack !== 'object' ||
-      Array.isArray(item.first_pack) ||
-      Object.keys(item.first_pack).sort().join(',') !== 'packId,version' ||
-      typeof item.first_pack.packId !== 'string' ||
-      !/^[a-z]{2,3}-core$/.test(item.first_pack.packId) ||
-      !Number.isSafeInteger(item.first_pack.version) ||
-      item.first_pack.version < 1
-    ) {
+    if (!isShippedEntry(item)) {
       throw new Error('each entry needs an ID and first_pack with a packId and positive version');
     }
     if (seen.has(item.id)) throw new Error(`duplicate ID "${item.id}"`);
