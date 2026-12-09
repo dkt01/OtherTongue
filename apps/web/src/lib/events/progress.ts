@@ -1,5 +1,6 @@
 import { readSrsPayload } from '../srs/payload';
-import { EVENT_VERSIONS, type EventType, type FeatureId, type UserEvent } from './types';
+import { isOnboardingPayload, readFeature, readLessonId } from './payload';
+import { EVENT_VERSIONS, type EventType, type UserEvent } from './types';
 
 export interface LessonProgress {
   lessonId: string;
@@ -19,7 +20,7 @@ export interface AnswerCounts {
 }
 
 export interface Progress {
-  /** Keys in code unit order. */
+  /** Keys sorted: all-digit IDs first in numeric order, then the others in code unit order. */
   lessons: Record<string, LessonProgress>;
   skills: { listening: AnswerCounts; readingScript: AnswerCounts; typedRecall: AnswerCounts };
   onboardingDone: boolean;
@@ -55,19 +56,21 @@ export function compareReplayKeys(aTime: number, aId: string, bTime: number, bId
   return aId < bId ? -1 : aId > bId ? 1 : 0;
 }
 
+/** Tie-break of two copies with the same ID and time: the smaller canonical JSON wins. */
+function sortsFirst(a: UserEvent, b: UserEvent): boolean {
+  return canonical(a) < canonical(b);
+}
+
+function canonical(e: UserEvent): string {
+  return JSON.stringify([e.type, e.v, e.payload && sortedEntries(e.payload)]);
+}
+
+function sortedEntries(o: Record<string, unknown>): [string, unknown][] {
+  return Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
 const isKnown = (e: UserEvent) =>
   Object.hasOwn(EVENT_VERSIONS, e.type) && EVENT_VERSIONS[e.type as EventType] === e.v;
-
-const LESSON_ID = /^[a-z0-9-]{1,64}$/;
-/** The `feature` values of `feature.unlocked` v1. */
-const FEATURES: Record<FeatureId, true> = { dictionary: true };
-
-const lessonIdOf = (e: UserEvent): string | null => {
-  const payload = e.payload;
-  if (!payload || Object.keys(payload).length !== 1) return null;
-  const id = payload['lessonId'];
-  return typeof id === 'string' && LESSON_ID.test(id) ? id : null;
-};
 
 const fresh = (lessonId: string, at: string): LessonProgress => ({
   lessonId,
@@ -91,7 +94,15 @@ const noCounts = (): AnswerCounts => ({ correct: 0, hint: 0, wrong: 0 });
 export function rebuildProgress(events: Iterable<UserEvent>): Progress {
   const unique = new Map<string, UserEvent>();
   for (const e of events) {
-    if (!e.rejected && !Number.isNaN(parseOccurredAt(e.occurredAt))) unique.set(e.id, e);
+    if (e.rejected || Number.isNaN(parseOccurredAt(e.occurredAt))) continue;
+    // Two copies of one ID with different content: the copy that sorts first wins, so the
+    // result does not depend on arrival order.
+    const seen = unique.get(e.id);
+    if (!seen) unique.set(e.id, e);
+    else {
+      const c = compareEvents(e, seen);
+      if (c < 0 || (c === 0 && sortsFirst(e, seen))) unique.set(e.id, e);
+    }
   }
 
   const skills = { listening: noCounts(), readingScript: noCounts(), typedRecall: noCounts() };
@@ -113,17 +124,19 @@ export function rebuildProgress(events: Iterable<UserEvent>): Progress {
         break;
       }
       case 'onboarding.done':
-        if (e.payload && Object.keys(e.payload).length === 0) onboardingDone = true;
+        if (isOnboardingPayload(e.payload)) onboardingDone = true;
         break;
       case 'feature.unlocked': {
-        const feature = e.payload && Object.keys(e.payload).length === 1 && e.payload['feature'];
-        if (typeof feature === 'string' && Object.hasOwn(FEATURES, feature)) features.add(feature);
+        const feature = readFeature(e.payload);
+        if (feature !== null) features.add(feature);
         break;
       }
-      default: {
-        // lesson.started, lesson.completed, lesson.reset
-        const lessonId = lessonIdOf(e);
+      case 'lesson.started':
+      case 'lesson.completed':
+      case 'lesson.reset': {
+        const lessonId = readLessonId(e.payload);
         if (lessonId !== null) lessonEvents.push({ e, t: parseOccurredAt(e.occurredAt), lessonId });
+        break;
       }
     }
   }

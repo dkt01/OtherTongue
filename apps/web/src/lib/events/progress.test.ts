@@ -53,6 +53,36 @@ function shuffle<T>(items: readonly T[], rand: () => number): T[] {
 }
 
 describe('rebuildProgress', () => {
+  it('picks one fixed winner for two different copies of one ID, in any order', () => {
+    const a = ev('lesson.completed', { lessonId: 'l1' }, { at: Date.UTC(2026, 0, 1, 0, 0, 5) });
+    const b = { ...a, occurredAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 1)).toISOString() };
+    const c = { ...a, type: 'lesson.started' };
+    const copies = [a, b, c];
+    const expected = JSON.stringify(rebuildProgress(copies));
+    // The earliest copy wins: `b` (completed at 00:00:01).
+    expect(rebuildProgress(copies).lessons['l1']).toMatchObject({
+      status: 'completed',
+      lastActivityAt: b.occurredAt,
+    });
+    const rand = rng(7);
+    for (let i = 0; i < 50; i++) {
+      expect(JSON.stringify(rebuildProgress(shuffle(copies, rand)))).toBe(expected);
+    }
+    // Same ID and time, different content: still a fixed winner.
+    const d = { ...a, type: 'lesson.reset' };
+    const same = JSON.stringify(rebuildProgress([a, d]));
+    expect(JSON.stringify(rebuildProgress([d, a]))).toBe(same);
+  });
+
+  it('orders all-digit lesson IDs first, in numeric order', () => {
+    const p = rebuildProgress([
+      ev('lesson.started', { lessonId: 'b' }),
+      ev('lesson.started', { lessonId: '10' }),
+      ev('lesson.started', { lessonId: '9' }),
+    ]);
+    expect(Object.keys(p.lessons)).toEqual(['9', '10', 'b']);
+  });
+
   it('gives the same result for 500 random arrival orders, with duplicates', () => {
     const rand = rng(42);
     const types = ['lesson.started', 'lesson.completed', 'lesson.reset'];
@@ -107,7 +137,7 @@ describe('rebuildProgress', () => {
     });
   });
 
-  it('keeps completed after practice again that is left', () => {
+  it('keeps completed when a finished lesson is started again and not finished', () => {
     const p = rebuildProgress([
       ev('lesson.started', { lessonId: 'l1' }),
       ev('lesson.completed', { lessonId: 'l1' }),

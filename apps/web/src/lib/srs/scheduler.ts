@@ -27,10 +27,8 @@ export const SRS_EVENT_VERSION = 1;
 /** A lexeme, form, example or akshara ID. */
 export type ItemRef = string;
 
-/** The outcome of a scored step. A skipped step gives no event. */
-export type { Grade };
-
-export type { SrsReviewedPayload };
+/** `Grade` is the outcome of a scored step; a skipped step gives no event. */
+export type { Grade, SrsReviewedPayload };
 
 export interface CardFacets {
   readonly prompt: Facet;

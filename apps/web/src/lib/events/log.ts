@@ -1,4 +1,5 @@
 import { getDeviceId, openUserDb, type UserDb } from './db';
+import { isValidPayload } from './payload';
 import { requestPersistenceIfNeeded } from './persist';
 import { rebuildProgress, type Progress } from './progress';
 import { EVENT_VERSIONS, type EventInput, type UserEvent } from './types';
@@ -71,6 +72,10 @@ export function createEventLog(userId: string) {
 
   /** Writes the event row and the outbox row in one transaction: both or neither. */
   async function appendEvent(input: NewEvent): Promise<UserEvent> {
+    // The same checks as the fold, before any write. Types are not enough: callers can cast.
+    if (!isValidPayload(input.type, input.payload)) {
+      throw new Error(`event log: bad payload for ${String(input.type)}`);
+    }
     // Stamp before any wait, so IDs and times follow the order of the calls.
     const id = uuidv7();
     const occurredAt = (input.occurredAt ?? new Date()).toISOString();

@@ -142,7 +142,7 @@ interface LessonProgress {
 interface AnswerCounts { correct: number; hint: number; wrong: number } // integers, 0 or more
 
 interface Progress {
-  lessons: Record<string, LessonProgress>;   // keys in code unit order
+  lessons: Record<string, LessonProgress>;   // keys sorted: all-digit IDs first in numeric order, then the rest in code unit order
   skills: { listening: AnswerCounts; readingScript: AnswerCounts; typedRecall: AnswerCounts };
   onboardingDone: boolean;
   featureNotices: string[];                  // feature values, sorted, each once
@@ -165,7 +165,7 @@ The current code has `attempts` and `bestScore`. No bead reads them. Bead OtherT
 
 ### 3.2 Answers by skill
 
-Count each `srs.reviewed` v1 event once, by its `grade`. Order does not matter. Use the payload check of the scheduler module, so that a payload that the scheduler skips is not counted. One answer can count in two rows.
+Count each `srs.reviewed` v1 event once, by its `grade`. Order does not matter. Use the payload check in `apps/web/src/lib/srs/payload.ts` (`readSrsPayload`), so that a payload that the scheduler skips is not counted. One answer can count in two rows.
 
 | Row | An event counts if | Curriculum |
 |---|---|---|

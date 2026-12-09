@@ -138,6 +138,39 @@ describe('event types', () => {
   });
 });
 
+describe('a bad payload', () => {
+  const bad: [string, unknown][] = [
+    ['a score field', { type: 'lesson.completed', payload: { lessonId: 'l1', score: 90 } }],
+    ['a bad lesson ID', { type: 'lesson.started', payload: { lessonId: 'Te-Lesson-1' } }],
+    [
+      'an extra field on srs.reviewed',
+      {
+        type: 'srs.reviewed',
+        payload: {
+          itemRef: 'w-1',
+          quizType: 'recognition',
+          promptFacet: 'script',
+          answerFacet: 'gloss',
+          grade: 'correct',
+          lessonId: 'l1',
+          note: 'x',
+        },
+      },
+    ],
+    ['an unknown feature', { type: 'feature.unlocked', payload: { feature: 'chat' } }],
+    ['a field on onboarding.done', { type: 'onboarding.done', payload: { a: '1' } }],
+    ['an unknown type', { type: 'lesson.deleted', payload: { lessonId: 'l1' } }],
+  ];
+
+  it.each(bad)('is refused with %s, and nothing is stored', async (_name, input) => {
+    const { userId, log } = fresh();
+    await expect(log.appendEvent(input as unknown as NewEvent)).rejects.toThrow(/bad payload/);
+    const stored = await rows(userId);
+    expect(stored.events).toEqual([]);
+    expect(stored.outbox).toEqual([]);
+  });
+});
+
 describe('progress at start', () => {
   it('is empty for a new profile', async () => {
     expect((await fresh().log.ready)?.lessons).toEqual({});

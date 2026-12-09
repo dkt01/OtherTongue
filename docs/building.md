@@ -152,7 +152,7 @@ Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test fil
 
 ### End-to-end tests
 
-The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, because the app has no lesson screen yet. A normal build does not contain it.
+The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, because the app has no lesson screen yet. It also puts `window.otFullRebuild` there, which the fold-time guard calls. A normal build does not contain it.
 
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
@@ -160,9 +160,11 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | `fold-time.spec.ts` | Loose guard for the progress fold: `rebuildProgress` plus `schedule` on 10,000 events at 4x CPU throttle, median of 10 runs, at most 300 ms ([progress spec](specs/progress.md) section 7). It does not measure the 100 ms budget on the reference phone. |
 | `offline.spec.ts` | [Service worker](#service-worker). With no network, the app shell, the Telugu font and a pack open. No request to `/api` is answered from a cache. The pack is a stand-in that the test writes, because the app cannot install a pack yet (bead OtherTongue-uei.29). |
 | `axe.spec.ts` | axe scan of the app in the light and dark themes, with the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA. One violation fails the test. A pass does not show that the app is accessible. |
-| `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests. |
+| `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests, also after the fold-time guard. |
 
 Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` files. The other files in `e2e/lib/` are helpers.
+
+`fold-time.spec.ts` runs in its own Playwright project, `fold-time`, after the other tests, so that other tests do not take CPU time from it. To run only it, run `npm run test:e2e -w apps/web -- --project=fold-time --no-deps`.
 
 To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti --no-deps`.
 
@@ -409,7 +411,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |
-| End-to-end tests (`npm run test:e2e`): offline case, axe scan, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
+| End-to-end tests (`npm run test:e2e`): offline case, axe scan, fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
 | API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`), push and publish (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)`, `Push API image (amd64)`, `Push API image (arm64)`, `Publish API image` |
 | DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |

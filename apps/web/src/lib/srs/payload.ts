@@ -16,7 +16,18 @@ export type SrsReviewedPayload = {
   lessonId: string;
 };
 
-const ID = /^[a-z0-9-]{1,64}$/;
+/** The one ID form for `itemRef` and `lessonId` (ADR-0011 section 4, spec progress.md section 2). */
+export const ID = /^[a-z0-9-]{1,64}$/;
+
+/** True if the payload has exactly these keys (no more, no fewer). */
+export function hasOnlyKeys(
+  payload: Record<string, unknown> | undefined,
+  keys: readonly string[],
+): boolean {
+  if (!payload || typeof payload !== 'object') return false;
+  const own = Object.keys(payload);
+  return own.length === keys.length && keys.every((k) => Object.hasOwn(payload, k));
+}
 // A `Record` makes the type check fail when an enum gets a value that is not listed here.
 const GRADES: Record<Grade, true> = { correct: true, hint: true, wrong: true };
 const QUIZ_TYPES: Record<SrsReviewedPayload['quizType'], true> = {

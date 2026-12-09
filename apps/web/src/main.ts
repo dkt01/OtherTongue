@@ -13,6 +13,8 @@ const eventLog = getEventLog();
 if (import.meta.env.MODE === 'e2e') {
   window.otEventLog = eventLog;
   // The full rebuild of docs/specs/progress.md section 7, for the CI time guard.
+  // Async so that the fold and the scheduler load on demand: the call site awaits the import and
+  // then times only the fold, not the module load.
   window.otFullRebuild = async () => {
     const [{ rebuildProgress }, { schedule }] = await Promise.all([
       import('./lib/events/progress'),
