@@ -1,6 +1,6 @@
 services:
   caddy:
-    image: ${OT_CADDY_IMAGE:?Set OT_CADDY_IMAGE to a tag and digest}
+    image: ${OT_CADDY_IMAGE:?Set OT_CADDY_IMAGE to a release tag}@sha256:${OT_CADDY_DIGEST:?Set OT_CADDY_DIGEST}
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
@@ -17,14 +17,13 @@ services:
         max-file: '5'
 
   updater:
-    image: ${OT_UPDATER_IMAGE:?Set OT_UPDATER_IMAGE to a tag and digest}
+    image: ${OT_UPDATER_IMAGE:?Set OT_UPDATER_IMAGE to a release tag}@sha256:${OT_UPDATER_DIGEST:?Set OT_UPDATER_DIGEST}
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     environment:
       OT_DNS_UPDATER_TOKEN_FILE: /run/secrets/dns_updater_token
-      OT_DNS_IPV6: ${OT_DNS_IPV6:-0}
     secrets:
       - dns_updater_token
     networks: [updater]

@@ -51,7 +51,7 @@ jobs:
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:$port/missing.js")" = 404
       - name: Test the Compose stack
         run: |
-          docker tag caddy-test ot-compose-caddy-test
+          docker tag caddy-test ot-compose-caddy-test:local
           sh infra/compose-test.sh
       - name: Save the tested image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

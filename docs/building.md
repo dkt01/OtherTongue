@@ -192,6 +192,7 @@ To add an endpoint, annotate the handler with `#[utoipa::path]` and register it 
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
 | `docker build -f apps/api/Dockerfile -t othertongue-api .` | Builds the API image from the repository root. CI builds and tests it on pull requests and pushes to `main` for both Linux amd64 and arm64. See [API image](deploy.md#api-image). |
 | `npm run build -w apps/web` then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-caddy .` | Builds the PWA and its content packs, then the Caddy image. CI tests it on pull requests and pushes the tested image on `main`. See [Caddy image](deploy.md#caddy-image). |
+| `npm run build -w apps/web`, then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t ot-compose-caddy-test:local .`, then `sh infra/compose-test.sh` | Tests Compose configuration and runs the stack on disposable isolated networks. Needs Docker and a POSIX shell. CI runs it in `Caddy image (amd64)`. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
@@ -485,6 +486,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | End-to-end tests (`npm run test:e2e`): offline case, axe scan, fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
 | API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`), push and publish (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)`, `Push API image (amd64)`, `Push API image (arm64)`, `Publish API image` |
 | Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities, then push the tested image on `main` | No | `Caddy image (amd64)`, `Push Caddy image (amd64)` |
+| Compose configuration and stack smoke test | No | `Caddy image (amd64)` |
 | DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
 | Pack version check against the base commit (`check-base-cli.ts`, run from the repository root) | No | `Content (schema, validate)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
@@ -518,12 +520,11 @@ Do not rename a job unless you also change the branch ruleset.
 
 ### Compose stack settings
 
-Copy `infra/.env.example` to `infra/.env` for the Compose CLI. For Portainer, set the same values in the stack environment. Do not put tokens in these values. The Compose file passes only `OT_DNS_IPV6` to the updater; its other settings use the defaults above.
+Copy `infra/.env.example` to `infra/.env` for the Compose CLI. For Portainer, set the same values in the stack environment. Do not put tokens in these values. The updater uses the defaults above. This stack supports IPv4 updates only.
 
 | Variable | Meaning |
 |---|---|
-| `OT_CADDY_IMAGE` | Caddy image with release tag and registry digest. |
-| `OT_UPDATER_IMAGE` | DNS updater image with release tag and registry digest. |
+| `OT_CADDY_IMAGE`, `OT_UPDATER_IMAGE` | Caddy and DNS updater image names with release tags. |
+| `OT_CADDY_DIGEST`, `OT_UPDATER_DIGEST` | Corresponding registry SHA-256 digests without the `sha256:` prefix. |
 | `OT_DNS_UPDATER_SECRET_PATH` | Absolute host path of the updater token file. Compose mounts it as `/run/secrets/dns_updater_token`. |
 | `OT_HOP_NETWORK` | Name of the external internal network shared with the front proxy. |
-| `OT_DNS_IPV6` | `0` (default) or `1`; enables AAAA updates. |
