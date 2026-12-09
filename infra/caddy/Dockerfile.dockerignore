@@ -1,0 +1,8 @@
+**
+!infra/
+!infra/caddy/
+!infra/caddy/Caddyfile
+!apps/
+!apps/web/
+!apps/web/dist/
+!apps/web/dist/**

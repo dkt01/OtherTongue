@@ -441,6 +441,29 @@ The `/api` block in the Caddyfile is a comment until Alpha 1. ADR-0013 section 3
 
 The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console on the first real build. Audio will probably need `media-src 'self' blob:` (bead OtherTongue-uei.51).
 
+### Caddy image
+
+CI builds the PWA and its content packs, then builds `infra/caddy/Dockerfile` for Linux amd64. It tests the image on each pull request. On `main`, it pushes the same tested image to `ghcr.io/<owner>/<repository>/caddy:sha-<full-commit-sha>`. Replace the placeholders with the lowercase repository owner and name, and the full commit SHA. The image uses the official Caddy image pinned by digest. It has no DNS plugin. It runs as UID and GID 10001 with a read-only root filesystem.
+
+Before deployment, run `uname -m` on the host and tell the pm the result. `x86_64` means amd64. Choose whether the GHCR package is public or private. For a private package, create a read-only package token for the host and keep it in the password manager. Sign in to GHCR on the host with that token before pulling. Do not put the token in a command line or a repository file.
+
+Set `IMAGE` to the full image name and chosen version tag, then pull it:
+
+```sh
+docker pull "$IMAGE"
+```
+
+To build and test locally from the repository root, run:
+
+```sh
+npm ci
+npm run build -w apps/web
+docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-caddy .
+docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8081:8081 othertongue-caddy
+```
+
+Open `http://127.0.0.1:8081/` on that machine. The loopback port is for this local test only. Production publishes no port (ADR-0013 section 3).
+
 Check the file (needs Docker). The image is the same as in CI:
 
 ```sh

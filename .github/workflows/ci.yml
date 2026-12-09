@@ -18,6 +18,72 @@ concurrency:
 # Job names are stable: branch protection refers to them.
 # Third-party actions are pinned to a commit SHA; first-party actions/* use major tags.
 jobs:
+  caddy-image:
+    name: Caddy image (amd64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w apps/web
+      - name: Build and test the image
+        run: |
+          set -eu
+          docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t caddy-test .
+          test "$(docker image inspect caddy-test --format '{{.Config.User}}')" = '10001:10001'
+          id=$(docker run -d --read-only --cap-drop ALL --security-opt no-new-privileges \
+            -p 127.0.0.1::8081 caddy-test)
+          trap 'docker logs "$id"; docker rm -f "$id" >/dev/null' EXIT
+          port=$(docker port "$id" 8081/tcp | sed 's/.*://')
+          docker top "$id" -eo uid,pid | awk 'NR > 1 { if ($1 != 10001) exit 1; found = 1 } END { if (!found) exit 1 }'
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
+            "http://127.0.0.1:$port/" -o /tmp/caddy-index.html
+          cmp apps/web/dist/index.html /tmp/caddy-index.html
+          curl --fail --silent --show-error "http://127.0.0.1:$port/packs/te-core/manifest.json" \
+            -o /tmp/caddy-manifest.json
+          cmp apps/web/dist/packs/te-core/manifest.json /tmp/caddy-manifest.json
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:$port/missing.js")" = 404
+      - name: Save the tested image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save caddy-test -o caddy-image.tar
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: caddy-image-amd64
+          path: caddy-image.tar
+          compression-level: 0
+          retention-days: 1
+
+  caddy-image-push:
+    name: Push Caddy image (amd64)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: caddy-image
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: caddy-image-amd64
+      - name: Push the tested image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -eu
+          docker load -i caddy-image.tar
+          image="ghcr.io/$(echo "$REPOSITORY" | tr '[:upper:]' '[:lower:]')/caddy"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag caddy-test "$image:sha-$COMMIT"
+          docker push "$image:sha-$COMMIT"
+
   api-image:
     name: API image (${{ matrix.arch }})
     strategy:
