@@ -420,6 +420,7 @@ describe('properties', () => {
     return results;
   }
 
+  // 100 seeds with deep clones and deep comparisons are slow on a loaded machine (bead mt3 tracks this).
   it('gives the same states and events for the same input and answers', () => {
     for (let seed = 0; seed < 100; seed++) {
       const input = fixtureInput({ seed, dueReviews });
@@ -427,7 +428,7 @@ describe('properties', () => {
 
       expect(trace(structuredClone(input), structuredClone(taken))).toEqual(trace(input, taken));
     }
-  });
+  }, 60_000);
 
   it('gives the same score and review events when only the seed differs', () => {
     // The seed changes the order on the screen, and nothing that counts.

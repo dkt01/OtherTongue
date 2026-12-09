@@ -391,6 +391,8 @@ The script stops if a source file does not match its SHA-256. It writes the subs
 
 pre-commit runs the fast checks. CI runs the full checks for code and dependencies. File hygiene checks run only in pre-commit. A pass in pre-commit does not mean CI will pass.
 
+The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the original native-speaker response in `content/review/2026-12-05-seed-batch.md` to preserve their bytes. It also skips upstream font license files. Other hygiene checks still apply to these files.
+
 | Check | pre-commit | CI job |
 |---|---|---|
 | File hygiene (YAML, TOML, line endings, large files, merge markers) | Yes | — |
