@@ -190,6 +190,9 @@ A handler that panics returns `500 internal`. The log has the source location of
 
 ## Check and test
 
+In a new worktree, run `npm ci` before the gates. The JavaScript checks need
+the installed workspace dependencies.
+
 | Command | What it does |
 |---|---|
 | `cargo fmt --all -- --check` | Checks Rust formatting. Run `cargo fmt --all` to fix. |

@@ -31,14 +31,15 @@ If a check is not blocked, stop: the guard is not active. Do step 5 again after 
 Run `npm ci` in a new worktree before the gates. Some pre-commit hooks need
 the installed workspace packages. A command that returns an exit code has
 finished; a nonzero code is a failure, not evidence of a hang. If a gate shows
-no output, redirect its output to a file and read that file. In PowerShell,
-for example:
+no output, redirect its output to a unique file and read that file. In a
+standalone PowerShell command, for example:
 
 ```powershell
-pre-commit run --all-files *> "$env:TEMP\ot-precommit.log"
+$gateLog = Join-Path $env:TEMP "ot-precommit-$([guid]::NewGuid()).log"
+pre-commit run --all-files *> $gateLog
 $gateExit = $LASTEXITCODE
-Get-Content "$env:TEMP\ot-precommit.log"
-$gateExit
+Get-Content $gateLog
+exit $gateExit
 ```
 
 Wait for the command to finish before reading its final result. While it is
