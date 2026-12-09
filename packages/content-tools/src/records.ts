@@ -1,4 +1,5 @@
 /** Loose shapes of the content records, after the JSON Schema check has passed. */
+import type { AksharaKind } from '@othertongue/lang-te/akshara';
 
 export interface Citation {
   source: string;
@@ -32,8 +33,10 @@ export interface Form {
   romanization_casual: string[];
   search_spellings?: string[];
   accepted_spellings?: string[];
+  gloss_en?: string[];
   regions?: string[];
   region_notes?: string | null;
+  audio?: string[];
   tts_text?: string | null;
   superseded_by?: string;
 }
@@ -50,6 +53,9 @@ export interface Lexeme extends Base {
   search_spellings?: string[];
   accepted_spellings?: string[];
   part_of_speech: string;
+  akshara_kind?: AksharaKind;
+  gloss_en: string[];
+  audio?: string[];
   forms?: Form[];
   regions?: string[];
   region_notes?: string | null;
@@ -63,6 +69,8 @@ export interface Lexeme extends Base {
   revision: number;
 }
 export interface Example extends Base {
+  translation_en: string;
+  audio?: string[];
   script: string;
   romanization_casual: string[];
   romanization_iso15919: string;
@@ -94,6 +102,47 @@ export interface Source extends Base {
   url: string | null;
   author?: string;
 }
+export type Facet = 'script' | 'audio' | 'gloss' | 'romanization';
+export type Quiz =
+  | { type: 'recognition'; target: string; prompt: Facet; answer: Facet; choices: string[] }
+  | { type: 'recall'; target: string; prompt: 'gloss' | 'audio'; accepts?: string[] }
+  | { type: 'listening'; target: string; answer: Facet; choices: string[] }
+  | { type: 'matching'; pairs: string[]; left: Facet; right: Facet }
+  | { type: 'tracing'; target: string };
+export type Step =
+  | {
+      kind: 'present';
+      items: string[];
+      say_aloud: boolean;
+      romanization?: 'show' | 'fade' | 'hide';
+      fonts?: string[];
+    }
+  | { kind: 'note'; note: string }
+  | { kind: 'quiz'; quiz: Quiz };
+export interface Track extends Base {
+  title_en: string;
+  units: string[];
+}
+export interface Unit extends Base {
+  title_en: string;
+  lessons: string[];
+}
+export interface Lesson extends Base {
+  strand: 'speech' | 'script';
+  title_en: string;
+  new_items: string[];
+  steps: Step[];
+}
+/** The record type `note`. It is not the free-text field `note` of ADR-0008. */
+export interface Note extends Base {
+  text_en: string;
+  items: string[];
+  tags?: string[];
+  sources?: Citation[];
+  questions?: string[];
+  verification: Verification;
+  revision: number;
+}
 export interface Role {
   id: string;
   kind: 'native-speaker' | 'agent' | 'maintainer';
@@ -114,6 +163,12 @@ export interface Corpus {
   kinRules: Loaded<KinRule>[];
   sources: Loaded<Source>[];
   languages: Loaded<Base>[];
+  tracks: Loaded<Track>[];
+  units: Loaded<Unit>[];
+  lessons: Loaded<Lesson>[];
+  notes: Loaded<Note>[];
+  /** IDs that `shipped-ids.json` lists. An unlisted lesson with one of them is retired. */
+  shippedIds: Set<string>;
   roles: Role[];
   tags: Set<string>;
   /** Every record by ID, across all types. */

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { waitForServiceWorker } from './lib/service-worker';
 
 /** Reads the stored rows with plain IndexedDB, so the app code is not its own witness. */
 function stored(page: Page) {
@@ -23,15 +24,7 @@ function stored(page: Page) {
 
 test('events are still there after a reload with no network', async ({ page, context }) => {
   await page.goto('/');
-  // Wait until the service worker controls the page, so it can serve the app offline.
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) {
-      await new Promise((resolve) =>
-        navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }),
-      );
-    }
-  });
+  await waitForServiceWorker(page);
   await context.setOffline(true);
 
   await page.evaluate(async () => {

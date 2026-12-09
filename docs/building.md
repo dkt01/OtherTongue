@@ -19,13 +19,26 @@ Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` sele
 
 | Command | What it does |
 |---|---|
-| `cargo run -p othertongue-api` | Starts the API on `127.0.0.1:8080`. Health check: <http://127.0.0.1:8080/api/health>. |
-| `npm run dev:web` | Builds the content packs (problems are warnings), then starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to the API on `127.0.0.1:8080`. |
+| `cargo run -p othertongue-api` | Starts the API on `127.0.0.1:8080`. It needs a [database](#database), and applies the pending migrations first. Health check: <http://127.0.0.1:8080/api/health>. OpenAPI document: <http://127.0.0.1:8080/api/openapi.json>. |
+| `npm run dev:web` | Builds the content packs (problems are warnings), then starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to `127.0.0.1:8080` by default. Set `OT_API_URL` to send them elsewhere. |
 | `npm run dev:site` | Starts the landing site dev server (Astro). |
 
-API settings come from environment variables (this is the only list until `docs/configuration.md` exists): `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`; use `json` in containers) and `RUST_LOG` (log filter, default `info`, for example `othertongue_api=debug`).
+### API settings
 
-DNS updater settings (`infra/dns/update.sh`; this is the only list until `docs/configuration.md` exists). All are environment variables. Only the token is secret, and it comes from a file. The updater refuses a setting that is not a whole number.
+The API reads its settings from environment variables. This is the only list until `docs/configuration.md` exists.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OT_DATABASE_URL_FILE` | none (required) | Path of a file that holds the PostgreSQL URL, `postgres://user:password@host:port/database`. The URL is a secret, so no variable holds it. |
+| `OT_API_ADDR` | `127.0.0.1:8080` | Listen address. |
+| `OT_LOG_FORMAT` | `text` | `text` or `json`. Use `json` in containers. |
+| `RUST_LOG` | `info` | Log filter, for example `othertongue_api=debug`. |
+
+The web dev server and `vite preview` send `/api` to the URL in `OT_API_URL`. The default is `http://127.0.0.1:8080`. Only the end-to-end tests set it. They use a stub API (`apps/web/e2e/lib/api-stub.mjs`).
+
+### DNS updater settings
+
+These are the settings of `infra/dns/update.sh`. This is the only list until `docs/configuration.md` exists. All are environment variables. Only the token is secret, and it comes from a file. The updater refuses a whole-number setting (for example `OT_DNS_INTERVAL`) that is not a whole number.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -39,19 +52,88 @@ DNS updater settings (`infra/dns/update.sh`; this is the only list until `docs/c
 | `OT_DNS_API` | `https://desec.io/api/v1` | deSEC API base. Use https. |
 | `OT_DNS_TEST_MODE`, `OT_DNS_MAX_CYCLES`, `OT_DNS_SLEEP_CMD` | `0`, `0`, `sleep` | Tests only. Test mode allows a 0 interval and a 0 base. `OT_DNS_MAX_CYCLES` stops the script after that many checks. `OT_DNS_SLEEP_CMD` replaces `sleep`. Plain http is allowed in test mode only, and only for `http://127.0.0.1` with a numeric port. |
 
+## Database
+
+The API uses PostgreSQL 16 or later ([ADR-0001](adr/0001-technology-stack.md)). It does not start without a database, or with an older server. The connection does not use TLS, because the `sqlx` crate has no TLS feature here. Keep the database on the same host or on an internal network.
+
+To start a database for development, run these commands. You need Docker. The database listens on your machine only. Use the password for this purpose only.
+
+```bash
+docker run -d --name ot-postgres -e POSTGRES_PASSWORD=dev-only -p 127.0.0.1:5432:5432 postgres:18-alpine
+mkdir -p -m 700 ~/.othertongue
+(umask 077 && echo "postgres://postgres:dev-only@127.0.0.1:5432/postgres" > ~/.othertongue/database-url)   # only you can read it (Linux, macOS)
+export OT_DATABASE_URL_FILE="$HOME/.othertongue/database-url"   # for cargo run
+export DATABASE_URL="postgres://postgres:dev-only@127.0.0.1:5432/postgres"   # for cargo test
+```
+
+These commands work in a POSIX shell (Git Bash on Windows). `docker rm -f -v ot-postgres` removes the database and its data.
+
+This development URL uses the PostgreSQL superuser. CI uses a role that owns its database and is not a superuser. The proposed deployment does the same ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). So a migration that needs a superuser works here, but fails in CI.
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `DATABASE_URL` | `cargo test`, `sqlx`, `cargo sqlx`, and the query macros at compile time | Database for development and tests. Each `#[sqlx::test]` test makes its own database, so the role needs `CREATEDB`. The running API does not read it. |
+| `SQLX_OFFLINE` | `cargo build`, `clippy`, `test` | `true` compiles the queries from `.sqlx/`, not from a live database. CI sets it. Set it when `DATABASE_URL` names a database without the current migrations. |
+
+With neither variable, `cargo build` and `cargo clippy` use `.sqlx/`. `cargo test` needs `DATABASE_URL`: the database tests fail without it.
+
+### Migrations and query data
+
+Migrations are in `apps/api/migrations/`. Each one has an `.up.sql` and a `.down.sql` file. The API contains them and applies them at start ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). Do not change a migration that is on `main`. The API does not start if an applied migration is different.
+
+The `sqlx` command comes from `sqlx-cli`. Install the same version as the `sqlx` crate. The `sqlx migrate run` and `sqlx migrate revert` commands below read `DATABASE_URL` ([Database](#database)).
+
+```bash
+cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features postgres
+```
+
+| Task | Command |
+|---|---|
+| Add a migration | `sqlx migrate add -r --source apps/api/migrations <name>` |
+| Apply the pending migrations | `sqlx migrate run --source apps/api/migrations` |
+| Revert the last migration | `sqlx migrate revert --source apps/api/migrations` |
+| Update the query data after a change to a query or a migration | Set `DATABASE_URL`. Apply the migrations. Then run `cargo sqlx prepare --workspace -- --all-targets`. Commit `.sqlx/`. |
+| Check the query data, as CI does | Set `DATABASE_URL` to a database with the migrations. Then run `cargo sqlx prepare --check --workspace -- --all-targets --locked`. |
+
+### Roll back to an older API
+
+An older API does not start when the database has a newer migration, because it does not contain that migration. Before you start the older version, revert the newer migrations. From the newer code, run `sqlx migrate revert --source apps/api/migrations --target-version <n>`. `<n>` is the last migration version that the older API contains. A deployed database is on an internal network, so run the command from a container on that network. A down step can delete data, so make a backup first.
+
+## API client
+
+`packages/api-client` (`@othertongue/api-client`) generates the TypeScript client from the OpenAPI document ([ADR-0001](adr/0001-technology-stack.md)). The generator is `@hey-api/openapi-ts`. The app does not import the client yet.
+
+| Path in `packages/api-client/` | Contents |
+|---|---|
+| `openapi.json` | Copy of `GET /api/openapi.json`. Git ignores it. |
+| `src/generated/` | The generated client. Git ignores it. Do not edit it. |
+
+To generate the client, start the API. Then run these commands:
+
+```bash
+curl --fail http://127.0.0.1:8080/api/openapi.json -o packages/api-client/openapi.json
+npm run generate -w packages/api-client
+npm run check:generated -w packages/api-client
+```
+
+CI generates the client in the `Rust (fmt, clippy, test)` job. CI keeps `openapi.json` and `src/generated/` for 7 days in the artifact `api-client`.
+
+To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with `routes!` in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together.
+
 ## Check and test
 
 | Command | What it does |
 |---|---|
 | `cargo fmt --all -- --check` | Checks Rust formatting. Run `cargo fmt --all` to fix. |
 | `cargo clippy --all-targets --locked -- -D warnings` | Rust lints. Any warning fails. |
-| `cargo test --locked` | Rust tests. |
+| `cargo test --locked` | Rust tests. The database tests need `DATABASE_URL` ([Database](#database)). |
+| `cargo sqlx prepare --check --workspace -- --all-targets` | Checks that `.sqlx/` matches the queries and the schema. Needs `sqlx-cli` and a database with the migrations ([Database](#database)). |
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
 | `npm run lint` | ESLint. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
 | `npm test` | Vitest (web and lang-te), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree) and the DNS updater tests (`npm run test:infra`). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Needs `sh` and `curl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test is skipped on Windows. |
-| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. Install the browser once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175. Install the browser once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
 | `npm run content:validate` | Checks all content under `content/`. CI runs it as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
@@ -64,7 +146,7 @@ DNS updater settings (`infra/dns/update.sh`; this is the only list until `docs/c
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
 
-Web unit tests run in `happy-dom`, which `apps/web/vite.config.ts` sets. Each test file that loads Dexie, directly or through the settings store, must import `fake-indexeddb/auto` first.
+Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test file can choose another environment with a `// @vitest-environment` line. Each test file that loads Dexie, directly or through the settings store, must import `fake-indexeddb/auto` first.
 
 ### End-to-end tests
 
@@ -73,12 +155,30 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
 | `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
+| `offline.spec.ts` | [Service worker](#service-worker). With no network, the app shell, the Telugu font and a pack open. No request to `/api` is answered from a cache. The pack is a stand-in that the test writes, because the app cannot install a pack yet (bead OtherTongue-uei.29). |
 | `axe.spec.ts` | axe scan of the app in the light and dark themes, with the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA. One violation fails the test. A pass does not show that the app is accessible. |
 | `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests. |
 
-Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` files in `e2e/lib/`.
+Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` files. The other files in `e2e/lib/` are helpers.
 
 To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti --no-deps`.
+
+### Service worker
+
+The web build makes `sw.js` with vite-plugin-pwa. The rules are in `apps/web/src/lib/pwa/workbox.ts`. They follow [ADR-0002](adr/0002-offline-storage-and-sync.md), "Service worker caching".
+
+| Request | What the service worker does |
+|---|---|
+| App shell, icon, Telugu font and its licence files | Answers from the precache. |
+| Navigation to another app path | Answers with `index.html`, also with no network. |
+| `/api` and below | Network only. A navigation there never gets `index.html`. |
+| Content packs (`packs/`) | No rule. App code will fetch them and keep them in IndexedDB (bead OtherTongue-uei.29). They are not in the precache. |
+
+The precache is the only cache of the service worker. The names of pack caches start with `ot-pack-`, and app code owns them. No rule for pack audio exists yet.
+
+A new version of the app takes over at once, without asking the user (`registerType: 'autoUpdate'`). Bead OtherTongue-uei.49 will add the "Update ready" notice.
+
+The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`.
 
 ### TTI budget
 
@@ -141,11 +241,13 @@ Cross-entry checks (they run on the files that passed the checks on each file):
 - Kin rules: path grammar, normal form, sex of W and H steps, prefix against `rel_age_to_speaker`, duplicate meaning, `basis` rules, vocative forms, and unique scripts of kin-term lexemes (H11).
 - Verification: states, role kinds, and evidence. Each evidence row must exist in the batch files of the `review` folder, be answered, and match the reviewer. Coverage with `reopened` and the batch file header lines and row IDs are checked too.
 - Sources and regions: author, `url` and deny list, region claims and `region_notes`.
+- Lessons: the track, unit, lesson, note and script item checks. [specs/lessons.md](specs/lessons.md) section 6 lists each error and warning. The akshara rules are in `@othertongue/lang-te/akshara`.
 
 Output and exit codes:
 
 - Each error prints the file, the item ID, the field and the problem. Control characters are escaped. A warning starts with `warning:` and goes to stderr. It does not fail the run.
-- The summary has `Entries`, `By state`, `By type` and `By tag`, then the counts of errors and warnings. `Entries` counts the lexemes, examples and kin rules. The G1 report uses the summary. `By tag` ends with `(no tag) N` for entries with no tag. The counts include only files that passed the checks on each file.
+- The summary has `Entries`, `By state`, `By type` and `By tag`, then the counts of errors and warnings. `Entries` counts the lexemes, examples, kin rules and notes. The G1 report uses the summary. `By tag` ends with `(no tag) N` for entries with no tag. The counts include only files that passed the checks on each file.
+- After the summary, a lesson report gives one line for each lesson with its state in strict mode and in alpha mode ([specs/lessons.md](specs/lessons.md), "Lesson states in the report"). A state never fails the run. The validator has no mode option. With no lesson, it prints `Lessons: (none)`.
 - With errors, the errors and the summary go to stderr. Without errors, the summary goes to stdout.
 - The run prints a notice that `--base` does not exist yet, so the change rule is skipped.
 - Exit code 0: no error. 1: errors in the content. 2: a bad argument, a missing folder or an unexpected failure of the tool.
@@ -176,7 +278,7 @@ The request modes read `tools/tts/profiles/<language>.json` from the local `orig
 
 `npm run content:pack` reads `content/` and runs the validator. Then it writes one pack for each language ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Content packs"). The pack ID is `<language>-core`.
 
-The default output folder is `apps/web/public/packs/`. Git ignores it. The web build copies it to `apps/web/dist/packs/`. The service worker does not precache it (`globIgnores` in `apps/web/vite.config.ts`).
+The default output folder is `apps/web/public/packs/`. Git ignores it. The web build copies it to `apps/web/dist/packs/`. The service worker does not precache it (`globIgnores` in `apps/web/src/lib/pwa/workbox.ts`).
 
 | File | Contents |
 |---|---|
@@ -190,6 +292,8 @@ Paths in `files` are relative to `<packId>/<version>/`. The list is empty until 
 - Only `agent-checked` and `native-verified` items ship. Each item keeps its state in `verification`.
 - `draft` items do not ship, so a pack can be empty. The command then prints a warning.
 - Lexemes (with their forms), examples and kin rules ship. A kin rule ships only if all its terms ship.
+- Script items (`akshara` lexemes) ship as lexemes, with `akshara_kind`. The dictionary and search must not show them ([ADR-0010](adr/0010-lesson-and-quiz-format.md) section 4, rule 13).
+- Tracks, units, lessons and notes do not ship yet (bead OtherTongue-6l7.49).
 - The build removes links to items that do not ship.
 - A superseded item or form ships as `{ "id", "type": "alias", "superseded_by" }`, if its target is in the pack.
 - Only the fields in `SHIPPED` in `src/pack/build.ts` ship. Put each new schema field in `SHIPPED` or `NOT_SHIPPED`. If you do not, a test fails.
@@ -292,6 +396,7 @@ pre-commit runs the fast checks. CI runs the full checks for code and dependenci
 | Secret scan (gitleaks) | Yes (staged changes only, also with `--all-files`) | `Secret scan (gitleaks)` (full history) |
 | `cargo fmt`, `cargo clippy` | Yes (when `.rs` files change) | `Rust (fmt, clippy, test)` |
 | `cargo test` | No | `Rust (fmt, clippy, test)` |
+| Migrations apply and revert, `cargo sqlx prepare --check`, API start, OpenAPI document, TypeScript client generation and type check | No | `Rust (fmt, clippy, test)` (with a PostgreSQL service) |
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |

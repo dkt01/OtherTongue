@@ -32,6 +32,10 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      # The API client generator is below 1.0 and its output can change, so it
+      # gets its own PR. A dependency joins the first group that matches it.
+      hey-api:
+        patterns: ['@hey-api/*']
       npm-minor-patch:
         update-types: [minor, patch]
     # The @types/node major version must match the Node version in .nvmrc.

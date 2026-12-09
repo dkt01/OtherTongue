@@ -4,6 +4,7 @@
 //! in memory without a network socket.
 
 pub mod config;
+pub mod db;
 pub mod error;
 mod routes;
 pub mod state;
@@ -16,7 +17,8 @@ use crate::state::AppState;
 
 /// Build the application router.
 pub fn app(state: AppState) -> Router {
-    routes::router()
+    let (router, _document) = routes::router().split_for_parts();
+    router
         .fallback(|| async { ApiError::NotFound })
         .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
         .layer(TraceLayer::new_for_http().make_span_with(path_only_span))
@@ -38,6 +40,11 @@ mod tests {
     use http_body_util::BodyExt;
     use tower::ServiceExt;
 
+    /// State with a pool that never connects, for routes that do not use the database.
+    fn state() -> AppState {
+        AppState::new(sqlx::PgPool::connect_lazy("postgres://localhost/unused").unwrap())
+    }
+
     async fn send(state: AppState, method: Method, path: &str) -> Response {
         let request = Request::builder()
             .method(method)
@@ -54,7 +61,7 @@ mod tests {
 
     #[tokio::test]
     async fn health_returns_ok_and_version() {
-        let response = send(AppState::default(), Method::GET, "/api/health").await;
+        let response = send(state(), Method::GET, "/api/health").await;
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
             json_body(response).await,
@@ -66,14 +73,59 @@ mod tests {
     async fn handlers_read_the_state_given_to_the_router() {
         let state = AppState {
             version: "from-state",
+            ..state()
         };
         let response = send(state, Method::GET, "/api/health").await;
         assert_eq!(json_body(response).await["version"], "from-state");
     }
 
     #[tokio::test]
+    async fn openapi_document_is_served() {
+        let response = send(state(), Method::GET, "/api/openapi.json").await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[header::CONTENT_TYPE], "application/json");
+        let document = json_body(response).await;
+        // ADR-0001: OpenAPI 3.1.
+        assert!(document["openapi"].as_str().unwrap().starts_with("3.1."));
+        assert_eq!(document["info"]["title"], "Other Tongue API");
+        assert_eq!(document["info"]["version"], env!("CARGO_PKG_VERSION"));
+        let paths: Vec<&String> = document["paths"].as_object().unwrap().keys().collect();
+        assert_eq!(paths, ["/api/health", "/api/openapi.json"]);
+    }
+
+    #[tokio::test]
+    async fn health_annotation_matches_the_response() {
+        let document = json_body(send(state(), Method::GET, "/api/openapi.json").await).await;
+        let health = json_body(send(state(), Method::GET, "/api/health").await).await;
+        let operation = &document["paths"]["/api/health"]["get"];
+        assert_eq!(
+            operation["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/Health"
+        );
+        let schema = &document["components"]["schemas"]["Health"];
+        let mut required: Vec<&str> = schema["required"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        required.sort_unstable();
+        let fields: Vec<&String> = health.as_object().unwrap().keys().collect();
+        assert_eq!(required, fields);
+        for field in fields {
+            assert_eq!(schema["properties"][field]["type"], "string");
+        }
+    }
+
+    #[tokio::test]
+    async fn openapi_document_refuses_other_methods() {
+        let response = send(state(), Method::POST, "/api/openapi.json").await;
+        assert_eq!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
+    }
+
+    #[tokio::test]
     async fn unknown_path_returns_a_json_404() {
-        let response = send(AppState::default(), Method::GET, "/api/does-not-exist").await;
+        let response = send(state(), Method::GET, "/api/does-not-exist").await;
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
         assert_eq!(
             json_body(response).await,
@@ -83,7 +135,7 @@ mod tests {
 
     #[tokio::test]
     async fn wrong_method_returns_a_json_405_with_allow() {
-        let response = send(AppState::default(), Method::POST, "/api/health").await;
+        let response = send(state(), Method::POST, "/api/health").await;
         assert_eq!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
         assert_eq!(response.headers()[header::ALLOW], "GET,HEAD");
         assert_eq!(
