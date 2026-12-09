@@ -1,7 +1,7 @@
 # Spec: learner progress events, the progress fold and redo
 
-- **Status:** Proposed (bead OtherTongue-6l7.26). Beads OtherTongue-6l7.64 (client) and OtherTongue-6l7.65 (server) build it.
-- **Decisions:** [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, sync, derived state), [ADR-0010](../adr/0010-lesson-and-quiz-format.md) section 10 (engine intents), [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) (scheduler and `srs.reviewed`). If this spec and an ADR disagree, the ADR wins. Section 9 lists the one ADR-0002 rule that this spec changes.
+- **Status:** Proposed (bead OtherTongue-6l7.26). Bead OtherTongue-6l7.64 builds the client part. Bead OtherTongue-6l7.65 builds the server check of the `lesson.*` events. Bead OtherTongue-1k8 builds the server check of `srs.reviewed`.
+- **Decisions:** [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, sync, derived state), [ADR-0010](../adr/0010-lesson-and-quiz-format.md) section 10 (engine intents), [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) (scheduler and `srs.reviewed`). If this spec and an ADR disagree, the ADR wins. Section 9 lists the ADR-0002 text that this spec changes.
 - **Design:** option B of [design/OtherTongue-6l7.32](../../design/OtherTongue-6l7.32/README.md), chosen by the human on 2026-12-07.
 
 This spec gives the Phase 3 event types, the output of the progress fold, the learned-word rule, the two redo actions and the time budget. It does not repeat the event shape, the sync protocol or the scheduler. It links to them.
@@ -15,7 +15,7 @@ Each row is one `(type, v)`. The envelope (`id`, `userId`, `deviceId`, `type`, `
 | `lesson.started` | 1 | `lessonId` | The engine starts a lesson (intent of `startLesson`) | 6l7.64, 6l7.68 |
 | `lesson.completed` | 1 | `lessonId` | The learner finishes the last step (ADR-0010 section 10, rule 8) | 6l7.64, 6l7.68, 6l7.66 |
 | `lesson.reset` | 1 | `lessonId` | The learner confirms "Start again from scratch" (section 5) | 6l7.70 |
-| `srs.reviewed` | 1 | See [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) section 4 | Each scored outcome except `skipped` (ADR-0010 section 10, rule 6) | 6l7.63, 6l7.66, 6l7.69 |
+| `srs.reviewed` | 1 | `itemRef`, `quizType`, `promptFacet`, `answerFacet`, `grade`, `lessonId` (section 2) | Each scored outcome except `skipped` (ADR-0010 section 10, rule 6) | 6l7.63, 6l7.66, 6l7.69 |
 | `onboarding.done` | 1 | None (empty object) | The learner finishes or skips the first-run tour | 6l7.76 |
 | `feature.unlocked` | 1 | `feature` | The app shows the notice for a new feature | 6l7.78 |
 
@@ -23,9 +23,9 @@ Rules:
 
 1. **No numbers.** No v1 payload in this table has a number. So no range applies. A later field with a number needs a new `v` and a range here (ADR-0002 event rule 4).
 2. **No free text.** Payloads hold only IDs that match `^[a-z0-9-]{1,64}$` (ADR-0002, content packs, rule 15) and enum values.
-3. **No score.** `lesson.completed` v1 has no `score`. The engine intents carry no score, and v1 has no pass mark (ADR-0010 section 10, rules 6 and 8). The chosen progress design shows counts only, with no score (design README, "What the 3 options share"). The server rejects a `score` field as an extra field.
+3. **No score.** `lesson.completed` v1 has no `score`. The human decided this on 2026-12-08: "Drop score (Recommended)". The engine intents carry no score, and v1 has no pass mark (ADR-0010 section 10, rules 6 and 8). The chosen progress design shows counts only (design README, "What the 3 options share"). The server rejects a `score` field as an extra field.
 4. **No `quiz.answered`.** `srs.reviewed` already records each scored answer. No bead needs a second event for the same answer. ADR-0011 section 4, rule 5 does not need one.
-5. **`srs.reviewed` by link.** ADR-0011 section 4, rule 5 says that this spec copies the payload. This spec links to it instead, so the two texts cannot drift. The JSON Schema and the mapping from the engine `review` intent are in [spaced-repetition.md](spaced-repetition.md), section 5 (bead OtherTongue-6l7.63, PR #96).
+5. **`srs.reviewed`.** ADR-0011 section 4 fixes the payload. Section 2 copies its schema, as ADR-0011 section 4, rule 5 says. The mapping from the engine `review` intent is in [spaced-repetition.md](spaced-repetition.md), section 5 (bead OtherTongue-6l7.63, PR #96).
 6. **No event for an exit.** If the learner leaves a lesson before the end, the app writes nothing more. The lesson starts again next time (ADR-0010 section 10, rule 4).
 7. **Order of append.** The caller appends the engine intents in the order that the engine returns them. It stamps each `occurredAt` at the append, with `Date.prototype.toISOString()` (ADR-0011 section 3, "Time format").
 8. **Unknown types and versions.** The fold skips them (ADR-0002 event rule 6).
@@ -34,6 +34,8 @@ Rules:
 ## 2. Payload schemas
 
 The server checks each payload against the schema for its `(type, v)` (ADR-0002, "Sync protocol", row "Schema check"). The client writer uses the same schemas in its tests.
+
+**One machine-readable copy.** Each schema below also lives in one file: `schemas/events/<type>.v<v>.schema.json`, for example `schemas/events/lesson.started.v1.schema.json`. The first bead that builds a check of a type adds its file. The client tests and the server read the same file. If a file and this spec differ, this spec is the source.
 
 `lesson.started` v1, `lesson.completed` v1 and `lesson.reset` v1 share one schema:
 
@@ -47,16 +49,54 @@ The server checks each payload against the schema for its `(type, v)` (ADR-0002,
 }
 ```
 
+`srs.reviewed` v1. This is the schema of [spaced-repetition.md](spaced-repetition.md) section 5 (PR #96). It follows the field table of ADR-0011 section 4. One difference: ADR-0011 says that `answerFacet` is `script` for `recall`, and the schema does not check this. The writer always writes `script` for `recall`. If the schema and ADR-0011 section 4 differ, ADR-0011 is the source.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "srs.reviewed v1 payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["itemRef", "quizType", "promptFacet", "answerFacet", "grade", "lessonId"],
+  "properties": {
+    "itemRef": { "$ref": "#/$defs/id" },
+    "quizType": { "enum": ["recognition", "recall", "listening", "matching"] },
+    "promptFacet": { "$ref": "#/$defs/facet" },
+    "answerFacet": { "$ref": "#/$defs/facet" },
+    "grade": { "enum": ["correct", "hint", "wrong"] },
+    "lessonId": { "$ref": "#/$defs/id" }
+  },
+  "not": {
+    "anyOf": [
+      { "properties": { "promptFacet": { "const": "script" }, "answerFacet": { "const": "script" } } },
+      { "properties": { "promptFacet": { "const": "audio" }, "answerFacet": { "const": "audio" } } },
+      { "properties": { "promptFacet": { "const": "gloss" }, "answerFacet": { "const": "gloss" } } },
+      {
+        "properties": {
+          "promptFacet": { "const": "romanization" },
+          "answerFacet": { "const": "romanization" }
+        }
+      }
+    ]
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]{1,64}$" },
+    "facet": { "enum": ["script", "audio", "gloss", "romanization"] }
+  }
+}
+```
+
 `onboarding.done` v1:
 
 ```json
-{ "type": "object", "additionalProperties": false }
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "additionalProperties": false }
 ```
 
 `feature.unlocked` v1:
 
 ```json
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "additionalProperties": false,
   "required": ["feature"],
@@ -64,13 +104,15 @@ The server checks each payload against the schema for its `(type, v)` (ADR-0002,
 }
 ```
 
-`srs.reviewed` v1: [spaced-repetition.md](spaced-repetition.md), section 5.
+Server rules. Bead OtherTongue-6l7.65 applies them to the `lesson.*` events. Bead OtherTongue-1k8 applies them to `srs.reviewed`.
 
-Server rules (bead OtherTongue-6l7.65):
-
-1. `occurredAt` matches the full form `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$` for every type in section 1. ADR-0011 section 3 gives this rule for `srs.reviewed`. This spec applies it to all Phase 3 types.
-2. The server does not check that a `lessonId` or an `itemRef` exists. The server has no content pack. The client folds ignore unknown IDs (section 4).
-3. A new enum value (for example a second `feature`) needs a new `v`. An old server then rejects it as `unknown_type_or_version`, which is retryable.
+1. **Time form.** `occurredAt` matches `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$`. Use `[0-9]`, not `\d`, because `\d` can match other digits in some regex engines. ADR-0011 section 3 gives the full form for `srs.reviewed`. This spec applies it to all Phase 3 types.
+2. **Real time.** The value must also be a real UTC time. Parse it, then format it again in the same form. The result must equal the value. So the server rejects `2026-02-30T10:00:00.000Z` and `2026-12-08T24:00:00.000Z`.
+3. **Permanent.** A failure of rule 1, rule 2 or a schema is a permanent rejection (ADR-0002, sync protocol, row "Rejected events"). Bead OtherTongue-uei.46 (sync endpoint) owns the reason codes.
+4. **Pull.** ADR-0002 question Q1 limits `occurredAt` on the server. The server returns a limited value in the same full form as rule 1.
+5. **Design first.** Bead OtherTongue-6l7.65 does not add the `onboarding.done` and `feature.unlocked` schemas until bead OtherTongue-6l7.37 records the design choice. Until then the server rejects these two types as `unknown_type_or_version`. That reason is retryable, so the client keeps the events.
+6. **No pack.** The server does not check that a `lessonId` or an `itemRef` exists. The server has no content pack. The client folds ignore unknown IDs (section 4).
+7. **New enum value.** A new enum value (for example a second `feature`) needs a new `v`. An old server then rejects it as `unknown_type_or_version`, which is retryable.
 
 ## 3. The progress fold
 
@@ -121,7 +163,7 @@ Count each `srs.reviewed` v1 event once, by its `grade`. Order does not matter. 
 
 Speaking (`say_aloud`) and tracing give no event. The progress view says that they are practice and that the app does not count them (design README, decision 6; curriculum P14).
 
-**Reading script needs no new field.** Before the learner answers a scored quiz step, the player shows only the facets that the step names. The "Romanization" and "English" switches do not add a facet to a scored quiz step before the answer. The chosen player design already shows quiz steps this way ([design/OtherTongue-6l7.30](../../design/OtherTongue-6l7.30/README.md), option C, screens 6 to 8 and 11). So a `script` facet in a `recognition`, `listening` or `matching` answer had no romanization beside it. `recall` stays out of the row, because a romanized typed answer counts as correct. So `srs.reviewed` v1 needs no field for "romanization shown". ADR-0011 section 4 does not change.
+**Reading script needs no new field.** Before the learner answers a scored quiz step, the player shows only the facets that the step names. The "Romanization" and "English" switches do not add a facet to a scored quiz step before the answer. ADR-0010 section 3, rule 9 limits the romanization reveal to `present` steps. The chosen player design shows quiz steps this way ([design/OtherTongue-6l7.30](../../design/OtherTongue-6l7.30/README.md), option C, screens 6 to 8 and 11). So a `script` facet in a `recognition`, `listening` or `matching` answer has no romanization beside it. `recall` stays out of the row, because a romanized typed answer counts as correct. So `srs.reviewed` v1 needs no field for "romanization shown". ADR-0011 section 4 does not change.
 
 ### 3.3 Other events
 
@@ -172,7 +214,7 @@ Rules:
 
 ## 6. Learned words
 
-A lexeme is **learned** if `schedule(events)` has a card for the lexeme ID or for the ID of one of its forms.
+A lexeme is **learned** if `schedule(events)` has a card for the lexeme ID or for the ID of one of its forms. The human chose this rule on 2026-12-08: "Any quiz answer (Recommended)".
 
 1. So a word is learned after its first scored quiz answer, with any grade (ADR-0011 section 1, rule 4). This is the same set as "In review" on the progress screen.
 2. A word that only a `present` step showed is not learned. ADR-0010 section 3, rule 3 warns when a new item has no scored quiz step, so this case is rare.
@@ -184,16 +226,17 @@ A lexeme is **learned** if `schedule(events)` has a card for the lexeme ID or fo
 
 The app rebuilds derived state from all events at start (ADR-0002, derived state, rule 1). The **full rebuild** is `rebuildProgress(events)` plus `schedule(events)`, on events that are already in memory.
 
-1. **Budget.** The full rebuild takes 100 ms or less on the reference phone (ADR-0002 question Q4).
-2. **Test.** Bead OtherTongue-6l7.64 adds a Playwright test with Chromium and a CPU throttle of 4x. The fixture has 10,000 events: 8,000 `srs.reviewed` and 2,000 `lesson.*`. The test takes the median of 10 runs. It fails if the median is more than 100 ms. The test runs in CI.
-3. **If the budget fails,** first parse each `occurredAt` once and sort once. Give the sorted events to both folds. The order is the same for both (ADR-0011 section 3, step 3). If the budget still fails, add a snapshot (rule 4).
-4. **Snapshot** (not in v1). It stores the derived state and the largest `(occurredAt, id)` key that it folded, in `kv` of the user database. Then the app folds only events with a larger key. The app discards the snapshot and rebuilds in full in each of these cases:
-   - An event arrives with a key that is not larger than the snapshot key, for example from sync.
-   - An event gets a `rejected` mark.
-   - The app version changes, because the fold or a scheduler constant can change (ADR-0011 section 3, rule 6).
-5. A snapshot must give the same result as a full rebuild. A property test checks this.
+1. **Budget.** ADR-0002 question Q4 gives 100 ms on the reference phone. Bead OtherTongue-6l7.164 measures the rebuild on that phone. It decides the event count at which a snapshot is necessary.
+2. **CI guard.** Bead OtherTongue-6l7.64 adds a Playwright test with Chromium and a CPU throttle of 4x. The fixture has 10,000 events: 8,000 `srs.reviewed` and 2,000 `lesson.*`. The test takes the median of 10 runs. It fails if the median is more than 300 ms. This is a loose guard against a large slowdown. It does not measure the budget of rule 1, because CI is not the reference phone.
+3. **A miss.** If the CI guard fails, or bead OtherTongue-6l7.164 finds the budget missed, open a bead. Bead OtherTongue-6l7.64 does not build a snapshot.
+4. **Snapshot** (not in v1). A later bead can add one. Use these rules:
+   - First, parse each `occurredAt` once and sort once. Give the sorted events to both folds. The order is the same for both (ADR-0011 section 3, step 3).
+   - The snapshot stores the derived state and the largest `(occurredAt, id)` key that it folded, in `kv` of the user database. Then the app folds only events with a larger key.
+   - The app discards the snapshot and rebuilds in full if an event arrives with a key that is not larger than the snapshot key (for example from sync).
+   - It also does this if an event gets a `rejected` mark, or if the app version changes. A new version can change the fold or a scheduler constant (ADR-0011 section 3, rule 6).
+   - A snapshot must give the same result as a full rebuild. A property test checks this.
 
-Estimate: Core units 1 to 9 have 81 lessons. With about 20 answers for each lesson, the alpha gives about 2,000 events for each learner. The 10,000-event fixture is about 5 times more.
+Estimate: Core units 1 to 9 have 81 lessons. With about 20 answers for each lesson, the alpha gives about 1,620 `srs.reviewed` events and at least 162 `lesson.*` events for each learner. That is about 1,800 events. The 10,000-event fixture is more than 5 times larger.
 
 ## 8. Test cases
 
@@ -209,20 +252,26 @@ Estimate: Core units 1 to 9 have 81 lessons. With about 20 answers for each less
 | `lesson.completed` with a `score` field | Client writer: never writes it. Server: rejects it. | 6l7.64, 6l7.65 |
 | A `listening` answer with `answerFacet` `script` | Counts in `listening` and `readingScript` | 6l7.64 |
 | A `recall` answer with an `audio` prompt | Counts in `listening` and `typedRecall`, not `readingScript` | 6l7.64 |
+| A `recognition` step with a `script` prompt, the "Romanization" switch on | No romanization shows before the answer | The player bead (6l7.55) |
 | A completed lesson ID that is not in the pack | Not in the done counts | 6l7.68, 6l7.69 |
 | A word answered once with `wrong` | Learned | 6l7.75 |
 | A word only presented | Not learned | 6l7.75 |
 | Two `feature.unlocked` events for `dictionary` | `featureNotices` is `["dictionary"]` | 6l7.64 |
-| Each schema of section 2: a valid payload, then an extra field | Accepted, then rejected | 6l7.65 |
+| Each schema of section 2: a valid payload, then an extra field | Accepted, then rejected | 6l7.65, 1k8 |
 | `lessonId` `Te-Lesson-1`; `feature` `typing` | Rejected | 6l7.65 |
-| `occurredAt` `2026-12-08T04:25:00Z` (no milliseconds) | Rejected by the server | 6l7.65 |
-| The 10,000-event fixture with a 4x CPU throttle | Median 100 ms or less | 6l7.64 |
+| `occurredAt` `2026-12-08T04:25:00Z` (no milliseconds) | Rejected by the server | 6l7.65, 1k8 |
+| `occurredAt` `2026-02-30T10:00:00.000Z`, and a value with a non-ASCII digit | Rejected, permanent | 6l7.65, 1k8 |
+| The 10,000-event fixture with a 4x CPU throttle | Median 300 ms or less | 6l7.64 |
 
 ## 9. Changes to other documents
 
-1. **ADR-0002**, derived state table, row "Lesson completion, best score": v1 has no score (section 1, rule 3). The row now says so and links here. This is the only change to an accepted rule.
-2. **ADR-0011** section 4, rule 5 says "copies". This spec links instead (section 1, rule 5). The payload does not change, so ADR-0011 does not change.
-3. **Existing code** (bead OtherTongue-6l7.64): `EventInput` in `apps/web/src/lib/events/types.ts` has `score?`, and `apps/web/e2e/event-log.spec.ts` writes `score: 80`. Remove both.
+1. **ADR-0002**, derived state table, row "Lesson completion, best score": v1 has no score (section 1, rule 3). The row now says so and links here. Event rule 4 and the `payload` comment lose their score examples. The human approved the change on 2026-12-08 ("Drop score (Recommended)").
+2. **Existing code** (bead OtherTongue-6l7.64): remove `score` from these files:
+   - `EventInput` in `apps/web/src/lib/events/types.ts` (`score?`);
+   - `apps/web/e2e/event-log.spec.ts` and `apps/web/src/lib/events/log.test.ts` (`score: 80`);
+   - `apps/web/src/lib/events/progress.test.ts` (scores and the best-score test).
+3. **Bead OtherTongue-6l7.64** says "best score" in its description. The `pm` agent changes it to the output of section 3.
+4. **[spaced-repetition.md](spaced-repetition.md)**, section 6, step 4 (PR #96) says: do not use `rebuildProgress` to find completed lessons, because a reset clears its completions. After this spec, `everCompleted` gives the right value (section 4, rule 3). Bead OtherTongue-6l7.66 updates that sentence.
 
 ## Links
 

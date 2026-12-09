@@ -115,7 +115,7 @@ interface UserEvent {
   type: string;        // 'lesson.started' | 'lesson.completed' | 'lesson.reset' | 'srs.reviewed' | ...
   v: number;           // payload schema version for this type
   occurredAt: string;  // client clock, ISO 8601 UTC; can be wrong
-  payload: object;     // item IDs, scores and enum values only
+  payload: object;     // item IDs, numbers and enum values only
   serverSeq?: number;  // set by the server; for each user; strictly increasing
 }
 ```
@@ -125,7 +125,7 @@ Rules:
 1. Events are immutable. To undo, append a new event (for example `lesson.reset`).
 2. Use UUIDv7 for event IDs. Do not use `crypto.randomUUID()`. UUIDv7 sorts by time, and the spike generator needs only `crypto.getRandomValues`.
 3. `appendEvent` writes the event row and the outbox row in one transaction. An event is never stored without an outbox row.
-4. Payloads contain only item IDs, numbers (for example scores) and enum values. Do not put free text in a payload. This keeps personal data to a minimum. The schema for each `(type, v)` gives the range of each number (for example, a score from 0 to 100).
+4. Payloads contain only item IDs, numbers and enum values. Do not put free text in a payload. This keeps personal data to a minimum. The schema for each `(type, v)` gives the range of each number.
 5. If a payload needs the content version, add `packVersion` to the payload.
 6. An old client skips event types and payload versions that it does not know. It must not crash.
 7. The event log is personal data. Only its owner can read it. Data export includes it (bead OtherTongue-0qc).
@@ -171,12 +171,12 @@ Events do not conflict, because events are only added and each ID is unique. The
 
 | Data | Rule |
 |---|---|
-| Lesson completion | Order does not matter: a count of completions. v1 has no score ([progress spec](../specs/progress.md) section 1, rule 3). |
+| Lesson completion | A count of completions since the last reset. The "Reset" row gives the order. v1 has no score ([progress spec](../specs/progress.md) section 1, rule 3). |
 | Reset ("redo from scratch") | Order matters: use the total order `(occurredAt, id)` |
 | Settings that sync (future) | Last writer wins by `(occurredAt, id)` |
 | SRS reviews (future) | Replay reviews in `(occurredAt, id)` order. The scheduler must be a pure function of the review history. Scheduler: [ADR-0011](0011-spaced-repetition-scheduler.md). |
 
-Amended 2026-12-08 (bead OtherTongue-6l7.26). The first row was "Lesson completion, best score" with `max(score)`. The [progress spec](../specs/progress.md) drops the score and gives the Phase 3 event types, the fold output, redo and the time budget.
+Amended 2026-12-08 (bead OtherTongue-6l7.26). The human approved this in chat on 2026-12-08: "Drop score (Recommended)". The first row was "Lesson completion, best score", with the rule "Order does not matter: `max(score)` and a count of completions". Event rule 4 and the `payload` comment also lose their score examples. The [progress spec](../specs/progress.md) gives the Phase 3 event types, the fold output, redo and the time budget.
 
 Rules:
 
