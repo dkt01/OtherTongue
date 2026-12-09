@@ -37,17 +37,21 @@ If a gate fails with `spawn EPERM`, report the exact command and error. Ask the 
 
 ## Claude-launched background Codex sessions
 
-On Windows, a Claude Code Bash tool can start Codex as a background task. Use this command. Replace the path with the absolute path of the bead's dedicated worktree and the ID with the bead ID:
+On Windows, a Claude Code Bash tool can start Codex as a background task. This configuration removes the Codex sandbox and approval prompts. Commands and agents inherit the launching user's access, including Docker and network access. Use it only when the human has explicitly authorized unsandboxed execution for the exact work. Put the human's authorization and its scope in the child prompt. A grant for diagnostics or named checks does not authorize a whole bead session. The build-bead skill forbids unsandboxed gates by default; an explicit human grant for those gates overrides that default for its stated scope.
+
+For an authorized diagnostic, replace the path below with the absolute path of the bead's dedicated worktree. Use this prompt only if the human has authorized both diagnostic commands without the sandbox:
 
 ```sh
-codex exec --dangerously-bypass-approvals-and-sandbox -C 'C:/path/to/worktree' 'Resume and complete bead OtherTongue-<id> through a reviewed PR.'
+codex exec --dangerously-bypass-approvals-and-sandbox -C 'C:/path/to/worktree' 'The human authorized these diagnostics without the Codex sandbox. Run docker version. Use Node child_process.execFileSync to run node --version. Report the results.'
 ```
 
-Ask Claude to run the command with its Bash tool's `run_in_background` option, then collect the task output. This is a non-interactive Codex session. It has no Codex sandbox or approval prompts: commands and agents inherit the launching user's access, including Docker and network access. Use it only when the human has explicitly authorized unsandboxed execution for that work. The flag does not grant permission to merge a PR, approve a gate, or sync Beads. The project's hooks and their trust rules still apply. Do not use this configuration on untrusted work.
+Ask Claude to run the command with its Bash tool's `run_in_background` option, then collect the task output. Claude must also permit the exact Bash invocation. Approve that invocation in Claude, or configure a narrowly scoped permission before an unattended parent starts. Do not grant a blanket `Bash(codex *)` permission. The Codex flag does not bypass Claude's permission check. A background parent can stall if that check needs an answer.
+
+For a whole-bead session, use a whole-bead prompt only when the human explicitly authorizes that entire session to run without the sandbox. Include the grant and its scope in the prompt. The flag does not grant permission to merge a PR, approve a gate, or sync Beads. Do not use this configuration on untrusted work. Project hooks still need trust, and an untrusted hook is inactive. Check the guards in [Set up](#set-up), step 5, in the target worktree before unattended bead work. Stop if the checks fail. Hooks are not a sandbox; see their [limits](../.claude/hooks/README.md#limits).
 
 Before relying on a new launch environment, ask the launched Codex to run `docker version` and check that it reports a server, and to run `node -e "require('node:child_process').execFileSync(process.execPath, ['--version'], {stdio: 'inherit'})"`. A client version alone does not prove Docker access. A failure is a setup failure, not a passed gate.
 
-On 2026-12-09, Claude Code 2.1.340 launched Codex CLI 0.175.0 as a background Bash task with the bypass flag. Docker Desktop's server responded and the Node child process printed its version. Earlier workspace-write diagnostics denied the Docker Desktop named pipe, while an unsandboxed diagnostic succeeded. A separate restricted session produced `spawn EPERM` for a Node child process; another workspace-write session started it successfully. These observations identify a sandbox-dependent access problem but do not establish the underlying Windows mechanism. They do not prove that every sandbox or launcher has the same behavior. Docker Desktop must be running and accessible to the launching user.
+On 2026-12-09, a non-interactive Claude Code 2.1.340 parent (`claude -p`) launched Codex CLI 0.175.0 as a background Bash task with the bypass flag. Docker Desktop's server responded and the Node child process printed its version. This did not test a parent started with `claude --bg`. Earlier workspace-write diagnostics denied the Docker Desktop named pipe, while an unsandboxed diagnostic succeeded. A separate restricted session produced `spawn EPERM` for a Node child process; another workspace-write session started it successfully. These observations identify a sandbox-dependent access problem but do not establish the underlying Windows mechanism. They do not prove that every sandbox or launcher has the same behavior. Docker Desktop must be running and accessible to the launching user.
 
 ## Worktree access in managed sessions
 
