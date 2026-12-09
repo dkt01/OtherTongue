@@ -317,7 +317,7 @@ Not built yet: the pack build has no `--mode` option, writes no `mode` or `draft
 
 ### Lesson states in the report
 
-For each lesson in a track, the validator prints one line with the state in each mode. The pack build must print the same line (bead OtherTongue-6l7.49). The table gives the cases.
+For each lesson in a track, the validator prints a count line, then one line with the state in each mode. The pack build must print the same line (bead OtherTongue-6l7.49). The table gives the cases.
 
 | Case | Strict mode | Alpha mode |
 |---|---|---|
@@ -467,10 +467,10 @@ The human accepted these 4 answers on 2026-12-08 (review of PR #98). None of the
 
 | # | Question | Answer |
 |---|---|---|
-| 1 | In a listening step, can the carrier word W in the clip give the answer away? | No new rule. The clip says the unit first, and W only repeats its sound. W is not on the screen. The linguist checks this with the frames (bead OtherTongue-grp). |
+| 1 | In a listening step, can the carrier word W in the clip give the answer away? | This answer adds no new rule. The clip says the unit first, and W only repeats its sound. W is not on the screen. The linguist checks this with the frames (bead OtherTongue-grp). |
 | 2 | Does the SRS ADR state that items with no quiz are not enrolled? | Yes: [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) section 1, rule 5. |
-| 3 | ఞ in జ్ఞ sounds like "gn". Do the allowed positions mean the written letter or the sound? | The written letter, because the quiz tests reading. The allowed positions in section 3 are still proposals (bead OtherTongue-grp). |
-| 4 | Add a validator check that W is met, shown or decodable? | Not in v1. No field names W, and a guess from `tts_text` depends on a frame that is not confirmed. Authors and the audio review check W. A field for W is an additive change. |
+| 3 | ఞ in జ్ఞ sounds like "gn". Do the allowed positions mean the written letter or the sound? | The written letter, because the quiz tests reading. The linguist confirms this reading with the allowed positions in section 3, which are still proposals (bead OtherTongue-grp). |
+| 4 | Add a validator check that W is met, shown or decodable? | This is not a v1 check. No field names W, and a guess from `tts_text` depends on a frame that is not confirmed. Authors and the audio review check W. A field for W is an additive change. |
 
 ## Links
 
