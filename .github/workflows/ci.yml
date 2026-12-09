@@ -402,9 +402,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      # packages/lang-te does not exist yet. Bead i3w.12 adds it; add `--workspace packages/lang-te` to the npm ci command below then.
-      - run: npm ci --workspace packages/content-tools --include-workspace-root
-      - name: Choose the base commit for the change rule
+      - run: npm ci --workspace packages/content-tools --workspace packages/lang-te --include-workspace-root
+      - name: Choose the base commit for the change rules
         id: base
         env:
           EVENT: ${{ github.event_name }}
@@ -415,22 +414,21 @@ jobs:
             echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
           else
             # Fail closed: a first push or a force push has no usable base.
-            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-              echo "::error::No base commit (first push). No local recovery command exists until bead i3w.12 adds --base."
+            # The null SHA is all zeros: 40 with SHA-1, 64 with SHA-256.
+            if [ -z "$BEFORE" ] || [[ "$BEFORE" =~ ^0+$ ]]; then
+              echo "::error::No base commit (first push). Run: npm run content:validate -- --base <last good SHA>. Record that SHA in the commit or the PR."
               exit 1
             fi
             if ! git merge-base --is-ancestor "$BEFORE" HEAD; then
-              echo "::error::$BEFORE is not an ancestor of HEAD (the branch was force-pushed). No local recovery command exists until bead i3w.12 adds --base."
+              echo "::error::$BEFORE is not an ancestor of HEAD (the branch was force-pushed). Run: npm run content:validate -- --base <last good SHA>. Record that SHA in the commit or the PR."
               exit 1
             fi
             echo "sha=$BEFORE" >> "$GITHUB_OUTPUT"
           fi
-      # The validate CLI has no --base option yet (bead i3w.12 adds the change rule).
-      # CONTENT_BASE is exported for it. The pack version check below uses the base.
       - name: Validate content
         env:
           CONTENT_BASE: ${{ steps.base.outputs.sha }}
-        run: npm run content:validate
+        run: npm run content:validate -- --base "$CONTENT_BASE"
       - name: Compare pack versions with base
         env:
           CONTENT_BASE: ${{ steps.base.outputs.sha }}

@@ -8,8 +8,11 @@ import { validateContent } from './validate.ts';
 
 const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../..');
 
+const USAGE = 'Usage: npm run content:validate [-- [--root <content folder>] [--base <git ref>]]';
+
 function main(argv: string[]): number {
   let root = resolve(repoRoot, 'content');
+  let base: string | undefined;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--root') {
@@ -19,10 +22,15 @@ function main(argv: string[]): number {
         return 2;
       }
       root = resolve(value);
+    } else if (a === '--base') {
+      const value = argv[++i];
+      if (!value || value.startsWith('-')) {
+        console.error(`--base needs a value: a git ref that does not start with "-".\n${USAGE}`);
+        return 2;
+      }
+      base = value;
     } else {
-      console.error(
-        `Unknown argument: ${a}\nUsage: npm run content:validate [-- --root <content folder>]`,
-      );
+      console.error(`Unknown argument: ${a}\n${USAGE}`);
       return 2;
     }
   }
@@ -30,15 +38,18 @@ function main(argv: string[]): number {
     console.error(`Content folder not found: ${root}`);
     return 2;
   }
-  const { errors, warnings, filesChecked, summary, lessons } = validateContent({
+  const { errors, warnings, filesChecked, summary, lessons, baseCommit } = validateContent({
     root,
     schemaDir: resolve(repoRoot, 'content', 'schema', 'v1'),
+    base,
   });
   for (const w of warnings) console.error(`warning: ${formatError(w)}`);
   for (const e of errors) console.error(formatError(e));
   const line = `Checked ${filesChecked} content file(s): ${errors.length} error(s), ${warnings.length} warning(s).`;
   const notice =
-    'Notice: the change rule against a base (ADR-0008 check 9) is not run; there is no --base option yet.';
+    baseCommit === undefined
+      ? 'Notice: the rules that compare with a base commit are skipped. To run them, add --base <git ref>.'
+      : `Base rules compared with commit ${baseCommit}.`;
   const text = `${formatSummary(summary)}
 ${formatLessonStates(lessons)}
 ${line}
