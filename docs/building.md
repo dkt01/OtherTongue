@@ -20,14 +20,14 @@ Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` sele
 | Command | What it does |
 |---|---|
 | `cargo run -p othertongue-api` | Starts the API on `127.0.0.1:8080`. Health check: <http://127.0.0.1:8080/api/health>. |
-| `npm run dev:web` | Builds the content packs (problems are warnings), then starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to the API on `127.0.0.1:8080`, or to `OT_API_URL`. |
+| `npm run dev:web` | Builds the content packs (problems are warnings), then starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to `127.0.0.1:8080` by default. Set `OT_API_URL` to send them elsewhere. |
 | `npm run dev:site` | Starts the landing site dev server (Astro). |
 
-API settings come from environment variables (listed here until `docs/configuration.md` exists): `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`; use `json` in containers) and `RUST_LOG` (log filter, default `info`, for example `othertongue_api=debug`).
+API settings come from environment variables. They are listed here until `docs/configuration.md` exists. The settings are: `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`; use `json` in containers) and `RUST_LOG` (log filter, default `info`, for example `othertongue_api=debug`).
 
 The web dev server and `vite preview` send `/api` to the URL in `OT_API_URL`. The default is `http://127.0.0.1:8080`. Only the end-to-end tests set it. They use a stub API (`apps/web/e2e/lib/api-stub.mjs`).
 
-DNS updater settings (`infra/dns/update.sh`; this is the only list until `docs/configuration.md` exists). All are environment variables. Only the token is secret, and it comes from a file. The updater refuses a setting that is not a whole number.
+DNS updater settings (`infra/dns/update.sh`; listed here until `docs/configuration.md` exists). All are environment variables. Only the token is secret, and it comes from a file. The updater refuses a setting that is not a whole number.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -91,11 +91,11 @@ The web build makes `sw.js` with vite-plugin-pwa. The rules are in `apps/web/src
 | App shell, icon, Telugu font and its licence files | Answers from the precache. |
 | Navigation to another app path | Answers with `index.html`, also with no network. |
 | `/api` and below | Network only. A navigation there never gets `index.html`. |
-| Content packs (`packs/`) | No rule. App code fetches them and keeps them in IndexedDB. They are not in the precache. |
+| Content packs (`packs/`) | No rule. App code will fetch them and keep them in IndexedDB (bead OtherTongue-uei.29). They are not in the precache. |
 
 The precache is the only cache of the service worker. The names of pack caches start with `ot-pack-`, and app code owns them. No rule for pack audio exists yet.
 
-A new version of the app takes over at once, with no question (`registerType: 'autoUpdate'`). Bead OtherTongue-uei.49 adds the "Update ready" notice.
+A new version of the app takes over at once, with no question (`registerType: 'autoUpdate'`). Bead OtherTongue-uei.49 will add the "Update ready" notice.
 
 The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`.
 
