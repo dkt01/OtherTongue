@@ -14,6 +14,12 @@
   "tags": ["phrases"],
   "sources": [
     {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The source says that it shows respect and fits any listener."
+    },
+    {
       "source": "te-src-telugu-varnamala-phrases",
       "locator": "Your first 21 Telugu phrases",
       "supports": ["existence", "meaning", "form"]
@@ -25,13 +31,14 @@
       "note": "The good evening row labels the word formal."
     }
   ],
-  "note": "Core entry list GRT-01. Draft; usage and romanization need linguistic review. The core list gives neutral or formal. One source labels the word formal in its good evening row.",
+  "questions": ["pending-grt-namaste-register"],
+  "note": "Core entry list GRT-01. The core list gives neutral or formal.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

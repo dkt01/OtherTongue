@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-prabha-panchayat-2026",
+  "language": "te",
+  "source_type": "news",
+  "title": "రెండో విడత పంచాయతీ ఎన్నికల్లో కూటమి ఘనవిజయం",
+  "url": "https://prabhanews.com/second-phase-panchayat-elections-alliance-candidates-victory-nara-lokesh-congratulates/",
+  "accessed": "2026-12-08",
+  "published": "2026-11-30",
+  "author": "Andhra Prabha",
+  "licence": "all-rights-reserved",
+  "note": "Fetched with the standard web reader, then curl, on 2026-12-08. Used as evidence; no source examples are copied."
+}
