@@ -34,6 +34,23 @@ The API reads its settings from environment variables. This is the only list unt
 | `OT_LOG_FORMAT` | `text` | `text` or `json`. Use `json` in containers. |
 | `RUST_LOG` | `info` | Log filter, for example `othertongue_api=debug`. |
 
+#### Mail settings
+
+Mail is for password reset, email verification and security notices (ADR-0004 section 3). Without `OT_SMTP_HOST` the API starts with a warning, mail is off, and the email endpoints return `503 email_unavailable`. With it, `OT_MAIL_FROM` and `OT_PUBLIC_ORIGIN` are required. A wrong value stops the start and names the variable. The API never logs these values, and it logs no address and no token from a mail.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OT_SMTP_HOST` | none (mail off) | Host name of the SMTP relay. |
+| `OT_SMTP_PORT` | `587` (`starttls`), `465` (`tls`), `25` (`none`) | Port of the relay. |
+| `OT_SMTP_TLS` | `starttls` | `starttls`, `tls` (TLS from the first byte) or `none`. Use `none` for a local mail catcher only. It is refused together with a password. |
+| `OT_SMTP_USER` | none | User name. Set it together with `OT_SMTP_PASSWORD_FILE`, or set neither. |
+| `OT_SMTP_PASSWORD_FILE` | none | Path of a file that holds the SMTP password. The password is a secret, so no variable holds it (ADR-0005 section 7). |
+| `OT_MAIL_FROM` | none (required with `OT_SMTP_HOST`) | Sender of every mail: `noreply@mail.example.net` or `Name <noreply@mail.example.net>`. It must be a sender that the relay accepts. |
+| `OT_MAIL_REPLY_TO` | none | Address for the `Reply-To` header. |
+| `OT_PUBLIC_ORIGIN` | none (required with `OT_SMTP_HOST`) | Public origin of the app, for example `https://app.othertongue.net`. Links in mail start with it. The reset link is `<origin>/reset-password#token=...` and the verification link is `<origin>/verify-email#token=...`. |
+
+The limits are fixed in the code and kept in memory, so they reset when the API restarts. Per destination address: 3 mails each hour. Per user: 5 mails each hour. Reset mail and "address already in use" notices share 100 mails each day. Verification mail has 100 each day. Security notices have their own 200 each day, and 10 each day for one user. The first notice of each kind each day for a user always goes. The API logs an alert at 80% and at 100% of a budget.
+
 The web dev server and `vite preview` send `/api` to the URL in `OT_API_URL`. The default is `http://127.0.0.1:8080`. Only the end-to-end tests set it. They use a stub API (`apps/web/e2e/lib/api-stub.mjs`).
 
 ### DNS updater settings
@@ -99,6 +116,25 @@ cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features
 
 An older API does not start when the database has a newer migration, because it does not contain that migration. Before you start the older version, revert the newer migrations. From the newer code, run `sqlx migrate revert --source apps/api/migrations --target-version <n>`. `<n>` is the last migration version that the older API contains. A deployed database is on an internal network, so run the command from a container on that network. A down step can delete data, so make a backup first.
 
+## Mail tests
+
+The tests in `apps/api/tests/mail_mailpit.rs` send real mail to [Mailpit](https://mailpit.axllent.org), a local mail catcher, and read it back through its HTTP API. Start Mailpit and point the tests at it:
+
+```bash
+docker run -d --name ot-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.29
+export OT_TEST_SMTP_HOST=127.0.0.1   # for cargo test
+```
+
+`docker rm -f ot-mailpit` removes it. The web page of Mailpit is <http://127.0.0.1:8025>.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OT_TEST_SMTP_HOST` | none | Host of Mailpit. Without it, the Mailpit tests print `SKIPPED` and pass on your machine. When `CI` is set, they fail instead. |
+| `OT_TEST_SMTP_PORT` | `1025` | SMTP port of Mailpit. |
+| `OT_TEST_MAILPIT_HTTP_PORT` | `8025` | HTTP port of Mailpit. |
+
+CI runs Mailpit as a service container of the `rust` job. All other mail tests (limits, retries, logs) use a fake transport and need nothing.
+
 ## API client
 
 `packages/api-client` (`@othertongue/api-client`) generates the TypeScript client from the OpenAPI document ([ADR-0001](adr/0001-technology-stack.md)). The generator is `@hey-api/openapi-ts`. The app does not import the client yet.
@@ -126,7 +162,7 @@ To add an endpoint, annotate the handler with `#[utoipa::path]` and register it 
 |---|---|
 | `cargo fmt --all -- --check` | Checks Rust formatting. Run `cargo fmt --all` to fix. |
 | `cargo clippy --all-targets --locked -- -D warnings` | Rust lints. Any warning fails. |
-| `cargo test --locked` | Rust tests. The database tests need `DATABASE_URL` ([Database](#database)). |
+| `cargo test --locked` | Rust tests. The database tests need `DATABASE_URL` ([Database](#database)). The Mailpit tests need `OT_TEST_SMTP_HOST` ([Mail tests](#mail-tests)). Without it they skip, outside CI. |
 | `cargo sqlx prepare --check --workspace -- --all-targets` | Checks that `.sqlx/` matches the queries and the schema. Needs `sqlx-cli` and a database with the migrations ([Database](#database)). |
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
 | `npm run lint` | ESLint. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |
@@ -405,6 +441,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | `cargo fmt`, `cargo clippy` | Yes (when `.rs` files change) | `Rust (fmt, clippy, test)` |
 | `cargo test` | No | `Rust (fmt, clippy, test)` |
 | Migrations apply and revert, `cargo sqlx prepare --check`, API start, OpenAPI document, TypeScript client generation and type check | No | `Rust (fmt, clippy, test)` (with a PostgreSQL service) |
+| Mail tests against Mailpit | No | `Rust (fmt, clippy, test)` (with a Mailpit service) |
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |

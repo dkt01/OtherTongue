@@ -13,18 +13,22 @@ workspace = true
 
 [dependencies]
 axum = "0.8.9"
+lettre = { version = "0.11.25", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls-tls"] }
 serde = { version = "1.0.229", features = ["derive"] }
 # No TLS feature: the database is on the same host or an internal network (ADR-0005).
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate"] }
 thiserror = "2.0.21"
-tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time"] }
 tower-http = { version = "0.7.1", features = ["trace"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
 utoipa = "6.0.0"
 utoipa-axum = "0.3.0"
+uuid = { version = "1.29.3", default-features = false }
 
 [dev-dependencies]
 http-body-util = "0.1.5"
 serde_json = "1.0.154"
+tokio = { version = "1.54.1", features = ["io-util"] }
 tower = { version = "0.5.3", features = ["util"] }
+uuid = { version = "1.29.3", features = ["v4"] }

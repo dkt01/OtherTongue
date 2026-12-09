@@ -2,6 +2,7 @@
 
 use othertongue_api::config::Config;
 use othertongue_api::db;
+use othertongue_api::mail::Mailer;
 use othertongue_api::state::AppState;
 use tracing_subscriber::{EnvFilter, fmt};
 
@@ -30,11 +31,26 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .inspect_err(|err| tracing::error!(%err, "database not ready"))?;
     tracing::info!("database ready");
 
+    let mail = match &config.mail {
+        Some(mail_config) => {
+            Mailer::start(mail_config).inspect_err(|err| tracing::error!(%err, "mail not ready"))?
+        }
+        None => {
+            tracing::warn!(
+                "OT_SMTP_HOST is not set: mail is off and the email endpoints return 503 email_unavailable"
+            );
+            Mailer::disabled()
+        }
+    };
+
     let listener = tokio::net::TcpListener::bind(config.addr).await?;
     tracing::info!(addr = %config.addr, "listening");
-    axum::serve(listener, othertongue_api::app(AppState::new(pool)))
-        .with_graceful_shutdown(shutdown_signal())
-        .await?;
+    axum::serve(
+        listener,
+        othertongue_api::app(AppState::new(pool).with_mail(mail)),
+    )
+    .with_graceful_shutdown(shutdown_signal())
+    .await?;
     Ok(())
 }
 
