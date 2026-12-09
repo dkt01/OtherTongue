@@ -25,9 +25,18 @@ export function parseOccurredAt(occurredAt: string): number {
  * result. Both times must parse.
  */
 export function compareEvents(a: UserEvent, b: UserEvent): number {
-  const byTime = parseOccurredAt(a.occurredAt) - parseOccurredAt(b.occurredAt);
-  if (byTime !== 0) return byTime;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  return compareReplayKeys(
+    parseOccurredAt(a.occurredAt),
+    a.id,
+    parseOccurredAt(b.occurredAt),
+    b.id,
+  );
+}
+
+/** The order of `compareEvents`, for a fold that parses each time only once. */
+export function compareReplayKeys(aTime: number, aId: string, bTime: number, bId: string): number {
+  if (aTime !== bTime) return aTime - bTime;
+  return aId < bId ? -1 : aId > bId ? 1 : 0;
 }
 
 const isKnown = (e: UserEvent) =>

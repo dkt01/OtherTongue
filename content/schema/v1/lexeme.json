@@ -30,6 +30,7 @@
     "accepted_spellings": { "$ref": "common.json#/$defs/textList" },
     "gloss_en": { "$ref": "common.json#/$defs/textListNonEmpty" },
     "part_of_speech": { "$ref": "common.json#/$defs/partOfSpeech" },
+    "akshara_kind": { "$ref": "common.json#/$defs/aksharaKind" },
     "forms": { "type": "array", "items": { "$ref": "common.json#/$defs/form" } },
     "register": { "$ref": "common.json#/$defs/register" },
     "regions": { "$ref": "common.json#/$defs/regions" },
@@ -45,5 +46,10 @@
     "superseded_by": { "$ref": "common.json#/$defs/id" },
     "verification": { "$ref": "common.json#/$defs/verification" },
     "revision": { "$ref": "common.json#/$defs/revision" }
-  }
+  },
+  "if": {
+    "required": ["part_of_speech"],
+    "properties": { "part_of_speech": { "const": "akshara" } }
+  },
+  "then": { "required": ["akshara_kind"] }
 }

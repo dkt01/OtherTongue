@@ -11,7 +11,8 @@ This guide works on Windows, macOS and Linux.
 | Rust (rustup) | `rust-toolchain.toml` pins the version | Windows: `winget install Rustlang.Rustup`. macOS/Linux: <https://rustup.rs/> |
 | Python 3 + pre-commit | any recent (required) | `pip install pre-commit` |
 | `sh` and `curl` | any recent. Needed by `npm test` (DNS updater tests). Git Bash on Windows has both. macOS and Linux have both. | Windows: install Git for Windows. Run `npm test` in Git Bash, or put the Git `bin` folder on `PATH`. |
-| Docker | any recent | Docker Desktop (Windows, macOS) or Docker Engine (Linux). Not needed until Phase 2. |
+| Docker | any recent. Needed for the PostgreSQL database of the API and its tests, unless you have PostgreSQL 16 or later. | Docker Desktop (Windows, macOS) or Docker Engine (Linux). |
+| `sqlx-cli` | the version of the `sqlx` crate. Needed only to change queries or migrations. | [building.md, "Migrations and query data"](building.md#migrations-and-query-data) |
 | GitHub CLI (`gh`) | optional | <https://cli.github.com/> |
 | `gh stack` extension | optional; needed for stacked PRs (`docs/stacked-prs.md`) | `gh extension install github/gh-stack` |
 | beads (`bd`) | optional | <https://github.com/gastownhall/beads> |
@@ -52,6 +53,7 @@ Every command, the API settings and what CI runs are in [building.md](building.m
 
 Quick start:
 
+- Start a database first ([building.md, "Database"](building.md#database)). The API and `cargo test` need it.
 - `cargo run -p othertongue-api` starts the API on <http://127.0.0.1:8080>.
 - `npm run dev:web` starts the web app on <http://localhost:5173>. It sends `/api` to the API.
 - `pre-commit run --all-files` runs the fast checks. CI runs more checks.

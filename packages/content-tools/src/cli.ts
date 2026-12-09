@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { escapeControl, formatError } from './errors.ts';
 import { formatSummary } from './summary.ts';
+import { formatLessonStates } from './lesson-states.ts';
 import { validateContent } from './validate.ts';
 
 const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../..');
@@ -29,7 +30,7 @@ function main(argv: string[]): number {
     console.error(`Content folder not found: ${root}`);
     return 2;
   }
-  const { errors, warnings, filesChecked, summary } = validateContent({
+  const { errors, warnings, filesChecked, summary, lessons } = validateContent({
     root,
     schemaDir: resolve(repoRoot, 'content', 'schema', 'v1'),
   });
@@ -39,6 +40,7 @@ function main(argv: string[]): number {
   const notice =
     'Notice: the change rule against a base (ADR-0008 check 9) is not run; there is no --base option yet.';
   const text = `${formatSummary(summary)}
+${formatLessonStates(lessons)}
 ${line}
 ${notice}`;
   if (errors.length > 0) {

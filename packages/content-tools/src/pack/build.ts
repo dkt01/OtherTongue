@@ -36,6 +36,7 @@ export const SHIPPED = {
     'accepted_spellings',
     'gloss_en',
     'part_of_speech',
+    'akshara_kind',
     'register',
     'regions',
     'region_notes',

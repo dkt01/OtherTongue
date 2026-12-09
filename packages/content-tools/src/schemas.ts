@@ -5,7 +5,17 @@ import type { ErrorObject, ValidateFunction } from 'ajv/dist/2020.js';
 import type { ContentError } from './errors.ts';
 
 /** Schema names, equal to the file names in `content/schema/v1/` without `.json`. */
-export const RECORD_SCHEMAS = ['lexeme', 'example', 'kin-rule', 'source', 'language'] as const;
+export const RECORD_SCHEMAS = [
+  'lexeme',
+  'example',
+  'kin-rule',
+  'source',
+  'language',
+  'track',
+  'unit',
+  'lesson',
+  'note',
+] as const;
 export const SINGLETON_SCHEMAS = ['reviewers', 'tags'] as const;
 export type SchemaName = (typeof RECORD_SCHEMAS)[number] | (typeof SINGLETON_SCHEMAS)[number];
 
