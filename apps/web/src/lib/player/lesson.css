@@ -1,0 +1,438 @@
+/*
+ * Lesson player styles (design/OtherTongue-6l7.30, option C: split desk). Colors are the ones of
+ * the design, where their contrast is checked. They load with the lesson chunk.
+ */
+.lesson {
+  --surface: #f3f4f6;
+  --line: #6b7280;
+  --accent: #1d4ed8;
+  --on-accent: #ffffff;
+  --ok-bg: #dcfce7;
+  --ok: #14532d;
+  --bad-bg: #fee2e2;
+  --bad: #7f1d1d;
+  --selected: #dbeafe;
+  --muted: #4b5563;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  .lesson {
+    --surface: #1f2937;
+    --line: #8b94a3;
+    --accent: #93c5fd;
+    --on-accent: #111827;
+    --ok-bg: #14532d;
+    --ok: #dcfce7;
+    --bad-bg: #7f1d1d;
+    --bad: #fee2e2;
+    --selected: #1e3a5f;
+    --muted: #b6bdc9;
+  }
+}
+
+.lesson * {
+  box-sizing: border-box;
+}
+
+.lesson h1 {
+  font-size: 1.35rem;
+  line-height: 1.3;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.lesson h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.5rem;
+}
+
+.lesson p {
+  margin: 0.5rem 0;
+}
+
+/* An empty status region takes no space. */
+.lesson p[role='status']:empty {
+  margin: 0;
+}
+
+.lesson .muted {
+  color: var(--muted);
+}
+
+.lesson .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lesson .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lesson .huge:lang(te) {
+  font-size: 3.5rem;
+  line-height: 1.7;
+  text-align: center;
+  margin: 0.25rem 0;
+}
+
+.lesson .question {
+  font-size: 1.8rem;
+  font-weight: 600;
+}
+
+/* `:lang(te)` in app.css also matches romanized text. Only Telugu script is larger. */
+.lesson :lang(te-Latn) {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.lesson .rom {
+  font-size: 1.2rem;
+}
+
+/* --- Buttons: at least 44 by 44 CSS px ------------------------------------------------------ */
+
+.lesson .btn,
+.lesson .chip,
+.lesson summary {
+  font: inherit;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.lesson .primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.lesson .link {
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.lesson .grow {
+  flex: 1;
+}
+
+.lesson .wide {
+  width: 100%;
+  margin-top: 0.375rem;
+}
+
+.lesson .play {
+  border: 2px solid var(--accent);
+  min-height: 56px;
+}
+
+.lesson .chip {
+  border-radius: 22px;
+  font-size: 0.875rem;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.lesson .chip[aria-pressed='true'] {
+  background: var(--selected);
+  border-width: 2px;
+}
+
+.lesson button:focus-visible,
+.lesson summary:focus-visible,
+.lesson h1:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* --- Layout --------------------------------------------------------------------------------- */
+
+.lesson header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.5rem 0;
+}
+
+.lesson header .close {
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.lesson .count {
+  white-space: nowrap;
+}
+
+.lesson .switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.lesson header .switches {
+  margin-left: auto;
+}
+
+.lesson progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent);
+}
+
+.lesson .panes {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.lesson .stim {
+  padding: 0.75rem 0.875rem;
+  background: var(--surface);
+  border-bottom: 2px solid var(--line);
+}
+
+.lesson .resp {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 0.875rem 1rem;
+}
+
+/* The buttons are in the normal page flow, so they never cover content. */
+.lesson .bottom {
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.lesson .actions,
+.lesson .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.5rem 0;
+}
+
+/* Tracing: "Done" is first for the keyboard, "Back" shows to its left. */
+.lesson .actions .before {
+  order: -1;
+}
+
+@media (min-width: 48rem) {
+  .lesson .panes {
+    display: grid;
+    grid-template-columns: 45% 1fr;
+  }
+  .lesson .stim {
+    padding: 2rem;
+    border-bottom: 0;
+    border-right: 2px solid var(--line);
+  }
+  .lesson .resp {
+    padding: 2rem;
+  }
+}
+
+.lesson .plain-page {
+  padding: 1.5rem;
+  max-width: 40rem;
+}
+
+/* --- Content -------------------------------------------------------------------------------- */
+
+.lesson ul.words {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.lesson .choice {
+  width: 100%;
+  flex-direction: column;
+  gap: 0;
+}
+
+.lesson .choice[aria-pressed='true'] {
+  border: 3px solid var(--accent);
+  background: var(--selected);
+}
+
+@media (min-width: 48rem) {
+  .lesson ul.words {
+    grid-template-columns: 1fr;
+  }
+  .lesson .choice {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+}
+
+.lesson .word {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.lesson .word .huge {
+  align-self: center;
+}
+
+.lesson ul.items {
+  list-style: none;
+  padding: 0;
+}
+
+.lesson ul.items li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.25rem 0;
+}
+
+.lesson ul.items.large li {
+  justify-content: center;
+}
+
+.lesson ul.items.large .script {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 2rem;
+}
+
+.lesson .notice {
+  display: flex;
+  gap: 0.5rem;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 0.5rem 0.75rem;
+}
+
+.lesson .hint,
+.lesson .warn,
+.lesson .failure {
+  font-size: 0.875rem;
+}
+
+.lesson .placeholder {
+  border: 2px dashed var(--line);
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+
+.lesson .tip {
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.lesson .feedback {
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  margin: 0.5rem 0;
+}
+
+.lesson .feedback.ok {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.lesson .feedback.bad {
+  background: var(--bad-bg);
+  border: 2px dashed var(--bad);
+  color: var(--bad);
+}
+
+.lesson .fb-title {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.lesson ul.pairs {
+  list-style: none;
+  padding: 0;
+}
+
+.lesson table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.lesson caption {
+  text-align: left;
+}
+
+.lesson th,
+.lesson td {
+  text-align: left;
+  padding: 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.lesson .save-failed {
+  border-block: 2px solid var(--bad);
+  background: var(--bad-bg);
+  color: var(--bad);
+  padding: 0.25rem 0.875rem;
+}
+
+.lesson .save-failed .btn {
+  color: var(--fg);
+}
+
+.lesson dialog {
+  background: var(--bg);
+  color: var(--fg);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 1.125rem;
+  width: calc(100% - 2rem);
+  max-width: 26rem;
+}
+
+.lesson dialog::backdrop {
+  background: rgb(0 0 0 / 0.62);
+}
+
+@media (forced-colors: active) {
+  .lesson .chip[aria-pressed='true'],
+  .lesson .choice[aria-pressed='true'] {
+    border-width: 5px;
+  }
+}

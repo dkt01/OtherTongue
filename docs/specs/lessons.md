@@ -348,13 +348,13 @@ Lessons: 4 (a strict pack keeps 1, an alpha pack keeps 3)
 2. ADR-0006 D6 rule 4 (no-audio limit) is not checked in alpha mode. The counts of D6 rule 5 are printed.
 3. ADR-0006 D12 rule 4 is not checked in alpha mode. A step with an `audio` facet and no shipped clip is kept.
 4. If an item in an alpha pack has no clip, the player can speak its `script` with the device voice. ADR-0006 D9 rules 1 to 5 apply.
-5. The "Sound steps" setting, the header button and the reading version follow ADR-0012 section 6, rules 5 to 9.
+5. The "Sound steps" setting, the header button and the reading version follow ADR-0012 section 6, rules 5 to 9. The header button has the fixed name "Sound". Turning sound off changes an open sound step at once. A step that already shows a reading version, or already has an answer, does not change: the new value applies from the next step.
 
 | Case | What a step with an audio facet shows |
 |---|---|
 | "Sound steps" is off (Settings, the header button, or the voice-check answer "I cannot hear audio") | The reading version: script, romanization and meaning, with the heading "Reading version: sound is off". Not scored. "Continue" sends `skip`. |
 | On, the item has no shipped clip, and the device has no Telugu voice or the voice-check answer is "No" | The reading version, with the heading "Reading version: no Telugu voice on this device". "Continue" sends `skip`. |
-| On, the voice check passed, playback fails | "Audio is not available on this device" in a polite status region, and the skip |
+| On, the voice check passed, playback fails | "Audio is not available on this device" in a polite status region, the skip and "Show reading version" |
 | On, a clip or the device voice plays | The normal step, with the skip (ADR-0010 section 5, rule 8) |
 
 6. Every device-voice play control shows "Draft audio", once for each step.
@@ -407,7 +407,7 @@ createLessonEngine(compareAnswer: CompareAnswer): {
 |---|---|
 | `LessonInput` | `lesson`, `records` (lexemes with their forms, examples and notes), `dueReviews` (copies of `recognition`, `listening` or `recall` steps), `seed` |
 | `EngineState` | `lessonId`, `records`, `steps` (due reviews, then lesson steps), `seed`, `position`, `step` (null when complete), `results` (`step`, `item`, `outcome`) |
-| `Action` | `continue`; `answer` with `value` (a choice ref, a typed answer, or `{ left, right }`); `skip`; `reveal`; `done` (tracing) |
+| `Action` | `continue`; `answer` with `value` (a choice ref, a typed answer, or `{ left, right }`); `skip`; `reveal`; `look-back`; `done` (tracing) |
 | `EngineEvent` | `lesson.started` (`lessonId`); `review`; `lesson.completed` (`lessonId`) |
 | `review` record | `lessonId`, `item`, `quizType`, `prompt`, `answer`, `outcome` (not `skipped`) |
 
@@ -423,10 +423,13 @@ Outcomes:
 | recall | second `ambiguous` | `hint` |
 | matching | each pair: the first try from its left side matches; does not match | `correct`; `wrong` (one outcome and one review record for each pair) |
 | any scored step | `reveal` | `hint` (a matching pair with an outcome keeps it) |
+| any open scored step | `look-back` | `hint`, with its review record, at once. The step stays open (`hinted` in the step state). A later answer, `reveal` or `skip` gives no second record, and the outcome stays `hint` (a matching pair with an outcome keeps it). |
 | a step with an audio facet | `skip` | `skipped`, no review record |
 | tracing | `done` | none |
 
 Review facets: a recall answer facet is `script`; a listening prompt is `audio`; a matching step uses `left` as prompt and `right` as answer.
+
+The lesson player is in `apps/web/src/lib/player/`. It sends `look-back` when the learner presses "Back" (or makes the back gesture) on an open scored step. It does not send it for a reading version or after a playback failure. It maps each intent to a stored event with `toEventInput` (`record.ts`). A quiz type gets its answer controls by one entry in `quiz-items.ts`.
 
 Rules for the caller:
 

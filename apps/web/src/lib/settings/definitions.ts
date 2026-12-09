@@ -19,6 +19,21 @@ const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean';
 export const KEYBOARD_MODES = ['auto', 'system'] as const;
 export type KeyboardMode = (typeof KEYBOARD_MODES)[number];
 
+/** The learner's answer to "Did you hear Telugu?" for one voice (ADR-0006 D9, rule 3). */
+export interface VoiceCheck {
+  voiceURI: string;
+  answer: 'yes' | 'no' | 'cannot-hear';
+}
+
+const isVoiceCheck = (v: unknown): v is VoiceCheck | null => {
+  if (v === null) return true;
+  const check = v as Partial<VoiceCheck> | undefined;
+  return (
+    typeof check?.voiceURI === 'string' &&
+    ['yes', 'no', 'cannot-hear'].includes(check.answer as string)
+  );
+};
+
 export const settingDefs = {
   /** Telugu keyboard: show the on-screen panel (auto) or leave it to the device (system). */
   keyboardMode: {
@@ -29,6 +44,15 @@ export const settingDefs = {
   keyboardHidden: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
   /** Telugu keyboard: the one-time hint has been shown. */
   keyboardHintSeen: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
+  /** "Sound steps" (ADR-0012 section 6, rule 5). Off shows the reading version of a sound step. */
+  soundSteps: { default: true, isValid: isBoolean } satisfies SettingDef<boolean>,
+  /** The voice check. The device voice bead (OtherTongue-6l7.158) writes it. */
+  voiceCheck: {
+    default: null,
+    isValid: isVoiceCheck,
+  } satisfies SettingDef<VoiceCheck | null>,
+  /** Lesson start screen: the learner closed the first-run tip. */
+  lessonTipSeen: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
 };
 
 export type SettingKey = keyof typeof settingDefs;

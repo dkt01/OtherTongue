@@ -80,6 +80,7 @@ export function availableActions(step: StepState | null): Action['type'][] {
     (step.kind === 'matching' && !step.closed);
   if (open) {
     actions.push('answer', 'reveal');
+    if (!('hinted' in step && step.hinted)) actions.push('look-back');
     if ('quiz' in step && hasAudioFacet(step.quiz)) actions.push('skip');
   }
   return actions;
@@ -242,10 +243,14 @@ function settle(
 function giveUp(state: EngineState, step: StepState, outcome: 'hint' | 'skipped'): EngineResult {
   if (step.kind === 'choice' || step.kind === 'recall') {
     if (step.outcome !== null) return unchanged(state);
+    // A step that already counts as a hint keeps that outcome and its one record.
+    const final = step.hinted ? 'hint' : outcome;
     // An earlier `ambiguous` or `wrong-script` result no longer describes the step.
     const ended =
-      step.kind === 'recall' ? { ...step, lastResult: null, outcome } : { ...step, outcome };
-    return settle(state, ended, [{ item: step.quiz.target, outcome }]);
+      step.kind === 'recall'
+        ? { ...step, lastResult: null, outcome: final }
+        : { ...step, outcome: final };
+    return settle(state, ended, step.hinted ? [] : [{ item: step.quiz.target, outcome }]);
   }
   if (step.kind === 'matching') {
     if (step.closed) return unchanged(state);
@@ -262,6 +267,26 @@ function giveUp(state: EngineState, step: StepState, outcome: 'hint' | 'skipped'
   return unchanged(state);
 }
 
+/** Marks an open scored step as `hint`. The step stays open, and nothing is shown. */
+function lookBack(state: EngineState, step: StepState): EngineResult {
+  if (step.kind === 'choice' || step.kind === 'recall') {
+    if (step.outcome !== null || step.hinted) return unchanged(state);
+    return settle(state, { ...step, hinted: true }, [{ item: step.quiz.target, outcome: 'hint' }]);
+  }
+  if (step.kind === 'matching') {
+    if (step.closed || step.hinted) return unchanged(state);
+    const open = step.quiz.pairs.filter((ref) => !Object.hasOwn(step.outcomes, ref));
+    const outcomes = { ...step.outcomes };
+    for (const ref of open) outcomes[ref] = 'hint';
+    return settle(
+      state,
+      { ...step, outcomes, hinted: true },
+      open.map((item) => ({ item, outcome: 'hint' })),
+    );
+  }
+  return unchanged(state);
+}
+
 function unchanged(state: EngineState): EngineResult {
   return { state, events: [] };
 }
@@ -273,8 +298,13 @@ function answerChoice(state: EngineState, step: Of<'choice'>, value: AnswerValue
   if (step.outcome !== null || typeof value !== 'string' || !step.options.includes(value)) {
     return unchanged(state);
   }
-  const outcome: Outcome = value === step.quiz.target ? 'correct' : 'wrong';
-  return settle(state, { ...step, chosen: value, outcome }, [{ item: step.quiz.target, outcome }]);
+  const graded: Outcome = value === step.quiz.target ? 'correct' : 'wrong';
+  const outcome: Outcome = step.hinted ? 'hint' : graded;
+  return settle(
+    state,
+    { ...step, chosen: value, outcome },
+    step.hinted ? [] : [{ item: step.quiz.target, outcome }],
+  );
 }
 
 /** Nothing but spaces and invisible format characters, for example a zero-width space. */
@@ -298,10 +328,11 @@ function answerRecall(
   else if (result.kind === 'near' || result.kind === 'wrong') outcome = 'wrong';
   else if (result.kind === 'ambiguous' && ambiguousCount >= 2) outcome = 'hint';
   // `wrong-script`, and the first `ambiguous` answer, ask again with no outcome.
+  if (outcome && step.hinted) outcome = 'hint';
   return settle(
     state,
     { ...step, attempts, ambiguousCount, lastResult: result, outcome },
-    outcome ? [{ item: step.quiz.target, outcome }] : [],
+    outcome && !step.hinted ? [{ item: step.quiz.target, outcome }] : [],
   );
 }
 
@@ -367,6 +398,8 @@ function advanceWith(
       return answer(state, step, action.value, compareAnswer);
     case 'reveal':
       return giveUp(state, step, 'hint');
+    case 'look-back':
+      return lookBack(state, step);
     case 'skip':
       return 'quiz' in step && hasAudioFacet(step.quiz)
         ? giveUp(state, step, 'skipped')

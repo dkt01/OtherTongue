@@ -1,0 +1,204 @@
+/**
+ * The state of the lesson player around the engine: earlier steps for "Back", the reading version,
+ * a playback failure and the answer that the learner has not checked yet. Pure: every function
+ * returns a new session and the engine events to save.
+ */
+import { canContinue, hasAudioFacet, type LessonEngine } from '../lesson/engine';
+import type { Action, EngineEvent, EngineState, LessonInput, StepState } from '../lesson/types';
+
+export type AnswerValue = Extract<Action, { type: 'answer' }>['value'];
+
+/** Why a sound step shows as a reading version (ADR-0012 section 6, rule 7). */
+export type ReadingReason = 'sound-off' | 'no-voice';
+
+export interface Sound {
+  /** The saved "Sound steps" setting. */
+  on: boolean;
+  /** The device has a Telugu voice, and the voice check did not say "No". */
+  voice: boolean;
+}
+
+export interface Session {
+  readonly engine: EngineState;
+  /** `past[i]` is the engine state in which the learner left step `i`. */
+  readonly past: readonly EngineState[];
+  /** The step on screen. Less than `engine.position` for an earlier step. */
+  readonly view: number;
+  /** Steps that show as a reading version, by position. */
+  readonly reading: Readonly<Record<number, ReadingReason>>;
+  /** Steps whose audio did not play. */
+  readonly failed: Readonly<Record<number, boolean>>;
+  /** Answers that the learner has not checked yet, by position. */
+  readonly drafts: Readonly<Record<number, AnswerValue[]>>;
+}
+
+export interface Change {
+  session: Session;
+  events: EngineEvent[];
+}
+
+export const quizNeedsSound = hasAudioFacet;
+
+export function needsSound(step: StepState | null): boolean {
+  return !!step && 'quiz' in step && hasAudioFacet(step.quiz);
+}
+
+/** A scored step with no outcome yet. */
+export function isOpen(step: StepState | null): boolean {
+  if (!step) return false;
+  if (step.kind === 'choice' || step.kind === 'recall') return step.outcome === null;
+  return step.kind === 'matching' && !step.closed;
+}
+
+function isHinted(step: StepState | null): boolean {
+  return !!step && 'hinted' in step && step.hinted === true;
+}
+
+export function readingReason(step: StepState | null, sound: Sound): ReadingReason | undefined {
+  if (!needsSound(step)) return undefined;
+  if (!sound.on) return 'sound-off';
+  return sound.voice ? undefined : 'no-voice';
+}
+
+/** Decides how the current step shows. It happens once, when the learner arrives. */
+function enter(session: Session, sound: Sound): Session {
+  const reason = readingReason(session.engine.step, sound);
+  if (!reason) return session;
+  return { ...session, reading: { ...session.reading, [session.engine.position]: reason } };
+}
+
+export function startSession(engine: LessonEngine, input: LessonInput, sound: Sound): Change {
+  const { state, events } = engine.startLesson(input);
+  const session = { engine: state, past: [], view: 0, reading: {}, failed: {}, drafts: {} };
+  return { session: enter(session, sound), events };
+}
+
+/** Sends one action to the engine. An action that does not fit returns the same session. */
+export function act(engine: LessonEngine, session: Session, action: Action, sound: Sound): Change {
+  const before = session.engine;
+  const { state, events } = engine.advance(before, action);
+  if (state === before) return { session, events };
+  if (state.position === before.position) {
+    return { session: { ...session, engine: state }, events };
+  }
+  const past = [...session.past];
+  past[before.position] = before;
+  return {
+    session: enter({ ...session, engine: state, past, view: state.position }, sound),
+    events,
+  };
+}
+
+/**
+ * "Check": sends each drafted answer. `changed` is false for no answer or a blank one, so the
+ * player can ask for one.
+ */
+export function check(
+  engine: LessonEngine,
+  session: Session,
+  sound: Sound,
+): Change & { changed: boolean } {
+  let current = session;
+  const events: EngineEvent[] = [];
+  for (const value of session.drafts[session.engine.position] ?? []) {
+    const result = act(engine, current, { type: 'answer', value }, sound);
+    current = result.session;
+    events.push(...result.events);
+  }
+  return { session: current, events, changed: current !== session };
+}
+
+/**
+ * Leaves the current step: "Continue", "Done" or "Skip this step". A reading version and a skip
+ * send `skip` first (ADR-0012 section 6, rule 8).
+ */
+export function leaveStep(engine: LessonEngine, session: Session, sound: Sound): Change {
+  const step = session.engine.step;
+  if (!step) return { session, events: [] };
+  if (step.kind === 'tracing') return act(engine, session, { type: 'done' }, sound);
+  if (canContinue(step)) return act(engine, session, { type: 'continue' }, sound);
+  const skipped = act(engine, session, { type: 'skip' }, sound);
+  const moved = act(engine, skipped.session, { type: 'continue' }, sound);
+  return { session: moved.session, events: [...skipped.events, ...moved.events] };
+}
+
+/**
+ * True if "Back" now makes the current step a hint (design option C, "Looking back counts as a
+ * hint"). Not for a reading version, and not when the audio failed: the learner cannot answer.
+ */
+export function backCountsAsHint(session: Session): boolean {
+  const { position, step } = session.engine;
+  return (
+    session.view === position &&
+    isOpen(step) &&
+    !isHinted(step) &&
+    !session.reading[position] &&
+    !session.failed[position]
+  );
+}
+
+/**
+ * True while the current step is a hint that the learner can still answer. A reading version has
+ * nothing to answer, so it says nothing about the hint.
+ */
+export function showsHint(session: Session): boolean {
+  const { position, step } = session.engine;
+  return isHinted(step) && isOpen(step) && !session.reading[position] && !session.failed[position];
+}
+
+/** Shows an earlier step, or a later one up to the current step. */
+export function show(engine: LessonEngine, session: Session, view: number, sound: Sound): Change {
+  const target = Math.max(0, Math.min(view, session.engine.position));
+  let current = session;
+  let events: EngineEvent[] = [];
+  if (target < session.view && backCountsAsHint(session)) {
+    ({ session: current, events } = act(engine, session, { type: 'look-back' }, sound));
+  }
+  return { session: { ...current, view: target }, events };
+}
+
+/** The step that the screen shows. Null after the last step. */
+export function stepOnScreen(session: Session): StepState | null {
+  return session.view < session.engine.position
+    ? (session.past[session.view]?.step ?? null)
+    : session.engine.step;
+}
+
+export function setDraft(session: Session, draft: AnswerValue[]): Session {
+  return { ...session, drafts: { ...session.drafts, [session.engine.position]: draft } };
+}
+
+/**
+ * A change of the "Sound" switch. Turning sound off changes an open sound step at once (spec
+ * lessons.md, case 14). A reading version and an answered step stay as they are, so the change
+ * applies from the next step.
+ */
+export function soundChanged(session: Session, sound: Sound): Session {
+  const { position, step } = session.engine;
+  if (sound.on || !isOpen(step) || !needsSound(step) || session.reading[position]) return session;
+  return { ...session, reading: { ...session.reading, [position]: 'sound-off' } };
+}
+
+export function playbackFailed(session: Session): Session {
+  const { position } = session.engine;
+  return { ...session, failed: { ...session.failed, [position]: true } };
+}
+
+/** The learner takes the reading version after a playback failure. */
+export function showReading(session: Session): Session {
+  const { position, step } = session.engine;
+  if (!isOpen(step) || !needsSound(step)) return session;
+  return { ...session, reading: { ...session.reading, [position]: 'no-voice' } };
+}
+
+export type MainButton = 'check' | 'continue' | 'done' | 'skip' | 'return';
+
+/** What the one main button does now. */
+export function mainButton(session: Session): MainButton {
+  const { position, step } = session.engine;
+  if (session.view < position) return 'return';
+  if (!step) return 'continue';
+  if (step.kind === 'tracing') return 'done';
+  if (session.reading[position] || canContinue(step)) return 'continue';
+  return session.failed[position] && needsSound(step) ? 'skip' : 'check';
+}

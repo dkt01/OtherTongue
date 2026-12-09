@@ -240,9 +240,9 @@ describe('available actions', () => {
       availableActions(run(quizzes(quiz), taken).state.step);
 
     expect(availableActions(engine.startLesson(fixtureInput()).state.step)).toEqual(['continue']);
-    expect(of(recognition)).toEqual(['answer', 'reveal']);
+    expect(of(recognition)).toEqual(['answer', 'reveal', 'look-back']);
     expect(of(recall, reveal)).toEqual(['continue']);
-    expect(of(matching)).toEqual(['answer', 'reveal', 'skip']);
+    expect(of(matching)).toEqual(['answer', 'reveal', 'look-back', 'skip']);
     expect(of(matching, skip)).toEqual(['continue']);
     expect(of({ type: 'tracing', target: 'te-akshara-a' })).toEqual(['done']);
     expect(of(recall, reveal, next)).toEqual([]);
@@ -390,6 +390,69 @@ describe('recall outcomes', () => {
   });
 });
 
+describe('look-back', () => {
+  const lookBack: Action = { type: 'look-back' };
+  const reviews = (events: EngineEvent[]) =>
+    events.flatMap((e) => (e.type === 'review' ? [`${e.item} ${e.outcome}`] : []));
+
+  it('counts an open choice step as a hint, keeps it open and shows nothing', () => {
+    const { state, events } = run(quizzes(recognition), [lookBack]);
+    expect(state.step).toMatchObject({ hinted: true, outcome: null, chosen: null });
+    expect(reviews(events)).toEqual(['te-amma hint']);
+    expect(availableActions(state.step)).toEqual(['answer', 'reveal']);
+  });
+
+  it.each([say('te-amma'), say('te-akka'), reveal])(
+    'keeps the outcome hint and makes no second record after %o',
+    (action) => {
+      const { state, events } = run(quizzes(recognition), [lookBack, action]);
+      expect(state.step).toMatchObject({ outcome: 'hint' });
+      expect(reviews(events)).toEqual(['te-amma hint']);
+      expect(state.results).toHaveLength(1);
+    },
+  );
+
+  it('records one hint for two look-backs', () => {
+    expect(reviews(run(quizzes(recognition), [lookBack, lookBack]).events)).toHaveLength(1);
+  });
+
+  it('keeps hint for a recall answer, and still asks again for the wrong script', () => {
+    const wrongScript = createLessonEngine((input) =>
+      input === 'x' ? { kind: 'wrong-script' } : { kind: 'exact' },
+    );
+    const asked = run(quizzes(recall), [lookBack, say('x')], wrongScript);
+    expect(asked.state.step).toMatchObject({ outcome: null, attempts: 1 });
+    const answered = run(quizzes(recall), [lookBack, say('x'), say('y')], wrongScript);
+    expect(answered.state.step).toMatchObject({ outcome: 'hint' });
+    expect(reviews(answered.events)).toEqual(['te-anna hint']);
+  });
+
+  it('gives each open pair of a matching step a hint, and the step can still be finished', () => {
+    const { state, events } = run(quizzes(matching), [
+      pair('te-amma', 'te-amma'),
+      lookBack,
+      pair('te-akka', 'te-akka'),
+      pair('te-anna', 'te-anna'),
+    ]);
+    expect(reviews(events)).toEqual(['te-amma correct', 'te-akka hint', 'te-anna hint']);
+    expect(state.step).toMatchObject({ closed: true, hinted: true });
+  });
+
+  it('does not turn a hinted audio step into a skip', () => {
+    const { state, events } = run(quizzes(matching), [lookBack, skip]);
+    expect(state.step).toMatchObject({ closed: true });
+    expect(state.results.map((r) => r.outcome)).toEqual(['hint', 'hint', 'hint']);
+    expect(reviews(events)).toHaveLength(3);
+  });
+
+  it('does nothing on a step that is answered or not scored', () => {
+    const answered = run(quizzes(recognition), [reveal]).state;
+    expect(engine.advance(answered, lookBack).state).toBe(answered);
+    const words = engine.startLesson(fixtureInput()).state;
+    expect(engine.advance(words, lookBack).state).toBe(words);
+  });
+});
+
 // A seeded loop instead of a property-testing library.
 describe('properties', () => {
   const refs = ['te-amma', 'te-akka', 'te-anna'];
@@ -398,6 +461,7 @@ describe('properties', () => {
     done,
     skip,
     reveal,
+    { type: 'look-back' },
     ...refs.map(say),
     ...['అన్న', 'anna', 'kalu', 'kaalu', 'nope', ''].map(say),
     ...refs.flatMap((left) => refs.map((right) => pair(left, right))),

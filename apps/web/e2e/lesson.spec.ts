@@ -1,0 +1,422 @@
+// The lesson player: the main path, "Back", exit, and the sound cases of docs/specs/lessons.md.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import {
+  button,
+  expectStep,
+  finishLesson,
+  goToStep,
+  heading,
+  LESSON_ID,
+  openLesson,
+  press,
+  reviews,
+  storedEvents,
+} from './lib/lesson';
+import { waitForServiceWorker } from './lib/service-worker';
+
+test('a lesson runs from start to end and saves its events', async ({ page }) => {
+  await openLesson(page);
+  await expect(heading(page)).toHaveText('Fixture lesson');
+  await expect(page).toHaveTitle('Fixture lesson - Other Tongue');
+  await finishLesson(page);
+
+  await expect(page.getByText('0 right, 5 to review, 1 step skipped.')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'mother' })).toBeVisible();
+  await expect.poll(async () => (await storedEvents(page)).length).toBe(7);
+  const events = await storedEvents(page);
+  expect(events[0]).toMatchObject({ type: 'lesson.started', payload: { lessonId: LESSON_ID } });
+  expect(events.at(-1)).toMatchObject({ type: 'lesson.completed' });
+  expect(await reviews(page)).toEqual([
+    'recognition te-amma hint',
+    'matching te-amma hint',
+    'matching te-akka hint',
+    'matching te-anna hint',
+    'recall te-anna hint',
+  ]);
+
+  await press(page, 'Back to the path');
+  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(page).toHaveURL('/');
+});
+
+test('with no network, a lesson runs to the end and the progress stays', async ({
+  page,
+  context,
+}) => {
+  await openLesson(page);
+  await waitForServiceWorker(page);
+  await context.setOffline(true);
+  await page.reload();
+
+  await finishLesson(page);
+  await expect.poll(async () => (await storedEvents(page)).length).toBe(7);
+
+  await page.reload();
+  await expect(heading(page)).toHaveText('Fixture lesson');
+  expect(await storedEvents(page)).toHaveLength(7);
+});
+
+test('leaving a lesson asks first, and the next run starts at step 1', async ({ page }) => {
+  await openLesson(page);
+  await goToStep(page, 3);
+
+  await press(page, 'Leave lesson');
+  const dialog = page.getByRole('dialog', { name: 'Leave this lesson?' });
+  await expect(dialog).toBeVisible();
+  await press(page, 'Keep learning');
+  await expect(dialog).toBeHidden();
+  await expectStep(page, 3, 'Choose the meaning');
+
+  await press(page, 'Leave lesson');
+  await dialog.getByRole('button', { name: 'Leave lesson' }).click();
+  await expect(heading(page)).toHaveText('Other Tongue');
+
+  await page.goto(`/lesson/${LESSON_ID}`);
+  await press(page, 'Start lesson');
+  await expectStep(page, 1, 'New words');
+  await expect(button(page, 'Back')).toHaveCount(0);
+});
+
+test('"Back" shows earlier steps read only and makes an open quiz a hint', async ({ page }) => {
+  await openLesson(page);
+  await goToStep(page, 3);
+  await expect(button(page, 'Back')).toHaveAccessibleDescription(
+    'Back before you answer counts as a hint.',
+  );
+
+  await press(page, 'Back');
+  await expectStep(page, 2, 'Step 2, earlier, read only: Note');
+  await expect(heading(page)).toBeFocused();
+  await expect(page.getByText('Earlier step. Read only.')).toBeVisible();
+  await expect(page.getByText('You looked back before you answered step 3.')).toBeVisible();
+  // "Next step" is hidden when the next step is the current step.
+  await expect(button(page, 'Next step')).toHaveCount(0);
+  await expect(page.getByRole('progressbar')).toHaveAccessibleName(
+    'Lesson progress: step 3 of 7 reached',
+  );
+
+  await press(page, 'Back');
+  await expectStep(page, 1, /New words/);
+  await press(page, 'Next step');
+  await expectStep(page, 2, /Note/);
+  await press(page, 'Return to step 3');
+  await expectStep(page, 3, 'Choose the meaning');
+  await expect(
+    page.getByText('This step now counts as a hint. You can still answer.'),
+  ).toBeVisible();
+  await expect(button(page, 'Back')).toHaveAccessibleDescription('');
+  await expect(button(page, 'Check')).toBeVisible();
+  expect(await reviews(page)).toEqual(['recognition te-amma hint']);
+
+  // "Back" from the next open quiz counts for that step. The answered step gets no new record.
+  await press(page, 'Show answer');
+  await press(page, 'Continue');
+  await press(page, 'Back');
+  await expectStep(page, 3, /Choose the meaning/);
+  await expect(page.getByText('The answer is:')).toBeVisible();
+  await expect(button(page, 'Show answer')).toHaveCount(0);
+  await expect
+    .poll(() => reviews(page))
+    .toEqual(['recognition te-amma hint', 'listening te-akka hint']);
+});
+
+test('the browser back gesture works like "Back"', async ({ page }) => {
+  await openLesson(page);
+  await goToStep(page, 3);
+  const dialog = page.getByRole('dialog');
+
+  await page.goBack();
+  await expectStep(page, 2, /Note/);
+  await expect(page.getByText('You looked back before you answered step 3.')).toBeVisible();
+  await page.goBack();
+  await expectStep(page, 1, /New words/);
+
+  // On step 1 it asks before it leaves. In the dialog it closes the dialog.
+  await page.goBack();
+  await expect(dialog).toBeVisible();
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+  await expectStep(page, 1, /New words/);
+
+  await press(page, 'Return to step 3');
+  await page.goBack();
+  await expectStep(page, 2, /Note/);
+});
+
+test('on the end screen, the back gesture goes to the path', async ({ page }) => {
+  await openLesson(page);
+  await finishLesson(page);
+  await page.goBack();
+  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(page).toHaveURL('/');
+});
+
+test('"Do the lesson again" starts at step 1', async ({ page }) => {
+  await openLesson(page);
+  await finishLesson(page);
+  await press(page, 'Do the lesson again');
+  await expectStep(page, 1, 'New words');
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('"Check" with no answer asks for one, each time', async ({ page }) => {
+  await openLesson(page);
+  await goToStep(page, 6);
+  await press(page, 'Check');
+  const message = page.getByText('Type an answer.');
+  await expect(message).toBeVisible();
+  const first = await message.elementHandle();
+  await press(page, 'Check');
+  // A new node in the status region, so that a screen reader says it again.
+  await expect.poll(() => first!.evaluate((node) => node.isConnected)).toBe(false);
+  await expect(message).toBeVisible();
+});
+
+test('the "Romanization" switch adds nothing to a quiz before the answer', async ({ page }) => {
+  await openLesson(page);
+  await goToStep(page, 3);
+  await expect(button(page, 'Romanization')).toHaveAttribute('aria-pressed', 'true');
+  const step = page.locator('.panes');
+  await expect(step.locator('p[lang="te"]')).toHaveText('అమ్మ');
+  await expect(step).not.toContainText('amma');
+  await expect(step).not.toContainText('mother');
+  await press(page, 'Show answer');
+  await expect(step).toContainText('amma');
+});
+
+test('the helper switches hide romanization and English in a word step', async ({ page }) => {
+  await openLesson(page);
+  await press(page, 'Start lesson');
+  const card = page.locator('.word');
+  await expect(card).toContainText('amma');
+  await expect(card).toContainText('mother');
+
+  await press(page, 'Romanization');
+  await press(page, 'English');
+  await expect(card).not.toContainText('amma');
+  await expect(card).not.toContainText('mother');
+  await press(page, 'Show romanization');
+  await expect(card).toContainText('amma');
+});
+
+test('with "Sound steps" off, a listening step is a reading version', async ({ page }) => {
+  await openLesson(page);
+  await press(page, 'Sound');
+  await goToStep(page, 3);
+  await press(page, 'Show answer');
+  await press(page, 'Continue');
+
+  await expectStep(page, 4, 'Reading version: sound is off');
+  await expect(page.locator('.panes')).toContainText('akka');
+  await expect(page.locator('.panes')).toContainText('older sister');
+  await expect(button(page, 'Show answer')).toHaveCount(0);
+  await expect(button(page, 'Back')).toHaveAccessibleDescription('');
+
+  // Turning sound on applies from the next step.
+  await press(page, 'Sound');
+  await expectStep(page, 4, 'Reading version: sound is off');
+  await press(page, 'Continue');
+  await expectStep(page, 5, 'Match the pairs');
+  // The earlier view of a reading version is the reading version.
+  await press(page, 'Back');
+  await expectStep(page, 4, /Reading version: sound is off/);
+  await press(page, 'Return to step 5');
+  await press(page, 'Show answer');
+  await press(page, 'Continue');
+  await press(page, 'Show answer');
+  await press(page, 'Continue');
+  await press(page, 'Done');
+  await expect(page.getByText('1 step read, not scored (sound off).')).toBeVisible();
+  expect((await reviews(page)).filter((r) => r.startsWith('listening'))).toEqual([]);
+  await expect.poll(async () => (await storedEvents(page)).at(-1)?.type).toBe('lesson.completed');
+});
+
+test('with no Telugu voice, a sound step says why it is a reading version', async ({ page }) => {
+  await openLesson(page, { voice: false });
+  await press(page, 'Start lesson');
+  await expect(page.getByText('No audio for this word')).toBeVisible();
+  await press(page, 'Continue');
+  await press(page, 'Continue');
+  await press(page, 'Show answer');
+  await press(page, 'Continue');
+  await expectStep(page, 4, 'Reading version: no Telugu voice on this device');
+});
+
+test('the "Sound" switch changes the open step and stays saved', async ({ page }) => {
+  await openLesson(page);
+  await goToStep(page, 4);
+  await press(page, 'Sound');
+  await expectStep(page, 4, 'Reading version: sound is off');
+  await expect(button(page, 'Sound')).toBeFocused();
+  await expect(button(page, 'Sound')).toHaveAttribute('aria-pressed', 'false');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Reading version: sound is off' }),
+  ).toHaveCount(1);
+
+  await page.reload();
+  await expect(button(page, 'Sound')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('when audio fails, the step offers a skip and the reading version', async ({ page }) => {
+  await openLesson(page);
+  await goToStep(page, 4);
+  await press(page, 'Play audio, item 4');
+  await expect(page.getByText('Audio is not available on this device')).toBeVisible();
+  await expect(button(page, 'Play audio, item 4')).toBeFocused();
+  await expect(button(page, 'Skip this step')).toBeVisible();
+  // The learner cannot answer, so "Back" does not count.
+  await expect(button(page, 'Back')).toHaveAccessibleDescription('');
+  await press(page, 'Back');
+  await press(page, 'Return to step 4');
+  expect((await reviews(page)).filter((r) => r.startsWith('listening'))).toEqual([]);
+
+  await press(page, 'Show reading version');
+  await expectStep(page, 4, 'Reading version: no Telugu voice on this device');
+  await expect(heading(page)).toBeFocused();
+});
+
+test('on a tracing step, "Done" is before "Back" for the keyboard and after it on screen', async ({
+  page,
+}) => {
+  await openLesson(page);
+  await goToStep(page, 7);
+  const done = button(page, 'Done');
+  const back = button(page, 'Back');
+  await heading(page).focus();
+  await page.keyboard.press('Tab');
+  await expect(done).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(back).toBeFocused();
+  expect((await back.boundingBox())!.x).toBeLessThan((await done.boundingBox())!.x);
+});
+
+/** Presses Tab until the control has the focus, then Enter. */
+async function activate(page: Page, name: string) {
+  const target = button(page, name);
+  await expect(target).toBeVisible();
+  await page.waitForTimeout(320);
+  for (let i = 0; i < 30; i++) {
+    if (await target.evaluate((node) => node === document.activeElement)) break;
+    await page.keyboard.press('Tab');
+  }
+  await expect(target).toBeFocused();
+  await page.keyboard.press('Enter');
+}
+
+test('a lesson works with the keyboard only, and the focus follows', async ({ page }) => {
+  await openLesson(page);
+  await activate(page, 'Start lesson');
+  await expect(heading(page)).toBeFocused();
+  await activate(page, 'Continue');
+  await expect(heading(page)).toHaveText('Note');
+  await expect(heading(page)).toBeFocused();
+  await activate(page, 'Continue');
+  await activate(page, 'Show answer');
+  // After "Show answer" the focus is on the main button.
+  await expect(button(page, 'Continue')).toBeFocused();
+  await activate(page, 'Continue');
+  await activate(page, 'Skip this step');
+  await activate(page, 'Back');
+  await expect(heading(page)).toBeFocused();
+  await activate(page, 'Return to step 5');
+
+  await activate(page, 'Leave lesson');
+  await expect(button(page, 'Keep learning')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(button(page, 'Leave lesson')).toBeFocused();
+
+  await activate(page, 'Show answer');
+  await activate(page, 'Continue');
+  await activate(page, 'Show answer');
+  await activate(page, 'Continue');
+  await activate(page, 'Done');
+  await expect(heading(page)).toHaveText('Lesson complete');
+  await expect(heading(page)).toBeFocused();
+});
+
+test('a lesson that is not on the device shows an error with a way out', async ({ page }) => {
+  await page.goto('/lesson/te-lesson-missing');
+  await expect(heading(page)).toHaveText('We could not load this lesson.');
+  await expect(heading(page)).toBeFocused();
+  await expect(page.getByRole('alert')).toContainText('This lesson needs a content update.');
+  await press(page, 'Try again');
+  await expect(heading(page)).toHaveText('We could not load this lesson.');
+  await press(page, 'Back to the path');
+  await expect(heading(page)).toHaveText('Other Tongue');
+});
+
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+async function scan(page: Page, screen: string) {
+  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const violations = results.violations.flatMap((v) =>
+    v.nodes.map((node) => `${screen}: ${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
+  );
+  expect(violations).toEqual([]);
+}
+
+/** Every element with its own Telugu text is inside `lang="te"`. */
+async function expectTeluguMarked(page: Page, screen: string) {
+  const unmarked = await page.evaluate(() => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const out: string[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent ?? '';
+      if (/\p{Script=Telugu}/u.test(text) && !node.parentElement?.closest('[lang="te"]')) {
+        out.push(text);
+      }
+    }
+    return out;
+  });
+  expect(unmarked, screen).toEqual([]);
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the lesson screens have no axe violations in the ${colorScheme} theme`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page.emulateMedia({ colorScheme });
+    await openLesson(page);
+    const check = async (screen: string) => {
+      await scan(page, screen);
+      await expectTeluguMarked(page, screen);
+    };
+    await expect(button(page, 'Start lesson')).toBeVisible();
+    await check('start');
+    await press(page, 'Start lesson');
+    await check('new words');
+    await press(page, 'Continue');
+    await check('note');
+    await press(page, 'Continue');
+    await check('recognition');
+    await press(page, 'Back');
+    await check('earlier step');
+    await press(page, 'Return to step 3');
+    await press(page, 'Show answer');
+    await check('answer shown');
+    await press(page, 'Continue');
+    await check('listening');
+    await press(page, 'Play audio, item 4');
+    await check('audio failed');
+    await press(page, 'Show reading version');
+    await check('reading version');
+    await press(page, 'Continue');
+    await check('matching');
+    await press(page, 'Show answer');
+    await check('matching result');
+    await press(page, 'Continue');
+    await press(page, 'Check');
+    await check('recall');
+    await press(page, 'Show answer');
+    await press(page, 'Continue');
+    await check('tracing');
+    await press(page, 'Leave lesson');
+    await check('leave dialog');
+    await press(page, 'Keep learning');
+    await press(page, 'Done');
+    await check('end');
+  });
+}

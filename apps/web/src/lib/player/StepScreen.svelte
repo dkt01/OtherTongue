@@ -1,0 +1,292 @@
+<!--
+  One step: header, question pane, answer pane and the buttons (design option C). An earlier step
+  uses the same screen, read only.
+-->
+<script lang="ts">
+  import HelperSwitches, { type Helpers } from './HelperSwitches.svelte';
+  import Icon from './Icon.svelte';
+  import type { Items } from './items';
+  import ItemList from './ItemList.svelte';
+  import * as messages from './messages';
+  import { ignoreKeyRepeat } from './press';
+  import QuizPrompt from './QuizPrompt.svelte';
+  import { quizItemFor } from './quiz-items';
+  import Feedback from './Feedback.svelte';
+  import {
+    backCountsAsHint,
+    isOpen,
+    mainButton,
+    needsSound,
+    showsHint,
+    stepOnScreen,
+    type AnswerValue,
+    type Session,
+    type Sound,
+  } from './session';
+  import WordCard from './WordCard.svelte';
+
+  let {
+    session,
+    items,
+    sound,
+    helpers,
+    message,
+    feedbackKey,
+    announcement,
+    ontoggle,
+    onclose,
+    onmain,
+    onback,
+    onnext,
+    onreveal,
+    onskip,
+    onsoundoff,
+    onreading,
+    onfail,
+    ondraft,
+  }: {
+    session: Session;
+    items: Items;
+    sound: Sound;
+    helpers: Helpers;
+    /** Shown in place of the feedback, for example "Type an answer." */
+    message: string;
+    /** Changes on each new result, so that a repeated result is announced again. */
+    feedbackKey: number;
+    announcement: string;
+    ontoggle: (name: keyof Helpers) => void;
+    onclose: () => void;
+    onmain: (event: MouseEvent) => void;
+    onback: (event: MouseEvent) => void;
+    onnext: (event: MouseEvent) => void;
+    onreveal: () => void;
+    onskip: () => void;
+    onsoundoff: () => void;
+    onreading: () => void;
+    onfail: () => void;
+    ondraft: (draft: AnswerValue[]) => void;
+  } = $props();
+
+  const view = $derived(session.view);
+  const position = $derived(session.engine.position);
+  const total = $derived(session.engine.steps.length);
+  const step = $derived(stepOnScreen(session)!);
+  const earlier = $derived(view < position);
+  const reading = $derived(session.reading[view]);
+  const open = $derived(!earlier && !reading && isOpen(step));
+  const main = $derived(mainButton(session));
+  const warnBack = $derived(view > 0 && backCountsAsHint(session));
+
+  /** The word that a "New words" step shows large. Starts at the first word of each step. */
+  let picked = $state({ view: 0, index: 0 });
+  const word = $derived(picked.view === view ? picked.index : 0);
+
+  /** A play press on an earlier step that failed. The current step keeps this in the session. */
+  let earlierFailure = $state(-1);
+  const failed = $derived(earlier ? earlierFailure === view : !!session.failed[view]);
+  const cannotAnswer = $derived(open && failed && needsSound(step));
+
+  const hintLine = $derived.by(() => {
+    if (!showsHint(session)) return '';
+    return earlier ? messages.lookedBack(position + 1) : messages.NOW_HINT;
+  });
+  // The status region is in the page first. It gets the text after the focus moves to the heading,
+  // so that a screen reader says the line once (design, "Focus order", rule 8).
+  let hintShown = $state('');
+  $effect(() => {
+    const text = hintLine;
+    void view;
+    hintShown = '';
+    const timer = setTimeout(() => (hintShown = text), 150);
+    return () => clearTimeout(timer);
+  });
+
+  const buttons = $derived.by(() => {
+    const back = view > 0 ? ['back'] : [];
+    if (earlier) return [...back, ...(view + 1 < position ? ['next'] : []), 'main'];
+    // Tracing only: "Done" comes first for the keyboard, and CSS shows "Back" to its left.
+    return main === 'done' ? ['main', ...back] : [...back, 'main'];
+  });
+  const mainLabel = $derived(
+    {
+      check: 'Check',
+      continue: 'Continue',
+      done: 'Done',
+      skip: 'Skip this step',
+      return: `Return to step ${position + 1}`,
+    }[main],
+  );
+
+  function fail() {
+    if (earlier) earlierFailure = view;
+    else onfail();
+  }
+</script>
+
+<header>
+  <button type="button" class="btn close" aria-label="Leave lesson" onclick={onclose}>
+    <Icon name="cross" />
+  </button>
+  <p class="count">Step <strong>{view + 1}</strong> of {total}</p>
+  <HelperSwitches {helpers} {ontoggle} />
+  <progress
+    max={total}
+    value={position + 1}
+    aria-label={`Lesson progress: step ${position + 1} of ${total} reached`}
+  ></progress>
+</header>
+
+<!-- Bead OtherTongue-6l7.159: the draft lesson banner goes here, before the first content. -->
+<div class="panes">
+  <div class="stim">
+    {#if earlier}
+      <p class="notice">
+        <Icon name="info" />
+        <span><strong>Earlier step. Read only.</strong> Your answer stays as scored.</span>
+      </p>
+    {/if}
+    <h1 tabindex="-1">
+      {#if earlier}<span class="visually-hidden">{messages.earlierPrefix(view)}</span>{/if}
+      {messages.heading(step, reading)}
+    </h1>
+    <p class="hint" role="status">{hintShown}</p>
+
+    {#key view}
+      {#if step.kind === 'present'}
+        <ul class="words">
+          {#each step.items as ref, i (ref)}
+            {@const item = items.item(ref)}
+            <li>
+              <button
+                type="button"
+                class="btn choice"
+                aria-pressed={i === word}
+                onclick={() => (picked = { view, index: i })}
+              >
+                <span lang="te">{item.script}</span>
+                {#if helpers.romanization && step.romanization === 'show'}
+                  <span lang="te-Latn">{item.romanization}</span>
+                {/if}
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {:else if step.kind === 'note'}
+        <p>{items.note(step.note).text}</p>
+      {:else if reading}
+        {@const refs = step.quiz.type === 'matching' ? step.quiz.pairs : [step.quiz.target]}
+        <p>{refs.length === 1 ? 'The word of this step:' : 'The words of this step:'}</p>
+        <ItemList items={refs.map((ref) => items.item(ref))} large />
+      {:else}
+        <QuizPrompt {step} {items} number={view + 1} onfail={fail} />
+      {/if}
+    {/key}
+    <p class="failure" role="status">{failed && !reading ? messages.AUDIO_FAILED : ''}</p>
+  </div>
+
+  <div class="resp">
+    {#key view}
+      {#if step.kind === 'present'}
+        {@const ref = step.items[word]!}
+        {#key ref}
+          <WordCard
+            item={items.item(ref)}
+            display={step.romanization}
+            romanization={helpers.romanization}
+            english={helpers.english}
+            sayAloud={step.sayAloud}
+            {sound}
+          />
+        {/key}
+      {:else if step.kind === 'note'}
+        <ItemList items={items.note(step.note).items.map((ref) => items.item(ref))} />
+      {:else if reading}
+        <p><strong>Read it. This step is not scored.</strong></p>
+        <p class="muted">
+          {reading === 'sound-off'
+            ? 'Sound steps show as a reading version while Sound is off.'
+            : 'Sound steps show as a reading version when this device cannot play Telugu.'}
+        </p>
+      {:else if cannotAnswer}
+        <p>You can skip this step. Your result does not change.</p>
+      {:else if !('outcome' in step && step.outcome === 'skipped')}
+        {@const QuizItem = quizItemFor(step.quiz.type)}
+        <QuizItem
+          {step}
+          {items}
+          readOnly={earlier || !isOpen(step)}
+          draft={session.drafts[view] ?? []}
+          {ondraft}
+          onsubmit={() => document.querySelector<HTMLButtonElement>('[data-main]')?.click()}
+        />
+      {/if}
+    {/key}
+
+    <div role="status" aria-atomic="true">
+      {#key `${view} ${feedbackKey}`}
+        {#if message && !earlier}
+          <p class="feedback plain">{message}</p>
+        {:else if 'quiz' in step && !reading}
+          <Feedback {step} {items} />
+        {/if}
+      {/key}
+    </div>
+
+    <div class="bottom">
+      {#if warnBack}
+        <p class="warn muted" id="back-warning"><Icon name="info" /> {messages.BACK_COUNTS}</p>
+      {/if}
+      <div class="actions">
+        {#each buttons as button (button)}
+          {#if button === 'back'}
+            <button
+              type="button"
+              class="btn"
+              class:before={main === 'done'}
+              aria-describedby={warnBack ? 'back-warning' : undefined}
+              onkeydown={ignoreKeyRepeat}
+              onclick={onback}
+            >
+              Back
+            </button>
+          {:else if button === 'next'}
+            <button type="button" class="btn" onkeydown={ignoreKeyRepeat} onclick={onnext}>
+              Next step
+            </button>
+          {:else}
+            <button
+              type="button"
+              class="btn primary grow"
+              data-main
+              onkeydown={ignoreKeyRepeat}
+              onclick={onmain}
+            >
+              {mainLabel}
+            </button>
+          {/if}
+        {/each}
+      </div>
+      {#if open}
+        <div class="links">
+          {#if !cannotAnswer && step.kind !== 'tracing'}
+            <button type="button" class="btn link" onclick={onreveal}>Show answer</button>
+          {/if}
+          {#if needsSound(step)}
+            {#if cannotAnswer}
+              <button type="button" class="btn link" onclick={onreading}>
+                Show reading version
+              </button>
+            {:else}
+              <button type="button" class="btn link" onclick={onskip}>Skip this step</button>
+            {/if}
+            <button type="button" class="btn link" onclick={onsoundoff}>
+              Turn sound steps off
+            </button>
+          {/if}
+        </div>
+      {/if}
+    </div>
+  </div>
+</div>
+
+<p class="visually-hidden" role="status">{announcement}</p>

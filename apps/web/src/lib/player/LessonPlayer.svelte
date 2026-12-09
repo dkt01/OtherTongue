@@ -1,0 +1,301 @@
+<!--
+  The lesson player: loads one lesson, runs it with the engine and saves the events. The logic is
+  in session.ts, history.ts and record.ts. It loads as its own chunk.
+-->
+<script lang="ts">
+  import { compareAnswer } from '@othertongue/lang-te/text';
+  import { onDestroy, tick } from 'svelte';
+  import { getEventLog } from '../events/log';
+  import { createLessonEngine, LessonInputError, resolvableDueReviews } from '../lesson/engine';
+  import type { LessonInput } from '../lesson/types';
+  import { getSettings } from '../settings/settings.svelte';
+  import EndScreen from './EndScreen.svelte';
+  import type { Helpers } from './HelperSwitches.svelte';
+  import { createLessonHistory } from './history';
+  import { createItems, type Items } from './items';
+  import LeaveDialog from './LeaveDialog.svelte';
+  import './lesson.css';
+  import { heading, needAnswer, summary } from './messages';
+  import { createPressGuard } from './press';
+  import { createRecorder } from './record';
+  import * as run from './session';
+  import { loadLesson } from './source';
+  import StartScreen from './StartScreen.svelte';
+  import StepScreen from './StepScreen.svelte';
+  import { findTeluguVoice } from './voice';
+
+  let { lessonId, onexit }: { lessonId: string; onexit: () => void } = $props();
+
+  const engine = createLessonEngine(compareAnswer);
+  const settings = getSettings();
+  const accept = createPressGuard();
+
+  let saveFailed = $state(false);
+  const recorder = createRecorder(
+    (event) => getEventLog().appendEvent(event),
+    (saved) => (saveFailed = !saved),
+  );
+
+  let phase = $state<'loading' | 'error' | 'start' | 'step' | 'end'>('loading');
+  let lesson = $state.raw<{ input: LessonInput; items: Items } | null>(null);
+  let session = $state.raw<run.Session | null>(null);
+  let hasVoice = $state(false);
+  let romanization = $state(true);
+  let english = $state(true);
+  let leaveOpen = $state(false);
+  let message = $state('');
+  let feedbackKey = $state(0);
+  let announcement = $state('');
+  let root: HTMLElement;
+
+  const sound = $derived<run.Sound>({
+    on: settings.get('soundSteps'),
+    voice: hasVoice && settings.get('voiceCheck')?.answer !== 'no',
+  });
+  const helpers = $derived<Helpers>({ romanization, english, sound: sound.on });
+
+  const history = createLessonHistory(window.history, {
+    dialogOpen: () => leaveOpen,
+    closeDialog: () => (leaveOpen = false),
+    ended: () => phase === 'end',
+    showStep,
+    askToLeave: () => (leaveOpen = true),
+    left: () => onexit(),
+  });
+
+  async function focus(selector = 'h1') {
+    await tick();
+    root.querySelector<HTMLElement>(selector)?.focus();
+  }
+
+  async function load() {
+    phase = 'loading';
+    try {
+      const [loaded, voice] = await Promise.all([
+        loadLesson(lessonId),
+        findTeluguVoice(window.speechSynthesis),
+        settings.ready,
+      ]);
+      const due = resolvableDueReviews(loaded.dueReviews ?? [], loaded.records);
+      if (due.missingRefs.length > 0) {
+        console.warn('lesson player: dropped due reviews', due.missingRefs);
+      }
+      const input = {
+        lesson: loaded.lesson,
+        records: loaded.records,
+        dueReviews: due.dueReviews,
+        seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
+      };
+      // A trial start, so that a lesson with a missing record fails here. It saves nothing.
+      engine.startLesson(input);
+      hasVoice = voice;
+      lesson = { input, items: createItems(loaded.records) };
+      document.title = `${loaded.lesson.title_en} - Other Tongue`;
+      phase = 'start';
+    } catch (e) {
+      console.warn(
+        'lesson player: cannot start the lesson',
+        e instanceof LessonInputError ? e.missingRefs : e,
+      );
+      phase = 'error';
+    }
+    void focus();
+  }
+  void load();
+  onDestroy(() => (document.title = 'Other Tongue'));
+
+  function apply(change: run.Change) {
+    session = change.session;
+    void recorder.record(change.events);
+  }
+
+  function clearMessages() {
+    message = '';
+    announcement = '';
+  }
+
+  /** Starts the lesson at step 1. */
+  function begin() {
+    clearMessages();
+    apply(run.startSession(engine, { ...lesson!.input }, sound));
+    phase = 'step';
+  }
+
+  function start() {
+    begin();
+    history.reached(0);
+    void focus();
+  }
+
+  function again() {
+    begin();
+    history.restart();
+    void focus();
+  }
+
+  function showStep(view: number) {
+    if (!session) return;
+    clearMessages();
+    apply(run.show(engine, session, view, sound));
+    void focus();
+  }
+
+  /** "Continue", "Done" or "Skip this step". */
+  function advance() {
+    clearMessages();
+    apply(run.leaveStep(engine, session!, sound));
+    if (session!.engine.step) history.reached(session!.view);
+    else phase = 'end';
+    void focus();
+  }
+
+  function main(event: MouseEvent) {
+    if (!session || !accept('main', event.detail)) return;
+    switch (run.mainButton(session)) {
+      case 'return':
+        showStep(session.engine.position);
+        history.reached(session.view);
+        break;
+      case 'check': {
+        const result = run.check(engine, session, sound);
+        message = result.changed ? '' : needAnswer(session.engine.step!);
+        // A new key announces the result again, also when the text is the same.
+        feedbackKey += 1;
+        apply(result);
+        break;
+      }
+      default:
+        advance();
+    }
+  }
+
+  function back(event: MouseEvent) {
+    if (accept('back', event.detail)) history.back();
+  }
+
+  function next(event: MouseEvent) {
+    if (!session || !accept('next', event.detail)) return;
+    showStep(session.view + 1);
+    history.reached(session.view);
+  }
+
+  function reveal() {
+    clearMessages();
+    feedbackKey += 1;
+    apply(run.act(engine, session!, { type: 'reveal' }, sound));
+    void focus('[data-main]');
+  }
+
+  function setSound(on: boolean) {
+    void settings.set('soundSteps', on);
+    // Turning sound on takes back "I cannot hear audio".
+    if (on && settings.get('voiceCheck')?.answer === 'cannot-hear') {
+      void settings.reset('voiceCheck');
+    }
+    if (!session || phase !== 'step') return;
+    const before = session;
+    session = run.soundChanged(session, { ...sound, on });
+    const { position, step } = session.engine;
+    const reason = session.reading[position];
+    announcement =
+      step && reason && session !== before && session.view === position
+        ? heading(step, reason)
+        : '';
+  }
+
+  function toggle(name: keyof Helpers) {
+    if (name === 'romanization') romanization = !romanization;
+    else if (name === 'english') english = !english;
+    else setSound(!sound.on);
+  }
+
+  const words = $derived.by(() => {
+    if (!lesson || !session) return [];
+    const refs = lesson.input.lesson.new_items.length
+      ? lesson.input.lesson.new_items
+      : [...new Set(session.engine.results.map((r) => r.item))];
+    return refs.map((ref) => lesson!.items.item(ref));
+  });
+</script>
+
+<svelte:window onpopstate={(event) => history.popped(event.state)} />
+
+<main class="lesson" bind:this={root}>
+  {#if saveFailed}
+    <div class="save-failed" role="alert">
+      <p>Your progress could not be saved on this device.</p>
+      <button type="button" class="btn" onclick={() => void recorder.retry()}>Save again</button>
+    </div>
+  {/if}
+
+  {#if phase === 'loading'}
+    <p class="plain-page" role="status">Loading lesson…</p>
+  {:else if phase === 'error'}
+    <div class="plain-page">
+      <h1 tabindex="-1">We could not load this lesson.</h1>
+      <p role="alert">
+        This lesson needs a content update. Connect to the internet and update, or go back to the
+        path.
+      </p>
+      <div class="actions">
+        <button type="button" class="btn primary" onclick={() => void load()}>Try again</button>
+        <button type="button" class="btn" onclick={() => history.leave()}>Back to the path</button>
+      </div>
+    </div>
+  {:else if phase === 'start' && lesson}
+    <StartScreen
+      lesson={lesson.input.lesson}
+      steps={lesson.input.dueReviews.length + lesson.input.lesson.steps.length}
+      usesSound={[...lesson.input.dueReviews, ...lesson.input.lesson.steps].some(
+        (s) => s.kind === 'quiz' && run.quizNeedsSound(s.quiz),
+      )}
+      {helpers}
+      ontoggle={toggle}
+      showTip={!settings.get('lessonTipSeen')}
+      ontipseen={() => void settings.set('lessonTipSeen', true)}
+      onstart={start}
+      onback={() => history.leave()}
+    />
+  {:else if phase === 'step' && session && lesson}
+    <StepScreen
+      {session}
+      items={lesson.items}
+      {sound}
+      {helpers}
+      {message}
+      {feedbackKey}
+      {announcement}
+      ontoggle={toggle}
+      onclose={() => (leaveOpen = true)}
+      onmain={main}
+      onback={back}
+      onnext={next}
+      onreveal={reveal}
+      onskip={advance}
+      onsoundoff={() => {
+        setSound(false);
+        void focus();
+      }}
+      onreading={() => {
+        session = run.showReading(session!);
+        void focus();
+      }}
+      onfail={() => (session = run.playbackFailed(session!))}
+      ondraft={(draft) => {
+        message = '';
+        session = run.setDraft(session!, draft);
+      }}
+    />
+  {:else if phase === 'end' && session}
+    <EndScreen summary={summary(session)} {words} onpath={() => history.leave()} onagain={again} />
+  {/if}
+
+  <LeaveDialog
+    open={leaveOpen}
+    onstay={() => (leaveOpen = false)}
+    onleave={() => {
+      leaveOpen = false;
+      history.leave();
+    }}
+  />
+</main>

@@ -1,0 +1,71 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import type { NewEvent } from '../events/log';
+import { isValidPayload } from '../events/payload';
+import type { EngineEvent } from '../lesson/types';
+import { createRecorder, toEventInput } from './record';
+
+const started: EngineEvent = { type: 'lesson.started', lessonId: 'te-lesson-a' };
+const review: EngineEvent = {
+  type: 'review',
+  lessonId: 'te-lesson-a',
+  item: 'te-amma',
+  quizType: 'recognition',
+  prompt: 'script',
+  answer: 'gloss',
+  outcome: 'hint',
+};
+const completed: EngineEvent = { type: 'lesson.completed', lessonId: 'te-lesson-a' };
+
+describe('toEventInput', () => {
+  it('maps a review intent to srs.reviewed', () => {
+    expect(toEventInput(review)).toEqual({
+      type: 'srs.reviewed',
+      payload: {
+        itemRef: 'te-amma',
+        quizType: 'recognition',
+        promptFacet: 'script',
+        answerFacet: 'gloss',
+        grade: 'hint',
+        lessonId: 'te-lesson-a',
+      },
+    });
+  });
+
+  it.each([started, review, completed])('gives a payload that the log accepts: $type', (event) => {
+    const { type, payload } = toEventInput(event);
+    expect(isValidPayload(type, payload)).toBe(true);
+  });
+});
+
+describe('createRecorder', () => {
+  it('appends in the order of the intents', async () => {
+    const stored: string[] = [];
+    const recorder = createRecorder(async (e) => void stored.push(e.type), vi.fn());
+    void recorder.record([started]);
+    await recorder.record([review, completed]);
+    expect(stored).toEqual(['lesson.started', 'srs.reviewed', 'lesson.completed']);
+  });
+
+  it('keeps a failed event first, tells the learner, and saves it on retry', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const stored: string[] = [];
+    let broken = true;
+    const append = async (e: NewEvent) => {
+      if (broken) throw new Error('full');
+      stored.push(e.type);
+    };
+    const status = vi.fn();
+    const recorder = createRecorder(append, status);
+    await recorder.record([started]);
+    expect(status).toHaveBeenLastCalledWith(false);
+
+    broken = false;
+    await recorder.record([completed]);
+    expect(stored).toEqual(['lesson.started', 'lesson.completed']);
+    expect(status).toHaveBeenLastCalledWith(true);
+    await recorder.retry();
+    expect(stored).toHaveLength(2);
+    vi.restoreAllMocks();
+  });
+});
