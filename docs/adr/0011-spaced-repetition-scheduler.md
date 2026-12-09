@@ -1,6 +1,6 @@
 # ADR-0011: Spaced repetition scheduler
 
-- **Status:** Accepted (2026-12-07). The human approved this ADR in chat ("I accept ADR 0011").
+- **Status:** Accepted (2026-12-07). The human approved this ADR in chat ("I accept ADR 0011"). Amended 2026-12-08 (see "Amendments").
 - **Date:** 2026-12-06
 - **Deciders:** Project owner (human approver), architect-frontend
 - **Bead:** OtherTongue-6l7.25
@@ -47,6 +47,22 @@ v1 uses a Leitner scheduler with 7 boxes and fixed intervals in whole days. It k
 | D5 | The `srs.reviewed` v1 payload has IDs and enum values only. | 4 |
 | D6 | A lesson starts with at most 10 due reviews. v1 has no separate review session. No daily limit. | 5, 6 |
 
+## Amendments
+
+Amended 2026-12-08 (bead OtherTongue-6l7.63, PR #96). The human answered the 4 questions that [the spec](../specs/spaced-repetition.md) held open (OQ1 to OQ4). The answers came in a PR #96 review comment. Two chat answers made OQ4 exact: the human picked an offered option. This ADR text now includes the answers.
+
+| # | The human's words | What changed |
+|---|---|---|
+| OQ1 | "OQ1 - Section 2 rule 3 should apply to all quiz types, not just those three listed" | Section 2, rule 3: a `matching` event also replaces the facets. Section 5, step 5. Section 4, rule 2 no longer conflicts (bead OtherTongue-7q0). |
+| OQ2 | "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options" | Section 5, step 4: a choice that is never heard, and an `accepts` item, need no audio. The player rule is [ADR-0010](0010-lesson-and-quiz-format.md) section 5, rule 12. |
+| OQ3 | "OQ3 - Yes, it counts" | Section 5, rule 7: the due count includes the steps of draft lessons. |
+| OQ4 | "OQ4 - It is acceptable to reject bad data.  A lesson should not be updated while it's in progress" | Section 3, step 1 and section 4, rule 2: the scheduler checks the whole payload. Section 5, rule 8: due reviews are fixed at lesson start. |
+
+The chat answers for OQ4:
+
+- "What should the scheduler do with a bad lessonId or an extra field?" Answer: "Skip those too (Recommended)". The scheduler checks the whole payload, the same as the server check.
+- "What does 'A lesson should not be updated while it's in progress' cover?" Answer: "Due reviews fixed at start (Recommended)". A running lesson keeps the due reviews that it started with.
+
 ## 1. Unit of review and enrollment
 
 1. **Card.** A card is the schedule state of one item ref. The ref is the `itemRef` of a review record (section 4). It can be a lexeme, a form, an example or an akshara (letters and signs, ADR-0010 section 4).
@@ -83,7 +99,7 @@ Rules:
 
 1. **Grades.** ADR-0010 section 10, rule 5 gives the outcomes. `correct` (`exact` or `variant`) is grade `correct`. `wrong` (`near` or `wrong`) is grade `wrong`. `hint` (two `ambiguous` answers, or `reveal`) is grade `hint`. `skipped` gives no event. A reading version of an audio step gives no event (SRS-H6).
 2. **Early correct answers.** A lesson can quiz a new item 2 or 3 times. Only the first answer enrolls it. A later `correct` in the same lesson is early, so it does not move the card up. A `wrong` or `hint` answer applies at any time.
-3. **Latest review.** Each `recognition`, `listening` or `recall` event replaces the facets of the latest review on the card. An early `correct` also replaces them. A `matching` event moves the box but does not replace the facets, because a due review never copies a `matching` step. Section 5, step 5 uses the facets to pick the step to copy.
+3. **Latest review.** Each `srs.reviewed` event replaces the facets of the latest review on the card, for every quiz type, `matching` too. An early `correct` also replaces them. So every card has facets. Section 5, step 5 uses them to pick the step to copy.
 4. **Interval arithmetic.** `interval(box)` is the number of days times 86,400,000. All values are integers. The scheduler adds days in UTC. It does not use calendar days or a time zone, so daylight saving time has no effect.
 5. **Constants.** The intervals, `GRACE` and `MAX_DUE_IN_LESSON` (section 5, rule 1) are constants in one table in code. The spec copies the table. A change to a constant needs a spec PR, not a new ADR. After the change, each device gets the new schedule at its next rebuild (section 3, rule 6).
 6. **No other state.** v1 keeps no ease factor, no lapse count and no stability value.
@@ -97,7 +113,7 @@ dueCards(cards: Map<ItemRef, Card>, now: number): Card[];    // pure; now is an 
 
 `schedule` does these steps:
 
-1. Keep only events of type `srs.reviewed` with a known `v`. Skip the others, as ADR-0002 event rule 6 says.
+1. Keep only events of type `srs.reviewed` with a known `v`. Skip the others, as ADR-0002 event rule 6 says. Also skip each event whose payload does not match the v1 schema (section 4, rule 2).
 2. Remove events with a duplicate `id` and events with a `rejected` mark (ADR-0002, derived state).
 3. Parse `occurredAt` to integer milliseconds. Use the one shared parser of the event log module, which `rebuildProgress` also uses (bead OtherTongue-uei.32). So both folds use one order. If the parse fails, skip the event. After sync, use the `occurredAt` value that ADR-0002 Q1 gives for the order.
 4. Sort by `(occurredAt, id)`. Compare `occurredAt` as integers. Compare `id` by UTF-16 code unit order.
@@ -140,7 +156,7 @@ This ADR fixes the payload of `srs.reviewed`, version `v: 1`. The review record 
 Rules:
 
 1. The payload has no free text, no answer text, no response time and no score. This follows ADR-0002 event rule 4.
-2. The scheduler reads `itemRef`, `grade` and the two facets. It does not read `quizType` or `lessonId`. Bead OtherTongue-6l7.26 can use them for progress.
+2. The scheduler checks the whole payload against the v1 JSON Schema of the spec, the same as the server check (rule 3). It skips an event whose payload does not match. A missing or bad `lessonId`, or an extra field, is such a case. To make cards, it uses only `itemRef`, `grade` and the two facets. Bead OtherTongue-6l7.26 can use `quizType` and `lessonId` for progress.
 3. The server schema check rejects extra fields, unknown enum values and IDs that do not match the pattern (ADR-0002, sync protocol). The client and the server also reject `promptFacet` equal to `answerFacet`. The spec gives the JSON Schema.
 4. A new field or a new grade needs a new `v`. An old client skips a `v` that it does not know (ADR-0002 event rule 6).
 5. Bead OtherTongue-6l7.26 copies this payload into `docs/specs/progress.md`. If that spec adds another event for the same answer (for example `quiz.answered`), the scheduler ignores it.
@@ -157,13 +173,14 @@ The caller chooses the due reviews. The lesson engine stays pure. It gets the du
 4. **Source steps** (ADR-0010 section 7, rule 2, as amended here). A source step is an authored `recognition`, `listening` or `recall` step of a completed lesson in the installed pack.
    - A lesson is completed if the log has a `lesson.completed` event for it. An event before a `lesson.reset` also counts, because a reset does not change the schedule (Q4).
    - Due reviews come first in the lesson. So no step of the current lesson can be a source step.
-   - **Audio.** A step with an `audio` prompt or answer facet is a source step only if the device can play it. The device must play the audio of each item in the step. Both conditions must be true:
-     - "Sound steps" is on ([ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 6, rule 5).
-     - The pack ships a clip for the item. Or the device has a Telugu voice, and the voice check answer is not "No" (ADR-0012 section 6, rule 7).
+   - **Audio.** A step with an `audio` prompt or answer facet is a source step only if "Sound steps" is on ([ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 6, rule 5) and the device can play each item that the step can sound:
+     - the target, if the prompt facet is `audio`;
+     - the target and each choice, if the answer facet is `audio`, because the learner can listen to any of them.
+   - A choice that the step cannot sound needs no audio. The `accepts` items need none. The device can play an item if the pack ships a clip for it. It can also play it if the device has a Telugu voice and the voice check answer is not "No" (ADR-0012 section 6, rule 7).
    - **Draft steps.** In an alpha pack, a step of a draft lesson is a source step only for a draft lesson. A non-draft lesson shows no banner (ADR-0012 section 5), so it must not show draft content.
 5. **Pick a step.** Look at the source steps whose target is the ref of the card. Use the first of these choices that finds a step. In each choice, take the last step in track order.
    - A step whose prompt and answer facets match the latest review of the card.
-   - Any source step. This choice applies if no step matches, or if the card has only `matching` reviews.
+   - Any source step. This choice applies if no step matches. For example, a `matching` review can give facets that no source step has.
    - If no source step exists, remove the card. This removal comes before step 6, so the card does not take a review place.
 6. Take the first `MAX_DUE_IN_LESSON` (10) cards in `dueCards` order. Copy the picked step for each.
 
@@ -177,7 +194,8 @@ Rules:
 4. **Unfinished lessons.** A card whose only source steps are in a lesson that the learner did not complete is not offered. The learner reviews it when they do that lesson again.
 5. **Matching only.** An item that only `matching` steps quiz has no source step, so it is never offered. The ADR-0010 validator warns on such a pair (ADR-0010 section 7, rule 2).
 6. **Refreshers** (SRS-H2). A refresher is an ordinary lesson (ADR-0010 section 8). Its answers give `srs.reviewed` events like any lesson. They move cards by the table of section 2. A refresher gets due reviews like any lesson. Step 3 removes the items that the refresher quizzes. The SRS does not choose or place refreshers. The author does (ADR-0010 section 8).
-7. **Due count.** The home screen can show the number of due cards that pass steps 2, 4 and 5. The count uses no step 3 and no limit. So the count holds only cards that a lesson can offer (bead OtherTongue-6l7.33).
+7. **Due count.** The home screen can show the number of due cards that pass steps 2, 4 and 5. The count uses no step 3 and no limit. So the count holds only cards that a lesson can offer (bead OtherTongue-6l7.33). The count has no current lesson. In an alpha pack, a step of a draft lesson counts as a source step.
+8. **Fixed at start.** The caller chooses the due reviews once, when the lesson starts. A running lesson keeps them, also if events are rejected or synced while it runs. The next start chooses again.
 
 ## 6. No daily limit, and long breaks
 
@@ -235,7 +253,8 @@ Each question has a recommended default. The ADR text uses the default.
   - Fixed intervals do not adapt to each learner.
 - **Amendments that other documents need:**
   - [curriculum.md](../curriculum.md) section 3, rule 4 and [pedagogy.md](../pedagogy.md) section 9, principle 8: an item enters the review schedule at its first scored quiz answer (section 1). It does not enter when it is met. pm adds this change to the curriculum amendment bead of ADR-0010 (not created yet).
-  - [ADR-0010](0010-lesson-and-quiz-format.md) section 7, rule 2: a due-review step is copied only from a lesson that the learner completed. If no step matches the facets, any source step for the ref is used (section 5, steps 4 and 5). This PR adds a pointer line under the rule.
+  - [ADR-0010](0010-lesson-and-quiz-format.md) section 7, rule 2: a due-review step is copied only from a lesson that the learner completed. If no step matches the facets, any source step for the ref is used (section 5, steps 4 and 5). The facets are those of the latest review of any quiz type (section 2, rule 3). A pointer line is under the rule.
+  - ADR-0010 section 5: the player rule for audio choices (amendment of 2026-12-08). It is rule 12.
   - ADR-0010 section 10, rule 7: section 4 of this ADR fixes the `srs.reviewed` payload. Bead OtherTongue-6l7.26 copies it and does not choose it again.
   - [ADR-0002](0002-offline-storage-and-sync.md), derived state table, row "SRS reviews (future)": a link to this ADR. This PR adds the link.
   - [lessons.md](../specs/lessons.md), spec question 2: answered by section 1, rule 5. This PR adds the link.

@@ -1,15 +1,15 @@
 # Spec: spaced repetition scheduler
 
-- **Status:** Complete (bead OtherTongue-6l7.63), with 4 open questions ("Spec questions").
+- **Status:** Complete (bead OtherTongue-6l7.63).
 - **Built:** the scheduler and its payload read check (sections 1 to 4).
-- **Not built:** the payload writer (bead OtherTongue-6l7.64), the server schema check (bead OtherTongue-1k8) and the due-review steps of section 6 (bead OtherTongue-6l7.66).
+- **Not built:** the payload writer (bead OtherTongue-6l7.64), the server schema check (bead OtherTongue-1k8), the due-review steps of section 6 (bead OtherTongue-6l7.66) and the player rule for audio choices (bead OtherTongue-6l7.56).
 - **Decision:** [ADR-0011](../adr/0011-spaced-repetition-scheduler.md). This spec gives the details. If this spec and the ADR disagree, the ADR wins.
 
 ## 1. Module and types
 
 The scheduler is `apps/web/src/lib/srs/scheduler.ts` (ADR-0011 sections 2 and 3). It has no UI, no I/O and no npm package. It imports the time parser and the order function from `apps/web/src/lib/events/progress.ts`, and types from the event log and the lesson engine.
 
-Size: 933 bytes. Method: bundle the module with its imports in Rolldown, minify, then gzip (measured on 2026-12-08).
+Size: 916 bytes gzip. Method: bundle the module with its imports in Rolldown with minify, then gzip with Node `zlib` (measured on 2026-12-08).
 
 ```ts
 type ItemRef = string; // a lexeme, form, example or akshara ID
@@ -19,7 +19,7 @@ interface Card {
   readonly itemRef: ItemRef;
   readonly box: number; // 1 to 7
   readonly due: number; // integer milliseconds since the epoch, UTC
-  readonly facets: { readonly prompt: Facet; readonly answer: Facet } | null;
+  readonly facets: { readonly prompt: Facet; readonly answer: Facet };
 }
 
 schedule(events: Iterable<UserEvent>): Map<ItemRef, Card>;
@@ -27,7 +27,7 @@ dueCards(cards: ReadonlyMap<ItemRef, Card>, now: number): Card[];
 ```
 
 1. `Facet` is the type of the lesson engine: `script`, `audio`, `gloss` or `romanization`.
-2. `facets` holds the facets of the latest `recognition`, `recall` or `listening` review. It is `null` if the card has only `matching` reviews.
+2. `facets` holds the facets of the latest review, of any quiz type.
 3. `schedule` does not check `userId`. The caller passes the events of one user only.
 4. The events can be in any order and can hold other event types. `schedule` does not change them. It never throws on a bad event (section 4).
 5. `dueCards` returns each card with `now >= due - GRACE_MS`. It sorts by `due`, then by `itemRef` in UTF-16 code unit order. It applies no limit and reads no content pack.
@@ -62,7 +62,7 @@ A review at time `t` is **on time** if `t >= due - GRACE_MS`. The table is that 
 | `hint` (any time) | `max(box - 1, 1)` | `t + interval(new box)` |
 | `wrong` (any time) | 1 | `t + interval(1)` |
 
-Facets: each `recognition`, `recall` or `listening` review replaces them, also an early `correct`. A `matching` review moves the box by the table and keeps them.
+Facets: each review replaces them, for every quiz type, `matching` too. An early `correct` also replaces them (ADR-0011 section 2, rule 3).
 
 Worked examples, one for each row. All times are UTC.
 
@@ -98,24 +98,24 @@ The parser pattern does not check the calendar. For example, V8 reads 30 Februar
 2. `v` is not 1 (ADR-0002 event rule 6).
 3. It has a `rejected` mark.
 4. `occurredAt` does not parse.
-5. The payload is bad. A payload is bad if one of these is true:
-   - `itemRef` does not match the ID pattern.
+5. The payload does not match the whole JSON Schema of section 5 (ADR-0011 section 4, rule 2). These are examples:
+   - The payload is not an object.
+   - A field is missing, or the payload has an extra field.
+   - `itemRef` or `lessonId` does not match the ID pattern.
    - `quizType`, `promptFacet`, `answerFacet` or `grade` is not in its enum.
    - The two facets are equal.
 
-It does not check `lessonId` or extra fields. ADR-0011 section 4, rule 2 says that the scheduler does not read `lessonId`. So an event with a bad `lessonId` or an extra field moves a card. Alpha 0 has no server check. Bead OtherTongue-1k8 builds it. When sync starts, the server can reject such an event. Then case 3 skips it, and the card can change (open question OQ4).
+The server check (bead OtherTongue-1k8, not built) uses the same schema. The server can also reject an event for another reason (ADR-0002). Then case 3 skips it, and a card can change. A running lesson does not change (section 6).
 
-A duplicate `id` counts once. The scheduler expects copies of one ID to be equal. The local database keys events by ID. ADR-0002 ("Idempotency") makes the server reject the same ID with other content.
+A duplicate `id` counts once. **Precondition:** all copies of one `id` are equal, because the scheduler does not compare them. The local database keys events by ID. ADR-0002 ("Idempotency") makes the server reject the same ID with other content.
 
 ### Order
 
-Sort by `(occurredAt, id)`: first `occurredAt` as integer milliseconds, then `id` in UTF-16 code unit order (`compareReplayKeys`). Arrival order and `serverSeq` have no effect. After sync, `occurredAt` is the value that ADR-0002 question Q1 gives for the order.
+Sort by `(occurredAt, id)`: first `occurredAt` as integer milliseconds, then `id` in UTF-16 code unit order (`compareReplayKeys`). Arrival order and `serverSeq` have no effect. After sync, the order uses the `occurredAt` that the server limits, not the value that the client sent. The server stores both (ADR-0002 question Q1).
 
 ## 5. The `srs.reviewed` v1 payload
 
-The code reads `itemRef`, `quizType`, `promptFacet`, `answerFacet` and `grade`. It uses `quizType` to check the payload (section 4) and to find `matching` reviews (section 3).
-
-ADR-0011 conflicts with itself here. Section 2, rule 3 treats a `matching` event differently. Section 4, rule 2 says that the scheduler does not read `quizType`. This conflict is open (bead OtherTongue-7q0, open question OQ1). This spec does not settle it.
+The scheduler checks the whole payload against this schema (section 4). To make cards, it uses only `itemRef`, `grade`, `promptFacet` and `answerFacet`. It does not use `quizType` or `lessonId` (ADR-0011 section 4, rule 2).
 
 ```json
 {
@@ -175,15 +175,15 @@ When a lesson starts:
 2. Remove each card whose ref is missing from the installed pack or has `superseded_by`. In a strict pack, also remove each card whose ref is not `native-verified`. A form counts by the state of its lexeme (ADR-0010 section 6, item 1, and ADR-0008 section 4).
 3. Remove each card that the current lesson reviews anyway. Its ref is in `new_items`, or is a quiz target, or is a `pairs` item.
 4. Collect the **source steps**: each authored `recognition`, `listening` or `recall` step of a completed lesson in the installed pack.
-   - A lesson is completed if the log has a `lesson.completed` event for it with a known `v` and no `rejected` mark. An event before a `lesson.reset` also counts. So do not use `rebuildProgress` for this test: a reset clears its completions.
-   - A step with an `audio` facet (`hasAudioFacet` in the lesson engine) is a source step only if both are true:
-     - "Sound steps" is on.
-     - The device can play each item of the step. The items are the target and each choice. The `accepts` items of a `recall` step do not count.
+   - A lesson is completed if the log has a `lesson.completed` event for it with a known `v` and no `rejected` mark. An event before a `lesson.reset` also counts. Do not use `rebuildProgress` for this test, because a reset clears its completions.
+   - A step with an `audio` facet (`hasAudioFacet` in the lesson engine) is a source step only if "Sound steps" is on and the device can play each item that the step can sound:
+     - If the prompt facet is `audio`: the target.
+     - If the answer facet is `audio`: the target and each choice. The learner can listen to any of them.
+   - A choice that the step cannot sound needs no audio. The `accepts` items of a `recall` step need none.
    - The device can play an item if the pack ships a clip for it. It can also play it if the device has a Telugu voice and the voice check answer is not "No".
-   - A choice is heard only when the answer facet is `audio`. So the rule can be stricter than needed for other steps (open question OQ2).
-   - In an alpha pack, a step of a draft lesson is a source step only if the current lesson is a draft lesson.
+   - In an alpha pack, use a step of a draft lesson only if the current lesson is a draft lesson.
    - A lesson record with no `draft` field is a draft ([lessons.md](lessons.md), "Alpha mode").
-5. For each card, take the source steps whose target is the card's ref. Take the last step in track order whose facets equal `card.facets`. If none does, or `card.facets` is `null`, take the last step in track order. If the ref has no source step, remove the card.
+5. For each card, take the source steps whose target is the card's ref. Take the last step in track order whose facets equal `card.facets`. If none does, take the last step in track order. This covers facets from a `matching` review that no source step has. If the ref has no source step, remove the card.
 6. Take the first `MAX_DUE_IN_LESSON` cards in `dueCards` order. Copy the picked step of each, with its choices unchanged. Pass them to the engine as `dueReviews`.
 
 Facets of a step: `recognition` has its `prompt` and `answer`; `listening` has `audio` and its `answer`; `recall` has its `prompt` and `script`.
@@ -193,7 +193,10 @@ Other rules:
 1. A lesson has each card at most once.
 2. A skipped due review gives no event, so the card stays due.
 3. A refresher is an ordinary lesson. It gets due reviews by the same steps.
-4. The due count of the home screen is the number of cards that pass steps 2, 4 and 5. It has no step 3 and no limit. In an alpha pack, a step of a draft lesson counts as a source step, because a draft lesson can offer the card (open question OQ3).
+4. The due count of the home screen is the number of cards that pass steps 2, 4 and 5. It has no step 3 and no limit. It has no current lesson. In an alpha pack, it counts a step of a draft lesson as a source step.
+5. **Fixed at start.** Choose the due reviews once, when the lesson starts. Do not change them while the lesson runs, also if events are rejected or synced. The next start chooses again.
+
+**Audio choices in the player** (ADR-0010 section 5, rule 12; bead OtherTongue-6l7.56). In a `recognition` step with an `audio` answer facet, the learner must listen to a choice before it is their answer. They need not listen to the other choices. This also applies to a copied due review.
 
 ## 7. Test cases
 
@@ -203,10 +206,12 @@ Tests of bead OtherTongue-6l7.63 are in `apps/web/src/lib/srs/scheduler.test.ts`
 |---|---|---|
 | The same events in many random arrival orders (property test) | The same cards in the same key order | 6l7.63 |
 | Duplicate, rejected and unusable events added | The same cards | 6l7.63 |
+| A missing or bad `lessonId`, or an extra field | The event is skipped | 6l7.63 |
 | The same `occurredAt` on two events | The `id` in code unit order decides | 6l7.63 |
 | Each worked example of section 3 | The card of the table | 6l7.63 |
 | `correct` 2 or 3 times in the lesson that enrolls an item | Box 1 | 6l7.63 |
-| A `matching` review after a `listening` review | The box moves, the facets stay `audio` and `script` | 6l7.63 |
+| A `matching` review (`script`, `romanization`) after a `listening` review | The box moves, the facets become `script` and `romanization` | 6l7.63 |
+| An early `correct` `matching` review, and a first `matching` review | The card has the facets of that review | 6l7.63 |
 | `hint` and `wrong` at box 1 and at box 7 | `hint`: box 1 and box 6. `wrong`: box 1 | 6l7.63 |
 | `correct` at box 7 | Box 7 | 6l7.63 |
 | A review exactly at `due - GRACE_MS`, and 1 ms before it | On time, and early | 6l7.63 |
@@ -214,7 +219,7 @@ Tests of bead OtherTongue-6l7.63 are in `apps/web/src/lib/srs/scheduler.test.ts`
 | A long break with 50 overdue cards | `dueCards` gives 50, most overdue first | 6l7.63 |
 | The same 50 cards in a lesson | The 10 most overdue | 6l7.66 |
 | A due review for a lesson that is not completed | No source step | 6l7.66 |
-| No source step matches the card's facets | Another source step of the ref | 6l7.66 |
+| No source step matches the card's facets, also facets from a `matching` review | Another source step of the ref | 6l7.66 |
 | A ref that is missing from the pack, or superseded | Not offered | 6l7.66 |
 | A refresher that quizzes a due item | No due review for that item | 6l7.66 |
 | "Sound steps" off, 10 due cards with only audio steps | None offered. Other due cards take the places | 6l7.66 |
@@ -223,6 +228,11 @@ Tests of bead OtherTongue-6l7.63 are in `apps/web/src/lib/srs/scheduler.test.ts`
 | The due count with a card that has no source step | The card is not counted | 6l7.66 |
 | An alpha pack, a non-draft lesson | No step of a draft lesson is copied | 6l7.66 |
 | A lesson completed, then reset | Its steps are still source steps | 6l7.66 |
+| An `audio` prompt, and a choice that the device cannot play | The step is a source step | 6l7.66 |
+| An `audio` answer, and a choice that the device cannot play | The step is not a source step | 6l7.66 |
+| The due count in an alpha pack, a card with only draft-lesson steps | The card is counted | 6l7.66 |
+| Events rejected or synced while a lesson runs | The lesson keeps the due reviews that it started with | 6l7.66 |
+| Audio choices: the learner picks a choice that they did not hear | It is not yet the answer. Other choices need not be heard | 6l7.56 |
 
 ## 8. Time budget
 
@@ -241,20 +251,25 @@ Measured on 2026-12-08, on a development PC. This is not the reference phone.
 
 Runs vary: another run on the same day gave 206 ms at 20,000 events. The numbers leave out the database read and the progress fold. No automatic test checks the budget, and the measuring script is not in the repository.
 
-At 20,000 events, the fold is over the budget on the development PC. A phone can reach the budget with fewer events. v1 has no snapshot, so the rebuild gets slower as the log grows. Bead OtherTongue-6l7.164 measures on the reference phone and commits a measuring script. It also writes here the event count at which a snapshot is needed.
+At 20,000 events, the fold is over the budget on the development PC. A slower phone can go over the budget with fewer events. v1 has no snapshot, so the rebuild gets slower as the log grows. Bead OtherTongue-6l7.164 measures on the reference phone and commits a measuring script. It also writes here the event count at which a snapshot is needed.
 
 ## Spec questions
 
-### Open
+### Answered by the human on 2026-12-08
 
-The human answers these. Until then, the code and this spec stay as the column "Now" says.
+The answers came in a PR #96 review comment. ADR-0011 ("Amendments") records them.
 
-| # | Question | Now |
-|---|---|---|
-| OQ1 | ADR-0011 section 2, rule 3 needs `quizType`. Section 4, rule 2 says that the scheduler does not read it. Which rule changes (bead OtherTongue-7q0)? | The code reads `quizType`. A `matching` review keeps the facets. |
-| OQ2 | ADR-0011 section 5, step 4 says that the device must play "each item in the step". Does this include a choice that is never heard, and the `accepts` items? | Section 6: the target and each choice. Not the `accepts` items. |
-| OQ3 | The due count has no current lesson. In an alpha pack, does a step of a draft lesson count? | It counts. |
-| OQ4 | ADR-0011 does not say how the fold treats a bad payload. Is it correct to skip bad read fields, and not to check `lessonId` or extra fields? | Section 4. A card can change when sync starts to reject an event with a bad `lessonId` or an extra field. |
+| # | Question | The human's words | What applies |
+|---|---|---|---|
+| OQ1 | ADR-0011 section 2, rule 3 needed `quizType`. Section 4, rule 2 said that the scheduler does not read it. Which rule changes? | "OQ1 - Section 2 rule 3 should apply to all quiz types, not just those three listed" | Every review replaces the facets (section 3). `quizType` decides nothing. |
+| OQ2 | Must the device play a choice that is never heard, and the `accepts` items? | "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options" | Only the items that the step can sound, and the player rule (section 6). |
+| OQ3 | In an alpha pack, does a step of a draft lesson count in the due count? | "OQ3 - Yes, it counts" | It counts (section 6). |
+| OQ4 | How does the fold treat a bad payload, a bad `lessonId` and an extra field? | "OQ4 - It is acceptable to reject bad data.  A lesson should not be updated while it's in progress" | The fold skips each payload that does not match the schema (section 4). Due reviews are fixed at lesson start (section 6). |
+
+Two chat answers made OQ4 exact. The human picked an offered option for each:
+
+- "What should the scheduler do with a bad lessonId or an extra field?" Answer: "Skip those too (Recommended)".
+- "What does 'A lesson should not be updated while it's in progress' cover?" Answer: "Due reviews fixed at start (Recommended)".
 
 ### Answered by ADR-0011
 

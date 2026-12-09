@@ -51,13 +51,13 @@ export interface Card {
   readonly box: number;
   /** Integer milliseconds since the epoch, UTC. */
   readonly due: number;
-  /** Of the latest review that is not `matching`. Null if the card has only `matching` reviews. */
-  readonly facets: CardFacets | null;
+  /** Of the latest review. */
+  readonly facets: CardFacets;
 }
 
 // --- Payload check ----------------------------------------------------------------------------
 
-const ITEM_ID = /^[a-z0-9-]{1,64}$/;
+const ID = /^[a-z0-9-]{1,64}$/;
 // A `Record` makes the type check fail when an enum gets a value that is not listed here.
 const GRADES: Record<Grade, true> = { correct: true, hint: true, wrong: true };
 const QUIZ_TYPES: Record<SrsReviewedPayload['quizType'], true> = {
@@ -71,20 +71,28 @@ const FACETS: Record<Facet, true> = { script: true, audio: true, gloss: true, ro
 const isKey = (record: object, value: unknown) =>
   typeof value === 'string' && Object.hasOwn(record, value);
 
-type ReadFields = Omit<SrsReviewedPayload, 'lessonId'>;
+const isId = (value: unknown) => typeof value === 'string' && ID.test(value);
 
-/** The fields that the scheduler reads, or null for a bad payload. It does not read `lessonId`. */
-function readPayload(payload: Record<string, unknown> | undefined): ReadFields | null {
-  const { itemRef, quizType, promptFacet, answerFacet, grade } = payload ?? {};
+/** The fields that the scheduler uses. */
+type UsedFields = Pick<SrsReviewedPayload, 'itemRef' | 'promptFacet' | 'answerFacet' | 'grade'>;
+
+/**
+ * The fields that the scheduler uses, or null for a payload that does not match the v1 schema
+ * (ADR-0011 section 4, rule 2). The check covers the whole payload, also `quizType`, `lessonId`
+ * and extra fields.
+ */
+function readPayload(payload: Record<string, unknown> | undefined): UsedFields | null {
+  const { itemRef, quizType, promptFacet, answerFacet, grade, lessonId, ...extra } = payload ?? {};
   const valid =
-    typeof itemRef === 'string' &&
-    ITEM_ID.test(itemRef) &&
+    isId(itemRef) &&
     isKey(QUIZ_TYPES, quizType) &&
     isKey(FACETS, promptFacet) &&
     isKey(FACETS, answerFacet) &&
     promptFacet !== answerFacet &&
-    isKey(GRADES, grade);
-  return valid ? ({ itemRef, quizType, promptFacet, answerFacet, grade } as ReadFields) : null;
+    isKey(GRADES, grade) &&
+    isId(lessonId) &&
+    Object.keys(extra).length === 0;
+  return valid ? ({ itemRef, promptFacet, answerFacet, grade } as UsedFields) : null;
 }
 
 // --- The fold ---------------------------------------------------------------------------------
@@ -92,13 +100,9 @@ function readPayload(payload: Record<string, unknown> | undefined): ReadFields |
 const intervalMs = (box: number) => INTERVAL_DAYS[box - 1]! * DAY_MS;
 
 /** The card after one review at time `t` (the transition table of ADR-0011 section 2). */
-function review(card: Card | undefined, p: ReadFields, t: number): Card {
-  // The facets say which step a due review copies. It never copies a `matching` step, so a
-  // `matching` review leaves the facets as they are (ADR-0011 section 2, rule 3).
-  const facets: CardFacets | null =
-    p.quizType === 'matching'
-      ? (card?.facets ?? null)
-      : { prompt: p.promptFacet, answer: p.answerFacet };
+function review(card: Card | undefined, p: UsedFields, t: number): Card {
+  // Every review replaces the facets, also an early `correct` (ADR-0011 section 2, rule 3).
+  const facets: CardFacets = { prompt: p.promptFacet, answer: p.answerFacet };
 
   let box = 1; // The first review of a ref, and `wrong`.
   if (card && p.grade === 'hint') box = Math.max(card.box - 1, 1);
@@ -117,7 +121,7 @@ function review(card: Card | undefined, p: ReadFields, t: number): Card {
  */
 export function schedule(events: Iterable<UserEvent>): Map<ItemRef, Card> {
   // Each time is parsed once. A parse inside the sort made the rebuild many times slower.
-  const unique = new Map<string, { id: string; t: number; p: ReadFields }>();
+  const unique = new Map<string, { id: string; t: number; p: UsedFields }>();
   for (const e of events) {
     if (e.type !== SRS_EVENT_TYPE || e.v !== SRS_EVENT_VERSION || e.rejected) continue;
     const t = parseOccurredAt(e.occurredAt);

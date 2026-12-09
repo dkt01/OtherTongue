@@ -44,6 +44,11 @@ function ev(
   };
 }
 
+function withoutLessonId(event: UserEvent): UserEvent {
+  delete event.payload['lessonId'];
+  return event;
+}
+
 const card = (events: UserEvent[], ref = 'te-amma'): Card | undefined => schedule(events).get(ref);
 
 /** `correct` reviews, each at the due time of the one before, until the card is in `box`. */
@@ -176,21 +181,31 @@ describe('latest-review facets', () => {
     });
   });
 
-  it('moves the box on a matching review but keeps the facets', () => {
+  it('replaces them on a matching review, which also moves the box', () => {
     const events = [ev(T0, 'correct', listening), ev(T0 + DAY, 'correct', matching)];
     expect(card(events)).toMatchObject({
       box: 2,
-      facets: { prompt: 'audio', answer: 'script' },
+      facets: { prompt: 'script', answer: 'romanization' },
     });
-    expect(card([...events, ev(T0 + 2 * DAY, 'wrong', matching)])).toMatchObject({
+    expect(card([...events, ev(T0 + 2 * DAY, 'wrong', listening)])).toMatchObject({
       box: 1,
       facets: { prompt: 'audio', answer: 'script' },
     });
   });
 
-  it('has none for a card with only matching reviews', () => {
-    const events = [ev(T0, 'correct', matching), ev(T0 + HOUR, 'correct', matching)];
-    expect(card(events)?.facets).toBeNull();
+  it('replaces them on an early correct matching review', () => {
+    expect(card([ev(T0, 'correct', listening), ev(T0 + HOUR, 'correct', matching)])).toMatchObject({
+      box: 1,
+      due: T0 + DAY,
+      facets: { prompt: 'script', answer: 'romanization' },
+    });
+  });
+
+  it('takes them from a first matching review', () => {
+    expect(card([ev(T0, 'correct', matching)])?.facets).toEqual({
+      prompt: 'script',
+      answer: 'romanization',
+    });
   });
 });
 
@@ -273,6 +288,14 @@ describe('event selection and order', () => {
     ['a time with an offset', ev(later, 'wrong', {}, { occurredAt: '2026-03-03T08:00+05:30' })],
     ['a time that is not a date', ev(later, 'wrong', {}, { occurredAt: 'yesterday' })],
     ['no payload', ev(later, 'wrong', {}, { payload: undefined as never })],
+    ['a null payload', ev(later, 'wrong', {}, { payload: null as never })],
+    ['an array as payload', ev(later, 'wrong', {}, { payload: [] as never })],
+    ['no lessonId', withoutLessonId(ev(later, 'wrong'))],
+    ['a lessonId with a space', ev(later, 'wrong', { lessonId: 'Lesson 1' })],
+    ['a lessonId of 65 characters', ev(later, 'wrong', { lessonId: 'a'.repeat(65) })],
+    ['a number as lessonId', ev(later, 'wrong', { lessonId: 7 as never })],
+    ['an extra field', ev(later, 'wrong', { extra: true } as never)],
+    ['no quizType', ev(later, 'wrong', { quizType: undefined })],
     ['an itemRef with a space', ev(later, 'wrong', { itemRef: 'Te Amma' })],
     ['an itemRef of 65 characters', ev(later, 'wrong', { itemRef: 'a'.repeat(65) })],
     ['a number as itemRef', ev(later, 'wrong', { itemRef: 7 as never })],
@@ -289,10 +312,9 @@ describe('event selection and order', () => {
     expect(schedule([bad, ...base])).toEqual(schedule(base));
   });
 
-  it('does not read lessonId or extra fields', () => {
-    const odd = ev(T0, 'correct', { lessonId: undefined });
-    odd.payload['extra'] = true;
-    expect(card([odd])?.box).toBe(1);
+  it('accepts an itemRef and a lessonId of 64 characters', () => {
+    const id = 'a'.repeat(64);
+    expect(card([ev(T0, 'correct', { itemRef: id, lessonId: id })], id)?.box).toBe(1);
   });
 
   it('does not change its input', () => {
@@ -381,12 +403,33 @@ describe('properties over random review histories', () => {
     expect(events.some((e) => e.rejected)).toBe(true);
     expect([...schedule(events)]).toEqual([...schedule(events.filter((e) => !e.rejected))]);
   });
+
+  it('gives the same schedule without the events that have a bad payload', () => {
+    const { random, events } = history(7);
+    const expected = [...schedule(events)];
+    // Copies of good events, each with a new ID and a lessonId or a field that the schema rejects.
+    const bad = events.map((e, i) => ({
+      ...e,
+      id: `bad-${i}`,
+      payload: { ...e.payload, ...(random() < 0.5 ? { lessonId: '' } : { extra: 1 }) },
+    }));
+    expect([...schedule(shuffle([...events, ...bad], random))]).toEqual(expected);
+  });
+
+  it('does not use quizType or lessonId to make a card', () => {
+    const { events } = history(8);
+    const other = events.map((e) => ({
+      ...e,
+      payload: { ...e.payload, quizType: 'recall', lessonId: 'te-lesson-2' },
+    }));
+    expect([...schedule(other)]).toEqual([...schedule(events)]);
+  });
 });
 
 describe('dueCards', () => {
   const at = (itemRef: string, due: number): [string, Card] => [
     itemRef,
-    { itemRef, box: 1, due, facets: null },
+    { itemRef, box: 1, due, facets: { prompt: 'script', answer: 'gloss' } },
   ];
 
   it('includes a card from due - GRACE and not 1 ms before', () => {
