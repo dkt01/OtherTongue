@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       // Until the app has an update prompt, update silently on next load.
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Other Tongue',
         short_name: 'Other Tongue',
@@ -20,7 +20,19 @@ export default defineConfig({
         background_color: '#ffffff',
         display: 'standalone',
         start_url: '/',
-        icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
+        // iOS ignores SVG icons, and one icon with purpose 'any maskable' is discouraged.
+        // The maskable icon is a separate file with a safe zone. scripts/make-pwa-icons.mjs makes the PNG files.
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          {
+            src: 'icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
       },
       // Precache, navigation fallback and runtime rules. scripts/check-precache.mjs and
       // scripts/check-bundle-size.mjs check the built sw.js.
