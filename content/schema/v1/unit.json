@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "unit.json",
+  "title": "Unit record (ADR-0010 section 2)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "type", "id", "language", "title_en", "lessons"],
+  "properties": {
+    "schema_version": { "$ref": "common.json#/$defs/schemaVersion" },
+    "type": { "const": "unit" },
+    "id": { "$ref": "common.json#/$defs/id" },
+    "language": { "$ref": "common.json#/$defs/languageCode" },
+    "title_en": { "$ref": "common.json#/$defs/title" },
+    "lessons": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "common.json#/$defs/id" }
+    }
+  }
+}

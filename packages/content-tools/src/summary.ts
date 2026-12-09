@@ -1,7 +1,7 @@
 import type { Corpus } from './records.ts';
 
 export interface Summary {
-  /** Entries are the records that carry a verification block: lexemes, examples and kin rules. */
+  /** Entries are the records that carry a verification block: lexemes, examples, kin rules and notes. */
   entries: number;
   byState: Record<string, number>;
   byType: Record<string, number>;
@@ -16,13 +16,14 @@ function bump(o: Record<string, number>, k: string): void {
 /** Count entries by verification state, by record type and by topic tag (the G1 report uses this). */
 export function summarize(corpus: Corpus): Summary {
   const s: Summary = { entries: 0, byState: {}, byType: {}, byTag: {}, untagged: 0 };
-  for (const x of [...corpus.lexemes, ...corpus.examples, ...corpus.kinRules]) {
+  const verified = [...corpus.lexemes, ...corpus.examples, ...corpus.kinRules, ...corpus.notes];
+  for (const x of verified) {
     s.entries++;
     bump(s.byState, x.rec.verification.state);
   }
   for (const x of corpus.byId.values()) bump(s.byType, x.rec.type);
   for (const x of corpus.languages) bump(s.byType, x.rec.type);
-  // Topic tags are on lexemes and examples. Kin rules have none.
+  // The tag counts cover lexemes and examples. Kin rules have no tags; note tags are not counted.
   for (const x of [...corpus.lexemes, ...corpus.examples]) {
     const tags = x.rec.tags ?? [];
     if (tags.length === 0) s.untagged++;

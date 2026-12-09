@@ -1,7 +1,7 @@
-import type { Corpus, Example, KinRule, Lexeme, Role } from './records.ts';
+import type { Corpus, Example, KinRule, Lexeme, Note, Role } from './records.ts';
 import type { Report } from './report.ts';
 
-type Verified = Lexeme | Example | KinRule;
+type Verified = Lexeme | Example | KinRule | Note;
 
 /** Every aspect target a record requires for `native-verified` (section 10, rule 4). */
 export function requiredCoverage(rec: Verified): { aspect: string; target: string | null }[] {
@@ -20,6 +20,8 @@ export function requiredCoverage(rec: Verified): { aspect: string; target: strin
     }
   } else if (rec.type === 'example') {
     out.push({ aspect: 'text', target: null }, { aspect: 'register', target: null });
+  } else if (rec.type === 'note') {
+    out.push({ aspect: 'note', target: null });
   } else if (rec.type === 'kin-rule') {
     for (const p of (rec as KinRule).paths) {
       for (const aspect of ['kin-term', 'kin-use', 'kin-path']) out.push({ aspect, target: p });
@@ -224,6 +226,7 @@ export function checkVerification(corpus: Corpus, r: Report): void {
     ...corpus.lexemes,
     ...corpus.examples,
     ...corpus.kinRules,
+    ...corpus.notes,
   ];
   for (const { file, rec } of all) {
     checkEvidence(corpus, r, roles, file, rec);

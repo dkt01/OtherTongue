@@ -5,7 +5,7 @@
 - **Deciders:** Project owner (human approver); architect-frontend
 - **Bead:** OtherTongue-6l7.24
 - **Decision record:** in the `--design` field of the bead. The human accepted the skeptic's cuts and answered Q1 to Q7 on 2026-12-06 (section 13, "Human answers"). The human accepted the ADR on 2026-12-06.
-- **Spec:** [docs/specs/lessons.md](../specs/lessons.md) (stub, to be completed in bead OtherTongue-6l7.48)
+- **Spec:** [docs/specs/lessons.md](../specs/lessons.md) (completed in bead OtherTongue-6l7.48)
 
 ## Context
 
@@ -202,6 +202,7 @@ Rules:
 9. **Tracing (Q1).** The player shows the letter in the primary font as a guide and owns the drawing canvas. For a vowel-sign item, the guide is the whole carrier syllable. v1 has no stroke check, no score, no review record and no SRS entry. "Done" works with no tracing, so a learner who cannot trace is not blocked (curriculum A13). A later ADR adds stroke grading.
 10. A type that is not in v1 is not in the schema enum. The validator rejects it.
 11. Speaking is not a quiz type. `say_aloud` steps are not scored.
+12. **Audio choices.** In a `recognition` step with an `audio` answer facet, a choice is the learner's answer only after the learner listened to it. The learner does not need to listen to the other choices. The player applies this rule (bead OtherTongue-6l7.56). Added 2026-12-08. The human's words (PR #96): "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options".
 
 ## 6. Verified state and strict mode
 
@@ -238,7 +239,7 @@ Question for bead OtherTongue-6l7.157: in an alpha pack, a draft lesson can have
    - If the installed pack has no such step, the caller does not add the item.
    - In a strict pack, the caller adds due reviews only for items that are `native-verified` in the installed pack.
    - The same copy rule applies to the review session of bead OtherTongue-6l7.67.
-   - Amendment: [ADR-0011](0011-spaced-repetition-scheduler.md) section 5, steps 4 and 5 copy only from lessons that the learner completed. They add a fallback when no step matches the facets.
+   - Amendment: [ADR-0011](0011-spaced-repetition-scheduler.md) section 5, steps 4 and 5 copy only from lessons that the learner completed. They add a fallback when no step matches the facets. The review record is the latest one of any quiz type, `matching` too (ADR-0011 section 2, rule 3, amended 2026-12-08).
 3. The 15-minute limit is a design guess. The alpha test measures the real time.
 
 ## 8. Refresher quizzes
