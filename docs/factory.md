@@ -247,6 +247,8 @@ claude --bg -n <id> "/build-bead <id>"
 claude agents   # list the sessions, read their state, answer their questions
 ```
 
+A background session cannot answer a permission prompt, so it stalls. Do not use the `EnterWorktree` tool in a bead session: it always prompts for a worktree outside `.claude/worktrees/`, even with an allow rule. The session makes the worktree with `git worktree add <absolute path>` and works in it with `cd` or `git -C`. If a session shows "Entering worktree" in `claude agents`, stop it and start a new one.
+
 1. Run beads in parallel only if no blocking dependency links them. Also read their descriptions and designs. If two beads name the same file to change, do not run them in parallel.
 2. Start only one session for a bead at a time. The bead claim does not stop a second session.
 3. A stack has one worktree. Run only one session for each stack at a time.
