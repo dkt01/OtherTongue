@@ -140,7 +140,7 @@ To add an endpoint, annotate the handler with `#[utoipa::path]` and register it 
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
-| `npm run content:pack [-- --root <content folder>] [--out <folder>] [--bump \| --dev]` | Builds the content packs. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build). |
+| `npm run content:pack [-- --root <content folder>] [--out <folder>] [--bump [--register] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build). |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
 | `node scripts/check-icons.mjs` | Fails if the manifest lacks a 192, a 512 or a maskable PNG icon, if a listed file is missing or has the wrong size, or if `index.html` has no touch icon. Run after `npm run build`. |
@@ -339,7 +339,9 @@ With `--dev` (used by `npm run dev:web`), these failures are warnings and the ex
 - A pack that does not agree with the version file is built with the old number. An app that installed that number does not install it again. Clear the site data, or run the bump.
 - For the other failures, the old output stays.
 
-Not done yet: `content/shipped-ids.json` ([ADR-0008](adr/0008-content-schema.md) section 2, rule 9, bead OtherTongue-mjs).
+`content/shipped-ids.json` lists each shipped record or form ID and its first pack ID and version. The build fails when a shipped ID is absent. The validator reports an entry without a record or form. To prepare a content change with new IDs, run `npm run content:pack -- --bump --register`, inspect and commit both JSON files, then run the normal pack build. The register command updates the files but does not write a pack. The first registry uses version 5 as its baseline; earlier pack versions predate the registry.
+
+CI compares `content/pack-version.json` with the base commit. It rejects removed entries, lower versions, and a changed hash without a higher version. To run this check locally, use `node packages/content-tools/src/pack/check-base-cli.ts <base-commit>`. The append-only comparison of shipped IDs remains in bead OtherTongue-i3w.53.
 
 ## Telugu font subset
 

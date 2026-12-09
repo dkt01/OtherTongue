@@ -274,7 +274,10 @@ const CASES: Case[] = [
         'te/lessons/te-lesson-old.json',
         lesson('te-lesson-old', 'speech', [], [present(AMMA)]),
       );
-      t.set('shipped-ids.json', JSON.stringify([{ id: 'te-lesson-old', first_pack: {} }]));
+      t.set(
+        'shipped-ids.json',
+        JSON.stringify([{ id: 'te-lesson-old', first_pack: { packId: 'te-core', version: 1 } }]),
+      );
     },
     fail: (t) => {
       t.set(

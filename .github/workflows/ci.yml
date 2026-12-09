@@ -348,6 +348,10 @@ jobs:
         env:
           CONTENT_BASE: ${{ steps.base.outputs.sha }}
         run: npm run content:validate
+      - name: Compare pack versions with base
+        env:
+          CONTENT_BASE: ${{ steps.base.outputs.sha }}
+        run: node packages/content-tools/src/pack/check-base-cli.ts "$CONTENT_BASE"
 
   caddy:
     name: Caddyfile (validate, format)

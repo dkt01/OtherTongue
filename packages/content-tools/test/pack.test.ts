@@ -361,6 +361,14 @@ describe('pack command', () => {
     const root = writeTree(tree);
     const out = join(tempFolder(), 'packs');
     const args = ['--root', root, '--out', out];
+    const register = spawnSync(
+      process.execPath,
+      [join(repoRoot, 'packages/content-tools/src/pack/cli.ts'), ...args, '--bump', '--register'],
+      { encoding: 'utf8' },
+    );
+    assert.equal(register.status, 0, register.stderr);
+    // Keep the list but start the version tests with no version lock.
+    writeFileSync(join(root, 'pack-version.json'), '{}');
     const manifest = () => JSON.parse(readFileSync(join(out, 'te-core', 'manifest.json'), 'utf8'));
     return { root, out, args, manifest };
   };
@@ -390,6 +398,16 @@ describe('pack command', () => {
     // Nothing changed, so a second bump keeps the number.
     assert.equal(run(...args, '--bump').status, 0);
     assert.equal(readLock(root)['te-core']?.version, 1);
+  });
+
+  test('refuses to build when a shipped ID is missing, including with --bump', () => {
+    const { root, out, args } = setup();
+    writeFileSync(join(root, 'shipped-ids.json'), '[]');
+    const result = run(...args, '--bump');
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /shipped-ids.json does not list/);
+    assert.ok(!existsSync(out));
+    assert.deepEqual(readLock(root), {});
   });
 
   test('changed contents fail without a new number, and --bump gives the next one', () => {
