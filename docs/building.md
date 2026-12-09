@@ -140,6 +140,7 @@ To add an endpoint, annotate the handler with `#[utoipa::path]` and register it 
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
 | `npm run content:pack [-- --root <content folder>] [--out <folder>] [--bump \| --dev]` | Builds the content packs. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build). |
+| `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
 | `node scripts/check-precache.mjs` | Fails if the service worker precaches a content pack file. Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
@@ -256,6 +257,22 @@ Not done yet:
 - Rules that need a base commit (`--base`, ADR-0008 check 9, bead OtherTongue-i3w.53): the change rule, kin rule 7 (evidence and `reopened` targets are paths of the rule), "evidence targets exist", the batch file rule 6 warning, and the verification report.
 - The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
 - The audio checks (check 13, the ADR-0009 beads).
+
+### Audio key tool
+
+The audio key tool implements the operations in [ADR-0009](adr/0009-generated-audio-build-storage-and-pinning.md). It changes files under `content/`. Review the diff before committing it. It runs without a model or network.
+
+```sh
+npm run content:audio -- --language te --sync
+npm run content:audio -- --language te --request <item-id> [<item-id> ...]
+npm run content:audio -- --language te --request --replace <old-id>
+npm run content:audio -- --language te --replace <old-id> --with <candidate-id>
+npm run content:audio -- --language te --record <batch-name> --date YYYY-MM-DD
+```
+
+The request modes read `tools/tts/profiles/<language>.json` from the local `origin/main` Git ref. Fetch `origin` to update that ref. The profile has a `recipe` object with the fixed recipe fields, `default_preset` as a string, and a `presets` object keyed by preset ID. Each preset has `speaker` and `description`. The tool supplies `language_id`, `text`, `tts_text`, `seed`, and `voice`. The audio render workflow bead supplies the production profile. Until then, request modes cannot create keys in the production tree.
+
+`--record` reads the answered file `content/review/<batch-name>.md`. Use the date of the listening session. It prints rows that became negative and commands for holder changes. The shared `content/audio/key-vectors.json` checks key implementations; audio JSON files use the canonical formatting from ADR-0009.
 
 ### Content pack build
 

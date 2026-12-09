@@ -1,0 +1,121 @@
+{
+  "vectors": [
+    {
+      "name": "conjunct",
+      "recipe": {
+        "key_version": 1,
+        "language_id": "te",
+        "kind": "tts",
+        "text": "అమ్మ",
+        "tts_text": null,
+        "text_prep": "te-final-stop-v1",
+        "engine": "parler-tts",
+        "model": {
+          "repo": "ai4bharat/indic-parler-tts",
+          "revision": "660bc53c64ae83150613264111708a0465211237",
+          "text_encoder": {
+            "repo": "google/flan-t5-large",
+            "revision": "0613663d0d48ea86ba8cb3d7a44f0f65dc596a2a"
+          }
+        },
+        "runtime": {
+          "python": "3.11",
+          "torch": "2.6.0"
+        },
+        "voice": {
+          "preset": "te-lalitha-v1",
+          "speaker": "Lalitha",
+          "description": "Lalitha speaks Telugu."
+        },
+        "seed": 0,
+        "generation": {
+          "do_sample": false
+        },
+        "post": {
+          "trim": "trim-40db-100ms-v1",
+          "loudness": "example",
+          "master": "flac-16-v1"
+        }
+      },
+      "expected_id": "5cf7851758b40dc8a03af4f723fbcefff214e7e27956a416ffe282440a613b59"
+    },
+    {
+      "name": "hint",
+      "recipe": {
+        "key_version": 1,
+        "language_id": "te",
+        "kind": "tts",
+        "text": "నమస్తే",
+        "tts_text": "నమస్తే.",
+        "text_prep": "te-final-stop-v1",
+        "engine": "parler-tts",
+        "model": {
+          "repo": "ai4bharat/indic-parler-tts",
+          "revision": "660bc53c64ae83150613264111708a0465211237",
+          "text_encoder": {
+            "repo": "google/flan-t5-large",
+            "revision": "0613663d0d48ea86ba8cb3d7a44f0f65dc596a2a"
+          }
+        },
+        "runtime": {
+          "python": "3.11",
+          "torch": "2.6.0"
+        },
+        "voice": {
+          "preset": "te-lalitha-v1",
+          "speaker": "Lalitha",
+          "description": "Lalitha speaks Telugu."
+        },
+        "seed": 0,
+        "generation": {
+          "do_sample": false
+        },
+        "post": {
+          "trim": "trim-40db-100ms-v1",
+          "loudness": "example",
+          "master": "flac-16-v1"
+        }
+      },
+      "expected_id": "7f78119d0be149a08aa9acdf14f63040519fcbec9d4f74ee5720a7cedd069fff"
+    },
+    {
+      "name": "zwnj",
+      "recipe": {
+        "key_version": 1,
+        "language_id": "te",
+        "kind": "tts",
+        "text": "క్‌ష",
+        "tts_text": null,
+        "text_prep": "te-final-stop-v1",
+        "engine": "parler-tts",
+        "model": {
+          "repo": "ai4bharat/indic-parler-tts",
+          "revision": "660bc53c64ae83150613264111708a0465211237",
+          "text_encoder": {
+            "repo": "google/flan-t5-large",
+            "revision": "0613663d0d48ea86ba8cb3d7a44f0f65dc596a2a"
+          }
+        },
+        "runtime": {
+          "python": "3.11",
+          "torch": "2.6.0"
+        },
+        "voice": {
+          "preset": "te-lalitha-v1",
+          "speaker": "Lalitha",
+          "description": "Lalitha speaks Telugu."
+        },
+        "seed": 0,
+        "generation": {
+          "do_sample": false
+        },
+        "post": {
+          "trim": "trim-40db-100ms-v1",
+          "loudness": "example",
+          "master": "flac-16-v1"
+        }
+      },
+      "expected_id": "a983a83dc5d3f682a28529fe2f6310e561d50ffdc9813d348cff89eb6dfd08bd"
+    }
+  ]
+}
