@@ -145,7 +145,7 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
    - `EXTEND`: do 1 more fix round with a panel run, as in steps 2 to 4. If a BLOCKER or MAJOR remains, call the agent again. The total is never more than 5 fix rounds.
    - `ESCALATE`: add label `human` to the bead with the agent's note. Go to section 8.
    - If the human gives a chat override for this PR (more rounds, or acceptance of the remaining findings), apply it yourself and do not call the agent again for this PR. Log the human's exact words and the local date. List accepted findings in the packet. If human-granted rounds end with a BLOCKER or MAJOR, add label `human` and go to section 8. After a human grant past 5 rounds, do not call the agent.
-   - Write the `Rounds` row of the Review Packet (`docs/factory.md` section 5). Put the totals in the row: panel runs, reviewer-runs, tokens and estimated cost from `scripts/factory-usage.py` (or `n/a`). Put the UTC start and end times in a bead note (`bd update <id> --append-notes`). Take them from the `/review-panel` report.
+   - Write the `Rounds` row of the Review Packet (`docs/factory.md` section 5). Put the totals in the row: panel runs, reviewer-runs, tokens and estimated cost. For tokens and cost, obey the rules in section 5, "Cost data for each panel run". Put the UTC start and end times in a bead note (`bd update <id> --append-notes`). Take them from the `/review-panel` report.
 
 ## 8. Hand off
 1. Run `/review-packet <pr-number>` again so the packet shows the final panel results.

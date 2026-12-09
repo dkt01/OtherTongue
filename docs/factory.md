@@ -131,7 +131,7 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 |---|---|
 | **Status** | In progress — <what is left> / Ready for human review |
 | **Risk** | low / medium / high — <reason, one line> |
-| **Rounds** | <x> fix rounds — standard / round-extender / human — <n> panel runs, <r> reviewer-runs, <t> tokens, <cost> estimated cost or n/a |
+| **Rounds** | <x> fix rounds — standard / round-extender / human — <n> panel runs, <r> reviewer-runs, <t> tokens, <cost> estimated cost |
 | **Bead** | <id> — <title> |
 | **Head SHA** | <reviewed head commit> (only for a stacked PR) |
 | **Native speaker** | <what is asked> — <file or bead> — blocks merge / after merge |
@@ -176,8 +176,18 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 
 Record these facts for each panel run:
 
-- in the `Rounds` row: the number of panel runs, the number of reviewer-runs (one for each reviewer agent that ran), and the tokens and estimated cost from `scripts/factory-usage.py`. Label a partial cost as partial; mark unknown cost or unavailable token data `n/a`;
+- in the `Rounds` row: the number of panel runs, the number of reviewer-runs (one for each reviewer agent that ran), the tokens and the estimated cost;
 - in a bead note (`bd update <id> --append-notes`): the UTC start time and end time of each run, as full ISO times with `Z`. Get each time with `date -u +%FT%TZ` (hard rule 11).
+
+Use these rules for the tokens and the estimated cost:
+
+1. Get both numbers from `scripts/factory-usage.py` ([Factory usage](building.md#factory-usage)).
+2. Write the total for the bead at that time. Do not write the number for one panel run.
+3. The total covers only the sessions that the command attributes to the bead, and the sessions that you add with `--session`.
+4. If a session of the bead is missing from the total, write `partial` after the tokens and after the cost.
+5. If some costs are unknown, write `partial` after the cost.
+6. If all costs are unknown, write `n/a` for the cost.
+7. If no transcript matches, write `n/a` for the tokens and for the cost.
 
 The `/review-panel` skill gives the numbers. The next retrospective uses them to compare costs.
 

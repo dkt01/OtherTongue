@@ -81,7 +81,7 @@ Reviewed head: <headRefOid from section 1>
 - [reviewer] <finding> — rejected because ...
 ```
 
-Then report the verdict and the counts to the caller. Also report the cost data of this run. Give the number of reviewer-runs. Run `python -I scripts/factory-usage.py --output <local-file.csv> --bead <id>` and report the bead token total and known estimated cost, noting any unknown costs. Keep the CSV local. If no transcripts match, report tokens and cost as `n/a`. Give the UTC start and end times as full ISO times with `Z`. The caller records them (`docs/factory.md` section 5).
+Then report the verdict and the counts to the caller. Also report the cost data of this run. Give the number of reviewer-runs. Run `python -I scripts/factory-usage.py --output scratchpad/<id>/usage.csv --bead OtherTongue-<id>`. In this command, `<id>` has no `OtherTongue-` prefix. Add `--session <session-id>` for each session of the bead that the command does not find: a session started with `/review-panel <pr-number>` (this session too, if it started that way), or a session that worked on more than one bead ([Factory usage](../../../docs/building.md#factory-usage)). Report the tokens and the estimated cost as `docs/factory.md` section 5, "Cost data for each panel run", tells you. Give the UTC start and end times as full ISO times with `Z`. The caller records them (`docs/factory.md` section 5).
 
 ## 6. At the round limit
 If this is panel run 3 or later and a BLOCKER or MAJOR remains, tell the caller to run `round-extender` (`docs/factory.md` rule 12). Do not label the bead `human` yourself. Skip the agent after any human override for this PR. The `/build-bead` skill (section 7, step 5) says what to do with each verdict.

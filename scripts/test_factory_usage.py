@@ -51,6 +51,59 @@ class UsageTests(unittest.TestCase):
         prompt = "Worktree ../OtherTongue-wt/6l7.55 for bead OtherTongue-6l7.55"
         self.assertEqual(usage.prompt_bead(prompt), "OtherTongue-6l7.55")
 
+    def test_build_bead_argument_gives_a_short_id(self):
+        command = "<command-message>build-bead</command-message>\n<command-name>/build-bead</command-name>\n<command-args>{}</command-args>"
+        for prompt, bead in ((command.format("8jf"), "8jf"),
+                             (command.format("mjs grant 1 more round"), "mjs"),
+                             ("/build-bead 8jf", "8jf"),
+                             ("C:/Program Files/Git/build-bead uei.53", "uei.53"),
+                             ("$build-bead 6l7.4.2\n\nContinue", "6l7.4.2"),
+                             ("$build-bead 8jf compare with OtherTongue-jxl", "8jf"),
+                             ("Build OtherTongue-6l7.4.2", "6l7.4.2")):
+            with self.subTest(prompt=prompt):
+                self.assertEqual(usage.prompt_bead(prompt), "OtherTongue-" + bead)
+
+    def test_short_id_in_other_text_is_not_a_bead(self):
+        for prompt in ("Build 8jf", "Why did /build-bead 8jf stop?",
+                       "<command-name>/review-panel</command-name><command-args>124</command-args>"):
+            with self.subTest(prompt=prompt):
+                self.assertEqual(usage.prompt_bead(prompt), "")
+
+    def test_exact_cost_and_unknown_model(self):
+        tokens = {"input_tokens": 1_000_000, "output_tokens": 100_000, "cache_read_input_tokens": 2_000_000,
+                  "cache_creation_input_tokens": 500_000,
+                  "cache_creation": {"ephemeral_5m_input_tokens": 400_000, "ephemeral_1h_input_tokens": 100_000}}
+        with tempfile.TemporaryDirectory() as root:
+            for model, cost in (("claude-opus-5", "12.000000"), ("claude-unknown", "")):
+                with self.subTest(model=model):
+                    msg = {"message": {"role": "assistant", "id": model, "model": model, "usage": tokens}}
+                    row = usage.claude(self.write(root, f"{model}.jsonl", [msg]), set())
+                    self.assertEqual((row["total_tokens"], row["cost_usd"]), (3_600_000, cost))
+
+    def test_session_option_adds_sessions_and_their_subagents(self):
+        with tempfile.TemporaryDirectory() as root:
+            base = Path(root)
+            subagents = base / "claude" / "review" / "subagents"
+            subagents.mkdir(parents=True)
+            (base / "codex").mkdir()
+            self.write(base / "claude", "build.jsonl", [{"type": "user", "message": {"content": "OtherTongue-8jf"}}])
+            self.write(base / "claude", "review.jsonl", [{"type": "user", "message": {"content": "Review PR 124"}}])
+            self.write(base / "claude", "other.jsonl", [{"type": "user", "message": {"content": "Unrelated"}}])
+            self.write(subagents, "agent-1.jsonl", [])
+            self.write(base / "codex", "p.jsonl", [{"type": "session_meta", "payload": {"id": "p"}}])
+            self.write(base / "codex", "c.jsonl", [{"type": "session_meta", "payload": {"id": "c", "parent_thread_id": "p"}}])
+            out = base / "new" / "folder" / "out.csv"
+            argv = ["x", "--claude-root", str(base / "claude"), "--codex-root", str(base / "codex"),
+                    "--output", str(out), "--bead", "OtherTongue-8jf", "--session", "review", "--session", "p"]
+            with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()):
+                usage.main()
+            with out.open(encoding="utf-8", newline="") as stream:
+                self.assertEqual(sorted(r["session"] for r in csv.DictReader(stream)),
+                                 ["build", "c", "p", "review", "review"])
+            with mock.patch.object(sys, "argv", argv + ["--session", "typo"]), \
+                    contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                usage.main()
+
     def test_synthetic_message_keeps_cost_known(self):
         with tempfile.TemporaryDirectory() as root:
             real = {"message": {"role": "assistant", "id": "a", "model": "claude-opus-5", "usage": {"input_tokens": 10}}}
