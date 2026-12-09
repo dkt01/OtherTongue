@@ -25,6 +25,8 @@ Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` sele
 
 API settings come from environment variables (this is the only list until `docs/configuration.md` exists): `OT_API_ADDR` (listen address, default `127.0.0.1:8080`), `OT_LOG_FORMAT` (`text` or `json`, default `text`; use `json` in containers) and `RUST_LOG` (log filter, default `info`, for example `othertongue_api=debug`).
 
+Web dev and preview server setting: `OT_API_URL` (where `/api` goes, default `http://127.0.0.1:8080`). Only the end-to-end tests set it. They point it at a stub API (`apps/web/e2e/lib/api-stub.mjs`).
+
 DNS updater settings (`infra/dns/update.sh`; this is the only list until `docs/configuration.md` exists). All are environment variables. Only the token is secret, and it comes from a file. The updater refuses a setting that is not a whole number.
 
 | Variable | Default | Meaning |
@@ -72,12 +74,30 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
 | `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
+| `offline.spec.ts` | [Service worker](#service-worker): with no network, the app shell, the Telugu font and a pack open. No request to `/api` is answered from a cache (Playwright starts the stub API for this). The pack is a stand-in that the test writes, because the app cannot install a pack yet (bead OtherTongue-uei.29). |
 | `axe.spec.ts` | axe scan of the app in the light and dark themes, with the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA. One violation fails the test. A pass does not show that the app is accessible. |
 | `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests. |
 
 Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` files in `e2e/lib/`.
 
 To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti --no-deps`.
+
+### Service worker
+
+The web build makes `sw.js` with vite-plugin-pwa. The rules are in `apps/web/src/lib/pwa/workbox.ts`. They follow [ADR-0002](adr/0002-offline-storage-and-sync.md), "Service worker caching".
+
+| Request | What the service worker does |
+|---|---|
+| App shell, icon, Telugu font and its licence files | Answers from the precache. |
+| Navigation to another app path | Answers with `index.html`, also with no network. |
+| `/api` and below | Network only. A navigation there never gets `index.html`. |
+| Content packs (`packs/`) | Nothing. They are not in the precache. |
+
+The precache is the only cache of the service worker. The names of pack caches start with `ot-pack-`, and app code owns them. No rule for pack audio exists yet.
+
+A new version of the app takes over with no question (`registerType: 'autoUpdate'`), until bead OtherTongue-uei.49 adds the "Update ready" notice.
+
+The development server (`npm run dev:web`) has no service worker. To try the app offline, build it and run `npx vite preview` in `apps/web`.
 
 ### TTI budget
 

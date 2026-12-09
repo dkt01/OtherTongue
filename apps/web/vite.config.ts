@@ -2,6 +2,7 @@ import { defaultClientConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
+import { workboxOptions } from './src/lib/pwa/workbox.ts';
 
 export default defineConfig({
   plugins: [
@@ -21,18 +22,9 @@ export default defineConfig({
         start_url: '/',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
-      workbox: {
-        // App shell only. Content packs in public/packs/ stay out of the precache: app code
-        // fetches them and keeps them in IndexedDB (ADR-0002, "Service worker caching").
-        // The font licence and notice ship with the app shell (ADR-0003, "Licences").
-        globPatterns: ['**/*.{js,css,html,svg,woff2}', 'fonts/**/*.txt'],
-        // Without this, a pack font would match the pattern above. scripts/check-precache.mjs
-        // checks the result.
-        globIgnores: ['**/node_modules/**/*', 'packs/**'],
-        // These file names have a content hash. With no cache-busting, the precache can reuse the
-        // browser's HTTP cache and does not download the font a second time on the first visit.
-        dontCacheBustURLsMatching: /^assets\/|\.[0-9a-f]{8}\.woff2$/,
-      },
+      // Precache, navigation fallback and runtime rules. scripts/check-precache.mjs and
+      // scripts/check-bundle-size.mjs check the built sw.js.
+      workbox: workboxOptions,
     }),
   ],
   build: {
@@ -41,8 +33,9 @@ export default defineConfig({
   },
   // In tests, use Svelte's browser build so `$effect` runs. Without these conditions the effect test fails.
   resolve: process.env.VITEST ? { conditions: [...defaultClientConditions] } : undefined,
+  // `vite preview` also uses this proxy. OT_API_URL points it at another API (the e2e tests do).
   server: {
-    proxy: { '/api': 'http://127.0.0.1:8080' },
+    proxy: { '/api': process.env.OT_API_URL ?? 'http://127.0.0.1:8080' },
   },
   test: {
     include: ['src/**/*.test.ts', 'e2e/**/*.test.ts'],
