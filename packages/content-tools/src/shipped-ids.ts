@@ -15,7 +15,7 @@ export function readShippedIds(root: string): ShippedId[] {
   try {
     data = JSON.parse(readFileSync(path, 'utf8'));
   } catch (e) {
-    throw new Error(`invalid JSON: ${(e as Error).message}`);
+    throw new Error(`invalid JSON: ${(e as Error).message}`, { cause: e });
   }
   if (!Array.isArray(data)) throw new Error('must be an array');
   const seen = new Set<string>();
