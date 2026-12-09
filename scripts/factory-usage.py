@@ -24,6 +24,9 @@ def cost(model, u):
     return (u.get("input_tokens", 0) * pin + u.get("output_tokens", 0) * pout
             + u.get("cache_read_input_tokens", 0) * pcr + w5 * pin * 1.25 + w1h * pin * 2) / 1e6
 
+SEEN = set()  # message ids already counted; continued sessions copy earlier messages
+
+
 def scan(path):
     seen = {}; first_ts = last_ts = None; first_user = None; branch = None
     tools = defaultdict(int); max_ctx = 0; turns = 0
@@ -43,7 +46,11 @@ def scan(path):
                     for b in c:
                         if isinstance(b, dict) and b.get("type") == "text": first_user = b["text"][:300]; break
             if m.get("role") == "assistant" and m.get("usage"):
-                seen[m.get("id") or id(r)] = (m.get("model"), m["usage"])
+                mid = m.get("id") or id(r)
+                if mid in SEEN and mid not in seen:
+                    continue
+                SEEN.add(mid)
+                seen[mid] = (m.get("model"), m["usage"])
                 for b in m.get("content") or []:
                     if isinstance(b, dict) and b.get("type") == "tool_use": tools[b.get("name")] += 1
     agg = defaultdict(float); c = 0.0; models = defaultdict(float)
