@@ -1,0 +1,44 @@
+services:
+  caddy:
+    image: ${OT_CADDY_IMAGE:?Set OT_CADDY_IMAGE to a tag and digest}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - caddy_data:/data
+    networks:
+      hop:
+        aliases: [othertongue-app-caddy]
+    logging: &rotation
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '5'
+
+  updater:
+    image: ${OT_UPDATER_IMAGE:?Set OT_UPDATER_IMAGE to a tag and digest}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      OT_DNS_UPDATER_TOKEN_FILE: /run/secrets/dns_updater_token
+      OT_DNS_IPV6: ${OT_DNS_IPV6:-0}
+    secrets:
+      - dns_updater_token
+    networks: [updater]
+    logging: *rotation
+
+secrets:
+  dns_updater_token:
+    file: ${OT_DNS_UPDATER_SECRET_PATH:?Set OT_DNS_UPDATER_SECRET_PATH}
+
+volumes:
+  caddy_data:
+
+networks:
+  hop:
+    external: true
+    name: ${OT_HOP_NETWORK:?Set OT_HOP_NETWORK}
+  updater:

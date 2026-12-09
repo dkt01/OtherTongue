@@ -470,3 +470,15 @@ Check the Caddyfile (needs Docker). The validator image is the same as in CI:
 docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile
 docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy fmt --diff /etc/caddy/Caddyfile
 ```
+
+## Alpha 0 Compose stack
+
+`infra/compose.yaml` runs Caddy and the DNS updater. It publishes no host ports. Caddy joins the external hop network with the alias `othertongue-app-caddy`; only the front proxy and Caddy may join it. The updater uses a separate network with internet access. The ACME client and its certificate handling are separate work (OtherTongue-6ym).
+
+1. Create a dedicated internal Docker network with a small subnet. Set `OT_HOP_NETWORK` to its name. Add the front proxy to this network. Point its app upstream to `http://othertongue-app-caddy:8081`. See [ADR-0013 section 3](adr/0013-tls-at-the-front-reverse-proxy.md#3-trust-boundary-and-the-plain-http-hop).
+2. Select a Caddy release from the published GHCR images. Build `infra/dns/Dockerfile`, tag and push the updater image to a registry that the host can read. Record each image's registry digest. Use the tag and digest together for each image; do not use `latest`. The updater image is not published by CI yet.
+3. Put the updater token in a file outside the repository and outside shared folders. Allow container UID 10001 to read it and restrict other access. Set `OT_DNS_UPDATER_SECRET_PATH` to its absolute host path. The path must exist on the Docker host, including when Portainer runs remotely. Never put the token in the stack environment or the Compose file. Restart the updater after replacing the token file: a file bind mount can retain the old inode.
+4. Copy `infra/.env.example` to `infra/.env` for the Compose CLI, or enter its values in the Portainer stack environment. Replace the image placeholders with the verified tags and digests. Set the token path and network name. The variables are listed in [building.md](building.md#compose-stack-settings).
+5. Run `docker compose --env-file infra/.env -f infra/compose.yaml config --quiet`, then start the stack in Portainer or with `docker compose --env-file infra/.env -f infra/compose.yaml up -d`. Check the updater logs and check the app through the front proxy over HTTPS. The proxy and certificate must be set up before users access the app.
+
+The Caddy data volume contains no ACME account key. Both services drop all capabilities, prohibit new privileges and rotate logs. The stack does not configure the front proxy or its certificate.

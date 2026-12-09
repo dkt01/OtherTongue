@@ -515,3 +515,15 @@ Do not rename a job unless you also change the branch ruleset.
 3. For `cargo-deny`: run `cargo install cargo-deny --locked`, then `cargo deny check advisories licenses bans sources`.
 4. For a full-history secret scan, install gitleaks (the version in `ci.yml`). Run `gitleaks git --redact --verbose --exit-code 1 .`, as CI does. The pre-commit hook scans staged changes only.
 5. If the failure happens only in CI, compare your versions first. Run `node --version` and `cargo --version`. Use `npm ci`, not `npm install`.
+
+### Compose stack settings
+
+Copy `infra/.env.example` to `infra/.env` for the Compose CLI. For Portainer, set the same values in the stack environment. Do not put tokens in these values. The Compose file passes only `OT_DNS_IPV6` to the updater; its other settings use the defaults above.
+
+| Variable | Meaning |
+|---|---|
+| `OT_CADDY_IMAGE` | Caddy image with release tag and registry digest. |
+| `OT_UPDATER_IMAGE` | DNS updater image with release tag and registry digest. |
+| `OT_DNS_UPDATER_SECRET_PATH` | Absolute host path of the updater token file. Compose mounts it as `/run/secrets/dns_updater_token`. |
+| `OT_HOP_NETWORK` | Name of the external internal network shared with the front proxy. |
+| `OT_DNS_IPV6` | `0` (default) or `1`; enables AAAA updates. |

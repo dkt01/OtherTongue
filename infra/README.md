@@ -9,3 +9,5 @@ Never commit real secrets here. Use `.env.example` for example values.
 ## Caddy
 
 `caddy/Caddyfile` serves the built PWA (`apps/web/dist`, copied to `/srv` in the image) over plain HTTP on port 8081 inside the container. A front reverse proxy ends TLS and sends requests to it. See [docs/deploy.md](../docs/deploy.md), section "Caddy behind the front proxy".
+
+The Alpha 0 stack is compose.yaml; see [docs/deploy.md](../docs/deploy.md#alpha-0-compose-stack).
