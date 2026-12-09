@@ -2,6 +2,8 @@
 
 use sqlx::PgPool;
 
+use crate::mail::Mailer;
+
 /// State that every handler can read with `State<AppState>`.
 ///
 /// Axum clones it for each request, so keep each field cheap to clone.
@@ -11,14 +13,23 @@ pub struct AppState {
     pub version: &'static str,
     /// PostgreSQL connection pool.
     pub db: PgPool,
+    /// Outgoing mail. A handle that refuses to send when SMTP is not set.
+    pub mail: Mailer,
 }
 
 impl AppState {
-    /// State for a server that uses `db`.
+    /// State for a server that uses `db`, with mail off.
     pub fn new(db: PgPool) -> Self {
         Self {
             version: env!("CARGO_PKG_VERSION"),
             db,
+            mail: Mailer::disabled(),
         }
+    }
+
+    /// The same state with `mail` as the mail handle.
+    #[must_use]
+    pub fn with_mail(self, mail: Mailer) -> Self {
+        Self { mail, ..self }
     }
 }

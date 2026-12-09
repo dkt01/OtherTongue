@@ -159,6 +159,16 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      # Local mail catcher for the mail tests (apps/api/tests/mail_mailpit.rs).
+      mailpit:
+        # Pin by tag and digest. Update by hand (docs/dependencies.md).
+        image: axllent/mailpit:v1.29@sha256:757f22b56c1da03570afdb3d259effe5091018008a81bbedc8158cee7e16fdbc
+        ports: ['1025:1025', '8025:8025']
+        options: >-
+          --health-cmd "/mailpit readyz"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
       # Compile from the committed .sqlx data, as a machine without a database does.
       SQLX_OFFLINE: 'true'
@@ -166,6 +176,8 @@ jobs:
       DATABASE_URL: postgres://postgres:ci-only@localhost:5432/postgres
       # A role that owns its database and is not a superuser (ADR-0005 section 5).
       APP_DATABASE_URL: postgres://app:ci-only@localhost:5432/othertongue
+      # The Mailpit service. The mail tests fail, not skip, when this is missing and CI is set.
+      OT_TEST_SMTP_HOST: 127.0.0.1
     steps:
       - uses: actions/checkout@v7
         with:

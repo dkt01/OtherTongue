@@ -20,6 +20,9 @@ pub enum ApiError {
     /// The path exists, but not for this method.
     #[error("method not allowed")]
     MethodNotAllowed,
+    /// SMTP is not configured, so no mail can be sent (ADR-0004 section 3).
+    #[error("email unavailable")]
+    EmailUnavailable,
     /// A server fault. The cause goes to the log, never to the client.
     /// The cause must not contain secrets or personal data.
     #[error("internal error")]
@@ -37,6 +40,7 @@ impl ApiError {
         match self {
             Self::NotFound => (StatusCode::NOT_FOUND, "not_found"),
             Self::MethodNotAllowed => (StatusCode::METHOD_NOT_ALLOWED, "method_not_allowed"),
+            Self::EmailUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "email_unavailable"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
     }
@@ -70,6 +74,7 @@ mod tests {
         let cases = [
             (ApiError::NotFound, 404, "not_found"),
             (ApiError::MethodNotAllowed, 405, "method_not_allowed"),
+            (ApiError::EmailUnavailable, 503, "email_unavailable"),
             (ApiError::Internal("boom".into()), 500, "internal"),
         ];
         for (error, status, code) in cases {

@@ -294,7 +294,7 @@ To update the base image:
 
 ## Email DNS
 
-This part lists the DNS records that let the API send mail, and how to check, tighten and change them. It holds no secrets. SMTP credentials stay in the owner's password manager and in the environment variables of the API (see `configuration.md` when it exists, bead OtherTongue-uei.7).
+This part lists the DNS records that let the API send mail, and how to check, tighten and change them. It holds no secrets. The owner keeps the SMTP credentials in the password manager. The API reads the user name from an environment variable and the password from a file (see [building.md, Mail settings](building.md#mail-settings); `configuration.md` will replace that list, bead OtherTongue-uei.7).
 
 Decisions: [ADR-0004](adr/0004-authentication-and-sessions.md) (email provider).
 
@@ -310,7 +310,7 @@ Decisions: [ADR-0004](adr/0004-authentication-and-sessions.md) (email provider).
 | Account review | Sending works (the owner sent test mail on 2026-12-06). No ZeptoMail review is pending. |
 | Sender restriction | On. Only the listed sender addresses can send as `mail.othertongue.net`. |
 | From address | Copy it from the sender list on the ZeptoMail Domains page. |
-| Reply-To | `othertongue.help@gmail.com` until launch. The API reads it from an environment variable (bead OtherTongue-uei.22). Before launch, move it to a `help@` alias on the domain. |
+| Reply-To | `<help-mailbox>`: a shared mailbox at a free-mail domain until launch. The API reads it from `OT_MAIL_REPLY_TO` (bead OtherTongue-uei.22). Keep the real address in the environment, not in this file. Before launch, move it to a `help@` alias on the domain. |
 
 The provider only sends mail. It cannot receive replies. The Reply-To address must be a real mailbox.
 
