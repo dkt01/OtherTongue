@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-shubharatri",
+  "language": "te",
+  "script": "శుభరాత్రి",
+  "romanization_iso15919": "śubharātri",
+  "romanization_casual": [
+    "shubharaathri",
+    "shubharatri",
+    "subha ratri",
+    "shubharaatri",
+    "shubharathri"
+  ],
+  "accepted_spellings": ["శుభ రాత్రి"],
+  "gloss_en": ["good night"],
+  "part_of_speech": "interjection",
+  "register": "formal",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-wikt-shubharatri",
+      "locator": "Interjection section",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "meaning"],
+      "note": "The source writes two words. It treats the phrase as a goodbye late in the day, and not as a bedtime wish."
+    },
+    {
+      "source": "te-src-ling-good-night",
+      "locator": "Opening section on good night",
+      "supports": ["existence", "meaning"],
+      "note": "The source writes two words. It says that people today say the English good night instead. Not read in the i3w.44 check."
+    },
+    {
+      "source": "te-src-omniglot-phrases",
+      "locator": "Good night row",
+      "supports": ["existence", "meaning"],
+      "note": "The source writes two words."
+    }
+  ],
+  "questions": ["pending-grt-good-wishes-spoken"],
+  "note": "Core entry list GRT-18. No source that was read labels the register; formal follows the core list. It is not clear that learners should say it aloud.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

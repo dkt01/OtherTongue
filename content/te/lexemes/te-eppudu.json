@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఎప్పుడు",
   "romanization_iso15919": "eppuḍu",
-  "romanization_casual": ["eppudu"],
+  "romanization_casual": ["eppudu", "epudu"],
   "gloss_en": ["when"],
   "part_of_speech": "adverb",
   "register": "neutral",
@@ -17,15 +17,20 @@
       "source": "te-src-indian-bank-telugu",
       "locator": "Page 7, interrogative words",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Question words & answers",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-14. Draft; part of speech and usage need linguistic review.",
+  "note": "Core entry list PHR-14.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

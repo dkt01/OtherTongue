@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-namaste",
+  "language": "te",
+  "script": "నమస్తే",
+  "romanization_iso15919": "namastē",
+  "romanization_casual": ["namasthe", "namaste"],
+  "gloss_en": ["hello"],
+  "part_of_speech": "interjection",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source says that this word is also at home in other parts of India, and that it is as suitable as నమస్కారం."
+    },
+    {
+      "source": "te-src-eemaata-ikkada-em-pani",
+      "locator": "Story dialogue: a visitor greets a poet on arrival, and visitors take leave",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-omniglot-phrases",
+      "locator": "Good evening row",
+      "supports": ["existence", "form"],
+      "note": "The source gives it as an informal evening greeting."
+    }
+  ],
+  "questions": ["pending-grt-namaste-register"],
+  "note": "Core entry list GRT-02. Register conflict: Omniglot labels it informal. The story uses it to a respected person, and when visitors leave.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

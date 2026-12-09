@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఎలా",
   "romanization_iso15919": "elā",
-  "romanization_casual": ["ela"],
+  "romanization_casual": ["ela", "elaa"],
   "gloss_en": ["how"],
   "part_of_speech": "adverb",
   "register": "neutral",
@@ -17,15 +17,26 @@
       "source": "te-src-indian-bank-telugu",
       "locator": "Page 7, interrogative words",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Question words & answers",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-varnamala-phrases",
+      "locator": "Your first 21 Telugu phrases",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-16. Draft; part of speech and usage need linguistic review.",
+  "questions": ["pending-phr-etlaa"],
+  "note": "Core entry list PHR-16. The variant ఎట్లా is not added: no source was read for it or for its region.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

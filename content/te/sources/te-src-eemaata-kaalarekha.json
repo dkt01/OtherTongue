@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-eemaata-kaalarekha",
+  "language": "te",
+  "source_type": "website",
+  "title": "కాలరేఖ",
+  "url": "https://eemaata.com/em/issues/202207/29028.html",
+  "accessed": "2026-12-08",
+  "published": "2022-07",
+  "author": "నౌడూరి సూర్యనారాయణ మూర్తి",
+  "licence": "all-rights-reserved",
+  "note": "Published by Eemaata. Fetched with the standard web reader, then curl, on 2026-12-08. Used as evidence; no source examples are copied."
+}

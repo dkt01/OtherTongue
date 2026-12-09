@@ -5,7 +5,13 @@
   "language": "te",
   "script": "తెలుగు వచ్చా?",
   "romanization_iso15919": "telugu vaccā?",
-  "romanization_casual": ["telugu vachaa"],
+  "romanization_casual": [
+    "telugu vachaa",
+    "telugu vacha",
+    "telugu vachcha",
+    "telugu vachchaa",
+    "thelugu vacha"
+  ],
   "gloss_en": ["Do you know Telugu?"],
   "part_of_speech": "phrase",
   "register": "colloquial",
@@ -19,13 +25,14 @@
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-09. Draft; usage and romanization need linguistic review. The source puts a polite second-person marker before this phrase.",
+  "questions": ["pending-phr-vachaa-bare"],
+  "note": "Core entry list PHR-09. The source gives మీకు తెలుగు వచ్చా (polite). Without మీకు, context shows who is asked.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

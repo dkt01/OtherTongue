@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-jagratta",
+  "language": "te",
+  "script": "జాగ్రత్త",
+  "romanization_iso15919": "jāgratta",
+  "romanization_casual": [
+    "jaagratta",
+    "jagratta",
+    "jagrattha",
+    "jaagrattha",
+    "jaagratha",
+    "jagratha"
+  ],
+  "gloss_en": ["take care", "care; caution"],
+  "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-jagratta-colloquial",
+      "kind": "colloquial",
+      "script": "జాగర్త",
+      "romanization_iso15919": "jāgarta",
+      "romanization_casual": ["jaagartha", "jaagarta", "jagartha", "jagarta"],
+      "gloss_en": ["take care"],
+      "register": "colloquial"
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source gives it as a parting phrase."
+    },
+    {
+      "source": "te-src-wikt-jagratta",
+      "locator": "Noun section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source gives the meanings care and caution."
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Story dialogue: an old man speaks to people who leave",
+      "supports": ["existence", "meaning", "form"],
+      "note": "For the spoken form జాగర్త. The story writes rural speech."
+    },
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Saying Goodbye",
+      "note": "The source says take care with a longer form built on this word. Not read in the i3w.44 check."
+    }
+  ],
+  "questions": ["pending-grt-take-care"],
+  "note": "Core entry list GRT-22. The parting use rests on one learner page and on the story form. The register of జాగర్త is agent judgment; its region is not known.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

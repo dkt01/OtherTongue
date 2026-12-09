@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఏంటి",
   "romanization_iso15919": "ēṁṭi",
-  "romanization_casual": ["enti"],
+  "romanization_casual": ["enti", "eenti"],
   "gloss_en": ["what"],
   "part_of_speech": "pronoun",
   "register": "colloquial",
@@ -17,15 +17,27 @@
       "source": "te-src-indian-bank-telugu",
       "locator": "Page 7, interrogative words",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Question words & answers",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source gives ఏమిటి and says speech shortens it to ఏంటి."
+    },
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Starting A Conversation",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-12. Draft; part of speech and usage need linguistic review.",
+  "questions": ["pending-phr-enti-emiti"],
+  "note": "Core entry list PHR-12. Spoken short form of ఏమిటి, which is the neutral written form.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

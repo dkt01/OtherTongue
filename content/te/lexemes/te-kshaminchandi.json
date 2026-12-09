@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-kshaminchandi",
+  "language": "te",
+  "script": "క్షమించండి",
+  "romanization_iso15919": "kṣamiṁcaṁḍi",
+  "romanization_casual": ["kshaminchandi"],
+  "gloss_en": ["sorry (polite)", "excuse me"],
+  "part_of_speech": "phrase",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Courtesy & apologies",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source lists two uses: to say sorry, and to call a person who is not looking."
+    },
+    {
+      "source": "te-src-omniglot-phrases",
+      "locator": "Excuse me row",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Apologizing In Different Situations",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source uses it at the end of longer apologies. Not read in the i3w.44 check."
+    }
+  ],
+  "note": "Core entry list GRT-11. The core list gives neutral or formal. No source that was read labels the register.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

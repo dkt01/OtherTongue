@@ -5,7 +5,8 @@
   "language": "te",
   "script": "వెళ్దాం",
   "romanization_iso15919": "veḷdāṁ",
-  "romanization_casual": ["veldaam"],
+  "romanization_casual": ["veldaam", "veldam", "veldham"],
+  "accepted_spellings": ["వెళదాం"],
   "gloss_en": ["Let's go"],
   "part_of_speech": "phrase",
   "register": "neutral",
@@ -14,18 +15,25 @@
   "tags": ["phrases"],
   "sources": [
     {
-      "source": "te-src-telugu-vaakyam",
-      "locator": "Page 90, item 211",
+      "source": "te-src-eemaata-paridhi",
+      "locator": "An invitation to a film in the dialogue",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-vaakyam",
+      "locator": "Printed page 89, section 3.822",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The page gives the spelling వెళదాం."
     }
   ],
-  "note": "Core entry list PHR-29. Draft; usage and romanization need linguistic review. The source uses this form within a longer sentence.",
+  "questions": ["pending-phr-veldaam"],
+  "note": "Core entry list PHR-29. A hortative: an invitation to go together. వెళదాం is the same form with the vowel kept. A learner page also gives పదండి.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

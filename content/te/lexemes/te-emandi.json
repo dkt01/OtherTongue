@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-emandi",
+  "language": "te",
+  "script": "ఏమండీ",
+  "romanization_iso15919": "ēmaṁḍī",
+  "romanization_casual": ["emandee", "emandi"],
+  "accepted_spellings": ["ఏమండి"],
+  "gloss_en": ["excuse me (to get attention)"],
+  "part_of_speech": "interjection",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Useful Phrases For Shopping",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Not read in the i3w.44 check."
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Dialogue after the flowers bloom: a call from one spouse to the other",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-tewikt-andi",
+      "locator": "Meaning section, second sense, examples",
+      "supports": ["existence", "form"],
+      "note": "For the spelling ఏమండి, in a list of respectful forms of address."
+    }
+  ],
+  "questions": ["pending-grt-emandi-use"],
+  "note": "Core entry list GRT-13. Draft. No source that was read in the check shows a call to a stranger. The story shows a call to a husband. The speaker must confirm both uses.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

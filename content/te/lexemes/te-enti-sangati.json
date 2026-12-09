@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-enti-sangati",
+  "language": "te",
+  "script": "ఏంటి సంగతి?",
+  "romanization_iso15919": "ēṁṭi saṁgati?",
+  "romanization_casual": ["enti sangathi", "enti sangati"],
+  "gloss_en": ["What's up?"],
+  "part_of_speech": "phrase",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-ling-how-are-you",
+      "locator": "Section on asking what is up",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The source calls it a much more casual greeting. Not read in the i3w.44 check."
+    },
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Starting A Conversation",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Not read in the i3w.44 check."
+    },
+    {
+      "source": "te-src-eemaata-bhaddarrao",
+      "locator": "Story dialogue: answering a phone call from someone not heard from for a long time",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "note": "The source gives the related phrase ఏమిటి సంగతులు? for talk with people you know. It does not give this phrase."
+    }
+  ],
+  "note": "Core entry list GRT-07.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}
