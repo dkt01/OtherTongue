@@ -131,7 +131,7 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 |---|---|
 | **Status** | In progress — <what is left> / Ready for human review |
 | **Risk** | low / medium / high — <reason, one line> |
-| **Rounds** | <x> fix rounds — standard / round-extender / human — <n> panel runs, <r> reviewer-runs, <t> tokens or n/a |
+| **Rounds** | <x> fix rounds — standard / round-extender / human — <n> panel runs, <r> reviewer-runs, <t> tokens, <cost> estimated cost or n/a |
 | **Bead** | <id> — <title> |
 | **Head SHA** | <reviewed head commit> (only for a stacked PR) |
 | **Native speaker** | <what is asked> — <file or bead> — blocks merge / after merge |
@@ -176,10 +176,10 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 
 Record these facts for each panel run:
 
-- in the `Rounds` row: the number of panel runs, the number of reviewer-runs (one for each reviewer agent that ran), and the tokens used. If the platform does not report tokens, write `n/a`;
+- in the `Rounds` row: the number of panel runs, the number of reviewer-runs (one for each reviewer agent that ran), and the tokens and estimated cost from `scripts/factory-usage.py`. Label a partial cost as partial; mark unknown cost or unavailable token data `n/a`;
 - in a bead note (`bd update <id> --append-notes`): the UTC start time and end time of each run, as full ISO times with `Z`. Get each time with `date -u +%FT%TZ` (hard rule 11).
 
-The `/review-panel` skill gives the numbers. The next retrospective uses them to give a cost.
+The `/review-panel` skill gives the numbers. The next retrospective uses them to compare costs.
 
 ## 6. Model tiers
 

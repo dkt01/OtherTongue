@@ -542,3 +542,24 @@ Copy `infra/.env.example` to `infra/.env` for the Compose CLI. For Portainer, se
 | `OT_CADDY_DIGEST`, `OT_UPDATER_DIGEST` | Corresponding registry SHA-256 digests without the `sha256:` prefix. |
 | `OT_DNS_UPDATER_SECRET_PATH` | Absolute host path of the updater token file. Compose mounts it as `/run/secrets/dns_updater_token`. |
 | `OT_HOP_NETWORK` | Name of the external internal network shared with the front proxy. |
+
+## Factory usage
+
+Run `python -I scripts/factory-usage.py --output <local-file.csv> --bead OtherTongue-8jf`
+to report transcript usage for a bead. Omit `--bead` for all sessions. The
+command reads `~/.claude/projects` and `~/.codex/sessions` recursively; use
+`--claude-root` and `--codex-root` to select other roots. Keep the CSV local.
+It contains session IDs and agent names. The command never writes prompt text.
+
+The first user prompt identifies the bead; subagents inherit their parent
+session's bead. Sessions without an ID remain unattributed. Claude tokens
+include input, cache reads, cache writes, and output. Codex input includes
+cached input; its total is the platform's cumulative input plus output.
+Costs are estimates from the script's historical Claude rate table; an empty
+cost means the model rate is unknown, including Codex. The printed known cost
+is a partial total when any cost is unknown. Active sessions are snapshots,
+so rerun after review. Run the parser tests with:
+
+```bash
+python -I -m unittest discover -s scripts -p "test_factory_usage.py"
+```
