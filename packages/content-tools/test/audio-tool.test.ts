@@ -73,6 +73,35 @@ test('request rejects an approved key with different joiners', () => {
   );
 });
 
+test('request refuses a text group split across two keys', () => {
+  const f = fixture();
+  f.put('audio/te/entries/bb/two.json', f.entry(second, 'approved'));
+  assert.throws(
+    () => new AudioTool(f.root, 'te', profile).request(['two']),
+    new RegExp(`Run first: --replace ${first} --with ${second}`),
+  );
+});
+
+test('record refuses several masters of one text group in approve / reject rows', () => {
+  const f = fixture();
+  const other = f.entry(second, 'screened');
+  other.master.sha256 = 'e'.repeat(64);
+  f.put('audio/te/entries/bb/two.json', other);
+  mkdirSync(join(f.root, 'review'), { recursive: true });
+  writeFileSync(
+    join(f.root, 'review/batch.md'),
+    batchHeader +
+      row('A1-001', master, 'A1-002', 'approve / reject') +
+      row('A1-002', master, 'A1-001', 'approve / reject') +
+      row('A1-003', 'e'.repeat(64), 'A1-004', 'approve / reject') +
+      row('A1-004', 'e'.repeat(64), 'A1-003', 'approve / reject'),
+  );
+  assert.throws(
+    () => new AudioTool(f.root, 'te', profile).record('batch', '2026-12-08'),
+    /need pick \/ reject/,
+  );
+});
+
 test('regeneration refuses divergent holders and replacement refuses mismatched text', () => {
   const f = fixture();
   f.put('te/lexemes/two.json', {
@@ -230,19 +259,28 @@ test('CLI routes all modes with a profile from origin main', () => {
       cwd: repo,
       encoding: 'utf8',
     });
+  const held = (name: string) =>
+    (
+      JSON.parse(readFileSync(join(repo, `content/te/lexemes/${name}.json`), 'utf8')) as {
+        audio: string[];
+      }
+    ).audio;
   cli('--sync');
+  assert.deepEqual(held('one'), [first]);
   cli('--request', 'two');
+  assert.deepEqual(held('two'), [first]);
   cli('--request', '--replace', first);
+  assert.notEqual(held('one')[0], first);
   // Restore a known holder and add an approved replacement for the next mode.
   cpSync(f.root, join(repo, 'content'), { recursive: true });
   const approved = f.entry(second, 'approved');
   mkdirSync(join(repo, 'content/audio/te/entries/bb'), { recursive: true });
   writeFileSync(join(repo, 'content/audio/te/entries/bb/two.json'), JSON.stringify(approved));
   cli('--replace', first, '--with', second);
+  assert.deepEqual(held('one'), [second]);
   // Use a fresh fixture for a valid one-row withdrawal.
   const withdraw = fixture('approved');
   cpSync(withdraw.root, join(repo, 'content'), { recursive: true });
-  // Remove the previous candidate so its master hash is unique.
   const candidatePath = join(repo, 'content/audio/te/entries/bb/two.json');
   // Give the candidate a different master rather than removing another fixture's data.
   const candidate = { ...approved, master: { sha256: 'e'.repeat(64) } };

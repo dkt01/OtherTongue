@@ -169,13 +169,18 @@ export class AudioTool {
         if (group.some((h) => h.script !== holder.script)) {
           throw new Error(`Text group has different joiners: ${holder.script}`);
         }
-        const approved = this.entries.find(
+        const approvedEntries = this.entries.filter(
           ({ value }) =>
             value.status === 'approved' &&
             textGroup(String(value.recipe.text)) === textGroup(holder.script),
-        )?.value;
+        );
+        if (approvedEntries.length > 1)
+          throw new Error(`More than one approved entry for: ${holder.script}`);
+        const approved = approvedEntries[0]?.value;
         const existing = group.flatMap((h) => h.audio ?? [])[0];
         const key = approved?.id ?? existing ?? audioId(this.recipe(holder));
+        const other = group.flatMap((h) => h.audio ?? []).find((id) => id !== key);
+        if (other) throw new Error(`Run first: --replace ${other} --with ${key}`);
         const entry = this.entry(key);
         if (entry && closed.has(entry.status)) throw new Error(`Closed audio ID: ${key}`);
         if (entry && entry.recipe.text !== holder.script)
@@ -266,6 +271,8 @@ export class AudioTool {
     const parsed = parseBatch(readFileSync(path, 'utf8'), (master) =>
       textGroup(String(entryFor(master).recipe.text)),
     );
+    if (!existsSync(reviewersPath))
+      throw new Error('reviewers.json not found; record needs a native-speaker reviewer list');
     const reviewers = read<{ reviewers: { id: string; kind: string; languages: string[] }[] }>(
       reviewersPath,
     );
@@ -278,8 +285,18 @@ export class AudioTool {
       )
     )
       throw new Error(`Invalid native speaker reviewer: ${parsed.reviewer}`);
+    const masters = new Map<string, Set<string>>();
+    for (const row of parsed.rows) {
+      const group = textGroup(String(entryFor(row.master).recipe.text));
+      masters.set(group, (masters.get(group) ?? new Set()).add(row.master));
+    }
     for (const row of parsed.rows) {
       const entry = entryFor(row.master);
+      if (entry.reviews.some((r) => r.batch === batch && r.item === row.id))
+        throw new Error(`Record already exists: ${row.id}`);
+      const same = masters.get(textGroup(String(entry.recipe.text)));
+      if (same && same.size > 1 && row.choices !== 'pick / reject')
+        throw new Error(`Several masters of one text group need pick / reject: ${row.id}`);
       if (!entry.renditions.some((r) => r.sha256 === row.rendition))
         throw new Error(`Unknown rendition in ${row.id}`);
       const approved = entry.status === 'approved';
@@ -290,10 +307,6 @@ export class AudioTool {
     let withdrew = false;
     for (const row of parsed.records) {
       const entry = entryFor(row.master);
-      if (!entry.renditions.some((r) => r.sha256 === row.rendition))
-        throw new Error(`Unknown rendition in ${row.id}`);
-      if (entry.reviews.some((r) => r.batch === batch && r.item === row.id))
-        throw new Error(`Record already exists: ${row.id}`);
       if (
         (row.verdict === 'withdraw' && entry.status !== 'approved') ||
         (row.verdict === 'reject' &&
