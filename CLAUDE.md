@@ -20,6 +20,8 @@ shared checkout to the bead branch or edit another bead's files. If sandbox
 permissions prevent the worktree, request the required access or report the
 exact blocker. Do not continue in the shared checkout.
 
+In a Claude Code background session, never call `EnterWorktree`. It prompts for a path outside `.claude/worktrees/`, and the session stalls. Use `git worktree add` with an absolute path, then `cd` or `git -C`.
+
 For bead implementation only, this repository opts in to the factory's
 commit and push workflow. For these assignments, this opt-in takes precedence
 over the generic conservative and minimal Beads session-close examples below.
