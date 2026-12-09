@@ -385,7 +385,7 @@ Cases 1 to 8 are validator fixtures in `packages/content-tools/test/lessons.test
 11. A strict pack in which a lesson has `draft: true`: the build fails.
 12. "Sound steps" off: a `listening` step shows the reading version. "Continue" gives the engine `skip`, the outcome `skipped` and no review record. The lesson completes.
 13. "Sound steps" on, an item with no shipped clip, and no Telugu voice on the device: the step shows the reading version with the heading "Reading version: no Telugu voice on this device".
-14. The header button turns sound off on a `listening` step: the current step changes to the reading version. The focus stays on the button. The Settings screen then shows "Sound steps" off (bead OtherTongue-zf7 adds this screen and this part of the case).
+14. The header button turns sound off on a `listening` step: the current step changes to the reading version. The focus stays on the button. The Settings screen then shows "Sound steps" off. The app has no Settings screen yet, so no test checks this last sentence (bead OtherTongue-zf7).
 
 ## 8. Refreshers
 

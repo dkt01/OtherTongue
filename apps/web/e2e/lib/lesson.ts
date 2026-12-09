@@ -127,6 +127,23 @@ export function storedEvents(page: Page) {
   });
 }
 
+/** A stored setting, read with plain IndexedDB. The read waits for a write that is in progress. */
+export function storedSetting(page: Page, name: string) {
+  return page.evaluate(async (key) => {
+    const wait = <T>(request: IDBRequest<T>) =>
+      new Promise<T>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const db = await wait(indexedDB.open('ot-settings'));
+    const row = await wait(
+      db.transaction('kv').objectStore('kv').get(key) as IDBRequest<{ value: unknown } | undefined>,
+    );
+    db.close();
+    return row?.value;
+  }, `setting:${name}`);
+}
+
 export const reviews = async (page: Page) =>
   (await storedEvents(page))
     .filter((e) => e.type === 'srs.reviewed')

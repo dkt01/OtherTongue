@@ -14,6 +14,7 @@ import {
   press,
   reviews,
   storedEvents,
+  storedSetting,
 } from './lib/lesson';
 import { waitForServiceWorker } from './lib/service-worker';
 
@@ -109,7 +110,7 @@ test('"Back" shows earlier steps read only and makes an open quiz a hint', async
   ).toBeVisible();
   await expect(button(page, 'Back')).toHaveAccessibleDescription('');
   await expect(button(page, 'Check')).toBeVisible();
-  expect(await reviews(page)).toEqual(['recognition te-amma hint']);
+  await expect.poll(() => reviews(page)).toEqual(['recognition te-amma hint']);
 
   // "Back" from the next open quiz counts for that step. The answered step gets no new record.
   await press(page, 'Show answer');
@@ -193,6 +194,61 @@ test('after leaving, the focus is on the home heading, and forward opens the les
   await expect(heading(page)).toHaveText('Fixture lesson');
   await page.goBack();
   await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(page).toHaveURL('/');
+});
+
+test('a second forward gesture after leaving stays on the lesson start screen', async ({
+  page,
+}) => {
+  await openLesson(page);
+  await goToStep(page, 3);
+  await press(page, 'Leave lesson');
+  await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
+  await expect(heading(page)).toHaveText('Other Tongue');
+
+  await page.goForward();
+  await expect(heading(page)).toHaveText('Fixture lesson');
+  await page.goForward();
+  await expect(heading(page)).toHaveText('Fixture lesson');
+  await expect(page).toHaveURL(`/lesson/${LESSON_ID}`);
+  // The screen and the history still agree.
+  await press(page, 'Start lesson');
+  await expectStep(page, 1, 'New words');
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('after a reload in a lesson, one back gesture on the start screen goes home', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await openLesson(page);
+  await goToStep(page, 3);
+  await page.reload();
+  await expect(heading(page)).toHaveText('Fixture lesson');
+
+  // Not `goBack`: the player passes the entries from before the reload by itself.
+  await page.evaluate(() => window.history.back());
+  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(page).toHaveURL('/');
+});
+
+test('a jump from a step to the home entry stays on the home screen', async ({ page }) => {
+  await openLesson(page);
+  await press(page, 'Start lesson');
+  await press(page, 'Leave lesson');
+  await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
+  await expect(heading(page)).toHaveText('Other Tongue');
+  // Forward opens the lesson, so the home entry is just before it in the same page.
+  await page.goForward();
+  await press(page, 'Start lesson');
+  await press(page, 'Continue');
+  await expectStep(page, 2, 'Note');
+
+  // As from the history menu of the browser: three entries at once.
+  await page.evaluate(() => window.history.go(-3));
+  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(heading(page)).toBeFocused();
   await expect(page).toHaveURL('/');
 });
 
@@ -364,8 +420,9 @@ test('with "Sound steps" off, a listening step is a reading version', async ({ p
   await press(page, 'Continue');
   await press(page, 'Done');
   await expect(page.getByText('1 step read, not scored (sound off).')).toBeVisible();
-  expect((await reviews(page)).filter((r) => r.startsWith('listening'))).toEqual([]);
+  // The last event is stored, so all the events before it are stored too.
   await expect.poll(async () => (await storedEvents(page)).at(-1)?.type).toBe('lesson.completed');
+  expect((await reviews(page)).filter((r) => r.startsWith('listening'))).toEqual([]);
 });
 
 test('with no Telugu voice, a sound step says why it is a reading version', async ({ page }) => {
@@ -390,6 +447,8 @@ test('the "Sound" switch changes the open step and stays saved', async ({ page }
     page.getByRole('status').filter({ hasText: 'Reading version: sound is off' }),
   ).toHaveCount(1);
 
+  // The write ends a moment after the press. A reload before that can lose it.
+  await expect.poll(() => storedSetting(page, 'soundSteps')).toBe(false);
   await page.reload();
   await expect(button(page, 'Sound')).toHaveAttribute('aria-pressed', 'false');
 });

@@ -81,6 +81,7 @@
     flex-wrap: wrap;
     gap: 0.5rem;
   }
+  /* Not the button style of lesson.css: that file loads with the player, which failed here. */
   button {
     font: inherit;
     color: var(--fg);

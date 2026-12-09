@@ -43,7 +43,7 @@
     Play audio, item {quizItem}
   {/if}
 </button>
-{#if describe}
+{#if item && describe}
   <!-- `hidden`: only the description reads it, not the page. -->
-  <span id={descriptionId} hidden>{item!.meaning}</span>
+  <span id={descriptionId} hidden>{item.meaning}</span>
 {/if}

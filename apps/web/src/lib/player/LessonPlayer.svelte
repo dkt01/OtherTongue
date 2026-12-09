@@ -66,6 +66,7 @@
   const helpers = $derived<Helpers>({ romanization, english, sound: sound.on });
 
   const history = createLessonHistory(window.history, {
+    onLesson: () => window.location.pathname.replace(/\/$/, '') === `/lesson/${lessonId}`,
     dialogOpen: () => leaveOpen,
     closeDialog: () => (leaveOpen = false),
     ended: () => phase === 'end',

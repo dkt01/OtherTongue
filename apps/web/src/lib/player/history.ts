@@ -6,8 +6,13 @@
  * added when the learner presses a button, because a browser can skip an entry that a page adds
  * without a user action. So a back gesture that must not leave is undone with `go`, not with a
  * new entry.
+ *
+ * Each entry names the player that made it. Entries of an earlier player stay in the browser after
+ * a reload, or after the learner leaves and comes back. Their depths do not count here.
  */
 export interface LessonHistoryPlace {
+  /** The address is still this lesson. */
+  onLesson(): boolean;
   /** An open dialog. A back gesture closes it. */
   dialogOpen(): boolean;
   closeDialog(): void;
@@ -23,20 +28,24 @@ export interface LessonHistoryPlace {
 
 type BrowserHistory = Pick<History, 'pushState' | 'replaceState' | 'go'>;
 
-const KEY = 'otLessonDepth';
-
-function depthOf(state: unknown): number {
-  const depth = (state as Record<string, unknown> | null)?.[KEY];
-  return typeof depth === 'number' ? depth : 0;
-}
+const DEPTH = 'otLessonDepth';
+const PLAYER = 'otLessonPlayer';
 
 export function createLessonHistory(history: BrowserHistory, place: LessonHistoryPlace) {
+  const player = crypto.getRandomValues(new Uint32Array(1))[0]!;
+  const entry = (depth: number) => ({ [DEPTH]: depth, [PLAYER]: player });
+  /** The depth of an entry of this player, or `null` for any other entry. */
+  function depthOf(state: unknown): number | null {
+    const values = state as Record<string, unknown> | null;
+    return values?.[PLAYER] === player ? (values[DEPTH] as number) : null;
+  }
+
   /** The depth that matches the screen. */
   let depth = 0;
   /** The depth of the furthest step of this run. A restart leaves later entries behind. */
   let furthest = 0;
   let leaving = false;
-  history.replaceState({ [KEY]: 0 }, '');
+  history.replaceState(entry(0), '');
 
   /** Moves the browser to `target`. The `popstate` that follows then changes nothing. */
   function moveTo(target: number) {
@@ -52,7 +61,7 @@ export function createLessonHistory(history: BrowserHistory, place: LessonHistor
       furthest = Math.max(furthest, view + 1);
       while (depth < view + 1) {
         depth += 1;
-        history.pushState({ [KEY]: depth }, '');
+        history.pushState(entry(depth), '');
       }
     },
     /** The "Back" button. The browser then sends `popstate`. */
@@ -71,21 +80,27 @@ export function createLessonHistory(history: BrowserHistory, place: LessonHistor
       else history.go(-depth);
     },
     popped(state: unknown) {
+      // A jump to another screen. The app closes the player, so the history must not move.
+      if (!place.onLesson()) return;
       const to = depthOf(state);
       if (leaving) {
         if (to === 0) place.left();
         return;
       }
+      if (to === null) {
+        // An entry of an earlier player. This player takes it as its start and goes one entry
+        // back, until it is on its own start again or the app has left the lesson.
+        depth = 0;
+        history.replaceState(entry(0), '');
+        history.go(-1);
+        return;
+      }
       if (to === depth) return;
       const from = depth;
       depth = to;
-      if (from === 0) {
-        // Forward from the start screen, for example after a restart. There is no step to show.
-        moveTo(0);
-      } else if (to > furthest) {
+      if (to > furthest) {
         // Forward to a step of an earlier run. This run has not reached it.
         moveTo(furthest);
-        if (furthest > from) place.showStep(furthest - 1);
       } else if (to > from) {
         place.showStep(to - 1);
       } else if (place.dialogOpen()) {
