@@ -5,7 +5,7 @@
   "language": "te",
   "script": "సారీ",
   "romanization_iso15919": "sārī",
-  "romanization_casual": ["sorry", "saari"],
+  "romanization_casual": ["sorry"],
   "gloss_en": ["sorry"],
   "part_of_speech": "interjection",
   "register": "colloquial",
@@ -17,15 +17,21 @@
       "source": "te-src-eemaata-verlu",
       "locator": "Story dialogue: apology for trying to take a plant without asking",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-cheekati-chandamama",
+      "locator": "Story dialogue: an apology after an accidental touch",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list GRT-12. Draft; usage and romanization need linguistic review. English loan. No source labels the register.",
+  "questions": ["pending-grt-loan-typing"],
+  "note": "Core entry list GRT-12. English loan. No source that was read labels the register. The typed form saari is not listed, because it also types సారి (a time, an occasion).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
