@@ -10,6 +10,21 @@ if (!target) throw new Error('Missing #app element');
 const eventLog = getEventLog();
 // The app has no lesson screen yet, so the end-to-end test adds events through this hook.
 // Only `vite build --mode e2e` keeps this line.
-if (import.meta.env.MODE === 'e2e') window.otEventLog = eventLog;
+if (import.meta.env.MODE === 'e2e') {
+  window.otEventLog = eventLog;
+  // The full rebuild of docs/specs/progress.md section 7, for the CI time guard.
+  // Async so that the fold and the scheduler load on demand: the call site awaits the import and
+  // then times only the fold, not the module load.
+  window.otFullRebuild = async () => {
+    const [{ rebuildProgress }, { schedule }] = await Promise.all([
+      import('./lib/events/progress'),
+      import('./lib/srs/scheduler'),
+    ]);
+    return (events) => {
+      rebuildProgress(events);
+      schedule(events);
+    };
+  };
+}
 
 export default mount(App, { target });

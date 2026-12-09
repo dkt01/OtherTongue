@@ -14,9 +14,20 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: `http://localhost:${PORT}` },
   projects: [
-    { name: 'chromium', use: chromium, testIgnore: '**/tti.spec.ts' },
+    { name: 'chromium', use: chromium, testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts'] },
     // After the other tests, so that they do not take CPU time from the measurement.
-    { name: 'tti', use: chromium, testMatch: '**/tti.spec.ts', dependencies: ['chromium'] },
+    {
+      name: 'fold-time',
+      use: chromium,
+      testMatch: '**/fold-time.spec.ts',
+      dependencies: ['chromium'],
+    },
+    {
+      name: 'tti',
+      use: chromium,
+      testMatch: '**/tti.spec.ts',
+      dependencies: ['chromium', 'fold-time'],
+    },
   ],
   webServer: [
     {
