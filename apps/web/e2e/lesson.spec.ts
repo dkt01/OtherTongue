@@ -5,10 +5,12 @@ import {
   button,
   expectStep,
   finishLesson,
+  fixture,
   goToStep,
   heading,
   LESSON_ID,
   openLesson,
+  PAUSE_MS,
   press,
   reviews,
   storedEvents,
@@ -144,6 +146,117 @@ test('the browser back gesture works like "Back"', async ({ page }) => {
   await expectStep(page, 2, /Note/);
 });
 
+test('a back or forward gesture focuses a new heading, so it is announced', async ({ page }) => {
+  await openLesson(page);
+  await press(page, 'Start lesson');
+  await press(page, 'Continue');
+  await expect(heading(page)).toHaveText('Note');
+  await expect(heading(page)).toBeFocused();
+
+  // The focus is on the heading already. Only a new node makes a screen reader speak.
+  for (const [move, title] of [
+    [() => page.goBack(), /New words/],
+    [() => page.goForward(), 'Note'],
+  ] as const) {
+    const before = await heading(page).elementHandle();
+    await move();
+    await expect(heading(page)).toHaveText(title);
+    await expect(heading(page)).toBeFocused();
+    expect(await before!.evaluate((node) => node.isConnected)).toBe(false);
+  }
+});
+
+test('after a new run, a forward gesture stays on step 1', async ({ page }) => {
+  await openLesson(page);
+  await finishLesson(page);
+  await press(page, 'Do the lesson again');
+  await expectStep(page, 1, 'New words');
+  await page.goForward();
+  await expectStep(page, 1, 'New words');
+  // The screen and the history still agree: back on step 1 asks to leave.
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('after leaving, the focus is on the home heading, and forward opens the lesson', async ({
+  page,
+}) => {
+  await openLesson(page);
+  await press(page, 'Start lesson');
+  await press(page, 'Leave lesson');
+  await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
+  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(heading(page)).toBeFocused();
+
+  await page.goForward();
+  await expect(page).toHaveURL(`/lesson/${LESSON_ID}`);
+  await expect(heading(page)).toHaveText('Fixture lesson');
+  await page.goBack();
+  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(page).toHaveURL('/');
+});
+
+test('a double press on "Skip this step" skips one step', async ({ page }) => {
+  const listening = fixture.lesson.steps[3]!;
+  const data = {
+    ...fixture,
+    lesson: { ...fixture.lesson, steps: [listening, listening, listening] },
+  };
+  await openLesson(page, { data });
+  await press(page, 'Start lesson');
+  await page.waitForTimeout(PAUSE_MS);
+  await button(page, 'Skip this step').dblclick();
+  await expect(page.locator('header')).toContainText('Step 2 of 3');
+});
+
+test('progress that cannot be saved is announced, and leaving warns about it', async ({ page }) => {
+  await openLesson(page);
+  await expect(button(page, 'Start lesson')).toBeVisible();
+  await page.evaluate(() => {
+    const log = window.otEventLog!;
+    const append = log.appendEvent.bind(log);
+    const control = window as unknown as { otBroken: boolean };
+    control.otBroken = true;
+    log.appendEvent = (event) =>
+      control.otBroken ? Promise.reject(new Error('full')) : append(event);
+  });
+  await press(page, 'Start lesson');
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('could not be saved');
+
+  const first = await alert.locator('p').elementHandle();
+  await press(page, 'Save again');
+  // A new node, so that the repeat failure is announced.
+  await expect.poll(() => first!.evaluate((node) => node.isConnected)).toBe(false);
+  await expect(button(page, 'Save again')).toBeFocused();
+
+  await press(page, 'Leave lesson');
+  await expect(page.getByRole('dialog')).toContainText('Some of your progress is not saved.');
+  await press(page, 'Keep learning');
+
+  await page.evaluate(() => ((window as unknown as { otBroken: boolean }).otBroken = false));
+  await press(page, 'Save again');
+  await expect(page.getByRole('status').filter({ hasText: 'Progress saved.' })).toHaveCount(1);
+  await expect(alert).toHaveCount(0);
+  await expect(heading(page)).toBeFocused();
+  await expect.poll(async () => (await storedEvents(page)).length).toBe(1);
+});
+
+test('when the player cannot load, the error screen has a way home', async ({ browser }) => {
+  // With no service worker, so that the test can block the player file.
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  const page = await context.newPage();
+  await page.route(/LessonPlayer.*\.js$/, (route) => route.abort());
+  await page.goto(`/lesson/${LESSON_ID}`);
+  await expect(heading(page)).toHaveText('We could not load this lesson.');
+  await expect(heading(page)).toBeFocused();
+  await expect(button(page, 'Try again')).toBeVisible();
+  await button(page, 'Back to the path').click();
+  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(heading(page)).toBeFocused();
+  await context.close();
+});
+
 test('on the end screen, the back gesture goes to the path', async ({ page }) => {
   await openLesson(page);
   await finishLesson(page);
@@ -196,9 +309,28 @@ test('the helper switches hide romanization and English in a word step', async (
   await press(page, 'Romanization');
   await press(page, 'English');
   await expect(card).not.toContainText('amma');
-  await expect(card).not.toContainText('mother');
+  // The text on screen. The play button keeps the meaning in a hidden description.
+  await expect(card).not.toContainText('mother', { useInnerText: true });
+  // With both helpers off, the play button still says what the word means.
+  await expect(card.getByRole('button', { name: /^Play/ })).toHaveAccessibleDescription('mother');
   await press(page, 'Show romanization');
   await expect(card).toContainText('amma');
+  await expect(card.locator('.rom')).toBeFocused();
+
+  await press(page, 'Continue');
+  await expectStep(page, 2, 'Note');
+  const note = page.locator('ul.items');
+  await expect(note).toContainText('amma');
+  await expect(note).not.toContainText('mother');
+  await press(page, 'English');
+  await expect(note).toContainText('mother');
+});
+
+test('"Got it" closes the tip and moves the focus to "Start lesson"', async ({ page }) => {
+  await openLesson(page);
+  await press(page, 'Got it');
+  await expect(button(page, 'Got it')).toHaveCount(0);
+  await expect(button(page, 'Start lesson')).toBeFocused();
 });
 
 test('with "Sound steps" off, a listening step is a reading version', async ({ page }) => {
@@ -214,9 +346,12 @@ test('with "Sound steps" off, a listening step is a reading version', async ({ p
   await expect(button(page, 'Show answer')).toHaveCount(0);
   await expect(button(page, 'Back')).toHaveAccessibleDescription('');
 
-  // Turning sound on applies from the next step.
+  // Turning sound on applies from the next step, and the screen says so.
   await press(page, 'Sound');
   await expectStep(page, 4, 'Reading version: sound is off');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Sound is on. It applies from the next step.' }),
+  ).toHaveCount(1);
   await press(page, 'Continue');
   await expectStep(page, 5, 'Match the pairs');
   // The earlier view of a reading version is the reading version.
@@ -266,6 +401,15 @@ test('when audio fails, the step offers a skip and the reading version', async (
   await expect(page.getByText('Audio is not available on this device')).toBeVisible();
   await expect(button(page, 'Play audio, item 4')).toBeFocused();
   await expect(button(page, 'Skip this step')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'You can skip this step.' })).toHaveCount(
+    1,
+  );
+  const message = page.getByText('Audio is not available on this device');
+  const first = await message.elementHandle();
+  await press(page, 'Play audio, item 4');
+  // A new node, so that the second failure is announced.
+  await expect.poll(() => first!.evaluate((node) => node.isConnected)).toBe(false);
+  await expect(message).toBeVisible();
   // The learner cannot answer, so "Back" does not count.
   await expect(button(page, 'Back')).toHaveAccessibleDescription('');
   await press(page, 'Back');
@@ -296,7 +440,7 @@ test('on a tracing step, "Done" is before "Back" for the keyboard and after it o
 async function activate(page: Page, name: string) {
   const target = button(page, name);
   await expect(target).toBeVisible();
-  await page.waitForTimeout(320);
+  await page.waitForTimeout(PAUSE_MS);
   for (let i = 0; i < 30; i++) {
     if (await target.evaluate((node) => node === document.activeElement)) break;
     await page.keyboard.press('Tab');

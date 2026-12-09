@@ -26,6 +26,13 @@
   } = $props();
 
   const words = $derived(lesson.new_items.length);
+  let startButton: HTMLButtonElement;
+
+  /** The tip and its button go away, so the focus moves to the next control. */
+  function closeTip() {
+    startButton.focus();
+    ontipseen();
+  }
 </script>
 
 <!-- Bead OtherTongue-6l7.159: the draft lesson banner goes here, before the first content. -->
@@ -49,12 +56,14 @@
           You can hide the romanization and the English at any time. A quiz question always shows.
           You can also turn sound steps off.
         </p>
-        <button type="button" class="btn link" onclick={ontipseen}>Got it</button>
+        <button type="button" class="btn link" onclick={closeTip}>Got it</button>
       </div>
     {/if}
     <div class="actions">
       <button type="button" class="btn" onclick={onback}>Back</button>
-      <button type="button" class="btn primary grow" onclick={onstart}>Start lesson</button>
+      <button type="button" class="btn primary grow" bind:this={startButton} onclick={onstart}>
+        Start lesson
+      </button>
     </div>
   </div>
 </div>

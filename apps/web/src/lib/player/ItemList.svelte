@@ -2,7 +2,11 @@
 <script lang="ts">
   import type { ItemView } from './items';
 
-  let { items, large = false }: { items: ItemView[]; large?: boolean } = $props();
+  let {
+    items,
+    large = false,
+    english = true,
+  }: { items: ItemView[]; large?: boolean; english?: boolean } = $props();
 </script>
 
 <ul class="items" class:large>
@@ -10,7 +14,7 @@
     <li>
       <span class="script" lang="te">{item.script}</span>
       <span lang="te-Latn">{item.romanization}</span>
-      <span>{item.meaning}</span>
+      {#if english}<span>{item.meaning}</span>{/if}
     </li>
   {/each}
 </ul>

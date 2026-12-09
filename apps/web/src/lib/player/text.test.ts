@@ -6,7 +6,7 @@ import { fixtureInput, lesson, records, stubCompare } from '../../test/lesson-fi
 import { createItems } from './items';
 import { heading, needAnswer, summary } from './messages';
 import { createPressGuard, DOUBLE_PRESS_MS } from './press';
-import { leaveStep, startSession, type Session } from './session';
+import { act, check, leaveStep, setDraft, startSession, type Session } from './session';
 import { LessonUnavailableError, loadLesson } from './source';
 import type { PlayerRecord } from './types';
 
@@ -71,6 +71,21 @@ describe('messages', () => {
       'Trace the letter',
     ]);
     expect(summary(current)).toBe('0 right, 5 to review, 1 step read, not scored (sound off).');
+  });
+
+  it('counts right answers, answers to review and skipped steps apart', () => {
+    const on = { on: true, voice: true };
+    const recognition = lesson.steps[2]!;
+    const listening = lesson.steps[3]!;
+    const steps = [recognition, recognition, listening];
+    let current = startSession(engine, fixtureInput({ lesson: { ...lesson, steps } }), on).session;
+    for (const answer of ['te-amma', 'te-akka']) {
+      current = check(engine, setDraft(current, [answer]), on).session;
+      current = leaveStep(engine, current, on).session;
+    }
+    current = act(engine, current, { type: 'skip' }, on).session;
+    current = leaveStep(engine, current, on).session;
+    expect(summary(current)).toBe('1 right, 1 to review, 1 step skipped.');
   });
 
   it('asks for the kind of answer that the step needs', () => {

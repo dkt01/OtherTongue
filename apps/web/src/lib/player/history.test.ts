@@ -108,6 +108,15 @@ describe('lesson history', () => {
     expect(place.showStep).not.toHaveBeenCalled();
   });
 
+  it.each([1, 2])('stays on step 1 for a forward gesture of %i after a new run', (delta) => {
+    const { fake, history, place } = setup();
+    history.reached(2);
+    history.restart();
+    fake.gesture(delta);
+    expect(fake.index).toBe(1);
+    expect(place.showStep).not.toHaveBeenCalled();
+  });
+
   it('shows the later step after a forward gesture', () => {
     const { fake, history, place } = setup();
     history.reached(2);

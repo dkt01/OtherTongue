@@ -3,6 +3,7 @@
   uses the same screen, read only.
 -->
 <script lang="ts">
+  import { isOpen } from '../lesson/engine';
   import HelperSwitches, { type Helpers } from './HelperSwitches.svelte';
   import Icon from './Icon.svelte';
   import type { Items } from './items';
@@ -14,7 +15,6 @@
   import Feedback from './Feedback.svelte';
   import {
     backCountsAsHint,
-    isOpen,
     mainButton,
     needsSound,
     showsHint,
@@ -60,7 +60,7 @@
     onback: (event: MouseEvent) => void;
     onnext: (event: MouseEvent) => void;
     onreveal: () => void;
-    onskip: () => void;
+    onskip: (event: MouseEvent) => void;
     onsoundoff: () => void;
     onreading: () => void;
     onfail: () => void;
@@ -117,7 +117,12 @@
     }[main],
   );
 
+  /** Counts the failed presses, so that each one is announced. */
+  let failures = $state(0);
+  let mainElement = $state<HTMLButtonElement>();
+
   function fail() {
+    failures += 1;
     if (earlier) earlierFailure = view;
     else onfail();
   }
@@ -145,11 +150,16 @@
         <span><strong>Earlier step. Read only.</strong> Your answer stays as scored.</span>
       </p>
     {/if}
-    <h1 tabindex="-1">
-      {#if earlier}<span class="visually-hidden">{messages.earlierPrefix(view)}</span>{/if}
-      {messages.heading(step, reading)}
-    </h1>
-    <p class="hint" role="status">{hintShown}</p>
+    <!-- A new node for each step. A screen reader says nothing if the focus is already on it. -->
+    {#key view}
+      <h1 tabindex="-1">
+        {#if earlier}<span class="visually-hidden">{messages.earlierPrefix(view)}</span>{/if}
+        {messages.heading(step, reading)}
+      </h1>
+    {/key}
+    <p class="hint" role="status">
+      {#if hintShown}<Icon name="info" /> {hintShown}{/if}
+    </p>
 
     {#key view}
       {#if step.kind === 'present'}
@@ -181,7 +191,11 @@
         <QuizPrompt {step} {items} number={view + 1} onfail={fail} />
       {/if}
     {/key}
-    <p class="failure" role="status">{failed && !reading ? messages.AUDIO_FAILED : ''}</p>
+    <p class="failure" role="status">
+      {#if failed && !reading}
+        {#key failures}<span>{messages.AUDIO_FAILED}</span>{/key}
+      {/if}
+    </p>
   </div>
 
   <div class="resp">
@@ -199,17 +213,17 @@
           />
         {/key}
       {:else if step.kind === 'note'}
-        <ItemList items={items.note(step.note).items.map((ref) => items.item(ref))} />
+        <!-- Note items always show romanization (ADR-0010 section 3, rule 9). -->
+        <ItemList
+          items={items.note(step.note).items.map((ref) => items.item(ref))}
+          english={helpers.english}
+        />
       {:else if reading}
         <p><strong>Read it. This step is not scored.</strong></p>
-        <p class="muted">
-          {reading === 'sound-off'
-            ? 'Sound steps show as a reading version while Sound is off.'
-            : 'Sound steps show as a reading version when this device cannot play Telugu.'}
+        <p class="muted" role="status">
+          {messages.readingNote(reading, sound.on && !earlier)}
         </p>
-      {:else if cannotAnswer}
-        <p>You can skip this step. Your result does not change.</p>
-      {:else if !('outcome' in step && step.outcome === 'skipped')}
+      {:else if !cannotAnswer && !('outcome' in step && step.outcome === 'skipped')}
         {@const QuizItem = quizItemFor(step.quiz.type)}
         <QuizItem
           {step}
@@ -217,10 +231,13 @@
           readOnly={earlier || !isOpen(step)}
           draft={session.drafts[view] ?? []}
           {ondraft}
-          onsubmit={() => document.querySelector<HTMLButtonElement>('[data-main]')?.click()}
+          onsubmit={() => mainElement?.click()}
         />
       {/if}
     {/key}
+    <div role="status">
+      {#if cannotAnswer}<p>You can skip this step. Your result does not change.</p>{/if}
+    </div>
 
     <div role="status" aria-atomic="true">
       {#key `${view} ${feedbackKey}`}
@@ -258,6 +275,7 @@
               type="button"
               class="btn primary grow"
               data-main
+              bind:this={mainElement}
               onkeydown={ignoreKeyRepeat}
               onclick={onmain}
             >
@@ -267,6 +285,9 @@
         {/each}
       </div>
       {#if open}
+        {#if needsSound(step) && !cannotAnswer}
+          <p class="warn muted">This step needs sound. Skip it, or turn sound steps off.</p>
+        {/if}
         <div class="links">
           {#if !cannotAnswer && step.kind !== 'tracing'}
             <button type="button" class="btn link" onclick={onreveal}>Show answer</button>
@@ -277,7 +298,9 @@
                 Show reading version
               </button>
             {:else}
-              <button type="button" class="btn link" onclick={onskip}>Skip this step</button>
+              <button type="button" class="btn link" onkeydown={ignoreKeyRepeat} onclick={onskip}>
+                Skip this step
+              </button>
             {/if}
             <button type="button" class="btn link" onclick={onsoundoff}>
               Turn sound steps off

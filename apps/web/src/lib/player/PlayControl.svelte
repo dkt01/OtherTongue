@@ -5,6 +5,8 @@
   playback failure state of ADR-0006 D12 rule 7.
 
   The name follows ADR-0006 D12 rule 5: in a quiz, "Play audio, item N", which gives no answer away.
+  In a lesson step with both helpers off, the name is the Telugu word, and the meaning is the
+  accessible description.
 -->
 <script lang="ts">
   import Icon from './Icon.svelte';
@@ -23,9 +25,17 @@
     quizItem?: number;
     onfail: () => void;
   } = $props();
+
+  const describe = $derived(!!item && !hint && !!item.meaning);
+  const descriptionId = $props.id();
 </script>
 
-<button type="button" class="btn play" onclick={onfail}>
+<button
+  type="button"
+  class="btn play"
+  aria-describedby={describe ? descriptionId : undefined}
+  onclick={onfail}
+>
   <Icon name="speaker" />
   {#if item}
     <span>Play <span lang="te">{item.script}</span>{hint ? ` (${hint})` : ''}</span>
@@ -33,3 +43,7 @@
     Play audio, item {quizItem}
   {/if}
 </button>
+{#if describe}
+  <!-- `hidden`: only the description reads it, not the page. -->
+  <span id={descriptionId} hidden>{item!.meaning}</span>
+{/if}

@@ -116,6 +116,16 @@ describe('Back', () => {
     expect(showsHint(reveal(back))).toBe(false);
   });
 
+  it('keeps the hint when the step then becomes a reading version', () => {
+    const away = show(engine, next(reveal(start([recognition, listening]))), 0, on);
+    expect(grades(away.events)).toEqual(['hint']);
+    const reading = soundChanged(show(engine, away.session, 1, on).session, off);
+    expect(reading.reading[1]).toBe('sound-off');
+    const left = leaveStep(engine, reading, off);
+    expect(grades(left.events)).toEqual([]);
+    expect(left.session.engine.results.at(-1)).toMatchObject({ step: 1, outcome: 'hint' });
+  });
+
   it('does not count after an answer', () => {
     const session = reveal(atStepTwo());
     expect(backCountsAsHint(session)).toBe(false);

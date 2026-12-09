@@ -6,7 +6,12 @@
   import { compareAnswer } from '@othertongue/lang-te/text';
   import { onDestroy, tick } from 'svelte';
   import { getEventLog } from '../events/log';
-  import { createLessonEngine, LessonInputError, resolvableDueReviews } from '../lesson/engine';
+  import {
+    createLessonEngine,
+    hasAudioFacet,
+    LessonInputError,
+    resolvableDueReviews,
+  } from '../lesson/engine';
   import type { LessonInput } from '../lesson/types';
   import { getSettings } from '../settings/settings.svelte';
   import EndScreen from './EndScreen.svelte';
@@ -31,9 +36,15 @@
   const accept = createPressGuard();
 
   let saveFailed = $state(false);
+  /** Changes on each failed "Save again", so that the failure is announced again. */
+  let saveAttempt = $state(0);
+  let savedMessage = $state('');
   const recorder = createRecorder(
     (event) => getEventLog().appendEvent(event),
-    (saved) => (saveFailed = !saved),
+    (saved) => {
+      saveFailed = !saved;
+      if (!saved) savedMessage = '';
+    },
   );
 
   let phase = $state<'loading' | 'error' | 'start' | 'step' | 'end'>('loading');
@@ -102,7 +113,22 @@
     void focus();
   }
   void load();
-  onDestroy(() => (document.title = 'Other Tongue'));
+  onDestroy(() => {
+    // A last try for events that are not saved. The queue goes away with the player.
+    void recorder.retry();
+    document.title = 'Other Tongue';
+  });
+
+  async function saveAgain() {
+    await recorder.retry();
+    if (saveFailed) {
+      saveAttempt += 1;
+      return;
+    }
+    // The button is gone, so the focus moves to the heading.
+    savedMessage = 'Progress saved.';
+    void focus();
+  }
 
   function apply(change: run.Change) {
     session = change.session;
@@ -112,12 +138,13 @@
   function clearMessages() {
     message = '';
     announcement = '';
+    savedMessage = '';
   }
 
   /** Starts the lesson at step 1. */
   function begin() {
     clearMessages();
-    apply(run.startSession(engine, { ...lesson!.input }, sound));
+    apply(run.startSession(engine, lesson!.input, sound));
     phase = 'step';
   }
 
@@ -179,6 +206,10 @@
     history.reached(session.view);
   }
 
+  function skip(event: MouseEvent) {
+    if (accept('skip', event.detail)) advance();
+  }
+
   function reveal() {
     clearMessages();
     feedbackKey += 1;
@@ -223,10 +254,16 @@
 <main class="lesson" bind:this={root}>
   {#if saveFailed}
     <div class="save-failed" role="alert">
-      <p>Your progress could not be saved on this device.</p>
-      <button type="button" class="btn" onclick={() => void recorder.retry()}>Save again</button>
+      {#key saveAttempt}
+        <p>
+          Your progress could not be saved on this device. If you leave the lesson now, it can be
+          lost.
+        </p>
+      {/key}
+      <button type="button" class="btn" onclick={() => void saveAgain()}>Save again</button>
     </div>
   {/if}
+  <p class="visually-hidden" role="status">{savedMessage}</p>
 
   {#if phase === 'loading'}
     <p class="plain-page" role="status">Loading lesson…</p>
@@ -247,7 +284,7 @@
       lesson={lesson.input.lesson}
       steps={lesson.input.dueReviews.length + lesson.input.lesson.steps.length}
       usesSound={[...lesson.input.dueReviews, ...lesson.input.lesson.steps].some(
-        (s) => s.kind === 'quiz' && run.quizNeedsSound(s.quiz),
+        (s) => s.kind === 'quiz' && hasAudioFacet(s.quiz),
       )}
       {helpers}
       ontoggle={toggle}
@@ -271,9 +308,11 @@
       onback={back}
       onnext={next}
       onreveal={reveal}
-      onskip={advance}
+      onskip={skip}
       onsoundoff={() => {
         setSound(false);
+        // The focus moves to the heading, which says the same words.
+        announcement = '';
         void focus();
       }}
       onreading={() => {
@@ -292,6 +331,7 @@
 
   <LeaveDialog
     open={leaveOpen}
+    unsaved={saveFailed}
     onstay={() => (leaveOpen = false)}
     onleave={() => {
       leaveOpen = false;

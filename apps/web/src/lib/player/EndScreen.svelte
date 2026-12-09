@@ -31,7 +31,9 @@
       <table>
         <caption>Words in this lesson</caption>
         <thead>
-          <tr><th scope="col">Word</th><th scope="col">Roman</th><th scope="col">Meaning</th></tr>
+          <tr>
+            <th scope="col">Word</th><th scope="col">Romanization</th><th scope="col">Meaning</th>
+          </tr>
         </thead>
         <tbody>
           {#each words as word (word.ref)}

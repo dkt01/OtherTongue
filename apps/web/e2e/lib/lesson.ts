@@ -3,6 +3,7 @@
  * It is test data, not course content.
  */
 import { expect, type Page } from '@playwright/test';
+import { DOUBLE_PRESS_MS } from '../../src/lib/player/press';
 import type { LoadedLesson, PlayerRecord } from '../../src/lib/player/types';
 import { lesson, records } from '../../src/test/lesson-fixtures';
 
@@ -27,10 +28,13 @@ export const fixture: LoadedLesson = {
 };
 
 /** Longer than the double-press guard of the player. */
-const PAUSE_MS = 320;
+export const PAUSE_MS = DOUBLE_PRESS_MS + 20;
 
-/** Opens the fixture lesson. `voice` says if the pretend device has a Telugu voice. */
-export async function openLesson(page: Page, { voice = true } = {}) {
+/**
+ * Opens the fixture lesson. `voice` says if the pretend device has a Telugu voice. `data` replaces
+ * the fixture, under the same ID.
+ */
+export async function openLesson(page: Page, { voice = true, data = fixture } = {}) {
   await page.addInitScript(
     ({ id, data, lang }) => {
       window.otLessons = { [id]: data };
@@ -44,7 +48,7 @@ export async function openLesson(page: Page, { voice = true } = {}) {
         },
       });
     },
-    { id: LESSON_ID, data: fixture, lang: voice ? 'te-IN' : 'en-US' },
+    { id: LESSON_ID, data, lang: voice ? 'te-IN' : 'en-US' },
   );
   await page.goto(`/lesson/${LESSON_ID}`);
 }

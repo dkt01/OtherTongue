@@ -3,7 +3,7 @@
  * a playback failure and the answer that the learner has not checked yet. Pure: every function
  * returns a new session and the engine events to save.
  */
-import { canContinue, hasAudioFacet, type LessonEngine } from '../lesson/engine';
+import { canContinue, hasAudioFacet, isOpen, type LessonEngine } from '../lesson/engine';
 import type { Action, EngineEvent, EngineState, LessonInput, StepState } from '../lesson/types';
 
 export type AnswerValue = Extract<Action, { type: 'answer' }>['value'];
@@ -37,17 +37,8 @@ export interface Change {
   events: EngineEvent[];
 }
 
-export const quizNeedsSound = hasAudioFacet;
-
 export function needsSound(step: StepState | null): boolean {
   return !!step && 'quiz' in step && hasAudioFacet(step.quiz);
-}
-
-/** A scored step with no outcome yet. */
-export function isOpen(step: StepState | null): boolean {
-  if (!step) return false;
-  if (step.kind === 'choice' || step.kind === 'recall') return step.outcome === null;
-  return step.kind === 'matching' && !step.closed;
 }
 
 function isHinted(step: StepState | null): boolean {

@@ -1,4 +1,5 @@
 /** The UI message catalog of the lesson player (ADR-0010 section 3, rule 2). */
+import { scoreOf } from '../lesson/engine';
 import type { Facet, Outcome, StepState } from '../lesson/types';
 import type { ReadingReason, Session } from './session';
 
@@ -6,6 +7,16 @@ export const READING_HEADING: Record<ReadingReason, string> = {
   'sound-off': 'Reading version: sound is off',
   'no-voice': 'Reading version: no Telugu voice on this device',
 };
+
+/** Why the step shows as a reading version. `soundOn` is true after the learner turns sound on. */
+export function readingNote(reading: ReadingReason, soundOn: boolean): string {
+  if (reading === 'no-voice') {
+    return 'Sound steps show as a reading version when this device cannot play Telugu.';
+  }
+  return soundOn
+    ? 'Sound is on. It applies from the next step.'
+    : 'Sound steps show as a reading version while Sound is off.';
+}
 
 const NOUN: Record<Facet, string> = {
   script: 'word',
@@ -68,8 +79,8 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** The end screen line, for example "3 right, 3 to review, 1 step read, not scored (sound off)." */
 export function summary(session: Session): string {
   const { results } = session.engine;
-  const right = results.filter((r) => r.outcome === 'correct').length;
-  const parts = [`${right} right`, `${results.length - right - skippedItems(session)} to review`];
+  const score = scoreOf(session.engine);
+  const parts = [`${score.correct} right`, `${score.wrong + score.hint} to review`];
   const skippedSteps = new Set(results.filter((r) => r.outcome === 'skipped').map((r) => r.step));
   const reasons = new Set<ReadingReason>();
   let read = 0;
@@ -87,8 +98,4 @@ export function summary(session: Session): string {
   }
   if (skipped > 0) parts.push(`${plural(skipped, 'step')} skipped`);
   return `${parts.join(', ')}.`;
-}
-
-function skippedItems(session: Session): number {
-  return session.engine.results.filter((r) => r.outcome === 'skipped').length;
 }

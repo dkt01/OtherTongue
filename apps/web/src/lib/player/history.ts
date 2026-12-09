@@ -33,6 +33,8 @@ function depthOf(state: unknown): number {
 export function createLessonHistory(history: BrowserHistory, place: LessonHistoryPlace) {
   /** The depth that matches the screen. */
   let depth = 0;
+  /** The depth of the furthest step of this run. A restart leaves later entries behind. */
+  let furthest = 0;
   let leaving = false;
   history.replaceState({ [KEY]: 0 }, '');
 
@@ -47,6 +49,7 @@ export function createLessonHistory(history: BrowserHistory, place: LessonHistor
   return {
     /** The screen now shows step `view`, by a button press. */
     reached(view: number) {
+      furthest = Math.max(furthest, view + 1);
       while (depth < view + 1) {
         depth += 1;
         history.pushState({ [KEY]: depth }, '');
@@ -58,6 +61,7 @@ export function createLessonHistory(history: BrowserHistory, place: LessonHistor
     },
     /** "Do the lesson again": the screen shows step 1. */
     restart() {
+      furthest = 1;
       moveTo(1);
     },
     /** Leaves the lesson. `left` is called when the history is ready. */
@@ -78,6 +82,10 @@ export function createLessonHistory(history: BrowserHistory, place: LessonHistor
       if (from === 0) {
         // Forward from the start screen, for example after a restart. There is no step to show.
         moveTo(0);
+      } else if (to > furthest) {
+        // Forward to a step of an earlier run. This run has not reached it.
+        moveTo(furthest);
+        if (furthest > from) place.showStep(furthest - 1);
       } else if (to > from) {
         place.showStep(to - 1);
       } else if (place.dialogOpen()) {
@@ -96,5 +104,3 @@ export function createLessonHistory(history: BrowserHistory, place: LessonHistor
     },
   };
 }
-
-export type LessonHistory = ReturnType<typeof createLessonHistory>;

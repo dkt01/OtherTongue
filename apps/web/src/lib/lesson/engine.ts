@@ -69,16 +69,20 @@ export function canContinue(step: StepState): boolean {
   }
 }
 
+/** True for a scored step that can still take an answer. */
+export function isOpen(step: StepState | null): boolean {
+  if (!step) return false;
+  if (step.kind === 'choice' || step.kind === 'recall') return step.outcome === null;
+  return step.kind === 'matching' && !step.closed;
+}
+
 /** The action types that do something on this step now. */
 export function availableActions(step: StepState | null): Action['type'][] {
   if (!step) return [];
   const actions: Action['type'][] = [];
   if (canContinue(step)) actions.push('continue');
   if (step.kind === 'tracing') actions.push('done');
-  const open =
-    (step.kind === 'choice' || step.kind === 'recall' ? step.outcome === null : false) ||
-    (step.kind === 'matching' && !step.closed);
-  if (open) {
+  if (isOpen(step)) {
     actions.push('answer', 'reveal');
     if (!('hinted' in step && step.hinted)) actions.push('look-back');
     if ('quiz' in step && hasAudioFacet(step.quiz)) actions.push('skip');

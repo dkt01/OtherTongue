@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { NewEvent } from '../events/log';
 import { isValidPayload } from '../events/payload';
@@ -39,6 +39,8 @@ describe('toEventInput', () => {
 });
 
 describe('createRecorder', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('appends in the order of the intents', async () => {
     const stored: string[] = [];
     const recorder = createRecorder(async (e) => void stored.push(e.type), vi.fn());
@@ -66,6 +68,5 @@ describe('createRecorder', () => {
     expect(status).toHaveBeenLastCalledWith(true);
     await recorder.retry();
     expect(stored).toHaveLength(2);
-    vi.restoreAllMocks();
   });
 });
