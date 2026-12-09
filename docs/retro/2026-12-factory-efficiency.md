@@ -1,7 +1,8 @@
 # Retrospective: factory token efficiency, 2026-12-05 to 2026-12-09
 
-Bead: OtherTongue-cam. Author: Claude (factory analysis). Status: PROPOSED.
-The human decides which proposals to adopt.
+Bead: OtherTongue-cam. Author: Claude (factory analysis).
+Status: DECIDED. On 2026-12-09 the human accepted the recommendations in
+section 9 (decision bead OtherTongue-h77).
 
 ## 1. Summary
 
@@ -152,7 +153,7 @@ review, but not escaped defects, reverts or changes the human asks for.
 Without these numbers, a cut in review cost can lower quality and nobody
 sees it (T4, T5).
 
-## 5. PROPOSED efficiency changes (NOT APPROVED)
+## 5. Efficiency changes (decided in section 9)
 
 | Id | Change | Expected effect | Quality guard |
 |---|---|---|---|
@@ -163,7 +164,7 @@ sees it (T4, T5).
 | E5 | Record the reason for each reviewer-run (panel run N, gate, ADR, retry), and do not start the same review again while one runs. | No duplicate runs exist (section 3.5). See section 9. | None needed. |
 | E6 | Add a hook that warns when the main context goes above 200 k tokens: hand off to a new session. | Stops a return to F1 | None needed. |
 
-## 6. PROPOSED telemetry additions (NOT APPROVED)
+## 6. Telemetry additions (decided in section 9)
 
 | Id | Addition | Answers |
 |---|---|---|
@@ -225,3 +226,5 @@ the first prompt of each bead session, and the bug beads.
 
 Recommended set: E1 (changed), E3, T1 with T2, T3, T4 and T5 (simpler).
 Reject E2, E4 and E5. Defer E6.
+
+Decision (human, 2026-12-09): accept the recommended set as written.
