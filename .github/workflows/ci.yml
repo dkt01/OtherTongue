@@ -410,7 +410,8 @@ jobs:
             echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
           else
             # Fail closed: a first push or a force push has no usable base.
-            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            # The null SHA is all zeros: 40 with SHA-1, 64 with SHA-256.
+            if [ -z "$BEFORE" ] || [[ "$BEFORE" =~ ^0+$ ]]; then
               echo "::error::No base commit (first push). Run: npm run content:validate -- --base <last good SHA>. Record that SHA in the commit or the PR."
               exit 1
             fi

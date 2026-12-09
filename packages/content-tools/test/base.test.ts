@@ -335,12 +335,61 @@ describe('a shipped item cannot drop to draft (change rule 7)', () => {
         rec(head, FILES.kannu).superseded_by = 'te-tinu';
         rec(head, FILES.kannu).revision = 2;
       },
+      (base) => {
+        // The replacing item must be in a state that ships.
+        Object.assign(verification(rec(base, FILES.tinu)), {
+          state: 'agent-checked',
+          reviewer: 'linguist',
+        });
+        rec(base, FILES.tinu).sources = [{ source: 'te-src-seed-body-parts' }];
+        ships(entry('te-kannu'))(base);
+      },
+    );
+    assert.deepEqual(result.errorLines, []);
+  });
+
+  test('a shipped form ID counts: its record cannot drop to draft', () => {
+    const result = compare(drop, ships(entry('te-kannu-plural')));
+    assertOneError(
+      result.errorLines,
+      /te-kannu-plural: verification\.state: .*cannot drop to draft/,
+    );
+  });
+
+  test('a shipped form that moves into a new draft record is an error', () => {
+    // The new lexeme takes the ID of the form, so the head checks accept the tree.
+    const result = compare(
+      (head) => {
+        const kannu = rec(head, FILES.kannu);
+        kannu.forms = forms(kannu).filter((f) => f.id !== 'te-kannu-plural');
+        kannu.revision = 2;
+        cloneLexeme(head, 'te-bava', 'te-kannu-plural');
+      },
+      ships(entry('te-kannu-plural')),
+    );
+    assertOneError(
+      result.errorLines,
+      /te-kannu-plural\.json: te-kannu-plural: verification\.state: .*cannot drop to draft/,
+    );
+  });
+
+  test('a new draft record that never shipped passes', () => {
+    const result = compare(
+      (head) => void cloneLexeme(head, 'te-bava', 'te-bava-two'),
       ships(entry('te-kannu')),
     );
-    assert.deepEqual(
-      result.errorLines.filter((l) => l.includes('cannot drop to draft')),
-      [],
+    assert.deepEqual(result.errorLines, []);
+  });
+
+  test('a shipped ID that the base already has as a draft is not a new drop', () => {
+    const result = compare(
+      () => {},
+      (base) => {
+        drop(base);
+        ships(entry('te-kannu'), entry('te-kannu-plural'))(base);
+      },
     );
+    assert.deepEqual(result.errorLines, []);
   });
 });
 
@@ -423,9 +472,23 @@ describe('schema version changes (change rule 1)', () => {
     const dir = join(tempFolder(), 'migrations');
     mkdirSync(dir);
     const result = compare(upgrade, oldSchema, dir);
+    assertOneError(result.errorLines, /schema_version: .*0000-to-0001\.ts does not exist/);
+    assert.ok(result.errorLines[0]?.includes(join(dir, '0000-to-0001.ts')), result.errorLines[0]);
+  });
+
+  test('a script that returns the wrong version is one error that names it', () => {
+    const dir = tempFolder();
+    writeFileSync(
+      join(dir, '0000-to-0001.ts'),
+      `export function migrate(record: Record<string, unknown>) {
+  return record;
+}
+`,
+    );
+    const result = compare(upgrade, oldSchema, dir);
     assertOneError(
       result.errorLines,
-      /schema_version: .*packages\/content-tools\/migrations\/0000-to-0001\.ts does not exist/,
+      /schema_version: .*0000-to-0001\.ts returned schema_version 0, not 1/,
     );
   });
 

@@ -20,6 +20,8 @@ interface Versioned {
   revision: number;
   verification: Verification;
   superseded_by?: string;
+  /** Lexemes only. */
+  forms?: { id: string; superseded_by?: string }[];
 }
 
 /** Change rule 2: the revision of a new file, and of a file with or without a content change. */
@@ -79,22 +81,36 @@ function checkAppendOnly(
   }
 }
 
-/** Change rule 7: a shipped item can drop to `agent-checked`, but not to `draft`. */
+/** The IDs that a record of the base holds: its own and those of its forms. */
+function idsOf(record: Json): unknown[] {
+  const forms = Array.isArray(record.forms) ? (record.forms as (Json | null)[]) : [];
+  return [record.id, ...forms.map((form) => form?.id)];
+}
+
+/**
+ * Change rule 7: a shipped item can drop to `agent-checked`, but not to `draft`. A record ID and a
+ * form ID can both ship, and a form has the state of its record. `base` is undefined for a new
+ * file, so that a shipped ID cannot move into a new draft record.
+ */
 function checkShippedState(
   { file, rec }: { file: string; rec: Versioned },
-  base: Json,
+  base: Json | undefined,
   shipped: Set<string>,
   report: Report,
 ): void {
-  const before = (base.verification as { state?: unknown } | undefined)?.state;
-  if (before === 'draft' || rec.verification.state !== 'draft') return;
-  if (!shipped.has(rec.id) || rec.superseded_by !== undefined) return;
-  report.error(
-    file,
-    rec.id,
-    'verification.state',
-    'a shipped item cannot drop to draft; use agent-checked, or set superseded_by',
-  );
+  if (rec.verification.state !== 'draft' || rec.superseded_by !== undefined) return;
+  // An ID that this file already held as a draft in the base does not drop in this change.
+  const before = (base?.verification as { state?: unknown } | undefined)?.state;
+  const stillDraft = new Set(base !== undefined && before === 'draft' ? idsOf(base) : []);
+  for (const { id, superseded_by: replacement } of [rec, ...(rec.forms ?? [])]) {
+    if (!shipped.has(id) || replacement !== undefined || stillDraft.has(id)) continue;
+    report.error(
+      file,
+      id,
+      'verification.state',
+      'a shipped item cannot drop to draft; use agent-checked, or set superseded_by',
+    );
+  }
 }
 
 /** Section 2, rule 9: no entry of the base is removed, and no `first_pack` changes. */
@@ -156,10 +172,13 @@ export function checkChanges(
     const old = base.records.get(file);
     if (old === undefined) {
       checkRevision(loaded, undefined, report);
+      checkShippedState(loaded, undefined, shipped, report);
       continue;
     }
     const migrated = migrateRecord(old, rec.schema_version, migrationsDir);
     if ('problem' in migrated) {
+      // Skipping the base rules of this record is deliberate, also when the problem was already
+      // reported: without a migrated base there is nothing valid to compare with.
       if (!migrationProblems.has(migrated.problem)) {
         migrationProblems.add(migrated.problem);
         report.error(file, rec.id, 'schema_version', migrated.problem);

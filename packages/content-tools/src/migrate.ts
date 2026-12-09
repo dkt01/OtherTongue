@@ -35,12 +35,18 @@ export function migrateRecord(
     const path = join(dir, name);
     if (!existsSync(path)) {
       return {
-        problem: `${change}; the forward migration script packages/content-tools/migrations/${name} does not exist`,
+        problem: `${change}; the forward migration script ${path} does not exist`,
       };
     }
     const { migrate } = load(path) as { migrate?: (record: Json) => Json };
     if (typeof migrate !== 'function') throw new Error(`${name} does not export "migrate"`);
     current = migrate(current);
+    const got = (current as Json | undefined)?.schema_version;
+    if (got !== v + 1) {
+      return {
+        problem: `${change}; the forward migration script ${path} returned schema_version ${JSON.stringify(got)}, not ${v + 1}`,
+      };
+    }
   }
   return { record: current };
 }

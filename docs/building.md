@@ -285,7 +285,7 @@ If the test fails, read the `TTI run` lines in the log. Reduce the work at start
 
 `npm run content:validate [-- [--root <content folder>] [--base <git ref>]]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
 
-Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Check 9 is done in part ([Rules against a base commit](#rules-against-a-base-commit)). Checks 10 and 13 are not done yet (see the end of this section).
+Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Only a part of check 9 runs ([Rules against a base commit](#rules-against-a-base-commit)). Checks 10 and 13 are not done yet (see the end of this section).
 
 Checks on each file (JSON Schema and layout):
 
@@ -314,8 +314,15 @@ Output and exit codes:
 - The summary has `Entries`, `By state`, `By type` and `By tag`, then the counts of errors and warnings. `Entries` counts the lexemes, examples, kin rules and notes. The G1 report uses the summary. `By tag` ends with `(no tag) N` for entries with no tag. The counts include only files that passed the checks on each file.
 - After the summary, a lesson report gives one line for each lesson with its state in strict mode and in alpha mode ([specs/lessons.md](specs/lessons.md), "Lesson states in the report"). A state never fails the run. The validator has no mode option. With no lesson, it prints `Lessons: (none)`.
 - With errors, the errors and the summary go to stderr. Without errors, the summary goes to stdout.
-- Without `--base`, the run prints a notice that the rules against a base commit are skipped. With `--base`, it prints the commit that it compared with.
-- Exit code 0: no error. 1: errors in the content. 2: a bad argument (for `--base`: no value, or a value that starts with `-`), a missing folder, a base that git cannot read, a `shipped-ids.json` at the base that is not valid, or an unexpected failure of the tool.
+- Without `--base`, the run skips the rules against a base commit and prints a notice. With `--base`, it prints the hash of the base commit.
+- Exit code 0: no error.
+- Exit code 1: errors in the content.
+- Exit code 2: the tool cannot do the check. The causes are:
+  - A bad argument. For `--base`, this is no value, or a value that starts with `-`.
+  - A missing folder.
+  - A base that git cannot read.
+  - A `shipped-ids.json` at the base that is not valid.
+  - An unexpected failure of the tool.
 
 #### Rules against a base commit
 
@@ -325,14 +332,19 @@ Output and exit codes:
 |---|---|
 | Revision (section 10, change rules 1 and 2) | A new file with a `revision` other than 1. A content change without base `revision` + 1. A new `revision` with no content change. `source`, `language`, `track`, `unit` and `lesson` records have no `revision`. |
 | Append-only evidence (change rule 3) | An `evidence` or `reopened` item of the base that is removed or edited. |
-| Shipped items (change rule 7) | A record whose ID is in `shipped-ids.json` drops to `draft` and has no `superseded_by`. |
+| Shipped items (change rule 7) | A record drops to `draft`, or a new record starts at `draft`, and its ID or the ID of one of its forms is in `shipped-ids.json`. A record or form with `superseded_by` is allowed. |
 | Shipped IDs (section 2, retired items rule 9) | An entry of `shipped-ids.json` at the base that is removed, or whose `first_pack` changes. A missing file at the base counts as empty. |
 
-A content change is any change of the parsed JSON, but not of `revision`, `verification`, `audio` or `tts_text`, or of the `audio` or `tts_text` of a form. A change of format, of key order or of the order of `forms` is not a content change.
+A content change is any change of the parsed JSON, with these exceptions:
 
-The rules compare files by path, so a deleted file gets no error from them. A base file that is not valid JSON gives a warning, and the record rules skip it.
+- `revision`, `verification`, `audio` and `tts_text`.
+- The `audio` and `tts_text` of a form.
 
-If the `schema_version` of a file differs from the base, the validator first migrates the base file with the scripts in `packages/content-tools/migrations/`. A script is named `<from>-to-<to>.ts` (for example `0001-to-0002.ts`). It exports `migrate(record)`, which returns the new record with the new `schema_version`. A missing script is an error that names it.
+A change of format, of key order or of the order of `forms` is not a content change.
+
+The rules compare files by path, so a deleted file gets no error from them. A base file that is not a JSON object (for example, invalid JSON) gives a warning, and the record rules skip it.
+
+If the `schema_version` of a file differs from the base, the validator first migrates the base file with migration scripts. Their folder is `packages/content-tools/migrations/`. It does not exist yet: the first change of the schema version adds it. A script is named `<from>-to-<to>.ts` (for example `0001-to-0002.ts`). It exports `migrate(record)`, which returns the new record with the new `schema_version`. A missing script, or a script that returns another `schema_version`, is an error that names the script.
 
 Not done yet:
 
