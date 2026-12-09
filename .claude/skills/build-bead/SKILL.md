@@ -105,6 +105,7 @@ This step applies to every PR that adds or changes ADRs, specs, rules or agent o
 
 ## 4. Quality gates
 In the worktree, run every gate that applies. All must pass before the PR opens.
+- In a new worktree, run `npm ci` before the gates so that the JavaScript hooks have their dependencies.
 - Run the commands of the "Check and test" table in `docs/building.md` one at a time, not in parallel.
 - If a gate fails on files that are unchanged from the base, find its cause. Track the failure in its own bead. Fix it in that bead before this PR opens.
 - Do not silently change a gate. Do not claim a pass without a run. A PR does not open while a required gate fails, even for a failure on unchanged files. Stop and report it, or fix it in its own bead first.
