@@ -19,7 +19,7 @@ describe('API requests', () => {
     expect(apiRule!.handler).toBe('NetworkOnly');
   });
 
-  it.each(['/api', '/api/', '/api/v1/health', '/api/v1/sync/events?after=3'])(
+  it.each(['/api', '/api/', '/api/v1/health', '/api/v1/sync/events?after=3', '/api?x=1'])(
     'matches %s, and a navigation there gets no app shell',
     (path) => {
       expect(matches(path)).toBe(true);
@@ -34,10 +34,6 @@ describe('API requests', () => {
 
   it('does not match another origin', () => {
     expect(matches('/api/v1/health', false)).toBe(false);
-  });
-
-  it('gets no app shell for a navigation to /api with a query', () => {
-    expect(denied('/api?x=1')).toBe(true);
   });
 });
 

@@ -2,7 +2,7 @@ import { defaultClientConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
-import { workboxOptions } from './src/lib/pwa/workbox.ts';
+import { workboxOptions } from './src/lib/pwa/workbox';
 
 export default defineConfig({
   plugins: [

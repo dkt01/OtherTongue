@@ -18,9 +18,11 @@ export const workboxOptions = {
   // A navigation to any app path gets the app shell, also with no network.
   navigateFallback: 'index.html',
   // The API is not the app: a navigation there must reach the server. Matched against path + query.
+  // This pattern and the `urlPattern` below must match the same paths: workbox.test.ts checks it.
   navigateFallbackDenylist: [/^\/api([/?]|$)/],
   runtimeCaching: [
     {
+      // Must match the same paths as `navigateFallbackDenylist` above.
       // User data never goes into a cache. Workbox copies this function into sw.js as text,
       // so it must not use anything from outside its body.
       urlPattern: ({ sameOrigin, url }) => sameOrigin && /^\/api(\/|$)/.test(url.pathname),

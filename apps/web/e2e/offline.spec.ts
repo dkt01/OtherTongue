@@ -83,8 +83,9 @@ test('with no network, the app shell, the font and a pack open after a reload', 
   await loadOnce(page);
   await installStandInPack(page);
   await context.setOffline(true);
-  // The offline mode must also reach the service worker, or the test proves nothing.
-  expect(await answers(page, '/not-precached.json')).toBe(false);
+  // The service worker fetches /api itself (NetworkOnly). If the offline mode did not reach it,
+  // this request would succeed and the test would prove nothing.
+  expect(await answers(page, '/api/v1/health')).toBe(false);
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Other Tongue' })).toBeVisible();

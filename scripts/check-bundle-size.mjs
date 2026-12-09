@@ -57,13 +57,13 @@ const missing = [fontUrl, `${folder}/OFL.txt`, `${folder}/NOTICE.txt`].filter(
 );
 if (missing.length > 0) {
   console.error(`FAIL not in the service worker precache: ${missing.join(', ')}`);
-  console.error('Check "globPatterns" in apps/web/vite.config.ts, then build again.');
+  console.error('Check "globPatterns" in apps/web/src/lib/pwa/workbox.ts, then build again.');
   process.exit(1);
 }
 // With a revision, the service worker downloads the font again on the first visit.
 if (!serviceWorker.includes(`url:"${fontUrl}",revision:null`)) {
   console.error(`FAIL the precache entry of ${fontUrl} does not have "revision:null".`);
-  console.error('Check "dontCacheBustURLsMatching" in apps/web/vite.config.ts.');
+  console.error('Check "dontCacheBustURLsMatching" in apps/web/src/lib/pwa/workbox.ts.');
   process.exit(1);
 }
 console.log('OK   the Telugu font and its licence files are in the precache');
