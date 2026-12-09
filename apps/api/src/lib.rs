@@ -6,24 +6,48 @@
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod extract;
 pub mod mail;
 mod routes;
 pub mod state;
 
-use axum::{Router, extract::Request};
-use tower_http::trace::TraceLayer;
+use std::any::Any;
+
+use axum::{
+    Router,
+    extract::{DefaultBodyLimit, Request},
+    response::{IntoResponse, Response},
+};
+use tower_http::{catch_panic::CatchPanicLayer, trace::TraceLayer};
 
 use crate::error::ApiError;
 use crate::state::AppState;
 
+/// Largest request body that an extractor reads (ADR-0002, "Server limits").
+const BODY_LIMIT: usize = 512 * 1024;
+
 /// Build the application router.
 pub fn app(state: AppState) -> Router {
     let (router, _document) = routes::router().split_for_parts();
+    finish(router, state)
+}
+
+/// Add the fallbacks, the layers and the state that every route gets.
+fn finish(router: Router<AppState>, state: AppState) -> Router {
     router
         .fallback(|| async { ApiError::NotFound })
         .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
+        .layer(DefaultBodyLimit::max(BODY_LIMIT))
+        // Inside the trace layer, so the log of a panic has the request span.
+        .layer(CatchPanicLayer::custom(panic_response))
         .layer(TraceLayer::new_for_http().make_span_with(path_only_span))
         .with_state(state)
+}
+
+/// Response for a handler that panics. The panic message can hold input, so it
+/// is not logged here.
+fn panic_response(_panic: Box<dyn Any + Send>) -> Response {
+    ApiError::Internal("handler panicked".into()).into_response()
 }
 
 /// Request span with the method and path only. The query string is left out
