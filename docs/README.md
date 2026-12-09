@@ -45,5 +45,6 @@
 | Stacked PR rules (agents) | [stacked-prs.md](stacked-prs.md) |
 | Use Codex with the project and the factory | [codex.md](codex.md) |
 | Retrospective: why PRs #36 to #44 needed so many review rounds (with proposed changes) | [retro/2026-12-adr-review-cycles.md](retro/2026-12-adr-review-cycles.md) |
+| Retrospective: factory token cost and telemetry gaps, 2026-12-05 to 2026-12-09 (with proposed changes) | [retro/2026-12-factory-efficiency.md](retro/2026-12-factory-efficiency.md) |
 
 When you add a document, add it to this index in the same PR.
