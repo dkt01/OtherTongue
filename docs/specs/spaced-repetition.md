@@ -196,9 +196,12 @@ Other rules:
 4. The due count of the home screen is the number of cards that pass steps 2, 4 and 5. It has no step 3 and no limit. It has no current lesson. In an alpha pack, it counts a step of a draft lesson as a source step.
 5. **Fixed at start.** Choose the due reviews once, when the lesson starts. Do not change them while the lesson runs, also if events are rejected or synced. The next start chooses again.
    - The player chooses when it opens the lesson. Before the learner presses "Start lesson", a change of the "Sound" switch chooses again, with the same events and the same `now`. So a lesson that starts with sound off has no audio due review.
-   - "Do the lesson again" is a new start.
+   - "Do the lesson again" is a new start. The app saves the answers of the last run first.
+   - If the app cannot save those answers, or cannot read the lesson again, it chooses no new cards. The next run has only the due reviews of the last run that got no answer. A skipped review got no answer.
    - If the app cannot read the events, the lesson starts with no due reviews.
-6. **Draft banner.** The banner follows the current lesson, not the lesson that a due review comes from ([ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5, rule 2). A draft lesson shows it on each step, also on a due review from a lesson that is not a draft. A lesson that is not a draft shows no banner, and step 4 gives it no step of a draft lesson.
+6. **Draft banner.** The current lesson decides if the banner shows ([ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5, rule 2). The source lesson of a due review does not change this.
+   - A draft lesson shows the banner on each step. This includes a due review from a lesson that is not a draft.
+   - A lesson that is not a draft shows no banner. So it gets no due review from a draft lesson (step 4).
 
 **Audio choices in the player** (ADR-0010 section 5, rule 12; bead OtherTongue-6l7.56). In a `recognition` step with an `audio` answer facet, the learner must listen to a choice before it is their answer. They need not listen to the other choices. This also applies to a copied due review.
 

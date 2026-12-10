@@ -2,7 +2,7 @@
  * What a recall step accepts, and the answer-conflict pool of a quiz session
  * (ADR-0010 sections 5 and 9, keyboard.md 6.3 and 6.4, romanization.md 4.1).
  */
-import type { Item, RecordIndex } from './refs';
+import { askedRefs, type Item, type RecordIndex } from './refs';
 import type {
   AcceptSet,
   AnswerResult,
@@ -64,8 +64,7 @@ export function answerPool(steps: readonly Step[], index: RecordIndex): AcceptSe
   const pool = new Map<string, Set<string>>();
   for (const step of steps) {
     if (step.kind !== 'quiz') continue;
-    const asked = step.quiz.type === 'matching' ? step.quiz.pairs : [step.quiz.target];
-    for (const ref of asked) {
+    for (const ref of askedRefs(step.quiz)) {
       const item = itemFor(index, ref);
       if (item.kind !== 'example' && item.lexeme.part_of_speech === 'akshara') continue;
       const id = entryId(item);

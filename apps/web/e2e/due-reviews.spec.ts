@@ -75,7 +75,8 @@ async function seedHistory(page: Page) {
   );
 }
 
-const open = (page: Page) => openLesson(page, { data, earlier: [earlier] });
+const open = (page: Page, lessonData = data) =>
+  openLesson(page, { data: lessonData, earlier: [earlier] });
 
 /** The start screen counts the due reviews and the 7 steps of the fixture lesson. */
 const stepCount = (page: Page, steps: number) =>
@@ -154,10 +155,10 @@ test('with no network, the reviews come, and the next start chooses again', asyn
 
   await press(page, 'Start lesson');
   await finish(page);
-  // Words 2 to 10 and 3 words of the lesson have a review now. Word 1 was skipped.
-  expect((await saved(page)).map((e) => e.payload.itemRef)).toEqual(
-    expect.arrayContaining(refs.slice(1, 10)),
-  );
+  // Each of words 2 to 10 saved a review. Word 1 was skipped, so it saved none.
+  const savedRefs = (await saved(page)).map((e) => e.payload.itemRef);
+  expect(savedRefs).toEqual(expect.arrayContaining(refs.slice(1, 10)));
+  expect(savedRefs).not.toContain(refs[0]);
 
   // Still due: the skipped word and the 2 words that did not fit.
   await press(page, 'Do the lesson again');
@@ -171,8 +172,46 @@ test('with sound off before the start, no review needs sound', async ({ page }) 
   await stepCount(page, 17);
 
   await press(page, 'Sound');
-  // The next most overdue word takes the place of the listening review.
-  await stepCount(page, 17);
   await press(page, 'Start lesson');
+  // The listening review is gone, and not only shown as a reading version.
   await expect(heading(page)).toHaveText('Choose the meaning');
+  await expect(page.getByRole('radio', { name: 'test word 2' })).toBeVisible();
+  // So the 11th most overdue word takes the last of the 10 places.
+  for (let number = 1; number <= 9; number += 1) {
+    await expect(page.locator('header')).toContainText(`Step ${number} of 17`);
+    await showAnswer(page);
+  }
+  await expect(page.locator('header')).toContainText('Step 10 of 17');
+  await expect(page.getByRole('radio', { name: 'test word 11' })).toBeVisible();
+});
+
+test('when the answers cannot be saved, the next run does not repeat them', async ({ page }) => {
+  await seedHistory(page);
+  await open(page);
+  await stepCount(page, 17);
+  await page.evaluate(() => {
+    window.otEventLog!.appendEvent = () => Promise.reject(new Error('full'));
+  });
+  await press(page, 'Start lesson');
+  await finish(page);
+
+  // Only the skipped word 1 got no answer. The events cannot say more, so no other word comes.
+  await press(page, 'Do the lesson again');
+  await expect(page.locator('header')).toContainText('Step 1 of 8');
+  await expect(heading(page)).toHaveText('Listen, then choose the word');
+});
+
+test('a lesson with no new words can be done again', async ({ page }) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (e) => errors.push(e));
+  await seedHistory(page);
+  // The end screen lists the words that the run asked, also those of the due reviews.
+  await open(page, { ...data, lesson: { ...data.lesson, new_items: [] } });
+  await press(page, 'Start lesson');
+  await finish(page);
+
+  await press(page, 'Do the lesson again');
+  await expect(page.locator('header')).toContainText('Step 1 of 10');
+  await expect(heading(page)).toBeFocused();
+  expect(errors).toEqual([]);
 });

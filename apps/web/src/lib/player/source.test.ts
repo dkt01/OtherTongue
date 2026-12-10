@@ -1,4 +1,4 @@
-// loadLesson against a pack that the real installer put into IndexedDB.
+// openLessonSource against a pack that the real installer put into IndexedDB.
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lesson, records, stubCompare } from '../../test/lesson-fixtures';
@@ -7,7 +7,7 @@ import type { ContentRecord, DueReviewStep, Step } from '../lesson/types';
 import { openContentDb } from '../packs/db';
 import { installLatestPack } from '../packs/packs';
 import { createItems } from './items';
-import { LessonUnavailableError, loadLesson } from './source';
+import { LessonUnavailableError, openLessonSource, type ChooseDueReviews } from './source';
 
 /** The fixture in the shape of `pack.json`: no `type` or `language` on lessons and notes. */
 function packLesson(more: Record<string, unknown> = {}) {
@@ -60,6 +60,9 @@ async function install(
   );
 }
 
+const loadLesson = async (lessonId: string, choose?: ChooseDueReviews) =>
+  (await openLessonSource(lessonId))(choose);
+
 const ids = (list: { id: string }[]) => list.map((record) => record.id).sort();
 
 beforeEach(async () => {
@@ -75,7 +78,7 @@ beforeEach(async () => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('loadLesson', () => {
+describe('openLessonSource', () => {
   it('reads a lesson and the records of its steps from the installed pack', async () => {
     await install(1);
     const loaded = await loadLesson(lesson.id);

@@ -5,7 +5,7 @@
 import { rebuildProgress } from '../events/progress';
 import type { UserEvent } from '../events/types';
 import { hasAudioFacet, quizFacets } from '../lesson/engine';
-import { indexRecords } from '../lesson/refs';
+import { askedRefs, indexRecords } from '../lesson/refs';
 import type { ContentRecord, DueReviewStep, Lesson, Step } from '../lesson/types';
 import { dueCards, MAX_DUE_IN_LESSON, schedule, type Card } from './scheduler';
 
@@ -57,10 +57,7 @@ function lessonsInTrackOrder(rows: readonly CourseRow[]): CourseRow[] {
 
 /** The refs that the lesson reviews anyway (step 3). */
 function reviewedBy({ new_items, steps }: CurrentLesson['lesson']): Set<string> {
-  const quizzed = steps.flatMap((step) => {
-    if (step.kind !== 'quiz') return [];
-    return step.quiz.type === 'matching' ? step.quiz.pairs : [step.quiz.target];
-  });
+  const quizzed = steps.flatMap((step) => (step.kind === 'quiz' ? askedRefs(step.quiz) : []));
   return new Set([...new_items, ...quizzed]);
 }
 
@@ -78,7 +75,7 @@ function playable(quiz: SourceQuiz, sound: DueSound): boolean {
 }
 
 /** Lessons that were ever completed, also before a reset (progress spec section 4, rule 3). */
-export function completedLessons(events: Iterable<UserEvent>): Set<string> {
+function completedLessons(events: Iterable<UserEvent>): Set<string> {
   return new Set(
     Object.values(rebuildProgress(events).lessons)
       .filter((p) => p.everCompleted)
@@ -86,14 +83,26 @@ export function completedLessons(events: Iterable<UserEvent>): Set<string> {
   );
 }
 
+/** What the event log says at one time. */
+export interface DueHistory {
+  /** The due cards, the most overdue first (step 1). */
+  cards: readonly Card[];
+  completed: ReadonlySet<string>;
+}
+
+/** Folds the events once, so the caller can choose again with no new fold. */
+export function dueHistory(events: readonly UserEvent[], now: number): DueHistory {
+  const cards = dueCards(schedule(events), now);
+  return { cards, completed: cards.length > 0 ? completedLessons(events) : new Set() };
+}
+
 /**
  * Steps 2 to 5: one copied step for each card that a lesson can offer, in the order of the cards.
  * With no current lesson, there is no step 3, and draft lessons count (rule 4).
  */
 function offerableReviews(
-  cards: readonly Card[],
+  { cards, completed }: DueHistory,
   rows: readonly object[],
-  completed: ReadonlySet<string>,
   sound: DueSound,
   current?: CurrentLesson,
 ): DueReviewStep[] {
@@ -149,18 +158,13 @@ function offerableReviews(
  * `MAX_DUE_IN_LESSON`. Choose them once, when the lesson starts (rule 5).
  */
 export function lessonDueReviews(
-  events: readonly UserEvent[],
-  now: number,
+  history: DueHistory,
   rows: readonly object[],
   sound: DueSound,
   current: CurrentLesson,
 ): DueReviewStep[] {
-  const due = dueCards(schedule(events), now);
-  if (due.length === 0) return [];
-  return offerableReviews(due, rows, completedLessons(events), sound, current).slice(
-    0,
-    MAX_DUE_IN_LESSON,
-  );
+  if (history.cards.length === 0) return [];
+  return offerableReviews(history, rows, sound, current).slice(0, MAX_DUE_IN_LESSON);
 }
 
 /** The due count of the home screen (rule 4): no current lesson and no limit. */
@@ -170,6 +174,5 @@ export function dueCount(
   rows: readonly object[],
   sound: DueSound,
 ): number {
-  const due = dueCards(schedule(events), now);
-  return offerableReviews(due, rows, completedLessons(events), sound).length;
+  return offerableReviews(dueHistory(events, now), rows, sound).length;
 }

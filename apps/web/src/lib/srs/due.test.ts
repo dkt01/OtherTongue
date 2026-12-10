@@ -4,7 +4,7 @@ import type { UserEvent } from '../events/types';
 import { answerPool } from '../lesson/answers';
 import { indexRecords } from '../lesson/refs';
 import type { DueReviewStep, Facet, LexemeRecord, Step } from '../lesson/types';
-import { dueCount, lessonDueReviews, type CurrentLesson, type DueSound } from './due';
+import { dueCount, dueHistory, lessonDueReviews, type CurrentLesson, type DueSound } from './due';
 
 const NOW = Date.parse('2026-03-20T08:00:00.000Z');
 const SOUND: DueSound = { soundSteps: true, canPlay: () => true };
@@ -93,7 +93,7 @@ function choose(
   rows: object[],
   { sound = SOUND, now = current() }: { sound?: DueSound; now?: CurrentLesson } = {},
 ) {
-  return lessonDueReviews(events, NOW, rows, sound, now);
+  return lessonDueReviews(dueHistory(events, NOW), rows, sound, now);
 }
 
 const targets = (steps: DueReviewStep[]) => steps.map((s) => s.quiz.target);

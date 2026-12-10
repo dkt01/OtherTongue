@@ -26,7 +26,7 @@
   import { createPressGuard } from './press';
   import { createRecorder } from './record';
   import * as run from './session';
-  import { prepareLesson } from './start';
+  import { prepareLesson, unanswered } from './start';
   import StartScreen from './StartScreen.svelte';
   import StepScreen from './StepScreen.svelte';
   import type { LoadedLesson } from './types';
@@ -64,7 +64,7 @@
   let announcement = $state('');
   let root: HTMLElement;
   /** Gives the lesson with the due reviews of this start, for one sound state. */
-  let choose: (sound: run.Sound) => LoadedLesson;
+  let lessonFor: (sound: run.Sound) => LoadedLesson;
   let restarting = false;
   let destroyed = false;
 
@@ -107,22 +107,21 @@
     return { input, items: createItems(loaded.records), draft: loaded.draft !== false };
   }
 
-  /** Reads the lesson and chooses its due reviews (docs/specs/spaced-repetition.md section 6). */
-  async function prepare() {
-    const [prepared] = await Promise.all([
-      prepareLesson(lessonId, () => getEventLog().events()),
-      findTeluguVoice(window.speechSynthesis),
-      settings.ready,
-    ]);
-    voice.load();
-    choose = prepared;
-    lesson = assemble(choose(sound), crypto.getRandomValues(new Uint32Array(1))[0]!);
-  }
+  /** Reads the lesson and the events that give its due reviews. */
+  const read = () => prepareLesson(lessonId, () => getEventLog().events());
+  const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
 
   async function load() {
     phase = 'loading';
     try {
-      await prepare();
+      const [prepared] = await Promise.all([
+        read(),
+        findTeluguVoice(window.speechSynthesis),
+        settings.ready,
+      ]);
+      voice.load();
+      lessonFor = prepared;
+      lesson = assemble(lessonFor(sound), newSeed());
       document.title = `${lesson!.input.lesson.title_en} - Other Tongue`;
       phase = 'start';
     } catch (e) {
@@ -179,20 +178,34 @@
     void focus();
   }
 
-  /** The next start chooses the due reviews again, so the events of this run are saved first. */
+  /**
+   * The lesson for "Do the lesson again". It is a new start, so the events of this run are saved
+   * first, and then the due reviews are chosen again. If that is not possible, it keeps the due
+   * reviews of this run that got no answer.
+   */
+  async function nextRun() {
+    await recorder.retry();
+    if (!saveFailed) {
+      try {
+        return assemble((await read())(sound), newSeed());
+      } catch (e) {
+        console.warn('lesson player: cannot choose the due reviews again', e);
+      }
+    }
+    const { input } = lesson!;
+    const dueReviews = unanswered(input.dueReviews, session!.engine.results);
+    return { ...lesson!, input: { ...input, dueReviews } };
+  }
+
   async function again() {
     if (restarting) return;
     restarting = true;
-    await recorder.retry();
-    try {
-      await prepare();
-    } catch (e) {
-      console.warn('lesson player: cannot choose the due reviews again', e);
-      lesson = { ...lesson!, input: { ...lesson!.input, dueReviews: [] } };
-    }
+    const next = await nextRun();
     restarting = false;
     // The learner can leave while the app reads.
     if (destroyed || phase !== 'end') return;
+    // No await between these two lines: the end screen cannot show the old run with the new records.
+    lesson = next;
     begin();
     history.restart();
     void focus();
@@ -262,7 +275,7 @@
     if (on) voice.checkAgain();
     // Before the lesson starts, the due reviews follow the switch: with sound off, none needs sound.
     // A running lesson keeps its due reviews.
-    if (phase === 'start') lesson = assemble(choose({ ...sound, on }), lesson!.input.seed);
+    if (phase === 'start') lesson = assemble(lessonFor({ ...sound, on }), lesson!.input.seed);
     if (!session || phase !== 'step') return;
     const before = session;
     session = run.soundChanged(session, { ...sound, on });

@@ -84,11 +84,3 @@ export async function openLessonSource(
     return loaded;
   };
 }
-
-/** One lesson from the installed content pack. */
-export async function loadLesson(
-  lessonId: string,
-  choose?: ChooseDueReviews,
-): Promise<LoadedLesson> {
-  return (await openLessonSource(lessonId))(choose);
-}
