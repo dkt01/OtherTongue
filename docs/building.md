@@ -213,7 +213,7 @@ the installed workspace dependencies.
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
-| `npm run content:pack [-- --root <content folder>] [--out <folder>] [--bump [--register] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build). |
+| `npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict\|alpha] [--previous-manifest <file>] [--new-pack <pack id>] [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build) and [Pack mode and release check](#pack-mode-and-release-check). |
 | `node packages/content-tools/src/pack/check-base-cli.ts <base commit>` | Compares `content/pack-version.json` with the file at the base commit. Run it from the repository root. It exits 1 if a pack entry is removed, a version goes down, a hash changes with no higher version, or a new shipped ID names a version that is not the current version of its pack. It exits 2 if the argument is missing, is not one value, or starts with `-`. It also exits 2 if it cannot read the base. CI runs it in `Content (schema, validate)`. See [Pack version](#pack-version). |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
@@ -403,8 +403,8 @@ The default output folder is `apps/web/public/packs/`. Git ignores it. The web b
 
 | File | Contents |
 |---|---|
-| `<packId>/manifest.json` | `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion` and `files` |
-| `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution` and `items` |
+| `<packId>/manifest.json` | `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion`, `mode`, `lessonIds`, `leftOutOverride` and `files` |
+| `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution`, `items`, `tracks`, `units`, `lessons` and `notes` |
 
 Paths in `files` are relative to `<packId>/<version>/`. The list is empty until packs have audio and fonts. No signature file exists yet (bead OtherTongue-uei.30). The format types are in `packages/content-tools/src/pack/format.ts`.
 
@@ -416,23 +416,45 @@ The app installs the current `te-core` pack at startup. It fetches pack files fr
 - `draft` items do not ship, so a pack can be empty. The command then prints a warning.
 - Lexemes (with their forms), examples and kin rules ship. A kin rule ships only if all its terms ship.
 - Script items (`akshara` lexemes) ship as lexemes, with `akshara_kind`. The dictionary and search must not show them ([ADR-0010](adr/0010-lesson-and-quiz-format.md) section 4, rule 13).
-- Tracks, units, lessons and notes do not ship yet (bead OtherTongue-6l7.49).
-- The build removes links to items that do not ship.
+- Strict mode keeps verified lessons. Alpha mode also keeps agent-checked lessons with `draft: true`. Both modes remove excluded lessons and empty units from the course. The report gives the reason for each excluded lesson.
+- A note ships only if a kept lesson has a step for it.
+- The build removes links to items that do not ship, also from the `items` of a note.
 - A superseded item or form ships as `{ "id", "type": "alias", "superseded_by" }`, if its target is in the pack.
-- Only the fields in `SHIPPED` in `src/pack/build.ts` ship. Put each new schema field in `SHIPPED` or `NOT_SHIPPED`. If you do not, a test fails.
+- Only the fields in `SHIPPED` in `src/pack/build.ts` ship, also for tracks, units, lessons and notes. The build adds `draft` to each lesson. Put each new schema field in `SHIPPED` or `NOT_SHIPPED`. If you do not, a test fails.
+
+#### Pack mode and release check
+
+The build defaults to `--mode strict`; pass `--mode alpha` for alpha builds. It prints the same lesson states as the validator. The manifest records the mode and the IDs of included lessons.
+
+The web build uses strict mode too. For an alpha web build, run `npm run build -w apps/web -- --mode alpha`. Alpha deployment must pass alpha explicitly. The dev server builds strict packs, so it has no draft lessons. To see them, run `npm run packs -w apps/web -- --dev --mode alpha`, then `npx vite` in `apps/web`.
+
+**Audio.** Audio manifests are not read yet, so the validator treats every referenced audio key as missing. A strict build fails if a kept lesson has a quiz step with an audio facet, because the pack cannot prove that the clips ship. The error names each lesson and step. A lesson whose item has an audio key is left out of strict packs before this check. A lesson with an audio step and no audio key is not: when all its records become `native-verified`, the strict build (also the default web build and CI) fails until packs have audio (bead OtherTongue-6l7.50).
+
+An alpha build does not run this check. It still computes the strict hash for `content/pack-version.json`, so the file can record a strict pack that a strict build refuses.
+
+**Release check.** The check runs when you pass `--previous-manifest`, `--new-pack`, `--after-g3` or `--override-lesson`. A build with none of them checks no release.
+
+- Pass `--previous-manifest <path>` once for each previously released pack. The build checks each pack ID, its version, its mode, its payload hash and its lesson IDs.
+- Every pack that the build makes needs a previous manifest. For a pack with no release yet, pass `--new-pack <pack id>` (for example `--new-pack te-core`). If a pack has neither, or has both, the check fails.
+- In strict mode, the manifests protect the lessons of the last released packs. A retired lesson that no unit lists is not protected.
+- Pass `--after-g3` to protect the lessons in the first nine units of each track.
+- Each omitted protected lesson needs its own `--override-lesson <id>` argument. The build logs the overrides and records them in the manifest.
+- `--after-g3` and `--override-lesson` need strict mode.
+
+The release workflow must supply each previous manifest, the new pack IDs and the override source; bead OtherTongue-uei.66 wires that workflow.
 
 #### Pack version
 
-The committed file `content/pack-version.json` holds one entry for each pack: `version` (a positive integer) and `sha256`. The hash covers all that the pack ships, except the version. The build does not read the time or `git`.
+The committed file `content/pack-version.json` holds one entry per pack: `version` (a positive integer), `sha256` for strict mode and `alphaSha256` for alpha mode. Each hash covers the pack and its mode, except the version and release override metadata. The build computes both hashes on a bump. Both modes can build from the same committed file. The build does not read the time or `git`.
 
-The build fails if the hash of the pack is not the hash in the file. `npm test` fails too. Raise the version when a change of content or of the build code changes what ships:
+The build fails if either mode does not match its hash in the file. `npm test` fails too. Raise the version when a change of content or of the build code changes what ships. A change that does not change what ships needs no bump. An example is a change to a `draft` item.
 
-1. Run `npm run content:pack -- --bump --register`. It adds 1 to the version of each changed pack and writes the new hash. A new pack starts at 1. With `--register`, it also lists each new shipped ID in `content/shipped-ids.json` (see [Shipped IDs](#shipped-ids)). It writes no pack.
+1. Run `npm run content:pack -- --bump --register`. It adds 1 to the version of each changed pack and writes the new hash. A new pack starts at 1. With `--register`, it also lists each new shipped ID of both modes in `content/shipped-ids.json` (see [Shipped IDs](#shipped-ids)). It writes no pack.
 2. Commit `content/pack-version.json` and `content/shipped-ids.json` with your change.
 
 Run the bump once for each PR. A second run adds 1 again. IDs that the first run registered then name a version that never reaches `main`, and CI fails. To redo it, take both files from `main`, then run the bump once.
 
-A change that does not change what ships needs no bump. An example is a change to a `draft` item.
+To switch modes after a release without a content change, run `npm run content:pack -- --bump --register --advance` and commit the resulting version before the next release. A deployed pack that changes mode needs a higher version than the previous release, even if the pack bytes are the same. The release check rejects a changed mode or payload at the same version.
 
 Rules for the file:
 
@@ -451,8 +473,10 @@ The build fails in these cases, and writes nothing:
 - A pack file is 2 MiB or more.
 - A pack does not agree with `content/pack-version.json`.
 - A shipped ID is not in `content/shipped-ids.json`.
+- A strict build keeps a lesson with an audio quiz step.
+- The release check fails: a previous manifest is not valid or names no current pack; a pack has no previous manifest and no `--new-pack`; `--new-pack` names an unknown pack or a pack with a previous manifest; the version is not higher although the mode or payload changed; a protected lesson is left out with no override; or an override names a lesson that is not left out.
 
-Exit code 0: built. 1: content errors, a pack that cannot be built, or a shipped ID that is not in the list. 2: a bad argument, a missing folder or an unexpected failure.
+Exit code 0: built. 1: content errors, a pack that cannot be built, a failed release check, or a shipped ID that is not in the list. 2: a bad argument or combination of arguments, a missing folder or an unexpected failure (for example a manifest file that cannot be read).
 
 With `--dev` (used by `npm run dev:web`), these failures are warnings, so the dev server starts. The messages start with `warning:`. `--dev` never changes `content/pack-version.json` or `content/shipped-ids.json`. The build still writes the packs, except when a shipped ID is missing from the list:
 
@@ -462,7 +486,7 @@ With `--dev` (used by `npm run dev:web`), these failures are warnings, so the de
 
 #### Shipped IDs
 
-`content/shipped-ids.json` lists each shipped record or form ID with its first pack ID and version. The build fails when a shipped ID is not in the list. The validator reports an entry that has no record or form.
+`content/shipped-ids.json` lists each shipped ID with its first pack ID and version: records, forms, tracks, units, lessons and notes. The build fails when an ID that the selected mode ships is not in the list. `--register` lists the IDs of both modes. The validator reports an entry that has no record or form.
 
 To prepare a content change with new IDs:
 

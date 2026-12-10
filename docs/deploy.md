@@ -445,6 +445,8 @@ The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console 
 
 CI builds the PWA and its content packs, then builds `infra/caddy/Dockerfile` for Linux amd64. It tests the image on each pull request. On `main`, it pushes the same tested image to `ghcr.io/<owner>/<repository>/caddy:sha-<full-commit-sha>`. Replace the placeholders with the lowercase repository owner and name, and the full commit SHA. The image uses the official Caddy image pinned by digest. It has no DNS plugin. It runs as UID and GID 10001 with a read-only root filesystem.
 
+The packs in this image are strict: they have no draft lessons ([building.md](building.md#pack-mode-and-release-check)). Bead OtherTongue-uei.66 adds alpha builds for alpha releases.
+
 Before deployment, run `uname -m` on the host. If it prints `x86_64`, the host uses amd64. Tell the pm the result. Decide whether the GHCR package is public or private. For a private package, create a read-only package token for the host. Store the token in the password manager. Sign in to GHCR on the host with that token before you pull. Do not put the token in a command line or a repository file.
 
 Set `IMAGE` to the image name with the `sha-<full-commit-sha>` tag. Then pull the image:

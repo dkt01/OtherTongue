@@ -137,6 +137,12 @@ export function facetsByRef(quiz: Quiz): { ref: string; facets: Facet[] }[] {
   }
 }
 
+/** True for a quiz step that has an audio facet. */
+export function hasAudioFacet(step: Step): boolean {
+  if (step.kind !== 'quiz') return false;
+  return facetsByRef(step.quiz).some(({ facets }) => facets.includes('audio'));
+}
+
 /** The item refs that a step shows. A note step shows the items of its note. */
 export function stepRefs(corpus: Corpus, step: Step): string[] {
   if (step.kind === 'present') return step.items;

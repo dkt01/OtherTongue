@@ -308,6 +308,34 @@
     }
   },
   {
+    "id": "te-lesson-hello-name",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 8
+    }
+  },
+  {
+    "id": "te-lesson-how-are-you",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 8
+    }
+  },
+  {
+    "id": "te-lesson-more-greetings",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 8
+    }
+  },
+  {
+    "id": "te-lesson-thanks-respect",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 8
+    }
+  },
+  {
     "id": "te-malli-cheppandi",
     "first_pack": {
       "packId": "te-core",
@@ -399,6 +427,27 @@
     }
   },
   {
+    "id": "te-note-how-are-you",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 8
+    }
+  },
+  {
+    "id": "te-note-long-vowel",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 8
+    }
+  },
+  {
+    "id": "te-note-respect-words",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 8
+    }
+  },
+  {
     "id": "te-parvaledu",
     "first_pack": {
       "packId": "te-core",
@@ -480,6 +529,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 5
+    }
+  },
+  {
+    "id": "te-track-core",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 8
+    }
+  },
+  {
+    "id": "te-unit-hello-name",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 8
     }
   },
   {

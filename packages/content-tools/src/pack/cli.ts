@@ -1,9 +1,12 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { formatLessonStates } from '../lesson-states.ts';
+import type { PackMode } from './format.ts';
+import { checkRelease, recordOverrides } from './release.ts';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { escapeControl, formatError } from '../errors.ts';
 import { validateContent } from '../validate.ts';
-import { buildPack, idsOf, PackError } from './build.ts';
+import { buildPack, PackError, shippedIdsOf } from './build.ts';
 import { readShippedIds, writeShippedIds } from '../shipped-ids.ts';
 import type { BuiltPack } from './build.ts';
 import { LOCK_FILE, lockProblem, readLock, writeLock } from './lock.ts';
@@ -11,7 +14,7 @@ import { removeOtherPacks, writePack } from './write.ts';
 
 const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../../..');
 const USAGE =
-  'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--bump [--register] | --dev]';
+  'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict|alpha] [--previous-manifest <file>] [--new-pack <pack id>] [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] | --dev]';
 const BUMP =
   'Run "npm run content:pack -- --bump --register" and commit both JSON files (content/pack-version.json and content/shipped-ids.json).';
 
@@ -20,9 +23,16 @@ interface Options {
   out: string;
   /** Give each changed pack the next version, and record it. */
   bump: boolean;
+  advance: boolean;
   /** For the dev server: problems are warnings, so that it can start. */
   dev: boolean;
   register: boolean;
+  mode: PackMode;
+  previous: string[];
+  /** Packs that have no released manifest yet. */
+  newPacks: string[];
+  afterG3: boolean;
+  overrides: string[];
 }
 
 function parseArgs(argv: string[]): Options | null {
@@ -30,29 +40,68 @@ function parseArgs(argv: string[]): Options | null {
     root: join(repoRoot, 'content'),
     out: join(repoRoot, 'apps', 'web', 'public', 'packs'),
     bump: false,
+    advance: false,
     dev: false,
     register: false,
+    mode: 'strict',
+    previous: [],
+    newPacks: [],
+    afterG3: false,
+    overrides: [],
   };
   for (let i = 0; i < argv.length; i++) {
     const name = argv[i];
-    if (name === '--bump') options.bump = true;
+    if (name === '--mode' && argv[i + 1] !== undefined) {
+      const mode = argv[++i];
+      if (mode !== 'strict' && mode !== 'alpha') {
+        console.error(`unknown --mode '${mode}': use strict or alpha`);
+        return null;
+      }
+      options.mode = mode;
+    } else if (name === '--previous-manifest' && argv[i + 1] !== undefined)
+      options.previous.push(resolve(argv[++i] as string));
+    else if (name === '--new-pack' && argv[i + 1] !== undefined)
+      options.newPacks.push(argv[++i] as string);
+    else if (name === '--after-g3') options.afterG3 = true;
+    else if (name === '--override-lesson' && argv[i + 1] !== undefined)
+      options.overrides.push(argv[++i] as string);
+    else if (name === '--bump') options.bump = true;
     else if (name === '--register') options.register = true;
+    else if (name === '--advance') options.advance = true;
     else if (name === '--dev') options.dev = true;
     else if ((name === '--root' || name === '--out') && argv[i + 1] !== undefined) {
       options[name === '--root' ? 'root' : 'out'] = resolve(argv[++i] as string);
     } else return null;
   }
-  return (options.bump && options.dev) || (options.register && !options.bump) ? null : options;
+  if (options.mode === 'alpha' && (options.afterG3 || options.overrides.length > 0)) {
+    console.error('--after-g3 and --override-lesson need strict mode');
+    return null;
+  }
+  return (options.bump && options.dev) || ((options.register || options.advance) && !options.bump)
+    ? null
+    : options;
 }
 
-function main({ root, out, bump, dev, register }: Options): number {
+function main({
+  root,
+  out,
+  bump,
+  advance,
+  dev,
+  register,
+  mode,
+  previous,
+  newPacks,
+  afterG3,
+  overrides,
+}: Options): number {
   if (!existsSync(root)) {
     console.error(`Content folder not found: ${root}`);
     return 2;
   }
 
   // Only validated content goes into a pack. `npm run content:validate` prints the warnings.
-  const { errors, corpus } = validateContent({
+  const { errors, corpus, lessons } = validateContent({
     root,
     schemaDir: join(repoRoot, 'content', 'schema', 'v1'),
   });
@@ -62,6 +111,7 @@ function main({ root, out, bump, dev, register }: Options): number {
     return dev ? 0 : 1;
   }
 
+  console.log(formatLessonStates(lessons));
   const languages = corpus.languages.map((l) => l.rec.language).sort();
   if (languages.length === 0) throw new PackError('no language found in the content folder');
 
@@ -69,21 +119,35 @@ function main({ root, out, bump, dev, register }: Options): number {
   const problems: string[] = [];
   let bumped = false;
   // Build and check every pack before the first write, so that a failure changes nothing.
+  const allModes: BuiltPack[] = [];
   const packs: BuiltPack[] = languages.map((language) => {
     const packId = `${language}-core`;
     const entry = lock[packId];
-    const built = buildPack({ corpus, language, version: entry?.version ?? 1 });
-    const problem = lockProblem(entry, packId, built.contentSha256);
-    if (problem === null) return built;
-    if (!bump) {
-      problems.push(problem);
-      return built;
-    }
-    const version = entry === undefined ? 1 : entry.version + 1;
-    lock[packId] = { version, sha256: built.contentSha256 };
-    bumped = true;
-    return buildPack({ corpus, language, version });
+    // The lock needs both hashes, so an alpha run also builds the strict pack. The audio guard
+    // runs only when strict mode is selected: it must not stop an alpha build. So the lock can
+    // hold the hash of a strict pack that a strict build refuses.
+    const make = (version: number, packMode: PackMode) =>
+      buildPack({ corpus, language, version, mode: packMode, checkAudio: mode === 'strict' });
+    let strict = make(entry?.version ?? 1, 'strict');
+    let alpha = make(entry?.version ?? 1, 'alpha');
+    const problem = lockProblem(entry, packId, strict.contentSha256, alpha.contentSha256);
+    if ((problem !== null || advance) && bump) {
+      const version = entry === undefined ? 1 : entry.version + 1;
+      lock[packId] = { version, sha256: strict.contentSha256, alphaSha256: alpha.contentSha256 };
+      bumped = true;
+      strict = make(version, 'strict');
+      alpha = make(version, 'alpha');
+    } else if (problem !== null) problems.push(problem);
+    allModes.push(strict, alpha);
+    return mode === 'strict' ? strict : alpha;
   });
+
+  if (previous.length > 0 || newPacks.length > 0 || afterG3 || overrides.length > 0) {
+    const prior: unknown[] = previous.map((path) => JSON.parse(readFileSync(path, 'utf8')));
+    checkRelease(packs, corpus, prior, afterG3, overrides, newPacks);
+    if (overrides.length > 0) console.log(`Lesson removal overrides: ${overrides.join(', ')}`);
+    recordOverrides(packs, overrides);
+  }
 
   if (problems.length > 0) {
     for (const p of problems) console.error(`${dev ? 'warning: ' : ''}${p}. ${BUMP}`);
@@ -91,9 +155,8 @@ function main({ root, out, bump, dev, register }: Options): number {
   }
   const shipped = readShippedIds(root);
   const listed = new Set(shipped.map((entry) => entry.id));
-  const missing = packs.flatMap((built) =>
-    built.pack.items
-      .flatMap(idsOf)
+  const missing = (register ? allModes : packs).flatMap((built) =>
+    shippedIdsOf(built.pack)
       .filter((id) => !listed.has(id))
       .map((id) => ({
         id,
@@ -107,7 +170,10 @@ function main({ root, out, bump, dev, register }: Options): number {
     return dev ? 0 : 1;
   }
   if (bumped) writeLock(root, lock);
-  if (missing.length > 0) writeShippedIds(root, [...shipped, ...missing]);
+  if (missing.length > 0) {
+    const unique = new Map(missing.map((entry) => [entry.id, entry]));
+    writeShippedIds(root, [...shipped, ...unique.values()]);
+  }
   if (register) return 0;
 
   removeOtherPacks(

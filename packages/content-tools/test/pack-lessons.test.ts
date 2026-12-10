@@ -1,0 +1,195 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { hasAudioFacet, stepRefs } from '../src/lesson-model.ts';
+import { assertNoDraft, buildPack } from '../src/pack/build.ts';
+import { checkRelease } from '../src/pack/release.ts';
+import { A, AKKA, AMMA, course, MMA } from './course.ts';
+import { runTree } from './helpers.ts';
+
+const make = () => {
+  const tree = course();
+  const result = runTree(tree);
+  assert.deepEqual(result.errors, []);
+  for (const { rec: lesson } of result.corpus.lessons) {
+    lesson.steps = lesson.steps.filter((step) => !hasAudioFacet(step));
+  }
+  return result.corpus;
+};
+
+test('strict excludes unverified lessons and alpha marks them as draft', () => {
+  const corpus = make();
+  const item = corpus.lexemeById.get(AMMA);
+  assert.ok(item);
+  item.rec.verification.state = 'agent-checked';
+  const strict = buildPack({ corpus, language: 'te', version: 1 });
+  const alpha = buildPack({ corpus, language: 'te', version: 1, mode: 'alpha' });
+  assert.equal(strict.manifest.mode, 'strict');
+  assert.equal(alpha.manifest.mode, 'alpha');
+  assert.ok(!strict.pack.lessons.some((lesson) => lesson.id === 'te-lesson-hello'));
+  assert.equal(alpha.pack.lessons.find((lesson) => lesson.id === 'te-lesson-hello')?.draft, true);
+  assert.ok(alpha.pack.units.some((unit) => unit.lessons.includes('te-lesson-hello')));
+  assert.ok(strict.pack.units.every((unit) => !unit.lessons.includes('te-lesson-hello')));
+  // No lesson that a strict pack keeps can reach the agent-checked item.
+  assert.ok(strict.pack.lessons.length > 0);
+  for (const lesson of strict.pack.lessons) {
+    const refs = [...lesson.new_items, ...lesson.steps.flatMap((s) => stepRefs(corpus, s))];
+    assert.ok(!refs.includes(AMMA), lesson.id);
+    assert.equal(lesson.draft, false, lesson.id);
+  }
+  assert.ok(
+    strict.pack.tracks.every((track) =>
+      track.units.every((id) => strict.pack.units.some((unit) => unit.id === id)),
+    ),
+  );
+  assert.notEqual(strict.contentSha256, alpha.contentSha256);
+});
+
+test('release check rejects omissions unless each is overridden', () => {
+  const corpus = make();
+  const item = corpus.lexemeById.get(AMMA);
+  assert.ok(item);
+  item.rec.verification.state = 'agent-checked';
+  const build = buildPack({ corpus, language: 'te', version: 1 });
+  const previous = [{ ...build.manifest, lessonIds: ['te-lesson-hello'] }];
+  assert.throws(() => checkRelease([build], corpus, previous, false, []), /te-lesson-hello/);
+  assert.doesNotThrow(() => checkRelease([build], corpus, previous, false, ['te-lesson-hello']));
+  assert.throws(() => checkRelease([build], corpus, previous, false, ['te-other']), /override/);
+  assert.throws(() => checkRelease([build], corpus, [], true, [], ['te-core']), /omits/);
+});
+
+test('release check needs a previous manifest for each pack that is not new', () => {
+  const corpus = make();
+  const built = buildPack({ corpus, language: 'te', version: 1 });
+  const check = (previous: unknown[], newPacks: string[]) => () =>
+    checkRelease([built], corpus, previous, false, [], newPacks);
+  assert.throws(check([], []), /no previous manifest for: te-core/);
+  assert.doesNotThrow(check([], ['te-core']));
+  assert.throws(check([built.manifest], ['te-core']), /new pack must/);
+  assert.throws(check([built.manifest], ['hi-core']), /new pack must/);
+  assert.throws(check([{ ...built.manifest, sha256: 'x' }], []), /previous manifest must/);
+});
+
+test('notes referenced by kept lessons are present without review metadata', () => {
+  const corpus = make();
+  const build = buildPack({ corpus, language: 'te', version: 1 });
+  assert.ok(build.pack.notes.some((note) => note.id === 'te-note-sister'));
+  assert.ok(!JSON.stringify(build.pack.notes).includes('verification'));
+});
+
+test('strict refuses a listening step without a shipped clip; alpha keeps it', () => {
+  const corpus = runTree(course()).corpus;
+  assert.throws(
+    () => buildPack({ corpus, language: 'te', version: 1 }),
+    /audio quiz.*te-lesson-letters step 2/,
+  );
+  assert.ok(
+    buildPack({ corpus, language: 'te', version: 1, mode: 'alpha' }).pack.lessons.some((lesson) =>
+      lesson.steps.some((step) => step.kind === 'quiz' && step.quiz.type === 'listening'),
+    ),
+  );
+});
+
+test('a deleted previously released lesson still needs an override', () => {
+  const corpus = make();
+  const id = 'te-lesson-hello';
+  corpus.lessons = corpus.lessons.filter(({ rec }) => rec.id !== id);
+  for (const { rec: unit } of corpus.units)
+    unit.lessons = unit.lessons.filter((lesson) => lesson !== id);
+  corpus.shippedIds.add(id);
+  const built = buildPack({ corpus, language: 'te', version: 1 });
+  assert.throws(
+    () => checkRelease([built], corpus, [{ ...built.manifest, lessonIds: [id] }], false, []),
+    /te-lesson-hello/,
+  );
+  assert.doesNotThrow(() =>
+    checkRelease([built], corpus, [{ ...built.manifest, lessonIds: [id] }], false, [id]),
+  );
+});
+
+test('a shipped, authored lesson removed from all units is retired', () => {
+  const corpus = make();
+  const id = 'te-lesson-hello';
+  for (const { rec: unit } of corpus.units)
+    unit.lessons = unit.lessons.filter((lesson) => lesson !== id);
+  corpus.shippedIds.add(id);
+  const built = buildPack({ corpus, language: 'te', version: 1 });
+  assert.doesNotThrow(() =>
+    checkRelease([built], corpus, [{ ...built.manifest, lessonIds: [id] }], false, []),
+  );
+});
+
+test('a verified lesson ships with draft false in both modes', () => {
+  const corpus = make();
+  for (const mode of ['strict', 'alpha'] as const) {
+    const { pack } = buildPack({ corpus, language: 'te', version: 1, mode });
+    assert.equal(pack.lessons.find((l) => l.id === 'te-lesson-hello')?.draft, false, mode);
+  }
+});
+
+test('a unit with no kept lesson leaves the pack and its track', () => {
+  const corpus = make();
+  for (const id of [AKKA, MMA]) {
+    const item = corpus.lexemeById.get(id);
+    assert.ok(item);
+    item.rec.verification.state = 'agent-checked';
+  }
+  const { pack } = buildPack({ corpus, language: 'te', version: 1 });
+  assert.deepEqual(
+    pack.units.map((unit) => unit.id),
+    ['te-unit-one'],
+  );
+  assert.deepEqual(pack.tracks[0]?.units, ['te-unit-one']);
+  assert.deepEqual(pack.notes, []);
+});
+
+// Lesson spec section 7, test case 3.
+test('a screened clip leaves a lesson out of strict, and marks it draft in alpha', () => {
+  const corpus = make();
+  const item = corpus.lexemeById.get(AMMA);
+  assert.ok(item);
+  const key = 'a'.repeat(64);
+  item.rec.audio = [key];
+  const options = { corpus, language: 'te', version: 1, clipStatus: () => 'screened' };
+  const strict = buildPack(options);
+  const alpha = buildPack({ ...options, mode: 'alpha' });
+  assert.ok(!strict.manifest.lessonIds.includes('te-lesson-hello'));
+  assert.equal(alpha.pack.lessons.find((l) => l.id === 'te-lesson-hello')?.draft, true);
+  assert.deepEqual(alpha.manifest.files, []);
+  assert.ok(!alpha.packBytes.includes(key));
+});
+
+// Lesson spec section 7, test case 8.
+test('promoting the last agent-checked record only clears the draft flag', () => {
+  const corpus = make();
+  const item = corpus.lexemeById.get(AMMA);
+  assert.ok(item);
+  const hello = () =>
+    buildPack({ corpus, language: 'te', version: 1, mode: 'alpha' }).pack.lessons.find(
+      (l) => l.id === 'te-lesson-hello',
+    );
+  item.rec.verification.state = 'agent-checked';
+  const before = hello();
+  item.rec.verification.state = 'native-verified';
+  assert.equal(before?.draft, true);
+  assert.deepEqual(hello(), { ...before, draft: false });
+});
+
+// Lesson spec section 7, test case 11. `lessonStates` never gives a draft in strict mode, so the
+// guard is tested directly.
+test('a strict pack with a draft lesson is refused', () => {
+  const lessons = [{ id: 'te-lesson-hello', draft: true }];
+  assert.throws(() => assertNoDraft('strict', lessons), /draft lesson: te-lesson-hello/);
+  assert.doesNotThrow(() => assertNoDraft('alpha', lessons));
+});
+
+test('a note lists only items that ship', () => {
+  const corpus = make();
+  const note = corpus.notes.find(({ rec }) => rec.id === 'te-note-sister');
+  const amma = corpus.lexemeById.get(AMMA);
+  assert.ok(note && amma);
+  note.rec.items = [AKKA, AMMA];
+  // A superseded item ships only as an alias.
+  amma.rec.superseded_by = A;
+  const { pack } = buildPack({ corpus, language: 'te', version: 1, mode: 'alpha' });
+  assert.deepEqual(pack.notes.find((n) => n.id === 'te-note-sister')?.items, [AKKA]);
+});
