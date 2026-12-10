@@ -1,7 +1,7 @@
 /** Bring a record of the base to the schema version of the head (ADR-0008 section 13, rule 5). */
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 type Json = Record<string, unknown>;
@@ -33,9 +33,11 @@ export function migrateRecord(
   for (let v = from as number; v < (to as number); v++) {
     const name = `${pad(v)}-to-${pad(v + 1)}.ts`;
     const path = join(dir, name);
+    // Messages go into CI logs, so they do not show where the repository is on the machine.
+    const shown = `${basename(dir)}/${name}`;
     if (!existsSync(path)) {
       return {
-        problem: `${change}; the forward migration script ${path} does not exist`,
+        problem: `${change}; the forward migration script ${shown} does not exist`,
       };
     }
     const { migrate } = load(path) as { migrate?: (record: Json) => Json };
@@ -44,7 +46,7 @@ export function migrateRecord(
     const got = (current as Json | undefined)?.schema_version;
     if (got !== v + 1) {
       return {
-        problem: `${change}; the forward migration script ${path} returned schema_version ${JSON.stringify(got)}, not ${v + 1}`,
+        problem: `${change}; the forward migration script ${shown} returned schema_version ${JSON.stringify(got)}, not ${v + 1}`,
       };
     }
   }
