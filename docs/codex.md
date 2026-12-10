@@ -112,7 +112,7 @@ To use a different model for a tier, change the `model` line in each agent file 
 
 ## Run the factory
 
-An assignment to implement a bead invokes `$build-bead` by default. This applies even when the human does not name it. The skill continues through the PR and review handoff unless the request sets a narrower scope. You can also type `$build-bead <bead-id>` or `$review-panel <pr-number>`. The `/skills` command lists the skills. To use a role agent, name it in your request, for example "Have the skeptic agent review PR 12".
+An assignment to implement a bead invokes `$build-bead` by default. This applies even when the human does not name it. The skill continues through the PR and review handoff unless the request sets a narrower scope. You can also type `$build-bead <bead-id>` or `$review-panel <pr-number>`. After PRs merge, type `$cleanup` to close the finished beads and remove their worktrees and branches. The `/skills` command lists the skills. To use a role agent, name it in your request, for example "Have the skeptic agent review PR 12".
 
 The agent and skill text uses Claude Code names. Use this table:
 
