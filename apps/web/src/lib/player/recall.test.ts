@@ -6,8 +6,22 @@ import { lesson, records } from '../../test/lesson-fixtures';
 import { createLessonEngine } from '../lesson/engine';
 import type { AnswerResult } from '../lesson/types';
 import { createItems } from './items';
-import { acceptedNote, blocksSubmit, diffOf, diffSegments, typedLang } from './recall';
+import { acceptedNote, blocksSubmit, diffOf, diffSegments, typedLang, typedText } from './recall';
 import { check, setDraft, startSession } from './session';
+
+describe('items', () => {
+  it('shows the other romanizations of an item', () => {
+    expect(createItems(records).item('te-kaalu').otherRomanizations).toEqual(['kalu']);
+  });
+});
+
+describe('typedText', () => {
+  it('reads a typed draft, and nothing else', () => {
+    expect(typedText(['anna'])).toBe('anna');
+    expect(typedText([])).toBe('');
+    expect(typedText(undefined)).toBe('');
+  });
+});
 
 describe('typedLang', () => {
   it('tells Telugu script from English letters', () => {
@@ -119,9 +133,5 @@ describe('typed answers in a lesson', () => {
     expect(diffOf(resultOf('అక్క'))).not.toEqual([]);
     expect(diffOf(resultOf('akka'))).toEqual([]);
     expect(diffOf(resultOf('anna'))).toEqual([]);
-  });
-
-  it('shows the other romanizations of an item', () => {
-    expect(createItems(records).item('te-kaalu').otherRomanizations).toEqual(['kalu']);
   });
 });

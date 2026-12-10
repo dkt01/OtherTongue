@@ -2,6 +2,11 @@
 import { aksharas, hasTelugu, normalizeTelugu, type AksharaDiff } from '@othertongue/lang-te/text';
 import type { AnswerResult } from '../lesson/types';
 
+/** The typed text of the draft of a recall step. */
+export function typedText(draft: readonly unknown[] | undefined): string {
+  return typeof draft?.[0] === 'string' ? draft[0] : '';
+}
+
 /** The language of a typed text: Telugu script, or Telugu in English letters. */
 export function typedLang(text: string): 'te' | 'te-Latn' {
   return hasTelugu(text) ? 'te' : 'te-Latn';

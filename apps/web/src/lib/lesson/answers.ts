@@ -38,7 +38,7 @@ function itemFor(index: RecordIndex, ref: string): Item {
 }
 
 /** A form counts as its lexeme. An example counts as itself. */
-function entryId(item: Item): string {
+export function entryId(item: Item): string {
   return item.kind === 'example' ? item.spellings.id : item.lexeme.id;
 }
 

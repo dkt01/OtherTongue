@@ -6,14 +6,23 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { QuizItemProps } from './quiz-items';
-  import { blocksSubmit, typedLang } from './recall';
+  import { blocksSubmit, typedLang, typedText } from './recall';
 
-  let { step, readOnly, earlier, draft, ondraft, onsubmit }: QuizItemProps = $props();
+  let { step, readOnly, earlier, draft, ondraft, onsubmit, focusMain }: QuizItemProps = $props();
 
   const id = $props.id();
-  const value = $derived(typeof draft[0] === 'string' ? draft[0] : '');
+  const value = $derived(typedText(draft));
   const outcome = $derived(step.kind === 'recall' ? step.outcome : null);
   const attempts = $derived(step.kind === 'recall' ? step.attempts : 0);
+  const askingAgain = $derived(
+    step.kind === 'recall' &&
+      !step.outcome &&
+      (step.lastResult?.kind === 'ambiguous' || step.lastResult?.kind === 'wrong-script'),
+  );
+  /** The question and the hint. While it asks again, also the reason (Feedback.svelte). */
+  const describedBy = $derived(
+    `quiz-question quiz-about ${askingAgain ? 'recall-ask-again ' : ''}${id}-hint`,
+  );
   let input = $state<HTMLInputElement>();
   let seen = untrack(() => attempts);
 
@@ -24,9 +33,7 @@
     seen = attempts;
     untrack(() => {
       if (!outcome) input?.focus();
-      else if (document.activeElement === input) {
-        input?.closest('.resp')?.querySelector<HTMLElement>('[data-main]')?.focus();
-      }
+      else if (document.activeElement === input) focusMain();
     });
   });
 
@@ -54,7 +61,7 @@
       autocorrect="off"
       spellcheck="false"
       enterkeyhint="done"
-      aria-describedby="quiz-question quiz-about {id}-hint"
+      aria-describedby={describedBy}
       oninput={(event) => ondraft([event.currentTarget.value])}
       onkeydown={(event) => {
         if (blocksSubmit(event)) event.preventDefault();
@@ -77,16 +84,25 @@
     min-height: 52px;
     padding: 0.375rem 0.875rem;
     font: inherit;
-    font-size: 1.25rem;
     color: inherit;
     background: var(--bg);
     border: 1px solid var(--line);
     border-radius: 10px;
   }
 
-  /* `font: inherit` above also replaces the Telugu font of app.css. */
+  /*
+   * `:lang(te)` also matches romanized text. It makes this rule stronger than the `te-Latn` rule of
+   * lesson.css, which would give the field the small size of the page.
+   */
+  input:lang(te) {
+    font-size: 1.25rem;
+    line-height: 1.5;
+  }
+
+  /* Telugu script. `font: inherit` above also replaces the Telugu font of app.css. */
   input:lang(te):not(:lang(te-Latn)) {
-    font-family: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;
+    font-family: var(--font-te);
+    line-height: 1.8;
   }
 
   input:focus-visible {

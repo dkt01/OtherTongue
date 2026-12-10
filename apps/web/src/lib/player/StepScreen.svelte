@@ -243,6 +243,7 @@
           draft={session.drafts[view] ?? []}
           {ondraft}
           onsubmit={() => mainElement?.click()}
+          focusMain={() => mainElement?.focus()}
           number={view + 1}
           {onplayed}
           onfail={() => void failChoice()}

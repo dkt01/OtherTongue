@@ -1,4 +1,5 @@
 /** What the player shows for one ref. */
+import { entryId } from '../lesson/answers';
 import { indexRecords } from '../lesson/refs';
 import { disambiguator, type KinRule } from './disambiguator';
 import type { EnglishFields, PlayerRecord } from './types';
@@ -38,7 +39,6 @@ export function createItems(
       const { spellings } = found;
       const parent = found.kind === 'form' ? (found.lexeme as EnglishFields) : {};
       const register = (spellings as EnglishFields).register ?? parent.register;
-      const entry = found.kind === 'example' ? found.spellings.id : found.lexeme.id;
       return {
         ref,
         script: spellings.script,
@@ -47,7 +47,7 @@ export function createItems(
         iso: spellings.romanization_iso15919,
         meaning: meaningOf(spellings as EnglishFields) ?? meaningOf(parent) ?? '',
         akshara: found.kind !== 'example' && found.lexeme.part_of_speech === 'akshara',
-        about: disambiguator(entry, register, kinRules),
+        about: disambiguator(entryId(found), register, kinRules),
       };
     },
     note(id) {

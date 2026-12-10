@@ -149,8 +149,10 @@ test('a spelling of two words asks again, and the focus stays in the field', asy
   // With the "Check" button, so that the focus has to come back.
   await answer(page, 'kalu');
   await expect(feedback(page)).toContainText('That spelling fits more than one word.');
-  await expect(feedback(page)).toContainText('The word here is కాలు.');
+  await expect(feedback(page)).toContainText('The word for this step is కాలు.');
+  await expect(feedback(page)).toContainText('A second answer like this counts as a hint.');
   await expect(field(page)).toBeFocused();
+  await expect(field(page)).toHaveAccessibleDescription(/That spelling fits more than one word\./);
   await expect(field(page)).toBeEditable();
   await expect(button(page, 'Check')).toBeVisible();
   expect(await reviews(page)).toEqual([]);
@@ -162,10 +164,10 @@ test('a spelling of two words asks again, and the focus stays in the field', asy
 
   await press(page, 'Continue');
   await answer(page, 'kaalu');
-  await expect(feedback(page)).toContainText('That spelling is another word: కాలు (leg)');
+  await expect(feedback(page)).toContainText('That spelling is another word: కాలు (leg).');
   await answer(page, 'kaalu');
   await expect(feedback(page)).toContainText('Counted as a hint');
-  await expect(feedback(page)).toContainText('You typed kaalu.');
+  await expect(feedback(page)).toContainText('You typed kaalu. That spelling is another word.');
   await expect
     .poll(() => reviews(page))
     .toEqual(['recall te-kaalu correct', 'recall te-kalu hint']);
@@ -183,6 +185,44 @@ test('a typed text stays after "Back", and "Show answer" does not quote it', asy
   await expect(feedback(page)).toContainText('Counted as a hint');
   await expect(feedback(page)).toContainText('The answer is:');
   await expect(feedback(page)).not.toContainText('You typed');
+});
+
+test('a right answer after "Back" is a hint, and the feedback says it was right', async ({
+  page,
+}) => {
+  await openRecall(page, 'te-anna', 'te-kaalu');
+  await answer(page, 'anna');
+  await press(page, 'Continue');
+  await press(page, 'Back');
+  await press(page, 'Return to step 2');
+  await answer(page, 'kalu');
+  await expect(feedback(page)).toContainText('Counted as a hint');
+  await expect(feedback(page)).toContainText(
+    'You typed kalu. That is right. Main spelling: kaalu.',
+  );
+});
+
+test('another word that the step accepts names the main word', async ({ page }) => {
+  const data = recall('te-anna');
+  const quiz = { type: 'recall' as const, target: 'te-anna', prompt: 'gloss' as const };
+  const steps = [{ kind: 'quiz' as const, quiz: { ...quiz, accepts: ['te-amma'] } }];
+  await openLesson(page, { data: { ...data, lesson: { ...data.lesson, steps } } });
+  await press(page, 'Start lesson');
+  await answer(page, 'amma');
+  await expect(feedback(page)).toContainText(
+    'You typed amma. That answer is also accepted. The main word here is anna.',
+  );
+});
+
+test('the field text is large for English letters and for Telugu', async ({ page }) => {
+  await openRecall(page, 'te-anna');
+  await field(page).fill('anna');
+  await expect(field(page)).toHaveCSS('font-size', '20px');
+  await expect(field(page)).toHaveCSS('line-height', '30px');
+  await field(page).fill('అన్న');
+  await expect(field(page)).toHaveCSS('font-size', '20px');
+  await expect(field(page)).toHaveCSS('line-height', '36px');
+  await expect(field(page)).toHaveCSS('font-family', /Noto Sans Telugu/);
 });
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];

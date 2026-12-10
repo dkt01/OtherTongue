@@ -11,13 +11,14 @@
   import { OUTCOME_TITLE } from './messages';
   import type { QuizStepState } from './quiz-items';
   import RecallAskAgain from './RecallAskAgain.svelte';
+  import { typedText } from './recall';
   import RecallResult from './RecallResult.svelte';
   import type { AnswerValue } from './session';
 
   let { step, items, draft }: { step: QuizStepState; items: Items; draft?: AnswerValue[] } =
     $props();
 
-  const typed = $derived(typeof draft?.[0] === 'string' ? draft[0] : '');
+  const typed = $derived(typedText(draft));
 
   const outcome = $derived<Outcome | null>(
     step.kind === 'choice' || step.kind === 'recall' ? step.outcome : null,
@@ -57,11 +58,19 @@
     {/if}
   </div>
 {:else if step.kind === 'recall' && step.lastResult?.kind === 'ambiguous'}
-  <div class="feedback plain">
-    <RecallAskAgain {items} target={step.quiz.target} {...step.lastResult} />
+  <!-- The id also describes the answer field. -->
+  <div class="feedback plain" id="recall-ask-again">
+    <RecallAskAgain
+      {items}
+      target={step.quiz.target}
+      siblings={step.lastResult.siblings}
+      inTarget={step.lastResult.inTarget}
+    />
   </div>
 {:else if step.kind === 'recall' && step.lastResult?.kind === 'wrong-script'}
-  <div class="feedback plain"><p>Type the word in Telugu letters or English letters.</p></div>
+  <div class="feedback plain" id="recall-ask-again">
+    <p>Type the word in Telugu letters or English letters.</p>
+  </div>
 {:else if step.kind === 'matching' && step.closed}
   <ul class="pairs">
     {#each step.quiz.pairs as ref (ref)}

@@ -25,14 +25,27 @@ const ATOMS: Record<string, string> = {
   W: 'wife',
 };
 const AGES: Record<string, string> = { e: 'older ', y: 'younger ' };
+/** Only `B` and `Z` can have an age prefix (kinship.md section 2.2). */
+const STEP = /^(?:([ey]?)([BZ])|([MFSDHW]))$/;
+/** The registers of ADR-0008. An unknown value gets no label (section 13, rule 7). */
+const REGISTERS: readonly string[] = [
+  'colloquial',
+  'neutral',
+  'formal',
+  'literary',
+  'old-fashioned',
+  'slang',
+  'vulgar',
+];
 
 /** A kin path in English, for example "your mother’s older brother". Null for an unknown path. */
 export function describePath(path: string): string | null {
   const words: string[] = [];
   for (const step of path.split('.')) {
-    const found = /^([ey]?)([MFBZSDHW])$/.exec(step);
+    const found = STEP.exec(step);
     if (!found) return null;
-    words.push(`${AGES[found[1]!] ?? ''}${ATOMS[found[2]!]!}`);
+    const [, age = '', sibling, atom] = found;
+    words.push(`${AGES[age] ?? ''}${ATOMS[sibling ?? atom!]!}`);
   }
   return `your ${words.join('’s ')}`;
 }
@@ -65,5 +78,6 @@ export function disambiguator(
     .filter((rule) => rule.terms.some((term) => term.id === lexemeId))
     .flatMap(describeRule);
   const kin = paths.length > 0 ? ['Kin term', [...new Set(paths)].join(' or ')] : [];
-  return [...kin, ...(register ? [`${register} register`] : [])].join(' · ');
+  const known = register && REGISTERS.includes(register) ? [`${register} register`] : [];
+  return [...kin, ...known].join(' · ');
 }

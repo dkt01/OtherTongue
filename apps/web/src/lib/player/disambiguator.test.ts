@@ -27,6 +27,11 @@ describe('describePath', () => {
     expect(describePath('M.X')).toBeNull();
     expect(describePath('')).toBeNull();
   });
+
+  it.each(['eM', 'yF', 'eS', 'yD', 'eH', 'yW', 'M.eF'])(
+    'gives null for %s: only B and Z have an age',
+    (path) => expect(describePath(path)).toBeNull(),
+  );
 });
 
 describe('disambiguator', () => {
@@ -48,6 +53,12 @@ describe('disambiguator', () => {
     expect(disambiguator('te-x', undefined, rules)).toBe(
       'Kin term · your brother, younger than you (said by a woman) or your father’s brother’s son',
     );
+  });
+
+  it('gives no label to a register that it does not know', () => {
+    expect(disambiguator('te-y', 'poetic', [])).toBe('');
+    expect(disambiguator('te-x', 'poetic', [rule()])).toBe('Kin term · your younger brother');
+    expect(disambiguator('te-y', 'old-fashioned', [])).toBe('old-fashioned register');
   });
 
   it('is empty with no data', () => {

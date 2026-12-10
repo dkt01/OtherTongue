@@ -1,7 +1,8 @@
 <!--
-  A typed spelling that fits the word of another step too, or only that word. It has no score, and
-  the learner types again. It shows the Telugu word of this step (keyboard.md 6.4, rule 8).
-  `inTarget` can also mean a word that the step accepts, so the text does not name which.
+  The feedback for an ambiguous answer. The typed spelling belongs to another word of this lesson
+  (`siblings`). With `inTarget`, it also belongs to the target or to a word that the step accepts,
+  so the text does not say which. The answer has no score, and the learner types again. The text
+  shows the Telugu word of this step (keyboard.md 6.4, rule 8).
 -->
 <script lang="ts">
   import type { Items } from './items';
@@ -23,9 +24,8 @@
       {@const other = items.item(ref)}
       {#if i > 0},
       {/if}<span lang="te">{other.script}</span>
-      {#if other.meaning}({other.meaning}){/if}
-    {/each}
+      {#if other.meaning}({other.meaning}){/if}{/each}.
   </p>
 {/if}
-<p>The word here is <span lang="te">{items.item(target).script}</span>.</p>
-<p>Type it again, or use Telugu letters.</p>
+<p>The word for this step is <span lang="te">{items.item(target).script}</span>.</p>
+<p>Type a different spelling, or use Telugu letters. A second answer like this counts as a hint.</p>
