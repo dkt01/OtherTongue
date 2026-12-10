@@ -13,7 +13,7 @@ import { parseBatch } from './batch.ts';
 type Json = Record<string, unknown>;
 type Holder = { script: string; tts_text?: string | null; audio?: string[] };
 type Item = Holder & { id: string; language: string; forms?: Holder[] };
-type Entry = {
+export type Entry = {
   id: string;
   recipe: Json;
   status: string;
@@ -27,15 +27,15 @@ type Request = { text: string; tts_text: string | null; seed: number; preset: st
 type Override = { text: string; seed: number; preset: string };
 type File<T> = { path: string; value: T };
 
-const read = <T>(path: string): T => {
+export const read = <T>(path: string): T => {
   if (!lstatSync(path).isFile()) throw new Error(`Not a regular file: ${path}`);
   return JSON.parse(readFileSync(path, 'utf8')) as T;
 };
-const textGroup = (text: string) => text.replace(/[\u200c\u200d]/g, '');
+export const textGroup = (text: string) => text.replace(/[\u200c\u200d]/g, '');
 const hint = (holder: Holder) => holder.tts_text ?? null;
 const closed = new Set(['rejected', 'withdrawn', 'superseded']);
 // Check each existing component, including the content root, before reads and writes.
-function safePath(root: string, path: string): void {
+export function safePath(root: string, path: string): void {
   const base = resolve(root);
   const target = resolve(path);
   const rel = relative(base, target);
@@ -52,7 +52,7 @@ function safePath(root: string, path: string): void {
     }
   }
 }
-const files = (dir: string): string[] => {
+export const files = (dir: string): string[] => {
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);

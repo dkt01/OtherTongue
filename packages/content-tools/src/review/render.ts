@@ -58,10 +58,10 @@ export function splitByTime(rows: BatchRow[], maxMinutes: number): BatchRow[][] 
   return groups;
 }
 
-const esc = (s: string) =>
+export const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const TE_STYLE =
+export const TE_STYLE =
   "font-family:'Noto Sans Telugu','Nirmala UI','Gautami',sans-serif;font-size:1.2em;line-height:1.6";
 
 function htmlText(s: string): string {
