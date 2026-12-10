@@ -1,5 +1,6 @@
 # Generated or vendored
 node_modules/
+.vitest/
 dist/
 .astro/
 target/

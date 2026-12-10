@@ -1,0 +1,348 @@
+import { openContentDb, type Asset, type ContentDb, type Manifest, type PackRow } from './db';
+import { version as appVersion } from '../../../package.json';
+import { supportsApp } from './version';
+
+const PREFIX = 'ot-pack-';
+const FONT_CACHE = 'ot-pack-fonts';
+const MANIFEST_LIMIT = 256 * 1024;
+const ASSETS_LIMIT = 32 * 1024 * 1024;
+// Each file has its own deadline, so the count bounds how long an install can hold the lock.
+const FILES_LIMIT = 1024;
+const FETCH_TIMEOUT_MS = 30_000;
+const cacheName = (id: string, version: number) => `${PREFIX}${id}-v${version}`;
+const fontKey = (hash: string) => new URL(`/__ot-font/${hash}`, location.origin).href;
+const isFont = (path: string) => /\.(woff2?|ttf|otf)$/i.test(path);
+/** Where a pack file is cached. Fonts share one cache, keyed by hash. */
+const assetSlot = (file: Asset, packCache: string, folder: URL) =>
+  isFont(file.path)
+    ? { cache: FONT_CACHE, key: fontKey(file.sha256) }
+    : { cache: packCache, key: new URL(file.path, folder).href };
+const lock = <T>(fn: () => Promise<T>) => navigator.locks.request('packs', fn);
+const validId = (id: unknown): id is string =>
+  typeof id === 'string' && /^[a-z0-9-]{1,64}$/.test(id);
+const positive = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) > 0;
+const hashPattern = /^[a-f0-9]{64}$/;
+
+/** A relative path inside the version folder. The file name must not start with a dot. */
+function safePath(path: string): boolean {
+  const segments = path.split('/');
+  return (
+    path !== 'pack.json' &&
+    segments.every((s) => /^[a-zA-Z0-9._-]+$/.test(s) && s !== '.' && s !== '..') &&
+    !segments.at(-1)!.startsWith('.')
+  );
+}
+
+function validAsset(a: Asset): boolean {
+  return (
+    typeof a.path === 'string' &&
+    safePath(a.path) &&
+    Number.isSafeInteger(a.byteLength) &&
+    a.byteLength >= 0 &&
+    hashPattern.test(a.sha256)
+  );
+}
+
+function validateManifest(m: Manifest, packId: string, version: number): void {
+  if (
+    m.packId !== packId ||
+    m.version !== version ||
+    !validId(packId) ||
+    !positive(version) ||
+    !Number.isSafeInteger(m.byteLength) ||
+    m.byteLength < 0 ||
+    m.byteLength >= 2 * 1024 * 1024 ||
+    !hashPattern.test(m.sha256) ||
+    !Number.isSafeInteger(m.itemCount) ||
+    m.itemCount < 0 ||
+    m.schemaVersion !== 1 ||
+    !supportsApp(m.minAppVersion, appVersion) ||
+    !Array.isArray(m.files) ||
+    m.files.length > FILES_LIMIT ||
+    !m.files.every(validAsset) ||
+    m.files.reduce((total, file) => total + file.byteLength, 0) > ASSETS_LIMIT ||
+    new Set(m.files.map((f) => f.path)).size !== m.files.length
+  )
+    throw new Error('Invalid or incompatible pack manifest');
+}
+
+async function readBounded(
+  url: URL,
+  limit: number,
+): Promise<{ bytes: Uint8Array<ArrayBuffer>; headers: Headers }> {
+  if (url.origin !== location.origin) throw new Error('Pack URL must be same-origin');
+  const controller = new AbortController();
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      void reader?.cancel().catch(() => {});
+      reject(new Error('Pack fetch timed out'));
+    }, FETCH_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([
+      deadline,
+      (async () => {
+        const response = await fetch(url, {
+          cache: 'no-store',
+          redirect: 'error',
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error(`Pack fetch failed: ${response.status}`);
+        if (
+          response.redirected ||
+          (response.url && new URL(response.url).origin !== location.origin)
+        )
+          throw new Error('Pack redirect refused');
+        reader = response.body?.getReader();
+        const chunks: Uint8Array[] = [];
+        let length = 0;
+        if (reader) {
+          for (;;) {
+            const result = await reader.read();
+            if (result.done) break;
+            length += result.value.byteLength;
+            if (length > limit) {
+              controller.abort();
+              void reader.cancel().catch(() => {});
+              throw new Error('Pack size mismatch');
+            }
+            chunks.push(result.value);
+          }
+        }
+        const bytes = new Uint8Array(length);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        return { bytes, headers: response.headers };
+      })(),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function verified(
+  url: URL,
+  size: number,
+  hash: string,
+): Promise<{ bytes: Uint8Array<ArrayBuffer>; headers: Headers }> {
+  const { bytes, headers } = await readBounded(url, size);
+  if (bytes.byteLength !== size) throw new Error('Pack size mismatch');
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const actual = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join(
+    '',
+  );
+  if (actual !== hash) throw new Error('Pack hash mismatch');
+  return { bytes, headers };
+}
+
+/**
+ * The response to cache. The other server headers describe the transfer, not these decoded
+ * bytes: `Content-Encoding` and `Content-Length` would be wrong.
+ */
+function cacheable(bytes: Uint8Array<ArrayBuffer>, served: Headers): Response {
+  const headers = new Headers({ 'Content-Length': String(bytes.byteLength) });
+  const type = served.get('Content-Type');
+  if (type) headers.set('Content-Type', type);
+  return new Response(bytes, { headers });
+}
+
+/** Install a version under the shared lock. Signatures are added in Alpha 1. */
+export async function installPack(
+  packId: string,
+  version: number,
+  base = '/packs/',
+  afterChunk?: () => Promise<void>,
+): Promise<'installed' | 'already-installed'> {
+  return install(packId, version, base, afterChunk);
+}
+
+async function install(
+  packId: string,
+  requestedVersion: number | undefined,
+  base: string,
+  afterChunk?: () => Promise<void>,
+): Promise<'installed' | 'already-installed'> {
+  return lock(async () => {
+    const db = await openContentDb();
+    try {
+      const active = await db.activePacks.get(packId);
+      if (!validId(packId) || (requestedVersion !== undefined && !positive(requestedVersion)))
+        throw new Error('Invalid pack identity');
+      if (requestedVersion !== undefined && active?.version === requestedVersion)
+        return 'already-installed';
+      if (requestedVersion !== undefined && requestedVersion < (active?.highestVersion ?? 0))
+        throw new Error('Pack downgrade refused');
+      const root = new URL(`${packId}/`, new URL(base, location.href));
+      const manifestBytes = await readBounded(new URL('manifest.json', root), MANIFEST_LIMIT);
+      const manifest = JSON.parse(
+        new TextDecoder('utf-8', { fatal: true }).decode(manifestBytes.bytes),
+      ) as Manifest;
+      const version = requestedVersion ?? manifest.version;
+      validateManifest(manifest, packId, version);
+      if (active?.version === version) return 'already-installed';
+      if (version < (active?.highestVersion ?? 0)) throw new Error('Pack downgrade refused');
+      const folder = new URL(`${version}/`, root);
+      const { bytes } = await verified(
+        new URL('pack.json', folder),
+        manifest.byteLength,
+        manifest.sha256,
+      );
+      const pack = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as {
+        packId: string;
+        version: number;
+        schemaVersion: number;
+        items: Record<string, unknown>[];
+      };
+      if (
+        pack.packId !== packId ||
+        pack.version !== version ||
+        pack.schemaVersion !== manifest.schemaVersion ||
+        !Array.isArray(pack.items) ||
+        pack.items.length !== manifest.itemCount ||
+        !pack.items.every((item) => item && validId(item.id)) ||
+        new Set(pack.items.map((item) => item.id)).size !== pack.items.length
+      )
+        throw new Error('Pack content disagrees with manifest');
+      // Check every byte before changing IndexedDB or Cache Storage. A bad later
+      // asset must not leave earlier assets or staging rows behind.
+      const assets: { file: Asset; response: Response }[] = [];
+      for (const file of manifest.files) {
+        const url = new URL(file.path, folder);
+        const asset = await verified(url, file.byteLength, file.sha256);
+        assets.push({ file, response: cacheable(asset.bytes, asset.headers) });
+      }
+      const key: [string, number] = [packId, version];
+      await db.transaction('rw', db.packs, db.packItems, async () => {
+        await db.packItems.where('[packId+version]').equals(key).delete();
+        await db.packs.put({ packId, version, state: 'staging', files: manifest.files });
+      });
+      for (let i = 0; i < pack.items.length; i += 500) {
+        await db.packItems.bulkPut(
+          pack.items
+            .slice(i, i + 500)
+            .map((data) => ({ packId, version, itemId: data.id as string, data })),
+        );
+        await afterChunk?.();
+      }
+      const packCache = cacheName(packId, version);
+      // Every version gets its own cache, also when it has no files of its own.
+      await caches.open(packCache);
+      for (const { file, response } of assets) {
+        const slot = assetSlot(file, packCache, folder);
+        await (await caches.open(slot.cache)).put(slot.key, response);
+      }
+      for (const file of manifest.files) {
+        const slot = assetSlot(file, packCache, folder);
+        if (!(await (await caches.open(slot.cache)).match(slot.key)))
+          throw new Error('Pack file missing from cache');
+      }
+      await db.transaction('rw', db.packs, db.packItems, db.activePacks, async () => {
+        if (
+          (await db.packs.get(key))?.state !== 'staging' ||
+          (await db.packItems.where('[packId+version]').equals(key).count()) !== manifest.itemCount
+        )
+          throw new Error('Staged pack incomplete');
+        const previous = await db.activePacks.get(packId);
+        if (previous) await db.packs.update([packId, previous.version], { state: 'retired' });
+        await db.packs.update(key, { state: 'ready' });
+        await db.activePacks.put({
+          packId,
+          version,
+          highestVersion: Math.max(previous?.highestVersion ?? 0, version),
+        });
+      });
+      return 'installed';
+    } finally {
+      db.close();
+    }
+  });
+}
+
+/** Look up the current release, then install it with the normal version checks. */
+export async function installLatestPack(
+  packId: string,
+  base = '/packs/',
+): Promise<'installed' | 'already-installed'> {
+  return install(packId, undefined, base);
+}
+
+async function removeRows(db: ContentDb, rows: PackRow[]): Promise<void> {
+  await db.transaction('rw', db.packs, db.packItems, async () => {
+    for (const row of rows) {
+      await db.packItems.where('[packId+version]').equals([row.packId, row.version]).delete();
+      await db.packs.delete([row.packId, row.version]);
+    }
+  });
+}
+
+async function cleanCaches(db: ContentDb): Promise<void> {
+  const rows = await db.packs.toArray();
+  const keep = new Set(rows.map((row) => cacheName(row.packId, row.version)));
+  for (const name of await caches.keys())
+    if (name.startsWith(PREFIX) && name !== FONT_CACHE && !keep.has(name))
+      await caches.delete(name);
+  if ((await caches.keys()).includes(FONT_CACHE)) {
+    const fonts = await caches.open(FONT_CACHE);
+    const hashes = new Set(
+      rows.flatMap((r) => r.files.filter((f) => isFont(f.path)).map((f) => fontKey(f.sha256))),
+    );
+    for (const request of await fonts.keys())
+      if (!hashes.has(request.url)) await fonts.delete(request);
+  }
+}
+
+export async function recoverPacks(): Promise<void> {
+  await lock(async () => {
+    const db = await openContentDb();
+    try {
+      await removeRows(db, await db.packs.where('state').equals('staging').toArray());
+      await cleanCaches(db);
+    } finally {
+      db.close();
+    }
+  });
+}
+
+/** Call only when no screen holds a retired version. */
+export async function cleanupPacks(): Promise<void> {
+  await lock(async () => {
+    const db = await openContentDb();
+    try {
+      await removeRows(db, await db.packs.where('state').equals('retired').toArray());
+      await cleanCaches(db);
+    } finally {
+      db.close();
+    }
+  });
+}
+
+/** Run at startup while no production screen retains a pack version. */
+export async function initializePacks(): Promise<void> {
+  await recoverPacks();
+  await cleanupPacks();
+}
+
+/** A single transaction pins the pointer and all items to one snapshot. */
+export async function readActivePack(
+  packId: string,
+): Promise<Record<string, unknown>[] | undefined> {
+  const db = await openContentDb();
+  try {
+    return await db.transaction('r', db.activePacks, db.packItems, async () => {
+      const active = await db.activePacks.get(packId);
+      return active
+        ? (
+            await db.packItems.where('[packId+version]').equals([packId, active.version]).toArray()
+          ).map((row) => row.data)
+        : undefined;
+    });
+  } finally {
+    db.close();
+  }
+}

@@ -8,7 +8,8 @@ import type { VitePWAOptions } from 'vite-plugin-pwa';
 
 export const workboxOptions = {
   // App shell and primary font (ADR-0003). The font licence and notice ship with it.
-  // Content packs in public/packs/ stay out: app code will keep them in IndexedDB (bead OtherTongue-uei.29).
+  // Content packs in public/packs/ stay out: app code (lib/packs/) installs them, with the items
+  // in IndexedDB and the files in `ot-pack-` caches.
   globPatterns: ['**/*.{js,css,html,svg,woff2}', 'fonts/**/*.txt'],
   // Without `packs/**`, a pack font would match the pattern above.
   globIgnores: ['**/node_modules/**/*', 'packs/**'],

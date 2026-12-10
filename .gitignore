@@ -11,6 +11,7 @@ target/
 
 # Node / web
 node_modules/
+.vitest/
 dist/
 dist-e2e/
 test-results/
