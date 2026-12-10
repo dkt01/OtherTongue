@@ -188,7 +188,8 @@ Each re-evaluation compares these numbers with the numbers in section 3:
 - cost for each merged bead (median and p90), and cost for each station
 - reviewer-runs and fix rounds for each PR
 - solo findings and cost for each reviewer
-- escaped defects and human change requests (when T4 and T6 exist)
+- the escaped-defect rate ([factory.md section 11](../factory.md#11-escaped-defects))
+- human change requests (when T6 exists)
 - the largest session context
 
 ## 8. How to reproduce
