@@ -179,7 +179,7 @@ export function parseNotes(notes, known) {
       ),
     ),
   ];
-  const marker = markers.at(-1);
+  const marker = markers.filter((m) => !m[1] || toBeadId(m[1], known)).at(-1);
   const cleared = Boolean(marker && !marker[1]);
   return {
     stackedOn: cleared ? null : toBeadId(marker?.[1], known),
@@ -235,6 +235,8 @@ export function parseStatus(text) {
 
 /** Operations use per-worktree Git metadata, even when the worktree is clean. */
 export function worktreeOperations(gitDir) {
+  // Reading the directory distinguishes an empty directory from an inaccessible one.
+  const entries = new Set(readdirSync(gitDir));
   const markers = [
     ['rebase', ['rebase-merge', 'rebase-apply']],
     ['merge', ['MERGE_HEAD']],
@@ -243,7 +245,7 @@ export function worktreeOperations(gitDir) {
     ['sequencer', ['sequencer']],
   ];
   return markers
-    .filter(([, paths]) => paths.some((path) => existsSync(join(gitDir, path))))
+    .filter(([, paths]) => paths.some((path) => entries.has(path)))
     .map(([operation]) => operation);
 }
 
@@ -338,7 +340,7 @@ export function collect({
   const json = (source, cmd, args) => read(source, cmd, args, JSON.parse, primary);
   const { merged, mergedPrs } = collectMergedPrs({ json, warn, sinceDate, known });
   const openPrs = collectOpenPrs({ json, known });
-  const worktrees = collectWorktrees({ allWorktrees, factoryRoot, read, known });
+  const worktrees = collectWorktrees({ allWorktrees, factoryRoot, read, warn, known });
   const branches = collectBranches({ read, primary, known, merged });
   const beads = collectBeads({ mergedPrs, openPrs, worktrees, branches, beadsById, known });
   const sessions = collectSessions({ read, primary, factoryRoot, known, exec, warn, platform });
@@ -420,7 +422,7 @@ function collectOpenPrs({ json, known }) {
   return openPrs;
 }
 
-function collectWorktrees({ allWorktrees, factoryRoot, read, known }) {
+function collectWorktrees({ allWorktrees, factoryRoot, read, warn, known }) {
   const worktrees = allWorktrees
     .filter((w) => isInside(w.path, factoryRoot))
     .map((w) => {
@@ -440,11 +442,22 @@ function collectWorktrees({ allWorktrees, factoryRoot, read, known }) {
             `git directory in ${basename(path)}`,
             'git',
             [...GIT, 'rev-parse', '--absolute-git-dir'],
-            (out) => out.trim(),
+            (out) => {
+              const dir = out.trim();
+              if (!dir) throw new Error('empty git directory');
+              return dir;
+            },
             path,
           )
         : null;
-      const operation = gitDir ? worktreeOperations(gitDir) : null;
+      let operation = null;
+      if (gitDir) {
+        try {
+          operation = worktreeOperations(gitDir);
+        } catch {
+          warn(`git operations in ${basename(path)}`, 'could not read the git directory');
+        }
+      }
       return {
         path,
         branch: w.branch,

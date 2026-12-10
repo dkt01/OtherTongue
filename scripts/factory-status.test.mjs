@@ -125,6 +125,9 @@ describe('notes and PR body', () => {
     assert.equal(parseNotes(`${clear}\n${set}`, known).stackedOnCleared, false);
     assert.equal(parseNotes(`${set} ${clear}`, known).stackedOnCleared, true);
     assert.equal(parseNotes('stacked on ab1 is cleared.', known).stackedOn, null);
+    const prose = 'This bead is still stacked on the parent.';
+    assert.equal(parseNotes(`${set}\n${prose}`, known).stackedOn, 'OtherTongue-ab1');
+    assert.equal(parseNotes(`${clear}\n${prose}`, known).stackedOnCleared, true);
   });
 
   test('Stacked on #N only at the start of the body', () => {
@@ -235,7 +238,7 @@ function fakeRepo(name) {
   const base = join(temp, name);
   const primary = join(base, 'OtherTongue');
   const root = join(base, 'OtherTongue-wt');
-  for (const dir of [primary, join(root, 'ab1.2'), join(root, 'leftover')]) {
+  for (const dir of [primary, join(root, 'ab1.2', '.git-meta'), join(root, 'leftover')]) {
     mkdirSync(dir, { recursive: true });
   }
   const worktrees = [
@@ -399,6 +402,16 @@ describe('collect', () => {
     const status = collect({ now, exec, platform: 'win32' });
     assert.equal(status.worktrees[0].operation, null);
     assert.match(formatText(status), /operation unknown/);
+  });
+
+  test('a missing git directory reports operation as unknown with a warning', () => {
+    const repo = fakeRepo('missing-git-directory');
+    const { exec } = fakeExec(repo, { 'git rev-parse': join(repo.root, 'missing-git-dir') });
+    const status = collect({ now, exec, platform: 'win32' });
+    assert.equal(status.worktrees[0].operation, null);
+    assert.ok(
+      status.warnings.includes('git operations in ab1.2: could not read the git directory'),
+    );
   });
 
   test('a failed bead lookup leaves all mapped ids unknown', () => {
