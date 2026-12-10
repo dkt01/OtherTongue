@@ -134,7 +134,9 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 1. **One origin.** Alpha 0, Alpha 1 and production use the same origin for the app shell, the manifest and the packs (AH6; [ADR-0005](0005-hosting-deployment-and-tls.md)).
 2. **One version sequence.** Each pack ID has one version sequence for both modes. Each new pack has a higher version than every earlier pack of that ID. So the G3 strict pack replaces the last alpha pack (ADR-0002 content packs, rule 14).
 3. Alpha 0 does not use the strict release workflow. Its deploy job builds the pack with `--mode alpha`. The bead that builds the Alpha 0 deploy describes the job in [deploy.md](../deploy.md) (factory.md hard rule 9).
+   - [ADR-0014](0014-publish-only-from-a-github-release.md) section 3: Alpha 0 ships as an alpha release (pre-release, tag `vX.Y.Z-alpha.N`) of the one release workflow. No separate deploy job exists.
 4. **At G3.** The G3 app refuses a manifest whose `mode` is `alpha`. The alpha deploy job is removed in the same release.
+   - [ADR-0014](0014-publish-only-from-a-github-release.md) section 3, rule 5: the release workflow refuses `-alpha.N` tags instead. The G3 release bead adds this.
 5. Gate G3 needs speaker approval of all lesson text and audio of units 1 to 9 ([plan](../plan.md) Phase 3). The G3 build is a strict pack. The human checks that it leaves out no lesson of units 1 to 9 (ADR-0010 section 6, rule 7).
 6. **From alpha to strict.** Lesson IDs do not change, so progress events stay valid. If strict mode leaves out a lesson, the path screen does not show it. Its events stay in the log, and the path screen ignores them (ADR-0010 section 2, rule 4).
 
