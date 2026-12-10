@@ -434,7 +434,7 @@ The lesson player is in `apps/web/src/lib/player/`. It sends `look-back` when th
 Rules for the caller:
 
 1. `LessonInput` holds only resolved records. Read them in one transaction through the active-pack pointer.
-2. A missing lesson ref: `startLesson` throws `LessonInputError` with `missingRefs`. The caller does not start. It shows "This lesson needs a content update", goes back to the path screen and logs the IDs.
+2. A missing lesson ref: `startLesson` throws `LessonInputError` with `missingRefs`. The caller does not start. It shows "This lesson needs a content update" with the buttons "Try again" and "Back to the path", and logs the IDs.
 3. A missing due-review ref: drop that step with `resolvableDueReviews` before `startLesson`.
 
 ## 10. Test cases for the answer-conflict pool

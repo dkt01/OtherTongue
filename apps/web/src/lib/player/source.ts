@@ -1,11 +1,8 @@
 import { indexRecords, stepItemRefs } from '../lesson/refs';
 import type { Lesson } from '../lesson/types';
+import { LANGUAGE, PACK_ID } from '../packs/id';
 import { readActivePack } from '../packs/packs';
 import type { LoadedLesson, PlayerRecord } from './types';
-
-/** The only pack of v1: the app installs it at start (see main.ts). */
-const LANGUAGE = 'te';
-const PACK_ID = `${LANGUAGE}-core`;
 
 /** The lesson is not on this device. The player shows "This lesson needs a content update". */
 export class LessonUnavailableError extends Error {
@@ -16,18 +13,21 @@ export class LessonUnavailableError extends Error {
 }
 
 /** A lesson as the pack stores it. The installer adds `type`. The language is that of the pack. */
-type PackLesson = Omit<Lesson, 'language'> & { draft?: boolean };
+type StoredLesson = Omit<Lesson, 'language'> & { draft?: boolean };
 
 /**
- * Picks one lesson and the records that its steps need. Only those go to the engine, because its
- * answer-conflict pool is the lexemes of this lesson. A record that the pack does not have is left
- * out, and `startLesson` then reports it.
+ * Picks one lesson and the records that it needs: those of its steps, and those of its new items,
+ * which the end screen lists. Only those go to the engine, because its answer-conflict pool is the
+ * lexemes of this lesson. A record that the pack does not have is left out, and `startLesson`
+ * reports it if a step needs it.
  */
 function pickLesson(
-  rows: readonly (PackLesson | PlayerRecord)[],
+  rows: readonly (StoredLesson | PlayerRecord)[],
   lessonId: string,
 ): LoadedLesson | undefined {
-  const found = rows.find((row): row is PackLesson => row.type === 'lesson' && row.id === lessonId);
+  const found = rows.find(
+    (row): row is StoredLesson => row.type === 'lesson' && row.id === lessonId,
+  );
   if (!found) return undefined;
   const { draft, ...lesson } = found;
   // The pack also has tracks, units, kin rules and aliases. A step refers to none of them.
@@ -42,6 +42,7 @@ function pickLesson(
     // A form comes inside its lexeme.
     if (item) needed.add(item.kind === 'form' ? item.lexeme : item.spellings);
   };
+  lesson.new_items.forEach(need);
   for (const step of lesson.steps) {
     if (step.kind !== 'note') {
       stepItemRefs(step).forEach(need);
@@ -66,7 +67,8 @@ function pickLesson(
  */
 export async function loadLesson(lessonId: string): Promise<LoadedLesson> {
   const rows = await readActivePack(PACK_ID);
-  const loaded = rows && pickLesson(rows as unknown as (PackLesson | PlayerRecord)[], lessonId);
+  // The cast is safe: the installer checked the pack hash, and the pack build makes these shapes.
+  const loaded = rows && pickLesson(rows as unknown as (StoredLesson | PlayerRecord)[], lessonId);
   if (!loaded) throw new LessonUnavailableError(lessonId);
   return loaded;
 }

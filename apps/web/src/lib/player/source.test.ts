@@ -6,6 +6,7 @@ import { createLessonEngine, LessonInputError } from '../lesson/engine';
 import type { ContentRecord, Step } from '../lesson/types';
 import { openContentDb } from '../packs/db';
 import { installLatestPack } from '../packs/packs';
+import { createItems } from './items';
 import { LessonUnavailableError, loadLesson } from './source';
 
 /** The fixture in the shape of `pack.json`: no `type` or `language` on lessons and notes. */
@@ -99,13 +100,20 @@ describe('loadLesson', () => {
       { kind: 'present', items: ['te-kannu-plural'], say_aloud: false },
       { kind: 'note', note: 'te-note-family' },
     ];
-    await install(1, { lessons: [packLesson({ steps })] });
+    await install(1, { lessons: [packLesson({ steps, new_items: [] })] });
     expect(ids((await loadLesson(lesson.id)).records)).toEqual([
       'te-akka',
       'te-amma',
       'te-kannu',
       'te-note-family',
     ]);
+  });
+
+  it('gets the record of a new item that no step uses, for the end screen', async () => {
+    await install(1, { lessons: [packLesson({ new_items: ['te-kaalu', 'te-kannu-plural'] })] });
+    const loaded = await loadLesson(lesson.id);
+    const shown = createItems(loaded.records);
+    expect(loaded.lesson.new_items.map((ref) => shown.item(ref).script)).toEqual(['కాలు', 'కళ్ళు']);
   });
 
   it.each([

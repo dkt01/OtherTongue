@@ -214,6 +214,7 @@ async function install(
         throw new Error('Pack content disagrees with manifest');
       const records: Record<string, unknown>[] = [
         ...pack.items,
+        // A `null` entry stays `null`, so that the ID check below refuses the pack.
         ...lists.flatMap(([list, type]) => (pack[list] ?? []).map((r) => r && { ...r, type })),
       ];
       // One key space for all records, so a repeated ID would overwrite a row.

@@ -36,7 +36,10 @@ export const PAUSE_MS = DOUBLE_PRESS_MS + 20;
 let packVersion = 1_000_000;
 
 /** Serves `data` as a content pack, and lets the app install it in a tab of its own. */
-async function installLesson(page: Page, { lesson, records, draft = false }: LoadedLesson) {
+async function installLesson(
+  page: Page,
+  { lesson, records, draft = false }: Omit<LoadedLesson, 'dueReviews'>,
+) {
   // `pack.json` has no `type` on lessons and notes, and no `language` on lessons.
   const { id, strand, title_en, new_items, steps } = lesson;
   const items = records.filter((record) => record.type !== 'note');
@@ -68,25 +71,39 @@ async function installLesson(page: Page, { lesson, records, draft = false }: Loa
   await tab.close();
 }
 
-/** The version that the active-pack pointer names, read with plain IndexedDB. */
-function activeVersion(page: Page) {
-  return page.evaluate(async () => {
-    // The hook resolves after the app made its pack database.
-    await window.otPacks!();
-    const wait = <T>(request: IDBRequest<T>) =>
-      new Promise<T>((resolve, reject) => {
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-    const db = await wait(indexedDB.open('ot-content'));
-    const row = await wait(
-      db.transaction('activePacks').objectStore('activePacks').get('te-core') as IDBRequest<
-        { version: number } | undefined
-      >,
-    );
-    db.close();
-    return row?.version;
-  });
+/**
+ * Reads one object store with plain IndexedDB: the row of `key`, or all rows with no key. The read
+ * waits for a write that is in progress.
+ */
+function readStore<T>(page: Page, database: string, store: string, key?: string) {
+  return page.evaluate(
+    async ({ database, store, key }) => {
+      const wait = <R>(request: IDBRequest<R>) =>
+        new Promise<R>((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const db = await wait(indexedDB.open(database));
+      const rows = db.transaction(store).objectStore(store);
+      const result: unknown = await wait(key === undefined ? rows.getAll() : rows.get(key));
+      db.close();
+      return result;
+    },
+    { database, store, key },
+  ) as Promise<T>;
+}
+
+/** The version that the active-pack pointer names. */
+async function activeVersion(page: Page) {
+  // The hook resolves after the app made its pack database.
+  await page.evaluate(async () => void (await window.otPacks!()));
+  const row = await readStore<{ version: number } | undefined>(
+    page,
+    'ot-content',
+    'activePacks',
+    'te-core',
+  );
+  return row?.version;
 }
 
 /**
@@ -167,40 +184,25 @@ export async function goToStep(page: Page, number: number) {
 }
 
 /** The stored events, read with plain IndexedDB. */
-export function storedEvents(page: Page) {
-  return page.evaluate(async () => {
-    const wait = <T>(request: IDBRequest<T>) =>
-      new Promise<T>((resolve, reject) => {
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-    const db = await wait(indexedDB.open('ot-user-local'));
-    const rows = await wait(
-      db.transaction('events').objectStore('events').getAll() as IDBRequest<
-        { id: string; type: string; payload: Record<string, string> }[]
-      >,
-    );
-    db.close();
-    // UUIDv7 IDs sort in the order of the appends.
-    return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
-  });
+export async function storedEvents(page: Page) {
+  const rows = await readStore<{ id: string; type: string; payload: Record<string, string> }[]>(
+    page,
+    'ot-user-local',
+    'events',
+  );
+  // UUIDv7 IDs sort in the order of the appends.
+  return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
-/** A stored setting, read with plain IndexedDB. The read waits for a write that is in progress. */
-export function storedSetting(page: Page, name: string) {
-  return page.evaluate(async (key) => {
-    const wait = <T>(request: IDBRequest<T>) =>
-      new Promise<T>((resolve, reject) => {
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-    const db = await wait(indexedDB.open('ot-settings'));
-    const row = await wait(
-      db.transaction('kv').objectStore('kv').get(key) as IDBRequest<{ value: unknown } | undefined>,
-    );
-    db.close();
-    return row?.value;
-  }, `setting:${name}`);
+/** A stored setting, read with plain IndexedDB. */
+export async function storedSetting(page: Page, name: string) {
+  const row = await readStore<{ value: unknown } | undefined>(
+    page,
+    'ot-settings',
+    'kv',
+    `setting:${name}`,
+  );
+  return row?.value;
 }
 
 export const reviews = async (page: Page) =>
