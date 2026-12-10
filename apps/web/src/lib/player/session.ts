@@ -30,6 +30,8 @@ export interface Session {
   readonly failed: Readonly<Record<number, boolean>>;
   /** Answers that the learner has not checked yet, by position. */
   readonly drafts: Readonly<Record<number, AnswerValue[]>>;
+  /** Audio choices that the learner listened to, by position. */
+  readonly played: Readonly<Record<number, readonly string[]>>;
 }
 
 export interface Change {
@@ -60,7 +62,15 @@ function enter(session: Session, sound: Sound): Session {
 
 export function startSession(engine: LessonEngine, input: LessonInput, sound: Sound): Change {
   const { state, events } = engine.startLesson(input);
-  const session = { engine: state, past: [], view: 0, reading: {}, failed: {}, drafts: {} };
+  const session: Session = {
+    engine: state,
+    past: [],
+    view: 0,
+    reading: {},
+    failed: {},
+    drafts: {},
+    played: {},
+  };
   return { session: enter(session, sound), events };
 }
 
@@ -81,8 +91,29 @@ export function act(engine: LessonEngine, session: Session, action: Action, soun
 }
 
 /**
- * "Check": sends each drafted answer. `changed` is false for no answer or a blank one, so the
- * player can ask for one.
+ * True if the drafted choice is audio that the learner has not listened to. Such a choice is not
+ * their answer yet. The other choices need no listening (ADR-0010 section 5, rule 12).
+ */
+export function needsListen(session: Session): boolean {
+  const { position, step } = session.engine;
+  if (step?.kind !== 'choice' || step.quiz.type !== 'recognition') return false;
+  if (step.quiz.answer !== 'audio') return false;
+  const choice = session.drafts[position]?.[0];
+  return typeof choice === 'string' && !session.played[position]?.includes(choice);
+}
+
+/** The learner listened to one choice of the current step. */
+export function markPlayed(session: Session, ref: string): Session {
+  const { position, step } = session.engine;
+  if (step?.kind !== 'choice' || !step.options.includes(ref)) return session;
+  const before = session.played[position] ?? [];
+  if (before.includes(ref)) return session;
+  return { ...session, played: { ...session.played, [position]: [...before, ref] } };
+}
+
+/**
+ * "Check": sends each drafted answer. `changed` is false for no answer, a blank one or an audio
+ * choice that the learner has not listened to, so the player can ask for one.
  */
 export function check(
   engine: LessonEngine,
@@ -91,6 +122,7 @@ export function check(
 ): Change & { changed: boolean } {
   let current = session;
   const events: EngineEvent[] = [];
+  if (needsListen(session)) return { session, events, changed: false };
   for (const value of session.drafts[session.engine.position] ?? []) {
     const result = act(engine, current, { type: 'answer', value }, sound);
     current = result.session;

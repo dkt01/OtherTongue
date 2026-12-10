@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-how-are-you",
+  "language": "te",
+  "script": "నమస్కారం! ఎలా ఉన్నారు?",
+  "romanization_iso15919": "namaskāraṁ! elā unnāru?",
+  "romanization_casual": ["namaskaaram elaa unnaaru", "namaskaram ela unnaru"],
+  "translation_en": "Hello! How are you?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "form"],
+      "note": "For the two parts. The source puts the polite word for you before the question."
+    }
+  ],
+  "questions": ["pending-grt-how-are-you-reply"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

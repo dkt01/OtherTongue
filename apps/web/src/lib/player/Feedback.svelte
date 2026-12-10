@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import type { Outcome } from '../lesson/types';
+  import { facetText } from './choices';
   import Icon from './Icon.svelte';
   import type { Items } from './items';
   import ItemList from './ItemList.svelte';
@@ -32,12 +33,15 @@
   <div class="feedback {tone(outcome)}">
     {@render title(outcome)}
     {#if outcome !== 'skipped'}
-      {#if step.kind === 'choice' && step.chosen}
-        <p>
-          {step.chosen === step.quiz.target
-            ? 'You chose the right answer:'
-            : 'Your answer was not right. The answer is:'}
-        </p>
+      {#if step.kind === 'choice' && step.chosen === step.quiz.target}
+        <p>You chose the right answer:</p>
+      {:else if step.kind === 'choice' && step.chosen}
+        {#if step.quiz.answer === 'audio'}
+          <p>You chose choice {step.options.indexOf(step.chosen) + 1}. The answer is:</p>
+        {:else}
+          {@const chosen = facetText(items.item(step.chosen), step.quiz.answer)}
+          <p>You chose “<span lang={chosen.lang}>{chosen.text}</span>”. The answer is:</p>
+        {/if}
       {:else}
         <p>The answer is:</p>
       {/if}

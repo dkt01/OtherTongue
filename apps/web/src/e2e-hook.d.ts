@@ -9,6 +9,8 @@ declare global {
     otEventLog?: EventLog;
     /** Lessons by ID. A test sets it before the app starts; only an `e2e` build reads it. */
     otLessons?: Record<string, LoadedLesson>;
+    /** Acts as the voice: true if the item played. Only an `e2e` build reads it. */
+    otPlay?: (ref: string) => boolean;
     /** Set only in a `--mode e2e` build. Gives the full rebuild, `rebuildProgress` and `schedule`. */
     otFullRebuild?: () => Promise<(events: UserEvent[]) => void>;
   }

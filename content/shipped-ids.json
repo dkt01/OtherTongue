@@ -161,6 +161,55 @@
     }
   },
   {
+    "id": "te-ex-fine-casual",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 6
+    }
+  },
+  {
+    "id": "te-ex-greet-ask-name",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 6
+    }
+  },
+  {
+    "id": "te-ex-greet-how-are-you",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 6
+    }
+  },
+  {
+    "id": "te-ex-greet-my-name-ravi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 6
+    }
+  },
+  {
+    "id": "te-ex-ravi-how-are-you",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 6
+    }
+  },
+  {
+    "id": "te-ex-well-thanks",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 6
+    }
+  },
+  {
+    "id": "te-ex-yes-my-name-sita",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 6
+    }
+  },
+  {
     "id": "te-garu",
     "first_pack": {
       "packId": "te-core",

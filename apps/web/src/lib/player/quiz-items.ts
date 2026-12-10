@@ -9,6 +9,7 @@
  */
 import type { Component } from 'svelte';
 import type { QuizType, StepState } from '../lesson/types';
+import ChoiceItem from './ChoiceItem.svelte';
 import type { Items } from './items';
 import QuizItemPlaceholder from './QuizItemPlaceholder.svelte';
 import type { AnswerValue } from './session';
@@ -26,9 +27,17 @@ export interface QuizItemProps {
   ondraft: (draft: AnswerValue[]) => void;
   /** The same as "Check", for example Enter in a text field. */
   onsubmit: () => void;
+  /** The number of the step on screen. Play buttons use it in their names. */
+  number: number;
+  /** The learner listened to this choice. "Check" needs it for an audio choice. */
+  onplayed: (ref: string) => void;
+  /** The audio of a choice did not play. */
+  onfail: () => void;
 }
 
-export const quizItems: Partial<Record<QuizType, Component<QuizItemProps>>> = {};
+export const quizItems: Partial<Record<QuizType, Component<QuizItemProps>>> = {
+  recognition: ChoiceItem,
+};
 
 export function quizItemFor(type: QuizType): Component<QuizItemProps> {
   return quizItems[type] ?? QuizItemPlaceholder;

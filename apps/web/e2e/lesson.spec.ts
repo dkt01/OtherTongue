@@ -350,7 +350,8 @@ test('the "Romanization" switch adds nothing to a quiz before the answer', async
   const step = page.locator('.panes');
   await expect(step.locator('p[lang="te"]')).toHaveText('అమ్మ');
   await expect(step).not.toContainText('amma');
-  await expect(step).not.toContainText('mother');
+  // The meanings are the answer choices. No other text gives one.
+  await expect(page.locator('.stim')).not.toContainText('mother');
   await press(page, 'Show answer');
   await expect(step).toContainText('amma');
 });

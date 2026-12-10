@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-fine-casual",
+  "language": "te",
+  "script": "బానే ఉన్నాను.",
+  "romanization_iso15919": "bānē unnānu.",
+  "romanization_casual": ["baane unnaanu", "bane unnanu"],
+  "translation_en": "I'm fine.",
+  "register": "colloquial",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-chinna-request",
+      "locator": "Story dialogue: reply to a greeting at an airport",
+      "supports": ["existence", "form"],
+      "note": "For the reply."
+    }
+  ],
+  "questions": ["pending-grt-how-are-you-reply"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

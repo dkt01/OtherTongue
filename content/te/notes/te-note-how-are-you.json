@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-how-are-you",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Telugu has a polite \"you\" and an informal \"you\", and the end of the phrase shows which one you mean. elaa unnaaru? is polite. Use it with elders and with people you do not know well. It also works for more than one person. elaa unnaavu? is informal. Use it with a close friend or a child. If you are not sure, use the polite one. The reply baagunnaanu is the same for both. In relaxed talk you can also hear a more casual reply that means \"I'm fine\".",
+  "items": ["te-ela-unnaru", "te-ela-unnavu", "te-bagunnanu"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Introduction on politeness, and Greetings",
+      "supports": ["existence", "register"],
+      "note": "The source advises the polite ending when in doubt. It limits the informal greeting to friends, children and close family."
+    },
+    {
+      "source": "te-src-eemaata-chinna-request",
+      "locator": "Story dialogue: greeting at an airport",
+      "supports": ["existence"],
+      "note": "For the informal question and the short reply."
+    }
+  ],
+  "questions": ["pending-grt-how-are-you-reply", "pending-les-informal-you"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}
