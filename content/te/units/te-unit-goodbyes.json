@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "type": "unit",
+  "id": "te-unit-goodbyes",
+  "language": "te",
+  "title_en": "Goodbyes and politeness",
+  "lessons": ["te-lesson-goodbye", "te-lesson-bye-for-now"]
+}

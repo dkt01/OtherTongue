@@ -204,11 +204,12 @@ the installed workspace dependencies.
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
 | `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree) and the DNS updater tests (`npm run test:infra`). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Needs `sh` and `curl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test is skipped on Windows. |
-| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175. Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
+| `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
-| `docker build -f apps/api/Dockerfile -t othertongue-api .` | Builds the API image from the repository root. CI builds and tests it on pull requests and pushes to `main` for both Linux amd64 and arm64. See [API image](deploy.md#api-image). |
-| `npm run build -w apps/web` then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-caddy .` | Builds the PWA and its content packs, then the Caddy image. CI tests it on pull requests and pushes the tested image on `main`. See [Caddy image](deploy.md#caddy-image). |
+| `docker build -f apps/api/Dockerfile -t othertongue-api .` | Builds the API image from the repository root. CI builds and tests it on pull requests and pushes to `main` for both Linux amd64 and arm64. See [API image](deploy.md#api-image). [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (proposed) moves image pushes to a published release (bead OtherTongue-uei.63). |
+| `npm run build -w apps/web` then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-caddy .` | Builds the PWA and its content packs, then the Caddy image. CI tests it on pull requests and pushes the tested image on `main`. See [Caddy image](deploy.md#caddy-image). [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (proposed) moves image pushes to a published release (bead OtherTongue-uei.63). |
 | `npm run build -w apps/web`, then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t ot-compose-caddy-test:local .`, then `sh infra/compose-test.sh` | Tests Compose configuration and runs the stack on disposable isolated networks. Needs Docker and a POSIX shell. CI runs it in `Caddy image (amd64)`. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
@@ -239,6 +240,7 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | `offline.spec.ts` | [Service worker](#service-worker). With no network, the app shell, the Telugu font and an installed pack open after a reload. No request to `/api` is answered from a cache. The test serves a fixture pack to the app installer. |
 | `axe.spec.ts` | axe scan of the app in the light and dark themes, with the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA. One violation fails the test. A pass does not show that the app is accessible. |
 | `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests, also after the fold-time guard. |
+| `voice-check.spec.ts` | The [device voice check page](../apps/web/voice-check/README.md), with a pretend `speechSynthesis`: the voice list; speech with a Telugu voice only, and none without one; the report; installed and with no network; no request while in use; keyboard; and axe in both themes. |
 
 Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` files. The other files in `e2e/lib/` are helpers.
 
@@ -307,7 +309,7 @@ If the test fails, read the `TTI run` lines in the log. Reduce the work at start
 
 `npm run content:validate [-- [--root <content folder>] [--base <git ref>]]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
 
-Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Only a part of check 9 runs ([Rules against a base commit](#rules-against-a-base-commit)). Checks 10 and 13 are not done yet (see the end of this section).
+Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Check 9 runs in part ([Rules against a base commit](#rules-against-a-base-commit)). Checks 10 and 13 are not done yet (see the end of this section).
 
 Checks on each file (JSON Schema and layout):
 
@@ -354,8 +356,13 @@ Output and exit codes:
 |---|---|
 | Revision (section 10, change rules 1 and 2) | A new file with a `revision` other than 1. A content change without base `revision` + 1. A new `revision` with no content change. `source`, `language`, `track`, `unit` and `lesson` records have no `revision`. |
 | Append-only evidence (change rule 3) | An `evidence` or `reopened` item of the base that is removed or edited. |
-| Shipped items (change rule 7) | A record drops to `draft`, or a new record starts at `draft`, and its ID or the ID of one of its forms is in `shipped-ids.json`. A record or form with `superseded_by` is allowed. |
-| Shipped IDs (section 2, retired items rule 9) | An entry of `shipped-ids.json` at the base that is removed, or whose `first_pack` changes. A missing file at the base counts as empty. |
+| Reopen (change rule 4) | A changed aspect field with no new `reopened` item for the aspect and target. See [Reopened items](#reopened-items). |
+| Demotion (change rule 5) | A `native-verified` item that gets a `reopened` item and keeps its state. A new `reviewer` or `promoted_by` while the state stays `native-verified`. |
+| Promotion (change rule 8) | A new file in `native-verified`. A promotion that changes more than `state`, `reviewer` and `promoted_by` in `verification`. |
+| Shipped items (change rule 7) | A shipped item that is `draft`. See [Shipped and retired items](#shipped-and-retired-items). |
+| Frozen items (section 2, retired items rule 6, and change rule 12) | Any change to a superseded record or form, except a new `superseded_by` value. |
+| Retired forms (section 2, retired items rule 5) | A lexeme gets `superseded_by`, and one of its shipped forms does not. |
+| Shipped IDs (section 2, retired items rule 9) | A removed entry of `shipped-ids.json`, or a changed `first_pack`. A missing file at the base counts as empty. |
 
 A content change is any change of the parsed JSON, with these exceptions:
 
@@ -364,14 +371,45 @@ A content change is any change of the parsed JSON, with these exceptions:
 
 A change of format, of key order or of the order of `forms` is not a content change.
 
-The rules compare files by path, so a deleted file gets no error from them. A base file that is not a JSON object (for example, invalid JSON) gives a warning, and the record rules skip it.
+The rules compare files by path, so a deleted file gets no error from them. A base file that is not a JSON object (for example, invalid JSON) gives a warning. Then only the shipped items rule runs on that record.
 
 If the `schema_version` of a file differs from the base, the validator first migrates the base file with migration scripts. Their folder is `packages/content-tools/migrations/`. It does not exist yet: the first change of the schema version adds it. A script is named `<from>-to-<to>.ts` (for example `0001-to-0002.ts`). It exports `migrate(record)`, which returns the new record with the new `schema_version`. A missing script, or a script that returns another `schema_version`, is an error that names the script.
 
-Not done yet:
+##### Reopened items
+
+A change to an aspect field needs a new item in `verification.reopened`. Its `revision` is the new revision of the record. This applies in every state, also in `draft`. A new file needs no item.
+
+| Record | Aspect | Fields | `targets` |
+|---|---|---|---|
+| Lexeme | `script` | `script`, `accepted_spellings` | none |
+| Lexeme | `meaning` | `gloss_en`, `part_of_speech` | none |
+| Lexeme, example | `register` | `register`, also of a form | none |
+| Lexeme | `romanization` | `romanization_casual` | the lexeme ID or the form ID |
+| Lexeme | `forms` | the `kind`, `features`, `script`, `accepted_spellings` and `gloss_en` of a form | the form ID |
+| Example | `text` | `script`, `romanization_casual`, `translation_en`, `literal_en` | none |
+| Kin rule | `kin-term` | the IDs in `terms` and their order | every path |
+| Kin rule | `kin-use` | the `use` of a term | every path |
+| Kin rule | `kin-path` | `speaker`, `rel_age_to_speaker` | every path |
+| Note | `note` | `text_en`, `items` | none |
+
+- A new form needs items for `romanization` and `forms`. If it has its own `register`, it also needs one for `register`.
+- A new path needs items for `kin-term`, `kin-use` and `kin-path`.
+- A removed form or path needs no item.
+- Other fields, for example `note`, `tags`, `regions` and `search_spellings`, need no item.
+
+A `native-verified` item with a new `reopened` item must drop to `agent-checked` or `draft`. To verify it again, promote it in a later PR. The head checks also apply: a `native-verified` item with an aspect that no evidence covers is an error.
+
+##### Shipped and retired items
+
+An item is shipped when its ID is in `shipped-ids.json`, at the base or in your folder.
+
+- A record cannot drop to `draft`, or start at `draft`, when its ID or the ID of one of its forms is shipped. A record or form with `superseded_by` is allowed.
+- A record or form that has `superseded_by` at the base is frozen. You can change the value of `superseded_by`, but you cannot remove it. The `revision` of the record still goes up.
+- A superseded kin rule keeps its state, also when one of its terms drops from `native-verified`.
+
+#### Not done yet
 
 - The rest of check 9:
-  - Reopen, demotion, promotion and supersede rules (bead OtherTongue-i3w.54).
   - Rules for evidence and `reopened` items that a PR adds: their targets (also kin rule 7) and the batch file rule 6 warning (bead OtherTongue-i3w.55).
   - Batch file change rules (bead OtherTongue-i3w.56).
   - Question ID kinds, and closing and replacing a question (bead OtherTongue-i3w.57).
@@ -443,7 +481,7 @@ An alpha build does not run this check. It still computes the strict hash for `c
 - Each omitted protected lesson needs its own `--override-lesson <id>` argument. The build logs the overrides and records them in the manifest.
 - `--after-g3` and `--override-lesson` need strict mode.
 
-The release workflow must supply each previous manifest, the new pack IDs and the override source; bead OtherTongue-uei.66 wires that workflow.
+The release workflow must supply each previous manifest and the new pack IDs; bead OtherTongue-uei.66 wires that workflow. It passes no `--override-lesson` in v1 ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8).
 
 #### Pack version
 
@@ -569,7 +607,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |
 | End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen focus tests in Chromium and Firefox, fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
-| API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`), push and publish (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)`, `Push API image (amd64)`, `Push API image (arm64)`, `Publish API image` |
+| API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`), push and publish (`apps/api/Dockerfile`). [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (proposed) moves image pushes to a published release (bead OtherTongue-uei.63). | No | `API image (amd64)`, `API image (arm64)`, `Push API image (amd64)`, `Push API image (arm64)`, `Publish API image` |
 | Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities, then push the tested image on `main` | No | `Caddy image (amd64)`, `Push Caddy image (amd64)` |
 | Compose configuration and stack smoke test | No | `Caddy image (amd64)` |
 | DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
@@ -577,6 +615,8 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | Content rules against the base commit (`npm run content:validate -- --base <git ref>`) | No | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
+
+One more workflow, `Publish voice check page`, is not a check. A person starts it by hand ([deploy.md](deploy.md#voice-check-page-github-pages)).
 
 `Rust (fmt, clippy, test)`, `Rust dependencies (cargo-deny)`, `Web (format, lint, check, test, build)` and `Secret scan (gitleaks)` are required checks on `main`. `End-to-end (Playwright, axe, TTI)` must be a required check too. A human adds it to the branch ruleset. `Content (schema, validate)` is not required yet. [ADR-0008](adr/0008-content-schema.md) section 14 (CI job, rule 7) names three conditions for it:
 
@@ -586,7 +626,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 
 When all three hold, a human adds the job to the branch ruleset.
 
-On a pull request the job works out the base as the first parent of the merge commit. On a push to `main` the base is the commit before the push. The job fails if that commit is missing or is not an ancestor of `HEAD`.
+On a pull request the job works out the base as the first parent of the merge commit. On a push to `main` the base is the commit before the push. The job fails on a first push, because no commit comes before it. It also fails if that commit is not an ancestor of `HEAD`, for example after a force push.
 
 The job gives that commit to the validator (`--base`) and to the pack version check.
 

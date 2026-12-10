@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4174;
 const API_PORT = 4175;
+// e2e/voice-check.spec.ts uses the same number.
+const VOICE_CHECK_PORT = 4176;
 const chromium = { ...devices['Desktop Chrome'] };
 
 // A production build in `e2e` mode (see src/main.ts), so the service worker is real.
@@ -48,6 +50,12 @@ export default defineConfig({
       reuseExistingServer: false,
       // The preview server forwards /api to the stub, not to a real API.
       env: { OT_API_URL: `http://127.0.0.1:${API_PORT}` },
+    },
+    // The device voice check page (voice-check/), a separate static site.
+    {
+      command: `npm run build:voice-check && npx vite preview --config voice-check/vite.config.ts --port ${VOICE_CHECK_PORT} --strictPort`,
+      url: `http://localhost:${VOICE_CHECK_PORT}`,
+      reuseExistingServer: false,
     },
   ],
 });

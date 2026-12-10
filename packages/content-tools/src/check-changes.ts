@@ -1,28 +1,20 @@
 /**
  * The rules that compare the content with a base commit (ADR-0008 section 14, check 9):
  * change rules 1, 2, 3 and 7 of section 10, and the append-only rule of section 2, rule 9.
+ * `check-states.ts` holds the rules about states and retired items.
  */
 import { isDeepStrictEqual } from 'node:util';
 import type { BaseTree } from './base.ts';
+import { checkStates } from './check-states.ts';
+import type { Versioned } from './check-states.ts';
 import { isContentChange } from './content-change.ts';
 import { migrateRecord } from './migrate.ts';
-import type { Corpus, Loaded, Verification } from './records.ts';
+import type { Corpus, Loaded } from './records.ts';
 import type { Report } from './report.ts';
 import { SHIPPED_FILE } from './shipped-ids.ts';
 import type { ShippedId } from './shipped-ids.ts';
 
 type Json = Record<string, unknown>;
-
-/** A record with a `revision` and a `verification`. The other record types have neither. */
-interface Versioned {
-  id: string;
-  schema_version?: unknown;
-  revision: number;
-  verification: Verification;
-  superseded_by?: string;
-  /** Lexemes only. */
-  forms?: { id: string; superseded_by?: string }[];
-}
 
 /** Change rule 2: the revision of a new file, and of a file with or without a content change. */
 function checkRevision(
@@ -37,7 +29,7 @@ function checkRevision(
   }
   const old = base.revision;
   if (typeof old !== 'number') return;
-  if (isContentChange(base, rec as unknown as Json)) {
+  if (isContentChange(base, rec)) {
     if (rec.revision !== old + 1) {
       fail(
         `the content changed, so revision must be ${old + 1} (base ${old} + 1), not ${rec.revision}`,
@@ -90,7 +82,9 @@ function idsOf(record: Json): unknown[] {
 /**
  * Change rule 7: a shipped item can drop to `agent-checked`, but not to `draft`. A record ID and a
  * form ID can both ship, and a form has the state of its record. `base` is undefined for a new
- * file, so that a shipped ID cannot move into a new draft record.
+ * file, so that a shipped ID cannot move into a new draft record. An ID that the same change adds
+ * to the shipped ID file counts too. A superseded record is allowed here: `checkStates` makes its
+ * shipped forms superseded too.
  */
 function checkShippedState(
   { file, rec }: { file: string; rec: Versioned },
@@ -104,11 +98,15 @@ function checkShippedState(
   const stillDraft = new Set(base !== undefined && before === 'draft' ? idsOf(base) : []);
   for (const { id, superseded_by: replacement } of [rec, ...(rec.forms ?? [])]) {
     if (!shipped.has(id) || replacement !== undefined || stillDraft.has(id)) continue;
+    const problem =
+      base === undefined
+        ? 'a shipped item cannot be a draft, also in a new file'
+        : 'a shipped item cannot drop to draft';
     report.error(
       file,
       id,
       'verification.state',
-      'a shipped item cannot drop to draft; use agent-checked, or set superseded_by',
+      `${problem}; use agent-checked, or set superseded_by`,
     );
   }
 }
@@ -165,14 +163,17 @@ export function checkChanges(
         file,
         rec.id,
         '',
-        'the file of the base is not a JSON object; base rules skipped',
+        'the file of the base is not a JSON object; the rules that compare with it are skipped',
       );
+      // This rule needs no base file, so a shipped ID cannot hide a draft behind a broken one.
+      checkShippedState(loaded, undefined, shipped, report);
       continue;
     }
     const old = base.records.get(file);
     if (old === undefined) {
       checkRevision(loaded, undefined, report);
       checkShippedState(loaded, undefined, shipped, report);
+      checkStates(loaded, undefined, corpus, shipped, report);
       continue;
     }
     const migrated = migrateRecord(old, rec.schema_version, migrationsDir);
@@ -188,5 +189,6 @@ export function checkChanges(
     checkRevision(loaded, migrated.record, report);
     checkAppendOnly(loaded, migrated.record, report);
     checkShippedState(loaded, migrated.record, shipped, report);
+    checkStates(loaded, migrated.record, corpus, shipped, report);
   }
 }
