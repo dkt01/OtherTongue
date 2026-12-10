@@ -1,28 +1,42 @@
 import { openContentDb, type Asset, type ContentDb, type Manifest, type PackRow } from './db';
 import { version as appVersion } from '../../../package.json';
+import { supportsApp } from './version';
 
 const PREFIX = 'ot-pack-';
 const FONT_CACHE = 'ot-pack-fonts';
-const APP_VERSION = appVersion.split('.').map(Number);
 const MANIFEST_LIMIT = 256 * 1024;
 const ASSETS_LIMIT = 32 * 1024 * 1024;
+// Each file has its own deadline, so the count bounds how long an install can hold the lock.
+const FILES_LIMIT = 1024;
 const FETCH_TIMEOUT_MS = 30_000;
 const cacheName = (id: string, version: number) => `${PREFIX}${id}-v${version}`;
 const fontKey = (hash: string) => new URL(`/__ot-font/${hash}`, location.origin).href;
 const isFont = (path: string) => /\.(woff2?|ttf|otf)$/i.test(path);
+/** Where a pack file is cached. Fonts share one cache, keyed by hash. */
+const assetSlot = (file: Asset, packCache: string, folder: URL) =>
+  isFont(file.path)
+    ? { cache: FONT_CACHE, key: fontKey(file.sha256) }
+    : { cache: packCache, key: new URL(file.path, folder).href };
 const lock = <T>(fn: () => Promise<T>) => navigator.locks.request('packs', fn);
 const validId = (id: unknown): id is string =>
   typeof id === 'string' && /^[a-z0-9-]{1,64}$/.test(id);
 const positive = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) > 0;
 const hashPattern = /^[a-f0-9]{64}$/;
 
+/** A relative path inside the version folder. The file name must not start with a dot. */
+function safePath(path: string): boolean {
+  const segments = path.split('/');
+  return (
+    path !== 'pack.json' &&
+    segments.every((s) => /^[a-zA-Z0-9._-]+$/.test(s) && s !== '.' && s !== '..') &&
+    !segments.at(-1)!.startsWith('.')
+  );
+}
+
 function validAsset(a: Asset): boolean {
   return (
     typeof a.path === 'string' &&
-    /^(?!\/)(?!.*(?:^|\/)\.\.?\/(?:|.*))([a-zA-Z0-9._-]+\/)*[a-zA-Z0-9_-][a-zA-Z0-9._-]*$/.test(
-      a.path,
-    ) &&
-    a.path !== 'pack.json' &&
+    safePath(a.path) &&
     Number.isSafeInteger(a.byteLength) &&
     a.byteLength >= 0 &&
     hashPattern.test(a.sha256)
@@ -30,17 +44,6 @@ function validAsset(a: Asset): boolean {
 }
 
 function validateManifest(m: Manifest, packId: string, version: number): void {
-  const v =
-    typeof m.minAppVersion === 'string' &&
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(m.minAppVersion)
-      ? m.minAppVersion.split('.').map(Number)
-      : [];
-  const supported =
-    v.length === 3 &&
-    v.every(Number.isSafeInteger) &&
-    (v[0]! < APP_VERSION[0]! ||
-      (v[0] === APP_VERSION[0] &&
-        (v[1]! < APP_VERSION[1]! || (v[1] === APP_VERSION[1] && v[2]! <= APP_VERSION[2]!))));
   if (
     m.packId !== packId ||
     m.version !== version ||
@@ -53,8 +56,9 @@ function validateManifest(m: Manifest, packId: string, version: number): void {
     !Number.isSafeInteger(m.itemCount) ||
     m.itemCount < 0 ||
     m.schemaVersion !== 1 ||
-    !supported ||
+    !supportsApp(m.minAppVersion, appVersion) ||
     !Array.isArray(m.files) ||
+    m.files.length > FILES_LIMIT ||
     !m.files.every(validAsset) ||
     m.files.reduce((total, file) => total + file.byteLength, 0) > ASSETS_LIMIT ||
     new Set(m.files.map((f) => f.path)).size !== m.files.length
@@ -137,6 +141,17 @@ async function verified(
   return { bytes, headers };
 }
 
+/**
+ * The response to cache. The other server headers describe the transfer, not these decoded
+ * bytes: `Content-Encoding` and `Content-Length` would be wrong.
+ */
+function cacheable(bytes: Uint8Array<ArrayBuffer>, served: Headers): Response {
+  const headers = new Headers({ 'Content-Length': String(bytes.byteLength) });
+  const type = served.get('Content-Type');
+  if (type) headers.set('Content-Type', type);
+  return new Response(bytes, { headers });
+}
+
 /** Install a version under the shared lock. Signatures are added in Alpha 1. */
 export async function installPack(
   packId: string,
@@ -196,11 +211,11 @@ async function install(
         throw new Error('Pack content disagrees with manifest');
       // Check every byte before changing IndexedDB or Cache Storage. A bad later
       // asset must not leave earlier assets or staging rows behind.
-      const assets: { file: Asset; url: string; response: Response }[] = [];
+      const assets: { file: Asset; response: Response }[] = [];
       for (const file of manifest.files) {
-        const url = new URL(file.path, folder).href;
-        const asset = await verified(new URL(url), file.byteLength, file.sha256);
-        assets.push({ file, url, response: new Response(asset.bytes, { headers: asset.headers }) });
+        const url = new URL(file.path, folder);
+        const asset = await verified(url, file.byteLength, file.sha256);
+        assets.push({ file, response: cacheable(asset.bytes, asset.headers) });
       }
       const key: [string, number] = [packId, version];
       await db.transaction('rw', db.packs, db.packItems, async () => {
@@ -215,18 +230,16 @@ async function install(
         );
         await afterChunk?.();
       }
-      const cache = await caches.open(cacheName(packId, version));
-      for (const { file, url, response } of assets) {
-        const target = isFont(file.path) ? await caches.open(FONT_CACHE) : cache;
-        await target.put(isFont(file.path) ? fontKey(file.sha256) : url, response);
+      const packCache = cacheName(packId, version);
+      // Every version gets its own cache, also when it has no files of its own.
+      await caches.open(packCache);
+      for (const { file, response } of assets) {
+        const slot = assetSlot(file, packCache, folder);
+        await (await caches.open(slot.cache)).put(slot.key, response);
       }
       for (const file of manifest.files) {
-        const target = isFont(file.path) ? await caches.open(FONT_CACHE) : cache;
-        if (
-          !(await target.match(
-            isFont(file.path) ? fontKey(file.sha256) : new URL(file.path, folder).href,
-          ))
-        )
+        const slot = assetSlot(file, packCache, folder);
+        if (!(await (await caches.open(slot.cache)).match(slot.key)))
           throw new Error('Pack file missing from cache');
       }
       await db.transaction('rw', db.packs, db.packItems, db.activePacks, async () => {

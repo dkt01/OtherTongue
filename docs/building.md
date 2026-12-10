@@ -257,7 +257,7 @@ The web build makes `sw.js` with vite-plugin-pwa. The rules are in `apps/web/src
 | App shell, icons, Telugu font and its licence files | Answers from the precache. |
 | Navigation to another app path | Answers with `index.html`, also with no network. |
 | `/api` and below | Network only. A navigation there never gets `index.html`. |
-| Content packs (`packs/`) | No rule. App code fetches them and keeps them in IndexedDB. They are not in the precache. |
+| Content packs (`packs/`) | No rule. App code fetches them. It keeps the items in IndexedDB and the files (audio and fonts) in `ot-pack-` caches. They are not in the precache. |
 
 The precache is the only cache of the service worker. The names of pack caches start with `ot-pack-`, and app code owns them. No rule for pack audio exists yet.
 
@@ -408,7 +408,7 @@ The default output folder is `apps/web/public/packs/`. Git ignores it. The web b
 
 Paths in `files` are relative to `<packId>/<version>/`. The list is empty until packs have audio and fonts. No signature file exists yet (bead OtherTongue-uei.30). The format types are in `packages/content-tools/src/pack/format.ts`.
 
-The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. A manifest can be at most 256 KiB, and its assets can total at most 32 MiB. Each request has a 30-second deadline. If an update fails, the installed version stays active. At startup, the app removes incomplete and retired versions; no production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets.
+The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. A manifest can be at most 256 KiB. It can list at most 1,024 files, which can total at most 32 MiB. Each request has a 30-second deadline. If an update fails, the installed version stays active. At startup, the app removes incomplete and retired versions; no production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets.
 
 #### What goes into a pack
 

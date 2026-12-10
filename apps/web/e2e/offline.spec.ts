@@ -1,10 +1,11 @@
+import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { waitForServiceWorker } from './lib/service-worker';
 
 // ADR-0002, "Service worker caching" and test 2.
 
 const CLIP = '/packs/te-core/1/audio/amma.opus';
-const WORD = '\u0c05\u0c2e\u0c4d\u0c2e';
+const WORD = 'అమ్మ';
 
 async function loadOnce(page: Page) {
   await page.goto('/');
@@ -20,21 +21,16 @@ async function serveTestPack(page: Page) {
     items: [{ id: 'te-lex-amma', text: WORD }],
   });
   const clip = 'clip bytes';
-  const hash = async (text: string) => {
-    const { createHash } = await import('node:crypto');
-    return createHash('sha256').update(text).digest('hex');
-  };
+  const hash = (text: string) => createHash('sha256').update(text).digest('hex');
   const manifest = {
     packId: 'te-core',
     version: 1,
     schemaVersion: 1,
     minAppVersion: '0.1.0',
     byteLength: Buffer.byteLength(pack),
-    sha256: await hash(pack),
+    sha256: hash(pack),
     itemCount: 1,
-    files: [
-      { path: 'audio/amma.opus', byteLength: Buffer.byteLength(clip), sha256: await hash(clip) },
-    ],
+    files: [{ path: 'audio/amma.opus', byteLength: Buffer.byteLength(clip), sha256: hash(clip) }],
   };
   await page.route('**/packs/te-core/**', async (route) => {
     const url = route.request().url();

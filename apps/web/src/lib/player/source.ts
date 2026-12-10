@@ -9,9 +9,9 @@ export class LessonUnavailableError extends Error {
 }
 
 /**
- * Loads one lesson. The app cannot install a lesson pack yet (beads OtherTongue-uei.29 and
- * OtherTongue-6l7.49), so only an `e2e` build has lessons: the test puts them on `window` before
- * the app starts. Bead OtherTongue-4yh makes this read the installed pack.
+ * Loads one lesson. Content packs hold no lessons yet (bead OtherTongue-6l7.49), so only an `e2e`
+ * build has lessons: the test puts them on `window` before the app starts. Bead OtherTongue-4yh
+ * makes this read the installed pack.
  */
 export async function loadLesson(lessonId: string): Promise<LoadedLesson> {
   if (import.meta.env.MODE === 'e2e') {
