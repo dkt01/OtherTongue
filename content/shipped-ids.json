@@ -168,6 +168,13 @@
     }
   },
   {
+    "id": "te-ex-fine-polite",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
+    }
+  },
+  {
     "id": "te-ex-greet-ask-name",
     "first_pack": {
       "packId": "te-core",
@@ -189,10 +196,38 @@
     }
   },
   {
+    "id": "te-ex-hello-sita-whats-up",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
+    }
+  },
+  {
+    "id": "te-ex-namaste-how-are-you",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
+    }
+  },
+  {
+    "id": "te-ex-namaste-ravi-garu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
+    }
+  },
+  {
     "id": "te-ex-ravi-how-are-you",
     "first_pack": {
       "packId": "te-core",
       "version": 6
+    }
+  },
+  {
+    "id": "te-ex-thank-you-polite",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
     }
   },
   {
@@ -276,14 +311,28 @@
     "id": "te-lesson-hello-name",
     "first_pack": {
       "packId": "te-core",
-      "version": 7
+      "version": 8
     }
   },
   {
     "id": "te-lesson-how-are-you",
     "first_pack": {
       "packId": "te-core",
-      "version": 7
+      "version": 8
+    }
+  },
+  {
+    "id": "te-lesson-more-greetings",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 8
+    }
+  },
+  {
+    "id": "te-lesson-thanks-respect",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 8
     }
   },
   {
@@ -381,7 +430,21 @@
     "id": "te-note-how-are-you",
     "first_pack": {
       "packId": "te-core",
-      "version": 7
+      "version": 8
+    }
+  },
+  {
+    "id": "te-note-long-vowel",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 8
+    }
+  },
+  {
+    "id": "te-note-respect-words",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 8
     }
   },
   {
@@ -472,14 +535,14 @@
     "id": "te-track-core",
     "first_pack": {
       "packId": "te-core",
-      "version": 7
+      "version": 8
     }
   },
   {
     "id": "te-unit-hello-name",
     "first_pack": {
       "packId": "te-core",
-      "version": 7
+      "version": 8
     }
   },
   {

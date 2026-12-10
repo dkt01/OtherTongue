@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-thanks-respect",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Thank you, and showing respect",
+  "new_items": ["te-dhanyavadalu", "te-andi", "te-garu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-dhanyavadalu", "te-andi", "te-garu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-dhanyavadalu",
+        "answer": "gloss",
+        "choices": ["te-namaste", "te-bagunnanu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-andi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-garu", "te-thanks"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-garu",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-andi", "te-dhanyavadalu"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-namaste-ravi-garu", "te-ex-fine-polite", "te-ex-thank-you-polite"],
+      "say_aloud": true
+    },
+    { "kind": "note", "note": "te-note-respect-words" },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-fine-polite",
+        "answer": "gloss",
+        "choices": ["te-ex-thank-you-polite", "te-ex-namaste-ravi-garu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": { "type": "recall", "target": "te-dhanyavadalu", "prompt": "gloss" }
+    },
+    { "kind": "quiz", "quiz": { "type": "recall", "target": "te-andi", "prompt": "gloss" } },
+    { "kind": "quiz", "quiz": { "type": "recall", "target": "te-garu", "prompt": "gloss" } }
+  ]
+}

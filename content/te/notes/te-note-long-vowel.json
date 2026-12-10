@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-long-vowel",
+  "language": "te",
+  "revision": 1,
+  "text_en": "A long vowel at the end of a name can mean two things. The first is a yes-or-no question that ends in a long aa. Here is an example: mee peru seethaa? It means \"Is your name Seetha?\" The second is calling someone by name. To do this, you can make the last vowel of their own name long. Ravi becomes ravee, with a long ee. Seetha becomes seethaa, with a long aa. The rest of the sentence tells you which one you hear.",
+  "items": ["te-ex-greet-my-name-ravi", "te-ex-ravi-how-are-you", "te-ex-hello-sita-whats-up"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-jayaho-jeevanama",
+      "locator": "Story dialogue: a greeting on the phone that calls a woman by name",
+      "supports": ["existence"],
+      "note": "For the long vowel in a called name. The yes-or-no question use is agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-name-yes-no", "pending-les-name-yes-no-i", "pending-les-call-name"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

@@ -4,5 +4,10 @@
   "id": "te-unit-hello-name",
   "language": "te",
   "title_en": "Greetings and my name",
-  "lessons": ["te-lesson-hello-name", "te-lesson-how-are-you"]
+  "lessons": [
+    "te-lesson-hello-name",
+    "te-lesson-how-are-you",
+    "te-lesson-more-greetings",
+    "te-lesson-thanks-respect"
+  ]
 }

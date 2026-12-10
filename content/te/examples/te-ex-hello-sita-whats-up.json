@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-hello-sita-whats-up",
+  "language": "te",
+  "script": "హలో సీతా, ఏంటి సంగతి?",
+  "romanization_iso15919": "halō sītā, ēṁṭi saṁgati?",
+  "romanization_casual": ["hello seethaa enti sangathi", "hello sita enti sangati"],
+  "translation_en": "Hello, Seetha, what's up?",
+  "register": "colloquial",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-bhaddarrao",
+      "locator": "Story dialogue: answering a phone call from someone not heard from for a long time",
+      "supports": ["existence", "form"],
+      "note": "For the greeting followed by the question."
+    },
+    {
+      "source": "te-src-eemaata-jayaho-jeevanama",
+      "locator": "Story dialogue: a greeting on the phone that calls a woman by name",
+      "supports": ["existence", "form"],
+      "note": "For the greeting with a name that has a long last vowel. The source uses another name."
+    }
+  ],
+  "questions": ["pending-les-phone-greeting", "pending-les-call-name"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
