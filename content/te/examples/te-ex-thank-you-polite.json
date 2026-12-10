@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-thank-you-polite",
+  "language": "te",
+  "script": "ధన్యవాదాలండి.",
+  "romanization_iso15919": "dhanyavādālaṁḍi.",
+  "romanization_casual": ["dhanyavaadaalandi", "dhanyavadalandi"],
+  "translation_en": "Thank you (formal and polite).",
+  "register": "formal",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Courtesy & apologies",
+      "supports": ["existence", "register"],
+      "note": "For the formal thanks word."
+    },
+    {
+      "source": "te-src-tewikt-andi",
+      "locator": "Meaning section, second sense",
+      "supports": ["existence"],
+      "note": "For the respect word. The joined form with the thanks word is agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-thanks-andi"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

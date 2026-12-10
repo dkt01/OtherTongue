@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-fine-polite",
+  "language": "te",
+  "script": "బాగున్నానండి.",
+  "romanization_iso15919": "bāgunnānaṁḍi.",
+  "romanization_casual": ["baagunnaanandi", "bagunnanandi"],
+  "translation_en": "I'm fine (said politely).",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-tewikt-andi",
+      "locator": "Meaning section, second sense",
+      "supports": ["existence"],
+      "note": "For the respect word joined to the end of a sentence. The joined form of this reply is agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-reply-thanks"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

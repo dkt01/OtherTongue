@@ -168,6 +168,13 @@
     }
   },
   {
+    "id": "te-ex-fine-polite",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
+    }
+  },
+  {
     "id": "te-ex-greet-ask-name",
     "first_pack": {
       "packId": "te-core",
@@ -189,10 +196,38 @@
     }
   },
   {
+    "id": "te-ex-hello-sita-whats-up",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
+    }
+  },
+  {
+    "id": "te-ex-namaste-how-are-you",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
+    }
+  },
+  {
+    "id": "te-ex-namaste-ravi-garu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
+    }
+  },
+  {
     "id": "te-ex-ravi-how-are-you",
     "first_pack": {
       "packId": "te-core",
       "version": 6
+    }
+  },
+  {
+    "id": "te-ex-thank-you-polite",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
     }
   },
   {

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-namaste-ravi-garu",
+  "language": "te",
+  "script": "నమస్తే రవిగారు.",
+  "romanization_iso15919": "namastē ravigāru.",
+  "romanization_casual": ["namasthe ravigaaru", "namaste ravi garu"],
+  "translation_en": "Hello, Ravi (said with respect).",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-ikkada-em-pani",
+      "locator": "Story dialogue: a visitor greets a poet on arrival",
+      "supports": ["existence", "form"],
+      "note": "For the greeting followed by a word with the respect word joined. The source uses a title, not a name."
+    }
+  ],
+  "questions": ["pending-les-garu-name"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

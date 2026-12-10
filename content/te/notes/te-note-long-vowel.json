@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-long-vowel",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Listen to the last vowel of a name. A long one can do two jobs. It can turn a statement into a yes-or-no question: in \"Is your name Seetha?\", the name ends as seethaa. It is also how you can call someone: Ravi becomes ravee, and Seetha becomes seethaa when you greet her by name. The rest of the sentence tells you which one you hear.",
+  "items": ["te-ex-greet-my-name-ravi", "te-ex-ravi-how-are-you", "te-ex-hello-sita-whats-up"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-jayaho-jeevanama",
+      "locator": "Story dialogue: a greeting on the phone that calls a woman by name",
+      "supports": ["existence"],
+      "note": "For the long vowel in a called name. The yes-or-no question use is agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-name-yes-no", "pending-les-call-name"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}
