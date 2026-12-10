@@ -1,8 +1,12 @@
 import { openContentDb, type Asset, type ContentDb, type Manifest, type PackRow } from './db';
+import { version as appVersion } from '../../../package.json';
 
 const PREFIX = 'ot-pack-';
 const FONT_CACHE = 'ot-pack-fonts';
-const APP_VERSION = [0, 1, 0];
+const APP_VERSION = appVersion.split('.').map(Number);
+const MANIFEST_LIMIT = 256 * 1024;
+const ASSETS_LIMIT = 32 * 1024 * 1024;
+const FETCH_TIMEOUT_MS = 30_000;
 const cacheName = (id: string, version: number) => `${PREFIX}${id}-v${version}`;
 const fontKey = (hash: string) => new URL(`/__ot-font/${hash}`, location.origin).href;
 const isFont = (path: string) => /\.(woff2?|ttf|otf)$/i.test(path);
@@ -52,25 +56,85 @@ function validateManifest(m: Manifest, packId: string, version: number): void {
     !supported ||
     !Array.isArray(m.files) ||
     !m.files.every(validAsset) ||
+    m.files.reduce((total, file) => total + file.byteLength, 0) > ASSETS_LIMIT ||
     new Set(m.files.map((f) => f.path)).size !== m.files.length
   )
     throw new Error('Invalid or incompatible pack manifest');
 }
 
+async function readBounded(
+  url: URL,
+  limit: number,
+): Promise<{ bytes: Uint8Array<ArrayBuffer>; headers: Headers }> {
+  if (url.origin !== location.origin) throw new Error('Pack URL must be same-origin');
+  const controller = new AbortController();
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      void reader?.cancel().catch(() => {});
+      reject(new Error('Pack fetch timed out'));
+    }, FETCH_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([
+      deadline,
+      (async () => {
+        const response = await fetch(url, {
+          cache: 'no-store',
+          redirect: 'error',
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error(`Pack fetch failed: ${response.status}`);
+        if (
+          response.redirected ||
+          (response.url && new URL(response.url).origin !== location.origin)
+        )
+          throw new Error('Pack redirect refused');
+        reader = response.body?.getReader();
+        const chunks: Uint8Array[] = [];
+        let length = 0;
+        if (reader) {
+          for (;;) {
+            const result = await reader.read();
+            if (result.done) break;
+            length += result.value.byteLength;
+            if (length > limit) {
+              controller.abort();
+              void reader.cancel().catch(() => {});
+              throw new Error('Pack size mismatch');
+            }
+            chunks.push(result.value);
+          }
+        }
+        const bytes = new Uint8Array(length);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        return { bytes, headers: response.headers };
+      })(),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function verified(
-  response: Response,
+  url: URL,
   size: number,
   hash: string,
-): Promise<Uint8Array<ArrayBuffer>> {
-  if (!response.ok) throw new Error(`Pack fetch failed: ${response.status}`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
+): Promise<{ bytes: Uint8Array<ArrayBuffer>; headers: Headers }> {
+  const { bytes, headers } = await readBounded(url, size);
   if (bytes.byteLength !== size) throw new Error('Pack size mismatch');
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   const actual = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join(
     '',
   );
   if (actual !== hash) throw new Error('Pack hash mismatch');
-  return bytes;
+  return { bytes, headers };
 }
 
 /** Install a version under the shared lock. Signatures are added in Alpha 1. */
@@ -80,21 +144,37 @@ export async function installPack(
   base = '/packs/',
   afterChunk?: () => Promise<void>,
 ): Promise<'installed' | 'already-installed'> {
+  return install(packId, version, base, afterChunk);
+}
+
+async function install(
+  packId: string,
+  requestedVersion: number | undefined,
+  base: string,
+  afterChunk?: () => Promise<void>,
+): Promise<'installed' | 'already-installed'> {
   return lock(async () => {
     const db = await openContentDb();
     try {
       const active = await db.activePacks.get(packId);
+      if (!validId(packId) || (requestedVersion !== undefined && !positive(requestedVersion)))
+        throw new Error('Invalid pack identity');
+      if (requestedVersion !== undefined && active?.version === requestedVersion)
+        return 'already-installed';
+      if (requestedVersion !== undefined && requestedVersion < (active?.highestVersion ?? 0))
+        throw new Error('Pack downgrade refused');
+      const root = new URL(`${packId}/`, new URL(base, location.href));
+      const manifestBytes = await readBounded(new URL('manifest.json', root), MANIFEST_LIMIT);
+      const manifest = JSON.parse(
+        new TextDecoder('utf-8', { fatal: true }).decode(manifestBytes.bytes),
+      ) as Manifest;
+      const version = requestedVersion ?? manifest.version;
+      validateManifest(manifest, packId, version);
       if (active?.version === version) return 'already-installed';
       if (version < (active?.highestVersion ?? 0)) throw new Error('Pack downgrade refused');
-      if (!validId(packId) || !positive(version)) throw new Error('Invalid pack identity');
-      const root = new URL(`${packId}/`, new URL(base, location.href));
-      const manifestResponse = await fetch(new URL('manifest.json', root), { cache: 'no-store' });
-      if (!manifestResponse.ok) throw new Error('Pack manifest fetch failed');
-      const manifest = (await manifestResponse.json()) as Manifest;
-      validateManifest(manifest, packId, version);
       const folder = new URL(`${version}/`, root);
-      const bytes = await verified(
-        await fetch(new URL('pack.json', folder), { cache: 'no-store' }),
+      const { bytes } = await verified(
+        new URL('pack.json', folder),
         manifest.byteLength,
         manifest.sha256,
       );
@@ -119,9 +199,8 @@ export async function installPack(
       const assets: { file: Asset; url: string; response: Response }[] = [];
       for (const file of manifest.files) {
         const url = new URL(file.path, folder).href;
-        const response = await fetch(url, { cache: 'no-store' });
-        await verified(response.clone(), file.byteLength, file.sha256);
-        assets.push({ file, url, response });
+        const asset = await verified(new URL(url), file.byteLength, file.sha256);
+        assets.push({ file, url, response: new Response(asset.bytes, { headers: asset.headers }) });
       }
       const key: [string, number] = [packId, version];
       await db.transaction('rw', db.packs, db.packItems, async () => {
@@ -177,13 +256,7 @@ export async function installLatestPack(
   packId: string,
   base = '/packs/',
 ): Promise<'installed' | 'already-installed'> {
-  if (!validId(packId)) throw new Error('Invalid pack identity');
-  const root = new URL(`${packId}/`, new URL(base, location.href));
-  const response = await fetch(new URL('manifest.json', root), { cache: 'no-store' });
-  if (!response.ok) throw new Error('Pack manifest fetch failed');
-  const manifest = (await response.json()) as Manifest;
-  if (!positive(manifest.version)) throw new Error('Invalid pack version');
-  return installPack(packId, manifest.version, base);
+  return install(packId, undefined, base);
 }
 
 async function removeRows(db: ContentDb, rows: PackRow[]): Promise<void> {
@@ -234,6 +307,12 @@ export async function cleanupPacks(): Promise<void> {
       db.close();
     }
   });
+}
+
+/** Run at startup while no production screen retains a pack version. */
+export async function initializePacks(): Promise<void> {
+  await recoverPacks();
+  await cleanupPacks();
 }
 
 /** A single transaction pins the pointer and all items to one snapshot. */

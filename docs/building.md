@@ -226,14 +226,14 @@ Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test fil
 
 ### End-to-end tests
 
-The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, so that a test can add events. It also puts `window.otFullRebuild` there, which the fold-time guard calls. Also in this mode only, the lesson player reads lessons from `window.otLessons`, which a test sets before the app starts. The app cannot install a lesson pack yet (beads OtherTongue-uei.29 and OtherTongue-6l7.49). A normal build contains none of these.
+The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, so that a test can add events. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. Also in this mode only, the lesson player reads lessons from `window.otLessons`, which a test sets before the app starts. Lesson packs are not built yet (bead OtherTongue-6l7.49). A normal build contains none of these hooks.
 
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
 | `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
 | `lesson.spec.ts` | The lesson player on a fixture lesson (`e2e/lib/lesson.ts`), at `/lesson/<id>`: the whole lesson, also with no network; "Back" and the back gesture; exit; keyboard only; the sound cases of the [lessons spec](specs/lessons.md) section 7; and axe on each screen in both themes. A pretend voice list stands in for the device voice. |
 | `fold-time.spec.ts` | Loose guard for the progress fold: `rebuildProgress` plus `schedule` on 10,000 events at 4x CPU throttle, median of 10 runs, at most 300 ms ([progress spec](specs/progress.md) section 7). It does not measure the 100 ms budget on the reference phone. |
-| `offline.spec.ts` | [Service worker](#service-worker). With no network, the app shell, the Telugu font and a pack open. No request to `/api` is answered from a cache. The pack is a stand-in that the test writes, because the app cannot install a pack yet (bead OtherTongue-uei.29). |
+| `offline.spec.ts` | [Service worker](#service-worker). With no network, the app shell, the Telugu font and an installed pack open after a reload. No request to `/api` is answered from a cache. The test serves a fixture pack to the app installer. |
 | `axe.spec.ts` | axe scan of the app in the light and dark themes, with the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA. One violation fails the test. A pass does not show that the app is accessible. |
 | `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests, also after the fold-time guard. |
 
@@ -256,7 +256,7 @@ The web build makes `sw.js` with vite-plugin-pwa. The rules are in `apps/web/src
 | App shell, icons, Telugu font and its licence files | Answers from the precache. |
 | Navigation to another app path | Answers with `index.html`, also with no network. |
 | `/api` and below | Network only. A navigation there never gets `index.html`. |
-| Content packs (`packs/`) | No rule. App code will fetch them and keep them in IndexedDB (bead OtherTongue-uei.29). They are not in the precache. |
+| Content packs (`packs/`) | No rule. App code fetches them and keeps them in IndexedDB. They are not in the precache. |
 
 The precache is the only cache of the service worker. The names of pack caches start with `ot-pack-`, and app code owns them. No rule for pack audio exists yet.
 
@@ -406,6 +406,8 @@ The default output folder is `apps/web/public/packs/`. Git ignores it. The web b
 | `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution` and `items` |
 
 Paths in `files` are relative to `<packId>/<version>/`. The list is empty until packs have audio and fonts. No signature file exists yet (bead OtherTongue-uei.30). The format types are in `packages/content-tools/src/pack/format.ts`.
+
+The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. A manifest can be at most 256 KiB, and its assets can total at most 32 MiB. Each request has a 30-second deadline. If an update fails, the installed version stays active. At startup, the app removes incomplete and retired versions; no production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets.
 
 #### What goes into a pack
 

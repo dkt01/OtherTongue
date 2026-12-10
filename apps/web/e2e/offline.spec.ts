@@ -69,10 +69,12 @@ test('with no network, the app shell, the font and a pack open after a reload', 
   await expect
     .poll(() => page.evaluate(async () => (await window.otPacks!()).readActivePack('te-core')))
     .toEqual([{ id: 'te-lex-amma', text: WORD }]);
+  await page.unroute('**/packs/te-core/**');
   await context.setOffline(true);
   // The service worker fetches /api itself (NetworkOnly). If the offline mode did not reach it,
   // this request would succeed and the test would prove nothing.
   expect(await answers(page, '/api/v1/health')).toBe(false);
+  expect(await answers(page, '/packs/te-core/manifest.json')).toBe(false);
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Other Tongue' })).toBeVisible();

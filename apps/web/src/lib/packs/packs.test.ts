@@ -1,8 +1,10 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { version as appVersion } from '../../../package.json';
 import { openContentDb } from './db';
 import {
   cleanupPacks,
+  initializePacks,
   installLatestPack,
   installPack,
   readActivePack,
@@ -152,5 +154,75 @@ describe('content packs', () => {
     await expect(installLatestPack('te-core')).rejects.toThrow('offline');
     await recoverPacks();
     expect((await readActivePack('te-core'))?.[0]?.text).toBe('v1');
+  });
+
+  it('cleans retired versions at startup and keeps the active version', async () => {
+    await serve(1);
+    await installPack('te-core', 1);
+    await serve(2);
+    await installPack('te-core', 2);
+    await initializePacks();
+    const db = await openContentDb();
+    expect((await db.packs.toArray()).map((row) => row.version)).toEqual([2]);
+    expect((await readActivePack('te-core'))?.[0]?.text).toBe('v2');
+    expect([...store.keys()]).toEqual(['ot-pack-te-core-v2']);
+    db.close();
+  });
+
+  it('enforces the app version from package metadata', async () => {
+    await serve(1, 2, (m) => {
+      m.minAppVersion = '999.0.0';
+    });
+    await expect(installPack('te-core', 1)).rejects.toThrow('incompatible');
+    await serve(1, 2, (m) => {
+      m.minAppVersion = appVersion;
+    });
+    await expect(installPack('te-core', 1)).resolves.toBe('installed');
+  });
+
+  it('refuses oversized manifests, oversized asset sets, and external origins', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('x'.repeat(256 * 1024 + 1))),
+    );
+    await expect(installLatestPack('te-core')).rejects.toThrow('size mismatch');
+    await serve(1, 2, (m) => {
+      m.files = [
+        { path: 'audio/a.opus', byteLength: 32 * 1024 * 1024 + 1, sha256: '0'.repeat(64) },
+      ];
+    });
+    await expect(installPack('te-core', 1)).rejects.toThrow('incompatible');
+    await expect(installPack('te-core', 1, 'https://example.com/packs/')).rejects.toThrow(
+      'same-origin',
+    );
+  });
+
+  it('uses one manifest snapshot for discovery and requests without redirects', async () => {
+    await serve(1);
+    await installLatestPack('te-core');
+    const calls = vi.mocked(fetch).mock.calls;
+    expect(calls.filter(([url]) => String(url).endsWith('manifest.json'))).toHaveLength(1);
+    expect(calls.every(([, options]) => options?.redirect === 'error')).toBe(true);
+  });
+
+  it('times out and aborts a stalled response', async () => {
+    const realSetTimeout = globalThis.setTimeout;
+    const timer = vi
+      .spyOn(globalThis, 'setTimeout')
+      .mockImplementation((handler, delay, ...args) =>
+        realSetTimeout(handler, delay === 30_000 ? 5 : delay, ...args),
+      );
+    try {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => new Promise<Response>(() => {})),
+      );
+      await expect(installLatestPack('te-core')).rejects.toThrow('timed out');
+      expect(vi.mocked(fetch).mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    } finally {
+      timer.mockRestore();
+    }
+    await serve(1);
+    await expect(installLatestPack('te-core')).resolves.toBe('installed');
   });
 });

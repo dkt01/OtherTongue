@@ -9,7 +9,7 @@ if (!target) throw new Error('Missing #app element');
 // Rebuild progress from the event log at app start (ADR-0002). Dexie loads on demand.
 const eventLog = getEventLog();
 // Recovery shares a Web Lock with installs in other tabs.
-const packsReady = import('./lib/packs/packs').then(({ recoverPacks }) => recoverPacks());
+const packsReady = import('./lib/packs/packs').then(({ initializePacks }) => initializePacks());
 void packsReady.catch((error: unknown) => console.warn('content packs: recovery failed', error));
 // The app shell works offline. A failed update leaves the installed pack active.
 void packsReady
