@@ -1,0 +1,95 @@
+/**
+ * Helpers for the home screen tests. The pack goes through the real installer. It is the test
+ * course of src/test/course-fixtures.ts, not course content.
+ */
+import { createHash } from 'node:crypto';
+import { expect, type Page } from '@playwright/test';
+import { PACK_ID } from '../../src/lib/packs/id';
+import { courseRows } from '../../src/test/course-fixtures';
+import { press } from './lesson';
+
+export type Row = Record<string, unknown> & { id: string };
+
+/** The fixture rows with changes: `change` gets a copy of each row. */
+export function rows(change: (row: Row) => void = () => {}): Row[] {
+  return structuredClone(courseRows as Row[]).map((row) => {
+    change(row);
+    return row;
+  });
+}
+
+/** The lists that `pack.json` keeps next to `items`, by the row type that the installer adds. */
+const LISTS = { track: 'tracks', unit: 'units', lesson: 'lessons', note: 'notes' } as const;
+
+/**
+ * Serves one pack version to the installer, in the shape of a built `pack.json`: lexemes and
+ * examples in `items`, and the course records in their own lists, with no `type`.
+ */
+export async function serveCourse(page: Page, records: Row[] = rows()) {
+  const items = records.filter((r) => !Object.hasOwn(LISTS, r.type as string));
+  const lists = Object.entries(LISTS).map(([type, list]) => [
+    list,
+    records.filter((r) => r.type === type).map((record) => ({ ...record, type: undefined })),
+  ]);
+  const identity = { packId: PACK_ID, version: 1, schemaVersion: 1 };
+  const pack = JSON.stringify({ ...identity, items, ...Object.fromEntries(lists) });
+  const manifest = JSON.stringify({
+    ...identity,
+    minAppVersion: '0.1.0',
+    byteLength: Buffer.byteLength(pack),
+    sha256: createHash('sha256').update(pack).digest('hex'),
+    itemCount: items.length,
+    files: [],
+  });
+  await page.route(`**/packs/${PACK_ID}/**`, (route) =>
+    route.fulfill({
+      status: 200,
+      body: route.request().url().endsWith('manifest.json') ? manifest : pack,
+    }),
+  );
+}
+
+export const PHONE = { width: 360, height: 740 };
+export const DESKTOP = { width: 1280, height: 800 };
+
+export const h1 = (page: Page) => page.getByRole('heading', { level: 1 });
+export const row = (page: Page, title: string) =>
+  page.getByRole('link', { name: new RegExp(`\\d\\. ${title} `) });
+export const tab = (page: Page, name: 'Lessons' | 'Script') =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
+export const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
+
+/** Opens the home screen with the test course and waits for the list. */
+export async function openHome(page: Page, path = '/', items?: Row[]) {
+  await serveCourse(page, items);
+  await page.goto(path);
+  await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
+}
+
+/** Appends events to the log of the app, then loads the page again. */
+export async function addEvents(
+  page: Page,
+  events: { type: string; payload: Record<string, string>; occurredAt?: string }[],
+) {
+  await page.evaluate(async (list) => {
+    for (const { type, payload, occurredAt } of list) {
+      await window.otEventLog!.appendEvent({
+        type,
+        payload,
+        occurredAt: occurredAt ? new Date(occurredAt) : undefined,
+      } as Parameters<NonNullable<typeof window.otEventLog>['appendEvent']>[0]);
+    }
+  }, events);
+  await page.reload();
+}
+
+export const completed = (...ids: string[]) =>
+  ids.map((lessonId) => ({ type: 'lesson.completed', payload: { lessonId } }));
+
+/** One lesson of the test course, from its start screen back to the home screen. */
+export async function finishCourseLesson(page: Page) {
+  await press(page, 'Start lesson');
+  await press(page, 'Continue');
+  await expect(h1(page)).toHaveText('Lesson complete');
+  await press(page, 'Back to the path');
+}
