@@ -454,7 +454,7 @@ The app installs the current `te-core` pack at startup. It fetches pack files fr
 
 The build defaults to `--mode strict`; pass `--mode alpha` for alpha builds. It prints the same lesson states as the validator. The manifest records the mode and the IDs of included lessons.
 
-The web build uses strict mode too. For an alpha web build, run `npm run build -w apps/web -- --mode alpha`. Alpha deployment must pass alpha explicitly. The dev server builds strict packs, so it has no draft lessons. To see them, run `npm run packs -w apps/web -- --dev --mode alpha`, then `npx vite` in `apps/web`.
+The web build uses strict mode too. For an alpha web build, run `npm run build -w apps/web -- --mode alpha`. The web build passes `--mode`, `--previous-manifest` and `--new-pack` to the pack build, and refuses other options. Give `--previous-manifest` an absolute path. Alpha deployment must pass alpha explicitly. The dev server builds strict packs, so it has no draft lessons. To see them, run `npm run packs -w apps/web -- --dev --mode alpha`, then `npx vite` in `apps/web`.
 
 **Audio.** Audio manifests are not read yet, so the validator treats every referenced audio key as missing. A strict build fails if a kept lesson has a quiz step with an audio facet, because the pack cannot prove that the clips ship. The error names each lesson and step. A lesson whose item has an audio key is left out of strict packs before this check. A lesson with an audio step and no audio key is not: when all its records become `native-verified`, the strict build (also the default web build and CI) fails until packs have audio (bead OtherTongue-6l7.50).
 
@@ -462,14 +462,14 @@ An alpha build does not run this check. It still computes the strict hash for `c
 
 **Release check.** The check runs when you pass `--previous-manifest`, `--new-pack`, `--after-g3` or `--override-lesson`. A build with none of them checks no release.
 
-- Pass `--previous-manifest <path>` once for each previously released pack. The build checks each pack ID, its version, its mode, its payload hash and its lesson IDs.
+- Pass `--previous-manifest <path>` for each previously released pack. A pack can have two: one with mode `strict` and one with mode `alpha`. The build checks each pack ID and compares its version, its mode and its payload hash with each of them.
 - Every pack that the build makes needs a previous manifest. For a pack with no release yet, pass `--new-pack <pack id>` (for example `--new-pack te-core`). If a pack has neither, or has both, the check fails.
-- In strict mode, the manifests protect the lessons of the last released packs. A retired lesson that no unit lists is not protected.
+- In strict mode, a strict previous manifest protects its lessons. The lessons of an alpha manifest are not protected. A retired lesson that no unit lists is not protected.
 - Pass `--after-g3` to protect the lessons in the first nine units of each track.
 - Each omitted protected lesson needs its own `--override-lesson <id>` argument. The build logs the overrides and records them in the manifest.
 - `--after-g3` and `--override-lesson` need strict mode.
 
-The release workflow must supply each previous manifest and the new pack IDs; bead OtherTongue-uei.66 wires that workflow. It passes no `--override-lesson` in v1 ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8). Until then, a release builds strict packs with no release check, and an [alpha release fails](deploy.md#versions).
+A release run always runs this check ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8). `node scripts/release.mjs baseline` saves the pack manifests of the last release and of the last strict release. `node scripts/release.mjs build` then builds the web app with the mode of the release, and passes those manifests, or `--new-pack` for a pack with none. It passes no `--override-lesson`. A build for a pull request or a push passes no release option.
 
 #### Pack version
 
@@ -504,7 +504,7 @@ The build fails in these cases, and writes nothing:
 - A pack does not agree with `content/pack-version.json`.
 - A shipped ID is not in `content/shipped-ids.json`.
 - A strict build keeps a lesson with an audio quiz step.
-- The release check fails: a previous manifest is not valid or names no current pack; a pack has no previous manifest and no `--new-pack`; `--new-pack` names an unknown pack or a pack with a previous manifest; the version is not higher although the mode or payload changed; a protected lesson is left out with no override; or an override names a lesson that is not left out.
+- The release check fails: a previous manifest is not valid, names no current pack or is the second one of its mode for a pack; a pack has no previous manifest and no `--new-pack`; `--new-pack` names an unknown pack or a pack with a previous manifest; the version is not higher although the mode or payload changed; a protected lesson is left out with no override; or an override names a lesson that is not left out.
 
 Exit code 0: built. 1: content errors, a pack that cannot be built, a failed release check, or a shipped ID that is not in the list. 2: a bad argument or combination of arguments, a missing folder or an unexpected failure (for example a manifest file that cannot be read).
 
@@ -613,8 +613,8 @@ The `CI` workflow also runs when a person publishes a GitHub release ([deploy.md
 
 | Order | Job | What it does |
 |---|---|---|
-| 1 | `Release check` | Checks the tag pattern, the pre-release flag and that the commit is on `main`. Chooses the pack mode. Fails an alpha release until bead OtherTongue-uei.66. |
-| 2 | All the build and test jobs above | The same jobs as on a push to `main`. In a release run, the image jobs also save their images. They start only if job 1 passes. |
+| 1 | `Release check` | Checks the tag pattern, the pre-release flag and that the commit is on `main`. Chooses the pack mode. Fails while the run of an earlier release is not finished. Verifies the Caddy images of the last release and of the last strict release, and saves their pack manifests ([deploy.md](deploy.md#alpha-and-strict-releases)). It can only read. |
+| 2 | All the build and test jobs above | The same jobs as on a push to `main`. They start only if job 1 passes. In a release run, the image jobs also save their images, and `Caddy image (amd64)` builds the packs in the mode of the release with the [release check](#pack-mode-and-release-check). |
 | 3 | `Release builds and tests passed` | Passes only if every job before it passed. |
 | 4 | `Push Caddy image (amd64)`, `Push API image (amd64)`, `Push API image (arm64)` | Wait for approval in the `release` environment. Each pushes one tested image with a `sha-*` tag and attests its digest. Nothing is built again. |
 | 5 | `Tag the release` | Makes the multi-architecture API image from the two digests, writes the version tags (Caddy last) and writes the digests in the run summary. It never moves a version tag. |

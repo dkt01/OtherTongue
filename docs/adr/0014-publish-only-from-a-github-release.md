@@ -109,10 +109,10 @@ CI publishes images only when a person publishes a GitHub release with a tag `vX
 2. **Push to `main`.** All build and test jobs run. No job pushes an image. A push to `main` builds the packs in strict mode, as CI does today.
 3. **Token.** The workflow default is `permissions: contents: read`. Each job adds only the permissions below. Bead OtherTongue-uei.64 also sets the repository default for `GITHUB_TOKEN` to read-only.
 4. **Release run, in order:**
-   1. A check job: sections 2 and 3, and the previous manifests of section 8. It has `contents: read`, `packages: read` and `attestations: read` only.
-   2. The same build and test jobs as on a push to `main`, plus the build and test of the DNS updater image. The web build makes the packs in the mode from section 3.
+   1. A check job: sections 2 and 3, and the previous manifests of section 8, which it saves as an artifact of the run. It has `contents: read`, `packages: read`, `attestations: read` and `actions: read` only.
+   2. The same build and test jobs as on a push to `main`, plus the build and test of the DNS updater image.
    3. From Alpha 1 only: a signing job (section 7, rule 5).
-   4. The Caddy image job builds and tests the image with the packs of step 2, or the signed packs of step 3.
+   4. The Caddy image job builds the web app and the packs in the mode from section 3, with the release check of section 8. Then it builds and tests the image. From Alpha 1, it uses the signed packs of step 3. So the Alpha 1 sync bead moves the pack build to a job before the signing job.
    5. Four push jobs: Caddy, API amd64, API arm64 and DNS updater. Each runs in the `release` environment and needs every job of steps 1 to 4. Each pushes one tested image, attests its digest and passes the digest as a job output. It takes the digest from the result of its own push. It does not read a `sha-*` tag for this. Each has `packages: write`, `id-token: write` and `attestations: write`, and no other write permission.
    6. A tag job (section 6). It needs all push jobs and has the same three write permissions. It does not use the `release` environment, because it reads no secret, and the approved push jobs gate it.
 5. **All or nothing before the push.** If one job of steps 1 to 4 fails, no push job starts. A push job pushes the image that a job of the same run built and tested. It does not build again.
@@ -127,7 +127,7 @@ The push jobs do not run as one transaction. So only the tag job writes `<versio
 
 1. **Tag job.** It makes the API index from the two architecture digests of the push job outputs, not from tags. It attests the index. It writes `<version>` on each image, and `sha-<commit>` on the index. It writes the Caddy `<version>` tag last. So a Caddy `<version>` tag shows that the version is complete.
 2. **Never move a version tag.** Before it writes a `<version>` tag, the tag job reads it. If the tag does not exist, the job writes it. If it holds the same digest, the job keeps it. If it holds another digest, the job fails.
-3. **Re-run.** After a failure, the human uses "Re-run failed jobs". Jobs that passed are not run again and keep their outputs, so the tag job gets the same digests. A push job that runs again pushes the same tested artifact and gives a new output.
+3. **Re-run.** After a failure, the human uses "Re-run failed jobs". Jobs that passed are not run again and keep their outputs, so the tag job gets the same digests. A push job that runs again pushes the same tested artifact and gives a new output. Section 8, rule 8 limits when to re-run.
 4. **Attacker case.** A run with `packages: write` can move any tag. The tag job, the job summary and the deploy do not read a tag to find a digest. A moved `<version>` tag before the tag job makes it fail (rule 2). A moved tag after it does not change the digests in the summary.
 5. **Give up on a version.** If a re-run fails, or the human does not want one, the human publishes a new version from a commit on `main`. The tags of the failed version stay on GHCR. Nobody deploys them. The release notes of the failed version can say so (title and notes stay editable).
 
@@ -142,17 +142,21 @@ The push jobs do not run as one transaction. So only the tag job writes `<versio
 
 ## 8. Release check without an override
 
-1. The release check of ADR-0010 section 6, rule 6 runs only in strict mode.
+1. The version order check runs in both modes. The lesson coverage check of ADR-0010 section 6, rule 6 runs only in strict mode.
 2. v1 has no override (H6). The workflow never passes `--override-lesson`. If the check fails, nothing is published. The human fixes the lesson or removes it in a pull request. Then the human publishes a new version.
-3. **Previous manifests.** The check job lists the published releases. It keeps each release with a tag that matches the section 2 pattern, except the current tag. It sorts them by publication time (`published_at`, which GitHub sets). The tag suffix gives the mode of a release, not the pre-release flag, which stays editable.
-   - It skips and logs a release that has no Caddy `<version>` tag. This is a given-up version (section 6, rule 1).
-   - For each other release, it reads the Caddy digest by the tag and runs the section 4, rule 6 command. If the command fails, the job fails, and a person must look. Then it reads the manifests by digest.
-   - The "last release" is the newest release that it does not skip. The "last strict release" is the newest of these with no `-alpha.N` suffix.
-   - **Version order** compares with the last release of either mode. So a strict pack never reuses or goes below the version of a deployed alpha pack (ADR-0012 section 7, rule 2).
-   - **Lesson coverage** compares with the last strict release. Alpha lessons do not count. A pack with no strict release has no coverage check.
-   - With no earlier release, the workflow passes `--new-pack` for each pack.
-4. **Change for bead OtherTongue-uei.66.** Today `checkRelease` in `packages/content-tools/src/pack/release.ts` takes one previous manifest for each pack and uses it for both checks. For a strict build, it requires the lessons of that manifest, also when its `mode` is `alpha`. Bead OtherTongue-uei.66 lets the tool take both manifests of rule 3 for each pack. It checks version order against both and lesson coverage against the strict one only. It also decides which manifests an alpha release passes.
-5. A later ADR can add an override.
+3. **Earlier releases must be finished.** The check job fails if the run of a release that was published earlier is not completed (for example, it waits for approval). The message names that run. Such a release has no Caddy `<version>` tag yet. So rule 4 would skip it, and two releases could ship one pack version with different content.
+4. **Baseline releases.** The check job lists the published releases. It keeps each release with a tag that matches the section 2 pattern, except the current tag. It sorts them by version, highest first. `X.Y.Z-alpha.N` is lower than `X.Y.Z`. The publication time does not count, so a patch of an old version that is published later does not lower the baseline. The tag suffix gives the mode of a release, not the pre-release flag, which stays editable.
+   - It skips a release that has no Caddy `<version>` tag, and lists it in the job summary. This is a given-up version (section 6, rule 5).
+   - The "last release" is the highest release that it does not skip. The "last strict release" is the highest of these with no `-alpha.N` suffix. One release can be both. The job reads no older release.
+5. **Previous manifests.** For these two releases only, the job reads the Caddy digest by the tag and runs the section 4, rule 6 command, with its check of the subject name. Then it reads the pack manifests from the image by digest. The `mode` of each manifest must agree with the tag. If a read or a check fails, the job fails, and a person must look.
+6. **Moved tag.** A moved `<version>` tag on one of these two releases blocks each later release. The repair is to verify the digest of that release (section 4, rule 6) and to write the tag on it again ([deploy.md](../deploy.md#repair-a-moved-version-tag)). A moved tag on an older release blocks nothing.
+7. **The two checks.** The Caddy image job passes the manifests of rule 5 to the pack build, in alpha and in strict releases. It passes a release that is both once. It passes `--new-pack` for each pack that has none, so with no earlier release each pack is new. The build never runs with no release option. After the build, the job fails unless each manifest has the mode of section 3, so a strict release refuses an alpha manifest (ADR-0010 section 6, rule 5). The job summary shows the mode, the packs and the baseline releases.
+   - **Version order** compares with each manifest. So a strict pack never reuses or goes below the version of a deployed alpha pack (ADR-0012 section 7, rule 2).
+   - **Lesson coverage** compares a strict build with the strict manifest only. Alpha lessons do not count. A pack with no strict release has no coverage check.
+8. **Old runs.** "Re-run failed jobs" does not repeat the check job if it passed. So the human does not re-run an older release after a newer one is published.
+9. A later ADR can add an override.
+
+**Not built: detection of a deleted Caddy package version.** A deleted version looks like a given-up release, so the check skips it. No step deletes an image (section 9, rule 2), and the job summary lists each skipped release before the human approves the push.
 
 ## 9. Rollback and retention
 
@@ -235,5 +239,6 @@ The [lessons spec](../specs/lessons.md) section 5, rule 7 and section 7 ("Modes"
 | [GitHub CLI manual: `gh attestation verify`](https://cli.github.com/manual/gh_attestation_verify): `--cert-identity` (exact match), `--deny-self-hosted-runners`, `--format json` | checked by opening the page, 2026-12-09 |
 | [GitHub Docs: Available rules for rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) and [About rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets): restrict creations, updates and deletions for tags; bypass list for each ruleset; rules of several rulesets combine | checked by opening the pages, 2026-12-09 |
 | [GitHub Docs: Retention period for artifacts and logs](https://docs.github.com/en/organizations/managing-organization-settings/configuring-the-retention-period-for-github-actions-artifacts-and-logs-in-your-organization) and [GitHub changelog, 2026-07-17](https://github.blog/changelog/2026-07-17-actions-retention-will-cover-checks-workflow-runs-and-statuses/): public repositories keep artifacts and logs 1 to 90 days; `retention-days` for each artifact; from 2026-10-01 runs follow the same limit | checked by search result, 2026-12-09 |
+| [GitHub REST API: List workflow runs](https://docs.github.com/en/rest/actions/workflow-runs): the `head_branch` of a run of the `release` event is the tag name | checked with the API on public repositories, 2026-12-10 |
 | [GitHub Docs: Re-run workflows and jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs): "Jobs that aren't included keep their outputs from the previous attempt"; re-run up to 30 days after the first run | checked by opening the page, 2026-12-10 |
 | Not found in GitHub Docs: whether one review approves all jobs that wait for one environment, and whether a re-run finds artifacts of the first attempt. Bead OtherTongue-uei.64 tests the first. Section 5, rule 8 keeps the second safe: a missing artifact fails the push job. | open |

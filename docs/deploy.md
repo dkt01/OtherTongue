@@ -29,12 +29,29 @@ Do this once (bead OtherTongue-uei.64; ADR-0014 section 5, rule 3, and section 7
 | `vX.Y.Z`, for example `v0.1.0` | Off | Strict: no draft lessons |
 | `vX.Y.Z-alpha.N`, for example `v0.2.0-alpha.1` | On | Alpha: draft lessons with a banner |
 
-The tag and the flag must agree. If they do not, the run fails and publishes nothing.
+The tag and the flag must agree. If they do not, the run fails and publishes nothing. Give each release a higher version than every earlier release.
 
-Two limits apply until bead OtherTongue-uei.66 is done:
+### Alpha and strict releases
 
-- **An alpha release fails** in the `Release check` job. The pack build does not get the mode yet, so the release would ship strict packs under an alpha name.
-- A strict release does not run the [release check](building.md#pack-mode-and-release-check) against earlier releases.
+Both use the same workflow and the same steps. Only the tag and the flag differ ([ADR-0012](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 7, [ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 3).
+
+| | Alpha release | Strict release |
+|---|---|---|
+| Use it for | Alpha 0 and Alpha 1 | Gate G3 and later |
+| Lessons in the packs | Verified lessons and draft lessons. A draft lesson shows a banner. | Verified lessons only. Until a native speaker verifies lessons, a strict pack has none. |
+| `mode` in each pack manifest | `alpha` | `strict`. The build fails on an `alpha` manifest. |
+| Pack version check | Yes | Yes |
+| Lesson check: no lesson of the last strict release is missing | No | Yes. It has no override. |
+
+The release workflow compares the new packs with at most two earlier releases: the last release and the last strict release, by version number. It first checks the attestation of their Caddy images, then reads their pack manifests. A release with no Caddy version tag was given up, so the workflow skips it.
+
+The run summary shows the pack mode, the version of each pack, the releases that the workflow compared with and each release that it skipped. The served file `/packs/<pack id>/manifest.json` has the field `mode`.
+
+Each changed pack needs a higher pack version than in those releases. A change from alpha to strict, or back, is also a change. If the content did not change, raise the version in a pull request first ([Pack version](building.md#pack-version)):
+
+```sh
+npm run content:pack -- --bump --register --advance
+```
 
 ### Steps
 
@@ -44,15 +61,37 @@ Two limits apply until bead OtherTongue-uei.66 is done:
 4. Set the pre-release flag as in the table above. Add no files.
 5. Click **Publish release**. A draft starts nothing.
 6. Open **Actions** and open the `CI` run of the release. It builds and tests everything again.
-7. When the push jobs wait, click **Review deployments** and approve the `release` environment.
+7. When the push jobs wait, read the run summary. Check the pack mode, the releases that the run compared with and each skipped release. Then click **Review deployments** and approve the `release` environment.
 8. When the job `Tag the release` passes, open the run summary. Copy the table of images and digests into your deploy notes. GitHub deletes the summary after 90 days at most.
 9. [Deploy](#alpha-0-compose-stack) with the version tag and the digest. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`.
 
 ### If a release run fails
 
 - If the `Release check` job refuses the tag, the flag or the commit, fix the cause and publish a **new version number**. A re-run reads the same release data, so it fails again. Do not delete the tag or use the number again.
+- If the `Release check` job says that an earlier release is not finished, open the run that it names. Approve it, reject it or cancel it. When it has ended, click **Re-run failed jobs** on the new release.
+- If the `Release check` job cannot verify an earlier image, a tag on GHCR can point to a wrong image. See [Repair a moved version tag](#repair-a-moved-version-tag).
+- If the `Caddy image (amd64)` job says that a pack needs a higher version, or that a strict release leaves out lessons, fix the content in a pull request. Then publish a new version number.
 - If a job fails for another reason, click **Re-run failed jobs**. GitHub allows this for 30 days. A re-run pushes the same tested images.
 - If the re-run fails too, publish a new version number. Tags of the failed version can stay on GHCR. Do not deploy them. You can say so in its release notes.
+- After you publish a newer release, do not re-run an older one. A re-run does not repeat the release check, so both releases could ship one pack version with different content.
+
+### Repair a moved version tag
+
+The release workflow reads the Caddy images of the last release and of the last strict release by their version tags. If one of these tags points to an image that the release run did not make, every later release fails. Find out who moved the tag. Then point it back:
+
+1. Set `VERSION` to the version tag of that release, and `DIGEST` to its Caddy digest (`sha256:...`) from your deploy notes. Set `IMAGE` to `caddy`.
+2. Run the command in [Check a digest from another place](#check-a-digest-from-another-place). Continue only if the digest passes.
+3. Sign in to GHCR with a token that can write packages (`docker login ghcr.io`). Do not put the token in a command line.
+4. Write the tag again. `--prefer-index=false` keeps the digest:
+
+   ```sh
+   docker buildx imagetools create --prefer-index=false \
+     --tag "ghcr.io/dkt01/othertongue/caddy:$VERSION" \
+     "ghcr.io/dkt01/othertongue/caddy@$DIGEST"
+   docker buildx imagetools inspect "ghcr.io/dkt01/othertongue/caddy:$VERSION"
+   ```
+
+5. Check that the second command prints the same digest. Then remove the sign-in (`docker logout ghcr.io`) and re-run the failed release.
 
 ### Check a digest from another place
 
@@ -519,7 +558,7 @@ The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console 
 
 CI builds the PWA and its content packs, then builds `infra/caddy/Dockerfile` for Linux amd64. It tests the image on each pull request and push to `main`. Only a [release](#make-a-release) publishes it: it pushes the tested image to `ghcr.io/dkt01/othertongue/caddy` with the tags `sha-<full commit SHA>` and the version, for example `v0.1.0`. The image uses the official Caddy image pinned by digest. It has no DNS plugin. It runs as UID and GID 10001 with a read-only root filesystem.
 
-The packs in this image are strict: they have no draft lessons ([building.md](building.md#pack-mode-and-release-check)). Bead OtherTongue-uei.66 adds alpha builds for alpha releases. Until then, an alpha release fails ([Versions](#versions)).
+The packs in an image from a pull request or a push are strict: they have no draft lessons. A release builds them in the mode of the release ([Alpha and strict releases](#alpha-and-strict-releases)).
 
 Before deployment, run `uname -m` on the host. If it prints `x86_64`, the host uses amd64. Tell the pm the result. Decide whether the GHCR package is public or private. For a private package, create a read-only package token for the host. Store the token in the password manager. Sign in to GHCR on the host with that token before you pull. Do not put the token in a command line or a repository file.
 

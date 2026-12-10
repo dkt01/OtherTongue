@@ -69,6 +69,47 @@ test('release check needs a previous manifest for each pack that is not new', ()
   assert.throws(check([{ ...built.manifest, sha256: 'x' }], []), /previous manifest must/);
 });
 
+test('release check takes one previous manifest of each mode for a pack', () => {
+  const corpus = make();
+  const strict = buildPack({ corpus, language: 'te', version: 3 });
+  const alpha = buildPack({ corpus, language: 'te', version: 3, mode: 'alpha' });
+  const lost = 'te-lesson-lost';
+  const earlier = (mode: 'strict' | 'alpha', version: number, lessonIds: string[] = []) => ({
+    ...strict.manifest,
+    mode,
+    version,
+    lessonIds,
+  });
+  const check =
+    (built: typeof strict, ...previous: unknown[]) =>
+    () =>
+      checkRelease([built], corpus, previous, false, []);
+
+  // The version order counts against each manifest, in both modes of the build.
+  for (const built of [strict, alpha]) {
+    assert.doesNotThrow(check(built, earlier('alpha', 2), earlier('strict', 1)));
+    assert.throws(check(built, earlier('alpha', 4), earlier('strict', 1)), /version higher/);
+    assert.throws(check(built, earlier('alpha', 2), earlier('strict', 4)), /version higher/);
+  }
+  // The same version with another mode fails.
+  assert.throws(check(strict, earlier('alpha', 3), earlier('strict', 1)), /version higher/);
+  assert.throws(check(alpha, earlier('alpha', 2), earlier('strict', 3)), /version higher/);
+
+  // Lesson coverage: only the strict manifest, and only for a strict build.
+  assert.throws(
+    check(strict, earlier('alpha', 2), earlier('strict', 1, [lost])),
+    /omits required lessons: te-lesson-lost/,
+  );
+  assert.doesNotThrow(check(strict, earlier('alpha', 2, [lost]), earlier('strict', 1)));
+  assert.doesNotThrow(check(strict, earlier('alpha', 2, [lost])));
+  assert.doesNotThrow(check(alpha, earlier('alpha', 2, [lost]), earlier('strict', 1, [lost])));
+
+  // Two manifests of one mode are a mistake.
+  for (const mode of ['strict', 'alpha'] as const) {
+    assert.throws(check(strict, earlier(mode, 1), earlier(mode, 2)), /at most one of each mode/);
+  }
+});
+
 test('notes referenced by kept lessons are present without review metadata', () => {
   const corpus = make();
   const build = buildPack({ corpus, language: 'te', version: 1 });

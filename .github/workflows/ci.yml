@@ -32,14 +32,20 @@ concurrency:
 # digest to release-tags and to scripts/release.mjs.
 jobs:
   # Skipped on pull requests and pushes. Every build and test job waits for it, so a release
-  # with a wrong tag, flag or commit stops before it builds anything.
+  # with a wrong tag, flag or commit stops before it builds anything. It also saves the pack
+  # manifests of the earlier releases for the release check (ADR-0014 section 8).
   release-check:
     name: Release check
     if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read # the Caddy images of earlier releases
+      attestations: read # their attestations
+      actions: read # the runs of earlier releases
     outputs:
-      # `alpha` or `strict`. Bead uei.66 passes it to the pack build.
+      # `alpha` or `strict`. The caddy-image job passes it to the pack build.
       mode: ${{ steps.check.outputs.mode }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -55,6 +61,24 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
           PRERELEASE: ${{ github.event.release.prerelease }}
         run: node scripts/release.mjs check
+      # `docker create` and `gh attestation verify` read the registry with this sign-in.
+      - name: Sign in to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Get the pack manifests of the earlier releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          MODE: ${{ steps.check.outputs.mode }}
+          BASELINE_DIR: ${{ runner.temp }}/release-baseline
+        run: node scripts/release.mjs baseline
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-baseline
+          path: ${{ runner.temp }}/release-baseline
+          if-no-files-found: error
+          retention-days: 30
 
   caddy-image:
     name: Caddy image (amd64)
@@ -71,7 +95,23 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run build -w apps/web
+      # A pull request or a push builds strict packs with no release check. A release builds
+      # them in the mode of the release, checked against the earlier releases.
+      - name: Build the web app and the packs
+        if: github.event_name != 'release' || !startsWith(github.event.release.tag_name, 'v')
+        run: npm run build -w apps/web
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
+        with:
+          name: release-baseline
+          path: ${{ runner.temp }}/release-baseline
+      - name: Build the web app and the packs of the release
+        if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          MODE: ${{ needs.release-check.outputs.mode }}
+          BASELINE_DIR: ${{ runner.temp }}/release-baseline
+        run: node scripts/release.mjs build
       - name: Build and test the image
         run: |
           set -eu

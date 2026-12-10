@@ -2,17 +2,32 @@
 // job that can write packages runs no installed dependency.
 //
 //   node scripts/release.mjs check              checks the release event, prints the pack mode
+//   node scripts/release.mjs baseline           saves the pack manifests of the earlier releases
+//   node scripts/release.mjs build              builds the web app and checks the packs
 //   node scripts/release.mjs push-digest <tag>  reads `docker push` output on stdin, prints the digest
 //   node scripts/release.mjs index              makes the multi-architecture API index
 //   node scripts/release.mjs tag                writes the version tags and the digest table
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // ADR-0014 section 2, rule 1.
 const VERSION = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-alpha\.[1-9][0-9]*)?$/;
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
+const PACK_ID = /^[a-z]{2,3}-core$/;
+const root = fileURLToPath(new URL('../', import.meta.url));
 
 const OCI_INDEX = 'application/vnd.oci.image.index.v1+json';
 const OCI_MANIFEST = 'application/vnd.oci.image.manifest.v1+json';
@@ -41,16 +56,6 @@ export function packMode(tag, prerelease) {
   return alpha ? 'alpha' : 'strict';
 }
 
-// Until the pack build gets the mode, an alpha release would ship strict packs under an alpha label.
-function refuseAlphaUntilUei66(mode) {
-  if (mode === 'alpha') {
-    throw new Error(
-      'Alpha releases are blocked until bead OtherTongue-uei.66: the pack build does not get ' +
-        'the mode yet, so this release would ship strict packs. Nothing is published.',
-    );
-  }
-}
-
 /** Fails unless the commit is on main (ADR-0014 section 2, rule 3). */
 function requireOnMain(commit) {
   const git = (...args) => execFileSync('git', args, { stdio: 'inherit' });
@@ -73,7 +78,312 @@ function check(env) {
   console.log(`Release ${tag}: pack mode ${mode}.`);
   append(env.GITHUB_STEP_SUMMARY, `Release \`${tag}\`: pack mode \`${mode}\`.\n`);
   append(env.GITHUB_OUTPUT, `mode=${mode}\n`);
-  refuseAlphaUntilUei66(mode); // Bead uei.66: delete this line, its function and its test.
+}
+
+// The mode of an earlier release comes from its tag, not from the flag, which stays editable.
+const tagMode = (tag) => (VERSION.exec(tag)[4] === undefined ? 'strict' : 'alpha');
+
+/** Sort order of two version tags. X.Y.Z-alpha.N comes before X.Y.Z. */
+export function compareVersions(a, b) {
+  const parts = (tag) => {
+    const [, major, minor, patch, suffix] = VERSION.exec(tag);
+    const alpha = suffix === undefined ? Infinity : Number(suffix.slice('-alpha.'.length));
+    return [Number(major), Number(minor), Number(patch), alpha];
+  };
+  const other = parts(b);
+  for (const [i, part] of parts(a).entries()) {
+    if (part !== other[i]) return part < other[i] ? -1 : 1;
+  }
+  return 0;
+}
+
+/** The tags of the other published version releases, highest version first. */
+export function earlierTags(releases, current) {
+  return releases
+    .filter((r) => !r.draft && VERSION.test(r.tag_name) && r.tag_name !== current)
+    .map((r) => r.tag_name)
+    .sort((a, b) => compareVersions(b, a));
+}
+
+/**
+ * Fails while the run of a release that was published before this one is not completed. Such a
+ * release has no version tag yet, so the check would skip it, and two releases could ship one pack
+ * version with different content.
+ */
+export function requireEarlierRunsDone(releases, runs, current) {
+  const published = new Map(
+    releases
+      .filter((r) => !r.draft && VERSION.test(r.tag_name))
+      .map((r) => [r.tag_name, Date.parse(r.published_at)]),
+  );
+  const own = published.get(current);
+  if (own === undefined) throw new Error(`The list of releases does not have ${current}.`);
+  // The run of a release has the tag name as its branch name.
+  const open = runs.filter(
+    (run) =>
+      run.status !== 'completed' &&
+      run.head_branch !== current &&
+      published.get(run.head_branch) <= own,
+  );
+  if (open.length > 0) {
+    const names = open.map((run) => `${run.head_branch} (${run.status}, ${run.html_url})`);
+    throw new Error(
+      `An earlier release is not finished: ${names.join('; ')}. Approve, reject or cancel its ` +
+        'run, wait for it to end, then re-run this job. Nothing is published.',
+    );
+  }
+}
+
+/**
+ * The last release and the last strict release, by version. A release with no Caddy version tag
+ * was given up (ADR-0014 section 6, rule 5), so it is skipped.
+ */
+export async function findBaselines(registry, tags) {
+  const skipped = [];
+  let last;
+  let lastStrict;
+  for (const tag of tags) {
+    const image = await registry.get('caddy', tag);
+    if (!image) {
+      skipped.push(tag);
+      continue;
+    }
+    const release = { tag, mode: tagMode(tag), digest: image.digest };
+    last ??= release;
+    if (release.mode === 'strict') {
+      lastStrict = release;
+      break;
+    }
+  }
+  // One release can be both. It is passed to the pack build once.
+  const baselines = [...new Set([last, lastStrict])].filter(Boolean);
+  return { baselines, skipped };
+}
+
+/** Fails unless the release workflow of this tag built the image (ADR-0014 section 4, rule 6). */
+export function verifyImage(repository, { tag, digest }, run) {
+  const name = `ghcr.io/${repository.toLowerCase()}/caddy`;
+  const output = run('gh', [
+    'attestation',
+    'verify',
+    `oci://${name}@${digest}`,
+    '--repo',
+    repository,
+    '--cert-identity',
+    `https://github.com/${repository}/.github/workflows/ci.yml@refs/tags/${tag}`,
+    '--deny-self-hosted-runners',
+    '--format',
+    'json',
+  ]);
+  const subjects = JSON.parse(output).flatMap((r) => r.verificationResult.statement.subject);
+  if (subjects.length === 0 || subjects.some((subject) => subject.name !== name)) {
+    throw new Error(`The attestation of ${name}@${digest} does not name this image.`);
+  }
+}
+
+/** Copies the packs out of an image. It makes a container, and never starts it. */
+export function copyPacks(image, folder, run) {
+  const id = run('docker', ['create', '--platform', 'linux/amd64', image]).trim();
+  try {
+    run('docker', ['cp', `${id}:/srv/packs/.`, folder]);
+  } finally {
+    run('docker', ['rm', id]);
+  }
+}
+
+/** The pack manifests below `folder`, by pack ID. */
+function readManifests(folder) {
+  const manifests = new Map();
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !PACK_ID.test(entry.name)) continue;
+    const text = readFileSync(join(folder, entry.name, 'manifest.json'), 'utf8');
+    const manifest = JSON.parse(text);
+    if (manifest.packId !== entry.name) {
+      throw new Error(`The manifest in ${entry.name} names the pack ${manifest.packId}.`);
+    }
+    manifests.set(entry.name, { manifest, text });
+  }
+  return manifests;
+}
+
+/**
+ * Saves the manifests of the baseline releases in `folder`, with `index.json` that lists them.
+ * `verify(release)` and `fetchPacks(release, folder)` throw on any failure, which stops the run.
+ */
+export async function saveBaseline({ release, mode, tags, registry, verify, fetchPacks, folder }) {
+  const { baselines, skipped } = await findBaselines(registry, tags);
+  const index = { release, mode, baselines: [], skipped };
+  mkdirSync(folder, { recursive: true });
+  for (const baseline of baselines) {
+    // Verify first: nothing reads an image that this workflow did not build.
+    await verify(baseline);
+    const packs = mkdtempSync(join(tmpdir(), 'release-packs-'));
+    try {
+      await fetchPacks(baseline, packs);
+      const manifests = readManifests(packs);
+      if (manifests.size === 0) throw new Error(`The image of ${baseline.tag} has no pack.`);
+      const files = {};
+      mkdirSync(join(folder, baseline.tag), { recursive: true });
+      for (const [packId, { manifest, text }] of manifests) {
+        if (manifest.mode !== baseline.mode) {
+          throw new Error(
+            `${baseline.tag} is a ${baseline.mode} release, but its ${packId} manifest has ` +
+              `mode ${manifest.mode}.`,
+          );
+        }
+        files[packId] = `${baseline.tag}/${packId}.json`;
+        writeFileSync(join(folder, files[packId]), text);
+      }
+      index.baselines.push({ ...baseline, manifests: files });
+    } finally {
+      rmSync(packs, { recursive: true, force: true });
+    }
+  }
+  writeFileSync(join(folder, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);
+  return index;
+}
+
+/** The index that the release check saved. A missing or foreign index stops the build. */
+export function readBaseline(folder, release, mode) {
+  const file = join(folder, 'index.json');
+  if (!existsSync(file)) {
+    throw new Error(`${file} is missing: the release check saved no baseline. Nothing is built.`);
+  }
+  const index = JSON.parse(readFileSync(file, 'utf8'));
+  if (index.release !== release || index.mode !== mode || !Array.isArray(index.baselines)) {
+    throw new Error(`${file} is not the baseline of the ${mode} release ${release}.`);
+  }
+  return index;
+}
+
+/**
+ * The options of the release build. Every pack gets its previous manifests or `--new-pack`, so
+ * the release check always runs. There is no override in v1 (ADR-0014 section 8).
+ */
+export function buildOptions(index, packIds, folder) {
+  if (packIds.length === 0) throw new Error('The content has no pack.');
+  const options = ['--mode', index.mode];
+  const released = new Set();
+  for (const { manifests } of index.baselines) {
+    for (const [packId, file] of Object.entries(manifests)) {
+      released.add(packId);
+      // Also for a pack that the content no longer has: the pack build then fails.
+      options.push('--previous-manifest', join(folder, file));
+    }
+  }
+  for (const packId of packIds) {
+    if (!released.has(packId)) options.push('--new-pack', packId);
+  }
+  return options;
+}
+
+/** Fails unless the build made each pack in the mode of the release (ADR-0010 section 6, rule 5). */
+export function checkBuiltPacks(folder, mode, packIds) {
+  const built = readManifests(folder);
+  return packIds.map((packId) => {
+    const manifest = built.get(packId)?.manifest;
+    if (manifest?.mode !== mode) {
+      throw new Error(
+        `The ${mode} release needs a ${mode} ${packId} manifest, got ${manifest?.mode ?? 'none'}.`,
+      );
+    }
+    return manifest;
+  });
+}
+
+const code = (text) => `\`${text}\``;
+
+function baselineSummary({ baselines, skipped }) {
+  const lines = baselines.map(
+    (b) => `- Compared with ${b.mode} release ${code(b.tag)} (${code(b.digest)}).`,
+  );
+  if (baselines.length === 0) lines.push('- No earlier release: every pack is new.');
+  if (!baselines.some((b) => b.mode === 'strict')) {
+    lines.push('- No earlier strict release: no lesson coverage check.');
+  }
+  for (const tag of skipped) lines.push(`- Skipped ${code(tag)}: it has no Caddy version tag.`);
+  return lines.join('\n');
+}
+
+/** Every entry of a GitHub API list. */
+export async function githubList({ repository, token, fetch = globalThis.fetch }, path, key) {
+  const all = [];
+  for (let page = 1; ; page++) {
+    const url = new URL(`https://api.github.com/repos/${repository}/${path}`);
+    url.searchParams.set('per_page', '100');
+    url.searchParams.set('page', String(page));
+    const response = await fetch(url.href, {
+      headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) throw new Error(`Cannot list ${url.pathname}: ${response.status}.`);
+    const body = await response.json();
+    const entries = key ? body[key] : body;
+    all.push(...entries);
+    if (entries.length < 100) return all;
+  }
+}
+
+const runTool = (file, args) =>
+  execFileSync(file, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+
+async function baseline(env) {
+  const release = required(env, 'TAG');
+  const mode = required(env, 'MODE');
+  const repository = required(env, 'GITHUB_REPOSITORY');
+  const api = { repository, token: required(env, 'GH_TOKEN') };
+  const releases = await githubList(api, 'releases');
+  // Read the runs before the registry: a run that ends in between has written its tag.
+  const runs = await githubList(
+    api,
+    'actions/workflows/ci.yml/runs?event=release',
+    'workflow_runs',
+  );
+  requireEarlierRunsDone(releases, runs, release);
+  const image = (digest) => `ghcr.io/${repository.toLowerCase()}/caddy@${digest}`;
+  const index = await saveBaseline({
+    release,
+    mode,
+    tags: earlierTags(releases, release),
+    registry: registryFrom(env, 'pull'),
+    verify: (b) => verifyImage(repository, b, runTool),
+    fetchPacks: (b, folder) => copyPacks(image(b.digest), folder, runTool),
+    folder: required(env, 'BASELINE_DIR'),
+  });
+  const summary = baselineSummary(index);
+  console.log(summary);
+  append(env.GITHUB_STEP_SUMMARY, `\n${summary}\n`);
+}
+
+function build(env) {
+  const release = required(env, 'TAG');
+  const mode = required(env, 'MODE');
+  if (mode !== 'strict' && mode !== 'alpha') throw new Error(`Unknown pack mode: ${mode}`);
+  const folder = required(env, 'BASELINE_DIR');
+  const index = readBaseline(folder, release, mode);
+  const versions = JSON.parse(readFileSync(join(root, 'content', 'pack-version.json'), 'utf8'));
+  const packIds = Object.keys(versions);
+  const web = join(root, 'apps', 'web');
+  execFileSync(process.execPath, ['build.mjs', ...buildOptions(index, packIds, folder)], {
+    cwd: web,
+    stdio: 'inherit',
+  });
+  const packs = checkBuiltPacks(join(web, 'dist', 'packs'), mode, packIds);
+  const summary = [
+    `## Content packs of release ${release}`,
+    '',
+    `Pack mode: ${code(mode)}.`,
+    '',
+    '| Pack | Version | Mode in the manifest | Lessons |',
+    '|---|---|---|---|',
+    ...packs.map(
+      (m) => `| ${code(m.packId)} | ${m.version} | ${code(m.mode)} | ${m.lessonIds.length} |`,
+    ),
+    '',
+    baselineSummary(index),
+    '',
+  ].join('\n');
+  console.log(summary);
+  append(env.GITHUB_STEP_SUMMARY, summary);
 }
 
 /** The digest that `docker push` reports for the tag. No tag is read from the registry. */
@@ -91,13 +401,19 @@ export function pushDigest(output, tag) {
 const sha256 = (bytes) => `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
 
 /** The two registry calls that the tag job needs (OCI distribution API). */
-export function ghcr({ repository, user, password, fetch = globalThis.fetch }) {
+export function ghcr({
+  repository,
+  user,
+  password,
+  scope = 'pull,push',
+  fetch = globalThis.fetch,
+}) {
   const tokens = new Map();
   async function request(image, reference, init = {}) {
     const path = `${repository.toLowerCase()}/${image}`;
     if (!tokens.has(path)) {
       const response = await fetch(
-        `https://ghcr.io/token?service=ghcr.io&scope=repository:${path}:pull,push`,
+        `https://ghcr.io/token?service=ghcr.io&scope=repository:${path}:${scope}`,
         {
           headers: {
             authorization: `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`,
@@ -207,8 +523,9 @@ function append(file, text) {
   if (file) appendFileSync(file, text);
 }
 
-function registryFrom(env) {
+function registryFrom(env, scope) {
   return ghcr({
+    scope,
     repository: required(env, 'GITHUB_REPOSITORY'),
     user: required(env, 'GITHUB_ACTOR'),
     password: required(env, 'GH_TOKEN'),
@@ -217,6 +534,8 @@ function registryFrom(env) {
 
 const commands = {
   check,
+  baseline,
+  build,
   'push-digest': (_env, [tag]) => console.log(pushDigest(readFileSync(0, 'utf8'), tag)),
   async index(env) {
     const digest = await makeIndex(
