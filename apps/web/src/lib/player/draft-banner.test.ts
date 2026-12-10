@@ -1,6 +1,6 @@
 // The draft lesson banner (ADR-0012 section 5): which screens show it, and where.
 import { flushSync, mount, unmount, type Component } from 'svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createLessonEngine } from '../lesson/engine';
 import { fixtureInput, lesson, records, stubCompare } from '../../test/lesson-fixtures';
@@ -9,6 +9,11 @@ import { createItems } from './items';
 import { startSession } from './session';
 import StartScreen from './StartScreen.svelte';
 import StepScreen from './StepScreen.svelte';
+
+// The step screen reads the device voice from the lesson player context.
+vi.mock('./device-voice.svelte', () => ({
+  getDeviceVoice: () => ({ hasVoice: true, recheck: false }),
+}));
 
 const TEXT = 'Draft lesson, not yet checked by a native speaker';
 
@@ -65,6 +70,7 @@ const step = (draft: boolean) =>
     onreading: nothing,
     onfail: nothing,
     onplayed: nothing,
+    onworked: nothing,
     ondraft: nothing,
   });
 

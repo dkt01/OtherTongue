@@ -369,7 +369,9 @@ test('the helper switches hide romanization and English in a word step', async (
   // The text on screen. The play button keeps the meaning in a hidden description.
   await expect(card).not.toContainText('mother', { useInnerText: true });
   // With both helpers off, the play button still says what the word means.
-  await expect(card.getByRole('button', { name: /^Play/ })).toHaveAccessibleDescription('mother');
+  await expect(card.getByRole('button', { name: /^Play/ })).toHaveAccessibleDescription(
+    'mother Draft audio device voice (synthetic)',
+  );
   await press(page, 'Show romanization');
   await expect(card).toContainText('amma');
   await expect(card.locator('.rom')).toBeFocused();
@@ -455,7 +457,7 @@ test('the "Sound" switch changes the open step and stays saved', async ({ page }
 });
 
 test('when audio fails, the step offers a skip and the reading version', async ({ page }) => {
-  await openLesson(page);
+  await openLesson(page, { speech: 'fails' });
   await goToStep(page, 4);
   await press(page, 'Play audio, item 4');
   await expect(page.getByText('Audio is not available on this device')).toBeVisible();
@@ -591,7 +593,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test.setTimeout(90_000);
     await page.emulateMedia({ colorScheme });
     // A draft lesson, so that the scan also covers the banner.
-    await openLesson(page, { data: { ...fixture, draft: true } });
+    await openLesson(page, { data: { ...fixture, draft: true }, speech: 'fails' });
     const check = async (screen: string) => {
       await scan(page, screen);
       await expectTeluguMarked(page, screen);

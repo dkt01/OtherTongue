@@ -173,7 +173,27 @@
   border-width: 2px;
 }
 
+.lesson .voice-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+  margin: 0.5rem 0;
+  font-size: 0.875rem;
+}
+
+.lesson .tag {
+  display: inline-block;
+  border: 2px solid var(--warn);
+  border-radius: 6px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  padding: 0 0.5rem;
+  font-weight: 700;
+}
+
 .lesson button:focus-visible,
+.lesson dialog p:focus-visible,
 .lesson summary:focus-visible,
 .lesson h1:focus-visible,
 .lesson .rom:focus-visible {
@@ -550,6 +570,9 @@
 @media (forced-colors: active) {
   .lesson .draft-banner {
     border: 2px solid CanvasText;
+  }
+  .lesson .tag {
+    border-color: CanvasText;
   }
   .lesson .chip[aria-pressed='true'],
   .lesson .choice[aria-pressed='true'],

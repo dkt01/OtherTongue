@@ -207,7 +207,14 @@ export function playbackFailed(session: Session): Session {
   return { ...session, failed: { ...session.failed, [position]: true } };
 }
 
-/** The learner takes the reading version after a playback failure. */
+/** Audio played after a failure, so the learner can answer again. */
+export function playbackWorked(session: Session): Session {
+  const { position } = session.engine;
+  if (!session.failed[position]) return session;
+  return { ...session, failed: { ...session.failed, [position]: false } };
+}
+
+/** The learner takes the reading version: after a playback failure, or for a rejected voice. */
 export function showReading(session: Session): Session {
   const { position, step } = session.engine;
   if (!isOpen(step) || !needsSound(step)) return session;

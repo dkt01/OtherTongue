@@ -8,10 +8,15 @@ export const READING_HEADING: Record<ReadingReason, string> = {
   'no-voice': 'Reading version: no Telugu voice on this device',
 };
 
-/** Why the step shows as a reading version. `soundOn` is true after the learner turns sound on. */
-export function readingNote(reading: ReadingReason, soundOn: boolean): string {
+/**
+ * Why the step shows as a reading version. `soundOn` is true after the learner turns sound on.
+ * `recheck` is true after the learner takes back the voice check answer "No".
+ */
+export function readingNote(reading: ReadingReason, soundOn: boolean, recheck = false): string {
   if (reading === 'no-voice') {
-    return 'Sound steps show as a reading version when this device cannot play Telugu.';
+    return soundOn && recheck
+      ? 'Sound is on again. This step stays a reading version. The next time you press Play, the app checks the voice again.'
+      : 'Sound steps show as a reading version when this device cannot play Telugu.';
   }
   return soundOn
     ? 'Sound is on. It applies from the next step.'
@@ -61,6 +66,14 @@ export function lookedBack(step: number): string {
 }
 
 export const AUDIO_FAILED = 'Audio is not available on this device';
+/** ADR-0012 section 5, rule 5: the exact text. */
+export const DRAFT_AUDIO = 'Draft audio';
+export const VOICE_KIND = 'device voice (synthetic)';
+/** One step is on screen at a time, so one ID is enough. */
+export const DRAFT_AUDIO_ID = 'draft-audio';
+/** After the voice check answer "No" (ADR-0006 D9, rule 3: "say why"). */
+export const VOICE_REJECTED =
+  'The device voice did not speak Telugu, so the play buttons are hidden. To check again, turn Sound off. Then turn Sound on.';
 export const NO_AUDIO = 'No audio for this word';
 /** "Check" on an audio choice that the learner has not listened to. */
 export const LISTEN_FIRST = 'Play the answer you chose before you check it.';

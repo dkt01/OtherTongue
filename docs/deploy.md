@@ -8,7 +8,7 @@ The [device voice check page](../apps/web/voice-check/README.md) is a temporary 
 
 ## API image
 
-`apps/api/Dockerfile` builds the API with the pinned Rust toolchain and copies the release binary into a pinned distroless Debian runtime. The process runs as UID and GID 10001. It listens on port 8080 and logs JSON by default. The image has no shell. See [building.md](building.md) for API settings.
+`apps/api/Dockerfile` builds the API with the pinned Rust toolchain and copies the release binary into a pinned distroless Debian runtime. The process runs as UID and GID 10001. It listens on port 8080 and logs JSON by default. The image has no shell. See [configuration.md](configuration.md#api) for API settings.
 
 CI builds and tests Linux amd64 and arm64 images on every pull request and push to `main`. It starts each with a read-only root file system, drops all capabilities, and checks `/api/health`. On `main`, CI publishes the tested images to `ghcr.io/dkt01/othertongue/api` and creates a multi-architecture tag `sha-<full commit SHA>`. Pull requests do not publish images. Pin the `sha-<full commit SHA>` tag or the image digest when you deploy. CI also pushes the tags `sha-<full commit SHA>-amd64` and `sha-<full commit SHA>-arm64`. The Compose service is tracked in bead OtherTongue-uei.56. [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (proposed) moves the publish from `main` to a published GitHub release; bead OtherTongue-uei.63 updates this section.
 
@@ -245,7 +245,7 @@ Start with IPv4 only. Before you publish an AAAA record, check that the connecti
 
 ## DNS updater
 
-The home IP address changes. A small container keeps the `A` record (and the `AAAA` record, if used) of `app.othertongue.net` at the current address. Decision: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 4. Files: `infra/dns/`. The settings are in [building.md](building.md) (DNS updater settings). The records and tokens are in [DNS and network](#dns-and-network).
+The home IP address changes. A small container keeps the `A` record (and the `AAAA` record, if used) of `app.othertongue.net` at the current address. Decision: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 4. Files: `infra/dns/`. The settings are in [configuration.md](configuration.md#dns-updater). The records and tokens are in [DNS and network](#dns-and-network).
 
 ### How it works
 
@@ -298,7 +298,7 @@ To update the base image:
 
 ## Email DNS
 
-This part lists the DNS records that let the API send mail, and how to check, tighten and change them. It holds no secrets. The owner keeps the SMTP credentials in the password manager. The API reads the user name from an environment variable and the password from a file (see [building.md, Mail settings](building.md#mail-settings); `configuration.md` will replace that list, bead OtherTongue-uei.7).
+This part lists the DNS records that let the API send mail, and how to check, tighten and change them. It holds no secrets. The owner keeps the SMTP credentials in the password manager. The API reads the user name from an environment variable and the password from a file (see [configuration.md, Mail](configuration.md#mail)).
 
 Decisions: [ADR-0004](adr/0004-authentication-and-sessions.md) (email provider).
 
@@ -484,7 +484,7 @@ docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a
 1. Create a dedicated internal Docker network with a small subnet. Set `OT_HOP_NETWORK` to its name. Add the front proxy to this network. Point its app upstream to `http://othertongue-app-caddy:8081`. See [ADR-0013 section 3](adr/0013-tls-at-the-front-reverse-proxy.md#3-trust-boundary-and-the-plain-http-hop).
 2. Select a Caddy release from the published GHCR images. Build `infra/dns/Dockerfile`, tag and push the updater image to a registry that the host can read. Record each image's registry digest. Use the tag and digest together for each image; do not use `latest`. The updater image is not published by CI yet.
 3. Put the updater token in a file outside the repository and outside shared folders. Allow container UID 10001 to read it and restrict other access. Set `OT_DNS_UPDATER_SECRET_PATH` to its absolute host path. The path must exist on the Docker host, including when Portainer runs remotely. Never put the token in the stack environment or the Compose file. Restart the updater after replacing the token file: a file bind mount can retain the old inode.
-4. Copy `infra/.env.example` to `infra/.env` for the Compose CLI, or enter its values in the Portainer stack environment. Replace the image placeholders with the verified tags and digests. Set the token path and network name. The variables are listed in [building.md](building.md#compose-stack-settings).
+4. Copy `infra/.env.example` to `infra/.env` for the Compose CLI, or enter its values in the Portainer stack environment. Replace the image placeholders with the verified tags and digests. Set the token path and network name. The variables are listed in [configuration.md](configuration.md#compose-stack).
 5. Run `docker compose --env-file infra/.env -f infra/compose.yaml config --quiet`.
 6. Start the stack in Portainer or run `docker compose --env-file infra/.env -f infra/compose.yaml up -d`.
 7. Check the updater logs. Check the app through the front proxy over HTTPS. Set up the proxy and certificate before users access the app.
