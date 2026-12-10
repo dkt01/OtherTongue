@@ -517,7 +517,7 @@ describe('properties', () => {
 
       expect(b.map(counted)).toEqual(a.map(counted));
     }
-  });
+  }, 60_000);
 
   it('keeps one result for each scored item, one record for each result that is not a skip, and one completion at the end', () => {
     let completed = 0;

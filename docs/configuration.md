@@ -104,9 +104,9 @@ These are the settings of `infra/dns/update.sh` ([DNS updater](deploy.md#dns-upd
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|
-| `OT_CADDY_IMAGE` | Caddy image name with a release tag. | none (required) | `ghcr.io/example/othertongue/caddy:sha-REPLACE` | No |
+| `OT_CADDY_IMAGE` | Caddy image name with a [release version](deploy.md#make-a-release) tag. | none (required) | `ghcr.io/example/othertongue/caddy:vX.Y.Z` | No |
 | `OT_CADDY_DIGEST` | Registry SHA-256 digest of that image, without the `sha256:` prefix. | none (required) | 64 hexadecimal characters | No |
-| `OT_UPDATER_IMAGE` | DNS updater image name with a release tag. | none (required) | `ghcr.io/example/othertongue/dns-updater:sha-REPLACE` | No |
+| `OT_UPDATER_IMAGE` | DNS updater image name with a tag. The tag is your own, until a release publishes that image. | none (required) | `ghcr.io/example/othertongue/dns-updater:REPLACE` | No |
 | `OT_UPDATER_DIGEST` | Registry SHA-256 digest of that image, without the `sha256:` prefix. | none (required) | 64 hexadecimal characters | No |
 | `OT_DNS_UPDATER_SECRET_PATH` | Absolute path of the updater token file on the Docker host. Compose mounts it as `/run/secrets/dns_updater_token`. | none (required) | `/replace/with/absolute/path/to/updater-token` | No (the file is secret) |
 | `OT_HOP_NETWORK` | Name of the external internal network that the stack shares with the front proxy. | none (required) | `othertongue-hop` | No |
