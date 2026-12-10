@@ -41,10 +41,11 @@ Each warning starts with its source:
 
 | Source | Meaning | What to do |
 |---|---|---|
-| `bd`, `gh merged PRs`, `gh open PRs`, or a source that starts with `git` | Data for the proofs is missing. | Stop and report. |
+| `bd`, `gh merged PRs`, `gh open PRs` or `git branches` | Data for the proofs is missing. | Stop and report. |
+| `git status in <name>`, `git directory in <name>` or `git operations in <name>` | The state of the worktree `<name>` is unknown. | Keep only that worktree. Continue. |
 | `gh runs on main` | The CI state of `main` is unknown. This skill does not use it. | Continue. |
 | `claude` or `codex processes` | You cannot see all sessions. | Remove no worktree in step 5. |
-| `codex` | No Codex process runs, and the `codex` command does not work (for example, it is not installed). | Continue. You can remove worktrees. |
+| `codex` | The `codex --version` command failed (for example, Codex is not installed). | If there is also a `codex processes` warning, that row applies: remove no worktree. Otherwise, continue. |
 | `docker` | The container list is unknown. | Skip step 7. |
 
 ## 2. Map each merged PR to a bead
@@ -77,7 +78,7 @@ If you cannot tell if a criterion is met, ask the human before you close the bea
 
 Read [stacked-prs.md](../../../docs/stacked-prs.md) if a merged PR belongs to a stack. To find the children of a merged parent, run `bd list --status open,in_progress,blocked,deferred --limit 0 --notes-contains "stacked on"`. Then read the notes of each result. A later note `stacked on <parent-id> is cleared` cancels the marker. Do nothing more for that child.
 
-- The child is not dispatched (it has no branch and no PR): apply rule 6 of "How `pm` marks a stack" in `docs/stacked-prs.md`. Run `bd update <child-id> --append-notes "stacked on <parent-id> is cleared: PR #<n> merged <local date>."` Never use `--notes`, because it replaces all notes.
+- The child is not dispatched (it has no branch and no PR): apply rule 6 of "How `pm` marks a stack" in `docs/stacked-prs.md`. Run `bd update <child-id> --append-notes "stacked on <parent-id> is cleared: PR #<n> merged <local date>. This bead is not stacked. Build it from origin/main."` Never use `--notes`, because it replaces all notes.
 - The child has a branch or a PR: follow rules 7 to 12 of "Rules for agents" in that file. Do rule 8 before `gh stack sync`. Do not run `gh stack sync` in a stack worktree where a session works.
 
 Keep a stack worktree (`stack-<bottom-id>`) until the top PR of the stack merges.
@@ -86,7 +87,7 @@ Keep a stack worktree (`stack-<bottom-id>`) until the top PR of the stack merges
 
 Check each entry of `worktrees`.
 
-An entry with `exists: false` has no folder. Run `git worktree prune`, and put a line for it in the report. Do not do the checks below for it.
+An entry with `exists: false` has no folder. Run `git worktree prune --verbose`. Report each line that it prints. Do not do the checks below for it.
 
 Remove each other worktree only if all of these are true. Else keep it and report the first reason that fails.
 
@@ -99,11 +100,11 @@ Remove each other worktree only if all of these are true. Else keep it and repor
    - `claude agents --json` shows no other session with a `cwd` in the worktree.
    - If the bead notes give the worktree to a Codex session, no Codex process without a bead id runs.
 
-A Codex process with no bead id can work in any worktree. If one runs, list the worktrees that passed all checks. Before you remove them, ask the human once if a Codex session is open in one of them. Keep each worktree that has an open session. If you cannot ask, keep all of them and report them.
+A Codex process with no bead id can work in any worktree. If one runs, list the worktrees that passed all checks. Before you remove them, ask the human once whether a Codex session is open in one of them. Keep each worktree that has an open session. If you cannot ask, keep all of them and report them.
 
 Then, for each worktree that you can remove:
 
-1. If it has a `scratchpad/` folder with files, archive them. Use a new folder for each run, so that no old file hides a new one. `<date-time>` is the local time, for example `2026-12-10-153000`. `mkdir` without `-p` fails if the folder exists.
+1. If it has a `scratchpad/` folder with files, archive them. Use a new folder for each run, so that no old file hides a new one. `<date-time>` is the UTC time from `date -u +%Y-%m-%d-%H%M%S`, for example `2026-12-10-223000`. `mkdir` without `-p` fails if the folder exists. Run the commands of steps 1 and 2 in Git Bash, not in PowerShell.
 
    ```sh
    mkdir -p "<factory-root>/_scratchpad-archive/<id>" &&
@@ -133,7 +134,7 @@ On Windows, `git worktree remove` follows a directory junction and deletes the f
    ```
 
    `File Not Found` means that there are no links.
-2. (Windows only) Remove only the top-most links. A listed path that is under another listed path is not top-most. Never remove such a link, because it can be in the target of a junction, outside the worktree.
+2. (Windows only) Remove only the top-most links. A listed path that is under another listed path is not top-most. Never remove such a link. You reach it through another link, and the target of that link can be outside the worktree.
 
    Use one command for each link. Do not add `/s`. `rmdir` without `/s` removes the link and keeps the target. For a link to a file, use `del` instead of `rmdir`.
 
@@ -151,7 +152,7 @@ On Windows, `git worktree remove` follows a directory junction and deletes the f
    cmd /c 'rmdir /s /q "\\?\C:\path\to\OtherTongue-wt\<id>"'
    ```
 
-8. Run `git worktree prune`.
+8. Run `git worktree prune --verbose`. Report each line that it prints.
 9. If the folder still stays, report it, and the process that holds it if you know it. Do not stop a process that you did not start.
 
 On Linux and macOS, do steps 4 to 6 and 8. For a folder that git does not list, use `rm -rf` on the literal path. It does not follow symbolic links inside the folder.
@@ -160,7 +161,7 @@ Do not delete the folders in `leftoverFolders` that this run did not make. You c
 
 ## 6. Delete merged branches
 
-Delete a branch only if its bead is closed, no worktree has it checked out, and one proof holds. `git branch -d` refuses a squash-merged branch, so each command below checks the proof and then deletes. If the check fails, the command deletes nothing.
+Delete a branch only if its bead is closed, no worktree has it checked out, and one proof holds. `git branch -d` refuses a squash-merged branch, so each command below checks the proof and then deletes. If the check fails, the command deletes nothing. On Windows, run these commands in Git Bash.
 
 **Local, proof 1:** the tip is the head commit of a PR merged into `main` (`branches[].tipIsMergedHead` is `true`). `<head-sha>` is the `headRefOid` of that PR.
 

@@ -21,14 +21,14 @@ A stack is a chain of PRs where each PR is based on the branch of the PR below i
 6. If the parent PR merges before the child is dispatched, clear the `stacked on` marker of the child. The child then builds from `origin/main` as a bead that is not stacked. To clear the marker, append a note with this command. Never use `--notes`, because it replaces all notes.
 
    ```sh
-   bd update <child-id> --append-notes "stacked on <parent-id> is cleared: PR #<n> merged <local date>."
+   bd update <child-id> --append-notes "stacked on <parent-id> is cleared: PR #<n> merged <local date>. This bead is not stacked. Build it from origin/main."
    ```
 
-   The later note `stacked on <parent-id> is cleared` cancels the earlier `stacked on <parent-id>` marker. This applies to every reader of the marker, for example [`/build-bead` section 1](../.claude/skills/build-bead/SKILL.md) and `scripts/factory-status.mjs`.
+   A later note `stacked on <parent-id> is cleared` cancels the earlier marker. When you find `stacked on` in notes, read the later notes before you act on it. `scripts/factory-status.mjs` does this. [`/build-bead`](../.claude/skills/build-bead/SKILL.md) sections 1 and 2 do not say this yet (bead OtherTongue-g2y6).
 
 ## Rules for agents
 
-A bead is stacked when its notes say `stacked on <bead>` or `stack bottom`. A cleared `stacked on` marker does not count (rule 6 of [How `pm` marks a stack](#how-pm-marks-a-stack)).
+A bead is stacked when its notes say `stacked on <bead>` or `stack bottom`. Do not count a `stacked on` marker that a later note cleared (rule 6 of [How `pm` marks a stack](#how-pm-marks-a-stack)).
 
 1. The bottom PR of the stack merges first.
 2. Each layer is its own PR. Each layer has its own panel run and its own Review Packet.
