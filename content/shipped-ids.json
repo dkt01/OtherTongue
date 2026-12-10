@@ -14,6 +14,27 @@
     }
   },
   {
+    "id": "te-akshara-a",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
+    "id": "te-akshara-aa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
+    "id": "te-akshara-i",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
     "id": "te-andi",
     "first_pack": {
       "packId": "te-core",
@@ -336,6 +357,13 @@
     }
   },
   {
+    "id": "te-lesson-vowel-letters-1",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
     "id": "te-malli-cheppandi",
     "first_pack": {
       "packId": "te-core",
@@ -448,6 +476,13 @@
     }
   },
   {
+    "id": "te-note-vowel-letters",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
     "id": "te-parvaledu",
     "first_pack": {
       "packId": "te-core",
@@ -543,6 +578,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-unit-vowels-help",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
     }
   },
   {

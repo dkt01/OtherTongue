@@ -1,7 +1,7 @@
 {
   "te-core": {
-    "version": 8,
-    "sha256": "21d72ac87502d8a923ac0bfef106968e850dd6a7a1dd858f7c7e39280f762705",
-    "alphaSha256": "dfdd9bce7110de7954b7b002aab0c3c8b9e82cc427cd993d5aa738f9dfcae0c0"
+    "version": 9,
+    "sha256": "09b7062a52eae38a3cca4e983d9b01add6c9e527abbdc82dd56d3a2c86cc0912",
+    "alphaSha256": "189464219adca25fb88af7046d6a54d5ab5dd36b1d1c81b98a230019b2506d65"
   }
 }

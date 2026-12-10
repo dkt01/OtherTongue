@@ -4,5 +4,5 @@
   "id": "te-track-core",
   "language": "te",
   "title_en": "Core",
-  "units": ["te-unit-hello-name"]
+  "units": ["te-unit-hello-name", "te-unit-vowels-help"]
 }
