@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ok-take-care",
+  "language": "te",
+  "script": "సరే, జాగ్రత్త.",
+  "romanization_iso15919": "sarē, jāgratta.",
+  "romanization_casual": ["sare jaagratta", "sare jagratta", "sare jagrattha"],
+  "translation_en": "OK, take care.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings, and Courtesy & apologies",
+      "supports": ["existence"],
+      "note": "For each word, and for the use of the second word to someone who leaves. The two words as one reply are agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-bye-reply", "pending-grt-take-care"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

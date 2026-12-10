@@ -203,6 +203,13 @@
     }
   },
   {
+    "id": "te-ex-leaving-polite",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
     "id": "te-ex-namaste-how-are-you",
     "first_pack": {
       "packId": "te-core",
@@ -214,6 +221,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 7
+    }
+  },
+  {
+    "id": "te-ex-ok-bye-now",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
+    "id": "te-ex-ok-meet-again",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
+    "id": "te-ex-ok-take-care",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
     }
   },
   {
@@ -305,6 +333,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 3
+    }
+  },
+  {
+    "id": "te-lesson-bye-for-now",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
+    "id": "te-lesson-goodbye",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
     }
   },
   {
@@ -427,6 +469,13 @@
     }
   },
   {
+    "id": "te-note-goodbye",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
     "id": "te-note-how-are-you",
     "first_pack": {
       "packId": "te-core",
@@ -536,6 +585,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-unit-goodbyes",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
     }
   },
   {
