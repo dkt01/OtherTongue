@@ -7,14 +7,6 @@ export function isTeluguVoice(voice: { lang: string }): boolean {
 }
 
 /**
- * The app uses the device voice if the device has a Telugu one and the learner did not answer "No"
- * to the voice check (docs/specs/spaced-repetition.md section 6, step 4).
- */
-export function usableVoice(found: boolean, check: { answer: string } | null): boolean {
-  return found && check?.answer !== 'no';
-}
-
-/**
  * The Telugu voices, best first: a voice on the device (it works offline), then an Indian one,
  * then the browser default. A voice of another language is never in the result.
  */
@@ -48,6 +40,15 @@ export function needsVoiceCheck(check: VoiceCheck | null, voiceURI: string): boo
 /** True if the learner said that this voice did not speak Telugu. */
 export function voiceRejected(check: VoiceCheck | null, voiceURI: string): boolean {
   return check?.answer === 'no' && check.voiceURI === voiceURI;
+}
+
+/**
+ * The app uses the device voice if the device has a Telugu one and the learner did not answer "No"
+ * for that voice (docs/specs/spaced-repetition.md section 6, step 4). The home screen and the
+ * lesson player both ask here. `voiceURI` is null if the device has no Telugu voice.
+ */
+export function usableVoice(voiceURI: string | null, check: VoiceCheck | null): boolean {
+  return voiceURI !== null && !voiceRejected(check, voiceURI);
 }
 
 export const VOICE_LIST_TIMEOUT_MS = 2000;

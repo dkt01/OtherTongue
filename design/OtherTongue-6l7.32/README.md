@@ -417,7 +417,7 @@ Known, with no build action: almost every row has a "Draft" tag, which is repeat
 3. **"Got it"** (build requirement 3). Focus goes to the button of the first lesson.
 4. **Back to the row** (build requirement 6). The pane ends with a "Back to the list" button.
 5. **Browsers** (build requirement 11). Playwright runs the focus tests in Chromium and in Firefox. The screen reader runs are in bead OtherTongue-6l7.145.
-6. **Not in this build:** the "Progress" tab (bead OtherTongue-6l7.69), "Redo options" and the two redo actions (bead OtherTongue-6l7.70), and the "Settings" link, which has no screen yet. The due box does not say that the next lesson starts with up to 10 items, until lessons do that (bead OtherTongue-6l7.66).
+6. **Not in this build:** the "Progress" tab (bead OtherTongue-6l7.69), "Redo options" and the two redo actions (bead OtherTongue-6l7.70), and the "Settings" link, which has no screen yet.
 7. **Phone order.** On a phone, the next script lesson comes before the list, as the focus order rule says. Screen 4 draws it after the list.
 8. **Text that differs from the drawing.** The draft line says "Draft means: not yet checked by a native speaker." A letter tile that is not in review shows "Not yet", and a screen reader hears "Not yet in review". With one lesson, the no "Next" text uses the singular.
 

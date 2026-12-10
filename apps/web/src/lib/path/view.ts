@@ -99,3 +99,13 @@ export function noNextText(tab: Tab, total: number, notDone: number) {
         : `${notDone} ${kind}s are not done. Open them from the list.`,
   };
 }
+
+/**
+ * What the due box says after the count (design/OtherTongue-6l7.32, screens 2, 9 and 11). The 10
+ * is `MAX_DUE_IN_LESSON`. A test compares them, so this file does not load the scheduler.
+ */
+export function dueNote(hasNext: boolean, notDone: number): string {
+  if (hasNext) return 'Your next lesson starts with up to 10 of them.';
+  const how = notDone === 0 ? 'Practice a lesson again' : 'Open or practice a lesson';
+  return `Reviews come inside lessons. ${how}, and it starts with up to 10 of them.`;
+}

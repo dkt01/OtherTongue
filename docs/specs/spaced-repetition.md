@@ -167,7 +167,7 @@ The engine gives no intent for a skipped step, so no event has a `skipped` grade
 
 ## 6. Due reviews in a lesson
 
-`apps/web/src/lib/srs/due.ts` does these steps for the caller, the lesson player (ADR-0011 section 5). v1 has no review session. The scheduler module does none of them, except `dueCards`.
+`apps/web/src/lib/srs/due.ts` does these steps for its callers, the lesson player and the due count of the home screen (ADR-0011 section 5). v1 has no review session. The scheduler module does none of them, except `dueCards`.
 
 When a lesson starts:
 
@@ -180,7 +180,7 @@ When a lesson starts:
      - If the prompt facet is `audio`: the target.
      - If the answer facet is `audio`: the target and each choice. The learner can listen to any of them.
    - A choice that the step cannot sound needs no audio. The `accepts` items of a `recall` step need none.
-   - The device can play an item if the pack ships a clip for it. It can also play it if the device has a Telugu voice and the voice check answer is not "No".
+   - The device can play an item if the pack ships a clip for it. It can also play it if the device has a Telugu voice and the voice check answer for that voice is not "No" ([ADR-0006](../adr/0006-tts-model-credits-and-clip-replacement.md) D9, rule 3).
    - In an alpha pack, use a step of a draft lesson only if the current lesson is a draft lesson.
    - A lesson record with no `draft` field is a draft ([lessons.md](lessons.md), "Alpha mode").
 5. For each card, take the source steps whose target is the card's ref. Track order is tracks, then their units, then their lessons, then their steps. A lesson that no unit lists gives no source step ([progress.md](progress.md) section 4, rule 1). Take the last step in track order whose facets equal `card.facets`. If none does, take the last step in track order. This covers facets from a `matching` review that no source step has. If the ref has no source step, remove the card.
@@ -230,7 +230,7 @@ Tests of bead OtherTongue-6l7.63 are in `apps/web/src/lib/srs/scheduler.test.ts`
 | A ref that is missing from the pack, or superseded | Not offered | 6l7.66 |
 | A refresher that quizzes a due item | No due review for that item | 6l7.66 |
 | "Sound steps" off, 10 due cards with only audio steps | None offered. Other due cards take the places | 6l7.66 |
-| "Sound steps" on, no Telugu voice (or voice check "No") and no clip | The same result. With a shipped clip, the audio step stays a source step | 6l7.66 |
+| "Sound steps" on, no Telugu voice (or voice check "No" for that voice) and no clip | The same result. With a shipped clip, the audio step stays a source step | 6l7.66 |
 | An item that only `matching` steps quiz | Not offered | 6l7.66 |
 | The due count with a card that has no source step | The card is not counted | 6l7.66 |
 | An alpha pack, a non-draft lesson | No step of a draft lesson is copied | 6l7.66 |

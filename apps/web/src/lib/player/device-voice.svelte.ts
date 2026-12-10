@@ -6,7 +6,7 @@ import { getContext, setContext } from 'svelte';
 import type { VoiceCheck } from '../settings/definitions';
 import type { SettingsStore } from '../settings/settings.svelte';
 import { playItem, type Playback } from './playback';
-import { needsVoiceCheck, pickTeluguVoice, voiceRejected } from './voice';
+import { needsVoiceCheck, pickTeluguVoice, usableVoice, voiceRejected } from './voice';
 
 /** The word of the voice check: "namaskaram", hello. It is spoken, never shown. */
 export const TEST_WORD = { ref: 'te-namaskaram', script: 'నమస్కారం' };
@@ -26,7 +26,7 @@ export function createDeviceVoice(settings: SettingsStore) {
   let test: Playback | undefined;
 
   const rejected = () => voiceURI !== null && voiceRejected(settings.get('voiceCheck'), voiceURI);
-  const hasVoice = () => voiceURI !== null && !rejected();
+  const hasVoice = () => usableVoice(voiceURI, settings.get('voiceCheck'));
 
   function playTest() {
     testFailed = false;
