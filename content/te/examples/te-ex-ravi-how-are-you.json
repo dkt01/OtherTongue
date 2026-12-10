@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ravi-how-are-you",
+  "language": "te",
+  "script": "రవీ, ఎలా ఉన్నావు?",
+  "romanization_iso15919": "ravī, elā unnāvu?",
+  "romanization_casual": ["ravee elaa unnaavu", "ravi ela unnavu"],
+  "translation_en": "Ravi, how are you?",
+  "register": "colloquial",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-chinna-request",
+      "locator": "Story dialogue: greeting at an airport",
+      "supports": ["existence", "form"],
+      "note": "For the question. The long vowel in the called name is agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-call-name"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

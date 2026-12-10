@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-how-are-you",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "How are you?",
+  "new_items": ["te-ela-unnaru", "te-bagunnanu", "te-ela-unnavu"],
+  "steps": [
+    { "kind": "present", "items": ["te-ela-unnaru", "te-bagunnanu"], "say_aloud": true },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ela-unnaru",
+        "answer": "gloss",
+        "choices": ["te-bagunnanu", "te-mee-peru-enti"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-bagunnanu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-ela-unnaru", "te-thanks"]
+      }
+    },
+    { "kind": "present", "items": ["te-ela-unnavu"], "say_aloud": true },
+    { "kind": "note", "note": "te-note-how-are-you" },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ela-unnavu",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ela-unnaru", "te-bagunnanu"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": [
+        "te-ex-greet-how-are-you",
+        "te-ex-well-thanks",
+        "te-ex-ravi-how-are-you",
+        "te-ex-fine-casual"
+      ],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-well-thanks",
+        "answer": "gloss",
+        "choices": ["te-ex-greet-how-are-you", "te-ex-ravi-how-are-you"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": { "type": "recall", "target": "te-ela-unnaru", "prompt": "gloss" }
+    },
+    { "kind": "quiz", "quiz": { "type": "recall", "target": "te-bagunnanu", "prompt": "gloss" } },
+    { "kind": "quiz", "quiz": { "type": "recall", "target": "te-ela-unnavu", "prompt": "gloss" } }
+  ]
+}

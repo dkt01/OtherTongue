@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-yes-my-name-sita",
+  "language": "te",
+  "script": "అవును, నా పేరు సీత.",
+  "romanization_iso15919": "avunu, nā pēru sīta.",
+  "romanization_casual": ["avunu naa peru seetha", "avunu na peru sita"],
+  "translation_en": "Yes, my name is Seetha.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Introducing yourself and Question words & answers",
+      "supports": ["existence", "form"],
+      "note": "For the word for yes and the name pattern."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
