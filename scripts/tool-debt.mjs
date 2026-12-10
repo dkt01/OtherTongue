@@ -10,9 +10,8 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { parseSince, parseWorktreeList } from './factory-status.mjs';
+import { BD_ENV, BEAD_PREFIX, parseSince, parseWorktreeList } from './factory-status.mjs';
 
-const BEAD_PREFIX = 'OtherTongue-';
 const LABEL = 'tool-debt';
 const DEFAULT_AREA = 'factory';
 const DEFAULT_SINCE = '14d';
@@ -21,14 +20,15 @@ const REPO_DIR = fileURLToPath(new URL('..', import.meta.url));
 
 export const EXIT = { ok: 0, failed: 1, usage: 2, candidates: 3 };
 
-export const THRESHOLD = `Record a factory tool problem: a skill, agent prompt, doc, script, hook, CI config,
-test harness, or bd/gh/git/agent CLI use that is broken, outdated or wrong, lacks a
-feature so that you needed a workaround, or fails on files your bead did not change.
+export const THRESHOLD = `Record a problem with a factory tool: a skill, agent prompt, doc, script, hook, CI
+config, test harness, or the use of bd, gh, git or an agent CLI. Such a tool is
+broken, outdated or wrong, lacks a feature that you need, or fails on files that
+your bead did not change.
 Record it if it forced a workaround, cost 2 or more failed attempts, blocked a gate
 or a bead, or was seen before.
-Do not record: your own one-off mistake when the doc was right; a product bug (file a
-normal bug bead with discovered-from, label escaped if it is already merged); a
-one-time outage of an outside service; a style preference.
+Do not record: your own one-off mistake when the doc was right; a one-time outage of
+an outside service; a style preference. A product bug is not tool debt. File it as a
+normal bug bead with discovered-from. If its code is merged, add the label "escaped".
 Never record details of a home network.`;
 
 export const HELP = `${THRESHOLD}
@@ -42,6 +42,8 @@ Usage:
   node scripts/tool-debt.mjs file --target <path or tool> --dry-run [--all]
   node scripts/tool-debt.mjs report [--since <date or 14d>] [--json]
 
+  --target      A file path, or a tool name. Write a skill name without the slash
+                (build-bead). Git Bash changes /build-bead into a Windows path.
   --blocks      The problem blocks a gate or the --from bead. Priority P1, and
                 the --from bead depends on the tool debt bead.
   --seen-again  The same problem as bead <id>: add a note there. Needs --what,
@@ -79,12 +81,7 @@ export function bdRunner(command = ['bd'], cwd = REPO_DIR) {
     const [program, ...first] = command;
     const result = spawnSync(program, [...first, ...readOnly, '--sandbox', ...args], {
       cwd,
-      env: {
-        ...process.env,
-        BD_EXPORT_AUTO: 'false',
-        BD_BACKUP_ENABLED: 'false',
-        BD_DOLT_AUTO_PUSH: 'false',
-      },
+      env: { ...process.env, ...BD_ENV },
       encoding: 'utf8',
       timeout: 60_000,
       maxBuffer: 128 * 1024 * 1024,
@@ -114,7 +111,11 @@ const listBeads = (bd, ...filter) =>
 // Target and search
 // ---------------------------------------------------------------------------
 
-const isFileName = (text) => /\.[A-Za-z][A-Za-z0-9]{0,7}$/.test(text);
+/** A path has a slash or a file extension, or it exists in the repository (`Dockerfile`). */
+const isPath = (target, root) =>
+  target.includes('/') ||
+  /\.[A-Za-z][A-Za-z0-9]{0,7}$/.test(target) ||
+  existsSync(join(root, target));
 
 /** The repository folders: this checkout, and each worktree that git knows. */
 function repoRoots() {
@@ -153,31 +154,73 @@ export function normalizeTarget(raw, { roots = repoRoots(), cwd = process.cwd() 
     const fromRoot = slashes(relative(root, resolve(cwd, target)));
     if (!fromRoot.startsWith('..') && !isAbsolute(fromRoot)) return fromRoot;
   }
-  const isPath = target.includes('/') || isFileName(target) || existsSync(join(root, target));
-  return isPath ? target : target.toLowerCase().replace(/\s+/g, ' ');
+  return isPath(target, root) ? target : target.toLowerCase().replace(/\s+/g, ' ');
 }
 
 const isDebt = (bead) => (bead.labels ?? []).includes(LABEL);
 const isOpen = (bead) => bead.status !== 'closed';
 const seenCount = (bead) => Number(bead.metadata?.seen) || 1;
 
+/** File names that many folders have. A bead must name the folder too. */
+const GENERIC_NAMES = new Set([
+  '+layout.svelte',
+  '+page.svelte',
+  '+page.ts',
+  'agents.md',
+  'cargo.toml',
+  'claude.md',
+  'config.toml',
+  'dockerfile',
+  'index.html',
+  'index.js',
+  'index.md',
+  'index.mjs',
+  'index.ts',
+  'lib.rs',
+  'main.rs',
+  'main.ts',
+  'mod.rs',
+  'package-lock.json',
+  'package.json',
+  'readme.md',
+  'skill.md',
+  'tsconfig.json',
+  'types.ts',
+]);
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const wholeName = (source) => new RegExp(`(?<![\\w.-])${source}(?![\\w-])`, 'i');
+
+/** How a bead text can name a file. */
+function fileMentions(key) {
+  const [name, folder] = key.split('/').reverse();
+  if (!GENERIC_NAMES.has(name)) return [wholeName(escapeRegExp(name))];
+  // A generic name at the repository root counts only where no folder comes before it.
+  if (!folder) return [new RegExp(`(?<![\\w./\\\\-])${escapeRegExp(name)}(?![\\w-])`, 'i')];
+  return [wholeName(`${escapeRegExp(folder)}[/\\\\]${escapeRegExp(name)}`)];
+}
+
 /**
  * Beads that can be the same problem. First the beads with the same `debt_target`, then the
- * beads that name the file in the title or the description. For a tool name, only the title
- * counts, because short names such as `bd` are in most descriptions.
+ * beads that name the file in the title or the description. A generic file name such as
+ * `SKILL.md` counts only with its folder. A skill file also matches the skill name, as
+ * `/name` in the text or as the target of the bead. For a tool name, only the title counts,
+ * because short names such as `bd` are in most descriptions.
  */
-export function findCandidates(beads, target) {
+export function findCandidates(beads, target, root = REPO_DIR) {
   const key = target.toLowerCase();
-  const isPath = key.includes('/') || isFileName(key);
-  const name = isPath ? key.split('/').at(-1) : key;
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const mention = new RegExp(`(?<![\\w.-])${escaped}(?![\\w-])`, 'i');
+  const path = isPath(target, root);
+  const skill = key.match(/(?:^|\/)skills\/([^/]+)\/skill\.md$/)?.[1];
+  const mentions = path ? fileMentions(key) : [wholeName(escapeRegExp(key))];
+  if (skill) {
+    mentions.push(new RegExp(`(?<![\\w./\\\\-])/${escapeRegExp(skill)}(?![\\w/\\\\-])`, 'i'));
+  }
   const found = beads.flatMap((bead) => {
-    if (String(bead.metadata?.debt_target ?? '').toLowerCase() === key) {
-      return [{ bead, match: 'target' }];
-    }
-    const text = isPath ? `${bead.title}\n${bead.description ?? ''}` : bead.title;
-    return mention.test(text) ? [{ bead, match: 'name' }] : [];
+    const own = String(bead.metadata?.debt_target ?? '').toLowerCase();
+    if (own === key) return [{ bead, match: 'target' }];
+    const text = path ? `${bead.title}\n${bead.description ?? ''}` : bead.title;
+    const named = (skill && own === skill) || mentions.some((mention) => mention.test(text));
+    return named ? [{ bead, match: 'name' }] : [];
   });
   return found.sort(
     (a, b) => (a.match === 'name') - (b.match === 'name') || a.bead.id.localeCompare(b.bead.id),
@@ -217,7 +260,8 @@ export function priorityFor(seen, blocks) {
 function requireValues(values, names) {
   const missing = names.filter((name) => !values[name]?.trim());
   if (missing.length) {
-    throw new UsageError(`missing: ${missing.map((name) => `--${name}`).join(', ')}`);
+    const options = missing.map((name) => `--${name}`).join(', ');
+    throw new UsageError(`Add these required options: ${options}`);
   }
 }
 
@@ -229,8 +273,7 @@ function findBead(bd, id) {
   }
 }
 
-const hasEdge = (bead, to, type) =>
-  (bead.dependencies ?? []).some((d) => d.depends_on_id === to && (!type || d.type === type));
+const hasEdge = (bead, to) => (bead.dependencies ?? []).some((d) => d.depends_on_id === to);
 
 /** Runs the steps that follow the first write, and says what to do if one of them fails. */
 function afterWrite(bd, done, steps) {
@@ -295,7 +338,10 @@ function seenAgain({ bd, values, target, now, out }) {
   );
   if (!bead) throw new UsageError(`--seen-again: ${wanted} is not a ${LABEL} bead`);
   if (!isOpen(bead)) {
-    throw new UsageError(`--seen-again: ${bead.id} is closed. File with --new and name it.`);
+    throw new UsageError(
+      `--seen-again: ${bead.id} is closed. If the problem is back, use --new instead, ` +
+        `and write ${bead.id} in --what.`,
+    );
   }
   const from = findBead(bd, values.from);
   const sentence = (text) => (/[.!?]\s*$/.test(text) ? text : `${text}.`);
@@ -333,6 +379,12 @@ function seenAgain({ bd, values, target, now, out }) {
   return EXIT.ok;
 }
 
+/** All tool debt beads, split into open and closed. */
+function debtBeads(bd) {
+  const all = listBeads(bd, '--label', LABEL).filter(isDebt);
+  return { open: all.filter(isOpen), closed: all.filter((b) => !isOpen(b)) };
+}
+
 function file({ bd, values, now, out, roots }) {
   if (values['seen-again'] && values.new) {
     throw new UsageError('use --seen-again or --new, not both');
@@ -343,10 +395,8 @@ function file({ bd, values, now, out, roots }) {
   if (values['dry-run']) {
     requireValues(values, ['target']);
     const target = normalize();
-    const beads = values.all
-      ? listBeads(bd)
-      : listBeads(bd, '--label', LABEL).filter((b) => isDebt(b) && isOpen(b));
-    const candidates = findCandidates(beads, target);
+    const beads = values.all ? listBeads(bd) : debtBeads(bd).open;
+    const candidates = findCandidates(beads, target, roots?.[0]);
     const scope = values.all ? 'all beads' : `open ${LABEL} beads`;
     out(`Dry run. Target: ${target}. Searched ${scope}. Nothing is written.\n`);
     out(candidates.length ? `${formatCandidates(candidates)}\n` : 'No candidates.\n');
@@ -365,14 +415,19 @@ function file({ bd, values, now, out, roots }) {
   }
   const target = normalize();
   if (!values.new) {
-    const open = listBeads(bd, '--label', LABEL).filter((b) => isDebt(b) && isOpen(b));
-    const candidates = findCandidates(open, target);
+    const { open, closed } = debtBeads(bd);
+    const candidates = findCandidates(open, target, roots?.[0]);
     if (candidates.length) {
       out(`Open ${LABEL} beads that can be the same problem as ${target}:\n`);
       out(`${formatCandidates(candidates)}\n`);
       out('Nothing is written. Read them (bd show <id>), then run the command again with\n');
       out('--seen-again <id> (same problem) or --new (different problem).\n');
       return EXIT.candidates;
+    }
+    const old = findCandidates(closed, target, roots?.[0]);
+    if (old.length) {
+      out(`Similar ${LABEL} beads (closed, may be a regression):\n`);
+      out(`${formatCandidates(old)}\n`);
     }
   }
   return createBead({ bd, values, target, now, out });
@@ -392,17 +447,31 @@ function median(numbers) {
   const sorted = [...numbers].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   const value = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-  return Math.round(value * 10) / 10;
+  return oneDecimal(value);
 }
+
+/** True if the duplicate link or the close reason of the bead names one of the beads in `ids`. */
+function repeatsOneOf(bead, ids) {
+  const reason = new RegExp(`\\bduplicate of\\s+(?:${BEAD_PREFIX})?([a-z0-9]+(?:\\.\\d+)*)`, 'i');
+  const named = bead.close_reason?.match(reason)?.[1];
+  return (
+    (bead.dependencies ?? []).some((d) => d.type === 'duplicates' && ids.has(d.depends_on_id)) ||
+    ids.has(`${BEAD_PREFIX}${named}`)
+  );
+}
+
+const oneDecimal = (number) => Math.round(number * 10) / 10;
 
 /** The measures of the tool-debt rule, from a list of all beads. */
 export function buildReport(beads, since) {
   const inPeriod = (time) => Boolean(time) && new Date(time) >= since;
   const debt = beads.filter(isDebt).sort((a, b) => a.id.localeCompare(b.id));
+  const debtIds = new Set(debt.map((b) => b.id));
   const openDebt = new Set(debt.filter(isOpen).map((b) => b.id));
   const current = (b) => isOpen(b) || inPeriod(b.closed_at);
-  const days = (b) =>
-    Math.round(((new Date(b.closed_at) - new Date(b.created_at)) / 86_400_000) * 10) / 10;
+  const days = (b) => oneDecimal((new Date(b.closed_at) - new Date(b.created_at)) / 86_400_000);
+  // A duplicate often has no label, so the bead that it repeats also counts.
+  const duplicates = beads.filter((b) => isDuplicate(b) && (isDebt(b) || repeatsOneOf(b, debtIds)));
   const p1 = debt
     .filter((b) => b.priority === 1 && !isOpen(b) && inPeriod(b.closed_at) && !isDuplicate(b))
     .map((b) => ({ id: b.id, days: days(b) }));
@@ -413,7 +482,10 @@ export function buildReport(beads, since) {
       .filter((b) => seenCount(b) >= 2 && current(b) && !isDuplicate(b))
       .map((b) => ({ id: b.id, seen: seenCount(b) }))
       .sort((a, b) => b.seen - a.seen),
-    closedAsDuplicate: debt.filter((b) => isDuplicate(b) && inPeriod(b.closed_at)).map((b) => b.id),
+    closedAsDuplicate: duplicates
+      .filter((b) => inPeriod(b.closed_at))
+      .map((b) => b.id)
+      .sort((a, b) => a.localeCompare(b)),
     blockedBeads: beads.filter(isOpen).flatMap((bead) => {
       const blockedBy = (bead.dependencies ?? [])
         .filter((d) => d.type === 'blocks' && openDebt.has(d.depends_on_id))

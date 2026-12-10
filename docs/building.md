@@ -697,8 +697,8 @@ output into a PR or another public place.
 
 A tool debt bead records a problem with a factory or developer tool, such as a
 skill, a doc, a script or a test harness. It has the label `tool-debt`. Use
-this script to file one. It searches first, so that a repeat adds a note to the
-old bead and raises its priority.
+this script to file one. It searches first, so that you can add a repeat to the
+old bead as a note.
 
 ```bash
 node scripts/tool-debt.mjs --help      # what to record, and all options
@@ -713,24 +713,42 @@ node scripts/tool-debt.mjs file --target <path or tool> --dry-run --all    # als
 node scripts/tool-debt.mjs report --since 14d [--json]
 ```
 
-`file` also takes `--repro`, `--cost`, `--area <label>` (default `factory`) and
-`--blocks`. `--target` is a file path or a tool name. The script writes a path
-relative to the repository root, and a tool name in lowercase.
+To create a bead, `file` needs `--target`, `--title`, `--what`, `--expected`,
+`--workaround` and `--from`. With `--seen-again`, it needs only `--what`,
+`--workaround` and `--from`. With `--dry-run`, it needs only `--target`.
+`--repro`, `--cost`, `--area <label>` (default `factory`) and `--blocks` are
+optional.
 
-The script searches the open `tool-debt` beads. A bead is a candidate if its
-metadata key `debt_target` is the same target, or if it names the file in its
-title or description. For a tool name, only the title counts. If there is a
-candidate, the script writes nothing and exits with code 3. Run the same
-command again with one of these options:
+`--target` is a file path or a tool name. The script writes a path relative to
+the repository root, and a tool name in lowercase. Write a skill name without the
+leading slash (`build-bead`), because Git Bash changes `/build-bead` into a
+Windows path.
+
+The script searches the open `tool-debt` beads. A bead is a candidate in these
+cases:
+
+- Its metadata key `debt_target` is the same target.
+- The target is a file, and the title or description names that file. A common
+  name such as `SKILL.md`, `README.md` or `package.json` counts only with its
+  folder (`build-bead/SKILL.md`).
+- The target is a skill file, and the bead names the skill (`/build-bead`).
+- The target is a tool name, and the title names the tool.
+
+If there is a candidate, the script writes nothing and exits with code 3. Run
+the same command again with one of these options:
 
 | Option | Result |
 |---|---|
-| `--seen-again <id>` | The same problem. Adds a `seen again` note to the bead, adds 1 to its `seen` count and raises its priority. |
+| `--seen-again <id>` | The same problem. Adds a `seen again` note to the bead and adds 1 to its `seen` count. Raises its priority as shown below. |
 | `--new` | A different problem. Creates a new bead. |
 
 A new bead has priority P3. The second sighting makes it P2, and the third
 makes it P1. With `--blocks`, the bead is P1 at once, and the `--from` bead
 depends on it until it is closed. The script never lowers a priority.
+
+If only a closed bead matches, the script creates the new bead and lists the
+closed one as a possible regression. Do not run two `--seen-again` commands for
+one bead at the same time, because one of the two counts can be lost.
 
 | Exit code | Meaning |
 |---|---|
@@ -746,13 +764,13 @@ is the last 14 days. `--since` takes the same values as in
 | Line | JSON key | Content |
 |---|---|---|
 | New items | `newItems` | `tool-debt` beads created in the period. |
-| Items seen 2 or more times | `seenAgain` | Open beads, and beads closed in the period, with a `seen` count of 2 or more. |
-| Closed as duplicates | `closedAsDuplicate` | Beads closed in the period with `bd duplicate`, or with a close reason that says duplicate. The target is 0. |
+| Items seen 2 or more times | `seenAgain` | Open `tool-debt` beads, and ones closed in the period, with a `seen` count of 2 or more. Duplicates are not counted. |
+| Closed as duplicates | `closedAsDuplicate` | Beads closed in the period as a duplicate: `tool-debt` beads, and beads without the label that repeat a `tool-debt` bead. A duplicate has a `bd duplicate` link, or a close reason that starts with "duplicate" or says "duplicate of". The target is 0. |
 | Beads blocked by an open item | `blockedBeads` | Open beads that depend on an open `tool-debt` bead now. |
-| Days to close P1 items | `p1DaysToClose` | Days from creation to close, for P1 beads closed in the period. |
+| Days to close P1 items | `p1DaysToClose` | Days from creation to close, and their median, for P1 `tool-debt` beads closed in the period. Duplicates are not counted. |
 
 The script runs only `bd list`, `bd show`, `bd create`, `bd update` and
-`bd dep add`. It does not sync or export the beads data.
+`bd dep add`. It turns off the automatic export, backup and push of `bd`.
 
 ## Factory usage
 

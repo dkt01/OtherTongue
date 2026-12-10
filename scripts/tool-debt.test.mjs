@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -106,6 +106,23 @@ describe('target', () => {
     assert.equal(normalize(`${ROOT}-wt/ab1/scripts/x.mjs`), 'scripts/x.mjs');
   });
 
+  test('a path relative to a subfolder becomes relative to the root', () => {
+    const root = join(temp, 'repo');
+    mkdirSync(join(root, 'apps', 'web'), { recursive: true });
+    writeFileSync(join(root, 'apps', 'web', 'vite.config.ts'), '');
+    const options = { roots: [root], cwd: join(root, 'apps') };
+    assert.equal(normalizeTarget('web/vite.config.ts', options), 'apps/web/vite.config.ts');
+  });
+
+  test('a file with no extension is a path, in the target and in the search', () => {
+    const root = join(temp, 'extensionless');
+    mkdirSync(root);
+    writeFileSync(join(root, 'Dockerfile'), '');
+    assert.equal(normalizeTarget('Dockerfile', { roots: [root], cwd: root }), 'Dockerfile');
+    const beads = [bead('a', { description: 'the Dockerfile has an old base image' })];
+    assert.equal(findCandidates(beads, 'Dockerfile', root).length, 1);
+  });
+
   test('a tool name is lowercase', () => {
     assert.equal(normalize('  GH  PR Create '), 'gh pr create');
     assert.equal(normalize('/build-bead'), 'build-bead');
@@ -130,6 +147,43 @@ describe('search', () => {
         ['b', 'name'],
         ['c', 'name'],
       ],
+    );
+  });
+
+  test('a generic file name needs its folder, so two SKILL.md targets differ', () => {
+    const skills = [
+      bead('a', { description: 'see .claude/skills/build-bead/SKILL.md:40' }),
+      bead('b', { description: 'see .claude\\skills\\review-panel\\SKILL.md' }),
+      bead('c', { title: 'a SKILL.md has no owner' }),
+    ];
+    const ids = (name) =>
+      findCandidates(skills, `.claude/skills/${name}/SKILL.md`).map((c) => c.bead.id.slice(-1));
+    assert.deepEqual(ids('build-bead'), ['a']);
+    assert.deepEqual(ids('review-panel'), ['b']);
+  });
+
+  test('a skill file also matches the skill name', () => {
+    const named = [
+      bead('a', { title: '/build-bead skips the worktree' }),
+      bead('b', { description: 'run `/build-bead` again' }),
+      bead('c', { metadata: { debt_target: 'build-bead' } }),
+      bead('d', { description: 'see docs/build-bead and /build-beads' }),
+    ];
+    const found = findCandidates(named, '.claude/skills/build-bead/SKILL.md');
+    assert.deepEqual(
+      found.map((c) => c.bead.id.slice(-1)),
+      ['a', 'b', 'c'],
+    );
+  });
+
+  test('a generic name at the root does not match the same name in a folder', () => {
+    const readmes = [
+      bead('a', { description: 'README.md is out of date' }),
+      bead('b', { description: 'see apps/web/README.md' }),
+    ];
+    assert.deepEqual(
+      findCandidates(readmes, 'README.md').map((c) => c.bead.id.slice(-1)),
+      ['a'],
     );
   });
 
@@ -202,7 +256,16 @@ describe('file', () => {
       bead('shut', { status: 'closed', metadata }),
       bead('plain', { labels: [], metadata }),
     ]);
-    assert.equal(run(fileArgs(), bd).code, EXIT.ok);
+    const result = run(fileArgs(), bd);
+    assert.equal(result.code, EXIT.ok);
+    assert.equal(bd.writes()[0][0], 'create');
+    assert.match(result.output, /closed, may be a regression/);
+    assert.match(result.output, /OtherTongue-shut/);
+    assert.doesNotMatch(result.output, /OtherTongue-plain/);
+  });
+
+  test('with no closed match says nothing about a regression', () => {
+    assert.doesNotMatch(run(fileArgs(), fakeBd([work])).output, /regression/);
   });
 
   test('--new creates a bead in spite of a match', () => {
@@ -432,6 +495,22 @@ describe('report', () => {
     const json = run(['report', '--since', '2026-12-01', '--json'], bd);
     assert.equal(JSON.parse(json.output).newItems.length, 5);
     assert.deepEqual(bd.writes(), []);
+  });
+
+  test('counts a duplicate of a tool debt bead that has no label', () => {
+    const unlabelled = (id, extra) => bead(id, closed({ labels: [], ...extra }));
+    const link = (to) => ({ dependencies: [{ depends_on_id: to, type: 'duplicates' }] });
+    const beads = [
+      bead('debt'),
+      bead('other', { labels: [] }),
+      unlabelled('linked', link('OtherTongue-debt')),
+      unlabelled('reason', { close_reason: 'Duplicate of debt.' }),
+      unlabelled('unrelated', link('OtherTongue-other')),
+    ];
+    assert.deepEqual(buildReport(beads, since).closedAsDuplicate, [
+      'OtherTongue-linked',
+      'OtherTongue-reason',
+    ]);
   });
 
   test('with no data', () => {
