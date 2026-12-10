@@ -202,8 +202,9 @@ the installed workspace dependencies.
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
 | `npm run lint` | ESLint. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
-| `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree) and the DNS updater tests (`npm run test:infra`). |
+| `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater tests (`npm run test:infra`) and the factory script tests (`npm run test:scripts`). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Needs `sh` and `curl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test is skipped on Windows. |
+| `npm run test:scripts` | Tests the [factory status](#factory-status) script (`node --test`). The tests use fake command output, so they need no `gh`, `bd`, Docker or agent tools. CI runs it inside `npm test`. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. Install the browser once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
@@ -609,6 +610,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities, then push the tested image on `main` | No | `Caddy image (amd64)`, `Push Caddy image (amd64)` |
 | Compose configuration and stack smoke test | No | `Caddy image (amd64)` |
 | DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
+| Factory status script tests (`npm run test:scripts`) | No | `Web (format, lint, check, test, build)` |
 | Pack version check against the base commit (`check-base-cli.ts`, run from the repository root) | No | `Content (schema, validate)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | Content rules against the base commit (`npm run content:validate -- --base <git ref>`) | No | `Content (schema, validate)` |
@@ -654,6 +656,48 @@ Copy `infra/.env.example` to `infra/.env` for the Compose CLI. For Portainer, se
 | `OT_CADDY_DIGEST`, `OT_UPDATER_DIGEST` | Corresponding registry SHA-256 digests without the `sha256:` prefix. |
 | `OT_DNS_UPDATER_SECRET_PATH` | Absolute host path of the updater token file. Compose mounts it as `/run/secrets/dns_updater_token`. |
 | `OT_HOP_NETWORK` | Name of the external internal network shared with the front proxy. |
+
+## Factory status
+
+Run this command to see the state of the factory before you clean up after
+merged PRs or start new bead sessions.
+
+```bash
+node scripts/factory-status.mjs --help
+node scripts/factory-status.mjs                      # JSON
+node scripts/factory-status.mjs --text --since 2d    # short tables
+```
+
+`--since` selects the merged PRs to list. It takes a number of days (`2d`), a
+local date (`YYYY-MM-DD`) or an ISO time. The default is 7 days. A run can
+take 30 seconds or more.
+
+| Key | Content |
+|---|---|
+| `mergedPrs` | PRs merged in the period, with the bead id from the branch or the title. `beadId` is `null` for a PR that matches no bead. |
+| `openPrs` | Open PRs: draft state, labels, mergeable state, base branch, bead id, and the PR number from a first line `Stacked on #N`. |
+| `beads` | Each bead of a listed PR, worktree or branch: status, labels, `human` flag, stack markers and the worktree path from the notes. |
+| `worktrees` | Git worktrees under the factory root: branch, HEAD, changed files (`dirty`), and `untracked` and `ignored` files that are not build output. |
+| `leftoverFolders` | Folders under the factory root that are not Git worktrees, for example after a failed delete. A person or an agent must check each one before a delete. |
+| `branches` | Local `bead/*` branches. `tipIsMergedHead: true` proves that GitHub merged the branch tip. Use it because `git branch -d` fails after a squash merge. |
+| `sessions` | Claude Code sessions of this repository (`claude agents --json`) and all running Codex processes. A Codex entry has only the process id and the bead id. |
+| `containers` | Docker containers with a name that starts with `ot-`. |
+| `mainCi` | The last 5 workflow runs on `main`. |
+| `warnings` | Sources that did not answer. |
+
+The command needs `git`. It uses `gh`, `bd`, `claude`, `codex` and Docker
+if they are available. A tool that is missing or fails gives a warning and an
+empty list, not an error. A value of `null` means unknown. For example,
+`dirty: null` does not mean that a worktree is clean. Read `warnings` before
+you delete anything.
+
+The command changes nothing. It runs only the commands on a read-only list in
+the script. It does not run `git fetch`, so the upstream state of a branch
+comes from the last fetch. Run `git fetch --prune` first if you need the
+current state.
+
+The output has local paths and session names. Remove them before you copy the
+output into a PR or another public place.
 
 ## Factory usage
 
