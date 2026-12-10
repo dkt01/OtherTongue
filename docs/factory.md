@@ -33,6 +33,11 @@ Work moves through these stations in this sequence:
 1. Do not commit to `main`. Do not push to `main`. Do not merge a PR.
 2. Do not put secrets, tokens or personal data in code, logs, beads or PRs.
 3. Do one bead in one PR. If you find more work, make a new bead with `--deps discovered-from:<id>`. Do not grow the scope. For an escaped defect, `<id>` is the bead that added the bug, not the bead that you work on (section 11).
+   - **Tool debt** is a skill, agent prompt, doc, script, hook, CI config, test harness or CLI use (`bd`, `gh`, `git`, an agent CLI) that is broken, outdated or wrong, lacks a feature that you need, or fails on files that your bead did not change.
+   - Record it if it forced a workaround, cost 2 or more failed attempts, blocked a gate or a bead, or was seen before. Do not record your own one-off mistake when the doc was right, a one-time outage of an outside service, a style preference, a product bug (make a bug bead) or any home-network detail.
+   - To record it, run `node scripts/tool-debt.mjs file ...` (see `--help`). A reviewer, or an agent that cannot write beads, reports a `[DEBT]` line instead (section 4).
+   - Then use the workaround and continue. Fix it in your PR only if the fix is about 20 lines or less, and your bead already changes that file or cannot meet its acceptance criteria without the fix. Never bypass a guard hook.
+   - If it blocks a required gate or your bead, and you have no workaround and cannot fix it within that limit, file it with `--blocks`, stop and report. Add the label `human` to the tool-debt bead only if the fix needs a human decision (permissions, harness settings, secrets, spending, a safety rule), or if it is P1, blocks 2 or more beads and no agent can fix it.
 4. Claim a bead before you start (`bd update <id> --claim`). Close it only when its acceptance criteria are met.
 5. Reviewer agents do not change files. They report findings only.
 6. If a decision belongs to the human, flag it: `bd create ... --labels human`. Then stop that line of work.
@@ -76,6 +81,10 @@ Report each finding on one line in this format:
 - **MAJOR:** a real defect or a large maintainability cost. Fix before merge unless the human accepts it.
 - **MINOR:** a small defect or unclear code. Fix if cheap.
 - **NIT:** style preference. The builder can ignore it.
+
+A reviewer can also add one line for each tool problem (hard rule 3). A `[DEBT]` line is not a finding and does not count toward the verdict:
+
+`[DEBT] <file or tool> — <what happened>. Expected: <behavior>. Workaround: <what you did>.`
 
 End every review with one line: `VERDICT: PASS` or `VERDICT: CHANGES REQUESTED (<n> blockers, <n> majors)`.
 

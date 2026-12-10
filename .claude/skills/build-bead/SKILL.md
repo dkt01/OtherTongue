@@ -107,8 +107,8 @@ This step applies to every PR that adds or changes ADRs, specs, rules or agent o
 In the worktree, run every gate that applies. All must pass before the PR opens.
 - In a new worktree, run `npm ci` before the gates so that the JavaScript hooks have their dependencies.
 - Run the commands of the "Check and test" table in `docs/building.md` one at a time, not in parallel.
-- If a gate fails on files that are unchanged from the base, find its cause. Track the failure in its own bead. Fix it in that bead before this PR opens.
-- Do not silently change a gate. Do not claim a pass without a run. A PR does not open while a required gate fails, even for a failure on unchanged files. Stop and report it, or fix it in its own bead first.
+- If a gate fails on files that are unchanged from the base, find its cause. File it with `node scripts/tool-debt.mjs file ... --blocks` (see `--help`). This makes or updates its bead and adds the blocking dependency. If the cause is a product bug, make a bug bead instead and run `bd dep add <id> <bug-id>`. Fix it in that bead before this PR opens, unless the fix is inside the limit of `docs/factory.md` hard rule 3.
+- Do not silently change a gate. Do not claim a pass without a run. A PR does not open while a required gate fails, even for a failure on unchanged files. Stop and report it, or fix it first as the step above says.
 - If a gate cannot run here (for example a tool is missing), the change cannot affect it, and CI runs it, list it under "Not tested" with the reason. Otherwise stop and report.
 - Rust and web: every command in the "Check and test" table of `docs/building.md`, the same commands that CI runs (including `npm run build` and the bundle budget).
 - End-to-end tests: `npm run test:e2e`, when that script exists.
@@ -161,3 +161,4 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 2. Send a message only to an agent that is running (`docs/factory.md` section 10, rule 2). A message to a running agent arrives at its next step, or after it finishes. After you send a late instruction, check that its next report covers it. Check the branch too: run `git fetch origin`, then `git log origin/<branch>`.
 3. Run reviewers in the background. Work on other beads while they run.
 4. Tell each reviewer to read the branch with `gh pr diff` or `git show`. Do not check out the branch, because the working tree is shared.
+5. After a subagent ends, file each `[DEBT]` line of its report (`docs/factory.md` section 4): `node scripts/tool-debt.mjs file ... --from <id>` (see `--help`). Put each value in single quotes and remove each `'` from it, so that the shell does not run the text. Skip a problem that you already filed for this bead. `/review-panel` files the lines of its reviewers, so do not file those.
