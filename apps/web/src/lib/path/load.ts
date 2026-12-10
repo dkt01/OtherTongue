@@ -1,6 +1,6 @@
 /** Everything the home screen shows, read from the device. It needs no network. */
 import { getEventLog } from '../events/log';
-import { rebuildProgress, type LessonProgress } from '../events/progress';
+import { completedLessons, rebuildProgress, type LessonProgress } from '../events/progress';
 import type { UserEvent } from '../events/types';
 import { readCourseRows } from '../packs/startup';
 import { findTeluguVoice, pickTeluguVoice, usableVoice } from '../player/voice';
@@ -27,18 +27,11 @@ export interface HomeData {
 /** The course and the progress, from the pack rows and the event log. */
 export function summarize(rows: readonly object[], events: readonly UserEvent[]) {
   const progress = rebuildProgress(events).lessons;
-  // `everCompleted` stays true after a reset, and the fold skips rejected events and unknown
-  // versions. So it is the "completed" test of docs/specs/spaced-repetition.md section 6, step 4.
-  const completed = new Set(
-    Object.values(progress)
-      .filter((p) => p.everCompleted)
-      .map((p) => p.lessonId),
-  );
   const cards = schedule(events);
   return {
     course: buildCourse(rows),
     progress,
-    completed,
+    completed: completedLessons(progress),
     cards,
     inReview: new Set(cards.keys()),
   };
@@ -76,9 +69,9 @@ export async function loadHome(): Promise<HomeData | null> {
     const settings = getSettings();
     await settings.ready;
     const soundSteps = settings.get('soundSteps');
-    const voice = await canPlaySound(soundSteps, settings.get('voiceCheck'), findVoiceURI);
+    const hasVoice = await canPlaySound(soundSteps, settings.get('voiceCheck'), findVoiceURI);
     // No pack ships a clip yet (bead OtherTongue-6l7.53), so only the device voice plays.
-    return dueCount(events, now, rows, { soundSteps, canPlay: () => voice });
+    return dueCount(events, now, rows, { soundSteps, canPlay: () => hasVoice });
   };
   return { ...home, due: countDue() };
 }
