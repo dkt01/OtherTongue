@@ -5,6 +5,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { isOpen } from '../lesson/engine';
+  import { getDeviceVoice } from './device-voice.svelte';
   import HelperSwitches, { type Helpers } from './HelperSwitches.svelte';
   import Icon from './Icon.svelte';
   import type { Items } from './items';
@@ -44,6 +45,7 @@
     onsoundoff,
     onreading,
     onfail,
+    onworked,
     onplayed,
     ondraft,
   }: {
@@ -66,6 +68,8 @@
     onsoundoff: () => void;
     onreading: () => void;
     onfail: () => void;
+    /** Audio played to its end. */
+    onworked: () => void;
     onplayed: (ref: string) => void;
     ondraft: (draft: AnswerValue[]) => void;
   } = $props();
@@ -120,6 +124,8 @@
     }[main],
   );
 
+  const voice = getDeviceVoice();
+
   /** Counts the failed presses, so that each one is announced. */
   let failures = $state(0);
   let mainElement = $state<HTMLButtonElement>();
@@ -130,11 +136,25 @@
     else onfail();
   }
 
-  /** The play button of an audio choice goes away with the choices, so the focus moves on. */
+  /**
+   * On an open step, the play button of an audio choice goes away with the choices, so the focus
+   * moves on. In a result list the buttons stay.
+   */
   async function failChoice() {
     fail();
     await tick();
-    mainElement?.focus();
+    if (cannotAnswer) mainElement?.focus();
+  }
+
+  function worked() {
+    if (earlier) earlierFailure = -1;
+    else onworked();
+  }
+
+  function playedChoice(ref: string) {
+    worked();
+    // On an earlier step, the engine is on a later one.
+    if (!earlier) onplayed(ref);
   }
 </script>
 
@@ -198,9 +218,14 @@
         <p>{refs.length === 1 ? 'The word of this step:' : 'The words of this step:'}</p>
         <ItemList items={refs.map((ref) => items.item(ref))} large />
       {:else}
-        <QuizPrompt {step} {items} number={view + 1} onfail={fail} />
+        <QuizPrompt {step} {items} number={view + 1} onplayed={worked} onfail={fail} />
       {/if}
     {/key}
+    <p class="muted" role="status">
+      {#if voice.rejected && sound.on && (step.kind === 'present' || needsSound(step))}
+        {messages.VOICE_REJECTED}
+      {/if}
+    </p>
     <p class="failure" role="status">
       {#if failed && !reading}
         {#key failures}<span>{messages.AUDIO_FAILED}</span>{/key}
@@ -243,7 +268,7 @@
           {ondraft}
           onsubmit={() => mainElement?.click()}
           number={view + 1}
-          {onplayed}
+          onplayed={playedChoice}
           onfail={() => void failChoice()}
         />
       {/if}

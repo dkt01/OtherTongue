@@ -12,6 +12,7 @@ import {
   press,
   reviews,
 } from './lib/lesson';
+import { spoken, type SpeechMode } from './lib/speech';
 import { waitForServiceWorker } from './lib/service-worker';
 
 /** A lesson of a note, then one recognition step with this answer facet. */
@@ -27,8 +28,8 @@ function recognition(prompt: Facet, answer: Facet) {
   return { ...fixture, lesson: { ...fixture.lesson, steps } };
 }
 
-async function openQuiz(page: Page, prompt: Facet, answer: Facet) {
-  await openLesson(page, { data: recognition(prompt, answer) });
+async function openQuiz(page: Page, prompt: Facet, answer: Facet, speech?: SpeechMode) {
+  await openLesson(page, { data: recognition(prompt, answer), ...(speech && { speech }) });
   await press(page, 'Start lesson');
   await press(page, 'Continue');
 }
@@ -153,16 +154,14 @@ test('romanized choices have their language', async ({ page }) => {
   await expect(page.getByText('You chose the right answer:')).toBeVisible();
 });
 
-/** The radios in screen order, with the number of the choice that is the right one. */
-async function audioChoices(page: Page) {
-  await openQuiz(page, 'script', 'audio');
+/** A recognition step whose answer choices are audio. */
+async function audioChoices(page: Page, speech?: SpeechMode) {
+  await openQuiz(page, 'script', 'audio', speech);
   await expect(heading(page)).toHaveText('Choose the sound');
   await expect(page.getByRole('radio')).toHaveCount(3);
 }
 
 test('an audio choice counts only after the learner played it', async ({ page }) => {
-  // A pretend voice that always plays.
-  await page.addInitScript(() => (window.otPlay = () => true));
   await audioChoices(page);
 
   await radio(page, 'Choice 2').check();
@@ -184,10 +183,15 @@ test('an audio choice counts only after the learner played it', async ({ page })
   await press(page, 'Check');
   await expect(choices(page)).toContainText('Your answer');
   await expect.poll(async () => (await reviews(page)).length).toBe(1);
+
+  // The result list keeps a play button for each choice.
+  await press(page, 'Play audio, choice 3');
+  await expect.poll(async () => (await spoken(page)).length).toBe(3);
+  await expect(page.locator('.panes').getByText('Draft audio', { exact: true })).toHaveCount(1);
 });
 
 test('when an audio choice does not play, the focus moves to the skip', async ({ page }) => {
-  await audioChoices(page);
+  await audioChoices(page, 'fails');
   await press(page, 'Play audio, choice 1');
   await expect(page.getByText('Audio is not available on this device')).toBeVisible();
   await expect(page.getByRole('radio')).toHaveCount(0);
@@ -207,7 +211,6 @@ async function scan(page: Page, screen: string) {
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`the choices have no axe violations in the ${colorScheme} theme`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    await page.addInitScript(() => (window.otPlay = () => true));
     await audioChoices(page);
     await radio(page, 'Choice 1').check();
     await scan(page, 'audio choices');
