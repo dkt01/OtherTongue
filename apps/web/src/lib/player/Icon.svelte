@@ -13,6 +13,7 @@
     list: 'M9 6h11M9 12h11M9 18h11M4 6h.1M4 12h.1M4 18h.1',
     letter: 'M6 20 12 4l6 16M8.5 14h7',
     review: 'M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4',
+    stop: 'M7 7h10v10H7z',
   };
 
   let { name }: { name: keyof typeof PATHS } = $props();

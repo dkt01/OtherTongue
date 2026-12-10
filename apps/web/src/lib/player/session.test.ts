@@ -10,6 +10,7 @@ import {
   leaveStep,
   mainButton,
   playbackFailed,
+  playbackWorked,
   setDraft,
   show,
   showReading,
@@ -201,5 +202,20 @@ describe('leaveStep', () => {
     const result = leaveStep(engine, session, on);
     expect(result.session.engine.step).toBeNull();
     expect(grades(result.events)).toEqual([]);
+  });
+});
+
+describe('playbackWorked', () => {
+  it('lets the learner answer again after a failure', () => {
+    const failed = playbackFailed(start([listening]));
+    expect(mainButton(failed)).toBe('skip');
+    const worked = playbackWorked(failed);
+    expect(mainButton(worked)).toBe('check');
+    expect(backCountsAsHint({ ...worked, view: 0 })).toBe(true);
+  });
+
+  it('changes nothing with no failure', () => {
+    const session = start([listening]);
+    expect(playbackWorked(session)).toBe(session);
   });
 });

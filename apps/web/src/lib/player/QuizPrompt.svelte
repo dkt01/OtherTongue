@@ -8,13 +8,21 @@
   import type { Items } from './items';
   import PlayControl from './PlayControl.svelte';
   import type { QuizStepState } from './quiz-items';
+  import VoiceNote from './VoiceNote.svelte';
 
   let {
     step,
     items,
     number,
+    onplayed,
     onfail,
-  }: { step: QuizStepState; items: Items; number: number; onfail: () => void } = $props();
+  }: {
+    step: QuizStepState;
+    items: Items;
+    number: number;
+    onplayed: () => void;
+    onfail: () => void;
+  } = $props();
 
   const quiz = $derived(step.quiz);
   const prompt = $derived.by((): Facet | null => {
@@ -29,7 +37,8 @@
 {:else}
   {@const target = items.item(quiz.target)}
   {#if prompt === 'audio'}
-    <PlayControl quizItem={number} {onfail} />
+    <PlayControl quiz={{ number, item: target }} {onplayed} {onfail} />
+    <VoiceNote />
   {:else if prompt === 'script'}
     <p class="huge" lang="te">{target.script}</p>
   {:else if prompt === 'gloss'}

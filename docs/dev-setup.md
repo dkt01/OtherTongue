@@ -49,7 +49,7 @@ pre-commit install
 
 ## 4. Build, run and test
 
-Every command, the API settings and what CI runs are in [building.md](building.md).
+Every command and what CI runs are in [building.md](building.md). Every setting is in [configuration.md](configuration.md).
 
 Quick start:
 
@@ -58,7 +58,7 @@ Quick start:
 - `npm run dev:web` starts the web app on <http://localhost:5173>. It sends `/api` to the API.
 - `pre-commit run --all-files` runs the fast checks. CI runs more checks.
 
-Never commit real setting values. Git ignores `.env` and `.env.*` files. If you add an example file, name it `.env.example` and use placeholder values only.
+Never commit real setting values. Git ignores `.env` and `.env.*` files. The example files are `.env.example` and `infra/.env.example`. They hold placeholder values only ([configuration.md](configuration.md#example-files)).
 
 ### End-to-end tests
 

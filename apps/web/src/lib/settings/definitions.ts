@@ -46,7 +46,7 @@ export const settingDefs = {
   keyboardHintSeen: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
   /** "Sound steps" (ADR-0012 section 6, rule 5). Off shows the reading version of a sound step. */
   soundSteps: { default: true, isValid: isBoolean } satisfies SettingDef<boolean>,
-  /** The voice check. The device voice bead (OtherTongue-6l7.158) writes it. */
+  /** The voice check. The lesson player asks it on the first press of a play button. */
   voiceCheck: {
     default: null,
     isValid: isVoiceCheck,
