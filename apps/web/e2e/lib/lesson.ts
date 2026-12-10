@@ -143,27 +143,35 @@ export async function expectStep(page: Page, number: number, title: string | Reg
   await expect(heading(page)).toHaveText(title);
 }
 
-/** From the start screen to the end screen, with no answer controls (they are later beads). */
-export async function finishLesson(page: Page) {
+/**
+ * From the start screen to the end screen, with no answer controls (they are later beads).
+ * `onScreen` runs on each step and on the end screen.
+ */
+export async function finishLesson(page: Page, onScreen: () => Promise<void> = async () => {}) {
+  const step = async (number: number, title: string) => {
+    await expectStep(page, number, title);
+    await onScreen();
+  };
   await press(page, 'Start lesson');
-  await expectStep(page, 1, 'New words');
+  await step(1, 'New words');
   await press(page, 'Continue');
-  await expectStep(page, 2, 'Note');
+  await step(2, 'Note');
   await press(page, 'Continue');
-  await expectStep(page, 3, 'Choose the meaning');
+  await step(3, 'Choose the meaning');
   await press(page, 'Show answer');
   await press(page, 'Continue');
-  await expectStep(page, 4, 'Listen, then choose the word');
+  await step(4, 'Listen, then choose the word');
   await press(page, 'Skip this step');
-  await expectStep(page, 5, 'Match the pairs');
+  await step(5, 'Match the pairs');
   await press(page, 'Show answer');
   await press(page, 'Continue');
-  await expectStep(page, 6, 'Type the word');
+  await step(6, 'Type the word');
   await press(page, 'Show answer');
   await press(page, 'Continue');
-  await expectStep(page, 7, 'Trace the letter');
+  await step(7, 'Trace the letter');
   await press(page, 'Done');
   await expect(heading(page)).toHaveText('Lesson complete');
+  await onScreen();
 }
 
 /** Goes from the start screen to step `number`, by the shortest way. */

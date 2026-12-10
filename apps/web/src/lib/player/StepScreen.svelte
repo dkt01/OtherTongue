@@ -5,6 +5,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { isOpen } from '../lesson/engine';
+  import DraftBanner from './DraftBanner.svelte';
   import HelperSwitches, { type Helpers } from './HelperSwitches.svelte';
   import Icon from './Icon.svelte';
   import type { Items } from './items';
@@ -27,6 +28,7 @@
   import WordCard from './WordCard.svelte';
 
   let {
+    draft,
     session,
     items,
     sound,
@@ -47,6 +49,7 @@
     onplayed,
     ondraft,
   }: {
+    draft: boolean;
     session: Session;
     items: Items;
     sound: Sound;
@@ -151,7 +154,7 @@
   ></progress>
 </header>
 
-<!-- Bead OtherTongue-6l7.159: the draft lesson banner goes here, before the first content. -->
+{#if draft}<DraftBanner />{/if}
 <div class="panes">
   <div class="stim">
     {#if earlier}

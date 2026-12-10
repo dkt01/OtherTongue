@@ -51,6 +51,9 @@ export function earlierPrefix(view: number): string {
   return `Step ${view + 1}, earlier, read only: `;
 }
 
+/** The exact text of ADR-0012 section 5, rule 1. */
+export const DRAFT_LESSON = 'Draft lesson, not yet checked by a native speaker';
+
 export const BACK_COUNTS = 'Back before you answer counts as a hint.';
 export const NOW_HINT = 'This step now counts as a hint. You can still answer.';
 export function lookedBack(step: number): string {

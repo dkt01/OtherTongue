@@ -1,9 +1,11 @@
 <!-- Lesson start. "Back" is left of "Start lesson" (design option C). -->
 <script lang="ts">
   import type { Lesson } from '../lesson/types';
+  import DraftBanner from './DraftBanner.svelte';
   import HelperSwitches, { type Helpers } from './HelperSwitches.svelte';
 
   let {
+    draft,
     lesson,
     steps,
     usesSound,
@@ -14,6 +16,7 @@
     onstart,
     onback,
   }: {
+    draft: boolean;
     lesson: Lesson;
     steps: number;
     usesSound: boolean;
@@ -25,6 +28,7 @@
     onback: () => void;
   } = $props();
 
+  const bannerId = $props.id();
   const words = $derived(lesson.new_items.length);
   let startButton: HTMLButtonElement;
 
@@ -35,11 +39,12 @@
   }
 </script>
 
-<!-- Bead OtherTongue-6l7.159: the draft lesson banner goes here, before the first content. -->
+{#if draft}<DraftBanner id={bannerId} />{/if}
 <div class="panes">
   <div class="stim">
     <p class="muted">{lesson.strand === 'script' ? 'Script' : 'Speech'} lesson</p>
-    <h1 tabindex="-1">{lesson.title_en}</h1>
+    <!-- The focus starts here, after the banner, so the description makes a screen reader say it. -->
+    <h1 tabindex="-1" aria-describedby={draft ? bannerId : undefined}>{lesson.title_en}</h1>
     <ul>
       {#if words > 0}<li>{words} new {words === 1 ? 'word' : 'words'}</li>{/if}
       <li>{steps} {steps === 1 ? 'step' : 'steps'}</li>

@@ -590,7 +590,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
   }) => {
     test.setTimeout(90_000);
     await page.emulateMedia({ colorScheme });
-    await openLesson(page);
+    // A draft lesson, so that the scan also covers the banner.
+    await openLesson(page, { data: { ...fixture, draft: true } });
     const check = async (screen: string) => {
       await scan(page, screen);
       await expectTeluguMarked(page, screen);

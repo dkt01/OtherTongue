@@ -48,7 +48,7 @@
   );
 
   let phase = $state<'loading' | 'error' | 'start' | 'step' | 'end'>('loading');
-  let lesson = $state.raw<{ input: LessonInput; items: Items } | null>(null);
+  let lesson = $state.raw<{ input: LessonInput; items: Items; draft: boolean } | null>(null);
   let session = $state.raw<run.Session | null>(null);
   let hasVoice = $state(false);
   let romanization = $state(true);
@@ -101,7 +101,9 @@
       // A trial start, so that a lesson with a missing record fails here. It saves nothing.
       engine.startLesson(input);
       hasVoice = voice;
-      lesson = { input, items: createItems(loaded.records) };
+      // With no flag, the lesson counts as a draft (docs/specs/lessons.md section 7).
+      const draft = loaded.draft !== false;
+      lesson = { input, items: createItems(loaded.records), draft };
       document.title = `${loaded.lesson.title_en} - Other Tongue`;
       phase = 'start';
     } catch (e) {
@@ -283,6 +285,7 @@
     </div>
   {:else if phase === 'start' && lesson}
     <StartScreen
+      draft={lesson.draft}
       lesson={lesson.input.lesson}
       steps={lesson.input.dueReviews.length + lesson.input.lesson.steps.length}
       usesSound={[...lesson.input.dueReviews, ...lesson.input.lesson.steps].some(
@@ -297,6 +300,7 @@
     />
   {:else if phase === 'step' && session && lesson}
     <StepScreen
+      draft={lesson.draft}
       {session}
       items={lesson.items}
       {sound}
@@ -331,8 +335,14 @@
         session = run.setDraft(session!, draft);
       }}
     />
-  {:else if phase === 'end' && session}
-    <EndScreen summary={summary(session)} {words} onpath={() => history.leave()} onagain={again} />
+  {:else if phase === 'end' && session && lesson}
+    <EndScreen
+      draft={lesson.draft}
+      summary={summary(session)}
+      {words}
+      onpath={() => history.leave()}
+      onagain={again}
+    />
   {/if}
 
   <LeaveDialog

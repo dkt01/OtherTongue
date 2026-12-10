@@ -13,6 +13,8 @@
   --bad: #7f1d1d;
   --selected: #dbeafe;
   --muted: #4b5563;
+  --warn-bg: #fef3c7;
+  --warn: #713f12;
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
@@ -34,6 +36,8 @@
     --bad: #fee2e2;
     --selected: #1e3a5f;
     --muted: #b6bdc9;
+    --warn-bg: #422f06;
+    --warn: #fde68a;
   }
 }
 
@@ -269,6 +273,20 @@
 .lesson .plain-page {
   padding: 1.5rem;
   max-width: 40rem;
+}
+
+/* The banner of a draft lesson. Not sticky, so it never covers the focused control. */
+.lesson .draft-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.5rem 0.875rem;
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-block: 2px solid var(--warn);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 /* --- Content -------------------------------------------------------------------------------- */
@@ -530,6 +548,9 @@
 }
 
 @media (forced-colors: active) {
+  .lesson .draft-banner {
+    border: 2px solid CanvasText;
+  }
   .lesson .chip[aria-pressed='true'],
   .lesson .choice[aria-pressed='true'],
   .lesson .opt:has(input:checked) {
