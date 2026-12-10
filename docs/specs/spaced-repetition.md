@@ -2,7 +2,7 @@
 
 - **Status:** Complete (bead OtherTongue-6l7.63).
 - **Built:** the scheduler and its payload read check (sections 1 to 4).
-- **Not built:** the payload writer (bead OtherTongue-6l7.64), the server schema check (bead OtherTongue-1k8) and the due-review steps of section 6 (bead OtherTongue-6l7.66). The player rule for audio choices is built (bead OtherTongue-6l7.56). The app cannot play audio yet (bead OtherTongue-6l7.158).
+- **Not built:** the payload writer (bead OtherTongue-6l7.64), the server schema check (bead OtherTongue-1k8) and the due-review steps of section 6 (bead OtherTongue-6l7.66). The player rule for audio choices is built (bead OtherTongue-6l7.56). The player speaks audio with the device Telugu voice (bead OtherTongue-6l7.158). Pack audio clips are not built (bead OtherTongue-6l7.53).
 - **Decision:** [ADR-0011](../adr/0011-spaced-repetition-scheduler.md). This spec gives the details. If this spec and the ADR disagree, the ADR wins.
 
 ## 1. Module and types
