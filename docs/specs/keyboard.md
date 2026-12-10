@@ -406,7 +406,7 @@ Rules:
 2. If `allowRomanized` is false, return `wrong-script`. The quiz tells the learner to use Telugu script.
 3. If `allowRomanized` is true, normalize the input and each listed romanization with `normalizeLatin`: NFKD, remove combining marks, lowercase, remove spaces, hyphens and apostrophes.
 4. Compare with `romanization_iso15919` and every `romanization_casual[]` value of the lexeme that is not search-only. The caller builds `opts.romanizations` as the casual list in the stored order, so the first item is the main form. The caller passes the ISO form separately as `opts.iso`. The caller never passes a search-only form. A match returns `variant`.
-5. Do not transliterate Latin to Telugu in v1. Only listed romanizations count (design A, decided 2026-12-06). The ISO form is also accepted because it is stored data. This rule is for answers. Dictionary search also finds near spellings ([romanization.md](romanization.md) section 4.6).
+5. Do not transliterate Latin to Telugu in v1. Only listed romanizations count (design A, decided 2026-12-06). The ISO form is also accepted because it is stored data. This rule is for answers. A proposed search key lets dictionary search also find near spellings ([romanization.md](romanization.md) section 4.6).
 6. If the input mixes Telugu and Latin letters, return `wrong`.
 7. Display (human decision 2026-12-06). The main display form is the first item of `romanization_casual[]`. The UI shows this form by default, not the ISO form. The UI may show the ISO form on request.
    - `matched` is the listed form that the input normalized to. If no listed form matches and the ISO form does, `matched` is the ISO form.

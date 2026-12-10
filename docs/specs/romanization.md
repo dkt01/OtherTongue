@@ -235,7 +235,7 @@ The content author writes `romanization_casual[]`. The app accepts only the list
 
 Telugu script is always a way to answer and to search. Romanized input is an extra. It does not replace the on-screen Telugu keyboard ([keyboard.md](keyboard.md)), which stays in scope (human decision, 2026-12-06).
 
-The two uses match in different ways. A quiz marks the learner, so a loose match would accept a different word. Search only offers a list, so an extra result costs little.
+The two uses match in different ways. A quiz marks the learner, so a loose match would accept a different word. Search only shows a list, and the learner picks from it. So an unwanted result does little harm.
 
 | | Typed answer | Dictionary search |
 |---|---|---|
@@ -244,23 +244,42 @@ The two uses match in different ways. A quiz marks the learner, so a loose match
 | A spelling that no list holds | Not correct | Found, if its search key matches |
 | Rules | 4.1, 4.5 and [keyboard.md](keyboard.md) 6.4 | This section |
 
-A recall quiz in the Core track accepts a romanized answer. A typing quiz in the digital-writing track requires script (keyboard.md 6.4).
+Each quiz type sets the `allowRomanized` flag. When it is false, a romanized answer gives `wrong-script` (keyboard.md 6.4, rule 2). Recall quizzes in the Core track allow romanized answers. Typing quizzes in the digital-writing track require script (keyboard.md section 13, Q2).
 
-**Search key.** Status: proposed (bead OtherTongue-6l7.22). Apply these steps in this order, to the query and to each stored spelling:
+**Search key.** Status: proposed. How loose dictionary search is, is a product decision for the human. The human accepts or narrows this search key in the review of PR #133. Bead OtherTongue-6l7.27 records the answer.
+
+The search key applies to a query in Latin letters. Apply these steps in this order, to the query and to each stored Latin spelling:
 
 1. Apply `normalizeLatin`.
 2. Change each `w` to `v`.
 3. Remove each `h`, or run of `h`, that comes directly after `b`, `c`, `d`, `g`, `j`, `k`, `p`, `s` or `t`. So `th` and `t` match, and also `dh` and `d`, `bh` and `b`, `ch` and `c`, `sh` and `s`.
 4. Change each run of the same letter to one letter. So a double consonant matches a single one, and `aa`, `ee` and `oo` match `a`, `e` and `o`.
 
-The search key does not change one vowel into another. `ee` does not match `i`, and `oo` does not match `u`. A search for those spellings works when the list holds them.
+The rules have two sources. The native speaker's statements are about how people type. To use them in search is part of the proposal.
+
+| Rule | Source |
+|---|---|
+| `th` and `t`, `dh` and `d` (step 3) | Native speaker (answer E3; bead OtherTongue-6l7.22) |
+| A double consonant and a single one (step 4) | Native speaker (answer A9; bead OtherTongue-6l7.22) |
+| `w` and `v` (step 2) | Agent proposal |
+| The other `h` pairs, for example `bh` and `b` (step 3) | Agent proposal |
+| A repeated vowel letter and a single one, for example `aa` and `a` (step 4) | Agent proposal |
+
+The search key does not change one vowel into another. `ee` does not match `i`, and `oo` does not match `u`. The key also does not match `f` with `ph`, or `z` with `j`. It does not add or remove a `y` at the start of a word. A search for such a spelling works when a spelling list holds it.
 
 **Result order.**
 
 1. First, the words with a spelling that matches the query after `normalizeLatin`.
 2. Then, the words that match only by the search key.
 
-An empty query or an empty key matches nothing. The dictionary spec (bead OtherTongue-6l7.27) decides between a whole-word match and a prefix match, the order inside each group, and how English and Telugu-script queries combine with these results.
+An empty query or an empty key matches nothing.
+
+The dictionary spec (bead OtherTongue-6l7.27) decides these points:
+
+- Whether a query must match a whole word or only a prefix.
+- The order of the words inside each group.
+- How results for English and Telugu-script queries combine with these results.
+- Whether a query needs a minimum length.
 
 A quiz must never use the search key. Example: `kalu` and `kallu` have the same search key, but they are different words.
 
@@ -268,8 +287,8 @@ A quiz must never use the search key. Example: `kalu` and `kallu` have the same 
 |---|---|---|---|
 | `tammudu` (listed) | తమ్ముడు | Correct | First group |
 | `thamudu` (not listed) | తమ్ముడు | Not correct | Second group |
-| `kalu` | కాలు (listed) | Correct, if no other word in the pool has it | First group |
-| `kalu` | కళ్ళు (lists `kallu`) | Not correct | Second group |
+| `kalu` | కాలు (listed) | Correct. `ambiguous` hint if another word in the pool also lists it | First group |
+| `kalu` | కళ్ళు (lists `kallu`) | `ambiguous` hint if కాలు is in the pool. If not, not correct | Second group |
 | `carman` (search-only) | చర్మం | Not correct | First group |
 | `wanda` (not listed) | వంద | Not correct | Second group |
 | `mudu` (listed) | మూడు | Correct | First group |
@@ -418,7 +437,7 @@ The code is not part of this bead. These tests belong with it (beads i3w.14, 6l7
 9. **Anusvara by position:** `sampada` and `sanpada` match row 67 because both are listed. `rendu` and `remdu` match row 27 because both are listed.
 10. **Typo detector:** the pair మెుగుడు (U+0C46 U+0C41) is not NFC-equal to మొగుడు (U+0C4A). The validator warns on the first and suggests the second. See R10.
 
-11. **Search key (4.6):** each row of the example table in 4.6 gives the stated search result. The search key of a search key is the same string. `compareAnswer` does not use the search key.
+11. **Search key (4.6):** each row of the example table in 4.6 gives the stated search result. A second pass changes nothing: `searchKey(searchKey(s))` equals `searchKey(s)`. `compareAnswer` does not use the search key.
 
 ## 8. Sources
 
