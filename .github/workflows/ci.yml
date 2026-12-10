@@ -96,7 +96,7 @@ jobs:
       - name: Save the tested image
         if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
         run: docker save caddy-test -o caddy-image.tar
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
         with:
           name: caddy-image-amd64
@@ -171,7 +171,7 @@ jobs:
         run: docker save api-test -o api-image.tar
       - name: Upload the tested image
         if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: api-image-${{ matrix.arch }}
           path: api-image.tar
