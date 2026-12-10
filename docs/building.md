@@ -154,15 +154,16 @@ the installed workspace dependencies.
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
 | `npm run lint` | ESLint. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
-| `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater tests (`npm run test:infra`) and the configuration check (`npm run test:config`). |
+| `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater tests (`npm run test:infra`), the configuration check (`npm run test:config`) and the release script tests (`npm run test:release`). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Needs `sh` and `curl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test is skipped on Windows. |
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
-| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. Install the browser once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
-| `docker build -f apps/api/Dockerfile -t othertongue-api .` | Builds the API image from the repository root. CI builds and tests it on pull requests and pushes to `main` for both Linux amd64 and arm64. See [API image](deploy.md#api-image). [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (proposed) moves image pushes to a published release (bead OtherTongue-uei.63). |
-| `npm run build -w apps/web` then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-caddy .` | Builds the PWA and its content packs, then the Caddy image. CI tests it on pull requests and pushes the tested image on `main`. See [Caddy image](deploy.md#caddy-image). [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (proposed) moves image pushes to a published release (bead OtherTongue-uei.63). |
+| `docker build -f apps/api/Dockerfile -t othertongue-api .` | Builds the API image from the repository root. CI builds and tests it on pull requests and pushes to `main` for both Linux amd64 and arm64. Only a release publishes it. See [API image](deploy.md#api-image). |
+| `npm run build -w apps/web` then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-caddy .` | Builds the PWA and its content packs, then the Caddy image. CI tests it on pull requests and pushes to `main`. Only a release publishes it. See [Caddy image](deploy.md#caddy-image). |
 | `npm run build -w apps/web`, then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t ot-compose-caddy-test:local .`, then `sh infra/compose-test.sh` | Tests Compose configuration and runs the stack on disposable isolated networks. Needs Docker and a POSIX shell. CI runs it in `Caddy image (amd64)`. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
@@ -185,10 +186,13 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
 | `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
+| `path.spec.ts` | The home screen, on a phone and a wide viewport, with a test course from the real pack installer (`e2e/lib/course.ts`): the next lesson from progress, also with no network; the script path and its letter tiles; the helper switches; due reviews, also with a voice list that never arrives; the loading, empty, error and no "Next" states; axe in both themes; and reflow with large text. |
+| `path-focus.spec.ts` | The focus rules and keyboard-only use of the home screen ([design](../design/OtherTongue-6l7.32/README.md#focus-order-for-builders)), on both layouts. It runs in Chromium and in Firefox (Playwright project `firefox`). |
 | `lesson.spec.ts` | The lesson player at `/lesson/<id>`. The test installs a fixture lesson (`e2e/lib/lesson.ts`) as a content pack. It runs the whole lesson, also with no network. It checks the content update screen for a lesson with a missing record. It checks "Back", the back gesture, exit and keyboard-only use. It checks the sound cases of the [lessons spec](specs/lessons.md) section 7. It runs axe on each screen in both themes. A pretend voice stands in for the device voice. |
 | `device-voice.spec.ts` | The device voice: the play button speaks the Telugu text, also with no network; "Slow"; a second press and the next step stop the voice; no Telugu voice; the "Did you hear Telugu?" check; and axe in both themes. It does not test a real voice. To test one, use the [voice check page](../apps/web/voice-check/README.md). |
 | `recognition.spec.ts` | The recognition quiz item: right and wrong answers, also with no network; each answer facet; audio choices, which count only after the learner played them; keyboard and number keys; and axe in both themes. |
 | `draft-banner.spec.ts` | The [draft lesson banner](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md): a draft fixture lesson shows it on every screen, another lesson never does, both also with no network. A new pack that clears the flag removes it. The axe scan of `lesson.spec.ts` covers the banner. |
+| `recall.spec.ts` | The recall quiz item: typed answers in English letters and in Telugu script, also with no network; other spellings; the akshara differences; a spelling that fits two words; hints; keyboard-only use; and axe in both themes. |
 | `fold-time.spec.ts` | Loose guard for the progress fold: `rebuildProgress` plus `schedule` on 10,000 events at 4x CPU throttle, median of 10 runs, at most 300 ms ([progress spec](specs/progress.md) section 7). It does not measure the 100 ms budget on the reference phone. |
 | `offline.spec.ts` | [Service worker](#service-worker). With no network, the app shell, the Telugu font and an installed pack open after a reload. No request to `/api` is answered from a cache. The test serves a fixture pack to the app installer. |
 | `axe.spec.ts` | axe scan of the app in the light and dark themes, with the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA. One violation fails the test. A pass does not show that the app is accessible. |
@@ -434,7 +438,7 @@ An alpha build does not run this check. It still computes the strict hash for `c
 - Each omitted protected lesson needs its own `--override-lesson <id>` argument. The build logs the overrides and records them in the manifest.
 - `--after-g3` and `--override-lesson` need strict mode.
 
-The release workflow must supply each previous manifest and the new pack IDs; bead OtherTongue-uei.66 wires that workflow. It passes no `--override-lesson` in v1 ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8).
+The release workflow must supply each previous manifest and the new pack IDs; bead OtherTongue-uei.66 wires that workflow. It passes no `--override-lesson` in v1 ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8). Until then, a release builds strict packs with no release check, and an [alpha release fails](deploy.md#versions).
 
 #### Pack version
 
@@ -559,16 +563,31 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |
-| End-to-end tests (`npm run test:e2e`): offline case, axe scan, fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
-| API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`), push and publish (`apps/api/Dockerfile`). [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (proposed) moves image pushes to a published release (bead OtherTongue-uei.63). | No | `API image (amd64)`, `API image (arm64)`, `Push API image (amd64)`, `Push API image (arm64)`, `Publish API image` |
-| Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities, then push the tested image on `main` | No | `Caddy image (amd64)`, `Push Caddy image (amd64)` |
+| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen focus tests in Chromium and Firefox, fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
+| API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`) (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)` |
+| Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities | No | `Caddy image (amd64)` |
 | Compose configuration and stack smoke test | No | `Caddy image (amd64)` |
 | DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
 | Configuration reference check (`npm run test:config`) | No | `Web (format, lint, check, test, build)` |
+| Release script tests (`npm run test:release`) | No | `Web (format, lint, check, test, build)` |
 | Pack version check against the base commit (`check-base-cli.ts`, run from the repository root) | No | `Content (schema, validate)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | Content rules against the base commit (`npm run content:validate -- --base <git ref>`) | No | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
+
+### Release runs
+
+The `CI` workflow also runs when a person publishes a GitHub release ([deploy.md](deploy.md#make-a-release), [ADR-0014](adr/0014-publish-only-from-a-github-release.md)). Only that run publishes images. A pull request and a push to `main` push no image and upload no image file. The jobs below are skipped on them, and also for a release whose tag does not start with `v`.
+
+| Order | Job | What it does |
+|---|---|---|
+| 1 | `Release check` | Checks the tag pattern, the pre-release flag and that the commit is on `main`. Chooses the pack mode. Fails an alpha release until bead OtherTongue-uei.66. |
+| 2 | All the build and test jobs above | The same jobs as on a push to `main`. In a release run, the image jobs also save their images. They start only if job 1 passes. |
+| 3 | `Release builds and tests passed` | Passes only if every job before it passed. |
+| 4 | `Push Caddy image (amd64)`, `Push API image (amd64)`, `Push API image (arm64)` | Wait for approval in the `release` environment. Each pushes one tested image with a `sha-*` tag and attests its digest. Nothing is built again. |
+| 5 | `Tag the release` | Makes the multi-architecture API image from the two digests, writes the version tags (Caddy last) and writes the digests in the run summary. It never moves a version tag. |
+
+Each action in `ci.yml` and in `.github/actions/` is pinned to a commit SHA. To publish one more image, follow the comment above `jobs:` in `ci.yml`.
 
 One more workflow, `Publish voice check page`, is not a check. A person starts it by hand ([deploy.md](deploy.md#voice-check-page-github-pages)).
 
@@ -580,13 +599,13 @@ One more workflow, `Publish voice check page`, is not a check. A person starts i
 
 When all three hold, a human adds the job to the branch ruleset.
 
-On a pull request the job works out the base as the first parent of the merge commit. On a push to `main` the base is the commit before the push. The job fails on a first push, because no commit comes before it. It also fails if that commit is not an ancestor of `HEAD`, for example after a force push.
+On a pull request the job works out the base as the first parent of the merge commit. In a release run the base is the parent of the tagged commit. On a push to `main` the base is the commit before the push. The job fails on a first push, because no commit comes before it. It also fails if that commit is not an ancestor of `HEAD`, for example after a force push.
 
 The job gives that commit to the validator (`--base`) and to the pack version check.
 
 If a push run has no usable base, find the last commit on `main` that passed the job. Check out the head of `main` and run `npm run content:validate -- --base <last good SHA>`. Record that SHA in the commit or the PR.
 
-Each push to `main` has its own concurrency group, so a later push does not cancel or replace an earlier run. On a pull request, a new run cancels the older run for the same ref.
+Each push to `main` has its own concurrency group, so a later push does not cancel or replace an earlier run. On a pull request, a new run cancels the older run for the same ref. A release run has a group named by its tag.
 
 The pre-commit hook `content-validate` runs without `--base`. It checks the whole tree, but it skips `content/seed/` and `content/plans/`.
 

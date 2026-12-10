@@ -55,8 +55,6 @@
   let phase = $state<'loading' | 'error' | 'start' | 'step' | 'end'>('loading');
   let lesson = $state.raw<{ input: LessonInput; items: Items; draft: boolean } | null>(null);
   let session = $state.raw<run.Session | null>(null);
-  let romanization = $state(true);
-  let english = $state(true);
   let leaveOpen = $state(false);
   let message = $state('');
   let feedbackKey = $state(0);
@@ -64,7 +62,11 @@
   let root: HTMLElement;
 
   const sound = $derived<run.Sound>({ on: settings.get('soundSteps'), voice: voice.hasVoice });
-  const helpers = $derived<Helpers>({ romanization, english, sound: sound.on });
+  const helpers = $derived<Helpers>({
+    romanization: settings.get('showRomanization'),
+    english: settings.get('showEnglish'),
+    sound: sound.on,
+  });
 
   const history = createLessonHistory(window.history, {
     onLesson: () => window.location.pathname.replace(/\/$/, '') === `/lesson/${lessonId}`,
@@ -107,7 +109,7 @@
       voice.load();
       // With no flag, the lesson counts as a draft (docs/specs/lessons.md section 7).
       const draft = loaded.draft !== false;
-      lesson = { input, items: createItems(loaded.records), draft };
+      lesson = { input, items: createItems(loaded.records, loaded.kinRules), draft };
       document.title = `${loaded.lesson.title_en} - Other Tongue`;
       phase = 'start';
     } catch (e) {
@@ -115,6 +117,7 @@
         'lesson player: cannot start the lesson',
         e instanceof LessonInputError ? e.missingRefs : e,
       );
+      document.title = 'We could not load this lesson - Other Tongue';
       phase = 'error';
     }
     void focus();
@@ -265,8 +268,8 @@
   }
 
   function toggle(name: keyof Helpers) {
-    if (name === 'romanization') romanization = !romanization;
-    else if (name === 'english') english = !english;
+    if (name === 'romanization') void settings.set('showRomanization', !helpers.romanization);
+    else if (name === 'english') void settings.set('showEnglish', !helpers.english);
     else setSound(!sound.on);
   }
 
