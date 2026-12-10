@@ -10,17 +10,21 @@ const word: ItemView = {
   ref: 'te-amma',
   script: 'అమ్మ',
   romanization: 'amma',
+  otherRomanizations: [],
   iso: 'amma',
   meaning: 'mother',
   akshara: false,
+  about: '',
 };
 const letter: ItemView = {
   ref: 'te-aa',
   script: 'ఆ',
   romanization: 'aa',
+  otherRomanizations: [],
   iso: 'ā',
   meaning: 'long a',
   akshara: true,
+  about: '',
 };
 
 function text(render: (target: HTMLElement) => Record<string, unknown>): string {

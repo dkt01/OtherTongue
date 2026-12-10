@@ -22,6 +22,6 @@ export interface LoadedLesson {
   /** The kin rules of the pack. The line beside an English prompt reads them. */
   kinRules?: KinRule[];
   dueReviews?: DueReviewStep[];
-  /** The pack flag of ADR-0012 section 3. The banner (bead 6l7.159) reads it. */
+  /** The pack flag of ADR-0012 section 3. A draft lesson shows a banner. No value means draft. */
   draft?: boolean;
 }
