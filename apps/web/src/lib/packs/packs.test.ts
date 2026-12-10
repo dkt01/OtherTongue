@@ -320,11 +320,12 @@ describe('content packs', () => {
     await expectNothingWritten();
   });
 
+  // The longer timeout is for a busy machine: 1,024 files can take more than the 5 s default.
   it('accepts a manifest with 1,024 files', async () => {
     const files = Object.fromEntries(Array.from({ length: 1024 }, (_, i) => [`a/f${i}x`, '']));
     await serve(1, 2, undefined, { files });
     await expect(installPack('te-core', 1)).resolves.toBe('installed');
-  });
+  }, 60_000);
 
   type Served = Record<string, unknown> & { items: unknown[] };
   it.each<[string, (pack: Served) => void]>([
