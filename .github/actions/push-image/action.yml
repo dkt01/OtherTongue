@@ -1,0 +1,61 @@
+name: Push a tested image
+description: >
+  Loads the image that a build job of this run saved, pushes it to GHCR and attests the pushed
+  digest (ADR-0014 section 4). It does not build. The job needs a checkout and the permissions
+  packages, id-token and attestations write.
+
+inputs:
+  artifact:
+    description: Name of the artifact that holds the saved image.
+    required: true
+  tar:
+    description: File name of the saved image in the artifact.
+    required: true
+  local-image:
+    description: Name of the image in the saved file.
+    required: true
+  image:
+    description: Image name on GHCR, below ghcr.io/<owner>/<repository>/.
+    required: true
+  tag:
+    description: The sha-* tag to push. The version tag comes later, from the tag job.
+    required: true
+
+outputs:
+  digest:
+    description: The digest that `docker push` reported.
+    value: ${{ steps.push.outputs.digest }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      with:
+        name: ${{ inputs.artifact }}
+    - name: Push the tested image
+      id: push
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAR: ${{ inputs.tar }}
+        LOCAL_IMAGE: ${{ inputs.local-image }}
+        NAME: ${{ inputs.image }}
+        TAG: ${{ inputs.tag }}
+      run: |
+        set -euo pipefail
+        docker load -i "$TAR"
+        image="ghcr.io/${GITHUB_REPOSITORY,,}/$NAME"
+        echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        docker tag "$LOCAL_IMAGE" "$image:$TAG"
+        docker push "$image:$TAG" | tee "$RUNNER_TEMP/push.log"
+        # The digest comes from the push result. Never read it back from the tag.
+        digest=$(node scripts/release.mjs push-digest "$TAG" < "$RUNNER_TEMP/push.log")
+        echo "image=$image" >> "$GITHUB_OUTPUT"
+        echo "digest=$digest" >> "$GITHUB_OUTPUT"
+    - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-name: ${{ steps.push.outputs.image }}
+        subject-digest: ${{ steps.push.outputs.digest }}
+        push-to-registry: true
+        # A storage record needs one more write permission, and nothing reads it.
+        create-storage-record: false

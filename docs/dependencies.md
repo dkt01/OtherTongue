@@ -6,7 +6,7 @@ This page tells you how dependency versions are kept current, and what a human m
 
 | Item | Where it is pinned | Updated by |
 |---|---|---|
-| GitHub Actions | `.github/workflows/*.yml` (third-party actions by commit SHA) | Dependabot, weekly, one grouped PR |
+| GitHub Actions | `.github/workflows/*.yml` and `.github/actions/*/action.yml`. `ci.yml` and the local actions pin every action by commit SHA ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 5, rule 7). The other workflows pin third-party actions by commit SHA. A new local action folder needs an entry in `.github/dependabot.yml`. | Dependabot, weekly, one grouped PR |
 | npm packages (direct) | `package.json` files, `package-lock.json` | Dependabot, weekly: one PR for minor and patch updates, one PR for each major update (except `@types/node`, see below) |
 | Node.js | `.nvmrc`, and `@types/node` in `packages/content-tools` and `packages/lang-te` | By hand, in one PR |
 | Rust crates (direct) | `Cargo.toml` files, `Cargo.lock` | Dependabot, weekly: same grouping as npm |
