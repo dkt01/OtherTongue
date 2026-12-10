@@ -5,6 +5,7 @@ import type {
   FormRecord,
   LexemeRecord,
   NoteRecord,
+  Quiz,
   Step,
 } from './types';
 
@@ -34,6 +35,11 @@ export function indexRecords(records: readonly ContentRecord[]): RecordIndex {
     }
   }
   return { items, notes };
+}
+
+/** The refs that a quiz asks for: its target, or each item of its pairs. Choices do not count. */
+export function askedRefs(quiz: Quiz): string[] {
+  return quiz.type === 'matching' ? quiz.pairs : [quiz.target];
 }
 
 /** The item refs that a step names. A note step names its note, not an item. */

@@ -213,7 +213,11 @@ function nextStep(state: EngineState): EngineResult {
   };
 }
 
-function facets(quiz: Exclude<Quiz, { type: 'tracing' }>): { prompt: Facet; answer: Facet } {
+/** The prompt and answer facets of a scored quiz, as the review record keeps them. */
+export function quizFacets(quiz: Exclude<Quiz, { type: 'tracing' }>): {
+  prompt: Facet;
+  answer: Facet;
+} {
   switch (quiz.type) {
     case 'recognition':
       return { prompt: quiz.prompt, answer: quiz.answer };
@@ -242,7 +246,7 @@ function settle(
       lessonId: state.lessonId,
       item,
       quizType: step.quiz.type,
-      ...facets(step.quiz),
+      ...quizFacets(step.quiz),
       outcome,
     });
   }

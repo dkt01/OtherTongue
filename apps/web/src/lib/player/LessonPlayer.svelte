@@ -26,9 +26,10 @@
   import { createPressGuard } from './press';
   import { createRecorder } from './record';
   import * as run from './session';
-  import { loadLesson } from './source';
+  import { prepareLesson, unanswered } from './start';
   import StartScreen from './StartScreen.svelte';
   import StepScreen from './StepScreen.svelte';
+  import type { LoadedLesson } from './types';
   import { findTeluguVoice } from './voice';
   import VoiceCheckDialog from './VoiceCheckDialog.svelte';
 
@@ -60,6 +61,10 @@
   let feedbackKey = $state(0);
   let announcement = $state('');
   let root: HTMLElement;
+  /** Gives the lesson with the due reviews of this start, for one sound state. */
+  let lessonFor: (sound: run.Sound) => LoadedLesson;
+  let restarting = false;
+  let destroyed = false;
 
   const sound = $derived<run.Sound>({ on: settings.get('soundSteps'), voice: voice.hasVoice });
   const helpers = $derived<Helpers>({
@@ -86,31 +91,41 @@
     root.querySelector<HTMLElement>(selector)?.focus();
   }
 
+  /** Builds the lesson for the engine. It throws if the lesson cannot start. */
+  function assemble(loaded: LoadedLesson, seed: number) {
+    const due = resolvableDueReviews(loaded.dueReviews ?? [], loaded.records);
+    if (due.missingRefs.length > 0) {
+      console.warn('lesson player: dropped due reviews', due.missingRefs);
+    }
+    const input = {
+      lesson: loaded.lesson,
+      records: loaded.records,
+      dueReviews: due.dueReviews,
+      seed,
+    };
+    // A trial start, so that a lesson with a missing record fails here. It saves nothing.
+    engine.startLesson(input);
+    // With no flag, the lesson counts as a draft (docs/specs/lessons.md section 7).
+    const items = createItems(loaded.records, loaded.kinRules);
+    return { input, items, draft: loaded.draft !== false };
+  }
+
+  /** Reads the lesson and the events that give its due reviews. */
+  const read = () => prepareLesson(lessonId, () => getEventLog().events());
+  const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
+
   async function load() {
     phase = 'loading';
     try {
-      const [loaded] = await Promise.all([
-        loadLesson(lessonId),
+      const [prepared] = await Promise.all([
+        read(),
         findTeluguVoice(window.speechSynthesis),
         settings.ready,
       ]);
-      const due = resolvableDueReviews(loaded.dueReviews ?? [], loaded.records);
-      if (due.missingRefs.length > 0) {
-        console.warn('lesson player: dropped due reviews', due.missingRefs);
-      }
-      const input = {
-        lesson: loaded.lesson,
-        records: loaded.records,
-        dueReviews: due.dueReviews,
-        seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
-      };
-      // A trial start, so that a lesson with a missing record fails here. It saves nothing.
-      engine.startLesson(input);
       voice.load();
-      // With no flag, the lesson counts as a draft (docs/specs/lessons.md section 7).
-      const draft = loaded.draft !== false;
-      lesson = { input, items: createItems(loaded.records, loaded.kinRules), draft };
-      document.title = `${loaded.lesson.title_en} - Other Tongue`;
+      lessonFor = prepared;
+      lesson = assemble(lessonFor(sound), newSeed());
+      document.title = `${lesson!.input.lesson.title_en} - Other Tongue`;
       phase = 'start';
     } catch (e) {
       console.warn(
@@ -124,6 +139,7 @@
   }
   void load();
   onDestroy(() => {
+    destroyed = true;
     // A last try for events that are not saved. The queue goes away with the player.
     void recorder.retry();
     // Stops the test word of an open voice check. The play buttons stop their own audio.
@@ -166,7 +182,34 @@
     void focus();
   }
 
-  function again() {
+  /**
+   * The lesson for "Do the lesson again". It is a new start, so the events of this run are saved
+   * first, and then the due reviews are chosen again. If that is not possible, it keeps the due
+   * reviews of this run that got no answer.
+   */
+  async function nextRun() {
+    await recorder.retry();
+    if (!saveFailed) {
+      try {
+        return assemble((await read())(sound), newSeed());
+      } catch (e) {
+        console.warn('lesson player: cannot choose the due reviews again', e);
+      }
+    }
+    const { input } = lesson!;
+    const dueReviews = unanswered(input.dueReviews, session!.engine.results);
+    return { ...lesson!, input: { ...input, dueReviews } };
+  }
+
+  async function again() {
+    if (restarting) return;
+    restarting = true;
+    const next = await nextRun();
+    restarting = false;
+    // The learner can leave while the app reads.
+    if (destroyed || phase !== 'end') return;
+    // No await between these two lines: the end screen cannot show the old run with the new records.
+    lesson = next;
     begin();
     history.restart();
     void focus();
@@ -234,6 +277,9 @@
     void settings.set('soundSteps', on);
     // Turning sound on takes back "I cannot hear audio" and "No", so the app asks again.
     if (on) voice.checkAgain();
+    // Before the lesson starts, the due reviews follow the switch: with sound off, none needs sound.
+    // A running lesson keeps its due reviews.
+    if (phase === 'start') lesson = assemble(lessonFor({ ...sound, on }), lesson!.input.seed);
     if (!session || phase !== 'step') return;
     const before = session;
     session = run.soundChanged(session, { ...sound, on });
@@ -371,7 +417,7 @@
       summary={summary(session)}
       {words}
       onpath={() => history.leave()}
-      onagain={again}
+      onagain={() => void again()}
     />
   {/if}
 

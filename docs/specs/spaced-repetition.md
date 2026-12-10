@@ -1,8 +1,8 @@
 # Spec: spaced repetition scheduler
 
 - **Status:** Complete (bead OtherTongue-6l7.63).
-- **Built:** the scheduler and its payload read check (sections 1 to 4).
-- **Not built:** the payload writer (bead OtherTongue-6l7.64), the server schema check (bead OtherTongue-1k8) and the due-review steps of section 6 (bead OtherTongue-6l7.66). The player rule for audio choices is built (bead OtherTongue-6l7.56). The player speaks audio with the device Telugu voice (bead OtherTongue-6l7.158). Pack audio clips are not built (bead OtherTongue-6l7.53).
+- **Built:** the scheduler and its payload read check (sections 1 to 4), the payload writer (bead OtherTongue-6l7.64) and the due reviews of section 6 (bead OtherTongue-6l7.66).
+- **Not built:** the server schema check (bead OtherTongue-1k8). The player rule for audio choices is built (bead OtherTongue-6l7.56). The player speaks audio with the device Telugu voice (bead OtherTongue-6l7.158). Pack audio clips are not built (bead OtherTongue-6l7.53).
 - **Decision:** [ADR-0011](../adr/0011-spaced-repetition-scheduler.md). This spec gives the details. If this spec and the ADR disagree, the ADR wins.
 
 ## 1. Module and types
@@ -167,15 +167,15 @@ The engine gives no intent for a skipped step, so no event has a `skipped` grade
 
 ## 6. Due reviews in a lesson
 
-Bead OtherTongue-6l7.66 builds these steps in the caller (ADR-0011 section 5). v1 has no review session. The scheduler module does none of them, except `dueCards`.
+`apps/web/src/lib/srs/due.ts` does these steps for the caller, the lesson player (ADR-0011 section 5). v1 has no review session. The scheduler module does none of them, except `dueCards`.
 
 When a lesson starts:
 
 1. Read `now` once. Call `dueCards(schedule(events), now)`.
-2. Remove each card whose ref is missing from the installed pack or has `superseded_by`. In a strict pack, also remove each card whose ref is not `native-verified`. A form counts by the state of its lexeme (ADR-0010 section 6, item 1, and ADR-0008 section 4).
+2. Remove each card whose ref is missing from the installed pack or has `superseded_by`. In a strict pack, also remove each card whose ref is not `native-verified`. A form counts by the state of its lexeme (ADR-0010 section 6, item 1, and ADR-0008 section 4). The installer does not store the manifest `mode` yet (bead OtherTongue-wuo0). Until it does, the app takes a pack with no draft lesson as strict.
 3. Remove each card that the current lesson reviews anyway. Its ref is in `new_items`, or is a quiz target, or is a `pairs` item.
 4. Collect the **source steps**: each authored `recognition`, `listening` or `recall` step of a completed lesson in the installed pack.
-   - A lesson is completed if the log has a `lesson.completed` event for it with a known `v` and no `rejected` mark. An event before a `lesson.reset` also counts. Do not use `rebuildProgress` for this test, because a reset clears its completions.
+   - A lesson is completed if its `everCompleted` value is true ([progress.md](progress.md) section 4, rule 3). `rebuildProgress` gives it. A `lesson.completed` event before a `lesson.reset` also counts. A rejected event and an unknown `v` do not count. Do not use `status` or `completions`, because a reset clears them.
    - A step with an `audio` facet (`hasAudioFacet` in the lesson engine) is a source step only if "Sound steps" is on and the device can play each item that the step can sound:
      - If the prompt facet is `audio`: the target.
      - If the answer facet is `audio`: the target and each choice. The learner can listen to any of them.
@@ -183,7 +183,7 @@ When a lesson starts:
    - The device can play an item if the pack ships a clip for it. It can also play it if the device has a Telugu voice and the voice check answer is not "No".
    - In an alpha pack, use a step of a draft lesson only if the current lesson is a draft lesson.
    - A lesson record with no `draft` field is a draft ([lessons.md](lessons.md), "Alpha mode").
-5. For each card, take the source steps whose target is the card's ref. Take the last step in track order whose facets equal `card.facets`. If none does, take the last step in track order. This covers facets from a `matching` review that no source step has. If the ref has no source step, remove the card.
+5. For each card, take the source steps whose target is the card's ref. Track order is tracks, then their units, then their lessons, then their steps. A lesson that no unit lists gives no source step ([progress.md](progress.md) section 4, rule 1). Take the last step in track order whose facets equal `card.facets`. If none does, take the last step in track order. This covers facets from a `matching` review that no source step has. If the ref has no source step, remove the card.
 6. Take the first `MAX_DUE_IN_LESSON` cards in `dueCards` order. Copy the picked step of each, with its choices unchanged. Pass them to the engine as `dueReviews`.
 
 Facets of a step: `recognition` has its `prompt` and `answer`; `listening` has `audio` and its `answer`; `recall` has its `prompt` and `script`.
@@ -195,12 +195,19 @@ Other rules:
 3. A refresher is an ordinary lesson. It gets due reviews by the same steps.
 4. The due count of the home screen is the number of cards that pass steps 2, 4 and 5. It has no step 3 and no limit. It has no current lesson. In an alpha pack, it counts a step of a draft lesson as a source step.
 5. **Fixed at start.** Choose the due reviews once, when the lesson starts. Do not change them while the lesson runs, also if events are rejected or synced. The next start chooses again.
+   - The player chooses when it opens the lesson. Before the learner presses "Start lesson", a change of the "Sound" switch chooses again, with the same events and the same `now`. So a lesson that starts with sound off has no audio due review.
+   - "Do the lesson again" is a new start. The app saves the answers of the last run first.
+   - If the app cannot save those answers, or cannot read the lesson again, it chooses no new cards. The next run has only the due reviews of the last run that got no answer. A skipped review got no answer.
+   - If the app cannot read the events, the lesson starts with no due reviews.
+6. **Draft banner.** The current lesson decides if the banner shows ([ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5, rule 2). The source lesson of a due review does not change this.
+   - A draft lesson shows the banner on each step. This includes a due review from a lesson that is not a draft.
+   - A lesson that is not a draft shows no banner. So it gets no due review from a draft lesson (step 4).
 
 **Audio choices in the player** (ADR-0010 section 5, rule 12; bead OtherTongue-6l7.56). In a `recognition` step with an `audio` answer facet, the learner must listen to a choice before it is their answer. They need not listen to the other choices. This also applies to a copied due review.
 
 ## 7. Test cases
 
-Tests of bead OtherTongue-6l7.63 are in `apps/web/src/lib/srs/scheduler.test.ts`.
+Tests of bead OtherTongue-6l7.63 are in `apps/web/src/lib/srs/scheduler.test.ts`. Tests of bead OtherTongue-6l7.66 are in `apps/web/src/lib/srs/due.test.ts` and `apps/web/src/lib/player/start.test.ts`.
 
 | Case | Expected | Bead |
 |---|---|---|
