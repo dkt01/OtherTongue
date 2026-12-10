@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-namaste-how-are-you",
+  "language": "te",
+  "script": "నమస్తే, ఎలా ఉన్నారు?",
+  "romanization_iso15919": "namastē, elā unnāru?",
+  "romanization_casual": ["namasthe elaa unnaaru", "namaste ela unnaru"],
+  "translation_en": "Hello, how are you?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "form"],
+      "note": "For the greeting and the polite question. The source gives them as separate phrases."
+    }
+  ],
+  "questions": ["pending-grt-namaste-register", "pending-grt-how-are-you-reply"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

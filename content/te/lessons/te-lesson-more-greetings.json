@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-more-greetings",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "More ways to greet",
+  "new_items": ["te-namaste", "te-halo", "te-enti-sangati"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-namaste", "te-halo", "te-enti-sangati"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-namaste",
+        "answer": "gloss",
+        "choices": ["te-enti-sangati", "te-thanks"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-halo",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-enti-sangati", "te-avunu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-enti-sangati",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-ela-unnavu", "te-mee-peru-enti"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-hello-sita-whats-up", "te-ex-namaste-how-are-you"],
+      "say_aloud": true
+    },
+    { "kind": "note", "note": "te-note-long-vowel" },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-hello-sita-whats-up",
+        "answer": "gloss",
+        "choices": ["te-ex-namaste-how-are-you", "te-ex-ravi-how-are-you"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-namaste",
+        "prompt": "gloss",
+        "accepts": ["te-namaskaram", "te-halo"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": { "type": "recall", "target": "te-enti-sangati", "prompt": "gloss" }
+    }
+  ]
+}

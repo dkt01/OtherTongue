@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-respect-words",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Two small words add respect. The word andi usually goes at the end of what you say to someone. It often joins the word before it: baagunnaanu plus andi becomes baagunnaanandi. The word gaaru goes after a person's name or title. People often write it as part of the name: ravigaaru. You also see it with a space: ravi gaaru. Use both words with elders and with people you do not know well.",
+  "items": ["te-andi", "te-garu", "te-bagunnanu", "te-ex-fine-polite"],
+  "sources": [
+    {
+      "source": "te-src-tewikt-andi",
+      "locator": "Meaning section, second sense",
+      "supports": ["existence", "meaning"],
+      "note": "For respect to the person addressed, inside or after a sentence."
+    },
+    {
+      "source": "te-src-wikt-garu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning"],
+      "note": "For the respect word after a name or title. The spelling with a space, and the advice on when to use both words, are agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-garu-name"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}
