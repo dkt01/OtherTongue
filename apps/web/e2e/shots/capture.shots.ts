@@ -3,10 +3,10 @@ import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { capture } from '../lib/capture';
-import { DEVICES, shotName, THEMES } from '../lib/shots';
+import { DEVICES, shotName, THEMES, USAGE } from '../lib/shots';
 
 const { OT_SHOTS_DIR: dir, OT_SHOTS_ROUTES: routes } = process.env;
-if (!dir || !routes) throw new Error('Run: npm run screenshots -w apps/web -- --help');
+if (!dir || !routes) throw new Error(USAGE);
 
 for (const route of JSON.parse(routes) as string[]) {
   test(`screenshots of ${route}`, async ({ browser, baseURL }) => {

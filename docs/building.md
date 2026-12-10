@@ -547,14 +547,16 @@ The file is append-only. `npm run content:validate -- --base <git ref>` rejects 
 npm run screenshots -w apps/web -- --bead <id> --route home --route script
 ```
 
-For each route, the command makes 4 images in `scratchpad/<id>/shots/`: light and dark theme, each on a phone (360x800) and a desktop (1280x800). It uses Chromium, and captures only the page, not the browser window. It also writes `packet-screenshots.md` there, with one table for each route for the pull request body, and it prints the `gh` options that upload the images.
+Install the browsers once ([dev-setup.md](dev-setup.md)).
+
+For each route, the command makes 4 images in `scratchpad/<id>/shots/`. They show the light and the dark theme, each at phone size (360x800) and desktop size (1280x800). The command uses Chromium, and captures only the page, not the browser window. It also writes `packet-screenshots.md` there, with one table for each route for the pull request body. Then it prints the `gh` options that upload the images.
 
 | Rule | Detail |
 |---|---|
-| Routes | An address of the app, for example `home`, `script` or `lesson/te-lesson-1`. At most 3 in one command. `home` is `/`. In Git Bash on Windows, do not start a route with `/`: the shell changes it into a Windows path. |
+| Routes | `home` (which is `/`), `lessons`, `lessons/<id>`, `script`, `script/<id>` or `lesson/<id>`. `<id>` is a lesson of the test course, for example `te-lesson-1`. After `script/`, it must be a script lesson. The command fails for any other route. It takes at most 3 routes. In Git Bash on Windows, do not start a route with `/`: the shell changes it into a Windows path. |
 | Data | Only synthetic data: the test course of `apps/web/e2e/lib/course.ts`, a pretend voice and the API stub. The images come from localhost, and the command blocks all other servers. |
-| Servers | The same as `npm run test:e2e`, on the same ports. Do not run both at the same time. |
-| Screens | Only a screen that an address opens. A screen that needs a click, such as a quiz step, has no route. For it, add a short script of your own that keeps these rules. |
+| Servers | The app and the API stub of `npm run test:e2e`, on the same ports. Do not run both commands at the same time. |
+| Screens | The command captures the screen that an address opens, and that screen must show the Romanization button. It cannot capture a screen that needs a click, such as a quiz step. To capture one, write a short script that follows the Data rule. |
 
 An uploaded image is public to anyone who has its address, and `gh` cannot delete it. Look at each image before you upload it.
 

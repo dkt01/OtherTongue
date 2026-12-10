@@ -18,9 +18,11 @@ test('the home screenshot is the page only, and differs between light and dark',
     ),
   );
   // Width and height in the PNG header: the viewport, with no browser frame.
-  expect([light!.readUInt32BE(16), light!.readUInt32BE(20)]).toEqual([
+  expect([light!.png.readUInt32BE(16), light!.png.readUInt32BE(20)]).toEqual([
     VIEWPORTS.phone.width,
     VIEWPORTS.phone.height,
   ]);
-  expect(dark!.equals(light!)).toBe(false);
+  // The theme changed, not only some bytes of the image.
+  expect(dark!.background).not.toBe(light!.background);
+  expect(dark!.png.equals(light!.png)).toBe(false);
 });

@@ -4,6 +4,7 @@
 /** The matrix that the owner chose for UI pull requests. */
 export const THEMES = ['light', 'dark'] as const;
 export const VIEWPORTS = {
+  // Taller than `PHONE` in course.ts on purpose: that one is for the layout tests.
   phone: { width: 360, height: 800 },
   desktop: { width: 1280, height: 800 },
 } as const;
@@ -18,19 +19,43 @@ export const USAGE =
   'Usage: npm run screenshots -w apps/web -- --bead <id> --route <path> [--route <path>] [--route <path>]';
 
 /**
+ * The addresses of the app (src/App.svelte and src/lib/path/routes.ts). The app shows the lesson
+ * list for any other path, so a mistyped route would give an image with the wrong name.
+ */
+const APP_ROUTE =
+  /^\/(?:(?:(?:lessons|script)(?:\/[a-z0-9-]{1,64})?|lesson\/[a-z0-9-]{1,64})\/?)?$/;
+
+/**
  * `script` and `/script` are the same route, and `home` is `/`. Git Bash on Windows changes an
  * argument that starts with `/` into a Windows path, so the forms with no `/` work there.
  */
 export function normalizeRoute(input: string): string {
   if (input === 'home') return '/';
   const route = input.startsWith('/') ? input : `/${input}`;
-  // `//host/path` is an address on another server.
-  if (!/^\/(?!\/)[A-Za-z0-9._~/-]*$/.test(route)) {
+  if (!APP_ROUTE.test(route)) {
     throw new Error(
-      `Not a route of the app: ${input}. In Git Bash, write it with no leading "/", or "home".`,
+      `Not a route of the app: ${input}. Use home, lessons, lessons/<id>, script, script/<id> or ` +
+        'lesson/<id>. In Git Bash, do not start it with "/".',
     );
   }
   return route;
+}
+
+/**
+ * The app also shows a list for a lesson id that it does not have, or for a speech lesson under
+ * `script/`. `rows` is the course that the screenshots use.
+ */
+export function assertKnownLesson(
+  route: string,
+  rows: readonly { id: string; type?: unknown; strand?: unknown }[],
+): void {
+  const [, area, id] = route.split('/');
+  if (!id) return;
+  const lesson = rows.find((row) => row.type === 'lesson' && row.id === id);
+  if (!lesson) throw new Error(`The test course has no lesson ${id} (route ${route}).`);
+  if (area === 'script' && lesson.strand !== 'script') {
+    throw new Error(`${id} is not a script lesson (route ${route}).`);
+  }
 }
 
 export function parseShotArgs(args: readonly string[]): { bead: string; routes: string[] } {

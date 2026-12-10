@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { assertLocalUrl, attachOptions, packetMarkdown, parseShotArgs } from './shots';
+import { courseRows } from '../../src/test/course-fixtures';
+import {
+  assertKnownLesson,
+  assertLocalUrl,
+  attachOptions,
+  normalizeRoute,
+  packetMarkdown,
+  parseShotArgs,
+} from './shots';
 
 describe('assertLocalUrl', () => {
   it.each(['http://localhost:4174', 'http://127.0.0.1:4175/script'])('accepts %s', (url) => {
@@ -30,10 +38,45 @@ describe('parseShotArgs', () => {
     ['another server', ['--bead', 'x', '--route', '//example.com']],
     ['a path that Git Bash changed', ['--bead', 'x', '--route', 'C:/Program Files/Git/script']],
     ['the same route twice', ['--bead', 'x', '--route', 'home', '--route', '/']],
-    ['4 routes', ['--bead', 'x', ...['a', 'b', 'c', 'd'].flatMap((r) => ['--route', r])]],
+    [
+      '4 routes',
+      ['--bead', 'x', ...['home', 'lessons', 'script', 'lesson/a'].flatMap((r) => ['--route', r])],
+    ],
   ])('refuses %s', (_name, args) => {
     expect(() => parseShotArgs(args)).toThrow();
   });
+});
+
+describe('normalizeRoute', () => {
+  it.each(['home', '/', 'lessons', 'lessons/te-lesson-1', 'script/', 'script/te-lesson-2'])(
+    'accepts %s',
+    (route) => {
+      expect(() => normalizeRoute(route)).not.toThrow();
+    },
+  );
+
+  it.each(['scipt', 'lesson', 'lessons/a/b', 'script/A', 'settings', 'home/script'])(
+    'fails for the mistyped route %s',
+    (route) => {
+      expect(() => normalizeRoute(route)).toThrow('Not a route of the app');
+    },
+  );
+});
+
+describe('assertKnownLesson', () => {
+  it.each(['/', '/script', '/lessons/te-lesson-1', '/script/te-lesson-2', '/lesson/te-lesson-1'])(
+    'accepts %s',
+    (route) => {
+      expect(() => assertKnownLesson(route, courseRows)).not.toThrow();
+    },
+  );
+
+  it.each(['/lessons/te-lesson-9', '/lesson/te-unit-1', '/script/te-lesson-1'])(
+    'fails for %s',
+    (route) => {
+      expect(() => assertKnownLesson(route, courseRows)).toThrow('lesson');
+    },
+  );
 });
 
 describe('the markdown', () => {

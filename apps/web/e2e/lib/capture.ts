@@ -3,8 +3,8 @@
  * `lib/course.ts`, a pretend voice and the API stub.
  */
 import { expect, type Browser } from '@playwright/test';
-import { openHome } from './course';
-import { assertLocalUrl, VIEWPORTS, type Device, type Theme } from './shots';
+import { openHome, rows } from './course';
+import { assertKnownLesson, assertLocalUrl, VIEWPORTS, type Device, type Theme } from './shots';
 import { fakeSpeech } from './speech';
 
 export async function capture(
@@ -12,8 +12,9 @@ export async function capture(
   baseURL: string,
   { route, theme, device }: { route: string; theme: Theme; device: Device },
   path: string,
-): Promise<Buffer> {
+): Promise<{ png: Buffer; background: string }> {
   assertLocalUrl(baseURL);
+  assertKnownLesson(route, rows());
   const context = await browser.newContext({
     baseURL,
     viewport: VIEWPORTS[device],
@@ -38,8 +39,11 @@ export async function capture(
     await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
     await page.waitForLoadState('networkidle');
     await page.evaluate(async () => void (await document.fonts.ready));
+    const background = await page.evaluate(
+      () => getComputedStyle(document.documentElement).backgroundColor,
+    );
     // The viewport only: no browser frame, no address bar.
-    return await page.screenshot({ path, animations: 'disabled' });
+    return { png: await page.screenshot({ path, animations: 'disabled' }), background };
   } finally {
     await context.close();
   }

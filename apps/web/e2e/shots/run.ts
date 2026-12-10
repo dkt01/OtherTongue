@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { attachOptions, packetMarkdown, parseShotArgs, shotsDir, USAGE } from '../lib/shots.ts';
+import { attachOptions, packetMarkdown, parseShotArgs, shotsDir } from '../lib/shots.ts';
 
 const web = fileURLToPath(new URL('../../', import.meta.url));
 const root = join(web, '../../');
@@ -15,7 +15,6 @@ try {
   plan = parseShotArgs(process.argv.slice(2));
 } catch (error) {
   console.error((error as Error).message);
-  console.error(USAGE);
   process.exit(2);
 }
 const { bead, routes } = plan;
