@@ -191,6 +191,10 @@ describe('pack build', () => {
       ['example', read('example.json').properties as Json],
       ['kin-rule', read('kin-rule.json').properties as Json],
       ['form', form],
+      ['track', read('track.json').properties as Json],
+      ['unit', read('unit.json').properties as Json],
+      ['lesson', read('lesson.json').properties as Json],
+      ['note', read('note.json').properties as Json],
     ];
     for (const [type, properties] of schemas) {
       const shipped: readonly string[] = SHIPPED[type];
@@ -508,6 +512,7 @@ describe('pack command', () => {
       JSON.stringify({ 'te-core': { version: 1.5, sha256 } }),
       JSON.stringify({ 'te-core': { version: 2 ** 53, sha256 } }),
       JSON.stringify({ 'te-core': { version: 1, sha256: 'x' } }),
+      JSON.stringify({ 'te-core': { version: 1, sha256, alphaSha256: 'x' } }),
     ]) {
       const { root, args } = setup();
       writeFileSync(join(root, 'pack-version.json'), text);
@@ -595,6 +600,26 @@ describe('pack command', () => {
     };
     const te = prior('te');
     const hi = prior('hi');
+    // One manifest of two: the other language would go unchecked.
+    const partial = run(
+      ...args,
+      '--previous-manifest',
+      te,
+      '--override-lesson',
+      'te-lesson-missing',
+    );
+    assert.equal(partial.status, 1);
+    assert.match(partial.stderr, /no previous manifest for: hi-core/);
+    const added = run(
+      ...args,
+      '--previous-manifest',
+      te,
+      '--new-pack',
+      'hi-core',
+      '--override-lesson',
+      'te-lesson-missing',
+    );
+    assert.equal(added.status, 0, added.stderr);
     const releaseArgs = [...args, '--previous-manifest', te, '--previous-manifest', hi];
     const missing = run(...releaseArgs, '--override-lesson', 'hi-lesson-missing');
     assert.equal(missing.status, 1);
@@ -638,7 +663,15 @@ describe('pack command', () => {
   });
 
   test('exit code 2 for a bad argument', () => {
-    for (const args of [['--nope'], ['--out'], ['--version', '1'], ['--bump', '--dev']]) {
+    for (const args of [
+      ['--nope'],
+      ['--out'],
+      ['--version', '1'],
+      ['--bump', '--dev'],
+      ['--new-pack'],
+      ['--mode', 'alpha', '--after-g3'],
+      ['--mode', 'alpha', '--override-lesson', 'te-lesson-hello'],
+    ]) {
       assert.equal(run(...args).status, 2, args.join(' '));
     }
   });

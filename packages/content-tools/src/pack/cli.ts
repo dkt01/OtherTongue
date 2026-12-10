@@ -1,12 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { formatLessonStates } from '../lesson-states.ts';
 import type { PackMode } from './format.ts';
-import { checkRelease } from './release.ts';
+import { checkRelease, recordOverrides } from './release.ts';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { escapeControl, formatError } from '../errors.ts';
 import { validateContent } from '../validate.ts';
-import { buildPack, idsOf, PackError } from './build.ts';
+import { buildPack, PackError, shippedIdsOf } from './build.ts';
 import { readShippedIds, writeShippedIds } from '../shipped-ids.ts';
 import type { BuiltPack } from './build.ts';
 import { LOCK_FILE, lockProblem, readLock, writeLock } from './lock.ts';
@@ -14,7 +14,7 @@ import { removeOtherPacks, writePack } from './write.ts';
 
 const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../../..');
 const USAGE =
-  'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict|alpha] [--previous-manifest <file>] [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] | --dev]';
+  'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict|alpha] [--previous-manifest <file>] [--new-pack <pack id>] [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] | --dev]';
 const BUMP =
   'Run "npm run content:pack -- --bump --register" and commit both JSON files (content/pack-version.json and content/shipped-ids.json).';
 
@@ -29,6 +29,8 @@ interface Options {
   register: boolean;
   mode: PackMode;
   previous: string[];
+  /** Packs that have no released manifest yet. */
+  newPacks: string[];
   afterG3: boolean;
   overrides: string[];
 }
@@ -43,6 +45,7 @@ function parseArgs(argv: string[]): Options | null {
     register: false,
     mode: 'strict',
     previous: [],
+    newPacks: [],
     afterG3: false,
     overrides: [],
   };
@@ -57,6 +60,8 @@ function parseArgs(argv: string[]): Options | null {
       options.mode = mode;
     } else if (name === '--previous-manifest' && argv[i + 1] !== undefined)
       options.previous.push(resolve(argv[++i] as string));
+    else if (name === '--new-pack' && argv[i + 1] !== undefined)
+      options.newPacks.push(argv[++i] as string);
     else if (name === '--after-g3') options.afterG3 = true;
     else if (name === '--override-lesson' && argv[i + 1] !== undefined)
       options.overrides.push(argv[++i] as string);
@@ -67,6 +72,10 @@ function parseArgs(argv: string[]): Options | null {
     else if ((name === '--root' || name === '--out') && argv[i + 1] !== undefined) {
       options[name === '--root' ? 'root' : 'out'] = resolve(argv[++i] as string);
     } else return null;
+  }
+  if (options.mode === 'alpha' && (options.afterG3 || options.overrides.length > 0)) {
+    console.error('--after-g3 and --override-lesson need strict mode');
+    return null;
   }
   return (options.bump && options.dev) || ((options.register || options.advance) && !options.bump)
     ? null
@@ -82,6 +91,7 @@ function main({
   register,
   mode,
   previous,
+  newPacks,
   afterG3,
   overrides,
 }: Options): number {
@@ -113,6 +123,9 @@ function main({
   const packs: BuiltPack[] = languages.map((language) => {
     const packId = `${language}-core`;
     const entry = lock[packId];
+    // The lock needs both hashes, so an alpha run also builds the strict pack. The audio guard
+    // runs only when strict mode is selected: it must not stop an alpha build. So the lock can
+    // hold the hash of a strict pack that a strict build refuses.
     const make = (version: number, packMode: PackMode) =>
       buildPack({ corpus, language, version, mode: packMode, checkAudio: mode === 'strict' });
     let strict = make(entry?.version ?? 1, 'strict');
@@ -129,19 +142,11 @@ function main({
     return mode === 'strict' ? strict : alpha;
   });
 
-  if (previous.length > 0 || afterG3 || overrides.length > 0) {
-    if (mode !== 'strict' && (afterG3 || overrides.length > 0))
-      throw new PackError('lesson omission checks require strict mode');
+  if (previous.length > 0 || newPacks.length > 0 || afterG3 || overrides.length > 0) {
     const prior: unknown[] = previous.map((path) => JSON.parse(readFileSync(path, 'utf8')));
-    checkRelease(packs, corpus, prior, afterG3, overrides, mode);
+    checkRelease(packs, corpus, prior, afterG3, overrides, newPacks);
     if (overrides.length > 0) console.log(`Lesson removal overrides: ${overrides.join(', ')}`);
-    for (const built of packs) {
-      const language = built.pack.language;
-      built.manifest.leftOutOverride = overrides
-        .filter((id) => id.startsWith(`${language}-`))
-        .sort();
-      built.manifestBytes = Buffer.from(JSON.stringify(built.manifest), 'utf8');
-    }
+    recordOverrides(packs, overrides);
   }
 
   if (problems.length > 0) {
@@ -151,7 +156,7 @@ function main({
   const shipped = readShippedIds(root);
   const listed = new Set(shipped.map((entry) => entry.id));
   const missing = (register ? allModes : packs).flatMap((built) =>
-    [...built.pack.items.flatMap(idsOf), ...built.pack.lessons.map((lesson) => lesson.id)]
+    shippedIdsOf(built.pack)
       .filter((id) => !listed.has(id))
       .map((id) => ({
         id,

@@ -378,6 +378,13 @@
     }
   },
   {
+    "id": "te-note-how-are-you",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
+    }
+  },
+  {
     "id": "te-parvaledu",
     "first_pack": {
       "packId": "te-core",
@@ -459,6 +466,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 5
+    }
+  },
+  {
+    "id": "te-track-core",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
+    }
+  },
+  {
+    "id": "te-unit-hello-name",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
     }
   },
   {

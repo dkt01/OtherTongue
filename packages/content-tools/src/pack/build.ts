@@ -1,4 +1,5 @@
 import { lessonStates } from '../lesson-states.ts';
+import { hasAudioFacet } from '../lesson-model.ts';
 import type { ClipStatus } from '../lesson-states.ts';
 import { sha256 } from '../hash.ts';
 import type { Corpus, Verification } from '../records.ts';
@@ -18,10 +19,14 @@ import type {
   PackForm,
   PackItem,
   PackKinRule,
+  PackLesson,
   PackLexeme,
   PackManifest,
   PackMode,
+  PackNote,
   PackRecord,
+  PackTrack,
+  PackUnit,
   ShippedState,
 } from './format.ts';
 
@@ -77,6 +82,10 @@ export const SHIPPED = {
     'tags',
   ] satisfies (keyof PackExample)[],
   'kin-rule': ['paths', 'speaker', 'rel_age_to_speaker', 'terms'] satisfies (keyof PackKinRule)[],
+  track: ['title_en', 'units'] satisfies (keyof PackTrack)[],
+  unit: ['title_en', 'lessons'] satisfies (keyof PackUnit)[],
+  lesson: ['title_en', 'strand', 'new_items', 'steps'] satisfies (keyof PackLesson)[],
+  note: ['text_en', 'items'] satisfies (keyof PackNote)[],
 };
 
 /** Source fields that the pack drops, or writes in another shape (`id`, `type`, `verification`). */
@@ -94,6 +103,8 @@ export const NOT_SHIPPED = [
   'revision',
   'candidates',
   'basis',
+  /** Lexemes and examples ship their tags; notes do not. */
+  'tags',
 ] as const;
 
 /** A file that ships next to the pack file (audio or font). */
@@ -109,7 +120,6 @@ export interface BuildPackOptions {
   assets?: PackAsset[];
   mode?: PackMode;
   clipStatus?: ClipStatus;
-  lessonOverrides?: string[];
   checkAudio?: boolean;
 }
 
@@ -151,6 +161,85 @@ function shippedState(v: Verification): ShippedState | null {
 export function idsOf(item: PackItem): string[] {
   const forms = item.type === 'lexeme' ? (item.forms ?? []) : [];
   return [item.id, ...forms.map((f) => f.id)];
+}
+
+/** Every ID that a pack ships: items, forms, tracks, units, lessons and notes. */
+export function shippedIdsOf(pack: Pack): string[] {
+  const course = [...pack.tracks, ...pack.units, ...pack.lessons, ...pack.notes];
+  return [...pack.items.flatMap(idsOf), ...course.map((record) => record.id)];
+}
+
+/** A strict pack never has a draft lesson (lesson spec section 7, "Modes" rule 4). */
+export function assertNoDraft(mode: PackMode, lessons: Pick<PackLesson, 'id' | 'draft'>[]): void {
+  const drafts = mode === 'strict' ? lessons.filter((lesson) => lesson.draft) : [];
+  if (drafts.length > 0) {
+    throw new PackError(
+      `strict pack contains a draft lesson: ${drafts.map((l) => l.id).join(', ')}`,
+    );
+  }
+}
+
+/** The pack has no audio manifest reader, so it cannot prove that the clip of any step ships. */
+function assertNoAudioStep(lessons: PackLesson[]): void {
+  const steps = lessons.flatMap((lesson) =>
+    lesson.steps.flatMap((step, i) => (hasAudioFacet(step) ? [`${lesson.id} step ${i + 1}`] : [])),
+  );
+  if (steps.length > 0) {
+    throw new PackError(
+      `strict pack cannot include an audio quiz without shipped clips: ${steps.join(', ')}`,
+    );
+  }
+}
+
+/**
+ * The tracks, units, lessons and notes of one language. A lesson that the mode leaves out is also
+ * removed from its unit, and an empty unit from its track.
+ */
+function buildCourse(
+  corpus: Corpus,
+  language: string,
+  items: PackItem[],
+  mode: PackMode,
+  clipStatus: ClipStatus | undefined,
+): Pick<Pack, 'tracks' | 'units' | 'lessons' | 'notes'> {
+  /** The shipped records of one course record type, in ID order. */
+  const ship = <T extends { id: string }>(
+    list: { rec: { id: string; language: string } }[],
+    fields: readonly string[],
+  ): T[] =>
+    list
+      .filter(({ rec }) => rec.language === language)
+      // The schema check has passed, and `SHIPPED` is typed by the pack types.
+      .map(({ rec }) => ({ id: rec.id, ...pick(rec, fields) }) as T)
+      .sort((a, b) => compare(a.id, b.id));
+
+  const states = new Map(lessonStates(corpus, clipStatus).map((s) => [s.id, s[mode]]));
+  const lessons = ship<PackLesson>(corpus.lessons, SHIPPED.lesson).flatMap((lesson) => {
+    const state = states.get(lesson.id);
+    return state === undefined || state === 'left out'
+      ? []
+      : [{ ...lesson, draft: state === 'draft' }];
+  });
+  const lessonIds = new Set(lessons.map((lesson) => lesson.id));
+  const units = ship<PackUnit>(corpus.units, SHIPPED.unit)
+    .map((unit) => ({ ...unit, lessons: unit.lessons.filter((id) => lessonIds.has(id)) }))
+    .filter((unit) => unit.lessons.length > 0);
+  const unitIds = new Set(units.map((unit) => unit.id));
+  const tracks = ship<PackTrack>(corpus.tracks, SHIPPED.track).map((track) => ({
+    ...track,
+    units: track.units.filter((id) => unitIds.has(id)),
+  }));
+  const noteIds = new Set(
+    lessons.flatMap((lesson) =>
+      lesson.steps.flatMap((step) => (step.kind === 'note' ? [step.note] : [])),
+    ),
+  );
+  // An alias is not an item that a note can show.
+  const itemIds = new Set(items.filter((item) => item.type !== 'alias').flatMap(idsOf));
+  const notes = ship<PackNote>(corpus.notes, SHIPPED.note)
+    .filter((note) => noteIds.has(note.id))
+    .map((note) => ({ ...note, items: note.items.filter((id) => itemIds.has(id)) }));
+  return { tracks, units, lessons, notes };
 }
 
 function buildItems(corpus: Corpus, language: string): { items: PackItem[]; leftOut: LeftOut[] } {
@@ -251,7 +340,6 @@ export function buildPack({
   assets = [],
   mode = 'strict',
   clipStatus,
-  lessonOverrides = [],
   checkAudio = true,
 }: BuildPackOptions): BuiltPack {
   if (!Number.isSafeInteger(version) || version < 1) {
@@ -259,72 +347,10 @@ export function buildPack({
   }
   const packId = `${language}-core`;
   const { items, leftOut } = buildItems(corpus, language);
-  const states = new Map(lessonStates(corpus, clipStatus).map((state) => [state.id, state]));
-  const lessons = corpus.lessons
-    .filter(
-      ({ rec }) =>
-        rec.language === language &&
-        states.get(rec.id)?.[mode] !== undefined &&
-        states.get(rec.id)?.[mode] !== 'left out',
-    )
-    .map(({ rec }) => ({
-      id: rec.id,
-      title_en: rec.title_en,
-      strand: rec.strand,
-      new_items: rec.new_items,
-      steps: rec.steps,
-      draft: states.get(rec.id)?.[mode] === 'draft',
-    }))
-    .sort((a, b) => compare(a.id, b.id));
-  const lessonIds = new Set(lessons.map((lesson) => lesson.id));
-  const units = corpus.units
-    .filter(({ rec }) => rec.language === language)
-    .map(({ rec }) => ({
-      id: rec.id,
-      title_en: rec.title_en,
-      lessons: rec.lessons.filter((id) => lessonIds.has(id)),
-    }))
-    .filter((unit) => unit.lessons.length > 0)
-    .sort((a, b) => compare(a.id, b.id));
-  const unitIds = new Set(units.map((unit) => unit.id));
-  const tracks = corpus.tracks
-    .filter(({ rec }) => rec.language === language)
-    .map(({ rec }) => ({
-      id: rec.id,
-      title_en: rec.title_en,
-      units: rec.units.filter((id) => unitIds.has(id)),
-    }))
-    .sort((a, b) => compare(a.id, b.id));
-  const noteIds = new Set(
-    lessons.flatMap((lesson) =>
-      lesson.steps.flatMap((step) => (step.kind === 'note' ? [step.note] : [])),
-    ),
-  );
-  const notes = corpus.notes
-    .filter(({ rec }) => rec.language === language && noteIds.has(rec.id))
-    .map(({ rec }) => ({ id: rec.id, text_en: rec.text_en, items: rec.items }))
-    .sort((a, b) => compare(a.id, b.id));
-  // The pack has no audio manifest reader yet. Strict mode must not ship a quiz
-  // that needs audio until the build can prove that its clips ship.
-  if (
-    mode === 'strict' &&
-    checkAudio &&
-    lessons.some((lesson) =>
-      lesson.steps.some((step) => {
-        if (step.kind !== 'quiz') return false;
-        const quiz = step.quiz;
-        return (
-          quiz.type === 'listening' ||
-          (quiz.type === 'recognition' && (quiz.prompt === 'audio' || quiz.answer === 'audio')) ||
-          (quiz.type === 'recall' && quiz.prompt === 'audio') ||
-          (quiz.type === 'matching' && (quiz.left === 'audio' || quiz.right === 'audio'))
-        );
-      }),
-    )
-  )
-    throw new PackError('strict pack cannot include an audio quiz without shipped clips');
-  if (mode === 'strict' && lessons.some((lesson) => lesson.draft))
-    throw new PackError('strict pack contains a draft lesson');
+  const course = buildCourse(corpus, language, items, mode, clipStatus);
+  const { lessons } = course;
+  if (mode === 'strict' && checkAudio) assertNoAudioStep(lessons);
+  assertNoDraft(mode, lessons);
   const pack: Pack = {
     schemaVersion: PACK_SCHEMA_VERSION,
     packId,
@@ -333,10 +359,7 @@ export function buildPack({
     license: PACK_LICENSE,
     attribution: PACK_ATTRIBUTION,
     items,
-    tracks,
-    units,
-    lessons,
-    notes,
+    ...course,
   };
   // JSON.stringify writes Telugu characters as they are. Do not normalize the text here.
   const packBytes = Buffer.from(JSON.stringify(pack), 'utf8');
@@ -358,8 +381,9 @@ export function buildPack({
   );
   const manifest: PackManifest = {
     mode,
-    lessonIds: [...lessonIds].sort(compare),
-    leftOutOverride: [...lessonOverrides].sort(compare),
+    lessonIds: lessons.map((lesson) => lesson.id),
+    // `recordOverrides` in release.ts fills this for a release.
+    leftOutOverride: [],
     packId,
     version,
     byteLength: packBytes.byteLength,

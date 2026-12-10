@@ -233,9 +233,9 @@ Decision: ADR-0010 section 6. The pack build (bead OtherTongue-6l7.49) implement
 1. **Verified.** A lesson is verified if each record that it refers to is `native-verified` and each audio key of its items names an `approved` entry. The records are `new_items`, `present` items, notes and their items, quiz targets, `choices`, `pairs` and `accepts`. A form has the state of its lexeme.
 2. **Report.** The lines of "Lesson states in the report" below.
 3. **Repeat rule.** The build keeps the verified lessons. Then it checks each quiz ref of each kept lesson. The ref must be met in a kept earlier lesson of the same strand or in an earlier step of this lesson. A word that is decodable from the items met in those places also passes. The build leaves out a lesson that fails this check. A lesson depends only on earlier lessons, so one pass in track order is enough.
-4. **Removal.** The build removes the IDs of left-out lessons from `unit.lessons` in the pack. It removes a unit with no lessons from `track.units`. Source files do not change.
+4. **Removal.** The build removes the IDs of left-out lessons from `unit.lessons` in the pack. It removes a unit with no lessons from `track.units`. A note in the pack lists only the items that the pack ships. Source files do not change.
 5. **Manifest.** The field `mode` is `strict` or `alpha`.
-6. **Release checks.** The strict release workflow fails on a manifest whose `mode` is `alpha`, and on a lesson with `draft: true`. It fails when strict mode leaves out a lesson of the last released manifest. After G3, it fails when strict mode leaves out a lesson of units 1 to 9. A retired lesson does not count.
+6. **Release checks.** The strict release workflow fails on a manifest whose `mode` is `alpha`, and on a lesson with `draft: true`. It fails when strict mode leaves out a lesson of the last released manifest. It also fails when a pack has no last released manifest, unless the release names it as a new pack (`--new-pack`). After G3, it fails when strict mode leaves out a lesson of units 1 to 9. A retired lesson does not count.
 7. **Override input.** The workflow input `allow_left_out_lessons` is a comma-separated list of lesson IDs. Only the human fills it. The workflow log prints it, and the release manifest records it in the field `leftOutOverride` (a list of IDs).
 
 ## 6. Validator checks

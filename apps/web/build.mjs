@@ -1,4 +1,8 @@
+// The web build: first the content packs, then Vite. It exists because `npm run build -- --mode
+// alpha` appends the arguments to the last command only, and the mode belongs to the pack build.
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
@@ -9,14 +13,15 @@ if (
   console.error('Usage: npm run build -w apps/web -- [--mode strict|alpha]');
   process.exit(2);
 }
-for (const [script, scriptArgs] of [
-  ['../../packages/content-tools/src/pack/cli.ts', args],
-  ['../../node_modules/vite/bin/vite.js', ['build']],
+// Resolve vite like an import does, so that it works hoisted or not.
+const vitePackage = createRequire(import.meta.url).resolve('vite/package.json');
+for (const command of [
+  [
+    fileURLToPath(new URL('../../packages/content-tools/src/pack/cli.ts', import.meta.url)),
+    ...args,
+  ],
+  [join(dirname(vitePackage), 'bin', 'vite.js'), 'build'],
 ]) {
-  const result = spawnSync(
-    process.execPath,
-    [fileURLToPath(new URL(script, import.meta.url)), ...scriptArgs],
-    { stdio: 'inherit' },
-  );
+  const result = spawnSync(process.execPath, command, { stdio: 'inherit' });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
