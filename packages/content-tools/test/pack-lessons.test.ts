@@ -66,7 +66,11 @@ test('release check needs a previous manifest for each pack that is not new', ()
   assert.doesNotThrow(check([], ['te-core']));
   assert.throws(check([built.manifest], ['te-core']), /new pack must/);
   assert.throws(check([built.manifest], ['hi-core']), /new pack must/);
-  assert.throws(check([{ ...built.manifest, sha256: 'x' }], []), /previous manifest must/);
+  assert.throws(check([{ ...built.manifest, sha256: 'x' }], []), /previous manifest is not valid/);
+  assert.throws(
+    check([built.manifest, { ...built.manifest, packId: 'hi-core', lessonIds: [] }], []),
+    /names no current pack: hi-core/,
+  );
 });
 
 test('release check takes one previous manifest of each mode for a pack', () => {

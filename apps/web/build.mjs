@@ -2,16 +2,18 @@
 // alpha` appends the arguments to the last command only, and the mode belongs to the pack build.
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// It forwards these options to the pack build. Each takes a value.
-const OPTIONS = ['--mode', '--previous-manifest', '--new-pack'];
+// It forwards these options to the pack build. Each takes a value, which its function checks.
+const OPTIONS = {
+  '--mode': (value) => value === 'strict' || value === 'alpha',
+  '--previous-manifest': isAbsolute,
+  '--new-pack': () => true,
+};
 const args = process.argv.slice(2);
 const valid = args.every((arg, i) =>
-  i % 2 === 0
-    ? OPTIONS.includes(arg) && i + 1 < args.length
-    : args[i - 1] !== '--mode' || ['strict', 'alpha'].includes(arg),
+  i % 2 === 0 ? Object.hasOwn(OPTIONS, arg) && i + 1 < args.length : OPTIONS[args[i - 1]](arg),
 );
 if (!valid) {
   console.error(

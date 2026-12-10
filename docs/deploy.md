@@ -29,7 +29,9 @@ Do this once (bead OtherTongue-uei.64; ADR-0014 section 5, rule 3, and section 7
 | `vX.Y.Z`, for example `v0.1.0` | Off | Strict: no draft lessons |
 | `vX.Y.Z-alpha.N`, for example `v0.2.0-alpha.1` | On | Alpha: draft lessons with a banner |
 
-The tag and the flag must agree. If they do not, the run fails and publishes nothing. Give each release a higher version than every earlier release.
+The tag and the flag must agree. If they do not, the run fails and publishes nothing.
+
+Give each release a higher version than every other published release, also higher than a release that you gave up. `X.Y.Z-alpha.N` is lower than `X.Y.Z`. The release workflow enforces this: if the version is not higher, the run fails and publishes nothing. So you cannot patch an older version.
 
 ### Alpha and strict releases
 
@@ -47,7 +49,7 @@ The release workflow compares the new packs with at most two earlier releases: t
 
 The run summary shows the pack mode, the version of each pack, the releases that the workflow compared with and each release that it skipped. The served file `/packs/<pack id>/manifest.json` has the field `mode`.
 
-Each changed pack needs a higher pack version than in those releases. A change from alpha to strict, or back, is also a change. If the content did not change, raise the version in a pull request first ([Pack version](building.md#pack-version)):
+A changed pack needs a higher pack version than it had in the releases that the workflow compares with. A change from alpha to strict, or back, is also a change. If the content did not change, raise the version in a pull request first ([Pack version](building.md#pack-version)):
 
 ```sh
 npm run content:pack -- --bump --register --advance
@@ -61,19 +63,22 @@ npm run content:pack -- --bump --register --advance
 4. Set the pre-release flag as in the table above. Add no files.
 5. Click **Publish release**. A draft starts nothing.
 6. Open **Actions** and open the `CI` run of the release. It builds and tests everything again.
-7. When the push jobs wait, read the run summary. Check the pack mode, the releases that the run compared with and each skipped release. Then click **Review deployments** and approve the `release` environment.
-8. When the job `Tag the release` passes, open the run summary. Copy the table of images and digests into your deploy notes. GitHub deletes the summary after 90 days at most.
-9. [Deploy](#alpha-0-compose-stack) with the version tag and the digest. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`.
+7. When the push jobs wait, read the run summary. Check the pack mode, the releases that the run compared with and each skipped release.
+8. Click **Review deployments** and approve the `release` environment.
+9. When the job `Tag the release` passes, open the run summary. Copy the table of images and digests into your deploy notes. GitHub deletes the summary after 90 days at most.
+10. [Deploy](#alpha-0-compose-stack) with the version tag and the digest. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`.
 
 ### If a release run fails
 
 - If the `Release check` job refuses the tag, the flag or the commit, fix the cause and publish a **new version number**. A re-run reads the same release data, so it fails again. Do not delete the tag or use the number again.
+- If the `Release check` job says that the version is not higher than a published release, publish a version that is higher than the one it names.
 - If the `Release check` job says that an earlier release is not finished, open the run that it names. Approve it, reject it or cancel it. When it has ended, click **Re-run failed jobs** on the new release.
 - If the `Release check` job cannot verify an earlier image, a tag on GHCR can point to a wrong image. See [Repair a moved version tag](#repair-a-moved-version-tag).
 - If the `Caddy image (amd64)` job says that a pack needs a higher version, or that a strict release leaves out lessons, fix the content in a pull request. Then publish a new version number.
+- If the `Caddy image (amd64)` job says that a previous manifest names no current pack, a released pack is missing from the content. You cannot remove a pack in v1. Restore it in a pull request. Then publish a new version number.
 - If a job fails for another reason, click **Re-run failed jobs**. GitHub allows this for 30 days. A re-run pushes the same tested images.
 - If the re-run fails too, publish a new version number. Tags of the failed version can stay on GHCR. Do not deploy them. You can say so in its release notes.
-- After you publish a newer release, do not re-run an older one. A re-run does not repeat the release check, so both releases could ship one pack version with different content.
+- After you publish a newer release, do not re-run an older one. A re-run does not repeat the release check, so both releases could ship one pack version with different content. The job `Tag the release` stops an old run only if the newer release already has its version tag.
 
 ### Repair a moved version tag
 
@@ -91,7 +96,9 @@ The release workflow reads the Caddy images of the last release and of the last 
    docker buildx imagetools inspect "ghcr.io/dkt01/othertongue/caddy:$VERSION"
    ```
 
-5. Check that the second command prints the same digest. Then remove the sign-in (`docker logout ghcr.io`) and re-run the failed release.
+5. Check that the second command prints the same digest.
+6. Remove the sign-in (`docker logout ghcr.io`).
+7. Re-run the failed release.
 
 ### Check a digest from another place
 

@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -12,15 +20,17 @@ import {
   checkBuiltPacks,
   compareVersions,
   copyPacks,
-  earlierTags,
   findBaselines,
   ghcr,
   githubList,
   makeIndex,
+  otherTags,
   packMode,
   pushDigest,
   readBaseline,
   requireEarlierRunsDone,
+  requireHighestVersion,
+  requireNoNewerTag,
   saveBaseline,
   verifyImage,
   writeVersionTags,
@@ -378,7 +388,74 @@ describe('earlier releases (ADR-0014 section 8)', () => {
       release('audio-te-20261209-1', '2026-04-01T00:00:00Z'),
       release('v2.0.0', '2026-04-01T00:00:00Z'),
     ];
-    assert.deepEqual(earlierTags(releases, 'v2.0.0'), ['v1.1.0', 'v1.0.1']);
+    assert.deepEqual(otherTags(releases, 'v2.0.0'), ['v1.1.0', 'v1.0.1']);
+  });
+
+  test('a release must be higher than every other published version release', () => {
+    const releases = ['v1.0.0', 'v1.1.0-alpha.1', 'v1.1.0'].map((tag) => release(tag, null));
+    // A draft and a release of another kind do not count.
+    releases.push(release('v9.0.0', null, true), release('audio-te-1', null));
+    assert.doesNotThrow(() => requireHighestVersion(releases, 'v1.1.0'));
+    assert.doesNotThrow(() => requireHighestVersion([], 'v1.0.0'));
+    // A patch of an old version, and an alpha of a version that is already final.
+    for (const current of ['v1.0.1', 'v1.1.0-alpha.2']) {
+      assert.throws(
+        () => requireHighestVersion([...releases, release(current, null)], current),
+        /not higher than v1\.1\.0, .*Nothing is published\. Publish a version higher than v1\.1\.0/,
+      );
+    }
+  });
+
+  test('the tag job fails if a higher version has its Caddy tag', async () => {
+    const releases = ['v1.0.0', 'v1.1.0', 'v1.2.0'].map((tag) => release(tag, null));
+    const check = (version, ...tags) => requireNoNewerTag(tagged(...tags), releases, version);
+    await assert.rejects(check('v1.0.0', 'v1.1.0'), /newer release v1\.1\.0 already has/);
+    // A newer release with no tag, and an older release with one, block nothing.
+    await check('v1.1.0', 'v1.0.0', 'v1.1.0');
+    await check('v1.2.0', 'v1.0.0', 'v1.1.0');
+  });
+
+  /** Runs a command of the script with a GitHub and a GHCR that have `tags`, all pushed. */
+  function command(name, tags, env) {
+    const stub = `globalThis.fetch = async (url, init) => {
+      if (init?.method === 'PUT') throw new Error('wrote ' + url);
+      if (url.startsWith('https://api.github.com/'))
+        return Response.json(${JSON.stringify(tags.map((tag) => release(tag, null)))});
+      return url.includes('/token?') ? Response.json({ token: 't' }) : new Response('image');
+    };`;
+    const url = `data:text/javascript,${encodeURIComponent(stub)}`;
+    return spawnSync(process.execPath, ['--import', url, script, name], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GITHUB_REPOSITORY: 'o/r',
+        GITHUB_ACTOR: 'a',
+        GITHUB_SHA: 'abc',
+        GH_TOKEN: 't',
+        GITHUB_STEP_SUMMARY: '',
+        ...env,
+      },
+    });
+  }
+
+  test('the baseline command refuses a release that is not the highest', () => {
+    const result = command('baseline', ['v1.0.0', 'v1.1.0'], {
+      TAG: 'v1.0.0',
+      MODE: 'strict',
+      BASELINE_DIR: 'unused',
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /::error::Release v1\.0\.0 is not higher than v1\.1\.0/);
+  });
+
+  test('the tag command writes nothing for an old release after a newer one', () => {
+    const result = command('tag', ['v1.0.0', 'v1.1.0'], {
+      VERSION: 'v1.0.0',
+      API_DIGEST: sha256('image'),
+      CADDY_DIGEST: sha256('image'),
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /::error::The newer release v1\.1\.0 already has/);
   });
 
   test('fails while the run of an earlier release is not completed, and names it', () => {
@@ -652,6 +729,48 @@ describe('baseline manifests and the release build', () => {
     });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /::error::.*is missing/);
+  });
+
+  // A copy of both scripts with a pack build that writes only the manifests, and no real vite.
+  test('the release build passes its options through the web build and checks the packs', async () => {
+    const { out, index } = save('success', { tags: ['v1.0.0'] });
+    await index;
+    const tree = realpathSync(mkdtempSync(join(folder, 'tree-')));
+    const write = (path, text) => {
+      mkdirSync(dirname(join(tree, path)), { recursive: true });
+      writeFileSync(join(tree, path), text);
+    };
+    for (const path of ['scripts/release.mjs', 'apps/web/build.mjs']) {
+      write(path, readFileSync(new URL(path, root), 'utf8'));
+    }
+    write('content/pack-version.json', JSON.stringify({ 'te-core': {}, 'hi-core': {} }));
+    write(
+      'packages/content-tools/src/pack/cli.ts',
+      `const fs = process.getBuiltinModule('node:fs');
+      console.log('pack', JSON.stringify(process.argv.slice(2)));
+      for (const packId of ['te-core', 'hi-core']) {
+        fs.mkdirSync('dist/packs/' + packId, { recursive: true });
+        const manifest = { packId, version: 2, mode: 'strict', lessonIds: [] };
+        fs.writeFileSync('dist/packs/' + packId + '/manifest.json', JSON.stringify(manifest));
+      }`,
+    );
+    write('node_modules/vite/package.json', JSON.stringify({ name: 'vite' }));
+    write('node_modules/vite/bin/vite.js', '');
+    const summary = join(tree, 'summary');
+    const result = spawnSync(process.execPath, [join(tree, 'scripts/release.mjs'), 'build'], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        TAG: 'v1.1.0',
+        MODE: 'strict',
+        BASELINE_DIR: out,
+        GITHUB_STEP_SUMMARY: summary,
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const passed = JSON.parse(/^pack (.*)$/m.exec(result.stdout)[1]);
+    assert.deepEqual(passed, buildOptions(await index, ['te-core', 'hi-core'], out));
+    assert.match(readFileSync(summary, 'utf8'), /\| `hi-core` \| 2 \| `strict` \| 0 \|/);
   });
 
   test('the web build refuses every other option, such as an override', () => {

@@ -110,11 +110,11 @@ CI publishes images only when a person publishes a GitHub release with a tag `vX
 3. **Token.** The workflow default is `permissions: contents: read`. Each job adds only the permissions below. Bead OtherTongue-uei.64 also sets the repository default for `GITHUB_TOKEN` to read-only.
 4. **Release run, in order:**
    1. A check job: sections 2 and 3, and the previous manifests of section 8, which it saves as an artifact of the run. It has `contents: read`, `packages: read`, `attestations: read` and `actions: read` only.
-   2. The same build and test jobs as on a push to `main`, plus the build and test of the DNS updater image.
+   2. The same build and test jobs as on a push to `main`, plus the build and test of the DNS updater image. So in an alpha release, the `web` and `e2e` jobs test strict packs. Only the Caddy image job builds alpha packs, and no end-to-end test runs on them. Bead OtherTongue-uei.72 adds that test.
    3. From Alpha 1 only: a signing job (section 7, rule 5).
    4. The Caddy image job builds the web app and the packs in the mode from section 3, with the release check of section 8. Then it builds and tests the image. From Alpha 1, it uses the signed packs of step 3. So the Alpha 1 sync bead moves the pack build to a job before the signing job.
    5. Four push jobs: Caddy, API amd64, API arm64 and DNS updater. Each runs in the `release` environment and needs every job of steps 1 to 4. Each pushes one tested image, attests its digest and passes the digest as a job output. It takes the digest from the result of its own push. It does not read a `sha-*` tag for this. Each has `packages: write`, `id-token: write` and `attestations: write`, and no other write permission.
-   6. A tag job (section 6). It needs all push jobs and has the same three write permissions. It does not use the `release` environment, because it reads no secret, and the approved push jobs gate it.
+   6. A tag job (section 6). It needs all push jobs and has the same three write permissions. Its `contents: read` also lets it list the releases (section 8, rule 8). It does not use the `release` environment, because it reads no secret, and the approved push jobs gate it.
 5. **All or nothing before the push.** If one job of steps 1 to 4 fails, no push job starts. A push job pushes the image that a job of the same run built and tested. It does not build again.
 6. **Approvals.** Alpha 0 needs one approval: the four push jobs wait for the environment at the same time. From Alpha 1, the signing job waits first, so a release needs two approvals. Bead OtherTongue-uei.64 confirms the count in its test.
 7. **Pinned actions.** A release run uses the build jobs too. So every action in `ci.yml` is pinned to a full commit SHA, with the version in a comment.
@@ -145,7 +145,8 @@ The push jobs do not run as one transaction. So only the tag job writes `<versio
 1. The version order check runs in both modes. The lesson coverage check of ADR-0010 section 6, rule 6 runs only in strict mode.
 2. v1 has no override (H6). The workflow never passes `--override-lesson`. If the check fails, nothing is published. The human fixes the lesson or removes it in a pull request. Then the human publishes a new version.
 3. **Earlier releases must be finished.** The check job fails if the run of a release that was published earlier is not completed (for example, it waits for approval). The message names that run. Such a release has no Caddy `<version>` tag yet. So rule 4 would skip it, and two releases could ship one pack version with different content.
-4. **Baseline releases.** The check job lists the published releases. It keeps each release with a tag that matches the section 2 pattern, except the current tag. It sorts them by version, highest first. `X.Y.Z-alpha.N` is lower than `X.Y.Z`. The publication time does not count, so a patch of an old version that is published later does not lower the baseline. The tag suffix gives the mode of a release, not the pre-release flag, which stays editable.
+4. **Baseline releases.** The check job lists the published releases. It keeps each release with a tag that matches the section 2 pattern, except the current tag. It sorts them by version, highest first. `X.Y.Z-alpha.N` is lower than `X.Y.Z`. The publication time does not count. The tag suffix gives the mode of a release, not the pre-release flag, which stays editable.
+   - **Highest version.** The check job fails unless the current version is higher than each of these releases, given-up ones included. Nothing is published, and the human publishes a higher version. So an older version gets no patch release. Without this rule, a lower release could ship a pack version that no later baseline reads, and two packs could share one pack version.
    - It skips a release that has no Caddy `<version>` tag, and lists it in the job summary. This is a given-up version (section 6, rule 5).
    - The "last release" is the highest release that it does not skip. The "last strict release" is the highest of these with no `-alpha.N` suffix. One release can be both. The job reads no older release.
 5. **Previous manifests.** For these two releases only, the job reads the Caddy digest by the tag and runs the section 4, rule 6 command, with its check of the subject name. Then it reads the pack manifests from the image by digest. The `mode` of each manifest must agree with the tag. If a read or a check fails, the job fails, and a person must look.
@@ -153,7 +154,8 @@ The push jobs do not run as one transaction. So only the tag job writes `<versio
 7. **The two checks.** The Caddy image job passes the manifests of rule 5 to the pack build, in alpha and in strict releases. It passes a release that is both once. It passes `--new-pack` for each pack that has none, so with no earlier release each pack is new. The build never runs with no release option. After the build, the job fails unless each manifest has the mode of section 3, so a strict release refuses an alpha manifest (ADR-0010 section 6, rule 5). The job summary shows the mode, the packs and the baseline releases.
    - **Version order** compares with each manifest. So a strict pack never reuses or goes below the version of a deployed alpha pack (ADR-0012 section 7, rule 2).
    - **Lesson coverage** compares a strict build with the strict manifest only. Alpha lessons do not count. A pack with no strict release has no coverage check.
-8. **Old runs.** "Re-run failed jobs" does not repeat the check job if it passed. So the human does not re-run an older release after a newer one is published.
+   - **No pack removal.** v1 does not support the removal of a released pack. The build gets the manifest of each pack in the baseline releases, so it fails if the content no longer has one of them. The repair is to restore the pack. A later ADR can add removal.
+8. **Old runs.** "Re-run failed jobs" does not repeat the check job if it passed. So before the tag job writes a version tag, it fails if a release with a higher version has a Caddy `<version>` tag. This does not stop an older run that reaches its tag job before the newer release does. So the human still does not re-run an older release after a newer one is published.
 9. A later ADR can add an override.
 
 **Not built: detection of a deleted Caddy package version.** A deleted version looks like a given-up release, so the check skips it. No step deletes an image (section 9, rule 2), and the job summary lists each skipped release before the human approves the push.
@@ -209,6 +211,7 @@ The [lessons spec](../specs/lessons.md) section 5, rule 7 and section 7 ("Modes"
   - An image that a branch run pushes to a version tag does not change the digests of the release run. The release check and the verify command refuse it.
 - **Bad:**
   - Each publish needs a release and an approval, and two approvals from Alpha 1. An urgent fix waits for a content pull request (H6).
+  - An older version gets no patch release (section 8, rule 4). A released pack cannot be removed (section 8, rule 7).
   - The push jobs are not one transaction. A failure can leave `sha-*` tags with no version tag until a re-run.
   - A digest that does not come from a release run or from earlier deploy settings needs the verify command and `gh`.
   - Verification depends on the public Sigstore service and the GitHub attestation API.
@@ -216,7 +219,8 @@ The [lessons spec](../specs/lessons.md) section 5, rule 7 and section 7 ("Modes"
 - **Follow-up:**
   - Bead OtherTongue-uei.63: change `ci.yml` (sections 1 to 7) and [docs/deploy.md](../deploy.md). Update [docs/building.md](../building.md) for the new jobs.
   - Bead OtherTongue-uei.64 (human): the `release` environment, its reviewer and deployment rule, the two `v*` tag rulesets, the read-only token default, and the approval count test (sections 5 and 7).
-  - Bead OtherTongue-uei.66: pass the pack mode and the previous manifests, and change `checkRelease` (sections 3 and 8).
+  - Bead OtherTongue-uei.66: pass the pack mode and the previous manifests to the release build, change `checkRelease`, and add the version checks to the check job and the tag job (sections 3, 5 and 8).
+  - Bead OtherTongue-uei.72: an end-to-end test of alpha packs in an alpha release (section 5, rule 4, step 2).
   - The G3 release bead: refuse `-alpha.N` tags after G3 (section 3, rule 5).
   - The Alpha 1 sync bead: the signing job in the `release` environment (section 7, rule 5).
 

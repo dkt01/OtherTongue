@@ -20,7 +20,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // ADR-0014 section 2, rule 1.
@@ -98,11 +98,40 @@ export function compareVersions(a, b) {
 }
 
 /** The tags of the other published version releases, highest version first. */
-export function earlierTags(releases, current) {
+export function otherTags(releases, current) {
   return releases
     .filter((r) => !r.draft && VERSION.test(r.tag_name) && r.tag_name !== current)
     .map((r) => r.tag_name)
     .sort((a, b) => compareVersions(b, a));
+}
+
+/**
+ * Fails unless `current` is higher than every other published version release, given-up ones
+ * included. A lower release could ship a pack version that later baselines never see.
+ */
+export function requireHighestVersion(releases, current) {
+  const [highest] = otherTags(releases, current);
+  if (highest && compareVersions(highest, current) > 0) {
+    throw new Error(
+      `Release ${current} is not higher than ${highest}, which is already published. Nothing is ` +
+        `published. Publish a version higher than ${highest}.`,
+    );
+  }
+}
+
+/**
+ * Fails if a higher version already has its Caddy version tag. "Re-run failed jobs" of an old
+ * release does not repeat the release check, so the tag job checks again.
+ */
+export async function requireNoNewerTag(registry, releases, version) {
+  for (const tag of otherTags(releases, version)) {
+    if (compareVersions(tag, version) > 0 && (await registry.get('caddy', tag))) {
+      throw new Error(
+        `The newer release ${tag} already has its version tag, so ${version} gets none. ` +
+          `Publish a version higher than ${tag}.`,
+      );
+    }
+  }
 }
 
 /**
@@ -332,6 +361,7 @@ async function baseline(env) {
   const repository = required(env, 'GITHUB_REPOSITORY');
   const api = { repository, token: required(env, 'GH_TOKEN') };
   const releases = await githubList(api, 'releases');
+  requireHighestVersion(releases, release);
   // Read the runs before the registry: a run that ends in between has written its tag.
   const runs = await githubList(
     api,
@@ -343,11 +373,11 @@ async function baseline(env) {
   const index = await saveBaseline({
     release,
     mode,
-    tags: earlierTags(releases, release),
+    tags: otherTags(releases, release),
     registry: registryFrom(env, 'pull'),
     verify: (b) => verifyImage(repository, b, runTool),
     fetchPacks: (b, folder) => copyPacks(image(b.digest), folder, runTool),
-    folder: required(env, 'BASELINE_DIR'),
+    folder: resolve(required(env, 'BASELINE_DIR')),
   });
   const summary = baselineSummary(index);
   console.log(summary);
@@ -358,7 +388,8 @@ function build(env) {
   const release = required(env, 'TAG');
   const mode = required(env, 'MODE');
   if (mode !== 'strict' && mode !== 'alpha') throw new Error(`Unknown pack mode: ${mode}`);
-  const folder = required(env, 'BASELINE_DIR');
+  // The web build runs in another folder, and takes absolute paths only.
+  const folder = resolve(required(env, 'BASELINE_DIR'));
   const index = readBaseline(folder, release, mode);
   const versions = JSON.parse(readFileSync(join(root, 'content', 'pack-version.json'), 'utf8'));
   const packIds = Object.keys(versions);
@@ -558,7 +589,10 @@ const commands = {
       { image: 'api', digest: env.API_DIGEST },
       { image: 'caddy', digest: env.CADDY_DIGEST },
     ];
-    await writeVersionTags(registryFrom(env), version, images);
+    const registry = registryFrom(env);
+    const api = { repository: env.GITHUB_REPOSITORY, token: env.GH_TOKEN };
+    await requireNoNewerTag(registry, await githubList(api, 'releases'), version);
+    await writeVersionTags(registry, version, images);
     const name = (image) => `ghcr.io/${env.GITHUB_REPOSITORY.toLowerCase()}/${image}`;
     // The digests come from the outputs of this run, never from a tag.
     const rows = [

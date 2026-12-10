@@ -6,9 +6,6 @@ import type { PackManifest } from './format.ts';
 /** The fields of a released manifest that the release check reads. */
 type PreviousManifest = Pick<PackManifest, 'packId' | 'version' | 'sha256' | 'mode' | 'lessonIds'>;
 
-const BAD_PREVIOUS =
-  'previous manifest must identify one current pack and list its lessonIds. Pass at most one of each mode for a pack';
-
 function isPreviousManifest(data: unknown): data is PreviousManifest {
   if (typeof data !== 'object' || data === null) return false;
   const { packId, version, sha256, mode, lessonIds } = data as Record<string, unknown>;
@@ -36,11 +33,20 @@ function matchPrevious(
   const seen = new Set<string>();
   const modes = new Set<string>();
   const matched = previous.map((prior) => {
-    if (!isPreviousManifest(prior) || modes.has(`${prior.packId} ${prior.mode}`)) {
-      throw new PackError(BAD_PREVIOUS);
+    if (!isPreviousManifest(prior)) {
+      throw new PackError(
+        'a previous manifest is not valid: it needs packId, version, sha256, mode and the lessonIds of its pack',
+      );
     }
     const manifest = current.get(prior.packId);
-    if (manifest === undefined) throw new PackError(BAD_PREVIOUS);
+    if (manifest === undefined) {
+      throw new PackError(`a previous manifest names no current pack: ${prior.packId}`);
+    }
+    if (modes.has(`${prior.packId} ${prior.mode}`)) {
+      throw new PackError(
+        `two ${prior.mode} previous manifests for ${prior.packId}. Pass at most one of each mode for a pack`,
+      );
+    }
     modes.add(`${prior.packId} ${prior.mode}`);
     seen.add(prior.packId);
     return { prior, current: manifest };
