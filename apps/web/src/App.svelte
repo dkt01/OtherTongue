@@ -1,34 +1,59 @@
 <script lang="ts">
-  import { tick } from 'svelte';
-  import { graphemes } from './lib/telugu';
+  import Home from './lib/path/Home.svelte';
+  import { homePath, parseHomePath, type HomeRoute } from './lib/path/routes';
 
-  const word = 'అమ్మ';
-  const parts = graphemes(word);
-
-  // The only route besides home. The learning path (bead OtherTongue-6l7.68) will link to it.
   const LESSON_PATH = /^\/lesson\/([a-z0-9-]{1,64})\/?$/;
   const lessonInPath = () => LESSON_PATH.exec(location.pathname)?.[1] ?? null;
   let lessonId = $state(lessonInPath());
-  let homeHeading = $state<HTMLElement>();
+  /** The home page now, or the one that a lesson goes back to. */
+  let route = $state.raw(parseHomePath(location.pathname));
+  /** The lesson goes away with the focused control, so the home screen must take the focus. */
+  let returned = $state(false);
 
-  /** The lesson goes away with the focused control, so the focus moves to the home heading. */
-  async function showHome() {
+  /** Marks a history entry that has the list before it. */
+  const FROM_LIST = 'otFromList';
+
+  function navigate(to: HomeRoute) {
+    const fromList = to.selected !== null && route.selected === null;
+    history.pushState(fromList ? { [FROM_LIST]: true } : null, '', homePath(to));
+    route = to;
+  }
+
+  /** "Back to list" on a phone. It goes back in the history if the list is there. */
+  function backToList() {
+    if (history.state?.[FROM_LIST]) {
+      history.back();
+      return;
+    }
+    const to = { tab: route.tab, selected: null };
+    history.replaceState(null, '', homePath(to));
+    route = to;
+  }
+
+  function openLesson(id: string) {
+    history.pushState(null, '', `/lesson/${id}`);
+    lessonId = id;
+  }
+
+  function showHome() {
+    returned = true;
     lessonId = null;
-    await tick();
-    homeHeading?.focus();
   }
 
   function closeLesson() {
-    history.replaceState(null, '', '/');
-    void showHome();
+    history.replaceState(null, '', homePath(route));
+    showHome();
   }
 
   /** Back and forward between the home screen and a lesson. The player handles its own steps. */
   function followAddress() {
     const id = lessonInPath();
-    if (id === lessonId) return;
-    if (id) lessonId = id;
-    else void showHome();
+    if (id) {
+      lessonId = id;
+      return;
+    }
+    route = parseHomePath(location.pathname);
+    if (lessonId) showHome();
   }
 
   const focusOnShow = (node: HTMLElement) => node.focus();
@@ -40,11 +65,11 @@
   <!-- The player, the engine and the Telugu answer rules load only for a lesson. -->
   {#key lessonId}
     {#await import('./lib/player/LessonPlayer.svelte')}
-      <main><p role="status">Loading lesson…</p></main>
+      <main class="fallback"><p role="status">Loading lesson…</p></main>
     {:then { default: LessonPlayer }}
       <LessonPlayer {lessonId} onexit={closeLesson} />
     {:catch}
-      <main>
+      <main class="fallback">
         <h1 tabindex="-1" use:focusOnShow>We could not load this lesson.</h1>
         <p role="alert">Connect to the internet, then try again.</p>
         <div class="actions">
@@ -55,20 +80,17 @@
     {/await}
   {/key}
 {:else}
-  <main>
-    <h1 tabindex="-1" bind:this={homeHeading}>Other Tongue</h1>
-    <p>Learn real-world Telugu. This is the Phase 0 app shell.</p>
-    <p>
-      <span lang="te">{word}</span> (amma, "mother") has {parts.length} written units:
-      {#each parts as part, i (i)}
-        <span lang="te" class="unit">{part}</span>
-      {/each}
-    </p>
-  </main>
+  <Home
+    {route}
+    focusOnShow={returned}
+    onnavigate={navigate}
+    onback={backToList}
+    onopen={openLesson}
+  />
 {/if}
 
 <style>
-  main {
+  .fallback {
     max-width: 40rem;
     margin: 0 auto;
     padding: 1.5rem;
@@ -91,10 +113,5 @@
     border: 1px solid currentColor;
     border-radius: 10px;
     cursor: pointer;
-  }
-  .unit {
-    padding: 0 0.25rem;
-    border-bottom: 2px solid currentColor;
-    margin-right: 0.25rem;
   }
 </style>

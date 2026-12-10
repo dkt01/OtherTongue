@@ -363,7 +363,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox
       # Offline case, axe scan and time-to-interactive budget (docs/building.md).
       - run: npm run test:e2e
 

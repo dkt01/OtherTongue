@@ -37,7 +37,7 @@ test('events are still there after a reload with no network', async ({ page, con
   expect(before.events).toHaveLength(2);
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Other Tongue' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
   expect(await page.evaluate(() => navigator.onLine)).toBe(false);
 
   const progress = await page.evaluate(() => window.otEventLog!.ready);

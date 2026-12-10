@@ -51,8 +51,6 @@
   let lesson = $state.raw<{ input: LessonInput; items: Items } | null>(null);
   let session = $state.raw<run.Session | null>(null);
   let hasVoice = $state(false);
-  let romanization = $state(true);
-  let english = $state(true);
   let leaveOpen = $state(false);
   let message = $state('');
   let feedbackKey = $state(0);
@@ -63,7 +61,11 @@
     on: settings.get('soundSteps'),
     voice: hasVoice && settings.get('voiceCheck')?.answer !== 'no',
   });
-  const helpers = $derived<Helpers>({ romanization, english, sound: sound.on });
+  const helpers = $derived<Helpers>({
+    romanization: settings.get('showRomanization'),
+    english: settings.get('showEnglish'),
+    sound: sound.on,
+  });
 
   const history = createLessonHistory(window.history, {
     onLesson: () => window.location.pathname.replace(/\/$/, '') === `/lesson/${lessonId}`,
@@ -237,8 +239,8 @@
   }
 
   function toggle(name: keyof Helpers) {
-    if (name === 'romanization') romanization = !romanization;
-    else if (name === 'english') english = !english;
+    if (name === 'romanization') void settings.set('showRomanization', !helpers.romanization);
+    else if (name === 'english') void settings.set('showEnglish', !helpers.english);
     else setSound(!sound.on);
   }
 
