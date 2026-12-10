@@ -6,7 +6,7 @@ This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, bac
 
 `apps/api/Dockerfile` builds the API with the pinned Rust toolchain and copies the release binary into a pinned distroless Debian runtime. The process runs as UID and GID 10001. It listens on port 8080 and logs JSON by default. The image has no shell. See [building.md](building.md) for API settings.
 
-CI builds and tests Linux amd64 and arm64 images on every pull request and push to `main`. It starts each with a read-only root file system, drops all capabilities, and checks `/api/health`. On `main`, CI publishes the tested images to `ghcr.io/dkt01/othertongue/api` and creates a multi-architecture tag `sha-<full commit SHA>`. Pull requests do not publish images. Pin the `sha-<full commit SHA>` tag or the image digest when you deploy. CI also pushes the tags `sha-<full commit SHA>-amd64` and `sha-<full commit SHA>-arm64`. The Compose service is tracked in bead OtherTongue-uei.56.
+CI builds and tests Linux amd64 and arm64 images on every pull request and push to `main`. It starts each with a read-only root file system, drops all capabilities, and checks `/api/health`. On `main`, CI publishes the tested images to `ghcr.io/dkt01/othertongue/api` and creates a multi-architecture tag `sha-<full commit SHA>`. Pull requests do not publish images. Pin the `sha-<full commit SHA>` tag or the image digest when you deploy. CI also pushes the tags `sha-<full commit SHA>-amd64` and `sha-<full commit SHA>-arm64`. The Compose service is tracked in bead OtherTongue-uei.56. [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (proposed) moves the publish from `main` to a published GitHub release; bead OtherTongue-uei.63 updates this section.
 
 New GHCR packages are private by default. To pull a private image, sign in to GHCR on the deployment host. Use a credential that has `read:packages` and access to the package. Keep that credential out of the repository. The package owner can instead make the package public in its GitHub package settings.
 
@@ -443,7 +443,7 @@ The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console 
 
 ### Caddy image
 
-CI builds the PWA and its content packs, then builds `infra/caddy/Dockerfile` for Linux amd64. It tests the image on each pull request. On `main`, it pushes the same tested image to `ghcr.io/<owner>/<repository>/caddy:sha-<full-commit-sha>`. Replace the placeholders with the lowercase repository owner and name, and the full commit SHA. The image uses the official Caddy image pinned by digest. It has no DNS plugin. It runs as UID and GID 10001 with a read-only root filesystem.
+CI builds the PWA and its content packs, then builds `infra/caddy/Dockerfile` for Linux amd64. It tests the image on each pull request. On `main`, it pushes the same tested image to `ghcr.io/<owner>/<repository>/caddy:sha-<full-commit-sha>`. Replace the placeholders with the lowercase repository owner and name, and the full commit SHA. The image uses the official Caddy image pinned by digest. It has no DNS plugin. It runs as UID and GID 10001 with a read-only root filesystem. [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (proposed) moves the push from `main` to a published GitHub release; bead OtherTongue-uei.63 updates this section.
 
 The packs in this image are strict: they have no draft lessons ([building.md](building.md#pack-mode-and-release-check)). Bead OtherTongue-uei.66 adds alpha builds for alpha releases.
 
