@@ -2,6 +2,7 @@ import { indexRecords, stepItemRefs } from '../lesson/refs';
 import type { Lesson } from '../lesson/types';
 import { LANGUAGE, PACK_ID } from '../packs/id';
 import { readActivePack } from '../packs/packs';
+import type { KinRule } from './disambiguator';
 import type { LoadedLesson, PlayerRecord } from './types';
 
 /** The lesson is not on this device. The player shows "This lesson needs a content update". */
@@ -56,6 +57,10 @@ function pickLesson(
   return {
     lesson: { ...lesson, language: LANGUAGE },
     records: [...needed],
+    // The pack rows are wider than `PlayerRecord`: the kin rules are among them.
+    kinRules: (rows as readonly { type: string }[]).filter(
+      (row): row is KinRule => row.type === 'kin-rule',
+    ),
     // With no flag, the lesson counts as a draft (docs/specs/lessons.md section 7).
     draft: draft !== false,
   };

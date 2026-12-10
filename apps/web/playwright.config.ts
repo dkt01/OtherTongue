@@ -17,18 +17,24 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}` },
   projects: [
     { name: 'chromium', use: chromium, testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts'] },
+    // The focus rules of the home screen also run in Firefox.
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+      testMatch: '**/path-focus.spec.ts',
+    },
     // After the other tests, so that they do not take CPU time from the measurement.
     {
       name: 'fold-time',
       use: chromium,
       testMatch: '**/fold-time.spec.ts',
-      dependencies: ['chromium'],
+      dependencies: ['chromium', 'firefox'],
     },
     {
       name: 'tti',
       use: chromium,
       testMatch: '**/tti.spec.ts',
-      dependencies: ['chromium', 'fold-time'],
+      dependencies: ['chromium', 'firefox', 'fold-time'],
     },
   ],
   webServer: [
