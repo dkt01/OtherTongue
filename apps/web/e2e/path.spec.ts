@@ -155,11 +155,40 @@ const quizCourse = () =>
     ];
   });
 
-test('the home screen counts the due reviews', async ({ page }) => {
+/** The whole text of the due box. */
+const dueBox = (page: Page) => page.getByRole('paragraph').filter({ hasText: 'due for review' });
+
+test('the home screen counts the due reviews, also with no network', async ({ page, context }) => {
   await openHome(page, '/', quizCourse());
   await expect(page.getByText('due for review')).toHaveCount(0);
   await addEvents(page, [...completed('te-lesson-1'), reviewed('te-amma', 'te-lesson-1')]);
-  await expect(page.getByText('1 item is due for review.')).toBeVisible();
+  const text = '1 item is due for review. Your next lesson starts with up to 10 of them.';
+  await expect(dueBox(page)).toHaveText(text);
+
+  await waitForServiceWorker(page);
+  await page.unroute('**/packs/te-core/**');
+  await context.setOffline(true);
+  await page.reload();
+  await expect(dueBox(page)).toHaveText(text);
+});
+
+test('with no "Next", the due box does not name a next lesson', async ({ page }) => {
+  await openHome(page, '/', quizCourse());
+  // The last lesson of each strand is done, so no strand offers a lesson.
+  await addEvents(page, [
+    ...completed('te-lesson-1', 'te-lesson-3', 'te-lesson-4'),
+    reviewed('te-amma', 'te-lesson-1'),
+  ]);
+  await expect(paneHeading(page, 'No next lesson')).toBeVisible();
+  await expect(dueBox(page)).toHaveText(
+    '1 item is due for review. Reviews come inside lessons. Open or practice a lesson, and it starts with up to 10 of them.',
+  );
+
+  await addEvents(page, completed('te-lesson-2'));
+  await expect(paneHeading(page, 'All lessons done')).toBeVisible();
+  await expect(dueBox(page)).toHaveText(
+    '1 item is due for review. Reviews come inside lessons. Practice a lesson again, and it starts with up to 10 of them.',
+  );
 });
 
 test('the course does not wait for a voice list that never arrives', async ({ page }) => {

@@ -2,7 +2,7 @@
  * The due reviews of a lesson, and their count (docs/specs/spaced-repetition.md section 6). Pure:
  * the caller reads the clock, the events, the pack rows and the device.
  */
-import { rebuildProgress } from '../events/progress';
+import { completedLessons, rebuildProgress } from '../events/progress';
 import type { UserEvent } from '../events/types';
 import { hasAudioFacet, quizFacets } from '../lesson/engine';
 import { askedRefs, indexRecords } from '../lesson/refs';
@@ -74,15 +74,6 @@ function playable(quiz: SourceQuiz, sound: DueSound): boolean {
   return refs.every(sound.canPlay);
 }
 
-/** Lessons that were ever completed, also before a reset (progress spec section 4, rule 3). */
-function completedLessons(events: Iterable<UserEvent>): Set<string> {
-  return new Set(
-    Object.values(rebuildProgress(events).lessons)
-      .filter((p) => p.everCompleted)
-      .map((p) => p.lessonId),
-  );
-}
-
 /** What the event log says at one time. */
 export interface DueHistory {
   /** The due cards, the most overdue first (step 1). */
@@ -93,7 +84,9 @@ export interface DueHistory {
 /** Folds the events once, so the caller can choose again with no new fold. */
 export function dueHistory(events: readonly UserEvent[], now: number): DueHistory {
   const cards = dueCards(schedule(events), now);
-  return { cards, completed: cards.length > 0 ? completedLessons(events) : new Set() };
+  const completed =
+    cards.length > 0 ? completedLessons(rebuildProgress(events).lessons) : new Set<string>();
+  return { cards, completed };
 }
 
 /**

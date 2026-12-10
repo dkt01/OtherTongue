@@ -8,13 +8,14 @@ const stored = vi.hoisted(() => ({
   rows: undefined as object[] | undefined,
   events: [] as unknown[],
   soundSteps: true,
+  voiceCheck: null as { voiceURI: string; answer: string } | null,
 }));
 vi.mock('../packs/startup', () => ({ readCourseRows: async () => stored.rows }));
 vi.mock('../events/log', () => ({ getEventLog: () => ({ events: async () => stored.events }) }));
 vi.mock('../settings/settings.svelte', () => ({
   getSettings: () => ({
     ready: Promise.resolve(),
-    get: (key: string) => (key === 'soundSteps' ? stored.soundSteps : null),
+    get: (key: string) => (key === 'soundSteps' ? stored.soundSteps : stored.voiceCheck),
   }),
 }));
 
@@ -70,19 +71,70 @@ describe('summarize', () => {
 });
 
 describe('canPlaySound', () => {
-  const found = async () => true;
+  const found = async () => 'v';
 
-  it('needs sound steps, a Telugu voice and no "No" in the voice check', async () => {
+  it('needs sound steps and a Telugu voice that did not get "No"', async () => {
     expect(await canPlaySound(true, null, found)).toBe(true);
     expect(await canPlaySound(true, { voiceURI: 'v', answer: 'yes' }, found)).toBe(true);
-    expect(await canPlaySound(true, null, async () => false)).toBe(false);
+    expect(await canPlaySound(true, { voiceURI: 'v', answer: 'no' }, found)).toBe(false);
+    expect(await canPlaySound(true, null, async () => null)).toBe(false);
   });
 
-  it('does not ask for the voice list if the settings rule sound out', async () => {
+  it('can use a voice when "No" was about another voice, as the lesson does', async () => {
+    expect(await canPlaySound(true, { voiceURI: 'old', answer: 'no' }, found)).toBe(true);
+  });
+
+  it('does not ask for the voice with "Sound steps" off', async () => {
     const findVoice = vi.fn(found);
     expect(await canPlaySound(false, null, findVoice)).toBe(false);
-    expect(await canPlaySound(true, { voiceURI: 'v', answer: 'no' }, findVoice)).toBe(false);
     expect(findVoice).not.toHaveBeenCalled();
+  });
+});
+
+/** The quiz of lesson 1 asks by ear, so its card counts only if the device can sound it. */
+const audioRows = quizRows.map((row) =>
+  row.id === 'te-lesson-1'
+    ? {
+        ...row,
+        steps: [
+          {
+            kind: 'quiz',
+            quiz: { type: 'listening', target: 'te-amma', answer: 'script', choices: [] },
+          },
+        ],
+      }
+    : row,
+);
+
+describe('loadHome and the voice check', () => {
+  beforeEach(() => {
+    vi.stubGlobal('speechSynthesis', {
+      getVoices: () => [{ lang: 'te-IN', voiceURI: 'v', localService: true, default: false }],
+    });
+    stored.rows = audioRows;
+    stored.events = events;
+    stored.soundSteps = true;
+  });
+
+  afterEach(() => {
+    stored.voiceCheck = null;
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['no answer yet', null, 1],
+    ['"No" for this voice', { voiceURI: 'v', answer: 'no' }, 0],
+    ['"No" for another voice', { voiceURI: 'old', answer: 'no' }, 1],
+  ])('counts an audio review with %s', async (_name, check, count) => {
+    stored.voiceCheck = check;
+    const home = await loadHome();
+    expect(await home!.due).toBe(count);
+  });
+
+  it('does not count an audio review with "Sound steps" off', async () => {
+    stored.soundSteps = false;
+    const home = await loadHome();
+    expect(await home!.due).toBe(0);
   });
 });
 

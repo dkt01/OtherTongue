@@ -5,6 +5,7 @@ import {
   isTeluguVoice,
   needsVoiceCheck,
   pickTeluguVoice,
+  usableVoice,
   voiceRejected,
 } from './voice';
 
@@ -101,5 +102,13 @@ describe('the voice check', () => {
     expect(voiceRejected({ voiceURI: 'a', answer: 'no' }, 'b')).toBe(false);
     expect(voiceRejected({ voiceURI: 'a', answer: 'cannot-hear' }, 'a')).toBe(false);
     expect(voiceRejected(null, 'a')).toBe(false);
+  });
+
+  it('leaves every other voice usable, and no voice is never usable', () => {
+    expect(usableVoice('a', null)).toBe(true);
+    expect(usableVoice('a', { voiceURI: 'a', answer: 'no' })).toBe(false);
+    expect(usableVoice('b', { voiceURI: 'a', answer: 'no' })).toBe(true);
+    expect(usableVoice('a', { voiceURI: 'a', answer: 'cannot-hear' })).toBe(true);
+    expect(usableVoice(null, null)).toBe(false);
   });
 });

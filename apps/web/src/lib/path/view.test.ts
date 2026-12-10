@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { LessonProgress } from '../events/progress';
 import { courseRows } from '../../test/course-fixtures';
+import { MAX_DUE_IN_LESSON } from '../srs/scheduler';
 import { buildCourse } from './course';
-import { cardText, kicker, lessonsInTab, noNextText, plural, statusLine, unitsInTab } from './view';
+import {
+  cardText,
+  dueNote,
+  kicker,
+  lessonsInTab,
+  noNextText,
+  plural,
+  statusLine,
+  unitsInTab,
+} from './view';
 
 const progress = (change: Partial<LessonProgress>): LessonProgress => ({
   lessonId: 'te-lesson-1',
@@ -112,5 +122,26 @@ describe('noNextText', () => {
     expect(noNextText('script', 8, 1).text).toBe(
       '1 script lesson is not done. Open it from the list.',
     );
+  });
+});
+
+describe('dueNote', () => {
+  it('says how many reviews the next lesson starts with', () => {
+    expect(dueNote(true, 3)).toBe('Your next lesson starts with up to 10 of them.');
+  });
+
+  it('does not name a next lesson when there is none', () => {
+    expect(dueNote(false, 0)).toBe(
+      'Reviews come inside lessons. Practice a lesson again, and it starts with up to 10 of them.',
+    );
+    expect(dueNote(false, 2)).toBe(
+      'Reviews come inside lessons. Open or practice a lesson, and it starts with up to 10 of them.',
+    );
+  });
+
+  it('gives the number that a lesson takes', () => {
+    for (const note of [dueNote(true, 1), dueNote(false, 0), dueNote(false, 1)]) {
+      expect(note).toContain(`up to ${MAX_DUE_IN_LESSON} of them`);
+    }
   });
 });

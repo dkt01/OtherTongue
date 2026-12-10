@@ -1,7 +1,7 @@
 <!--
   The home screen (design/OtherTongue-6l7.32, option B): the lessons and the script path, with the
   next lesson. On a wide screen the list and the lesson are two panes. On a phone they are two
-  pages. The rules are in next.ts, course.ts and due.ts.
+  pages. The rules are in next.ts, course.ts and ../srs/due.ts.
 -->
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
@@ -19,7 +19,15 @@
   import type { HomeRoute, Tab } from './routes';
   import Tabs from './Tabs.svelte';
   import UnitList from './UnitList.svelte';
-  import { cardText, lessonsInTab, lessonState, noNextText, plural, unitsInTab } from './view';
+  import {
+    cardText,
+    dueNote,
+    lessonsInTab,
+    lessonState,
+    noNextText,
+    plural,
+    unitsInTab,
+  } from './view';
 
   let {
     route,
@@ -249,7 +257,7 @@
       <Icon name="review" />
       <span>
         <strong>{plural(due, 'item is', 'items are')} due for review.</strong>
-        Reviews come inside lessons.
+        {dueNote(next !== null, notDone)}
       </span>
     </p>
   {/if}

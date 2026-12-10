@@ -176,7 +176,7 @@ The caller chooses the due reviews. The lesson engine stays pure. It gets the du
    - **Audio.** A step with an `audio` prompt or answer facet is a source step only if "Sound steps" is on ([ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 6, rule 5) and the device can play each item that the step can sound:
      - the target, if the prompt facet is `audio`;
      - the target and each choice, if the answer facet is `audio`, because the learner can listen to any of them.
-   - A choice that the step cannot sound needs no audio. The `accepts` items need none. The device can play an item if the pack ships a clip for it. It can also play it if the device has a Telugu voice and the voice check answer is not "No" (ADR-0012 section 6, rule 7).
+   - A choice that the step cannot sound needs no audio. The `accepts` items need none. The device can play an item if the pack ships a clip for it. It can also play it if the device has a Telugu voice and the voice check answer for that voice is not "No" (ADR-0012 section 6, rule 7).
    - **Draft steps.** In an alpha pack, a step of a draft lesson is a source step only for a draft lesson. A non-draft lesson shows no banner (ADR-0012 section 5), so it must not show draft content.
 5. **Pick a step.** Look at the source steps whose target is the ref of the card. Use the first of these choices that finds a step. In each choice, take the last step in track order.
    - A step whose prompt and answer facets match the latest review of the card.

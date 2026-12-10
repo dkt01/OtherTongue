@@ -349,13 +349,13 @@ Lessons: 4 (a strict pack keeps 1, an alpha pack keeps 3)
 1. Only `approved` lesson clips ship, in both modes. An item whose clip does not ship has no clip in the pack.
 2. ADR-0006 D6 rule 4 (no-audio limit) is not checked in alpha mode. The counts of D6 rule 5 are printed.
 3. ADR-0006 D12 rule 4 is not checked in alpha mode. A step with an `audio` facet and no shipped clip is kept.
-4. If an item in an alpha pack has no clip, the player can speak its `script` with the device voice. ADR-0006 D9 rules 1 to 5 apply. If the learner turns sound on again after the voice-check answer "No" or "I cannot hear audio", the player removes that answer. The next press of a play button asks again.
+4. If an item in an alpha pack has no clip, the player can speak its `script` with the device voice. ADR-0006 D9 rules 1 to 5 apply. If the learner turns sound on again after the voice-check answer "No" for that voice or "I cannot hear audio", the player removes that answer. The next press of a play button asks again.
 5. The "Sound steps" setting, the header button and the reading version follow ADR-0012 section 6, rules 5 to 9. The header button has the fixed name "Sound". If the learner turns sound off on an open sound step, that step changes to the reading version at once. A step that already shows a reading version, or already has an answer, does not change. The new value applies from the next step. An open step that counts as a hint (`look-back`, section 9) can also change to the reading version. It keeps the outcome `hint` and its review record. "Continue" sends `skip`, which adds no record.
 
 | Case | What a step with an audio facet shows |
 |---|---|
 | "Sound steps" is off (set by the header button, the voice-check answer "I cannot hear audio", or the Settings screen of bead OtherTongue-zf7, which is not built yet) | The reading version: script, romanization and meaning, with the heading "Reading version: sound is off". Not scored. "Continue" sends `skip`. |
-| On, the item has no shipped clip, and the device has no Telugu voice or the voice-check answer is "No" | The reading version, with the heading "Reading version: no Telugu voice on this device". "Continue" sends `skip`. |
+| On, the item has no shipped clip, and the device has no Telugu voice or the voice-check answer for that voice is "No" | The reading version, with the heading "Reading version: no Telugu voice on this device". "Continue" sends `skip`. |
 | On, the voice check passed, playback fails | "Audio is not available on this device" in a polite status region, the skip and "Show reading version" |
 | On, a clip or the device voice plays | The normal step, with the skip (ADR-0010 section 5, rule 8) |
 
