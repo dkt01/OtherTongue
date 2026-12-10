@@ -20,7 +20,7 @@
   import { createItems, type Items } from './items';
   import LeaveDialog from './LeaveDialog.svelte';
   import './lesson.css';
-  import { heading, needAnswer, summary } from './messages';
+  import { heading, LISTEN_FIRST, needAnswer, summary } from './messages';
   import { createPressGuard } from './press';
   import { createRecorder } from './record';
   import * as run from './session';
@@ -186,7 +186,8 @@
         break;
       case 'check': {
         const result = run.check(engine, session, sound);
-        message = result.changed ? '' : needAnswer(session.engine.step!);
+        const ask = run.needsListen(session) ? LISTEN_FIRST : needAnswer(session.engine.step!);
+        message = result.changed ? '' : ask;
         // A new key announces the result again, also when the text is the same.
         feedbackKey += 1;
         apply(result);
@@ -321,6 +322,10 @@
         void focus();
       }}
       onfail={() => (session = run.playbackFailed(session!))}
+      onplayed={(ref) => {
+        message = '';
+        session = run.markPlayed(session!, ref);
+      }}
       ondraft={(draft) => {
         message = '';
         session = run.setDraft(session!, draft);

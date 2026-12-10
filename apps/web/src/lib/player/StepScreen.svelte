@@ -3,6 +3,7 @@
   uses the same screen, read only.
 -->
 <script lang="ts">
+  import { tick } from 'svelte';
   import { isOpen } from '../lesson/engine';
   import HelperSwitches, { type Helpers } from './HelperSwitches.svelte';
   import Icon from './Icon.svelte';
@@ -43,6 +44,7 @@
     onsoundoff,
     onreading,
     onfail,
+    onplayed,
     ondraft,
   }: {
     session: Session;
@@ -64,6 +66,7 @@
     onsoundoff: () => void;
     onreading: () => void;
     onfail: () => void;
+    onplayed: (ref: string) => void;
     ondraft: (draft: AnswerValue[]) => void;
   } = $props();
 
@@ -125,6 +128,13 @@
     failures += 1;
     if (earlier) earlierFailure = view;
     else onfail();
+  }
+
+  /** The play button of an audio choice goes away with the choices, so the focus moves on. */
+  async function failChoice() {
+    fail();
+    await tick();
+    mainElement?.focus();
   }
 </script>
 
@@ -232,6 +242,9 @@
           draft={session.drafts[view] ?? []}
           {ondraft}
           onsubmit={() => mainElement?.click()}
+          number={view + 1}
+          {onplayed}
+          onfail={() => void failChoice()}
         />
       {/if}
     {/key}
