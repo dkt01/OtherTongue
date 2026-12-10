@@ -403,8 +403,8 @@ The default output folder is `apps/web/public/packs/`. Git ignores it. The web b
 
 | File | Contents |
 |---|---|
-| `<packId>/manifest.json` | `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion` and `files` |
-| `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution` and `items` |
+| `<packId>/manifest.json` | `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion`, `mode`, `lessonIds`, `lessonOverrides` and `files` |
+| `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution`, `items`, `tracks`, `units`, `lessons` and `notes` |
 
 Paths in `files` are relative to `<packId>/<version>/`. The list is empty until packs have audio and fonts. No signature file exists yet (bead OtherTongue-uei.30). The format types are in `packages/content-tools/src/pack/format.ts`.
 
@@ -414,10 +414,18 @@ Paths in `files` are relative to `<packId>/<version>/`. The list is empty until 
 - `draft` items do not ship, so a pack can be empty. The command then prints a warning.
 - Lexemes (with their forms), examples and kin rules ship. A kin rule ships only if all its terms ship.
 - Script items (`akshara` lexemes) ship as lexemes, with `akshara_kind`. The dictionary and search must not show them ([ADR-0010](adr/0010-lesson-and-quiz-format.md) section 4, rule 13).
-- Tracks, units, lessons and notes do not ship yet (bead OtherTongue-6l7.49).
+- Strict mode keeps verified lessons. Alpha mode also keeps agent-checked lessons with `draft: true`. Both modes remove excluded lessons and empty units from the course. The report gives the reason for each excluded lesson.
 - The build removes links to items that do not ship.
 - A superseded item or form ships as `{ "id", "type": "alias", "superseded_by" }`, if its target is in the pack.
 - Only the fields in `SHIPPED` in `src/pack/build.ts` ship. Put each new schema field in `SHIPPED` or `NOT_SHIPPED`. If you do not, a test fails.
+
+#### Pack mode and release check
+
+The build defaults to `--mode strict`; pass `--mode alpha` for alpha builds. It prints the same lesson states as the validator. The manifest records the mode and the IDs of included lessons. Audio manifests are not read yet, so the validator treats every referenced audio key as missing. Strict builds fail if a kept lesson has an audio quiz because the pack cannot yet prove that the required clips ship.
+
+A strict release can pass `--previous-manifest <path>` to protect the lessons of the last released pack. Pass `--after-g3` to protect the lessons in the first nine units of each track. Each omitted protected lesson needs its own `--override-lesson <id>` argument. The build logs the overrides and records them in the manifest. A retired lesson that no unit lists is not protected. The release workflow must supply the previous manifest and the override source; bead OtherTongue-uei.66 wires that workflow.
+
+The version file records one hash per pack, including its mode. A mode change changes that hash and needs the next pack version. Run the bump and registration with the target mode before building that mode. The web build uses strict mode by default. Alpha deployment must pass alpha explicitly and use its registered version; it cannot reuse a strict version for different bytes.
 
 #### Pack version
 

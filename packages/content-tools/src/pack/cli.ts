@@ -1,4 +1,7 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { formatLessonStates } from '../lesson-states.ts';
+import type { PackMode } from './format.ts';
+import { checkRelease } from './release.ts';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { escapeControl, formatError } from '../errors.ts';
@@ -11,7 +14,7 @@ import { removeOtherPacks, writePack } from './write.ts';
 
 const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../../..');
 const USAGE =
-  'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--bump [--register] | --dev]';
+  'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict|alpha] [--previous-manifest <file>] [--after-g3] [--override-lesson <id>] [--bump [--register] | --dev]';
 const BUMP =
   'Run "npm run content:pack -- --bump --register" and commit both JSON files (content/pack-version.json and content/shipped-ids.json).';
 
@@ -23,6 +26,10 @@ interface Options {
   /** For the dev server: problems are warnings, so that it can start. */
   dev: boolean;
   register: boolean;
+  mode: PackMode;
+  previous?: string;
+  afterG3: boolean;
+  overrides: string[];
 }
 
 function parseArgs(argv: string[]): Options | null {
@@ -32,10 +39,25 @@ function parseArgs(argv: string[]): Options | null {
     bump: false,
     dev: false,
     register: false,
+    mode: 'strict',
+    afterG3: false,
+    overrides: [],
   };
   for (let i = 0; i < argv.length; i++) {
     const name = argv[i];
-    if (name === '--bump') options.bump = true;
+    if (name === '--mode' && argv[i + 1] !== undefined) {
+      const mode = argv[++i];
+      if (mode !== 'strict' && mode !== 'alpha') {
+        console.error(`unknown --mode '${mode}': use strict or alpha`);
+        return null;
+      }
+      options.mode = mode;
+    } else if (name === '--previous-manifest' && argv[i + 1] !== undefined)
+      options.previous = resolve(argv[++i] as string);
+    else if (name === '--after-g3') options.afterG3 = true;
+    else if (name === '--override-lesson' && argv[i + 1] !== undefined)
+      options.overrides.push(argv[++i] as string);
+    else if (name === '--bump') options.bump = true;
     else if (name === '--register') options.register = true;
     else if (name === '--dev') options.dev = true;
     else if ((name === '--root' || name === '--out') && argv[i + 1] !== undefined) {
@@ -45,14 +67,24 @@ function parseArgs(argv: string[]): Options | null {
   return (options.bump && options.dev) || (options.register && !options.bump) ? null : options;
 }
 
-function main({ root, out, bump, dev, register }: Options): number {
+function main({
+  root,
+  out,
+  bump,
+  dev,
+  register,
+  mode,
+  previous,
+  afterG3,
+  overrides,
+}: Options): number {
   if (!existsSync(root)) {
     console.error(`Content folder not found: ${root}`);
     return 2;
   }
 
   // Only validated content goes into a pack. `npm run content:validate` prints the warnings.
-  const { errors, corpus } = validateContent({
+  const { errors, corpus, lessons } = validateContent({
     root,
     schemaDir: join(repoRoot, 'content', 'schema', 'v1'),
   });
@@ -62,6 +94,7 @@ function main({ root, out, bump, dev, register }: Options): number {
     return dev ? 0 : 1;
   }
 
+  console.log(formatLessonStates(lessons));
   const languages = corpus.languages.map((l) => l.rec.language).sort();
   if (languages.length === 0) throw new PackError('no language found in the content folder');
 
@@ -72,7 +105,13 @@ function main({ root, out, bump, dev, register }: Options): number {
   const packs: BuiltPack[] = languages.map((language) => {
     const packId = `${language}-core`;
     const entry = lock[packId];
-    const built = buildPack({ corpus, language, version: entry?.version ?? 1 });
+    const built = buildPack({
+      corpus,
+      language,
+      version: entry?.version ?? 1,
+      mode,
+      lessonOverrides: overrides,
+    });
     const problem = lockProblem(entry, packId, built.contentSha256);
     if (problem === null) return built;
     if (!bump) {
@@ -82,9 +121,16 @@ function main({ root, out, bump, dev, register }: Options): number {
     const version = entry === undefined ? 1 : entry.version + 1;
     lock[packId] = { version, sha256: built.contentSha256 };
     bumped = true;
-    return buildPack({ corpus, language, version });
+    return buildPack({ corpus, language, version, mode, lessonOverrides: overrides });
   });
 
+  if (previous !== undefined || afterG3 || overrides.length > 0) {
+    if (mode !== 'strict') throw new PackError('release checks require strict mode');
+    const prior: unknown =
+      previous === undefined ? undefined : JSON.parse(readFileSync(previous, 'utf8'));
+    checkRelease(packs, corpus, prior, afterG3, overrides);
+    if (overrides.length > 0) console.log(`Lesson removal overrides: ${overrides.join(', ')}`);
+  }
   if (problems.length > 0) {
     for (const p of problems) console.error(`${dev ? 'warning: ' : ''}${p}. ${BUMP}`);
     if (!dev) return 1;
@@ -92,8 +138,7 @@ function main({ root, out, bump, dev, register }: Options): number {
   const shipped = readShippedIds(root);
   const listed = new Set(shipped.map((entry) => entry.id));
   const missing = packs.flatMap((built) =>
-    built.pack.items
-      .flatMap(idsOf)
+    [...built.pack.items.flatMap(idsOf), ...built.pack.lessons.map((lesson) => lesson.id)]
       .filter((id) => !listed.has(id))
       .map((id) => ({
         id,

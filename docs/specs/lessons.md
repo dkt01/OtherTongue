@@ -291,7 +291,7 @@ Decision: [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md). T
 
 ### Modes
 
-Not built yet: the pack build has no `--mode` option, writes no `mode` or `draft` field, and prints no lesson report. Bead OtherTongue-6l7.49 builds these parts. The rules for the pack build in this section are requirements for that bead. The validator report is built.
+The pack build and the validator print the lesson report. The pack build selects a mode and writes the mode and lesson flags.
 
 | Tool | Mode input | Values | Default |
 |---|---|---|---|

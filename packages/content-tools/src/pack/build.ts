@@ -1,3 +1,5 @@
+import { lessonStates } from '../lesson-states.ts';
+import type { ClipStatus } from '../lesson-states.ts';
 import { sha256 } from '../hash.ts';
 import type { Corpus, Verification } from '../records.ts';
 import {
@@ -18,6 +20,7 @@ import type {
   PackKinRule,
   PackLexeme,
   PackManifest,
+  PackMode,
   PackRecord,
   ShippedState,
 } from './format.ts';
@@ -104,6 +107,9 @@ export interface BuildPackOptions {
   language: string;
   version: number;
   assets?: PackAsset[];
+  mode?: PackMode;
+  clipStatus?: ClipStatus;
+  lessonOverrides?: string[];
 }
 
 export interface BuiltPack {
@@ -237,12 +243,85 @@ function fileList(assets: PackAsset[]): PackFileEntry[] {
  * Build the pack and the manifest of one language. The result depends only on the input: no clock,
  * no locale and no file order.
  */
-export function buildPack({ corpus, language, version, assets = [] }: BuildPackOptions): BuiltPack {
+export function buildPack({
+  corpus,
+  language,
+  version,
+  assets = [],
+  mode = 'strict',
+  clipStatus,
+  lessonOverrides = [],
+}: BuildPackOptions): BuiltPack {
   if (!Number.isSafeInteger(version) || version < 1) {
     throw new PackError(`pack version must be a positive integer, not ${version}`);
   }
   const packId = `${language}-core`;
   const { items, leftOut } = buildItems(corpus, language);
+  const states = new Map(lessonStates(corpus, clipStatus).map((state) => [state.id, state]));
+  const lessons = corpus.lessons
+    .filter(
+      ({ rec }) =>
+        rec.language === language &&
+        states.get(rec.id)?.[mode] !== undefined &&
+        states.get(rec.id)?.[mode] !== 'left out',
+    )
+    .map(({ rec }) => ({
+      id: rec.id,
+      title_en: rec.title_en,
+      strand: rec.strand,
+      new_items: rec.new_items,
+      steps: rec.steps,
+      draft: states.get(rec.id)?.[mode] === 'draft',
+    }))
+    .sort((a, b) => compare(a.id, b.id));
+  const lessonIds = new Set(lessons.map((lesson) => lesson.id));
+  const units = corpus.units
+    .filter(({ rec }) => rec.language === language)
+    .map(({ rec }) => ({
+      id: rec.id,
+      title_en: rec.title_en,
+      lessons: rec.lessons.filter((id) => lessonIds.has(id)),
+    }))
+    .filter((unit) => unit.lessons.length > 0)
+    .sort((a, b) => compare(a.id, b.id));
+  const unitIds = new Set(units.map((unit) => unit.id));
+  const tracks = corpus.tracks
+    .filter(({ rec }) => rec.language === language)
+    .map(({ rec }) => ({
+      id: rec.id,
+      title_en: rec.title_en,
+      units: rec.units.filter((id) => unitIds.has(id)),
+    }))
+    .sort((a, b) => compare(a.id, b.id));
+  const noteIds = new Set(
+    lessons.flatMap((lesson) =>
+      lesson.steps.flatMap((step) => (step.kind === 'note' ? [step.note] : [])),
+    ),
+  );
+  const notes = corpus.notes
+    .filter(({ rec }) => rec.language === language && noteIds.has(rec.id))
+    .map(({ rec }) => ({ id: rec.id, text_en: rec.text_en, items: rec.items }))
+    .sort((a, b) => compare(a.id, b.id));
+  // The pack has no audio manifest reader yet. Strict mode must not ship a quiz
+  // that needs audio until the build can prove that its clips ship.
+  if (
+    mode === 'strict' &&
+    lessons.some((lesson) =>
+      lesson.steps.some((step) => {
+        if (step.kind !== 'quiz') return false;
+        const quiz = step.quiz;
+        return (
+          quiz.type === 'listening' ||
+          (quiz.type === 'recognition' && (quiz.prompt === 'audio' || quiz.answer === 'audio')) ||
+          (quiz.type === 'recall' && quiz.prompt === 'audio') ||
+          (quiz.type === 'matching' && (quiz.left === 'audio' || quiz.right === 'audio'))
+        );
+      }),
+    )
+  )
+    throw new PackError('strict pack cannot include an audio quiz without shipped clips');
+  if (mode === 'strict' && lessons.some((lesson) => lesson.draft))
+    throw new PackError('strict pack contains a draft lesson');
   const pack: Pack = {
     schemaVersion: PACK_SCHEMA_VERSION,
     packId,
@@ -251,6 +330,10 @@ export function buildPack({ corpus, language, version, assets = [] }: BuildPackO
     license: PACK_LICENSE,
     attribution: PACK_ATTRIBUTION,
     items,
+    tracks,
+    units,
+    lessons,
+    notes,
   };
   // JSON.stringify writes Telugu characters as they are. Do not normalize the text here.
   const packBytes = Buffer.from(JSON.stringify(pack), 'utf8');
@@ -262,9 +345,19 @@ export function buildPack({ corpus, language, version, assets = [] }: BuildPackO
   const sorted = [...assets].sort((a, b) => compare(a.path, b.path));
   const files = fileList(sorted);
   const contentSha256 = sha256(
-    JSON.stringify({ ...pack, version: undefined, minAppVersion: MIN_APP_VERSION, files }),
+    JSON.stringify({
+      ...pack,
+      mode,
+      lessonOverrides: [...lessonOverrides].sort(compare),
+      version: undefined,
+      minAppVersion: MIN_APP_VERSION,
+      files,
+    }),
   );
   const manifest: PackManifest = {
+    mode,
+    lessonIds: [...lessonIds].sort(compare),
+    lessonOverrides: [...lessonOverrides].sort(compare),
     packId,
     version,
     byteLength: packBytes.byteLength,

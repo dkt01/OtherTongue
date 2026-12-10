@@ -1,3 +1,5 @@
+import type { Step } from '../records.ts';
+
 /**
  * The content pack format (ADR-0002 "Content packs"). The app reads these types.
  * `schemaVersion` is the version of this format, not of the source files (ADR-0008 section 13,
@@ -85,6 +87,31 @@ export interface PackAlias {
 
 export type PackItem = PackRecord | PackAlias;
 
+export type PackMode = 'strict' | 'alpha';
+export interface PackTrack {
+  id: string;
+  title_en: string;
+  units: string[];
+}
+export interface PackUnit {
+  id: string;
+  title_en: string;
+  lessons: string[];
+}
+export interface PackLesson {
+  id: string;
+  title_en: string;
+  strand: 'speech' | 'script';
+  new_items: string[];
+  steps: Step[];
+  draft: boolean;
+}
+export interface PackNote {
+  id: string;
+  text_en: string;
+  items: string[];
+}
+
 export interface Pack {
   schemaVersion: number;
   packId: string;
@@ -93,6 +120,10 @@ export interface Pack {
   license: string;
   attribution: string;
   items: PackItem[];
+  tracks: PackTrack[];
+  units: PackUnit[];
+  lessons: PackLesson[];
+  notes: PackNote[];
 }
 
 export interface PackFileEntry {
@@ -103,6 +134,9 @@ export interface PackFileEntry {
 }
 
 export interface PackManifest {
+  mode: PackMode;
+  lessonIds: string[];
+  lessonOverrides: string[];
   packId: string;
   version: number;
   byteLength: number;

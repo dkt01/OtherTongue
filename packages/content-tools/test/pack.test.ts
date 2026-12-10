@@ -96,6 +96,9 @@ describe('pack build', () => {
     const manifest = JSON.parse(readFileSync(join(out, 'te-core', 'manifest.json'), 'utf8'));
     const bytes = readFileSync(join(out, 'te-core', '7', 'pack.json'));
     assert.deepEqual(Object.keys(manifest), [
+      'mode',
+      'lessonIds',
+      'lessonOverrides',
       'packId',
       'version',
       'byteLength',
@@ -551,6 +554,18 @@ describe('pack command', () => {
     const result = run('--root', tempFolder(), '--out', tempFolder());
     assert.equal(result.status, 1);
     assert.match(result.stderr, /no language/);
+  });
+
+  test('mode selection defaults to strict and rejects an unknown mode', () => {
+    const { args, manifest } = setup();
+    assert.equal(run(...args, '--bump').status, 0);
+    assert.equal(manifest().mode, 'strict');
+    const bad = run(...args, '--mode', 'beta');
+    assert.equal(bad.status, 2);
+    assert.match(bad.stderr, /unknown --mode 'beta': use strict or alpha/);
+    const alpha = run(...args, '--mode', 'alpha', '--bump');
+    assert.equal(alpha.status, 0, alpha.stderr);
+    assert.equal(manifest().mode, 'alpha');
   });
 
   test('exit code 2 for a bad argument', () => {
