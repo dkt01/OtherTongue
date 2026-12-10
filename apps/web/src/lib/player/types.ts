@@ -1,4 +1,5 @@
 import type { ContentRecord, DueReviewStep, Lesson } from '../lesson/types';
+import type { KinRule } from './disambiguator';
 
 /** The English fields that the player shows. The engine does not read them. */
 export interface EnglishFields {
@@ -8,6 +9,8 @@ export interface EnglishFields {
   translation_en?: string;
   /** Notes. */
   text_en?: string;
+  /** Lexemes, forms and examples. Shown beside an English prompt. */
+  register?: string;
 }
 
 export type PlayerRecord = ContentRecord & EnglishFields;
@@ -16,6 +19,8 @@ export type PlayerRecord = ContentRecord & EnglishFields;
 export interface LoadedLesson {
   lesson: Lesson;
   records: PlayerRecord[];
+  /** The kin rules of the pack. The line beside an English prompt reads them. */
+  kinRules?: KinRule[];
   dueReviews?: DueReviewStep[];
   /** The pack flag of ADR-0012 section 3. The banner (bead 6l7.159) reads it. */
   draft?: boolean;

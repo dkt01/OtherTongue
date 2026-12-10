@@ -124,7 +124,8 @@ export type ContentRecord = LexemeRecord | ExampleRecord | NoteRecord;
 
 export type AnswerResult =
   | { kind: 'exact' }
-  | { kind: 'variant'; matched: string; otherForms?: string[] }
+  // `alternate`: the answer is a short or colloquial form, or a word in `accepts`.
+  | { kind: 'variant'; matched: string; otherForms?: string[]; alternate?: true }
   | { kind: 'ambiguous'; siblings: string[]; inTarget: boolean }
   // The engine does not read `diff`. It keeps it for the player.
   | { kind: 'near'; expected: string; diff: unknown[] }

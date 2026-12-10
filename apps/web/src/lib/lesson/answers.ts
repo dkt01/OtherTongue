@@ -153,9 +153,9 @@ export function compareRecall(
   const alternates = rest.map((c) => ({ result: run(c), expected: c.expected }));
   const hit = alternates.find((a) => isCorrect(a.result));
   if (hit) {
-    // No `otherForms`: they would be the forms of the alternate, not of the target.
     const matched = hit.result.kind === 'variant' ? hit.result.matched : hit.expected;
-    return { kind: 'variant', matched };
+    // The other forms are those of the target, main form first (keyboard.md 6.4, rule 7).
+    return { kind: 'variant', matched, otherForms: first.opts.romanizations, alternate: true };
   }
   const ambiguous = [main, ...alternates.map((a) => a.result)].filter(
     (r) => r.kind === 'ambiguous',

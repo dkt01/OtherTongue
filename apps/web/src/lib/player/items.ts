@@ -1,5 +1,6 @@
 /** What the player shows for one ref. */
 import { indexRecords } from '../lesson/refs';
+import { disambiguator, type KinRule } from './disambiguator';
 import type { EnglishFields, PlayerRecord } from './types';
 
 export interface ItemView {
@@ -8,10 +9,14 @@ export interface ItemView {
   script: string;
   /** The main casual romanization. Show it with `lang="te-Latn"`. */
   romanization: string;
+  /** The other listed romanizations. A typed answer can use each of them. */
+  otherRomanizations: string[];
   iso: string;
   /** English meaning. Empty if the record has none. */
   meaning: string;
   akshara: boolean;
+  /** The register and kin path, beside an English prompt. Can be empty. */
+  about: string;
 }
 
 export interface Items {
@@ -20,7 +25,10 @@ export interface Items {
   note(id: string): { text: string; items: string[] };
 }
 
-export function createItems(records: readonly PlayerRecord[]): Items {
+export function createItems(
+  records: readonly PlayerRecord[],
+  kinRules: readonly KinRule[] = [],
+): Items {
   const index = indexRecords(records);
   const meaningOf = (fields: EnglishFields) => fields.gloss_en?.[0] ?? fields.translation_en;
   return {
@@ -29,13 +37,17 @@ export function createItems(records: readonly PlayerRecord[]): Items {
       if (!found) throw new Error(`Unknown ref: ${ref}`);
       const { spellings } = found;
       const parent = found.kind === 'form' ? (found.lexeme as EnglishFields) : {};
+      const register = (spellings as EnglishFields).register ?? parent.register;
+      const entry = found.kind === 'example' ? found.spellings.id : found.lexeme.id;
       return {
         ref,
         script: spellings.script,
         romanization: spellings.romanization_casual[0] ?? spellings.romanization_iso15919,
+        otherRomanizations: spellings.romanization_casual.slice(1),
         iso: spellings.romanization_iso15919,
         meaning: meaningOf(spellings as EnglishFields) ?? meaningOf(parent) ?? '',
         akshara: found.kind !== 'example' && found.lexeme.part_of_speech === 'akshara',
+        about: disambiguator(entry, register, kinRules),
       };
     },
     note(id) {

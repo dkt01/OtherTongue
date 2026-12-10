@@ -239,6 +239,7 @@
           {step}
           {items}
           readOnly={earlier || !isOpen(step)}
+          {earlier}
           draft={session.drafts[view] ?? []}
           {ondraft}
           onsubmit={() => mainElement?.click()}
@@ -257,7 +258,7 @@
         {#if message && !earlier}
           <p class="feedback plain">{message}</p>
         {:else if 'quiz' in step && !reading}
-          <Feedback {step} {items} />
+          <Feedback {step} {items} draft={session.drafts[view]} />
         {/if}
       {/key}
     </div>

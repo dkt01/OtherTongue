@@ -10,8 +10,14 @@
   import ItemList from './ItemList.svelte';
   import { OUTCOME_TITLE } from './messages';
   import type { QuizStepState } from './quiz-items';
+  import RecallAskAgain from './RecallAskAgain.svelte';
+  import RecallResult from './RecallResult.svelte';
+  import type { AnswerValue } from './session';
 
-  let { step, items }: { step: QuizStepState; items: Items } = $props();
+  let { step, items, draft }: { step: QuizStepState; items: Items; draft?: AnswerValue[] } =
+    $props();
+
+  const typed = $derived(typeof draft?.[0] === 'string' ? draft[0] : '');
 
   const outcome = $derived<Outcome | null>(
     step.kind === 'choice' || step.kind === 'recall' ? step.outcome : null,
@@ -32,7 +38,9 @@
 {#if (step.kind === 'choice' || step.kind === 'recall') && outcome}
   <div class="feedback {tone(outcome)}">
     {@render title(outcome)}
-    {#if outcome !== 'skipped'}
+    {#if step.kind === 'recall' && outcome !== 'skipped'}
+      <RecallResult {step} {items} {typed} />
+    {:else if outcome !== 'skipped'}
       {#if step.kind === 'choice' && step.chosen === step.quiz.target}
         <p>You chose the right answer:</p>
       {:else if step.kind === 'choice' && step.chosen}
@@ -50,7 +58,7 @@
   </div>
 {:else if step.kind === 'recall' && step.lastResult?.kind === 'ambiguous'}
   <div class="feedback plain">
-    <p>That spelling fits more than one word. Type it again, or use Telugu letters.</p>
+    <RecallAskAgain {items} target={step.quiz.target} {...step.lastResult} />
   </div>
 {:else if step.kind === 'recall' && step.lastResult?.kind === 'wrong-script'}
   <div class="feedback plain"><p>Type the word in Telugu letters or English letters.</p></div>
