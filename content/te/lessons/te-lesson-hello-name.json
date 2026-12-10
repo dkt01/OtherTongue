@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-hello-name",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Greetings: what is your name?",
+  "new_items": ["te-namaskaram", "te-avunu", "te-thanks", "te-naa-peru", "te-mee-peru-enti"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-namaskaram", "te-avunu", "te-thanks"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-namaskaram",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-avunu", "te-thanks"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-avunu",
+        "answer": "gloss",
+        "choices": ["te-namaskaram", "te-thanks"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-thanks",
+        "answer": "gloss",
+        "choices": ["te-namaskaram", "te-avunu"]
+      }
+    },
+    { "kind": "present", "items": ["te-naa-peru", "te-mee-peru-enti"], "say_aloud": true },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-naa-peru",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-mee-peru-enti", "te-namaskaram"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-mee-peru-enti",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-naa-peru", "te-namaskaram"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-greet-ask-name", "te-ex-greet-my-name-ravi", "te-ex-yes-my-name-sita"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-yes-my-name-sita",
+        "answer": "gloss",
+        "choices": ["te-ex-greet-my-name-ravi", "te-ex-greet-ask-name"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": { "type": "recall", "target": "te-namaskaram", "prompt": "gloss" }
+    },
+    { "kind": "quiz", "quiz": { "type": "recall", "target": "te-naa-peru", "prompt": "gloss" } },
+    { "kind": "quiz", "quiz": { "type": "recall", "target": "te-avunu", "prompt": "gloss" } }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-ask-name",
+  "language": "te",
+  "script": "నమస్కారం! మీ పేరు ఏంటి?",
+  "romanization_iso15919": "namaskāraṁ! mī pēru ēṁṭi?",
+  "romanization_casual": ["namaskaaram mee peru enti", "namaskaram mee peru enti"],
+  "translation_en": "Hello! What is your name?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings and Introducing yourself",
+      "supports": ["existence", "form"],
+      "note": "For the greeting and the question. The source writes the fuller ఏమిటి."
+    }
+  ],
+  "questions": ["pending-phr-enti-emiti"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

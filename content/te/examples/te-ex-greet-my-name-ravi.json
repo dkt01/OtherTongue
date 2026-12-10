@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-greet-my-name-ravi",
+  "language": "te",
+  "script": "నమస్కారం, నా పేరు రవి. మీ పేరు సీతా?",
+  "romanization_iso15919": "namaskāraṁ, nā pēru ravi. mī pēru sītā?",
+  "romanization_casual": [
+    "namaskaaram naa peru ravi mee peru seethaa",
+    "namaskaram na peru ravi mee peru sita"
+  ],
+  "translation_en": "Hello, my name is Ravi. Is your name Seetha?",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings and Introducing yourself",
+      "supports": ["existence", "form"],
+      "note": "For the greeting and the name pattern. The yes-or-no question with a long last vowel is agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-name-yes-no"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
