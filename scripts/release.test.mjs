@@ -1,13 +1,40 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { ghcr, makeIndex, packMode, pushDigest, writeVersionTags } from './release.mjs';
+import {
+  buildOptions,
+  checkBuiltPacks,
+  compareVersions,
+  copyPacks,
+  findBaselines,
+  ghcr,
+  githubList,
+  makeIndex,
+  otherTags,
+  packMode,
+  pushDigest,
+  readBaseline,
+  requireEarlierRunsDone,
+  requireHighestVersion,
+  requireNoNewerTag,
+  saveBaseline,
+  verifyImage,
+  writeVersionTags,
+} from './release.mjs';
 
 const script = fileURLToPath(new URL('./release.mjs', import.meta.url));
 const root = new URL('../', import.meta.url);
@@ -118,12 +145,10 @@ describe('release check command', () => {
     assert.match(readFileSync(result.summary, 'utf8'), /pack mode `strict`/);
   });
 
-  // Bead uei.66 removes this test together with the line that blocks alpha releases.
-  test('blocks an alpha release until bead uei.66', () => {
+  test('passes an alpha release and records the mode', () => {
     const result = check({ tag: 'v1.0.0-alpha.1', prerelease: 'true' });
-    assert.equal(result.status, 1);
-    assert.match(result.stdout, /pack mode alpha/);
-    assert.match(result.stderr, /::error::.*uei\.66/);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(readFileSync(result.summary, 'utf8'), /pack mode `alpha`/);
   });
 
   test('fails a commit that is not on main', () => {
@@ -339,6 +364,430 @@ describe('GHCR client', () => {
   });
 });
 
+const release = (tag_name, published_at, draft = false) => ({ tag_name, published_at, draft });
+
+describe('earlier releases (ADR-0014 section 8)', () => {
+  test('versions sort by number, and an alpha comes before its final version', () => {
+    const sorted = [
+      'v0.9.0',
+      'v0.10.0-alpha.2',
+      'v0.10.0-alpha.10',
+      'v0.10.0',
+      'v0.10.1-alpha.1',
+      'v1.0.0',
+    ];
+    assert.deepEqual([...sorted].reverse().sort(compareVersions), sorted);
+    assert.equal(compareVersions('v1.0.0', 'v1.0.0'), 0);
+  });
+
+  test('lists the other published version releases by version, not by publication time', () => {
+    const releases = [
+      release('v1.0.1', '2026-03-01T00:00:00Z'),
+      release('v1.1.0', '2026-02-01T00:00:00Z'),
+      release('v1.2.0', null, true),
+      release('audio-te-20261209-1', '2026-04-01T00:00:00Z'),
+      release('v2.0.0', '2026-04-01T00:00:00Z'),
+    ];
+    assert.deepEqual(otherTags(releases, 'v2.0.0'), ['v1.1.0', 'v1.0.1']);
+  });
+
+  test('a release must be higher than every other published version release', () => {
+    const releases = ['v1.0.0', 'v1.1.0-alpha.1', 'v1.1.0'].map((tag) => release(tag, null));
+    // A draft and a release of another kind do not count.
+    releases.push(release('v9.0.0', null, true), release('audio-te-1', null));
+    assert.doesNotThrow(() => requireHighestVersion(releases, 'v1.1.0'));
+    assert.doesNotThrow(() => requireHighestVersion([], 'v1.0.0'));
+    // A patch of an old version, and an alpha of a version that is already final.
+    for (const current of ['v1.0.1', 'v1.1.0-alpha.2']) {
+      assert.throws(
+        () => requireHighestVersion([...releases, release(current, null)], current),
+        /not higher than v1\.1\.0, .*Nothing is published\. Publish a version higher than v1\.1\.0/,
+      );
+    }
+  });
+
+  test('the tag job fails if a higher version has its Caddy tag', async () => {
+    const releases = ['v1.0.0', 'v1.1.0', 'v1.2.0'].map((tag) => release(tag, null));
+    const check = (version, ...tags) => requireNoNewerTag(tagged(...tags), releases, version);
+    await assert.rejects(check('v1.0.0', 'v1.1.0'), /newer release v1\.1\.0 already has/);
+    // A newer release with no tag, and an older release with one, block nothing.
+    await check('v1.1.0', 'v1.0.0', 'v1.1.0');
+    await check('v1.2.0', 'v1.0.0', 'v1.1.0');
+  });
+
+  /** Runs a command of the script with a GitHub and a GHCR that have `tags`, all pushed. */
+  function command(name, tags, env) {
+    const stub = `globalThis.fetch = async (url, init) => {
+      if (init?.method === 'PUT') throw new Error('wrote ' + url);
+      if (url.startsWith('https://api.github.com/'))
+        return Response.json(${JSON.stringify(tags.map((tag) => release(tag, null)))});
+      return url.includes('/token?') ? Response.json({ token: 't' }) : new Response('image');
+    };`;
+    const url = `data:text/javascript,${encodeURIComponent(stub)}`;
+    return spawnSync(process.execPath, ['--import', url, script, name], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GITHUB_REPOSITORY: 'o/r',
+        GITHUB_ACTOR: 'a',
+        GITHUB_SHA: 'abc',
+        GH_TOKEN: 't',
+        GITHUB_STEP_SUMMARY: '',
+        ...env,
+      },
+    });
+  }
+
+  test('the baseline command refuses a release that is not the highest', () => {
+    const result = command('baseline', ['v1.0.0', 'v1.1.0'], {
+      TAG: 'v1.0.0',
+      MODE: 'strict',
+      BASELINE_DIR: 'unused',
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /::error::Release v1\.0\.0 is not higher than v1\.1\.0/);
+  });
+
+  test('the tag command writes nothing for an old release after a newer one', () => {
+    const result = command('tag', ['v1.0.0', 'v1.1.0'], {
+      VERSION: 'v1.0.0',
+      API_DIGEST: sha256('image'),
+      CADDY_DIGEST: sha256('image'),
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /::error::The newer release v1\.1\.0 already has/);
+  });
+
+  test('fails while the run of an earlier release is not completed, and names it', () => {
+    const releases = [
+      release('v1.0.0', '2026-01-01T00:00:00Z'),
+      release('v1.1.0', '2026-02-01T00:00:00Z'),
+      release('v1.2.0', '2026-03-01T00:00:00Z'),
+    ];
+    const run = (head_branch, status) => ({ head_branch, status, html_url: 'https://run' });
+    for (const status of ['queued', 'waiting', 'pending', 'in_progress', 'requested']) {
+      assert.throws(
+        () => requireEarlierRunsDone(releases, [run('v1.0.0', status)], 'v1.1.0'),
+        new RegExp(`v1\\.0\\.0 \\(${status}`),
+      );
+    }
+    // Its own run, a completed run, a later release and a run of no version release.
+    const runs = [
+      run('v1.1.0', 'in_progress'),
+      run('v1.0.0', 'completed'),
+      run('v1.2.0', 'waiting'),
+      run('audio-te-1', 'in_progress'),
+    ];
+    assert.doesNotThrow(() => requireEarlierRunsDone(releases, runs, 'v1.1.0'));
+    assert.throws(() => requireEarlierRunsDone(releases, [], 'v9.9.9'), /does not have v9\.9\.9/);
+  });
+
+  /** A registry that has a Caddy version tag for each of `tags`. */
+  const tagged = (...tags) => {
+    const reads = [];
+    return {
+      reads,
+      async get(image, tag) {
+        assert.equal(image, 'caddy');
+        reads.push(tag);
+        return tags.includes(tag) ? { digest: sha256(tag) } : null;
+      },
+    };
+  };
+  const names = ({ baselines }) => baselines.map((b) => b.tag);
+
+  test('takes the last release and the last strict release, and reads no older one', async () => {
+    const tags = ['v1.2.0-alpha.2', 'v1.2.0-alpha.1', 'v1.1.0', 'v1.0.0'];
+    const registry = tagged(...tags);
+    const found = await findBaselines(registry, tags);
+    assert.deepEqual(names(found), ['v1.2.0-alpha.2', 'v1.1.0']);
+    assert.deepEqual(
+      found.baselines.map((b) => b.mode),
+      ['alpha', 'strict'],
+    );
+    assert.ok(!registry.reads.includes('v1.0.0'));
+  });
+
+  test('passes one release once when it is both', async () => {
+    const found = await findBaselines(tagged('v1.1.0', 'v1.0.0'), ['v1.1.0', 'v1.0.0']);
+    assert.deepEqual(names(found), ['v1.1.0']);
+  });
+
+  test('skips and lists a release with no Caddy version tag', async () => {
+    const tags = ['v1.2.0', 'v1.1.0-alpha.1', 'v1.0.0'];
+    const found = await findBaselines(tagged('v1.1.0-alpha.1', 'v1.0.0'), tags);
+    assert.deepEqual(names(found), ['v1.1.0-alpha.1', 'v1.0.0']);
+    assert.deepEqual(found.skipped, ['v1.2.0']);
+  });
+
+  test('works with no earlier release and with no strict release', async () => {
+    assert.deepEqual(names(await findBaselines(tagged(), [])), []);
+    const tags = ['v1.0.0-alpha.1'];
+    assert.deepEqual(names(await findBaselines(tagged(...tags), tags)), tags);
+  });
+
+  test('a registry that cannot be read fails', async () => {
+    const registry = {
+      get: async () => {
+        throw new Error('500');
+      },
+    };
+    await assert.rejects(findBaselines(registry, ['v1.0.0']), /500/);
+  });
+
+  test('reads every page of a list, and fails on a refused read', async () => {
+    const pages = [Array(100).fill(1), [2]];
+    const urls = [];
+    const api = {
+      repository: 'Owner/Repo',
+      token: 't',
+      fetch: async (url) => {
+        urls.push(url);
+        return Response.json({ workflow_runs: pages[urls.length - 1] });
+      },
+    };
+    const all = await githubList(api, 'actions/runs?event=release', 'workflow_runs');
+    assert.equal(all.length, 101);
+    assert.equal(
+      urls[1],
+      'https://api.github.com/repos/Owner/Repo/actions/runs?event=release&per_page=100&page=2',
+    );
+    const refused = { ...api, fetch: async () => new Response('', { status: 403 }) };
+    await assert.rejects(githubList(refused, 'releases'), /403/);
+  });
+});
+
+describe('proof of an earlier image (ADR-0014 section 4, rule 6)', () => {
+  const baseline = { tag: 'v1.0.0', digest: sha256('image') };
+  const answer = (...subjects) =>
+    JSON.stringify([
+      { verificationResult: { statement: { subject: subjects.map((name) => ({ name })) } } },
+    ]);
+
+  test('verifies the digest against the release workflow of its tag', () => {
+    let seen;
+    verifyImage('Owner/Repo', baseline, (file, args) => {
+      seen = [file, ...args];
+      return answer('ghcr.io/owner/repo/caddy');
+    });
+    assert.deepEqual(seen, [
+      'gh',
+      'attestation',
+      'verify',
+      `oci://ghcr.io/owner/repo/caddy@${baseline.digest}`,
+      '--repo',
+      'Owner/Repo',
+      '--cert-identity',
+      'https://github.com/Owner/Repo/.github/workflows/ci.yml@refs/tags/v1.0.0',
+      '--deny-self-hosted-runners',
+      '--format',
+      'json',
+    ]);
+  });
+
+  test('fails on another subject name, no subject or a failed command', () => {
+    for (const output of [answer('ghcr.io/owner/repo/api'), answer(), '[]']) {
+      assert.throws(() => verifyImage('Owner/Repo', baseline, () => output), /does not name/);
+    }
+    assert.throws(() =>
+      verifyImage('Owner/Repo', baseline, () => {
+        throw new Error('no attestation');
+      }),
+    );
+  });
+
+  test('copies the packs without starting a container, and removes it after a failure', () => {
+    const calls = [];
+    const run = (file, args) => {
+      calls.push([file, ...args].join(' '));
+      if (args[0] === 'cp') throw new Error('copy failed');
+      return 'abc\n';
+    };
+    assert.throws(() => copyPacks('image@sha256:1', 'out', run), /copy failed/);
+    assert.deepEqual(calls, [
+      'docker create --platform linux/amd64 image@sha256:1',
+      'docker cp abc:/srv/packs/. out',
+      'docker rm abc',
+    ]);
+  });
+});
+
+describe('baseline manifests and the release build', () => {
+  let folder;
+  before(() => {
+    folder = mkdtempSync(join(tmpdir(), 'release-baseline-'));
+  });
+  after(() => rmSync(folder, { recursive: true, force: true }));
+
+  function writePacks(into, mode, packIds) {
+    for (const packId of packIds) {
+      mkdirSync(join(into, packId), { recursive: true });
+      writeFileSync(join(into, packId, 'manifest.json'), JSON.stringify({ packId, mode }));
+    }
+  }
+
+  const alphaTag = 'v1.1.0-alpha.1';
+  function save(name, { tags = [alphaTag, 'v1.0.0'], mode = 'strict', ...overrides } = {}) {
+    const out = join(folder, name);
+    const verified = [];
+    const index = saveBaseline({
+      release: 'v1.1.0',
+      mode,
+      tags,
+      registry: { get: async (_image, tag) => ({ digest: sha256(tag) }) },
+      verify: async (b) => verified.push(b.tag),
+      fetchPacks: async (b, into) => {
+        assert.ok(verified.includes(b.tag), 'verify comes before the read');
+        writePacks(into, b.tag.includes('alpha') ? 'alpha' : 'strict', ['te-core']);
+      },
+      folder: out,
+      ...overrides,
+    });
+    return { out, index, verified };
+  }
+
+  test('saves the manifests of both releases with an index', async () => {
+    const { out, index, verified } = save('both');
+    const saved = await index;
+    assert.deepEqual(verified, [alphaTag, 'v1.0.0']);
+    assert.deepEqual(readBaseline(out, 'v1.1.0', 'strict'), saved);
+    assert.deepEqual(buildOptions(saved, ['te-core', 'hi-core'], out), [
+      '--mode',
+      'strict',
+      '--previous-manifest',
+      join(out, `${alphaTag}/te-core.json`),
+      '--previous-manifest',
+      join(out, 'v1.0.0/te-core.json'),
+      '--new-pack',
+      'hi-core',
+    ]);
+  });
+
+  test('with no earlier release, every pack is new', async () => {
+    const { out, index } = save('none', { tags: [], mode: 'alpha' });
+    assert.deepEqual(buildOptions(await index, ['te-core'], out), [
+      '--mode',
+      'alpha',
+      '--new-pack',
+      'te-core',
+    ]);
+  });
+
+  test('passes the manifest of a pack that the content no longer has', async () => {
+    const { out, index } = save('removed', { tags: ['v1.0.0'] });
+    const options = buildOptions(await index, ['hi-core'], out);
+    assert.ok(options.includes(join(out, 'v1.0.0/te-core.json')));
+  });
+
+  test('saves no index after a failed verify or read, or a wrong manifest', async () => {
+    const failures = {
+      verify: {
+        verify: async () => {
+          throw new Error('no attestation');
+        },
+      },
+      read: {
+        fetchPacks: async () => {
+          throw new Error('no image');
+        },
+      },
+      empty: { fetchPacks: async () => {} },
+      mode: { fetchPacks: async (_b, into) => writePacks(into, 'strict', ['te-core']) },
+    };
+    for (const [name, override] of Object.entries(failures)) {
+      const { out, index } = save(`failed-${name}`, override);
+      await assert.rejects(index);
+      assert.ok(!existsSync(join(out, 'index.json')), name);
+    }
+  });
+
+  test('the build refuses a missing or foreign index', async () => {
+    const { out, index } = save('foreign');
+    await index;
+    assert.throws(() => readBaseline(join(folder, 'missing'), 'v1.1.0', 'strict'), /is missing/);
+    assert.throws(() => readBaseline(out, 'v1.2.0', 'strict'), /is not the baseline/);
+    assert.throws(() => readBaseline(out, 'v1.1.0', 'alpha'), /is not the baseline/);
+  });
+
+  test('a strict release refuses an alpha manifest, and each pack must be built', () => {
+    const dist = join(folder, 'dist');
+    writePacks(dist, 'alpha', ['te-core']);
+    assert.equal(checkBuiltPacks(dist, 'alpha', ['te-core'])[0].mode, 'alpha');
+    assert.throws(() => checkBuiltPacks(dist, 'strict', ['te-core']), /got alpha/);
+    assert.throws(() => checkBuiltPacks(dist, 'alpha', ['te-core', 'hi-core']), /got none/);
+  });
+
+  test('the release build command fails without a baseline', () => {
+    const result = spawnSync(process.execPath, [script, 'build'], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        TAG: 'v1.0.0',
+        MODE: 'strict',
+        BASELINE_DIR: join(folder, 'missing'),
+      },
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /::error::.*is missing/);
+  });
+
+  // A copy of both scripts with a pack build that writes only the manifests, and no real vite.
+  test('the release build passes its options through the web build and checks the packs', async () => {
+    const { out, index } = save('success', { tags: ['v1.0.0'] });
+    await index;
+    const tree = realpathSync(mkdtempSync(join(folder, 'tree-')));
+    const write = (path, text) => {
+      mkdirSync(dirname(join(tree, path)), { recursive: true });
+      writeFileSync(join(tree, path), text);
+    };
+    for (const path of ['scripts/release.mjs', 'apps/web/build.mjs']) {
+      write(path, readFileSync(new URL(path, root), 'utf8'));
+    }
+    write('content/pack-version.json', JSON.stringify({ 'te-core': {}, 'hi-core': {} }));
+    write(
+      'packages/content-tools/src/pack/cli.ts',
+      `const fs = process.getBuiltinModule('node:fs');
+      console.log('pack', JSON.stringify(process.argv.slice(2)));
+      for (const packId of ['te-core', 'hi-core']) {
+        fs.mkdirSync('dist/packs/' + packId, { recursive: true });
+        const manifest = { packId, version: 2, mode: 'strict', lessonIds: [] };
+        fs.writeFileSync('dist/packs/' + packId + '/manifest.json', JSON.stringify(manifest));
+      }`,
+    );
+    write('node_modules/vite/package.json', JSON.stringify({ name: 'vite' }));
+    write('node_modules/vite/bin/vite.js', '');
+    const summary = join(tree, 'summary');
+    const result = spawnSync(process.execPath, [join(tree, 'scripts/release.mjs'), 'build'], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        TAG: 'v1.1.0',
+        MODE: 'strict',
+        BASELINE_DIR: out,
+        GITHUB_STEP_SUMMARY: summary,
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const passed = JSON.parse(/^pack (.*)$/m.exec(result.stdout)[1]);
+    assert.deepEqual(passed, buildOptions(await index, ['te-core', 'hi-core'], out));
+    assert.match(readFileSync(summary, 'utf8'), /\| `hi-core` \| 2 \| `strict` \| 0 \|/);
+  });
+
+  test('the web build refuses every other option, such as an override', () => {
+    const build = fileURLToPath(new URL('apps/web/build.mjs', root));
+    for (const args of [
+      ['--override-lesson', 'te-lesson-hello'],
+      ['--mode'],
+      ['--mode', 'beta'],
+      ['--new-pack'],
+      ['te-core'],
+    ]) {
+      const result = spawnSync(process.execPath, [build, ...args], { encoding: 'utf8' });
+      assert.equal(result.status, 2, args.join(' '));
+    }
+  });
+});
+
 describe('workflow', () => {
   const read = (path) => readFileSync(new URL(path, root), 'utf8').replaceAll('\r\n', '\n');
   const ci = read('.github/workflows/ci.yml');
@@ -348,6 +797,39 @@ describe('workflow', () => {
       for (const [, action] of file.matchAll(/\buses: (\S+)/g)) {
         if (!action.startsWith('./')) assert.match(action, /@[0-9a-f]{40}$/);
       }
+    }
+  });
+
+  const job = (name) => new RegExp(`\n  ${name}:\n[\\s\\S]*?(?=\n\n  \\S|$)`).exec(ci)[0];
+  const releaseOnly =
+    "github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')";
+
+  test('the release check may only read, and saves the baseline', () => {
+    const check = job('release-check');
+    assert.match(check, /permissions:\n(?: {6}[a-z-]+: read.*\n){4} {4}outputs:/);
+    for (const name of ['contents', 'packages', 'attestations', 'actions']) {
+      assert.ok(check.includes(`      ${name}: read`), name);
+    }
+    assert.match(check, /run: node scripts\/release\.mjs baseline\n/);
+    assert.match(check, /name: release-baseline\n/);
+  });
+
+  test('a release builds the Caddy image with the mode and the baseline', () => {
+    const image = job('caddy-image');
+    assert.ok(image.includes(`if: ${releaseOnly}\n        env:`));
+    assert.ok(image.includes('MODE: ${{ needs.release-check.outputs.mode }}'));
+    assert.match(image, /name: release-baseline\n[\s\S]*run: node scripts\/release\.mjs build\n/);
+    // The build with no release options never runs for a version release.
+    assert.match(
+      image,
+      /if: github\.event_name != 'release' \|\| !startsWith\(github\.event\.release\.tag_name, 'v'\)\n {8}run: npm run build -w apps\/web\n/,
+    );
+    assert.equal(image.match(/npm run build/g).length, 1);
+  });
+
+  test('no release step overrides the release check (ADR-0014 section 8)', () => {
+    for (const text of [ci, read('scripts/release.mjs'), read('apps/web/build.mjs')]) {
+      assert.ok(!text.includes('--override-lesson'));
     }
   });
 

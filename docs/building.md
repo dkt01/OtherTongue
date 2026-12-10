@@ -169,7 +169,7 @@ the installed workspace dependencies.
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
-| `npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict\|alpha] [--previous-manifest <file>] [--new-pack <pack id>] [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build) and [Pack mode and release check](#pack-mode-and-release-check). |
+| `npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict\|alpha] [--previous-manifest <file>]... [--new-pack <pack id>]... [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build) and [Pack mode and release check](#pack-mode-and-release-check). |
 | `node packages/content-tools/src/pack/check-base-cli.ts <base commit>` | Compares `content/pack-version.json` with the file at the base commit. Run it from the repository root. It exits 1 if a pack entry is removed, a version goes down, a hash changes with no higher version, or a new shipped ID names a version that is not the current version of its pack. It exits 2 if the argument is missing, is not one value, or starts with `-`. It also exits 2 if it cannot read the base. CI runs it in `Content (schema, validate)`. See [Pack version](#pack-version). |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
@@ -468,22 +468,22 @@ The app installs the current `te-core` pack at startup. It fetches pack files fr
 
 The build defaults to `--mode strict`; pass `--mode alpha` for alpha builds. It prints the same lesson states as the validator. The manifest records the mode and the IDs of included lessons.
 
-The web build uses strict mode too. For an alpha web build, run `npm run build -w apps/web -- --mode alpha`. Alpha deployment must pass alpha explicitly. The dev server builds strict packs, so it has no draft lessons. To see them, run `npm run packs -w apps/web -- --dev --mode alpha`, then `npx vite` in `apps/web`.
+The web build uses strict mode too. For an alpha web build, run `npm run build -w apps/web -- --mode alpha`. The web build passes `--mode`, `--previous-manifest` and `--new-pack` to the pack build, and refuses other options. Give `--previous-manifest` an absolute path. Alpha deployment must pass alpha explicitly. The dev server builds strict packs, so it has no draft lessons. To see them, run `npm run packs -w apps/web -- --dev --mode alpha`, then `npx vite` in `apps/web`.
 
 **Audio.** Audio manifests are not read yet, so the validator treats every referenced audio key as missing. A strict build fails if a kept lesson has a quiz step with an audio facet, because the pack cannot prove that the clips ship. The error names each lesson and step. A lesson whose item has an audio key is left out of strict packs before this check. A lesson with an audio step and no audio key is not: when all its records become `native-verified`, the strict build (also the default web build and CI) fails until packs have audio (bead OtherTongue-6l7.50).
 
 An alpha build does not run this check. It still computes the strict hash for `content/pack-version.json`, so the file can record a strict pack that a strict build refuses.
 
-**Release check.** The check runs when you pass `--previous-manifest`, `--new-pack`, `--after-g3` or `--override-lesson`. A build with none of them checks no release.
+**Release check.** The check runs when you pass `--previous-manifest`, `--new-pack`, `--after-g3` or `--override-lesson`. A build with none of them does not run the release check.
 
-- Pass `--previous-manifest <path>` once for each previously released pack. The build checks each pack ID, its version, its mode, its payload hash and its lesson IDs.
-- Every pack that the build makes needs a previous manifest. For a pack with no release yet, pass `--new-pack <pack id>` (for example `--new-pack te-core`). If a pack has neither, or has both, the check fails.
-- In strict mode, the manifests protect the lessons of the last released packs. A retired lesson that no unit lists is not protected.
+- Pass `--previous-manifest <path>` for each previously released pack. A pack can have two: one with mode `strict` and one with mode `alpha`. The build checks each pack ID and compares its version, its mode and its payload hash with each of them.
+- Every pack that the build makes needs a previous manifest. For a pack with no release yet, pass `--new-pack <pack id>` (for example `--new-pack te-core`). The check fails if a pack has no previous manifest and no `--new-pack`. It also fails if `--new-pack` names a pack that has a previous manifest.
+- In strict mode, a strict previous manifest protects its lessons. The lessons of an alpha manifest are not protected. A retired lesson that no unit lists is not protected.
 - Pass `--after-g3` to protect the lessons in the first nine units of each track.
 - Each omitted protected lesson needs its own `--override-lesson <id>` argument. The build logs the overrides and records them in the manifest.
 - `--after-g3` and `--override-lesson` need strict mode.
 
-The release workflow must supply each previous manifest and the new pack IDs; bead OtherTongue-uei.66 wires that workflow. It passes no `--override-lesson` in v1 ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8). Until then, a release builds strict packs with no release check, and an [alpha release fails](deploy.md#versions).
+A release run always runs this check ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8). `node scripts/release.mjs baseline` saves the pack manifests of the last release and of the last strict release. `node scripts/release.mjs build` then builds the web app with the mode of the release, and passes those manifests, or `--new-pack` for a pack with none. It passes no `--override-lesson`. A build for a pull request or a push passes no release option.
 
 #### Pack version
 
@@ -518,7 +518,7 @@ The build fails in these cases, and writes nothing:
 - A pack does not agree with `content/pack-version.json`.
 - A shipped ID is not in `content/shipped-ids.json`.
 - A strict build keeps a lesson with an audio quiz step.
-- The release check fails: a previous manifest is not valid or names no current pack; a pack has no previous manifest and no `--new-pack`; `--new-pack` names an unknown pack or a pack with a previous manifest; the version is not higher although the mode or payload changed; a protected lesson is left out with no override; or an override names a lesson that is not left out.
+- The release check fails: a previous manifest is not valid, names no current pack or is the second one of its mode for a pack; a pack has no previous manifest and no `--new-pack`; `--new-pack` names an unknown pack or a pack with a previous manifest; the version is not higher although the mode or payload changed; a protected lesson is left out with no override; or an override names a lesson that is not left out.
 
 Exit code 0: built. 1: content errors, a pack that cannot be built, a failed release check, or a shipped ID that is not in the list. 2: a bad argument or combination of arguments, a missing folder or an unexpected failure (for example a manifest file that cannot be read).
 
@@ -627,11 +627,11 @@ The `CI` workflow also runs when a person publishes a GitHub release ([deploy.md
 
 | Order | Job | What it does |
 |---|---|---|
-| 1 | `Release check` | Checks the tag pattern, the pre-release flag and that the commit is on `main`. Chooses the pack mode. Fails an alpha release until bead OtherTongue-uei.66. |
-| 2 | All the build and test jobs above | The same jobs as on a push to `main`. In a release run, the image jobs also save their images. They start only if job 1 passes. |
+| 1 | `Release check` | Checks the tag pattern, the pre-release flag and that the commit is on `main`. Chooses the pack mode. Fails if a higher version is already published, or while the run of an earlier release is not finished. Verifies the Caddy images of the last release and of the last strict release, and saves their pack manifests ([deploy.md](deploy.md#alpha-and-strict-releases)). It can only read. |
+| 2 | All the build and test jobs above | The same jobs as on a push to `main`. They start only if job 1 passes. In a release run, the image jobs also save their images, and `Caddy image (amd64)` builds the packs in the mode of the release with the [release check](#pack-mode-and-release-check). |
 | 3 | `Release builds and tests passed` | Passes only if every job before it passed. |
 | 4 | `Push Caddy image (amd64)`, `Push API image (amd64)`, `Push API image (arm64)` | Wait for approval in the `release` environment. Each pushes one tested image with a `sha-*` tag and attests its digest. Nothing is built again. |
-| 5 | `Tag the release` | Makes the multi-architecture API image from the two digests, writes the version tags (Caddy last) and writes the digests in the run summary. It never moves a version tag. |
+| 5 | `Tag the release` | Makes the multi-architecture API image from the two digests, writes the version tags (Caddy last) and writes the digests in the run summary. It never moves a version tag, and writes none if a newer release has its version tag. |
 
 Each action in `ci.yml` and in `.github/actions/` is pinned to a commit SHA. To publish one more image, follow the comment above `jobs:` in `ci.yml`.
 
