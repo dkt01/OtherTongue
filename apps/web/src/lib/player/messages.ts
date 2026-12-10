@@ -59,6 +59,8 @@ export function lookedBack(step: number): string {
 
 export const AUDIO_FAILED = 'Audio is not available on this device';
 export const NO_AUDIO = 'No audio for this word';
+/** "Check" on an audio choice that the learner has not listened to. */
+export const LISTEN_FIRST = 'Play the answer you chose before you check it.';
 
 /** What "Check" says when there is nothing to check. */
 export function needAnswer(step: StepState): string {

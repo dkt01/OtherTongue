@@ -1,0 +1,93 @@
+<!--
+  The answer choices of a pick step: native radios, or after the result a list that marks "Your
+  answer" and "Correct answer" (design option C, screens 6, 7 and 16). Each choice shows only the
+  answer facet. An audio choice has a play button, and it counts only after the learner played it.
+-->
+<script lang="ts">
+  import { choiceForKey, choiceMark, facetText, GROUP_NAME } from './choices';
+  import Icon from './Icon.svelte';
+  import PlayControl from './PlayControl.svelte';
+  import type { QuizItemProps } from './quiz-items';
+
+  let { step, items, readOnly, draft, ondraft, number, onplayed, onfail }: QuizItemProps = $props();
+
+  const name = $props.id();
+  let group = $state<HTMLElement>();
+
+  /** Keys 1 to 9 pick a choice. The listener is on the answer group, so only keys there count. */
+  function pickByKey(event: KeyboardEvent) {
+    if (step.kind !== 'choice') return;
+    const index = choiceForKey(event, step.options.length);
+    if (index < 0) return;
+    event.preventDefault();
+    group?.querySelectorAll('input')[index]?.focus();
+    ondraft([step.options[index]!]);
+  }
+</script>
+
+{#if step.kind === 'choice'}
+  {@const { quiz, options, chosen } = step}
+  {#if readOnly}
+    <ul class="opts" aria-label="Choices">
+      {#each options as ref, i (ref)}
+        {@const mark = choiceMark(ref, quiz.target, chosen)}
+        <li class="opt {mark.tone}">
+          <span class="grow">
+            {#if quiz.answer === 'audio'}
+              <!-- After the result, the word of each sound can show. -->
+              Choice {i + 1}: <span lang="te">{items.item(ref).script}</span>
+            {:else}
+              {@const value = facetText(items.item(ref), quiz.answer)}
+              <span lang={value.lang}>{value.text}</span>
+            {/if}
+          </span>
+          {#if mark.labels.length > 0}
+            <span class="mark">
+              <Icon name={mark.tone === 'ok' ? 'check' : 'cross'} />
+              {mark.labels.join(', ')}
+            </span>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  {:else}
+    {@const prompt = quiz.type === 'recognition' ? quiz.prompt : 'audio'}
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+    <fieldset class="opts" bind:this={group} onkeydown={pickByKey}>
+      <legend class="visually-hidden">
+        {GROUP_NAME[quiz.answer]}
+        {#if prompt === 'audio'}
+          item {number}
+        {:else}
+          {@const question = facetText(items.item(quiz.target), prompt)}
+          <span lang={question.lang}>{question.text}</span>
+        {/if}
+      </legend>
+      {#each options as ref, i (ref)}
+        <div class="opt-row">
+          <label class="opt">
+            <input
+              type="radio"
+              {name}
+              value={ref}
+              checked={draft[0] === ref}
+              onchange={() => ondraft([ref])}
+            />
+            <kbd aria-hidden="true">{i + 1}</kbd>
+            <span class="grow">
+              {#if quiz.answer === 'audio'}
+                Choice {i + 1}
+              {:else}
+                {@const value = facetText(items.item(ref), quiz.answer)}
+                <span lang={value.lang}>{value.text}</span>
+              {/if}
+            </span>
+          </label>
+          {#if quiz.answer === 'audio'}
+            <PlayControl choice={{ ref, number: i + 1 }} onplayed={() => onplayed(ref)} {onfail} />
+          {/if}
+        </div>
+      {/each}
+    </fieldset>
+  {/if}
+{/if}
