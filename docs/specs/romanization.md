@@ -246,21 +246,22 @@ The two uses match in different ways. A quiz marks the learner, so a loose match
 
 Each quiz type sets the `allowRomanized` flag. When it is false, a romanized answer gives `wrong-script` (keyboard.md 6.4, rule 2). Recall quizzes in the Core track allow romanized answers. Typing quizzes in the digital-writing track require script (keyboard.md section 13, Q2).
 
-**Search key.** Status: proposed. How loose dictionary search is, is a product decision for the human. The human accepts or narrows this search key in the review of PR #133. Bead OtherTongue-6l7.27 records the answer.
+**Search key.** Status: proposed. The human decides how loose dictionary search is. The key is proposed until bead OtherTongue-6l7.27 records the human's answer.
 
 The search key applies to a query in Latin letters. Apply these steps in this order, to the query and to each stored Latin spelling:
 
 1. Apply `normalizeLatin`.
 2. Change each `w` to `v`.
-3. Remove each `h`, or run of `h`, that comes directly after `b`, `c`, `d`, `g`, `j`, `k`, `p`, `s` or `t`. So `th` and `t` match, and also `dh` and `d`, `bh` and `b`, `ch` and `c`, `sh` and `s`.
+3. Remove each run of `h` after `b`, `c`, `d`, `g`, `j`, `k`, `p`, `s` or `t`. So `th` matches `t`, `dh` matches `d`, and `sh` matches `s`.
 4. Change each run of the same letter to one letter. So a double consonant matches a single one, and `aa`, `ee` and `oo` match `a`, `e` and `o`.
 
-The rules have two sources. The native speaker's statements are about how people type. To use them in search is part of the proposal.
+The table shows the source of each rule. E3, A9 and A11 are native speaker answers in the [seed batch review](../../content/review/2026-12-05-seed-batch.md). They are about how people type, not about search. All the rules are `agent-checked` at best (section 4).
 
 | Rule | Source |
 |---|---|
-| `th` and `t`, `dh` and `d` (step 3) | Native speaker (answer E3; bead OtherTongue-6l7.22) |
-| A double consonant and a single one (step 4) | Native speaker (answer A9; bead OtherTongue-6l7.22) |
+| `th` and `t`, `dh` and `d`, for త and ద (step 3) | E3, which asked about త and ద only |
+| The same pairs for other letters (step 3) | Agent proposal |
+| A double consonant and a single one (step 4) | Agent proposal. A9 says that both `Annayya` and `Annaya` are common, for that one word. A11 corrects `Gorllu` to `Gorlu`, so some double letters are wrong spellings. |
 | `w` and `v` (step 2) | Agent proposal |
 | The other `h` pairs, for example `bh` and `b` (step 3) | Agent proposal |
 | A repeated vowel letter and a single one, for example `aa` and `a` (step 4) | Agent proposal |
@@ -287,7 +288,7 @@ A quiz must never use the search key. Example: `kalu` and `kallu` have the same 
 |---|---|---|---|
 | `tammudu` (listed) | తమ్ముడు | Correct | First group |
 | `thamudu` (not listed) | తమ్ముడు | Not correct | Second group |
-| `kalu` | కాలు (listed) | Correct. `ambiguous` hint if another word in the pool also lists it | First group |
+| `kalu` | కాలు (listed) | Not correct (`ambiguous` hint) if another word in the pool also lists `kalu`. Otherwise correct | First group |
 | `kalu` | కళ్ళు (lists `kallu`) | `ambiguous` hint if కాలు is in the pool. If not, not correct | Second group |
 | `carman` (search-only) | చర్మం | Not correct | First group |
 | `wanda` (not listed) | వంద | Not correct | Second group |
