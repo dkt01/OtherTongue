@@ -62,6 +62,48 @@ test('a second press stops the voice, and so does the next step', async ({ page 
   await expect.poll(() => cancels(page)).toBe(2);
 });
 
+test('a play button shows that it speaks, and a double press does not stop it', async ({
+  page,
+}) => {
+  await openLesson(page, { speech: 'waits' });
+  await goToStep(page, 4);
+  const play = button(page, 'Play audio, item 4');
+  await expect(play).not.toHaveAttribute('data-playing');
+  await play.dblclick();
+  // The name stays the same, and the icon changes.
+  await expect(play).toHaveAttribute('data-playing', 'true');
+  expect(await cancels(page)).toBe(0);
+  expect(await spoken(page)).toHaveLength(1);
+
+  await press(page, 'Play audio, item 4');
+  await expect(play).not.toHaveAttribute('data-playing');
+});
+
+test('on an earlier step, a failure shows and a play that works removes it', async ({ page }) => {
+  await openLesson(page, { speech: 'fails' });
+  await goToStep(page, 5);
+  await press(page, 'Back');
+  const failure = page.getByText('Audio is not available on this device');
+  await press(page, 'Play audio, item 4');
+  await expect(failure).toBeVisible();
+  await expect(button(page, 'Play audio, item 4')).toBeFocused();
+
+  await setSpeechMode(page, 'works');
+  await press(page, 'Play audio, item 4');
+  await expect(failure).toHaveCount(0);
+});
+
+test('when the test word fails, "Close" leaves the check with no answer', async ({ page }) => {
+  await openLesson(page, { checked: false, speech: 'fails' });
+  await press(page, 'Start lesson');
+  await press(page, WORD);
+  await expect(dialog(page).getByText('Audio is not available on this device')).toBeVisible();
+  await press(page, 'Close');
+  await expect(dialog(page)).toBeHidden();
+  await expect(button(page, WORD)).toBeFocused();
+  expect(await storedSetting(page, 'voiceCheck')).toBeUndefined();
+});
+
 test('after a failure, a play that works lets the learner answer again', async ({ page }) => {
   await openLesson(page, { speech: 'fails' });
   await goToStep(page, 4);
@@ -125,6 +167,9 @@ test('"No" hides the play buttons and says why, and Sound off and on asks again'
   await press(page, 'Sound');
   await press(page, 'Sound');
   await expect.poll(() => storedSetting(page, 'voiceCheck')).toBeUndefined();
+  await expect(
+    page.getByText('Sound is on again. This step stays a reading version.'),
+  ).toBeVisible();
   await press(page, 'Back');
   await press(page, 'Back');
   await press(page, 'Back');

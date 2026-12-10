@@ -97,16 +97,22 @@
     if (!showsHint(session)) return '';
     return earlier ? messages.lookedBack(position + 1) : messages.NOW_HINT;
   });
-  // The status region is in the page first. It gets the text after the focus moves to the heading,
-  // so that a screen reader says the line once (design, "Focus order", rule 8).
-  let hintShown = $state('');
-  $effect(() => {
-    const text = hintLine;
-    void view;
-    hintShown = '';
-    const timer = setTimeout(() => (hintShown = text), 150);
-    return () => clearTimeout(timer);
-  });
+  /**
+   * The status region is in the page first. It gets the text after the focus moves to the heading,
+   * so that a screen reader says the line once (design, "Focus order", rule 8).
+   */
+  function afterFocus(line: () => string): () => string {
+    let shown = $state('');
+    $effect(() => {
+      const text = line();
+      void view;
+      shown = '';
+      const timer = setTimeout(() => (shown = text), 150);
+      return () => clearTimeout(timer);
+    });
+    return () => shown;
+  }
+  const hintShown = afterFocus(() => hintLine);
 
   const buttons = $derived.by(() => {
     const back = view > 0 ? ['back'] : [];
@@ -125,6 +131,11 @@
   );
 
   const voice = getDeviceVoice();
+  const rejectedShown = afterFocus(() =>
+    voice.rejected && sound.on && (step.kind === 'present' || needsSound(step))
+      ? messages.VOICE_REJECTED
+      : '',
+  );
 
   /** Counts the failed presses, so that each one is announced. */
   let failures = $state(0);
@@ -188,7 +199,7 @@
       </h1>
     {/key}
     <p class="hint" role="status">
-      {#if hintShown}<Icon name="info" /> {hintShown}{/if}
+      {#if hintShown()}<Icon name="info" /> {hintShown()}{/if}
     </p>
 
     {#key view}
@@ -221,11 +232,7 @@
         <QuizPrompt {step} {items} number={view + 1} onplayed={worked} onfail={fail} />
       {/if}
     {/key}
-    <p class="muted" role="status">
-      {#if voice.rejected && sound.on && (step.kind === 'present' || needsSound(step))}
-        {messages.VOICE_REJECTED}
-      {/if}
-    </p>
+    <p class="muted" role="status">{rejectedShown()}</p>
     <p class="failure" role="status">
       {#if failed && !reading}
         {#key failures}<span>{messages.AUDIO_FAILED}</span>{/key}
@@ -256,7 +263,7 @@
       {:else if reading}
         <p><strong>Read it. This step is not scored.</strong></p>
         <p class="muted" role="status">
-          {messages.readingNote(reading, sound.on && !earlier)}
+          {messages.readingNote(reading, sound.on && !earlier, voice.recheck)}
         </p>
       {:else if !cannotAnswer && !('outcome' in step && step.outcome === 'skipped')}
         {@const QuizItem = quizItemFor(step.quiz.type)}

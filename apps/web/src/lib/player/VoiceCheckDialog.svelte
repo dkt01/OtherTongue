@@ -1,7 +1,8 @@
 <!--
   "Did you hear Telugu?" (ADR-0006 D9, rule 3; design option C, screen 2). It opens on the first
   press of a play button. The focus moves to the question. The player moves it back after the
-  answer. Escape closes it with no answer, so the next press asks again.
+  answer. Escape closes it with no answer, so the next press asks again. If the test word does
+  not play, "Close" does the same for a learner with no keyboard.
 -->
 <script lang="ts">
   import type { VoiceCheck } from '../settings/definitions';
@@ -53,9 +54,10 @@
     Play a test word
   </button>
   <p role="status">{failed ? AUDIO_FAILED : ''}</p>
-  <p tabindex="-1" bind:this={question} aria-describedby="voice-check-help">
+  <p tabindex="-1" bind:this={question} aria-describedby="voice-check-replay voice-check-help">
     <strong>Did you hear Telugu?</strong>
   </p>
+  <p class="muted" id="voice-check-replay">To hear the word again, press “Play a test word”.</p>
   <button type="button" class="btn primary wide" onclick={() => onanswer('yes')}>
     Yes, continue
   </button>
@@ -65,8 +67,12 @@
   <button type="button" class="btn wide" onclick={() => onanswer('cannot-hear')}>
     I cannot hear audio
   </button>
+  {#if failed}
+    <button type="button" class="btn wide" onclick={onclose}>Close</button>
+  {/if}
   <p class="muted" id="voice-check-help">
-    If you cannot hear audio, Sound steps are off. A step with sound then shows as a reading
-    version, not scored. The Sound button at the top changes this.
+    If you press “I cannot hear audio”, the app turns sound steps off. Then each step with sound
+    shows as a reading version, and the app does not score it. To turn sound on again, press “Sound”
+    at the top of the lesson.
   </p>
 </dialog>

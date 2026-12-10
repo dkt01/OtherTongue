@@ -21,6 +21,8 @@ export function createDeviceVoice(settings: SettingsStore) {
   /** The button that opened the voice check. Null while the check is closed. */
   let opener = $state.raw<HTMLElement | null>(null);
   let testFailed = $state(false);
+  /** The learner took back "No", and the app did not ask again yet. */
+  let recheck = $state(false);
   let test: Playback | undefined;
 
   const rejected = () => voiceURI !== null && voiceRejected(settings.get('voiceCheck'), voiceURI);
@@ -44,11 +46,23 @@ export function createDeviceVoice(settings: SettingsStore) {
     return button;
   }
 
+  /**
+   * Takes the Telugu voice that the device has now. A list with no Telugu voice changes nothing:
+   * a press reads the list again and reports the failure.
+   */
+  function load() {
+    // Not during the check: the answer is about the voice that spoke the test word.
+    if (opener) return;
+    voiceURI = currentVoice()?.voiceURI ?? voiceURI;
+  }
+
+  // Some browsers send the list late, after the lesson opened.
+  const synth = window.speechSynthesis;
+  synth?.addEventListener?.('voiceschanged', load);
+
   return {
     /** Call when the voice list is there. */
-    load(found: boolean) {
-      voiceURI = found ? (currentVoice()?.voiceURI ?? null) : null;
-    },
+    load,
     /** The device has a Telugu voice, and the voice check did not say "No". */
     get hasVoice() {
       return hasVoice();
@@ -83,6 +97,7 @@ export function createDeviceVoice(settings: SettingsStore) {
       if (uri === undefined) return false;
       voiceURI = uri;
       if (!needsVoiceCheck(settings.get('voiceCheck'), uri)) return false;
+      recheck = false;
       opener = button;
       playTest();
       return true;
@@ -93,6 +108,21 @@ export function createDeviceVoice(settings: SettingsStore) {
       return close();
     },
     close,
+    /** Takes back "No" and "I cannot hear audio", so that the next press asks again. */
+    checkAgain() {
+      const answer = settings.get('voiceCheck')?.answer;
+      if (answer === undefined || answer === 'yes') return;
+      recheck = answer === 'no';
+      void settings.reset('voiceCheck');
+    },
+    get recheck() {
+      return recheck;
+    },
+    /** Call when the lesson closes. Stops the test word and stops listening for voices. */
+    destroy() {
+      close();
+      synth?.removeEventListener?.('voiceschanged', load);
+    },
   };
 }
 
@@ -103,5 +133,7 @@ export function setDeviceVoice(voice: DeviceVoice): void {
 }
 
 export function getDeviceVoice(): DeviceVoice {
-  return getContext<DeviceVoice>(KEY);
+  const voice = getContext<DeviceVoice | undefined>(KEY);
+  if (!voice) throw new Error('lesson player: no device voice in the context');
+  return voice;
 }

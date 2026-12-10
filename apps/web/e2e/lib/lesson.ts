@@ -143,7 +143,7 @@ export async function openLesson(
   {
     voice = true,
     data = fixture,
-    speech = 'works' as SpeechMode,
+    speech = 'works',
     checked = true,
   }: { voice?: boolean; data?: LoadedLesson; speech?: SpeechMode; checked?: boolean } = {},
 ) {

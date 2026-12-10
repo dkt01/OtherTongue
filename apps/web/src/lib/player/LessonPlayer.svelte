@@ -87,7 +87,7 @@
   async function load() {
     phase = 'loading';
     try {
-      const [loaded, voiceFound] = await Promise.all([
+      const [loaded] = await Promise.all([
         loadLesson(lessonId),
         findTeluguVoice(window.speechSynthesis),
         settings.ready,
@@ -104,7 +104,7 @@
       };
       // A trial start, so that a lesson with a missing record fails here. It saves nothing.
       engine.startLesson(input);
-      voice.load(voiceFound);
+      voice.load();
       lesson = { input, items: createItems(loaded.records) };
       document.title = `${loaded.lesson.title_en} - Other Tongue`;
       phase = 'start';
@@ -122,7 +122,7 @@
     // A last try for events that are not saved. The queue goes away with the player.
     void recorder.retry();
     // Stops the test word of an open voice check. The play buttons stop their own audio.
-    voice.close();
+    voice.destroy();
     document.title = 'Other Tongue';
   });
 
@@ -228,8 +228,7 @@
   function setSound(on: boolean) {
     void settings.set('soundSteps', on);
     // Turning sound on takes back "I cannot hear audio" and "No", so the app asks again.
-    const answer = settings.get('voiceCheck')?.answer;
-    if (on && answer !== undefined && answer !== 'yes') void settings.reset('voiceCheck');
+    if (on) voice.checkAgain();
     if (!session || phase !== 'step') return;
     const before = session;
     session = run.soundChanged(session, { ...sound, on });

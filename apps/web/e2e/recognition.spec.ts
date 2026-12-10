@@ -12,7 +12,7 @@ import {
   press,
   reviews,
 } from './lib/lesson';
-import { spoken, type SpeechMode } from './lib/speech';
+import { setSpeechMode, spoken, type SpeechMode } from './lib/speech';
 import { waitForServiceWorker } from './lib/service-worker';
 
 /** A lesson of a note, then one recognition step with this answer facet. */
@@ -196,6 +196,20 @@ test('when an audio choice does not play, the focus moves to the skip', async ({
   await expect(page.getByText('Audio is not available on this device')).toBeVisible();
   await expect(page.getByRole('radio')).toHaveCount(0);
   await expect(button(page, 'Skip this step')).toBeFocused();
+});
+
+test('a failure in the result list keeps the buttons and the focus', async ({ page }) => {
+  await audioChoices(page);
+  await radio(page, 'Choice 1').check();
+  await press(page, 'Play audio, choice 1');
+  await press(page, 'Check');
+  await expect(choices(page)).toBeVisible();
+
+  await setSpeechMode(page, 'fails');
+  await press(page, 'Play audio, choice 3');
+  await expect(page.getByText('Audio is not available on this device')).toBeVisible();
+  await expect(choices(page).getByRole('button')).toHaveCount(3);
+  await expect(button(page, 'Play audio, choice 3')).toBeFocused();
 });
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];

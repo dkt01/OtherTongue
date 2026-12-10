@@ -1,7 +1,10 @@
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { playItem } from './playback';
-import { END_TIMEOUT_MS, speak, START_TIMEOUT_MS } from './speech';
+import { speak } from './speech';
+import { END_TIMEOUT_MS, START_TIMEOUT_MS } from './voice';
 
 class Utterance {
   voice: SpeechSynthesisVoice | null = null;
@@ -115,11 +118,40 @@ describe('speak', () => {
     await expect(playback.done).resolves.toBe('failed');
   });
 
-  it('fails when the voice starts and never ends', async () => {
+  it('counts a voice that starts and never ends as stopped, not as failed', async () => {
     const synth = device('te-IN');
     const playback = speak('అమ్మ');
     synth.said[0]!.onstart!();
     await vi.advanceTimersByTimeAsync(END_TIMEOUT_MS);
-    await expect(playback.done).resolves.toBe('failed');
+    await expect(playback.done).resolves.toBe('stopped');
+    expect(synth.cancel).toHaveBeenCalledOnce();
+  });
+});
+
+// Real timers: the garbage collector needs a real new task.
+describe('speak and the garbage collector', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps the utterance until the end, so that the browser cannot drop it', async () => {
+    setFlagsFromString('--expose-gc');
+    const collectGarbage = runInNewContext('gc') as () => void;
+    let spoken: WeakRef<Utterance> | undefined;
+    // Not `device()`: that mock keeps each utterance, which hides the problem.
+    vi.stubGlobal('speechSynthesis', {
+      getVoices: () => [voice('te-IN')],
+      speak: (utterance: Utterance) => (spoken = new WeakRef(utterance)),
+      cancel: () => {},
+    });
+    vi.stubGlobal('SpeechSynthesisUtterance', Utterance);
+
+    const playback = speak('అమ్మ');
+    // A `WeakRef` holds its target until the current task ends.
+    await new Promise((resolve) => setTimeout(resolve));
+    collectGarbage();
+
+    const kept = spoken!.deref();
+    expect(kept).toBeDefined();
+    kept!.onend!();
+    await expect(playback.done).resolves.toBe('played');
   });
 });

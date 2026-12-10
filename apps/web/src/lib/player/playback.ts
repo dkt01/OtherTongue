@@ -1,7 +1,7 @@
 import type { ItemView } from './items';
 import { speak, type Playback } from './speech';
 
-export type { Playback, PlayResult } from './speech';
+export type { Playback } from './speech';
 
 /**
  * Plays the audio of one item. Alpha 0 has no pack clips, so the device voice speaks the script

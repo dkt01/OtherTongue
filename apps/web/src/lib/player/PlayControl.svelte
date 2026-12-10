@@ -1,6 +1,7 @@
 <!--
   One play button. It speaks with the device voice (playback.ts). It shows only when the device
   voice can speak; the step that holds it shows `VoiceNote` once, with the "Draft audio" label.
+  While it speaks, the icon is a stop sign and a press stops it. The name does not change.
 
   The name follows ADR-0006 D12 rule 5: in a quiz, "Play audio, item N", which gives no answer away.
   An audio choice is "Play audio, choice N".
@@ -14,6 +15,7 @@
   import type { ItemView } from './items';
   import { createPlayPress } from './play-press';
   import { playItem } from './playback';
+  import { createPressGuard, ignoreKeyRepeat } from './press';
   import { DRAFT_AUDIO_ID } from './messages';
   import { SLOW_RATE } from './speech';
 
@@ -41,13 +43,21 @@
   const describe = $derived(!!item && !hint && !!item.meaning);
   const descriptionId = $props.id();
 
+  /** A double tap or a held key must not start the audio and stop it at once. */
+  const accept = createPressGuard();
+  let playing = $state(false);
   const player = createPlayPress(
     () => playItem((item ?? choice?.item ?? quiz?.item)!, voice.slow ? SLOW_RATE : 1),
-    { played: () => onplayed?.(), failed: () => onfail() },
+    {
+      played: () => onplayed?.(),
+      failed: () => onfail(),
+      playing: (value) => (playing = value),
+    },
   );
   onDestroy(() => player.destroy());
 
   function press(event: MouseEvent) {
+    if (!accept('play', event.detail)) return;
     if (!voice.ask(event.currentTarget as HTMLElement)) player.press();
   }
 </script>
@@ -57,9 +67,11 @@
     type="button"
     class="btn play"
     aria-describedby={describe ? `${descriptionId} ${DRAFT_AUDIO_ID}` : DRAFT_AUDIO_ID}
+    data-playing={playing || undefined}
+    onkeydown={ignoreKeyRepeat}
     onclick={press}
   >
-    <Icon name="speaker" />
+    <Icon name={playing ? 'stop' : 'speaker'} />
     {#if item}
       <span>Play <span lang="te">{item.script}</span>{hint ? ` (${hint})` : ''}</span>
     {:else if choice}

@@ -16,7 +16,7 @@ function setup() {
     plays.push({ end, fail, stop });
     return { done, stop };
   });
-  const on = { played: vi.fn(), failed: vi.fn() };
+  const on = { played: vi.fn(), failed: vi.fn(), playing: vi.fn() };
   return { player: createPlayPress(start, on), start, plays, on };
 }
 
@@ -31,6 +31,20 @@ describe('createPlayPress', () => {
     await settle();
     expect(on.played).toHaveBeenCalledOnce();
     expect(on.failed).not.toHaveBeenCalled();
+  });
+
+  it('says when it plays: until the end, or until a second press', async () => {
+    const { player, plays, on } = setup();
+    player.press();
+    expect(on.playing.mock.calls).toEqual([[true]]);
+    plays[0]!.end('played');
+    await settle();
+    expect(on.playing.mock.calls).toEqual([[true], [false]]);
+
+    player.press();
+    player.press();
+    await settle();
+    expect(on.playing.mock.calls).toEqual([[true], [false], [true], [false]]);
   });
 
   it('reports a failure', async () => {

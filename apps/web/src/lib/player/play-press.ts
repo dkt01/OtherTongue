@@ -9,7 +9,7 @@ import type { Playback } from './speech';
 
 export function createPlayPress(
   start: () => Playback,
-  on: { played(): void; failed(): void },
+  on: { played(): void; failed(): void; playing?(playing: boolean): void },
 ): { press(): void; destroy(): void } {
   let current: Playback | undefined;
   let gone = false;
@@ -18,6 +18,7 @@ export function createPlayPress(
       if (current) {
         current.stop();
         current = undefined;
+        on.playing?.(false);
         return;
       }
       let playback: Playback;
@@ -29,8 +30,11 @@ export function createPlayPress(
         return;
       }
       current = playback;
+      on.playing?.(true);
       const ended = () => {
-        if (current === playback) current = undefined;
+        if (current !== playback) return;
+        current = undefined;
+        on.playing?.(false);
       };
       void playback.done.then(
         (result) => {

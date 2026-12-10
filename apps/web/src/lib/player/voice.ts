@@ -7,16 +7,27 @@ export function isTeluguVoice(voice: { lang: string }): boolean {
 }
 
 /**
- * The Telugu voice that the app uses: a voice on the device first (it works offline), then an
- * Indian one, then the browser default. Never a voice of another language.
+ * The Telugu voices, best first: a voice on the device (it works offline), then an Indian one,
+ * then the browser default. A voice of another language is never in the result.
  */
+export function teluguVoices<
+  V extends Pick<SpeechSynthesisVoice, 'lang' | 'localService' | 'default'>,
+>(voices: readonly V[]): V[] {
+  const rank = (v: V) =>
+    (v.localService ? 4 : 0) + (/[-_]IN/i.test(v.lang) ? 2 : 0) + (v.default ? 1 : 0);
+  return voices.filter(isTeluguVoice).sort((a, b) => rank(b) - rank(a));
+}
+
+/** The Telugu voice that the app uses. */
 export function pickTeluguVoice(
   voices: readonly SpeechSynthesisVoice[],
 ): SpeechSynthesisVoice | undefined {
-  const rank = (v: SpeechSynthesisVoice) =>
-    (v.localService ? 4 : 0) + (/[-_]IN/i.test(v.lang) ? 2 : 0) + (v.default ? 1 : 0);
-  return voices.filter(isTeluguVoice).sort((a, b) => rank(b) - rank(a))[0];
+  return teluguVoices(voices)[0];
 }
+
+/** Some browsers send no event at all. Without a time limit a play would wait forever. */
+export const START_TIMEOUT_MS = 8_000;
+export const END_TIMEOUT_MS = 30_000;
 
 /**
  * True if the learner must still answer "Did you hear Telugu?" for this voice. "I cannot hear
