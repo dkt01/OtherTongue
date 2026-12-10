@@ -11,6 +11,12 @@
   "tags": ["phrases"],
   "sources": [
     {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "form"],
+      "note": "For the reply without the respect word."
+    },
+    {
       "source": "te-src-tewikt-andi",
       "locator": "Meaning section, second sense",
       "supports": ["existence"],

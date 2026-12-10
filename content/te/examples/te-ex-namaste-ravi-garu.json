@@ -17,7 +17,7 @@
       "note": "For the greeting followed by a word with the respect word joined. The source uses a title, not a name."
     }
   ],
-  "questions": ["pending-les-garu-name"],
+  "questions": ["pending-les-garu-name", "pending-grt-namaste-register"],
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
