@@ -18,11 +18,17 @@ A stack is a chain of PRs where each PR is based on the branch of the PR below i
 3. State the order and which beads form one stack.
 4. Do not dispatch a later bead until its parent PR is `ready for human`. A parent PR in the panel fix loop does not count.
 5. `/build-bead` step 1.2 lets a bead continue if its only open dependency is its `stacked on` bead. The PR of that bead must be `ready for human`.
-6. If the parent PR merges before the child is dispatched, clear `stacked on` in the notes of the child. The child then builds from `origin/main` as a bead that is not stacked.
+6. If the parent PR merges before the child is dispatched, clear the `stacked on` marker of the child. The child then builds from `origin/main` as a bead that is not stacked. To clear the marker, append a note with this command. Never use `--notes`, because it replaces all notes.
+
+   ```sh
+   bd update <child-id> --append-notes "stacked on <parent-id> is cleared: PR #<n> merged <local date>."
+   ```
+
+   The later note `stacked on <parent-id> is cleared` cancels the earlier `stacked on <parent-id>` marker. This applies to every reader of the marker, for example [`/build-bead` section 1](../.claude/skills/build-bead/SKILL.md) and `scripts/factory-status.mjs`.
 
 ## Rules for agents
 
-A bead is stacked when its notes say `stacked on <bead>` or `stack bottom`.
+A bead is stacked when its notes say `stacked on <bead>` or `stack bottom`. A cleared `stacked on` marker does not count (rule 6 of [How `pm` marks a stack](#how-pm-marks-a-stack)).
 
 1. The bottom PR of the stack merges first.
 2. Each layer is its own PR. Each layer has its own panel run and its own Review Packet.
