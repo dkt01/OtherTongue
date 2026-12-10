@@ -4,8 +4,9 @@
  */
 import { createHash } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
-import type { LoadedLesson } from '../../src/lib/player/types';
+import { PACK_ID } from '../../src/lib/packs/id';
 import { courseRows } from '../../src/test/course-fixtures';
+import { press } from './lesson';
 
 export type Row = Record<string, unknown> & { id: string };
 
@@ -17,43 +18,35 @@ export function rows(change: (row: Row) => void = () => {}): Row[] {
   });
 }
 
-/** Serves one pack version to the installer. */
-export async function serveCourse(page: Page, items: Row[] = rows()) {
-  const pack = JSON.stringify({ packId: 'te-core', version: 1, schemaVersion: 1, items });
+/** The lists that `pack.json` keeps next to `items`, by the row type that the installer adds. */
+const LISTS = { track: 'tracks', unit: 'units', lesson: 'lessons', note: 'notes' } as const;
+
+/**
+ * Serves one pack version to the installer, in the shape of a built `pack.json`: lexemes and
+ * examples in `items`, and the course records in their own lists, with no `type`.
+ */
+export async function serveCourse(page: Page, records: Row[] = rows()) {
+  const items = records.filter((r) => !Object.hasOwn(LISTS, r.type as string));
+  const lists = Object.entries(LISTS).map(([type, list]) => [
+    list,
+    records.filter((r) => r.type === type).map((record) => ({ ...record, type: undefined })),
+  ]);
+  const identity = { packId: PACK_ID, version: 1, schemaVersion: 1 };
+  const pack = JSON.stringify({ ...identity, items, ...Object.fromEntries(lists) });
   const manifest = JSON.stringify({
-    packId: 'te-core',
-    version: 1,
-    schemaVersion: 1,
+    ...identity,
     minAppVersion: '0.1.0',
     byteLength: Buffer.byteLength(pack),
     sha256: createHash('sha256').update(pack).digest('hex'),
     itemCount: items.length,
     files: [],
   });
-  await page.route('**/packs/te-core/**', (route) =>
+  await page.route(`**/packs/${PACK_ID}/**`, (route) =>
     route.fulfill({
       status: 200,
       body: route.request().url().endsWith('manifest.json') ? manifest : pack,
     }),
   );
-  await givePlayerLessons(page, items);
-}
-
-/**
- * The player does not read the pack yet (bead OtherTongue-4yh), so the test gives it the lessons.
- * Once it does, this has no effect.
- */
-async function givePlayerLessons(page: Page, items: Row[]) {
-  const records = items.filter((r) => r.type === 'lexeme');
-  const lessons = Object.fromEntries(
-    items
-      .filter((r) => r.type === 'lesson')
-      .map((lesson) => [
-        lesson.id,
-        { lesson: { ...lesson, language: 'te' }, records } as unknown as LoadedLesson,
-      ]),
-  );
-  await page.addInitScript((data) => (window.otLessons = data), lessons);
 }
 
 export const PHONE = { width: 360, height: 740 };
@@ -95,13 +88,8 @@ export const completed = (...ids: string[]) =>
 
 /** One lesson of the test course, from its start screen back to the home screen. */
 export async function finishCourseLesson(page: Page) {
-  const press = async (name: string) => {
-    // The player ignores a second press that comes too fast.
-    await page.waitForTimeout(500);
-    await page.getByRole('button', { name, exact: true }).click();
-  };
-  await press('Start lesson');
-  await press('Continue');
+  await press(page, 'Start lesson');
+  await press(page, 'Continue');
   await expect(h1(page)).toHaveText('Lesson complete');
-  await press('Back to the path');
+  await press(page, 'Back to the path');
 }

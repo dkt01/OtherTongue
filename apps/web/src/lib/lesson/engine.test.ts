@@ -180,6 +180,14 @@ describe('start', () => {
     );
   });
 
+  it('refuses a lesson with a new item that has no record, also when no step uses it', () => {
+    const input = fixtureInput({ lesson: { ...lesson, new_items: ['te-amma', 'te-gone'] } });
+
+    expect(() => engine.startLesson(input)).toThrow(
+      expect.objectContaining({ name: 'LessonInputError', missingRefs: ['te-gone'] }),
+    );
+  });
+
   it('lets the caller drop a due review that does not resolve', () => {
     const lost: DueReviewStep = {
       kind: 'quiz',

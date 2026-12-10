@@ -2,7 +2,7 @@
  * The pack work of app start, shared by `main.ts` and the home screen. The pack code and Dexie load
  * on demand.
  */
-const PACK_ID = 'te-core';
+import { PACK_ID } from './id';
 
 let ready: Promise<typeof import('./packs')> | undefined;
 let update: Promise<boolean> | undefined;

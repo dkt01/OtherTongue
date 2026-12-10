@@ -226,14 +226,14 @@ Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test fil
 
 ### End-to-end tests
 
-The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, so that a test can add events. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. Also in this mode only, the lesson player reads lessons from `window.otLessons`, which a test sets before the app starts. Lesson packs are not built yet (bead OtherTongue-6l7.49). In the same way, a test can set `window.otPlay` to act as the voice, because the app cannot play audio yet (bead OtherTongue-6l7.158). A normal build contains none of these hooks.
+The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, so that a test can add events. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. The lesson tests have no hook for lessons: they serve a test pack, and the app installs it. Also in this mode only, a test can set `window.otPlay` to act as the voice, because the app cannot play audio yet (bead OtherTongue-6l7.158). A normal build contains none of these hooks.
 
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
 | `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
 | `path.spec.ts` | The home screen, on a phone and a wide viewport, with a test course from the real pack installer (`e2e/lib/course.ts`): the next lesson from progress, also with no network; the script path; the helper switches; due reviews; the loading, empty, error and no "Next" states; axe in both themes; and reflow with large text. |
 | `path-focus.spec.ts` | The focus rules and keyboard-only use of the home screen ([design](../design/OtherTongue-6l7.32/README.md#focus-order-for-builders)), on both layouts. It runs in Chromium and in Firefox (Playwright project `firefox`). |
-| `lesson.spec.ts` | The lesson player on a fixture lesson (`e2e/lib/lesson.ts`), at `/lesson/<id>`: the whole lesson, also with no network; "Back" and the back gesture; exit; keyboard only; the sound cases of the [lessons spec](specs/lessons.md) section 7; and axe on each screen in both themes. A pretend voice list stands in for the device voice. |
+| `lesson.spec.ts` | The lesson player at `/lesson/<id>`. The test installs a fixture lesson (`e2e/lib/lesson.ts`) as a content pack. It runs the whole lesson, also with no network. It checks the content update screen for a lesson with a missing record. It checks "Back", the back gesture, exit and keyboard-only use. It checks the sound cases of the [lessons spec](specs/lessons.md) section 7. It runs axe on each screen in both themes. A pretend voice list stands in for the device voice. |
 | `recognition.spec.ts` | The recognition quiz item: right and wrong answers, also with no network; each answer facet; audio choices, which count only after the learner played them; keyboard and number keys; and axe in both themes. |
 | `fold-time.spec.ts` | Loose guard for the progress fold: `rebuildProgress` plus `schedule` on 10,000 events at 4x CPU throttle, median of 10 runs, at most 300 ms ([progress spec](specs/progress.md) section 7). It does not measure the 100 ms budget on the reference phone. |
 | `offline.spec.ts` | [Service worker](#service-worker). With no network, the app shell, the Telugu font and an installed pack open after a reload. No request to `/api` is answered from a cache. The test serves a fixture pack to the app installer. |
@@ -457,6 +457,8 @@ The build fails if either mode does not match its hash in the file. `npm test` f
 Run the bump once for each PR. A second run adds 1 again. IDs that the first run registered then name a version that never reaches `main`, and CI fails. To redo it, take both files from `main`, then run the bump once.
 
 To switch modes after a release without a content change, run `npm run content:pack -- --bump --register --advance` and commit the resulting version before the next release. A deployed pack that changes mode needs a higher version than the previous release, even if the pack bytes are the same. The release check rejects a changed mode or payload at the same version.
+
+An installer change is an exception to the bump rule. This means a change to what the app installer stores from a pack (`apps/web/src/lib/packs/packs.ts`). Such a change needs a new version, even if what ships is the same. A device does not install a version that it already has. Run the same `--advance` command and commit the result.
 
 Rules for the file:
 

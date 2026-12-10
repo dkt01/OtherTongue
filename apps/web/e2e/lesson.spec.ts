@@ -183,20 +183,18 @@ test('after a new run, a forward gesture stays on step 1', async ({ page }) => {
 test('after leaving, the focus is on the home heading, and forward opens the lesson', async ({
   page,
 }) => {
-  // With a course, so that the home screen has a list and takes the focus on its heading.
-  await serveCourse(page);
   await openLesson(page);
   await press(page, 'Start lesson');
   await press(page, 'Leave lesson');
   await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
-  await expect(heading(page)).toHaveText('Welcome');
+  await expect(heading(page)).toHaveText('Lessons');
   await expect(heading(page)).toBeFocused();
 
   await page.goForward();
   await expect(page).toHaveURL(`/lesson/${LESSON_ID}`);
   await expect(heading(page)).toHaveText('Fixture lesson');
   await page.goBack();
-  await expect(heading(page)).toHaveText('Welcome');
+  await expect(heading(page)).toHaveText('Lessons');
   await expect(page).toHaveURL('/');
 });
 
@@ -237,13 +235,11 @@ test('after a reload in a lesson, one back gesture on the start screen goes home
 });
 
 test('a jump from a step to the home entry stays on the home screen', async ({ page }) => {
-  // With a course, so that the home screen has a list and takes the focus on its heading.
-  await serveCourse(page);
   await openLesson(page);
   await press(page, 'Start lesson');
   await press(page, 'Leave lesson');
   await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
-  await expect(heading(page)).toHaveText('Welcome');
+  await expect(heading(page)).toHaveText('Lessons');
   // Forward opens the lesson, so the home entry is just before it in the same page.
   await page.goForward();
   await press(page, 'Start lesson');
@@ -252,7 +248,7 @@ test('a jump from a step to the home entry stays on the home screen', async ({ p
 
   // As from the history menu of the browser: three entries at once.
   await page.evaluate(() => window.history.go(-3));
-  await expect(heading(page)).toHaveText('Welcome');
+  await expect(heading(page)).toHaveText('Lessons');
   await expect(heading(page)).toBeFocused();
   await expect(page).toHaveURL('/');
 });
@@ -556,6 +552,13 @@ test('a lesson that is not on the device shows an error with a way out', async (
   await expect(heading(page)).toHaveText('We could not load this lesson.');
   await press(page, 'Back to the path');
   await expect(heading(page)).toHaveText('Lessons');
+});
+
+test('a lesson with a missing record shows the content update screen', async ({ page }) => {
+  const data = { ...fixture, records: fixture.records.filter((r) => r.id !== 'te-anna') };
+  await openLesson(page, { data });
+  await expect(heading(page)).toHaveText('We could not load this lesson.');
+  await expect(page.getByRole('alert')).toContainText('This lesson needs a content update.');
 });
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
