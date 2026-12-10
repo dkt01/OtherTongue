@@ -303,9 +303,9 @@ Alpha 0 has no accounts. It stores each event with `userId` `local` in the datab
 1. **No move.** The app never changes the `userId` of a `local` event. It never copies a `local` event to the database of an account.
 2. **No push and no fold.** `local` is not an account. So the app never pushes these events, and it never folds them into the progress of an account (ADR-0002, "Local databases", rules 3 and 4).
 3. **Delete.** If the device has a current user (`currentUserId`, ADR-0002, "Local databases", rule 1), the app deletes `ot-user-local`. It does this after a sign-in and at each app start. If the database does not exist, the app does nothing.
-4. **No question.** The app does not ask the user to confirm the delete. The confirm step of ADR-0002, "Shared devices and sign-out", rule 3 does not apply, because no account owns these events.
-5. **Failed delete.** A failed or blocked delete does not stop the sign-in or the app start. The app tries again at the next start. Rules 1 and 2 apply while the database exists.
-6. **No current user.** Without a current user, the app does not delete `ot-user-local`. At the next sign-in, rule 3 deletes it, with each `local` event that an Alpha 1 app wrote before that sign-in.
+4. **No question.** The app does not ask the user to confirm the delete. ADR-0002, "Shared devices and sign-out", covers only the database of a user who signed in. `local` never signs in. So those rules, with the confirm step of rule 3, do not apply to `ot-user-local`. This section does not change ADR-0002.
+5. **Failed delete.** A failed or blocked delete does not stop the sign-in or the app start. They do not wait for the delete to succeed. The app tries again at the next start. Rules 1 and 2 apply while the database exists.
+6. **No current user.** An Alpha 1 app with no current user writes no learner event, because it opens only the user database of `currentUserId` (ADR-0002, "Local databases", rule 2). So `ot-user-local` holds only Alpha 0 events. Without a current user, the app does not delete it.
 7. **What stays.** `ot-content` and `ot-settings` stay. They hold no progress.
 
 **Notice to testers.** Before a tester gets an Alpha 1 account, the human tells the tester that progress can reset during development. The notice must say that the Alpha 0 progress does not move to the account. The app needs no screen for this notice.
@@ -315,7 +315,9 @@ Alpha 0 has no accounts. It stores each event with `userId` `local` in the datab
 | `ot-user-local` has events. The user signs in. | The account shows only the events of the account. The push sends no `local` event. `ot-user-local` is gone. |
 | `ot-user-local` has events. No user has signed in. | `ot-user-local` stays. |
 | The delete fails at sign-in | The sign-in succeeds. The account shows no `local` progress. The next app start tries the delete again. |
-| A device with no `ot-user-local` | Sign-in works. The app makes no `ot-user-local` database for the delete. |
+| A device with no `ot-user-local` | Sign-in works. The app does not create `ot-user-local` for the delete. |
+| The app starts with a current user, and `ot-user-local` exists | The app deletes `ot-user-local`. The app start does not wait for the delete to succeed. |
+| An Alpha 1 app has no current user | The app writes no learner event. |
 
 ## Links
 
