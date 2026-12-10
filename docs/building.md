@@ -305,7 +305,7 @@ If the test fails, read the `TTI run` lines in the log. Reduce the work at start
 
 `npm run content:validate [-- [--root <content folder>] [--base <git ref>]]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
 
-Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Only a part of check 9 runs ([Rules against a base commit](#rules-against-a-base-commit)). Checks 10 and 13 are not done yet (see the end of this section).
+Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Check 9 runs in part ([Rules against a base commit](#rules-against-a-base-commit)). Checks 10 and 13 are not done yet (see the end of this section).
 
 Checks on each file (JSON Schema and layout):
 
@@ -352,8 +352,13 @@ Output and exit codes:
 |---|---|
 | Revision (section 10, change rules 1 and 2) | A new file with a `revision` other than 1. A content change without base `revision` + 1. A new `revision` with no content change. `source`, `language`, `track`, `unit` and `lesson` records have no `revision`. |
 | Append-only evidence (change rule 3) | An `evidence` or `reopened` item of the base that is removed or edited. |
-| Shipped items (change rule 7) | A record drops to `draft`, or a new record starts at `draft`, and its ID or the ID of one of its forms is in `shipped-ids.json`. A record or form with `superseded_by` is allowed. |
-| Shipped IDs (section 2, retired items rule 9) | An entry of `shipped-ids.json` at the base that is removed, or whose `first_pack` changes. A missing file at the base counts as empty. |
+| Reopen (change rule 4) | A changed aspect field with no new `reopened` item for the aspect and target. See [Reopened items](#reopened-items). |
+| Demotion (change rule 5) | A `native-verified` item that gets a `reopened` item and keeps its state. A new `reviewer` or `promoted_by` while the state stays `native-verified`. |
+| Promotion (change rule 8) | A new file in `native-verified`. A promotion that changes more than `state`, `reviewer` and `promoted_by` in `verification`. |
+| Shipped items (change rule 7) | A shipped item that is `draft`. See [Shipped and retired items](#shipped-and-retired-items). |
+| Frozen items (section 2, retired items rule 6, and change rule 12) | Any change to a superseded record or form, except a new `superseded_by` value. |
+| Retired forms (section 2, retired items rule 5) | A lexeme gets `superseded_by`, and one of its shipped forms does not. |
+| Shipped IDs (section 2, retired items rule 9) | A removed entry of `shipped-ids.json`, or a changed `first_pack`. A missing file at the base counts as empty. |
 
 A content change is any change of the parsed JSON, with these exceptions:
 
@@ -362,14 +367,45 @@ A content change is any change of the parsed JSON, with these exceptions:
 
 A change of format, of key order or of the order of `forms` is not a content change.
 
-The rules compare files by path, so a deleted file gets no error from them. A base file that is not a JSON object (for example, invalid JSON) gives a warning, and the record rules skip it.
+The rules compare files by path, so a deleted file gets no error from them. A base file that is not a JSON object (for example, invalid JSON) gives a warning. Then only the shipped items rule runs on that record.
 
 If the `schema_version` of a file differs from the base, the validator first migrates the base file with migration scripts. Their folder is `packages/content-tools/migrations/`. It does not exist yet: the first change of the schema version adds it. A script is named `<from>-to-<to>.ts` (for example `0001-to-0002.ts`). It exports `migrate(record)`, which returns the new record with the new `schema_version`. A missing script, or a script that returns another `schema_version`, is an error that names the script.
 
-Not done yet:
+##### Reopened items
+
+A change to an aspect field needs a new item in `verification.reopened`. Its `revision` is the new revision of the record. This applies in every state, also in `draft`. A new file needs no item.
+
+| Record | Aspect | Fields | `targets` |
+|---|---|---|---|
+| Lexeme | `script` | `script`, `accepted_spellings` | none |
+| Lexeme | `meaning` | `gloss_en`, `part_of_speech` | none |
+| Lexeme, example | `register` | `register`, also of a form | none |
+| Lexeme | `romanization` | `romanization_casual` | the lexeme ID or the form ID |
+| Lexeme | `forms` | the `kind`, `features`, `script`, `accepted_spellings` and `gloss_en` of a form | the form ID |
+| Example | `text` | `script`, `romanization_casual`, `translation_en`, `literal_en` | none |
+| Kin rule | `kin-term` | the IDs in `terms` and their order | every path |
+| Kin rule | `kin-use` | the `use` of a term | every path |
+| Kin rule | `kin-path` | `speaker`, `rel_age_to_speaker` | every path |
+| Note | `note` | `text_en`, `items` | none |
+
+- A new form needs items for `romanization` and `forms`. If it has its own `register`, it also needs one for `register`.
+- A new path needs items for `kin-term`, `kin-use` and `kin-path`.
+- A removed form or path needs no item.
+- Other fields, for example `note`, `tags`, `regions` and `search_spellings`, need no item.
+
+A `native-verified` item with a new `reopened` item must drop to `agent-checked` or `draft`. To verify it again, promote it in a later PR. The head checks also apply: a `native-verified` item with an aspect that no evidence covers is an error.
+
+##### Shipped and retired items
+
+An item is shipped when its ID is in `shipped-ids.json`, at the base or in your folder.
+
+- A record cannot drop to `draft`, or start at `draft`, when its ID or the ID of one of its forms is shipped. A record or form with `superseded_by` is allowed.
+- A record or form that has `superseded_by` at the base is frozen. You can change the value of `superseded_by`, but you cannot remove it. The `revision` of the record still goes up.
+- A superseded kin rule keeps its state, also when one of its terms drops from `native-verified`.
+
+#### Not done yet
 
 - The rest of check 9:
-  - Reopen, demotion, promotion and supersede rules (bead OtherTongue-i3w.54).
   - Rules for evidence and `reopened` items that a PR adds: their targets (also kin rule 7) and the batch file rule 6 warning (bead OtherTongue-i3w.55).
   - Batch file change rules (bead OtherTongue-i3w.56).
   - Question ID kinds, and closing and replacing a question (bead OtherTongue-i3w.57).
@@ -582,7 +618,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 
 When all three hold, a human adds the job to the branch ruleset.
 
-On a pull request the job works out the base as the first parent of the merge commit. On a push to `main` the base is the commit before the push. The job fails if that commit is missing or is not an ancestor of `HEAD`.
+On a pull request the job works out the base as the first parent of the merge commit. On a push to `main` the base is the commit before the push. The job fails on a first push, because no commit comes before it. It also fails if that commit is not an ancestor of `HEAD`, for example after a force push.
 
 The job gives that commit to the validator (`--base`) and to the pack version check.
 
