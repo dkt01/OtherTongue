@@ -22,6 +22,9 @@ const validId = (id: unknown): id is string =>
   typeof id === 'string' && /^[a-z0-9-]{1,64}$/.test(id);
 const positive = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) > 0;
 const hashPattern = /^[a-f0-9]{64}$/;
+/** The lists of a pack next to `items`. Their records are stored as items, tagged with this type. */
+const COURSE_LISTS = { tracks: 'track', units: 'unit', lessons: 'lesson', notes: 'note' } as const;
+type CourseLists = Partial<Record<keyof typeof COURSE_LISTS, Record<string, unknown>[]>>;
 
 /** A relative path inside the version folder. The file name must not start with a dot. */
 function safePath(path: string): boolean {
@@ -198,15 +201,25 @@ async function install(
         version: number;
         schemaVersion: number;
         items: Record<string, unknown>[];
-      };
+      } & CourseLists;
+      const lists = Object.entries(COURSE_LISTS) as [keyof CourseLists, string][];
       if (
         pack.packId !== packId ||
         pack.version !== version ||
         pack.schemaVersion !== manifest.schemaVersion ||
         !Array.isArray(pack.items) ||
         pack.items.length !== manifest.itemCount ||
-        !pack.items.every((item) => item && validId(item.id)) ||
-        new Set(pack.items.map((item) => item.id)).size !== pack.items.length
+        !lists.every(([list]) => pack[list] === undefined || Array.isArray(pack[list]))
+      )
+        throw new Error('Pack content disagrees with manifest');
+      const records: Record<string, unknown>[] = [
+        ...pack.items,
+        ...lists.flatMap(([list, type]) => (pack[list] ?? []).map((r) => r && { ...r, type })),
+      ];
+      // One key space for all records, so a repeated ID would overwrite a row.
+      if (
+        !records.every((record) => record && validId(record.id)) ||
+        new Set(records.map((record) => record.id)).size !== records.length
       )
         throw new Error('Pack content disagrees with manifest');
       // Check every byte before changing IndexedDB or Cache Storage. A bad later
@@ -222,9 +235,9 @@ async function install(
         await db.packItems.where('[packId+version]').equals(key).delete();
         await db.packs.put({ packId, version, state: 'staging', files: manifest.files });
       });
-      for (let i = 0; i < pack.items.length; i += 500) {
+      for (let i = 0; i < records.length; i += 500) {
         await db.packItems.bulkPut(
-          pack.items
+          records
             .slice(i, i + 500)
             .map((data) => ({ packId, version, itemId: data.id as string, data })),
         );
@@ -245,7 +258,7 @@ async function install(
       await db.transaction('rw', db.packs, db.packItems, db.activePacks, async () => {
         if (
           (await db.packs.get(key))?.state !== 'staging' ||
-          (await db.packItems.where('[packId+version]').equals(key).count()) !== manifest.itemCount
+          (await db.packItems.where('[packId+version]').equals(key).count()) !== records.length
         )
           throw new Error('Staged pack incomplete');
         const previous = await db.activePacks.get(packId);

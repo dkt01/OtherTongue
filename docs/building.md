@@ -226,7 +226,7 @@ Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test fil
 
 ### End-to-end tests
 
-The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, so that a test can add events. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. Also in this mode only, the lesson player reads lessons from `window.otLessons`, which a test sets before the app starts. Lesson packs are not built yet (bead OtherTongue-6l7.49). In the same way, a test can set `window.otPlay` to act as the voice, because the app cannot play audio yet (bead OtherTongue-6l7.158). A normal build contains none of these hooks.
+The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, so that a test can add events. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. The lesson tests have no hook for lessons: they serve a test pack, and the app installs it. Also in this mode only, a test can set `window.otPlay` to act as the voice, because the app cannot play audio yet (bead OtherTongue-6l7.158). A normal build contains none of these hooks.
 
 | File in `apps/web/e2e/` | What it checks |
 |---|---|

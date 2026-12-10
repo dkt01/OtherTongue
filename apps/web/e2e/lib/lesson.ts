@@ -2,6 +2,7 @@
  * Helpers for the lesson player tests. The lesson is the engine fixture, with English text added.
  * It is test data, not course content.
  */
+import { createHash } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { DOUBLE_PRESS_MS } from '../../src/lib/player/press';
 import type { LoadedLesson, PlayerRecord } from '../../src/lib/player/types';
@@ -30,14 +31,72 @@ export const fixture: LoadedLesson = {
 /** Longer than the double-press guard of the player. */
 export const PAUSE_MS = DOUBLE_PRESS_MS + 20;
 
+// Higher than any real pack, so that an update from the preview server cannot replace it. Each
+// install takes the next number, because the app skips a version that it already has.
+let packVersion = 1_000_000;
+
+/** Serves `data` as a content pack, and lets the app install it in a tab of its own. */
+async function installLesson(page: Page, { lesson, records, draft = false }: LoadedLesson) {
+  // `pack.json` has no `type` on lessons and notes, and no `language` on lessons.
+  const { id, strand, title_en, new_items, steps } = lesson;
+  const items = records.filter((record) => record.type !== 'note');
+  const version = ++packVersion;
+  const pack = JSON.stringify({
+    packId: 'te-core',
+    version,
+    schemaVersion: 1,
+    items,
+    lessons: [{ id, strand, title_en, new_items, steps, draft }],
+    notes: records.filter((record) => record.type === 'note'),
+  });
+  const manifest = JSON.stringify({
+    packId: 'te-core',
+    version,
+    schemaVersion: 1,
+    minAppVersion: '0.1.0',
+    byteLength: Buffer.byteLength(pack),
+    sha256: createHash('sha256').update(pack).digest('hex'),
+    itemCount: items.length,
+    files: [],
+  });
+  const tab = await page.context().newPage();
+  await tab.route('**/packs/te-core/**', (route) =>
+    route.fulfill({ body: route.request().url().endsWith('manifest.json') ? manifest : pack }),
+  );
+  await tab.goto('/');
+  await expect.poll(() => activeVersion(tab)).toBe(version);
+  await tab.close();
+}
+
+/** The version that the active-pack pointer names, read with plain IndexedDB. */
+function activeVersion(page: Page) {
+  return page.evaluate(async () => {
+    // The hook resolves after the app made its pack database.
+    await window.otPacks!();
+    const wait = <T>(request: IDBRequest<T>) =>
+      new Promise<T>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const db = await wait(indexedDB.open('ot-content'));
+    const row = await wait(
+      db.transaction('activePacks').objectStore('activePacks').get('te-core') as IDBRequest<
+        { version: number } | undefined
+      >,
+    );
+    db.close();
+    return row?.version;
+  });
+}
+
 /**
- * Opens the fixture lesson. `voice` says if the pretend device has a Telugu voice. `data` replaces
- * the fixture, under the same ID.
+ * Installs the fixture lesson and opens it. `voice` says if the pretend device has a Telugu voice.
+ * `data` replaces the fixture, under the same ID.
  */
 export async function openLesson(page: Page, { voice = true, data = fixture } = {}) {
+  await installLesson(page, data);
   await page.addInitScript(
-    ({ id, data, lang }) => {
-      window.otLessons = { [id]: data };
+    (lang) => {
       // The test browser has no Telugu voice of its own.
       Object.defineProperty(window, 'speechSynthesis', {
         configurable: true,
@@ -48,7 +107,7 @@ export async function openLesson(page: Page, { voice = true, data = fixture } = 
         },
       });
     },
-    { id: LESSON_ID, data, lang: voice ? 'te-IN' : 'en-US' },
+    voice ? 'te-IN' : 'en-US',
   );
   await page.goto(`/lesson/${LESSON_ID}`);
 }
