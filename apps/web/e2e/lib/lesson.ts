@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { DOUBLE_PRESS_MS } from '../../src/lib/player/press';
+import type { Lesson } from '../../src/lib/lesson/types';
 import type { LoadedLesson, PlayerRecord } from '../../src/lib/player/types';
 import { lesson, records } from '../../src/test/lesson-fixtures';
 import { fakeSpeech, type SpeechMode } from './speech';
@@ -36,13 +37,26 @@ export const PAUSE_MS = DOUBLE_PRESS_MS + 20;
 // install takes the next number, because the app skips a version that it already has.
 let packVersion = 1_000_000;
 
-/** Serves `data` as a content pack, and lets the app install it in a tab of its own. */
+/** The lesson as `pack.json` has it: no `type` and no `language`. */
+const packLesson = ({ id, strand, title_en, new_items, steps }: Lesson, draft: boolean) => ({
+  id,
+  strand,
+  title_en,
+  new_items,
+  steps,
+  draft,
+});
+
+/**
+ * Serves `data` as a content pack, and lets the app install it in a tab of its own. `earlier` are
+ * more lessons of the pack, with the same draft flag.
+ */
 async function installLesson(
   page: Page,
   { lesson, records, draft = false }: Omit<LoadedLesson, 'dueReviews'>,
+  earlier: Lesson[],
 ) {
-  // `pack.json` has no `type` on lessons and notes, and no `language` on lessons.
-  const { id, strand, title_en, new_items, steps } = lesson;
+  // `pack.json` has no `type` on tracks, units, lessons and notes.
   const items = records.filter((record) => record.type !== 'note');
   const version = ++packVersion;
   const pack = JSON.stringify({
@@ -50,7 +64,11 @@ async function installLesson(
     version,
     schemaVersion: 1,
     items,
-    lessons: [{ id, strand, title_en, new_items, steps, draft }],
+    tracks: [{ id: 'te-track-core', title_en: 'Core', units: ['te-unit-test'] }],
+    units: [
+      { id: 'te-unit-test', title_en: 'Unit', lessons: [...earlier, lesson].map((l) => l.id) },
+    ],
+    lessons: [...earlier, lesson].map((each) => packLesson(each, draft)),
     notes: records.filter((record) => record.type === 'note'),
   });
   const manifest = JSON.stringify({
@@ -136,7 +154,7 @@ async function passVoiceCheck(page: Page) {
 /**
  * Installs the fixture lesson and opens it. `voice` says if the pretend device has a Telugu voice,
  * and `speech` how it speaks. `checked: false` leaves the voice check to do. `data` replaces the
- * fixture, under the same ID.
+ * fixture, under the same ID. `earlier` adds more lessons to the pack.
  */
 export async function openLesson(
   page: Page,
@@ -145,9 +163,16 @@ export async function openLesson(
     data = fixture,
     speech = 'works',
     checked = true,
-  }: { voice?: boolean; data?: LoadedLesson; speech?: SpeechMode; checked?: boolean } = {},
+    earlier = [],
+  }: {
+    voice?: boolean;
+    data?: LoadedLesson;
+    speech?: SpeechMode;
+    checked?: boolean;
+    earlier?: Lesson[];
+  } = {},
 ) {
-  await installLesson(page, data);
+  await installLesson(page, data, earlier);
   if (checked) await passVoiceCheck(page);
   await fakeSpeech(page, voice ? 'te-IN' : 'en-US', speech);
   await page.goto(`/lesson/${LESSON_ID}`);

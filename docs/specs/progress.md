@@ -201,7 +201,7 @@ Rules:
 
 1. **Only lessons in the pack.** An event for a lesson ID that no unit of the installed pack lists does not count. This covers a retired lesson, a lesson that strict mode leaves out and a lesson of another language (ADR-0010 section 2, rule 4).
 2. **Pack change.** When a new pack adds lessons, the totals grow and the new lessons show "Not started". The fold does not change.
-3. **Completed lesson for due reviews.** ADR-0011 section 5, step 4 counts a lesson as completed if it has a `lesson.completed` event, also before a reset. `everCompleted` gives this value. Bead OtherTongue-6l7.66 can use it.
+3. **Completed lesson for due reviews.** ADR-0011 section 5, step 4 counts a lesson as completed if it has a `lesson.completed` event, also before a reset. `everCompleted` gives this value, and the due reviews use it ([spaced-repetition.md](spaced-repetition.md) section 6, step 4).
 
 ## 5. Redo
 
@@ -286,7 +286,7 @@ Estimate: Core units 1 to 9 have 81 lessons. With about 20 answers for each less
    - `apps/web/e2e/event-log.spec.ts` and `apps/web/src/lib/events/log.test.ts` (`score: 80`);
    - `apps/web/src/lib/events/progress.test.ts` (scores and the best-score test).
 3. **Bead OtherTongue-6l7.64** says "best score" in its description. The `pm` agent changes it to the output of section 3.
-4. **[spaced-repetition.md](spaced-repetition.md)**, section 6, step 4 (PR #96) says: do not use `rebuildProgress` to find completed lessons, because a reset clears its completions. After this spec, `everCompleted` gives the right value (section 4, rule 3). Bead OtherTongue-6l7.66 updates that sentence.
+4. **[spaced-repetition.md](spaced-repetition.md)**, section 6, step 4 (PR #96) says: do not use `rebuildProgress` to find completed lessons, because a reset clears its completions. After this spec, `everCompleted` gives the right value (section 4, rule 3). Bead OtherTongue-6l7.66 updated that step.
 5. **[spaced-repetition.md](spaced-repetition.md)**, section 5 (PR #96) needs these changes. PR #96 or a later bead makes them.
    - Add the `if`/`then` check for `recall` to its schema, so that the two copies stay equal.
    - Its server pattern uses `\d`. Change it to `[0-9]`, and add the real-time check of section 2, server rule 2.

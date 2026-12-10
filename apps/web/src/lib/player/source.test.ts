@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lesson, records, stubCompare } from '../../test/lesson-fixtures';
 import { createLessonEngine, LessonInputError } from '../lesson/engine';
-import type { ContentRecord, Step } from '../lesson/types';
+import type { ContentRecord, DueReviewStep, Step } from '../lesson/types';
 import { openContentDb } from '../packs/db';
 import { installLatestPack } from '../packs/packs';
 import { createItems } from './items';
@@ -136,6 +136,39 @@ describe('loadLesson', () => {
     expect(() =>
       createLessonEngine(stubCompare).startLesson({ ...loaded, dueReviews: [], seed: 1 }),
     ).toThrow(expect.objectContaining({ constructor: LessonInputError, missingRefs: ['te-anna'] }));
+  });
+
+  it('gets the records of the due reviews, also those that no lesson step needs', async () => {
+    await install(1);
+    const due: DueReviewStep = {
+      kind: 'quiz',
+      quiz: {
+        type: 'recognition',
+        target: 'te-kaalu',
+        prompt: 'script',
+        answer: 'gloss',
+        choices: ['te-kannu'],
+      },
+    };
+    const loaded = await loadLesson(lesson.id, () => [due]);
+    expect(loaded.dueReviews).toEqual([due]);
+    expect(ids(loaded.records)).toEqual(expect.arrayContaining(['te-kaalu', 'te-kannu']));
+    const { state } = createLessonEngine(stubCompare).startLesson({
+      ...loaded,
+      dueReviews: loaded.dueReviews!,
+      seed: 1,
+    });
+    expect(state.steps).toHaveLength(lesson.steps.length + 1);
+  });
+
+  it('gives the chooser the rows of the pack, the lesson and its draft flag', async () => {
+    await install(1, { lessons: [packLesson({ draft: undefined })] });
+    const choose = vi.fn(() => []);
+    await loadLesson(lesson.id, choose);
+    expect(choose).toHaveBeenCalledWith(
+      expect.arrayContaining([expect.objectContaining({ type: 'track' })]),
+      { lesson, draft: true },
+    );
   });
 
   it('has no lesson when no pack is installed', async () => {

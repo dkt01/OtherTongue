@@ -450,7 +450,7 @@ Decision: ADR-0010 section 9. Tests are in `apps/web/src/lib/lesson/answers.test
 | Forms of one lexeme | One entry | "holds one entry for the forms of one lexeme" |
 | A recall step with `accepts` | The accepted refs count as correct and are not in `otherAcceptSets` | "adds the accepts refs to the answer and removes them from the other sets" |
 | An akshara and a word with the same script | The akshara is not an entry | "holds a word but not an akshara with the same script" |
-| A due-review step copied from an authored step (ADR-0010 section 7, rule 2) | The copy has the due item as target, the same facets and the same choices; the choices are not entries | Bead OtherTongue-6l7.66 adds the copy code and this test |
+| A due-review step copied from an authored step (ADR-0010 section 7, rule 2) | The copy has the due item as target, the same facets and the same choices; the choices are not entries | "adds its target, and not its choices" (`apps/web/src/lib/srs/due.test.ts`, which also holds the copy tests) |
 
 ## 11. Tracing UI criteria
 

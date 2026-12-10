@@ -97,10 +97,15 @@ export function createEventLog(userId: string) {
     return event;
   }
 
+  /** All stored events, in no special order. */
+  async function events(): Promise<UserEvent[]> {
+    const { db } = await connect();
+    return db.events.toArray();
+  }
+
   /** Progress rebuilt from all stored events. */
   async function progress(): Promise<Progress> {
-    const { db } = await connect();
-    return rebuildProgress(await db.events.toArray());
+    return rebuildProgress(await events());
   }
 
   const ready: Promise<Progress | null> = progress().catch((e) => {
@@ -117,7 +122,7 @@ export function createEventLog(userId: string) {
     (await opening?.catch(() => undefined))?.db.close();
   }
 
-  return { ready, appendEvent, progress, close };
+  return { ready, appendEvent, events, progress, close };
 }
 
 export type EventLog = ReturnType<typeof createEventLog>;
