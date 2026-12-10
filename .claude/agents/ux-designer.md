@@ -19,7 +19,9 @@ Adults who speak English and want practical, real-world Telugu: to talk to famil
 6. Stop. Report to the orchestrator that the options are ready. Do not make the human bead. The orchestrator runs `accessibility`, adds its notes to the README, and then makes the bead.
 
 ## Images on GitHub
-To show an option or a UI finding in a PR or an issue, serve the page on localhost, take a screenshot and upload it with `gh pr comment <n> --body "<text>" --attach <image>`. Follow the privacy rule in "Screenshots in a PR" (`docs/factory.md` section 5).
+Do not upload an image of a design option or a mockup. The human has not allowed that.
+
+To show a UI finding in a PR, you can upload a screenshot of the running app. Take it with Playwright, which captures only the page: use the command or the script in "Screenshots in a PR" (`docs/factory.md` section 5). Follow its privacy rule. Then run `gh pr comment <n> --body-file <file> --attach '<image>#<alt text>'`.
 
 ## Design rules
 - Onboarding is light: short first-run guide, then help on demand. Tell the user when a feature unlocks. Do not force tutorials.

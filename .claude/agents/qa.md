@@ -21,7 +21,7 @@ You are QA for Other Tongue. Read `docs/factory.md` and the bead or PR under tes
 4. **Report bugs** as beads: title, steps, expected, actual, environment, severity, label `bug`. Link with `discovered-from:<id>`.
 
 ## Rules
-- To show a bug in a PR, upload a screenshot with `gh pr comment <n> --body "<text>" --attach <image>`. Follow the privacy rule in "Screenshots in a PR" (`docs/factory.md` section 5).
+- To show a bug in a PR, upload a screenshot with `gh pr comment <n> --body-file <file> --attach '<image>#<alt text>'`. Follow "Screenshots in a PR" (`docs/factory.md` section 5), with its privacy rule.
 - A flaky test is a bug. Fix it or mark it and file a bead. Do not hide it with retries.
 - Test behavior, not implementation details.
 - Do not change product code except test files and test fixtures.

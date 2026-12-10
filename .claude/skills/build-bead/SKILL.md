@@ -121,7 +121,7 @@ In the worktree, run every gate that applies. All must pass before the PR opens.
 Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, configuration, deployment or operations, update the matching document in the same branch. Add any new document to `docs/README.md`. Say which docs changed in the Review Packet ("What changed").
 
 ## 6. Open the PR
-If the PR changes the UI of `apps/web`, put screenshots in the packet when you open the PR. Upload them with `gh pr edit <pr-number> --body-file <file> --attach <image> ...`. Follow "Screenshots in a PR" in `docs/factory.md` section 5. If a fix changes a screen, take and upload new screenshots.
+If the bead changes the UI of `apps/web`, add screenshots to the packet after the PR exists (after step 3 or step 4 below). Upload them with `gh pr edit <pr-number> --body-file <file> --attach <image> ...`. Follow "Screenshots in a PR" in `docs/factory.md` section 5. If a fix changes a screen, take and upload new screenshots.
 
 1. Commit with a Conventional Commit message that ends with `Refs: <id>`.
 2. If the bead is not stacked, run `git push -u origin bead/<id>-<slug>`.

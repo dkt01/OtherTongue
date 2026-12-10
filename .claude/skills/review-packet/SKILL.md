@@ -44,7 +44,7 @@ Keep any line that the existing body has above the packet. For a stacked PR abov
 
 ### Screenshots
 
-For a PR that changes the UI of `apps/web`, the Screenshots section has one table for each screen: rows Light and Dark, columns Phone and Desktop, with alt text on each image. Make and upload the images as "Screenshots in a PR" in `docs/factory.md` section 5 says. Follow its privacy rule.
+For a PR that changes the UI of `apps/web`, the Screenshots section has one table for each screen: rows Light and Dark, columns Phone and Desktop, with alt text on each image. To make and upload the images, follow "Screenshots in a PR" in `docs/factory.md` section 5, with its privacy rule.
 
 - When you refresh the packet, keep the uploaded image links of the live body. Upload again only if the screens changed.
 - Do not write that screenshots are "not attached" or are on the build machine. If the upload failed, write the exact error instead.
@@ -80,4 +80,4 @@ Read the body as plain text. Confirm that:
 - the line after the last item of each list is blank.
 
 ## 5. Update
-Write the new body to a temporary file in the scratchpad. Run `gh pr edit <n> --body-file <file>`. To upload new screenshots, add `--attach <image>` for each one and run it from the repository root. Report the risk tier and the "Human, look at these" list.
+Write the new body to a temporary file in the scratchpad. Run `gh pr edit <n> --body-file <file>`. To upload new screenshots, add `--attach <image>` for each one and run it from the worktree root. Report the risk tier and the "Human, look at these" list.
