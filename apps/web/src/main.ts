@@ -2,6 +2,7 @@ import { mount } from 'svelte';
 import App from './App.svelte';
 import './app.css';
 import { getEventLog } from './lib/events/log';
+import { PACK_ID } from './lib/packs/id';
 
 const target = document.getElementById('app');
 if (!target) throw new Error('Missing #app element');
@@ -17,7 +18,7 @@ const packsReady = import('./lib/packs/packs').then(async (packs) => {
 void packsReady.then(
   (packs) =>
     packs
-      .installLatestPack('te-core')
+      .installLatestPack(PACK_ID)
       .catch((error: unknown) => console.warn('content packs: update failed', error)),
   (error: unknown) => console.warn('content packs: recovery failed', error),
 );

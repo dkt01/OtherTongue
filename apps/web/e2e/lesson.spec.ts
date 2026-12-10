@@ -551,6 +551,13 @@ test('a lesson that is not on the device shows an error with a way out', async (
   await expect(heading(page)).toHaveText('Other Tongue');
 });
 
+test('a lesson with a missing record shows the content update screen', async ({ page }) => {
+  const data = { ...fixture, records: fixture.records.filter((r) => r.id !== 'te-anna') };
+  await openLesson(page, { data });
+  await expect(heading(page)).toHaveText('We could not load this lesson.');
+  await expect(page.getByRole('alert')).toContainText('This lesson needs a content update.');
+});
+
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function scan(page: Page, screen: string) {
