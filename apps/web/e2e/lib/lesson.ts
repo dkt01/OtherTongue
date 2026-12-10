@@ -7,6 +7,7 @@ import { expect, type Page } from '@playwright/test';
 import { DOUBLE_PRESS_MS } from '../../src/lib/player/press';
 import type { LoadedLesson, PlayerRecord } from '../../src/lib/player/types';
 import { lesson, records } from '../../src/test/lesson-fixtures';
+import { fakeSpeech, type SpeechMode } from './speech';
 
 const MEANINGS: Record<string, string> = {
   'te-amma': 'mother',
@@ -107,25 +108,48 @@ async function activeVersion(page: Page) {
 }
 
 /**
- * Installs the fixture lesson and opens it. `voice` says if the pretend device has a Telugu voice.
- * `data` replaces the fixture, under the same ID.
+ * Writes the answer "Yes" to the voice check for the pretend voice, with plain IndexedDB. Dexie
+ * version 1 is IndexedDB version 10.
  */
-export async function openLesson(page: Page, { voice = true, data = fixture } = {}) {
+async function passVoiceCheck(page: Page) {
+  const tab = await page.context().newPage();
+  await tab.goto('/');
+  await tab.evaluate(async () => {
+    const request = indexedDB.open('ot-settings', 10);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore('kv', { keyPath: 'key' });
+    };
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const write = db.transaction('kv', 'readwrite');
+    write
+      .objectStore('kv')
+      .put({ key: 'setting:voiceCheck', value: { voiceURI: 'test', answer: 'yes' } });
+    await new Promise((resolve) => (write.oncomplete = resolve));
+    db.close();
+  });
+  await tab.close();
+}
+
+/**
+ * Installs the fixture lesson and opens it. `voice` says if the pretend device has a Telugu voice,
+ * and `speech` how it speaks. `checked: false` leaves the voice check to do. `data` replaces the
+ * fixture, under the same ID.
+ */
+export async function openLesson(
+  page: Page,
+  {
+    voice = true,
+    data = fixture,
+    speech = 'works',
+    checked = true,
+  }: { voice?: boolean; data?: LoadedLesson; speech?: SpeechMode; checked?: boolean } = {},
+) {
   await installLesson(page, data);
-  await page.addInitScript(
-    (lang) => {
-      // The test browser has no Telugu voice of its own.
-      Object.defineProperty(window, 'speechSynthesis', {
-        configurable: true,
-        value: {
-          getVoices: () => [{ lang, voiceURI: 'test' }],
-          addEventListener: () => {},
-          removeEventListener: () => {},
-        },
-      });
-    },
-    voice ? 'te-IN' : 'en-US',
-  );
+  if (checked) await passVoiceCheck(page);
+  await fakeSpeech(page, voice ? 'te-IN' : 'en-US', speech);
   await page.goto(`/lesson/${LESSON_ID}`);
 }
 
