@@ -62,14 +62,18 @@ Do not check out the branch. Read it with gh pr diff <n> or git show.
 2. Sort: BLOCKER, MAJOR, MINOR, NIT. Inside each level, sort by file.
 3. Check each BLOCKER and MAJOR yourself against the diff. If a finding is wrong, move it to a "Rejected" list with one line of reason. Do not drop findings silently.
 4. Panel verdict: PASS if there are no BLOCKER and no MAJOR findings left. Otherwise CHANGES REQUESTED.
+5. Collect the `[DEBT]` lines of all reviewers (`docs/factory.md` section 4). Remove repeats. They do not change the verdict and are not fix-round work.
 
 ## 5. Post and report
+First, file each `[DEBT]` problem once with `node scripts/tool-debt.mjs file ... --from <id>` (see `--help`). Put each value in single quotes. First remove each `'` from the value. This stops the shell from running the text. Do not file a problem again if this bead already filed it, for example in an earlier panel run. If the script lists a candidate for the same problem, run `bd show <candidate-id>`. This bead already filed it if the candidate has a `discovered-from` link to this bead, or a note `seen again <date> from <id>` with the id of this bead. Then skip it. Do not use `--seen-again` for a repeat from the same bead. Keep the bead ids for the comment.
+
 Post one PR comment (`gh pr comment <n> --body-file <file>`) in this format:
 
 ```
 ## Review panel run <n> — <PASS | CHANGES REQUESTED>
 Reviewers: <list with each verdict>
 Reviewed head: <headRefOid from section 1>
+Tool debt: <bead ids filed in this run> (omit this line if none)
 
 ### Blockers
 - [reviewer] file:line — problem. Fix: ...
