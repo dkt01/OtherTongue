@@ -1,11 +1,11 @@
 # Configuration
 
-This page lists every setting of the API, the web and site builds, the DNS updater and the Compose stack. All settings are environment variables.
+This page lists every setting of the API, the web app and landing site, the DNS updater, the Compose stack, and development and tests. All settings are environment variables.
 
 | Part | Settings | Example file |
 |---|---|---|
 | API | [API](#api), [Mail](#mail) | [`.env.example`](../.env.example) |
-| Web app and landing site | [Web and site builds](#web-and-site-builds) | [`.env.example`](../.env.example) |
+| Web app and landing site | [Web app and landing site](#web-app-and-landing-site) | [`.env.example`](../.env.example) |
 | DNS updater | [DNS updater](#dns-updater) | [`.env.example`](../.env.example) |
 | Compose stack | [Compose stack](#compose-stack) | [`infra/.env.example`](../infra/.env.example) |
 | Development and tests | [Development and tests](#development-and-tests) | [`.env.example`](../.env.example) |
@@ -14,9 +14,9 @@ In each table, "Secret" tells you if the value of the variable is a secret. Neve
 
 ## Example files
 
-Both example files hold placeholder values only. Git ignores `.env` and `.env.*` files.
+Both example files hold placeholder values only. Git ignores `.env` and `.env.*` files, except the example files.
 
-- `.env.example` at the repository root lists the variables for a process that you start yourself. All lines are comments. The API, the DNS updater and Vite do not load this file. To use it, copy it to `.env` and remove the `#` from the lines that you need. Then run `set -a; . ./.env; set +a` in a POSIX shell before you start the process. The `sqlx` tools and query macros read `DATABASE_URL` from `.env` without this step.
+- `.env.example` at the repository root lists the variables for a process that you start yourself. All lines are comments. The API, the DNS updater and Vite do not load this file. To use it, first copy it to `.env`. Then remove the `#` from the lines that you need. Before you start the process, run `set -a; . ./.env; set +a` in a POSIX shell. The `sqlx` tools and query macros read `DATABASE_URL` from `.env` without this step.
 - `infra/.env.example` lists the variables of the Compose stack. See [Compose stack](#compose-stack).
 
 ## Add or change a setting
@@ -25,7 +25,18 @@ Both example files hold placeholder values only. Git ignores `.env` and `.env.*`
 2. Add the variable to `.env.example`. A variable that `infra/compose.yaml` reads goes in `infra/.env.example`.
 3. Run `node scripts/check-config-docs.mjs`.
 
-CI runs this check in `npm test`. It fails if the code reads a variable that has no row here or is not in an example file. It also fails if this page or an example file names an `OT_` variable that no code reads. It reads the code in `apps/`, `packages/` and `infra/`. It does not compare the meanings or the default values, so check those yourself. Some names are not settings, for example `CI` and `PATH`. The script lists them.
+CI runs this check in `npm test`. It fails if the code reads a variable that has no row here or is not in an example file. It also fails if this page or an example file names an `OT_` variable that no code reads.
+
+The check reads the code in `apps/`, `packages/`, `infra/`, `scripts/` and `.claude/hooks/`. It finds these reads:
+
+- Rust: a name in a call of `lookup`, `get` (not the method `.get`), `var`, `var_os`, `env!` or `option_env!`. Each `"OT_..."` string also counts, in tests too.
+- JavaScript, TypeScript, Svelte and Astro: `process.env` or `import.meta.env` with the name after it. It does not find destructuring.
+- Shell scripts: `OT_` variables only.
+- Compose files and the Caddyfile: variable references.
+
+It does not read Dockerfiles or Python files, and it does not find a name that the code builds at run time. It does not compare the meanings or the default values, so check those yourself.
+
+Some names are not settings, for example `CI` and `PATH`. The `NOT_SETTINGS` set in `scripts/check-config-docs.mjs` lists them.
 
 ## API
 
@@ -58,9 +69,9 @@ The mail limits are not settings. See [Mail limits and operations](building.md#m
 | `OT_MAIL_REPLY_TO` | Address for the `Reply-To` header. | none | `help@example.net` | No |
 | `OT_PUBLIC_ORIGIN` | Public origin of the app: a scheme and a host (and a port), with no path, query, fragment, user name or password. It must be `https`, except for `localhost` and loopback addresses. Links in mail start with it. The reset link is `<origin>/reset-password#token=...` and the verification link is `<origin>/verify-email#token=...`. | none (required with `OT_SMTP_HOST`) | `https://app.example.net` | No |
 
-## Web and site builds
+## Web app and landing site
 
-The production build of the web app and the landing site read no environment variables. The pack mode of the web build is a command argument, not a variable ([Pack mode and release check](building.md#pack-mode-and-release-check)).
+The production builds of the web app and the landing site read no environment variables. The pack mode of the web build is a command argument, not a variable ([Pack mode and release check](building.md#pack-mode-and-release-check)).
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|
@@ -113,3 +124,4 @@ The running API does not read these variables. [Database](building.md#database) 
 | `OT_TEST_SMTP_HOST` | Host of Mailpit. Without it, the Mailpit tests print `SKIPPED` and pass on your machine. When `CI` is set, they fail instead. | none | `127.0.0.1` | No |
 | `OT_TEST_SMTP_PORT` | SMTP port of Mailpit. | `1025` | `1025` | No |
 | `OT_TEST_MAILPIT_HTTP_PORT` | HTTP port of Mailpit. | `8025` | `8025` | No |
+| `OT_HOOK_BRANCH` | Tests only. Branch name that the [agent hooks](../.claude/hooks/README.md) use in place of the branch from Git. The hooks read it only when `NODE_ENV` is `test`. | none | `bead/x` | No |

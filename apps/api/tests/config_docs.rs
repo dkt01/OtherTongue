@@ -1,8 +1,8 @@
 //! `docs/configuration.md` and `.env.example` agree with `Config::from_lookup`.
 //!
-//! `scripts/check-config-docs.mjs` reads the source text of the whole
-//! repository. This test records the names that the API really asks for, and
-//! loads the example values.
+//! `scripts/check-config-docs.mjs` reads the source text. These tests check
+//! that the example values load, and record the names that the API really asks
+//! for.
 
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
@@ -17,6 +17,11 @@ fn example_values() -> HashMap<&'static str, &'static str> {
     EXAMPLE
         .lines()
         .filter_map(|line| line.strip_prefix("# ")?.split_once('='))
+        // A comment in prose can hold a "=" too.
+        .filter(|(name, _)| {
+            name.bytes()
+                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+        })
         .map(|(name, value)| (name, value.trim_matches('"')))
         .collect()
 }
@@ -40,12 +45,17 @@ fn load(vars: &HashMap<&str, &str>, asked: &RefCell<BTreeSet<String>>) {
 }
 
 #[test]
+fn the_example_values_load() {
+    // All the values of `.env.example` together must be valid.
+    load(&example_values(), &RefCell::default());
+}
+
+#[test]
 fn every_variable_that_the_api_asks_for_is_documented() {
     let asked = RefCell::new(BTreeSet::new());
     let examples = example_values();
     let mut vars = examples.clone();
 
-    // All the example values together: they must be valid.
     load(&vars, &asked);
     // Plain SMTP to another host reads one more variable.
     vars.insert("OT_SMTP_TLS", "none");

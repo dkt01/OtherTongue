@@ -18,8 +18,17 @@ test('the repository documents every variable that the code reads', () => {
   assert.deepEqual(check(readRepository()), []);
 });
 
+test('reads the scripts and the agent hooks, but not its own test data', () => {
+  const files = readRepository().sources.map(({ file }) => file);
+  assert.ok(files.includes('.claude/hooks/lib.mjs'));
+  assert.ok(files.includes('scripts/toolchain-check.mjs'));
+  assert.ok(!files.includes('scripts/check-config-docs.test.mjs'));
+});
+
 const reads = [
   ['apps/api/src/a.rs', 'lookup("OT_NEW")', 'OT_NEW'],
+  ['.claude/hooks/lib.mjs', 'process.env.OT_NEW', 'OT_NEW'],
+  ['scripts/a.mjs', 'process.env.NEW_FLAG', 'NEW_FLAG'],
   ['apps/api/src/a.rs', 'get("SMTP_NEW")', 'SMTP_NEW'],
   ['apps/api/src/a.rs', 'std::env::var_os("NEW_FLAG")', 'NEW_FLAG'],
   ['apps/api/tests/a.rs', 'const NAME: &str = "OT_NEW";', 'OT_NEW'],
@@ -57,8 +66,14 @@ test('an escaped dollar sign in Compose is not a variable', () => {
 });
 
 test('ignores variables that are not settings', () => {
-  const text = 'process.env.CI; process.env.PATH; import.meta.env.MODE';
+  const text =
+    'process.env.CI; process.env.PATH; import.meta.env.MODE; process.env.NODE_ENV;' +
+    'process.env.CLAUDE_PROJECT_DIR; process.env.GITHUB_OUTPUT';
   assert.deepEqual(problems('apps/web/src/a.ts', text), []);
+});
+
+test('a get method in Rust does not read a variable', () => {
+  assert.deepEqual(problems('apps/api/src/a.rs', 'headers.get("ETAG")'), []);
 });
 
 test('reports a documented OT_ variable that nothing reads', () => {

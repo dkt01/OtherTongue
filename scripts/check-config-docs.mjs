@@ -11,8 +11,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const DOC = 'docs/configuration.md';
 const ENV = '.env.example';
 const COMPOSE_ENV = 'infra/.env.example';
+const SCANNED = ['apps', 'packages', 'infra', 'scripts', '.claude/hooks'];
+// The test of this script holds reads of names that do not exist.
+const OWN_TEST = 'scripts/check-config-docs.test.mjs';
 
-// Names that are not settings of the app: the system, a tool or a test sets them.
+// Names that are not settings of this project: the system, a tool or a test sets them.
 const NOT_SETTINGS = new Set([
   'CI', // set by the CI system
   'PATH',
@@ -25,13 +28,15 @@ const NOT_SETTINGS = new Set([
   'SSR',
   'BASE_URL',
   'CLAUDECODE', // set by Claude Code; the review tool refuses to write then
-  'GIT_CEILING_DIRECTORIES', // tests set these for a child process
-  'NODE_NO_WARNINGS',
+  'CLAUDE_PROJECT_DIR', // set by Claude Code for its hooks
+  'NODE_ENV', // the Node convention; the hook tests set it to `test`
+  'GITHUB_OUTPUT', // set by GitHub Actions
   'OT_TEST_PANIC_CHILD', // apps/api/tests/panic_hook.rs sets it for its own child process
 ]);
 
 const RUST = [
-  /\b(?:lookup|get|var|var_os|env!|option_env!)\(\s*"([A-Z][A-Z0-9_]*)"/g,
+  // `get` is the lookup closure in config.rs. A `.get(...)` method call is something else.
+  /(?:\b(?:lookup|var|var_os|env!|option_env!)|(?<!\.)\bget)\(\s*"([A-Z][A-Z0-9_]*)"/g,
   /"(OT_[A-Z0-9_]+)"/g,
 ];
 const SCRIPT = [/\b(?:process|import\.meta)\.env(?:\.|\[\s*['"])([A-Za-z_]\w*)/g];
@@ -39,8 +44,10 @@ const SHELL = [/\$\{?(OT_[A-Z0-9_]+)/g]; // other shell variables are local to t
 const COMPOSE = [/(?<!\$)(?:\$\$)*\$\{?([A-Za-z_]\w*)/g];
 const CADDY = [/\{\$([A-Za-z_]\w*)/g, /\{env\.([A-Za-z_]\w*)\}/g];
 
+const isCompose = (file) => /(^|\/)compose[^/]*\.ya?ml$/.test(file);
+
 function patternsFor(file) {
-  if (/(^|\/)compose[^/]*\.ya?ml$/.test(file)) return COMPOSE;
+  if (isCompose(file)) return COMPOSE;
   if (/(^|\/)Caddyfile$/.test(file)) return CADDY;
   if (file.endsWith('.rs')) return RUST;
   if (file.endsWith('.sh')) return SHELL;
@@ -83,7 +90,7 @@ export function check({ sources, doc, env, composeEnv }) {
       if (NOT_SETTINGS.has(name)) continue;
       // Compose takes its variables from infra/.env, so they must be in that example.
       // Other code can use either file: infra/compose-test.sh reads the Compose variables.
-      const compose = patterns === COMPOSE;
+      const compose = isCompose(file);
       const listed = compose
         ? examples[COMPOSE_ENV].has(name)
         : examples[ENV].has(name) || examples[COMPOSE_ENV].has(name);
@@ -119,11 +126,13 @@ export function readRepository() {
   const text = (file) => readFileSync(new URL(file, root), 'utf8').replaceAll('\r\n', '\n');
   const files = execFileSync(
     'git',
-    ['ls-files', '--cached', '--others', '--exclude-standard', '--', 'apps', 'packages', 'infra'],
+    ['ls-files', '--cached', '--others', '--exclude-standard', '--', ...SCANNED],
     { cwd: fileURLToPath(root), encoding: 'utf8' },
   )
     .split('\n')
-    .filter((file) => file && patternsFor(file).length && existsSync(new URL(file, root)));
+    .filter(
+      (file) => file !== OWN_TEST && patternsFor(file).length && existsSync(new URL(file, root)),
+    );
   return {
     sources: files.map((file) => ({ file, text: text(file) })),
     doc: text(DOC),
