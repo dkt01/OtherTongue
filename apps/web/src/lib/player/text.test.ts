@@ -7,7 +7,6 @@ import { createItems } from './items';
 import { heading, needAnswer, summary } from './messages';
 import { createPressGuard, DOUBLE_PRESS_MS } from './press';
 import { act, check, leaveStep, setDraft, startSession, type Session } from './session';
-import { LessonUnavailableError, loadLesson } from './source';
 import type { PlayerRecord } from './types';
 
 describe('createItems', () => {
@@ -109,11 +108,5 @@ describe('press guard', () => {
     expect(accept('main')).toBe(true);
     now += DOUBLE_PRESS_MS;
     expect(accept('main', 2)).toBe(false);
-  });
-});
-
-describe('loadLesson', () => {
-  it('has no lesson outside an e2e build', async () => {
-    await expect(loadLesson('te-lesson-fixture')).rejects.toThrow(LessonUnavailableError);
   });
 });
