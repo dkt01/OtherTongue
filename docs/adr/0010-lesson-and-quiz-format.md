@@ -221,9 +221,12 @@ Otherwise the lesson is **draft**. The state is not a field in the lesson file, 
 4. The validator (`npm run content:validate`) and the pack build print each left-out lesson, with the refs and clips that make it draft. This is a report, not a failure, so lessons with `agent-checked` items can merge. Native speaker batch beads use the list, lowest confidence first ([factory.md](../factory.md) section 5, human decision 2026-12-06).
 5. The pack manifest records the mode (field name in the spec). The release workflow refuses a manifest whose mode is `alpha`.
 6. The release workflow fails when strict mode leaves out a lesson of the last released manifest. After G3, it also fails when strict mode leaves out any lesson of units 1 to 9. A shipped lesson ID that no unit lists is retired and does not count. The human can override with a workflow input that names the lesson IDs. The workflow log and the release manifest record the override. Bead OtherTongue-6l7.49 builds it.
+   - [ADR-0014](0014-publish-only-from-a-github-release.md) section 8: v1 has no override and no workflow input. The human fixes or removes the lesson in a PR and publishes a new version. "The last released manifest" is the manifest of the last strict release.
 7. Before G3, the human checks that the strict build leaves out no lesson of units 1 to 9 (ADR-H3).
 
 **Alpha mode.** Bead OtherTongue-6l7.157 designs the alpha mode. It decides the draft flag for each lesson and each clip. It decides the banner "Draft lesson, not yet checked by a native speaker". It also decides how the build selects the mode, the alpha release path and the label rule of [factory.md](../factory.md) section 5. Alpha 0 does not use the strict release workflow.
+
+[ADR-0014](0014-publish-only-from-a-github-release.md) section 3: alpha and strict releases use one release workflow. The tag suffix and the pre-release flag select the mode.
 
 [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) gives the alpha mode and answers the question below (section 10, row A8).
 
@@ -377,7 +380,7 @@ Rules:
   - New bead (pm creates it): the tracing step UI (section 5, rule 9). The spec lists its criteria.
   - New bead: the curriculum, plan, romanization, keyboard and ADR-0006 D12 rule 2 amendments above.
   - Bead edits for the orchestrator:
-    - OtherTongue-6l7.49: strict mode in the pack build and the manifest mode field. Also the release check, the override input, and the removal of left-out lessons and empty units.
+    - OtherTongue-6l7.49: strict mode in the pack build and the manifest mode field. Also the release check, the override input, and the removal of left-out lessons and empty units. ([ADR-0014](0014-publish-only-from-a-github-release.md) section 8: the release workflow passes no override in v1.)
     - OtherTongue-6l7.157: the alpha mode, the alpha release path and the alpha-case amendments.
     - OtherTongue-6l7.153: the scope becomes refresher lessons that authors write (section 8), with pool tests. No run-time sampling.
     - OtherTongue-6l7.55: the acceptance item now says "Exit; a restart begins the lesson again". It was "Exit and resume keep the position" (changed 2026-12-06). The title and the description still say "resume".

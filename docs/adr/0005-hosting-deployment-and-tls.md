@@ -52,7 +52,7 @@ The "Source" column in each table gives the origin of each item. "Decided" means
 | `caddy` image | The official Caddy image, plus the deSEC DNS plugin for the `othertongue.net` zone (not yet verified that a maintained plugin exists; if not, use acme-dns or write a small one), plus the built `apps/web/dist` and `apps/site/dist`. One image tag is one release of the static files. | D2; Proposed |
 | `postgres` image | The official `postgres` image, major version 16 or later (ADR-0001). Pin the major version. | ADR-0001; Proposed (pin) |
 | Image tags | Pin each image by version tag and digest. Do not use `latest`. | Proposed |
-| Image build | CI builds the `api` and `caddy` images and pushes them to a registry. The NAS pulls them. | Proposed. Open question Q4. |
+| Image build | CI builds the `api` and `caddy` images and pushes them to a registry. The NAS pulls them. [ADR-0014](0014-publish-only-from-a-github-release.md) sections 1 and 4: CI pushes the `api`, `caddy` and DNS updater images only from a published GitHub release, not from a push to `main`. | Proposed. Open question Q4. |
 | CPU architecture | Build for the NAS architecture. If it is not known, build `linux/amd64` and `linux/arm64`. | Open question Q1 |
 | Deploy and update | Redeploy the Portainer stack with new image tags. No automatic updater. `docs/operations.md` (OtherTongue-tqm.1) gives the steps. | Proposed |
 | Log size | Set the Docker log driver to rotate files (for example 10 MB, 5 files), so logs cannot fill the NAS disk. The API logs JSON (`OT_LOG_FORMAT=json`). | Proposed |

@@ -441,7 +441,7 @@ An alpha build does not run this check. It still computes the strict hash for `c
 - Each omitted protected lesson needs its own `--override-lesson <id>` argument. The build logs the overrides and records them in the manifest.
 - `--after-g3` and `--override-lesson` need strict mode.
 
-The release workflow must supply each previous manifest, the new pack IDs and the override source; bead OtherTongue-uei.66 wires that workflow.
+The release workflow must supply each previous manifest and the new pack IDs; bead OtherTongue-uei.66 wires that workflow. It passes no `--override-lesson` in v1 ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8).
 
 #### Pack version
 
