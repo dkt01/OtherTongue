@@ -4,7 +4,7 @@ Deployment files go here in Phase 2: Docker Compose (`api`, `postgres`, `caddy`)
 
 - `dns/`: the DNS updater (`update.sh`, `Dockerfile`, tests) and `desec-setup.sh`. See [docs/deploy.md](../docs/deploy.md).
 
-Never commit real secrets here. Use `.env.example` for example values.
+Never commit real secrets here. Use `.env.example` for example values. [docs/configuration.md](../docs/configuration.md#compose-stack) explains each one.
 
 ## Caddy
 

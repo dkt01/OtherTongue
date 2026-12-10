@@ -1,8 +1,7 @@
 // Speaks one text with one Telugu voice and says what the browser reported.
-import { isTeluguVoice } from '../src/lib/player/voice';
+import { END_TIMEOUT_MS, isTeluguVoice, START_TIMEOUT_MS } from '../src/lib/player/voice';
 
-export const START_TIMEOUT_MS = 8_000;
-export const END_TIMEOUT_MS = 30_000;
+export { END_TIMEOUT_MS, START_TIMEOUT_MS };
 
 export const OUTCOME = {
   spoke: 'spoke',
