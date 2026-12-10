@@ -22,7 +22,7 @@
     "test:infra": "node --test infra/dns/updater.test.mjs",
     "test:config": "node --test scripts/check-config-docs.test.mjs",
     "test:release": "node --test scripts/release.test.mjs",
-    "test:scripts": "node --test scripts/factory-status.test.mjs",
+    "test:scripts": "node --test scripts/factory-status.test.mjs scripts/tool-debt.test.mjs",
     "build": "npm run build --workspaces --if-present",
     "dev:web": "npm run dev -w apps/web",
     "dev:site": "npm run dev -w apps/site",
