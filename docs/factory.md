@@ -32,7 +32,7 @@ Work moves through these stations in this sequence:
 
 1. Do not commit to `main`. Do not push to `main`. Do not merge a PR.
 2. Do not put secrets, tokens or personal data in code, logs, beads or PRs.
-3. Do one bead in one PR. If you find more work, make a new bead with `--deps discovered-from:<id>`. Do not grow the scope. For an escaped defect, the link names a different bead (section 11).
+3. Do one bead in one PR. If you find more work, make a new bead with `--deps discovered-from:<id>`. Do not grow the scope. For an escaped defect, `<id>` is the bead that added the bug, not the bead that you work on (section 11).
 4. Claim a bead before you start (`bd update <id> --claim`). Close it only when its acceptance criteria are met.
 5. Reviewer agents do not change files. They report findings only.
 6. If a decision belongs to the human, flag it: `bd create ... --labels human`. Then stop that line of work.
@@ -279,19 +279,21 @@ These are not escaped defects:
 - a request for new behavior;
 - a correction from the native speaker to content that was not marked `native-verified`.
 
+A test that a merged PR added, and that fails only on a loaded machine, is an escaped defect.
+
 ### How to record one
 
 This applies to each agent that files or triages a bug.
 
 1. Search for an existing bead: `bd search <keywords>`.
 2. Find the merged PR that added the bug. Use `git log -S "<text>" origin/main` or `git blame <file>`. The commit subject on `main` shows the bead id and the PR number, for example `(i3w.55) (#150)`. Some commits show the bead id in a `Refs:` line of the message.
-3. For a new bug, make the bead with the label, the link and the metadata. Use the full id of the bead that added the bug:
+3. For a new bug, make the bead with the label, the link and the metadata. `<cause-id>` is the bead that added the bug. Write its full id, for example `OtherTongue-i3w.55`.
 
    ```sh
    bd create "<title>" --type bug --labels escaped \
      --deps discovered-from:<cause-id> \
      --metadata '{"escaped_from":"<cause-id>"}' \
-     --description "<what is wrong>. Added by PR #<n>."
+     --description "<what is wrong>. Added by PR #<n>. Found during <current-id>."
    ```
 
 4. For a bug that has a bead already, add the same three items:
@@ -303,10 +305,12 @@ This applies to each agent that files or triages a bug.
 
 Rules:
 
-- The `discovered-from` link names the bead that added the bug. It does not name the bead that you work on. Write that bead in the description.
-- A bead can have a second `discovered-from` link. The `escaped_from` value shows which bead is the cause.
+- The `discovered-from` link names the bead that added the bug. Name the bead that you work on only in the description.
+- If the bug bead already has a `discovered-from` link to another bead, keep it. `escaped_from` names the cause.
+- `bd` has no `content-error` type. For a content error, use `--type bug` and add the label `content-error`.
 - If the PR has no bead, set `escaped_from` to `PR-<n>` and add no link.
 - If you cannot find the PR, do not guess. Set `escaped_from` to `unknown` and add no link.
+- Two PRs that each pass alone can break `main` together. Set `escaped_from` to `merge-race`, name both PRs in the description and add no link.
 
 ### Escaped-defect rate
 
@@ -314,13 +318,34 @@ Each factory re-evaluation reports this rate for its period:
 
 > escaped-defect rate = beads with the label `escaped` that were created in the period / PRs merged to `main` in the period
 
-Get the two numbers with these commands. Dates have the form `YYYY-MM-DD`.
+Do not count a bead that was closed as a duplicate. Do not count a `merge-race` bead; report that number on its own line.
+
+Run these commands in Git Bash or another POSIX shell. `<start>` and `<end>` are UTC dates (`YYYY-MM-DD`), and the period includes both. The first command prints the escaped defects, the `merge-race` beads and the bugs that have no `escaped_from` value. The second prints the number of merged PRs.
 
 ```sh
-bd list --label escaped --all --limit 0 --created-after <start> --created-before <end> --json
+bd list --all --limit 0 --json | node -e '
+  const [start, end] = process.argv.slice(1);
+  const beads = JSON.parse(require("fs").readFileSync(0, "utf8")).filter((b) => {
+    const day = b.created_at.slice(0, 10);
+    const duplicate =
+      /^duplicate/i.test(b.close_reason ?? "") ||
+      (b.dependencies ?? []).some((d) => d.type === "duplicates");
+    return day >= start && day <= end && !duplicate;
+  });
+  const cause = (b) => b.metadata?.escaped_from;
+  const show = (name, list) => {
+    console.log(name + ": " + list.length);
+    for (const b of list) console.log("  " + b.id, cause(b) ?? b.title);
+  };
+  const escaped = beads.filter((b) => b.labels?.includes("escaped"));
+  show("escaped", escaped.filter((b) => cause(b) !== "merge-race"));
+  show("merge-race", escaped.filter((b) => cause(b) === "merge-race"));
+  show("bugs to check", beads.filter((b) => b.issue_type === "bug" && !cause(b)));
+' <start> <end>
+
 gh pr list --state merged --base main --limit 1000 --search "merged:<start>..<end>" --json number --jq length
 ```
 
-- Do not count a bead that was closed as a duplicate.
-- For each escaped defect, also report the PR that added it and the reviewers that ran on that PR (see its panel comments). This shows if a smaller reviewer set lets more bugs through.
+- Not every bug gets a check when someone files it. Check each bug under `bugs to check`. If it is an escaped defect, record it (step 4). Then run the first command again.
+- For each escaped defect, also report the PR that added it and the reviewers that ran on that PR (see its panel comments). This shows whether a smaller reviewer set lets more bugs through.
 - Bugs filed before 2026-12-10 have no label. Do not start a period before that date.
