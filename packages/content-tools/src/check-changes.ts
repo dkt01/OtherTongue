@@ -1,10 +1,12 @@
 /**
  * The rules that compare the content with a base commit (ADR-0008 section 14, check 9):
  * change rules 1, 2, 3 and 7 of section 10, and the append-only rule of section 2, rule 9.
- * `check-states.ts` holds the rules about states and retired items.
+ * `check-states.ts` holds the rules about states and retired items, and `check-added.ts` the rules
+ * for added evidence and `reopened` items.
  */
 import { isDeepStrictEqual } from 'node:util';
 import type { BaseTree } from './base.ts';
+import { checkAdded } from './check-added.ts';
 import { checkStates } from './check-states.ts';
 import type { Versioned } from './check-states.ts';
 import { isContentChange } from './content-change.ts';
@@ -174,6 +176,7 @@ export function checkChanges(
       checkRevision(loaded, undefined, report);
       checkShippedState(loaded, undefined, shipped, report);
       checkStates(loaded, undefined, corpus, shipped, report);
+      checkAdded(loaded, undefined, base.batches, corpus, report);
       continue;
     }
     const migrated = migrateRecord(old, rec.schema_version, migrationsDir);
@@ -190,5 +193,6 @@ export function checkChanges(
     checkAppendOnly(loaded, migrated.record, report);
     checkShippedState(loaded, migrated.record, shipped, report);
     checkStates(loaded, migrated.record, corpus, shipped, report);
+    checkAdded(loaded, migrated.record, base.batches, corpus, report);
   }
 }

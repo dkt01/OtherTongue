@@ -1,6 +1,8 @@
 /** Read the content tree at a base commit, for the rules of ADR-0008 section 14, check 9. */
 import { execFileSync } from 'node:child_process';
 import { relative, sep } from 'node:path';
+import { parseBatch } from './batches.ts';
+import type { BatchSet } from './batches.ts';
 import { SKIPPED_FOLDERS, TYPE_FOLDERS } from './layout.ts';
 import { parseShippedIds, SHIPPED_FILE } from './shipped-ids.ts';
 import type { ShippedId } from './shipped-ids.ts';
@@ -14,6 +16,8 @@ export interface BaseTree {
   unreadable: Set<string>;
   /** The entries of `shipped-ids.json`. Empty if the base has no such file. */
   shippedIds: ShippedId[];
+  /** The batch files of the review folder. */
+  batches: BatchSet;
 }
 
 function git(cwd: string, args: string[], input?: string): Buffer {
@@ -48,6 +52,12 @@ function isRecordPath(path: string): boolean {
   return Object.hasOwn(TYPE_FOLDERS, second) && third.endsWith('.json');
 }
 
+/** The name of a batch file, without `.md`, for a path such as `review/<name>.md`. */
+function batchName(path: string): string | undefined {
+  const name = /^review\/([^/]+)\.md$/.exec(path)?.[1];
+  return name === 'README' ? undefined : name;
+}
+
 /** The text of each blob, in the order of `oids`. One `git` process reads all of them. */
 function readBlobs(oids: string[], cwd: string): string[] {
   if (oids.length === 0) return [];
@@ -71,9 +81,9 @@ function parseJson(text: string): unknown {
 }
 
 /**
- * Read the record files and the shipped ID file of the content folder `root` at the commit `ref`.
- * `cwd` is the git working folder (default: `root`). Throws if git cannot read the ref, or if the
- * shipped ID file of the base is not valid.
+ * Read the record files, the batch files and the shipped ID file of the content folder `root` at
+ * the commit `ref`. `cwd` is the git working folder (default: `root`). Throws if git cannot read
+ * the ref, or if the shipped ID file of the base is not valid.
  */
 export function readBase(ref: string, root: string, cwd: string = root): BaseTree {
   const commit = resolveCommit(ref, cwd);
@@ -85,16 +95,30 @@ export function readBase(ref: string, root: string, cwd: string = root): BaseTre
     if (!m) continue; // The end of the list, or a symbolic link or submodule.
     const [, oid = '', full = ''] = m;
     const path = prefix ? full.slice(prefix.length + 1) : full;
-    if (path === SHIPPED_FILE || isRecordPath(path)) wanted.push({ path, oid });
+    if (path === SHIPPED_FILE || isRecordPath(path) || batchName(path) !== undefined) {
+      wanted.push({ path, oid });
+    }
   }
 
-  const tree: BaseTree = { commit, records: new Map(), unreadable: new Set(), shippedIds: [] };
+  const tree: BaseTree = {
+    commit,
+    records: new Map(),
+    unreadable: new Set(),
+    shippedIds: [],
+    batches: { files: new Map() },
+  };
   const texts = readBlobs(
     wanted.map((w) => w.oid),
     cwd,
   );
   wanted.forEach(({ path }, i) => {
     const text = texts[i] as string;
+    const batch = batchName(path);
+    if (batch !== undefined) {
+      // The head checks report the problems of a batch file. Here only its rows count.
+      tree.batches.files.set(batch, parseBatch(batch, path, text).file);
+      return;
+    }
     if (path === SHIPPED_FILE) {
       try {
         tree.shippedIds = parseShippedIds(parseJson(text));

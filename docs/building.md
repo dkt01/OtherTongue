@@ -348,13 +348,17 @@ Output and exit codes:
 
 #### Rules against a base commit
 
-`--base <git ref>` reads the records and `shipped-ids.json` of the content folder at that commit with `git`. Then it compares the content in your folder with them. To check your branch, run `git fetch origin`, then `npm run content:validate -- --base origin/main`. Rebase on `origin/main` first. If you do not, newer changes on `main` can show as errors.
+`--base <git ref>` reads the records, the batch files of the `review` folder and `shipped-ids.json` of the content folder at that commit with `git`. Then it compares the content in your folder with them. To check your branch, run `git fetch origin`, then `npm run content:validate -- --base origin/main`. Rebase on `origin/main` first. If you do not, newer changes on `main` can show as errors.
 
 | Rule ([ADR-0008](adr/0008-content-schema.md)) | What is an error |
 |---|---|
 | Revision (section 10, change rules 1 and 2) | A new file with a `revision` other than 1. A content change without base `revision` + 1. A new `revision` with no content change. `source`, `language`, `track`, `unit` and `lesson` records have no `revision`. |
 | Append-only evidence (change rule 3) | An `evidence` or `reopened` item of the base that is removed or edited. |
 | Reopen (change rule 4) | A changed aspect field with no new `reopened` item for the aspect and target. See [Reopened items](#reopened-items). |
+| New evidence (change rule 6) | A new evidence item whose batch file or row is not at the base, or whose row is not answered at the base. See [New evidence and reopened items](#new-evidence-and-reopened-items). |
+| Revision of a new item (section 10, evidence and reopened item) | A new `evidence` or `reopened` item whose `revision` is not the `revision` of the record. |
+| Targets of new evidence (section 10, evidence item) | A target that no aspect in `covers` allows. |
+| Kin paths (section 7, kin rule 7) | A new `evidence` or `reopened` item of a kin rule with a target that is not one of its `paths`. |
 | Demotion (change rule 5) | A `native-verified` item that gets a `reopened` item and keeps its state. A new `reviewer` or `promoted_by` while the state stays `native-verified`. |
 | Promotion (change rule 8) | A new file in `native-verified`. A promotion that changes more than `state`, `reviewer` and `promoted_by` in `verification`. |
 | Shipped items (change rule 7) | A shipped item that is `draft`. See [Shipped and retired items](#shipped-and-retired-items). |
@@ -397,6 +401,26 @@ A change to an aspect field needs a new item in `verification.reopened`. Its `re
 
 A `native-verified` item with a new `reopened` item must drop to `agent-checked` or `draft`. To verify it again, promote it in a later PR. The head checks also apply: a `native-verified` item with an aspect that no evidence covers is an error.
 
+##### New evidence and reopened items
+
+These rules check only the items that your change adds. An item of the base stays valid when the record changes later.
+
+- An evidence item is new when the base record has no item with the same `batch` and `item`. A `reopened` item is new when the base record has no equal item. In a new file, every item is new.
+- A new evidence item needs its answered row at the base. So merge the answer first, then cite it in a later PR.
+- A new item has the `revision` that the record has in your folder.
+- Each target of a new evidence item fits one or more aspects in `covers`:
+
+| Aspect | Target |
+|---|---|
+| `romanization` | the lexeme ID or a form ID of this record |
+| `forms` | a form ID of this record |
+| `kin-term`, `kin-use`, `kin-path` | a path of this kin rule |
+| other aspects | no target |
+
+- A kin rule can drop a path. Old items that name the path stay. They give no error and do not count for coverage.
+
+A new evidence item gives a warning (batch file rule 6) when its row holds none of these: the `script` of the record or of a form, a path of the kin rule, or the `script` of a lexeme in `terms` or `candidates`. Check that the row is about the record. A script must match whole grapheme clusters (the characters that a reader sees). A path must stand alone: `B` does not match `eB` or `W.B`. A note has no script and no path, so its new evidence always gives this warning.
+
 ##### Shipped and retired items
 
 An item is shipped when its ID is in `shipped-ids.json`, at the base or in your folder.
@@ -408,7 +432,6 @@ An item is shipped when its ID is in `shipped-ids.json`, at the base or in your 
 #### Not done yet
 
 - The rest of check 9:
-  - Rules for evidence and `reopened` items that a PR adds: their targets (also kin rule 7) and the batch file rule 6 warning (bead OtherTongue-i3w.55).
   - Batch file change rules (bead OtherTongue-i3w.56).
   - Question ID kinds, and closing and replacing a question (bead OtherTongue-i3w.57).
   - Repair of a duplicate and the audio open-row fill (bead OtherTongue-i3w.58).
