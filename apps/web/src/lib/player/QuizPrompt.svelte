@@ -42,7 +42,9 @@
   {:else if prompt === 'script'}
     <p class="huge" lang="te">{target.script}</p>
   {:else if prompt === 'gloss'}
-    <p class="question">{target.meaning}</p>
+    <!-- The ids describe the answer field of a recall step. -->
+    <p class="question" id="quiz-question">{target.meaning}</p>
+    {#if target.about}<p class="muted" id="quiz-about">{target.about}</p>{/if}
   {:else}
     <p class="question" lang="te-Latn">{target.romanization}</p>
   {/if}

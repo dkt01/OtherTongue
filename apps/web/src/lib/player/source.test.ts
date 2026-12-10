@@ -95,6 +95,23 @@ describe('loadLesson', () => {
     ).not.toThrow();
   });
 
+  it('gets the kin rules of the pack, for the line beside an English prompt', async () => {
+    const rule = {
+      type: 'kin-rule',
+      id: 'te-kin-test',
+      paths: ['eB'],
+      speaker: 'any',
+      rel_age_to_speaker: 'any',
+      terms: [{ id: 'te-anna', use: 'both' }],
+    };
+    await install(1, { packItems: [...items, rule as unknown as ContentRecord] });
+    const loaded = await loadLesson(lesson.id);
+    expect(loaded.kinRules).toEqual([expect.objectContaining(rule)]);
+    expect(createItems(loaded.records, loaded.kinRules).item('te-anna').about).toBe(
+      'Kin term · your older brother',
+    );
+  });
+
   it('gets the lexeme of a form, and the items that only a note lists', async () => {
     const steps: Step[] = [
       { kind: 'present', items: ['te-kannu-plural'], say_aloud: false },

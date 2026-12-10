@@ -12,6 +12,7 @@ import type { QuizType, StepState } from '../lesson/types';
 import ChoiceItem from './ChoiceItem.svelte';
 import type { Items } from './items';
 import QuizItemPlaceholder from './QuizItemPlaceholder.svelte';
+import RecallItem from './RecallItem.svelte';
 import type { AnswerValue } from './session';
 
 export type QuizStepState = Extract<StepState, { quiz: unknown }>;
@@ -21,12 +22,16 @@ export interface QuizItemProps {
   items: Items;
   /** True for an answered step and for an earlier step: show the result, take no input. */
   readOnly: boolean;
+  /** True for an earlier step only. */
+  earlier: boolean;
   /** The answer that is not checked yet. It stays when the learner looks back and returns. */
   draft: AnswerValue[];
   /** A choice ref, a typed text, or one matching attempt for each pair. */
   ondraft: (draft: AnswerValue[]) => void;
   /** The same as "Check", for example Enter in a text field. */
   onsubmit: () => void;
+  /** Moves the focus to the main button, for example "Continue". */
+  focusMain: () => void;
   /** The number of the step on screen. Play buttons use it in their names. */
   number: number;
   /** The learner listened to this choice. "Check" needs it for an audio choice. */
@@ -37,6 +42,7 @@ export interface QuizItemProps {
 
 export const quizItems: Partial<Record<QuizType, Component<QuizItemProps>>> = {
   recognition: ChoiceItem,
+  recall: RecallItem,
 };
 
 export function quizItemFor(type: QuizType): Component<QuizItemProps> {

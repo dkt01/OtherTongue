@@ -107,7 +107,7 @@
       // A trial start, so that a lesson with a missing record fails here. It saves nothing.
       engine.startLesson(input);
       voice.load();
-      lesson = { input, items: createItems(loaded.records) };
+      lesson = { input, items: createItems(loaded.records, loaded.kinRules) };
       document.title = `${loaded.lesson.title_en} - Other Tongue`;
       phase = 'start';
     } catch (e) {
