@@ -23,34 +23,11 @@ Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` sele
 | `npm run dev:web` | Builds the content packs (problems are warnings), then starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to `127.0.0.1:8080` by default. Set `OT_API_URL` to send them elsewhere. |
 | `npm run dev:site` | Starts the landing site dev server (Astro). |
 
-### API settings
+### Settings
 
-The API reads its settings from environment variables. This is the only list until `docs/configuration.md` exists.
+[configuration.md](configuration.md) lists every setting of the API, the web build, the DNS updater and the Compose stack.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `OT_DATABASE_URL_FILE` | none (required) | Path of a file that holds the PostgreSQL URL, `postgres://user:password@host:port/database`. The URL is a secret, so no variable holds it. |
-| `OT_API_ADDR` | `127.0.0.1:8080` | Listen address. |
-| `OT_LOG_FORMAT` | `text` | `text` or `json`. Use `json` in containers. |
-| `RUST_LOG` | `info` | Log filter, for example `othertongue_api=debug`. |
-
-#### Mail settings
-
-Mail is for password reset, email verification and security notices (ADR-0004 section 3). Without `OT_SMTP_HOST` the API starts with a warning, mail is off, and the email endpoints return `503 email_unavailable`. With it, `OT_MAIL_FROM` and `OT_PUBLIC_ORIGIN` are required. A wrong value stops the start and names the variable. The API never logs these values, and it logs no address and no token from a mail.
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `OT_SMTP_HOST` | none (mail off) | Host name of the SMTP relay. |
-| `OT_SMTP_PORT` | `587` (`starttls`), `465` (`tls`), `25` (`none`) | Port of the relay. |
-| `OT_SMTP_TLS` | `starttls` | `starttls`, `tls` (TLS from the first byte) or `none`. Use `none` for a local mail catcher only. The API refuses `none` together with a password, and refuses it for a host that is not `localhost` or a loopback address unless `OT_SMTP_ALLOW_PLAINTEXT` is `true`. |
-| `OT_SMTP_ALLOW_PLAINTEXT` | none | Set to `true` to allow `OT_SMTP_TLS=none` to a host that is not loopback, for example a mail catcher in a container network. The API logs a warning. Never set it for a relay on the internet. |
-| `OT_SMTP_USER` | none | User name. Set it together with `OT_SMTP_PASSWORD_FILE`, or set neither. |
-| `OT_SMTP_PASSWORD_FILE` | none | Path of a file that holds the SMTP password. The password is a secret, so no variable holds it (ADR-0005 section 7). |
-| `OT_MAIL_FROM` | none (required with `OT_SMTP_HOST`) | Sender of every mail: `noreply@mail.example.net` or `Name <noreply@mail.example.net>`. It must be a sender that the relay accepts. |
-| `OT_MAIL_REPLY_TO` | none | Address for the `Reply-To` header. |
-| `OT_PUBLIC_ORIGIN` | none (required with `OT_SMTP_HOST`) | Public origin of the app, for example `https://app.othertongue.net`: a scheme and a host, with no path, query, fragment, user name or password. It must be `https`, except for `localhost` and loopback addresses. Links in mail start with it. The reset link is `<origin>/reset-password#token=...` and the verification link is `<origin>/verify-email#token=...`. |
-
-#### Mail limits and operations
+### Mail limits and operations
 
 The limits are fixed in the code and kept in memory, so they reset when the API restarts.
 
@@ -68,24 +45,6 @@ The first notice of each kind each day for a user always goes, even when the not
 The API logs an alert (`warn`) when a budget reaches 80%, and an alert (`error`) once when it reaches 100%. Each mail that a budget or limit refuses is logged at `info`, with the user ID and the reason. If a 100% alert appears, find out whether it is an attack or real growth. Look for one user ID or many in the `info` lines. For an attack, stop it at the front (rate limit, block). For real growth, change the number in `apps/api/src/mail/limits.rs` (`Budgets::default`) and deploy. A restart resets all counters, but do not use it to clear a budget while an attack runs.
 
 The send queue is in memory (256 mails). Mail that waits in it when the API stops or restarts is lost, and the API does not send it later. A temporary SMTP failure is retried 3 times (after 1 s, 10 s and 60 s). After that, the API drops the mail and logs an `error`. When the queue is full, the API refuses new mail and logs an `error`. A refused mail counts nothing against a budget.
-
-The web dev server and `vite preview` send `/api` to the URL in `OT_API_URL`. The default is `http://127.0.0.1:8080`. Only the end-to-end tests set it. They use a stub API (`apps/web/e2e/lib/api-stub.mjs`).
-
-### DNS updater settings
-
-These are the settings of `infra/dns/update.sh`. This is the only list until `docs/configuration.md` exists. All are environment variables. Only the token is secret, and it comes from a file. The updater refuses a whole-number setting (for example `OT_DNS_INTERVAL`) that is not a whole number.
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `OT_DNS_UPDATER_TOKEN_FILE` | none (required) | Path of the file with the `home-ip-updater` token. Compose `secrets:` mounts it. It is not the DNS-01 token of the ACME client service (ADR-0013). |
-| `OT_DNS_DOMAIN`, `OT_DNS_SUBNAME` | `othertongue.net`, `app` | Zone and host name of the record. |
-| `OT_DNS_IPV6` | `0` | Set `1` to keep the AAAA record too. |
-| `OT_DNS_INTERVAL` | `300` | Seconds between checks. A whole number, at least 1. |
-| `OT_DNS_TTL` | `3600` | TTL (seconds) of a record that the updater writes. A whole number, at least 1. deSEC can set a higher minimum (see [deploy.md](deploy.md)). |
-| `OT_DNS_BACKOFF_BASE`, `OT_DNS_BACKOFF_MAX` | `30`, `3600` | First and largest wait (seconds) after an error. The wait doubles on each failure in a row. Each record type has its own wait. Both are whole numbers, at least 1. |
-| `OT_DNS_IP4_URL`, `OT_DNS_IP6_URL` | `https://checkipv4.dedyn.io/`, `https://checkipv6.dedyn.io/` | Address finders (deSEC echo services). Each must return only the address as text, in 100 bytes or less. Use https. |
-| `OT_DNS_API` | `https://desec.io/api/v1` | deSEC API base. Use https. |
-| `OT_DNS_TEST_MODE`, `OT_DNS_MAX_CYCLES`, `OT_DNS_SLEEP_CMD` | `0`, `0`, `sleep` | Tests only. Test mode allows a 0 interval and a 0 base. `OT_DNS_MAX_CYCLES` stops the script after that many checks. `OT_DNS_SLEEP_CMD` replaces `sleep`. Plain http is allowed in test mode only, and only for `http://127.0.0.1` with a numeric port. |
 
 ## Database
 
@@ -105,10 +64,7 @@ These commands work in a POSIX shell (Git Bash on Windows). `docker rm -f -v ot-
 
 This development URL uses the PostgreSQL superuser. CI uses a role that owns its database and is not a superuser. The proposed deployment does the same ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). So a migration that needs a superuser works here, but fails in CI.
 
-| Variable | Used by | Meaning |
-|---|---|---|
-| `DATABASE_URL` | `cargo test`, `sqlx`, `cargo sqlx`, and the query macros at compile time | Database for development and tests. Each `#[sqlx::test]` test makes its own database, so the role needs `CREATEDB`. The running API does not read it. |
-| `SQLX_OFFLINE` | `cargo build`, `clippy`, `test` | `true` compiles the queries from `.sqlx/`, not from a live database. CI sets it. Set it when `DATABASE_URL` names a database without the current migrations. |
+`DATABASE_URL` and `SQLX_OFFLINE` are in [configuration.md](configuration.md#development-and-tests). The running API does not read them.
 
 With neither variable, `cargo build` and `cargo clippy` use `.sqlx/`. `cargo test` needs `DATABASE_URL`: the database tests fail without it.
 
@@ -145,11 +101,7 @@ export OT_TEST_SMTP_HOST=127.0.0.1   # for cargo test
 
 `docker rm -f ot-mailpit` removes it. The web page of Mailpit is <http://127.0.0.1:8025>.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `OT_TEST_SMTP_HOST` | none | Host of Mailpit. Without it, the Mailpit tests print `SKIPPED` and pass on your machine. When `CI` is set, they fail instead. |
-| `OT_TEST_SMTP_PORT` | `1025` | SMTP port of Mailpit. |
-| `OT_TEST_MAILPIT_HTTP_PORT` | `8025` | HTTP port of Mailpit. |
+Without `OT_TEST_SMTP_HOST`, the Mailpit tests print `SKIPPED` and pass on your machine. When `CI` is set, they fail instead. The port variables are in [configuration.md](configuration.md#development-and-tests).
 
 CI runs Mailpit as a service container of the `rust` job. All other mail tests (limits, retries, logs) use a fake transport and need nothing.
 
@@ -202,8 +154,9 @@ the installed workspace dependencies.
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
 | `npm run lint` | ESLint. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
-| `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater tests (`npm run test:infra`) and the release script tests (`npm run test:release`). |
+| `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater tests (`npm run test:infra`), the configuration check (`npm run test:config`) and the release script tests (`npm run test:release`). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Needs `sh` and `curl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test is skipped on Windows. |
+| `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. Install the browser once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
@@ -228,12 +181,13 @@ Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test fil
 
 ### End-to-end tests
 
-The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, so that a test can add events. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. The lesson tests have no hook for lessons: they serve a test pack, and the app installs it. Also in this mode only, a test can set `window.otPlay` to act as the voice, because the app cannot play audio yet (bead OtherTongue-6l7.158). A normal build contains none of these hooks.
+The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, so that a test can add events. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. The lesson tests have no hook for lessons: they serve a test pack, and the app installs it. A normal build contains none of these hooks. The app has no hook for sound: the tests replace `speechSynthesis` with a pretend voice (`e2e/lib/speech.ts`), because the test browser has no Telugu voice.
 
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
 | `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
-| `lesson.spec.ts` | The lesson player at `/lesson/<id>`. The test installs a fixture lesson (`e2e/lib/lesson.ts`) as a content pack. It runs the whole lesson, also with no network. It checks the content update screen for a lesson with a missing record. It checks "Back", the back gesture, exit and keyboard-only use. It checks the sound cases of the [lessons spec](specs/lessons.md) section 7. It runs axe on each screen in both themes. A pretend voice list stands in for the device voice. |
+| `lesson.spec.ts` | The lesson player at `/lesson/<id>`. The test installs a fixture lesson (`e2e/lib/lesson.ts`) as a content pack. It runs the whole lesson, also with no network. It checks the content update screen for a lesson with a missing record. It checks "Back", the back gesture, exit and keyboard-only use. It checks the sound cases of the [lessons spec](specs/lessons.md) section 7. It runs axe on each screen in both themes. A pretend voice stands in for the device voice. |
+| `device-voice.spec.ts` | The device voice: the play button speaks the Telugu text, also with no network; "Slow"; a second press and the next step stop the voice; no Telugu voice; the "Did you hear Telugu?" check; and axe in both themes. It does not test a real voice. To test one, use the [voice check page](../apps/web/voice-check/README.md). |
 | `recognition.spec.ts` | The recognition quiz item: right and wrong answers, also with no network; each answer facet; audio choices, which count only after the learner played them; keyboard and number keys; and axe in both themes. |
 | `fold-time.spec.ts` | Loose guard for the progress fold: `rebuildProgress` plus `schedule` on 10,000 events at 4x CPU throttle, median of 10 runs, at most 300 ms ([progress spec](specs/progress.md) section 7). It does not measure the 100 ms budget on the reference phone. |
 | `offline.spec.ts` | [Service worker](#service-worker). With no network, the app shell, the Telugu font and an installed pack open after a reload. No request to `/api` is answered from a cache. The test serves a fixture pack to the app installer. |
@@ -610,6 +564,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities | No | `Caddy image (amd64)` |
 | Compose configuration and stack smoke test | No | `Caddy image (amd64)` |
 | DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
+| Configuration reference check (`npm run test:config`) | No | `Web (format, lint, check, test, build)` |
 | Release script tests (`npm run test:release`) | No | `Web (format, lint, check, test, build)` |
 | Pack version check against the base commit (`check-base-cli.ts`, run from the repository root) | No | `Content (schema, validate)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
@@ -659,17 +614,6 @@ Do not rename a job unless you also change the branch ruleset.
 3. For `cargo-deny`: run `cargo install cargo-deny --locked`, then `cargo deny check advisories licenses bans sources`.
 4. For a full-history secret scan, install gitleaks (the version in `ci.yml`). Run `gitleaks git --redact --verbose --exit-code 1 .`, as CI does. The pre-commit hook scans staged changes only.
 5. If the failure happens only in CI, compare your versions first. Run `node --version` and `cargo --version`. Use `npm ci`, not `npm install`.
-
-### Compose stack settings
-
-Copy `infra/.env.example` to `infra/.env` for the Compose CLI. For Portainer, set the same values in the stack environment. Do not put tokens in these values. The updater uses the defaults above. This stack supports IPv4 updates only.
-
-| Variable | Meaning |
-|---|---|
-| `OT_CADDY_IMAGE`, `OT_UPDATER_IMAGE` | Caddy and DNS updater image names with tags. The Caddy tag is a [release version](deploy.md#make-a-release). The updater tag is your own, until a release publishes that image. |
-| `OT_CADDY_DIGEST`, `OT_UPDATER_DIGEST` | Corresponding registry SHA-256 digests without the `sha256:` prefix. |
-| `OT_DNS_UPDATER_SECRET_PATH` | Absolute host path of the updater token file. Compose mounts it as `/run/secrets/dns_updater_token`. |
-| `OT_HOP_NETWORK` | Name of the external internal network shared with the front proxy. |
 
 ## Factory usage
 
