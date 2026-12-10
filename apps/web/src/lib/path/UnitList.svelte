@@ -3,7 +3,7 @@
   import type { LessonProgress } from '../events/progress';
   import Icon from '../player/Icon.svelte';
   import type { CourseLesson, Unit } from './course';
-  import { plainClick } from './press';
+  import { plainClick } from './plain-click';
   import { homePath, type Tab } from './routes';
   import { lessonState, STATE_WORDS, strandWord } from './view';
 

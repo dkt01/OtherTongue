@@ -15,11 +15,11 @@
   import type { HomeData } from './load';
   import { mainNext, scriptNext } from './next';
   import './path.css';
-  import { plainClick } from './press';
+  import { plainClick } from './plain-click';
   import type { HomeRoute, Tab } from './routes';
   import Tabs from './Tabs.svelte';
   import UnitList from './UnitList.svelte';
-  import { kicker, lessonState, plural, statusLine } from './view';
+  import { cardText, lessonsInTab, lessonState, noNextText, plural, unitsInTab } from './view';
 
   let {
     route,
@@ -44,6 +44,8 @@
   let phase = $state<'loading' | 'error' | 'ready'>('loading');
   let announcement = $state('');
   let data = $state.raw<HomeData | null>(null);
+  /** The due reviews. The count comes after the course. */
+  let due = $state(0);
   /** The units that the learner opened or closed. */
   let toggled = $state<Record<string, boolean>>({});
   let root: HTMLElement;
@@ -51,13 +53,8 @@
   const tab = $derived(route.tab);
   const script = $derived(tab === 'script');
   const lessons = $derived(data?.course.lessons ?? []);
-  const inTab = (lesson: CourseLesson) => !script || lesson.strand === 'script';
-  const tabLessons = $derived(lessons.filter(inTab));
-  const units = $derived(
-    (data?.course.units ?? [])
-      .map((unit) => ({ ...unit, lessons: unit.lessons.filter(inTab) }))
-      .filter((unit) => unit.lessons.length > 0),
-  );
+  const tabLessons = $derived(lessonsInTab(lessons, tab));
+  const units = $derived(unitsInTab(data?.course.units ?? [], tab));
   const next = $derived(data ? (script ? scriptNext : mainNext)(lessons, data.completed) : null);
   const selected = $derived(tabLessons.find((l) => l.id === route.selected) ?? null);
   const isDone = (lesson: CourseLesson) => lessonState(data?.progress[lesson.id]) === 'done';
@@ -93,7 +90,7 @@
   async function focus(...keys: string[]) {
     await tick();
     for (const key of keys) {
-      const element = root.querySelector<HTMLElement>(`[data-focus="${key}"]`);
+      const element = root.querySelector<HTMLElement>(`[data-focus="${CSS.escape(key)}"]`);
       if (element) return element.focus();
     }
   }
@@ -104,11 +101,23 @@
     return loadHome();
   }
 
+  function show(found: HomeData) {
+    data = found;
+    void found.due.then(
+      (count) => {
+        if (data === found) due = count;
+      },
+      (error: unknown) => console.warn('home: cannot count the due reviews', error),
+    );
+  }
+
   async function load(again = false) {
     phase = 'loading';
     announcement = '';
     // The status region is in the page first, then it gets its text.
     await tick();
+    // "Try again" and "Check again" go away while this loads, so the heading takes the focus.
+    if (again) void focus('heading');
     announcement = 'Loading your lessons…';
     try {
       await settings.ready;
@@ -121,12 +130,13 @@
         // Show the installed pack now. If a newer one arrives, show it.
         void updatePack()
           .then(async (changed) => {
-            if (changed) data = (await read()) ?? data;
+            const newer = changed ? await read() : null;
+            if (newer) show(newer);
           })
           .catch((error: unknown) => console.warn('home: cannot show the new pack', error));
       }
       if (!found) throw new Error('No content pack is installed');
-      data = found;
+      show(found);
       phase = 'ready';
       if (focusOnShow || again) void focus('heading', 'lesson-heading');
     } catch (error) {
@@ -214,27 +224,13 @@
 
 {#snippet card(lesson: CourseLesson, level: 1 | 2)}
   {@const isNext = lesson.id === next?.id}
-  {@const lead = !isNext
-    ? undefined
-    : script
-      ? 'Next script lesson'
-      : firstRun
-        ? 'First lesson'
-        : 'Next lesson'}
+  {@const text = cardText(lesson, { tab, isNext, firstRun, progress: data!.progress[lesson.id] })}
   <LessonCard
     {lesson}
     {level}
     {visible}
     {onopen}
-    lead={kicker(lesson, lead, !(script && isNext))}
-    status={isNext ? undefined : statusLine(data!.progress[lesson.id])}
-    openLabel={!isNext
-      ? 'Open lesson'
-      : script
-        ? 'Open script lesson'
-        : firstRun
-          ? `Start lesson ${lesson.number}`
-          : 'Open next lesson'}
+    {...text}
     afterTitle={level === 1 ? switches : undefined}
   />
 {/snippet}
@@ -244,23 +240,15 @@
   {#if next}
     {@render card(next, 2)}
   {:else}
-    {@const kind = script ? 'script lesson' : 'lesson'}
-    <h2 tabindex="-1" data-focus="lesson-heading">
-      {notDone === 0 ? `All ${kind}s done` : `No next ${kind}`}
-    </h2>
-    <p>
-      {#if notDone === 0}
-        You did all {plural(tabLessons.length, kind)} that are in the app now.
-      {:else}
-        {plural(notDone, `${kind} is`, `${kind}s are`)} not done. Open them from the list.
-      {/if}
-    </p>
+    {@const none = noNextText(tab, tabLessons.length, notDone)}
+    <h2 tabindex="-1" data-focus="lesson-heading">{none.heading}</h2>
+    <p>{none.text}</p>
   {/if}
-  {#if !script && data!.due > 0}
+  {#if !script && due > 0}
     <p class="due">
       <Icon name="review" />
       <span>
-        <strong>{plural(data!.due, 'item is', 'items are')} due for review.</strong>
+        <strong>{plural(due, 'item is', 'items are')} due for review.</strong>
         Reviews come inside lessons.
       </span>
     </p>
@@ -279,7 +267,7 @@
 {#snippet list()}
   {#if tabLessons.some((l) => l.draft)}
     <p class="legend muted">
-      <span class="tag">Draft</span> means: Draft lesson, not yet checked by a native speaker.
+      <span class="tag">Draft</span> means: not yet checked by a native speaker.
     </p>
   {/if}
   <UnitList
@@ -317,7 +305,12 @@
         {:else}
           <h2 tabindex="-1" data-focus="error">The lessons could not load</h2>
           <p>Your progress is safe on this device. Connect to the internet, then try again.</p>
-          <button type="button" class="button primary" onclick={() => void load(true)}>
+          <button
+            type="button"
+            class="button primary"
+            data-focus="retry"
+            onclick={() => void load(true)}
+          >
             Try again
           </button>
         {/if}
@@ -327,7 +320,9 @@
         {@render pageHeading()}
         <h2>No {script ? 'script ' : ''}lessons yet</h2>
         <p>New lessons come with a content update.</p>
-        <button type="button" class="button" onclick={() => void load(true)}>Check again</button>
+        <button type="button" class="button" data-focus="check" onclick={() => void load(true)}>
+          Check again
+        </button>
       </div>
     {:else if lessonPage}
       <div class="page">

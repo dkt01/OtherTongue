@@ -1,7 +1,7 @@
 <!-- The two paths. At the top on a wide screen, at the end of the page on a phone. -->
 <script lang="ts">
   import Icon from '../player/Icon.svelte';
-  import { plainClick } from './press';
+  import { plainClick } from './plain-click';
   import { homePath, type Tab } from './routes';
 
   let { tab, wide, onpick }: { tab: Tab; wide: boolean; onpick: (tab: Tab) => void } = $props();

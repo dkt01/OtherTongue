@@ -231,7 +231,7 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
 | `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
-| `path.spec.ts` | The home screen, on a phone and a wide viewport, with a test course from the real pack installer (`e2e/lib/course.ts`): the next lesson from progress, also with no network; the script path; the helper switches; due reviews; the loading, empty, error and no "Next" states; axe in both themes; and reflow with large text. |
+| `path.spec.ts` | The home screen, on a phone and a wide viewport, with a test course from the real pack installer (`e2e/lib/course.ts`): the next lesson from progress, also with no network; the script path and its letter tiles; the helper switches; due reviews, also with a voice list that never arrives; the loading, empty, error and no "Next" states; axe in both themes; and reflow with large text. |
 | `path-focus.spec.ts` | The focus rules and keyboard-only use of the home screen ([design](../design/OtherTongue-6l7.32/README.md#focus-order-for-builders)), on both layouts. It runs in Chromium and in Firefox (Playwright project `firefox`). |
 | `lesson.spec.ts` | The lesson player at `/lesson/<id>`. The test installs a fixture lesson (`e2e/lib/lesson.ts`) as a content pack. It runs the whole lesson, also with no network. It checks the content update screen for a lesson with a missing record. It checks "Back", the back gesture, exit and keyboard-only use. It checks the sound cases of the [lessons spec](specs/lessons.md) section 7. It runs axe on each screen in both themes. A pretend voice list stands in for the device voice. |
 | `recognition.spec.ts` | The recognition quiz item: right and wrong answers, also with no network; each answer facet; audio choices, which count only after the learner played them; keyboard and number keys; and axe in both themes. |
@@ -568,7 +568,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |
-| End-to-end tests (`npm run test:e2e`): offline case, axe scan, fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
+| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen focus tests in Chromium and Firefox, fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
 | API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`), push and publish (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)`, `Push API image (amd64)`, `Push API image (arm64)`, `Publish API image` |
 | Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities, then push the tested image on `main` | No | `Caddy image (amd64)`, `Push Caddy image (amd64)` |
 | Compose configuration and stack smoke test | No | `Caddy image (amd64)` |

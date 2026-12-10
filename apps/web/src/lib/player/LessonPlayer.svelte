@@ -27,7 +27,7 @@
   import { loadLesson } from './source';
   import StartScreen from './StartScreen.svelte';
   import StepScreen from './StepScreen.svelte';
-  import { findTeluguVoice } from './voice';
+  import { findTeluguVoice, usableVoice } from './voice';
 
   let { lessonId, onexit }: { lessonId: string; onexit: () => void } = $props();
 
@@ -59,7 +59,7 @@
 
   const sound = $derived<run.Sound>({
     on: settings.get('soundSteps'),
-    voice: hasVoice && settings.get('voiceCheck')?.answer !== 'no',
+    voice: usableVoice(hasVoice, settings.get('voiceCheck')),
   });
   const helpers = $derived<Helpers>({
     romanization: settings.get('showRomanization'),
@@ -111,6 +111,7 @@
         'lesson player: cannot start the lesson',
         e instanceof LessonInputError ? e.missingRefs : e,
       );
+      document.title = 'We could not load this lesson - Other Tongue';
       phase = 'error';
     }
     void focus();

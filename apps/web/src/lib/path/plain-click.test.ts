@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { plainClick } from './press';
+import { plainClick } from './plain-click';
 
 describe('plainClick', () => {
   it('runs the action in place of a plain click', () => {

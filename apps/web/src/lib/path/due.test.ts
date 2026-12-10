@@ -72,10 +72,9 @@ describe('dueCount', () => {
     expect(count(['te-amma'], verified)).toBe(1);
   });
 
-  it('does not count a superseded item', () => {
-    const s = setup([quiz('te-amma')], (row) => {
-      if (row.id === 'te-amma') row.superseded_by = 'te-akka';
-    });
-    expect(count(['te-amma'], s)).toBe(0);
+  it('does not count a retired ref, which the pack keeps as an alias row', () => {
+    const { rows, course } = setup([quiz('te-old')]);
+    const withAlias = [...rows, { id: 'te-old', type: 'alias', superseded_by: 'te-amma' }];
+    expect(count(['te-old'], { rows: withAlias, course })).toBe(0);
   });
 });

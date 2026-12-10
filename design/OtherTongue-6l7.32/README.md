@@ -105,7 +105,7 @@ Bead OtherTongue-6l7.68 defines this state. It is not drawn. The layout is the o
 | Case | Heading | Text |
 |---|---|---|
 | Every script lesson is done | All script lessons done | You did all 8 script lessons that are in the app now. |
-| Every script lesson was completed once, and 1 is not done (a reset) | No next script lesson | 1 script lesson is not done. Open them from the list. |
+| Every script lesson was completed once, and 1 is not done (a reset) | No next script lesson | 1 script lesson is not done. Open it from the list. |
 
 In the second case, each unit row with a script lesson that is not done says how many, for example "1 not done". The skip link is "Skip to message". The numbers are examples.
 
@@ -413,12 +413,13 @@ Known, with no build action: almost every row has a "Draft" tag, which is repeat
 ### As built (bead OtherTongue-6l7.68)
 
 1. **Helper switches** (build requirement 1). On the lesson list, the Script tab and a lesson page, "Romanization" hides the romanization in word lists and letter tiles. "English" hides the English meaning of a word. Titles and other interface text stay.
-2. **Letter names** (build requirement 2). The name of a letter ("long a") shows when "English" is off, in word lists and letter tiles, on screen and to a screen reader. A word list reads letter, name, romanization.
+2. **Letter names** (build requirement 2). The name of a letter ("long a") shows when "English" is off, in word lists, letter tiles and lessons, on screen and to a screen reader. A word list reads letter, name, romanization.
 3. **"Got it"** (build requirement 3). Focus goes to the button of the first lesson.
 4. **Back to the row** (build requirement 6). The pane ends with a "Back to the list" button.
 5. **Browsers** (build requirement 11). Playwright runs the focus tests in Chromium and in Firefox. The screen reader runs are in bead OtherTongue-6l7.145.
 6. **Not in this build:** the "Progress" tab (bead OtherTongue-6l7.69), "Redo options" and the two redo actions (bead OtherTongue-6l7.70), and the "Settings" link, which has no screen yet. The due box does not say that the next lesson starts with up to 10 items, until lessons do that (bead OtherTongue-6l7.66).
 7. **Phone order.** On a phone, the next script lesson comes before the list, as the focus order rule says. Screen 4 draws it after the list.
+8. **Text that differs from the drawing.** The draft line says "Draft means: not yet checked by a native speaker." A letter tile that is not in review shows "Not yet", and a screen reader hears "Not yet in review". With one lesson, the no "Next" text uses the singular.
 
 ### Not tested
 

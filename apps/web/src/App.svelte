@@ -1,6 +1,6 @@
 <script lang="ts">
   import Home from './lib/path/Home.svelte';
-  import { homePath, parseHomePath, type HomeRoute } from './lib/path/routes';
+  import { homePath, lessonPath, parseHomePath, type HomeRoute } from './lib/path/routes';
 
   const LESSON_PATH = /^\/lesson\/([a-z0-9-]{1,64})\/?$/;
   const lessonInPath = () => LESSON_PATH.exec(location.pathname)?.[1] ?? null;
@@ -31,7 +31,7 @@
   }
 
   function openLesson(id: string) {
-    history.pushState(null, '', `/lesson/${id}`);
+    history.pushState(null, '', lessonPath(id));
     lessonId = id;
   }
 
@@ -56,7 +56,11 @@
     if (lessonId) showHome();
   }
 
-  const focusOnShow = (node: HTMLElement) => node.focus();
+  /** The error screen of the player file: it names the page and takes the focus. */
+  function showLoadError(heading: HTMLElement) {
+    document.title = 'We could not load this lesson - Other Tongue';
+    heading.focus();
+  }
 </script>
 
 <svelte:window onpopstate={followAddress} />
@@ -70,7 +74,7 @@
       <LessonPlayer {lessonId} onexit={closeLesson} />
     {:catch}
       <main class="fallback">
-        <h1 tabindex="-1" use:focusOnShow>We could not load this lesson.</h1>
+        <h1 tabindex="-1" use:showLoadError>We could not load this lesson.</h1>
         <p role="alert">Connect to the internet, then try again.</p>
         <div class="actions">
           <button type="button" onclick={() => location.reload()}>Try again</button>

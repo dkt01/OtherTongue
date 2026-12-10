@@ -124,8 +124,22 @@ test('with "English" off, a letter keeps its name, also for a screen reader', as
   );
 });
 
-test('the home screen counts the due reviews', async ({ page }) => {
-  const quiz = rows((row) => {
+/** A review of `itemRef` that was answered long ago, so its card is due. */
+const reviewed = (itemRef: string, lessonId: string) => ({
+  type: 'srs.reviewed',
+  occurredAt: '2026-01-01T10:00:00.000Z',
+  payload: {
+    itemRef,
+    quizType: 'recognition',
+    promptFacet: 'script',
+    answerFacet: 'gloss',
+    grade: 'correct',
+    lessonId,
+  },
+});
+
+const quizCourse = () =>
+  rows((row) => {
     if (row.id !== 'te-lesson-1') return;
     row.steps = [
       {
@@ -140,24 +154,39 @@ test('the home screen counts the due reviews', async ({ page }) => {
       },
     ];
   });
-  await openHome(page, '/', quiz);
+
+test('the home screen counts the due reviews', async ({ page }) => {
+  await openHome(page, '/', quizCourse());
   await expect(page.getByText('due for review')).toHaveCount(0);
-  await addEvents(page, [
-    ...completed('te-lesson-1'),
-    {
-      type: 'srs.reviewed',
-      occurredAt: '2026-01-01T10:00:00.000Z',
-      payload: {
-        itemRef: 'te-amma',
-        quizType: 'recognition',
-        promptFacet: 'script',
-        answerFacet: 'gloss',
-        grade: 'correct',
-        lessonId: 'te-lesson-1',
-      },
-    },
-  ]);
+  await addEvents(page, [...completed('te-lesson-1'), reviewed('te-amma', 'te-lesson-1')]);
   await expect(page.getByText('1 item is due for review.')).toBeVisible();
+});
+
+test('the course does not wait for a voice list that never arrives', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { getVoices: () => [], addEventListener: () => {}, removeEventListener: () => {} },
+    });
+  });
+  // With the clock stopped, the 2 second wait for the voice list ends only when the test says so.
+  await page.clock.install();
+  await openHome(page, '/', quizCourse());
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await addEvents(page, [...completed('te-lesson-1'), reviewed('te-amma', 'te-lesson-1')]);
+
+  await expect(paneHeading(page, 'First letters')).toBeVisible();
+  await expect(page.getByText('due for review')).toHaveCount(0);
+  await page.clock.runFor(2000);
+  await expect(page.getByText('1 item is due for review.')).toBeVisible();
+});
+
+test('a letter tile says if the letter is in review', async ({ page }) => {
+  await openHome(page, '/script');
+  await addEvents(page, [reviewed('te-a', 'te-lesson-2')]);
+  const tiles = page.locator('.letters').getByRole('listitem');
+  await expect(tiles.nth(0)).toHaveText(/short a\s*a\s*In review/);
+  await expect(tiles.nth(1)).toHaveText(/long a\s*aa\s*Not yet in review/);
 });
 
 test('with no "Next", the screen says what is left', async ({ page }) => {
@@ -191,9 +220,7 @@ test('with no "Next" on the script path after a reset, it says how many are not 
     { type: 'lesson.reset', payload: { lessonId: 'te-lesson-2' } },
   ]);
   await expect(paneHeading(page, 'No next script lesson')).toBeVisible();
-  await expect(
-    page.getByText('1 script lesson is not done. Open them from the list.'),
-  ).toBeVisible();
+  await expect(page.getByText('1 script lesson is not done. Open it from the list.')).toBeVisible();
   await expect(page.getByRole('button', { name: /Unit 1\. Family .* 1 not done/ })).toBeVisible();
 });
 
@@ -228,8 +255,19 @@ test('loading, then an error that takes the focus, then "Try again"', async ({ p
   await expect(page.getByRole('button', { name: 'Try again' })).toBeFocused();
 
   await page.unroute('**/packs/te-core/**');
+  let answer = () => {};
+  const waiting = new Promise<void>((resolve) => (answer = resolve));
   await serveCourse(page);
+  // The last route runs first: it holds the pack until the test has looked at the focus.
+  await page.route('**/packs/te-core/**', async (route) => {
+    await waiting;
+    await route.fallback();
+  });
   await page.keyboard.press('Enter');
+  // The button is gone while the app loads, so the heading has the focus.
+  await expect(page.getByRole('status')).toHaveText('Loading your lessons…');
+  await expect(h1(page)).toBeFocused();
+  answer();
   await expect(h1(page)).toHaveText('Welcome');
   await expect(h1(page)).toBeFocused();
 });
@@ -241,6 +279,9 @@ test('a pack with no lessons shows an empty state', async ({ page }) => {
   );
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'No lessons yet' })).toBeVisible();
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await expect(page.getByRole('heading', { name: 'No lessons yet' })).toBeVisible();
+  await expect(h1(page)).toBeFocused();
   await tab(page, 'Script').click();
   await expect(page.getByRole('heading', { name: 'No script lessons yet' })).toBeVisible();
 });

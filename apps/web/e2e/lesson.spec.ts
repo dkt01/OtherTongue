@@ -309,6 +309,7 @@ test('when the player cannot load, the error screen has a way home', async ({ br
   await page.goto(`/lesson/${LESSON_ID}`);
   await expect(heading(page)).toHaveText('We could not load this lesson.');
   await expect(heading(page)).toBeFocused();
+  await expect(page).toHaveTitle('We could not load this lesson - Other Tongue');
   await expect(button(page, 'Try again')).toBeVisible();
   await button(page, 'Back to the path').click();
   await expect(heading(page)).toHaveText('Welcome');
@@ -559,6 +560,7 @@ test('a lesson with a missing record shows the content update screen', async ({ 
   await openLesson(page, { data });
   await expect(heading(page)).toHaveText('We could not load this lesson.');
   await expect(page.getByRole('alert')).toContainText('This lesson needs a content update.');
+  await expect(page).toHaveTitle('We could not load this lesson - Other Tongue');
 });
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];

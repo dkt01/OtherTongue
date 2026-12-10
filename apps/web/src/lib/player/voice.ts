@@ -5,6 +5,14 @@ export function isTeluguVoice(voice: { lang: string }): boolean {
   return voice.lang.split(/[-_]/)[0]?.toLowerCase() === 'te';
 }
 
+/**
+ * The app uses the device voice if the device has a Telugu one and the learner did not answer "No"
+ * to the voice check (docs/specs/spaced-repetition.md section 6, step 4).
+ */
+export function usableVoice(found: boolean, check: { answer: string } | null): boolean {
+  return found && check?.answer !== 'no';
+}
+
 export const VOICE_LIST_TIMEOUT_MS = 2000;
 
 type Synth = Pick<SpeechSynthesis, 'getVoices' | 'addEventListener' | 'removeEventListener'>;

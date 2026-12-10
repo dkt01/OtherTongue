@@ -15,6 +15,9 @@ export function parseHomePath(pathname: string): HomeRoute {
   return { tab: match[1] as Tab, selected: match[2] ?? null };
 }
 
+/** The address of the player for one lesson. */
+export const lessonPath = (lessonId: string) => `/lesson/${lessonId}`;
+
 export function homePath({ tab, selected }: HomeRoute): string {
   if (selected) return `/${tab}/${selected}`;
   return tab === 'script' ? '/script' : '/';

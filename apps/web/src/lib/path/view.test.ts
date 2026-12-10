@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LessonProgress } from '../events/progress';
 import { courseRows } from '../../test/course-fixtures';
 import { buildCourse } from './course';
-import { homePath, parseHomePath } from './routes';
-import { kicker, plural, statusLine } from './view';
+import { cardText, kicker, lessonsInTab, noNextText, plural, statusLine, unitsInTab } from './view';
 
 const progress = (change: Partial<LessonProgress>): LessonProgress => ({
   lessonId: 'te-lesson-1',
@@ -48,24 +47,70 @@ describe('kicker and plural', () => {
   });
 });
 
-describe('home addresses', () => {
-  it.each([
-    ['/', 'lessons', null],
-    ['/script', 'script', null],
-    ['/script/', 'script', null],
-    ['/lessons/te-lesson-1', 'lessons', 'te-lesson-1'],
-    ['/script/te-lesson-2', 'script', 'te-lesson-2'],
-  ] as const)('reads %s', (path, tab, selected) => {
-    expect(parseHomePath(path)).toEqual({ tab, selected });
+describe('the lessons of a tab', () => {
+  const course = buildCourse(courseRows);
+
+  it('has every lesson on "Lessons", and the script lessons on "Script"', () => {
+    expect(lessonsInTab(course.lessons, 'lessons')).toEqual(course.lessons);
+    expect(lessonsInTab(course.lessons, 'script').map((l) => l.id)).toEqual([
+      'te-lesson-2',
+      'te-lesson-4',
+    ]);
   });
 
-  it.each(['/nothing', '/lessons/A', '/script/a/b'])('shows the list for %s', (path) => {
-    expect(parseHomePath(path)).toEqual({ tab: 'lessons', selected: null });
+  it('leaves out a unit with no lesson in the tab', () => {
+    const speechOnly = { ...course.units[1]!, lessons: [course.lessons[0]!] };
+    expect(unitsInTab([course.units[0]!, speechOnly], 'script')).toMatchObject([
+      { id: 'te-unit-1', lessons: [{ id: 'te-lesson-2' }] },
+    ]);
+  });
+});
+
+describe('cardText', () => {
+  const lesson = buildCourse(courseRows).lessons[1]!;
+  const options = { tab: 'lessons', isNext: true, firstRun: false, progress: undefined } as const;
+
+  it('words the next lesson, also on the first run and on the Script tab', () => {
+    expect(cardText(lesson, options)).toEqual({
+      lead: 'Next lesson · Unit 1 · Lesson 2 · Script',
+      status: undefined,
+      openLabel: 'Open next lesson',
+    });
+    expect(cardText(lesson, { ...options, firstRun: true })).toMatchObject({
+      lead: 'First lesson · Unit 1 · Lesson 2 · Script',
+      openLabel: 'Start lesson 2',
+    });
+    expect(cardText(lesson, { ...options, tab: 'script' })).toMatchObject({
+      lead: 'Next script lesson · Unit 1 · Lesson 2',
+      openLabel: 'Open script lesson',
+    });
   });
 
-  it('writes the address that it reads', () => {
-    for (const path of ['/', '/script', '/lessons/te-lesson-1', '/script/te-lesson-2']) {
-      expect(homePath(parseHomePath(path))).toBe(path);
-    }
+  it('gives the state of a lesson that is not "Next"', () => {
+    expect(cardText(lesson, { ...options, isNext: false })).toEqual({
+      lead: 'Unit 1 · Lesson 2 · Script',
+      status: 'Not started',
+      openLabel: 'Open lesson',
+    });
+  });
+});
+
+describe('noNextText', () => {
+  it('says that every lesson is done, for many and for one', () => {
+    expect(noNextText('script', 8, 0)).toEqual({
+      heading: 'All script lessons done',
+      text: 'You did all 8 script lessons that are in the app now.',
+    });
+    expect(noNextText('lessons', 1, 0).text).toBe('You did the 1 lesson that is in the app now.');
+  });
+
+  it('says how many are not done, for many and for one', () => {
+    expect(noNextText('lessons', 8, 2)).toEqual({
+      heading: 'No next lesson',
+      text: '2 lessons are not done. Open them from the list.',
+    });
+    expect(noNextText('script', 8, 1).text).toBe(
+      '1 script lesson is not done. Open it from the list.',
+    );
   });
 });

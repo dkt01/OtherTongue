@@ -1,6 +1,7 @@
 /** The words that the home screen shows, built from the course and the progress. */
 import type { LessonProgress } from '../events/progress';
-import type { CourseLesson } from './course';
+import type { CourseLesson, Unit } from './course';
+import type { Tab } from './routes';
 
 export type LessonState = 'done' | 'started' | 'not-started';
 
@@ -43,3 +44,58 @@ export function statusLine(progress: LessonProgress | undefined, locale = 'en-GB
 
 export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
+
+/** The Script tab has the script lessons only. */
+export function lessonsInTab(lessons: readonly CourseLesson[], tab: Tab): CourseLesson[] {
+  return lessons.filter((l) => tab !== 'script' || l.strand === 'script');
+}
+
+/** The units with a lesson in the tab, each with those lessons only. */
+export function unitsInTab(units: readonly Unit[], tab: Tab): Unit[] {
+  return units
+    .map((unit) => ({ ...unit, lessons: lessonsInTab(unit.lessons, tab) }))
+    .filter((unit) => unit.lessons.length > 0);
+}
+
+/** The words of a lesson card: the line above the title, the state line and the button. */
+export function cardText(
+  lesson: CourseLesson,
+  {
+    tab,
+    isNext,
+    firstRun,
+    progress,
+  }: { tab: Tab; isNext: boolean; firstRun: boolean; progress: LessonProgress | undefined },
+): { lead: string; status: string | undefined; openLabel: string } {
+  if (!isNext) {
+    return { lead: kicker(lesson), status: statusLine(progress), openLabel: 'Open lesson' };
+  }
+  if (tab === 'script') {
+    return {
+      lead: kicker(lesson, 'Next script lesson', false),
+      status: undefined,
+      openLabel: 'Open script lesson',
+    };
+  }
+  return {
+    lead: kicker(lesson, firstRun ? 'First lesson' : 'Next lesson'),
+    status: undefined,
+    openLabel: firstRun ? `Start lesson ${lesson.number}` : 'Open next lesson',
+  };
+}
+
+/** What takes the place of the next lesson when there is none. */
+export function noNextText(tab: Tab, total: number, notDone: number) {
+  const kind = tab === 'script' ? 'script lesson' : 'lesson';
+  if (notDone === 0) {
+    const which = total === 1 ? `the 1 ${kind} that is` : `all ${total} ${kind}s that are`;
+    return { heading: `All ${kind}s done`, text: `You did ${which} in the app now.` };
+  }
+  return {
+    heading: `No next ${kind}`,
+    text:
+      notDone === 1
+        ? `1 ${kind} is not done. Open it from the list.`
+        : `${notDone} ${kind}s are not done. Open them from the list.`,
+  };
+}

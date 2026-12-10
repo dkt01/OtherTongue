@@ -21,7 +21,11 @@
         <strong>{letter.meaning}</strong>
         {#if visible.romanization}<span lang="te-Latn">{letter.romanization}</span>{/if}
         <span class="small">
-          {#if on}<Icon name="check" /> In review{:else}Not yet{/if}
+          {#if on}
+            <Icon name="check" /> In review
+          {:else}
+            Not yet<span class="visually-hidden">&#32;in review</span>
+          {/if}
         </span>
       </li>
     {/each}

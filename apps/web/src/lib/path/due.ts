@@ -16,9 +16,22 @@ export function dueCount(
   canPlay: boolean,
 ): number {
   const items = indexRecords(itemRecords(rows)).items;
-  // The rows do not keep the pack mode. A strict pack never has a draft lesson.
+  // Known gap (bead OtherTongue-wuo0): the installer does not store the manifest `mode`, so it is
+  // inferred here. A strict pack never has a draft lesson. An alpha pack with no draft lesson
+  // would count as strict, and its items that are not native-verified would not count.
   const strict = !course.lessons.some((l) => l.draft);
-  // Step 4: the targets of the source steps.
+  // Step 2: the item is in the pack, and a strict pack also needs it verified. A retired ref is
+  // only an alias row in the pack, so it is not an item. A form counts by its lexeme.
+  const usable = (ref: string) => {
+    const item = items.get(ref);
+    if (!item) return false;
+    if (!strict) return true;
+    const record = (item.kind === 'form' ? item.lexeme : item.spellings) as {
+      verification?: string;
+    };
+    return record.verification === 'native-verified';
+  };
+  // Steps 4 and 5: the targets of the source steps.
   const targets = new Set<string>();
   for (const lesson of course.lessons) {
     if (!completed.has(lesson.id)) continue;
@@ -29,17 +42,5 @@ export function dueCount(
       if (canPlay || !hasAudioFacet(quiz)) targets.add(quiz.target);
     }
   }
-  return due.filter(({ itemRef }) => {
-    // Step 2: the ref is in the pack and is current. A form counts by its lexeme.
-    const item = items.get(itemRef);
-    if (!item) return false;
-    const record = (item.kind === 'form' ? item.lexeme : item.spellings) as {
-      verification?: string;
-      superseded_by?: string;
-    };
-    if (record.superseded_by || (item.spellings as typeof record).superseded_by) return false;
-    if (strict && record.verification !== 'native-verified') return false;
-    // Step 5.
-    return targets.has(itemRef);
-  }).length;
+  return due.filter(({ itemRef }) => usable(itemRef) && targets.has(itemRef)).length;
 }

@@ -3,7 +3,8 @@
   import type { Snippet } from 'svelte';
   import Icon from '../player/Icon.svelte';
   import type { CourseLesson } from './course';
-  import { plainClick } from './press';
+  import { plainClick } from './plain-click';
+  import { lessonPath } from './routes';
   import type { Visible } from './visible';
   import WordList from './WordList.svelte';
 
@@ -46,7 +47,7 @@
 <a
   class="button primary"
   data-focus="open"
-  href="/lesson/{lesson.id}"
+  href={lessonPath(lesson.id)}
   onclick={plainClick(() => onopen(lesson.id))}
 >
   {openLabel}
