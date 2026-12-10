@@ -19,7 +19,7 @@ type StoredLesson = Omit<Lesson, 'language'> & { draft?: boolean };
  * Picks one lesson and the records that it needs: those of its steps, and those of its new items,
  * which the end screen lists. Only those go to the engine, because its answer-conflict pool is the
  * lexemes of this lesson. A record that the pack does not have is left out, and `startLesson`
- * reports it if a step needs it.
+ * reports it if a step or `new_items` needs it.
  */
 function pickLesson(
   rows: readonly (StoredLesson | PlayerRecord)[],
