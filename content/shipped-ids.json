@@ -224,6 +224,27 @@
     }
   },
   {
+    "id": "te-ex-no-change",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
+    "id": "te-ex-no-my-name-lata",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
+    "id": "te-ex-no-problem-polite",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
     "id": "te-ex-ok-bye-now",
     "first_pack": {
       "packId": "te-core",
@@ -252,10 +273,24 @@
     }
   },
   {
+    "id": "te-ex-sorry-ravi-garu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
     "id": "te-ex-thank-you-polite",
     "first_pack": {
       "packId": "te-core",
       "version": 7
+    }
+  },
+  {
+    "id": "te-ex-welcome-ravi-garu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
     }
   },
   {
@@ -336,6 +371,13 @@
     }
   },
   {
+    "id": "te-lesson-apology",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
     "id": "te-lesson-bye-for-now",
     "first_pack": {
       "packId": "te-core",
@@ -368,6 +410,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-lesson-no-welcome",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
     }
   },
   {
@@ -494,6 +543,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-note-two-nos",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
     }
   },
   {

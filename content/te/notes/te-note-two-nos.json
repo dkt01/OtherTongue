@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-two-nos",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Telugu has two common words for no. Use kaadu to say that something is not so: it is not that person or that thing. If someone asks whether your name is Seetha, you can answer kaadu, naa peru latha. Use ledu to say that there is none, or that you do not have it. In a shop, chillara ledu means \"I don't have any change\".",
+  "items": ["te-kaadu", "te-ledu", "te-ex-no-my-name-lata", "te-ex-no-change"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Question words & answers",
+      "supports": ["existence", "meaning"],
+      "note": "For the difference between the two words. Both sample answers are agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-no-name", "pending-les-no-change"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

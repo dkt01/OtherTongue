@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-no-my-name-lata",
+  "language": "te",
+  "script": "కాదు, నా పేరు లత.",
+  "romanization_iso15919": "kādu, nā pēru lata.",
+  "romanization_casual": ["kaadu naa peru latha", "kadu na peru lata"],
+  "translation_en": "No, my name is Latha.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Introducing yourself and Question words & answers",
+      "supports": ["existence", "form"],
+      "note": "For the word for no and the name pattern. The whole line is agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-no-name"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
