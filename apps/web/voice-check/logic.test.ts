@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { isTeluguVoice } from '../src/lib/player/voice';
 import { ITEMS } from './items';
 import {
   buildReport,
-  isTeluguLang,
   pickVoice,
   teluguVoices,
   voiceKey,
@@ -20,24 +20,18 @@ const hindi = voice('Hindi', 'hi-IN');
 const online = voice('Telugu online', 'te-IN', { localService: false });
 const local = voice('Telugu local', 'te-IN');
 
-describe('isTeluguLang', () => {
-  it.each(['te', 'te-IN', 'te_IN', 'TE-in', 'tel', 'tel-IND'])('accepts %s', (lang) => {
-    expect(isTeluguLang(lang)).toBe(true);
-  });
-
-  it.each(['', 'en-IN', 'ta-IN', 'ten', 'tet-TL', 'tem', 'telugu', 'en-te', 'te1'])(
-    'rejects "%s"',
-    (lang) => {
-      expect(isTeluguLang(lang)).toBe(false);
-    },
-  );
-});
-
 describe('voice selection', () => {
   it('never returns a voice of another language', () => {
     expect(teluguVoices([english, hindi])).toEqual([]);
     expect(pickVoice([english, hindi], voiceKey(english))).toBeUndefined();
     expect(pickVoice([], '')).toBeUndefined();
+  });
+
+  it('uses the rule of the app for a Telugu voice (ADR-0006 D9)', () => {
+    const langs = ['te', 'te-IN', 'te_IN', 'TE-in', 'tel', 'tel-IND', 'tet-TL', 'en-IN', ''];
+    const voices = langs.map((lang) => voice(lang, lang));
+    expect(teluguVoices(voices)).toHaveLength(4);
+    expect(new Set(teluguVoices(voices))).toEqual(new Set(voices.filter(isTeluguVoice)));
   });
 
   it('prefers an on-device voice, because it works offline', () => {
@@ -95,7 +89,21 @@ describe('buildReport', () => {
     expect(report).toContain('Telugu voice selected: Telugu local (te-IN)');
     expect(report).toContain('- 01 అమ్మ (amma): spoke [Telugu local; installed app, offline]');
     expect(report).toContain('- 02 నాన్న (nanna): not tried');
+    expect(report).toContain('An iPhone or iPad can report an old OS version.');
     expect(report.match(/^- (L\d|\d\d) /gm)).toHaveLength(ITEMS.length);
+  });
+
+  it('prints the start-to-end time of an item, to show a silent "spoke"', () => {
+    const result = { outcome: 'spoke', voice: 'V', mode: 'browser tab, online', ms: 40 };
+    expect(buildReport({ ...data, results: new Map([['01', result]]) })).toContain(
+      'spoke [V; browser tab, online; 0.04 s from start to end]',
+    );
+  });
+
+  it('asks the tester to type the OS version', () => {
+    expect(buildReport({ ...data, typedOsVersion: ' ' })).toContain(
+      'OS version typed by the tester: not typed. Please type it here:',
+    );
   });
 
   it('says when the browser gives no OS version and there is no Telugu voice', () => {

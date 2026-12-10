@@ -6,9 +6,12 @@ describe('isTeluguVoice', () => {
   it.each(['te', 'te-IN', 'TE-in', 'te_IN'])('accepts %s', (lang) => {
     expect(isTeluguVoice({ lang })).toBe(true);
   });
-  it.each(['tet', 'tet-TL', 'en-IN', ''])('rejects %j', (lang) => {
-    expect(isTeluguVoice({ lang })).toBe(false);
-  });
+  it.each(['tet', 'tet-TL', 'tel', 'tel-IND', 'telugu', 'te1', 'ta-IN', 'en-IN', 'en-te', ''])(
+    'rejects %j',
+    (lang) => {
+      expect(isTeluguVoice({ lang })).toBe(false);
+    },
+  );
 });
 
 /** A voice list that is empty until `load`. */

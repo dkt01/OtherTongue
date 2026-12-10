@@ -113,6 +113,17 @@ td {
   background: var(--bg);
 }
 
+/* On a very short screen, sticky controls would cover most of the list. */
+@media (max-height: 30rem) {
+  .controls {
+    position: static;
+  }
+
+  html {
+    scroll-padding-top: 0;
+  }
+}
+
 .controls p {
   flex-basis: 100%;
   min-height: 1.5rem;

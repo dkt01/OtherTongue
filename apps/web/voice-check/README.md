@@ -9,7 +9,14 @@ The page:
 - makes a text report that you can copy;
 - works in airplane mode after the first load.
 
-It sends no data. Its content security policy blocks requests from the page (`connect-src 'none'`). Two things are outside the page: GitHub sees the normal requests that load it, and a voice marked "online" can send the test words to the company that makes the voice.
+It sends no data. Its content security policy blocks requests from the page (`connect-src 'none'`). The page cannot control two things:
+
+- GitHub sees the normal requests that load the page.
+- A voice marked "online" can send the test words to the company that makes the voice.
+
+All GitHub Pages sites of one account share the origin `https://dkt01.github.io`, so they can read each other's stored data. Keep this page free of personal data and secrets.
+
+The page counts a voice as Telugu by the same rule as the app (`isTeluguVoice` in `../src/lib/player/voice.ts`): the language is `te`, or starts with `te-` or `te_`. If the voice table shows a Telugu voice that the page does not count, write that in your notes.
 
 ## Address
 
@@ -33,10 +40,11 @@ Use at least 1 iPhone (Safari) and 1 Android phone (Chrome). Do these steps on e
 1. Turn the sound up. On an iPhone, also turn silent mode off.
 2. Open the address. Wait for **Saved for offline use**.
 3. Read the line under **1. Voices**. It says if the phone has a Telugu voice. If it has none, do [Get a Telugu voice](#get-a-telugu-voice) first, but copy a report before you do.
-4. Tap **Speak all** and listen. The result "spoke" means only that the browser said so. Judge the sound yourself.
-5. Score what you hear from 1 to 5 (correct and natural).
-6. Under **3. Report**, type the OS version from the phone settings. Tap **Copy report**.
-7. Paste the report into a note or a message to yourself. Fill in the lines under "Tester notes".
+4. Tap **Speak all** and listen. The result "spoke" means only that the browser reported it. The phone can still be silent.
+5. Give what you hear a score from 1 to 5. A score of 5 means correct and natural.
+6. Find the OS version in the phone settings. Type it under **3. Report**. Do not rely on the browser: an iPhone can report an old version.
+7. Tap **Copy report**.
+8. Paste the report into a note or a message to yourself. Fill in the lines under "Tester notes".
 
 ### 2. Installed, in airplane mode
 
@@ -60,9 +68,20 @@ Then close the page, open it again, and check the line under **1. Voices**. If t
 
 ## After the test
 
-1. Paste the reports into the notes of bead OtherTongue-6l7.177 (`bd update OtherTongue-6l7.177 --append-notes "<report>"`). Beads data stays on your computer.
-2. To take the page off the internet: on GitHub, open **Settings**, **Pages**, and unpublish the site.
-3. On the phone, delete the **Voice check** app.
+1. On your computer, save all the reports in one text file, for example `voice-reports.txt`. Keep it outside the repository.
+2. Add the file to the notes of bead OtherTongue-6l7.177. Beads data stays on your computer.
+
+   ```sh
+   bd note OtherTongue-6l7.177 --file voice-reports.txt
+   ```
+
+3. Take the page off the internet. This command deletes the GitHub Pages site of the repository (it needs the [GitHub CLI](https://cli.github.com/)):
+
+   ```sh
+   gh api --method DELETE repos/dkt01/OtherTongue/pages
+   ```
+
+4. On each phone, delete the **Voice check** app.
 
 ## For developers
 
@@ -75,4 +94,4 @@ npm run test:e2e -w apps/web -- voice-check --project=chromium      # Playwright
 npm test -w apps/web -- voice-check                                 # Vitest
 ```
 
-If you add or rename a built file, add it to the list in `public/sw.js`.
+If you add or rename a built file, add it to the list in `public/sw.js`. A Playwright test compares the list with `dist/`.

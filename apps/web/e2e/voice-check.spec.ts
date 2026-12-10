@@ -2,6 +2,7 @@
 // about real voices: bead OtherTongue-6l7.177 tests those on phones.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { readdirSync, readFileSync } from 'node:fs';
 
 // The same port as in playwright.config.ts.
 const ORIGIN = 'http://localhost:4176';
@@ -91,6 +92,7 @@ const spoken = (page: Page) => page.evaluate(() => window.fakeSpeech.spoken);
 const results = (page: Page) => page.locator('[data-item]');
 const voiceStatus = (page: Page) => page.locator('#voice-status');
 const speakStatus = (page: Page) => page.locator('#speak-status');
+const DIST = new URL('../voice-check/dist/', import.meta.url);
 const speakButton = (page: Page, id: string) =>
   page.getByRole('button', { name: new RegExp(`^Speak item ${id}:`) });
 
@@ -187,7 +189,7 @@ test('with no Telugu voice, it says so and never speaks', async ({ page }) => {
   expect(text).toContain('- 01 అమ్మ (amma): not spoken: no Telugu voice');
 });
 
-test('stops speaking when the Telugu voice goes away', async ({ page }) => {
+test('does not speak after the Telugu voice goes away', async ({ page }) => {
   await pretendSpeech(page, [ENGLISH, TELUGU_LOCAL]);
   await open(page);
   await expect(voiceStatus(page)).toContainText('Telugu voice found');
@@ -231,7 +233,7 @@ test('works without speech synthesis', async ({ page }) => {
 
   await expect(voiceStatus(page)).toHaveText('No Telugu voice: this browser cannot speak text.');
   await speakButton(page, '01').click();
-  await expect(results(page).nth(5)).toHaveText('Result: not spoken: no Telugu voice');
+  await expect(page.locator('[data-item="01"]')).toHaveText('Result: not spoken: no Telugu voice');
 });
 
 test('shows the error of the browser for an item', async ({ page }) => {
@@ -270,7 +272,9 @@ test('copies one report with browser, OS version, voices, mode and results', asy
   expect(text).toContain('OS version typed by the tester: 18.6');
   expect(text).toContain('- Samantha | lang=en-US | localService=yes | default=yes');
   expect(text).toContain('- Geeta | lang=te-IN | localService=yes | default=no');
-  expect(text).toContain('- 01 అమ్మ (amma): spoke [Geeta; browser tab, online]');
+  expect(text).toMatch(
+    /- 01 అమ్మ \(amma\): spoke \[Geeta; browser tab, online; \d+\.\d\d s from start to end\]/,
+  );
   expect(text).toContain('- 02 నాన్న (nanna): not tried');
   await expect(page.getByLabel('Report text')).toHaveValue(text.replaceAll('\r\n', '\n'));
 });
@@ -304,7 +308,57 @@ test('installed, with no network after the first load, it opens and speaks', asy
   await expect(page.getByText('Saved for offline use.')).toBeVisible();
   await speakButton(page, '01').click();
   await expect(speakStatus(page)).toHaveText('Item 01: spoke.');
-  expect(await report(page)).toContain('- 01 అమ్మ (amma): spoke [Geeta; installed app, offline]');
+  expect(await report(page)).toContain('- 01 అమ్మ (amma): spoke [Geeta; installed app, offline;');
+});
+
+test('saves every built file for offline use', async ({ page }) => {
+  await open(page);
+
+  const saved = await page.evaluate(async () => {
+    const cache = await caches.open('ot-voice-check-v1');
+    return (await cache.keys()).map((request) => new URL(request.url).pathname);
+  });
+
+  // The service worker does not save itself, and it saves index.html as the folder.
+  const built = readdirSync(DIST, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name !== 'sw.js')
+    .map((entry) => (entry.name === 'index.html' ? '/' : `/${entry.name}`));
+  expect(saved.sort()).toEqual(built.sort());
+});
+
+test('the built page uses relative addresses, because Pages serves a sub-folder', () => {
+  const html = readFileSync(new URL('index.html', DIST), 'utf8');
+  const addresses = [...html.matchAll(/\s(?:href|src)="([^"]*)"/g)].map((match) => match[1]);
+
+  expect(addresses).toHaveLength(5);
+  for (const address of addresses) expect(address).toMatch(/^\.\//);
+});
+
+test('says so when the page cannot be saved for offline use', async ({ page }) => {
+  // A worker whose install fails: `ready` never settles.
+  await page.addInitScript(() => {
+    const worker = Object.assign(new EventTarget(), { state: 'redundant' });
+    Object.defineProperty(navigator.serviceWorker, 'ready', { value: new Promise(() => {}) });
+    navigator.serviceWorker.register = () =>
+      Promise.resolve({ installing: worker, active: null } as unknown as ServiceWorkerRegistration);
+  });
+  await pretendSpeech(page, [TELUGU_LOCAL]);
+  await page.goto('/');
+
+  await expect(page.getByText('Could not save this page for offline use.')).toBeVisible();
+});
+
+test('is quiet while the voice speaks, and shows the item id', async ({ page }) => {
+  await pretendSpeech(page, [TELUGU_LOCAL], 'hangs');
+  await open(page);
+  await expect(page.getByRole('listitem').first()).toContainText('L1 అ');
+
+  await speakButton(page, 'L1').click();
+
+  await expect(results(page).first()).toHaveText('Result: speaking…');
+  await expect(speakStatus(page)).toHaveText('');
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(results(page).first()).toHaveText('Result: not tried');
 });
 
 test('sends no data: no request while in use, and the page blocks fetch', async ({

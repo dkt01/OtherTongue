@@ -1,4 +1,5 @@
 // Pure logic of the device voice check page. No DOM, so Vitest can test it.
+import { isTeluguVoice } from '../src/lib/player/voice';
 import { ITEMS_VERSION, type Item } from './items';
 
 export interface VoiceInfo {
@@ -9,11 +10,6 @@ export interface VoiceInfo {
   voiceURI: string;
 }
 
-/** `te`, `te-IN`, `te_IN` (some Android browsers) or the three-letter code `tel`. */
-export function isTeluguLang(lang: string): boolean {
-  return /^tel?([-_]|$)/i.test(lang);
-}
-
 /**
  * The Telugu voices, best first: on-device voices (they work offline), then India, then the
  * browser default. A voice of another language is never in the result.
@@ -21,7 +17,7 @@ export function isTeluguLang(lang: string): boolean {
 export function teluguVoices<V extends VoiceInfo>(voices: readonly V[]): V[] {
   const rank = (v: V) =>
     (v.localService ? 4 : 0) + (/[-_]IN/i.test(v.lang) ? 2 : 0) + (v.default ? 1 : 0);
-  return voices.filter((v) => isTeluguLang(v.lang)).sort((a, b) => rank(b) - rank(a));
+  return voices.filter(isTeluguVoice).sort((a, b) => rank(b) - rank(a));
 }
 
 export function voiceKey(v: VoiceInfo): string {
@@ -45,6 +41,8 @@ export interface ItemResult {
   outcome: string;
   voice: string;
   mode: string;
+  /** Time from the start event to the end event of the browser. */
+  ms?: number | undefined;
 }
 
 export interface ReportData {
@@ -70,6 +68,11 @@ function localTime(d: Date): string {
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
+/** A very short time can mean that the browser made no sound. */
+function duration(ms: number | undefined): string {
+  return ms === undefined ? '' : `${(ms / 1000).toFixed(2)} s from start to end`;
+}
+
 export function voiceSummary(hasSpeech: boolean, voices: readonly VoiceInfo[]): string {
   if (!hasSpeech) return 'No Telugu voice: this browser cannot speak text.';
   const count = teluguVoices(voices).length;
@@ -89,7 +92,8 @@ export function buildReport(data: ReportData): string {
     `Saved for offline use: ${yesNo(data.savedForOffline)}`,
     `Browser: ${data.userAgent}`,
     `OS version from the browser: ${data.platform || 'not given (see the Browser line)'}`,
-    `OS version typed by the tester: ${data.typedOsVersion.trim() || 'not typed'}`,
+    `OS version typed by the tester: ${data.typedOsVersion.trim() || 'not typed. Please type it here:'}`,
+    'An iPhone or iPad can report an old OS version. The typed version is the correct one.',
     voiceSummary(data.hasSpeech, data.voices),
     `Telugu voice selected: ${chosen ? `${chosen.name} (${chosen.lang})` : 'none'}`,
     '',
@@ -103,14 +107,14 @@ export function buildReport(data: ReportData): string {
     ...data.items.map((item) => {
       const result = data.results.get(item.id);
       const detail = result
-        ? `${result.outcome} [${[result.voice, result.mode].filter(Boolean).join('; ')}]`
+        ? `${result.outcome} [${[result.voice, result.mode, duration(result.ms)].filter(Boolean).join('; ')}]`
         : 'not tried';
       return `- ${item.id} ${item.te} (${item.roman}): ${detail}`;
     }),
     '',
     'Tester notes (write here):',
     '- Did you hear Telugu?',
-    '- Quality from 1 to 5, middle score:',
+    '- Usual score from 1 to 5 (5 is correct and natural):',
     '- Worst items:',
     '- Did you download a voice? Steps and size:',
   ].join('\n');

@@ -1,5 +1,5 @@
 // Speaks one text with one Telugu voice and says what the browser reported.
-import { isTeluguLang } from './logic';
+import { isTeluguVoice } from '../src/lib/player/voice';
 
 export const START_TIMEOUT_MS = 8_000;
 export const END_TIMEOUT_MS = 30_000;
@@ -15,18 +15,21 @@ export const OUTCOME = {
 
 export interface Speaking {
   done: Promise<string>;
+  /** Time from the start event to the end event. Nothing if one of them did not come. */
+  durationMs(): number | undefined;
   stop(): void;
 }
 
 export function speak(synth: SpeechSynthesis, voice: SpeechSynthesisVoice, text: string): Speaking {
   // The last guard: Telugu text must never go to a voice of another language.
-  if (!isTeluguLang(voice.lang)) throw new Error(`Not a Telugu voice: ${voice.lang}`);
+  if (!isTeluguVoice(voice)) throw new Error(`Not a Telugu voice: ${voice.lang}`);
 
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.voice = voice;
   utterance.lang = voice.lang;
 
-  let started = false;
+  let startedAt: number | undefined;
+  let duration: number | undefined;
   let finished = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let resolve: (outcome: string) => void = () => {};
@@ -48,10 +51,15 @@ export function speak(synth: SpeechSynthesis, voice: SpeechSynthesisVoice, text:
 
   utterance.onstart = () => {
     if (finished) return;
-    started = true;
+    startedAt = Date.now();
     limit(END_TIMEOUT_MS, OUTCOME.noEnd);
   };
-  utterance.onend = () => finish(started ? OUTCOME.spoke : OUTCOME.noStart);
+  utterance.onend = () => {
+    if (finished) return;
+    if (startedAt === undefined) return finish(OUTCOME.noStart);
+    duration = Date.now() - startedAt;
+    finish(OUTCOME.spoke);
+  };
   utterance.onerror = (event) => finish(`error: ${event.error || 'unknown'}`);
 
   limit(START_TIMEOUT_MS, OUTCOME.noResponse);
@@ -63,6 +71,7 @@ export function speak(synth: SpeechSynthesis, voice: SpeechSynthesisVoice, text:
 
   return {
     done,
+    durationMs: () => duration,
     stop() {
       if (finished) return;
       finish(OUTCOME.stopped);

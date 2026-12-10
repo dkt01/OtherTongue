@@ -4,7 +4,7 @@ This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, bac
 
 ## Voice check page (GitHub Pages)
 
-The [device voice check page](../apps/web/voice-check/README.md) is a temporary test page, not part of the app. It is the only thing that this project publishes to GitHub Pages. The workflow `.github/workflows/voice-check-pages.yml` builds it and publishes it. It runs only when a person starts it, and only from `main`. The address is `https://dkt01.github.io/OtherTongue/`. A person must first set the Pages source to **GitHub Actions** in the repository settings. The page README has the steps to publish it and to remove it.
+The [device voice check page](../apps/web/voice-check/README.md) is a temporary test page, not part of the app. It is the only thing that this project publishes to GitHub Pages. The workflow `.github/workflows/voice-check-pages.yml` builds it and publishes it. It runs only when a person starts it, and only from `main`. The address is `https://dkt01.github.io/OtherTongue/`. A person must first set the Pages source to **GitHub Actions** in the repository settings. The page README has the steps to publish it and to remove it. All GitHub Pages sites of the account share one origin, so the page must stay free of personal data and secrets.
 
 ## API image
 

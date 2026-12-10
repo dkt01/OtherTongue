@@ -41,14 +41,17 @@ describe('speak', () => {
     const speaking = speak(synth, telugu, 'అమ్మ');
     expect(spoken[0]).toMatchObject({ text: 'అమ్మ', voice: telugu, lang: 'te-IN' });
     spoken[0]?.onstart?.();
+    vi.advanceTimersByTime(1_200);
     spoken[0]?.onend?.();
     await expect(speaking.done).resolves.toBe(OUTCOME.spoke);
+    expect(speaking.durationMs()).toBe(1_200);
   });
 
   it('reports an end with no start', async () => {
     const speaking = speak(synth, telugu, 'అ');
     spoken[0]?.onend?.();
     await expect(speaking.done).resolves.toBe(OUTCOME.noStart);
+    expect(speaking.durationMs()).toBeUndefined();
   });
 
   it('reports the error of the browser', async () => {

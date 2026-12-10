@@ -18,7 +18,7 @@ describe('the test items', () => {
 
   it('copies the words and lines from spikes/tts/clips.js', () => {
     for (const { kind, ...item } of ITEMS.filter((i) => i.kind !== 'letter')) {
-      expect(clips.items, kind).toContainEqual(item);
+      expect(clips.items, `${kind} item ${item.id}`).toContainEqual(item);
     }
   });
 });

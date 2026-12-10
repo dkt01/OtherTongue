@@ -1,5 +1,6 @@
 // Device voice check page (bead OtherTongue-6l7.176). Not part of the learner app.
 // It sends no data: it makes no request of its own, and index.html blocks them (connect-src).
+import { isInstalled } from '../src/lib/events/persist';
 import { ITEMS, type Item } from './items';
 import {
   buildReport,
@@ -10,6 +11,7 @@ import {
   voiceSummary,
   type ItemResult,
 } from './logic';
+import { saveOffline } from './offline';
 import { OUTCOME, speak, type Speaking } from './speak';
 
 // Chromium only. TypeScript has no type for it.
@@ -51,12 +53,7 @@ let savedForOffline = false;
 // True while the browser can still be loading its voice list.
 let waitingForVoices = synth !== undefined;
 let run = 0;
-let current: Speaking | undefined;
-
-const isInstalled = () =>
-  ['standalone', 'fullscreen', 'minimal-ui'].some(
-    (mode) => window.matchMedia(`(display-mode: ${mode})`).matches,
-  ) || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+let current: { speaking: Speaking; item: Item } | undefined;
 
 const mode = () => modeText(isInstalled(), navigator.onLine);
 
@@ -121,15 +118,22 @@ function lookForVoices() {
   poll();
 }
 
-function record(item: Item, outcome: string, voice: string) {
-  results.set(item.id, { outcome, voice, mode: mode() });
+/** The result line of an item. It is not a live region, so a screen reader stays quiet. */
+function showResult(item: Item, text = results.get(item.id)?.outcome ?? 'not tried') {
   const cell = resultCells.get(item.id);
-  if (cell) cell.textContent = `Result: ${outcome}`;
+  if (cell) cell.textContent = `Result: ${text}`;
+}
+
+function record(item: Item, outcome: string, voice: string, ms?: number) {
+  results.set(item.id, { outcome, voice, mode: mode(), ms });
+  showResult(item);
 }
 
 function stopSpeaking() {
   run += 1;
-  current?.stop();
+  if (!current) return;
+  current.speaking.stop();
+  showResult(current.item);
   current = undefined;
 }
 
@@ -142,12 +146,14 @@ async function speakItem(item: Item): Promise<string> {
     showVoices();
     return OUTCOME.noVoice;
   }
-  announce(speakStatus, `Speaking item ${item.id}.`);
+  // No announcement here: a screen reader would talk over the voice under test.
+  speakStatus.textContent = '';
   const speaking = speak(synth, voice, item.te);
-  current = speaking;
+  current = { speaking, item };
+  showResult(item, 'speaking…');
   const outcome = await speaking.done;
   // A stop is not a test result: keep what the item had before.
-  if (outcome !== OUTCOME.stopped) record(item, outcome, voice.name);
+  if (outcome !== OUTCOME.stopped) record(item, outcome, voice.name, speaking.durationMs());
   return outcome;
 }
 
@@ -188,6 +194,8 @@ function showItems() {
     const entry = make('li');
     const text = make('p');
     text.append(
+      make('strong', item.id),
+      ' ',
       make('span', item.te, { lang: 'te' }),
       ' ',
       make('span', item.roman, { lang: 'te-Latn' }),
@@ -232,17 +240,16 @@ async function copyReport() {
   }
 }
 
-async function saveForOffline() {
-  const status = byId('offline-status');
-  try {
-    await navigator.serviceWorker.register('./sw.js');
-    await navigator.serviceWorker.ready;
-    savedForOffline = true;
-    status.textContent = 'Saved for offline use. This page now opens in airplane mode.';
-  } catch {
-    status.textContent =
-      'Could not save this page for offline use. Connect to the internet and reload.';
-  }
+function saveForOffline() {
+  const show = (saved: boolean) => {
+    savedForOffline = saved;
+    byId('offline-status').textContent = saved
+      ? 'Saved for offline use. This page now opens in airplane mode.'
+      : 'Could not save this page for offline use. Connect to the internet and reload.';
+  };
+  // No service worker support, for example in some private windows.
+  if (!('serviceWorker' in navigator)) return show(false);
+  saveOffline(navigator.serviceWorker, show);
 }
 
 async function readPlatform() {
@@ -263,9 +270,9 @@ synth?.addEventListener?.('voiceschanged', showVoices);
 window.addEventListener('online', showMode);
 window.addEventListener('offline', showMode);
 byId('check-voices').addEventListener('click', () => {
-  // Clear first, so that a screen reader reads the answer again.
+  // Clear, then answer in the next frame, so that a screen reader reads the same text again.
   voiceStatus.textContent = '';
-  lookForVoices();
+  requestAnimationFrame(lookForVoices);
 });
 byId('speak-all').addEventListener('click', () => void speakAll());
 byId('stop').addEventListener('click', () => {
@@ -275,5 +282,5 @@ byId('stop').addEventListener('click', () => {
   announce(speakStatus, 'Stopped.');
 });
 byId('copy').addEventListener('click', () => void copyReport());
-void saveForOffline();
+saveForOffline();
 void readPlatform();
