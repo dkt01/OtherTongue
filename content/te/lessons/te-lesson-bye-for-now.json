@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-bye-for-now",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Bye for now, see you again",
+  "new_items": ["te-untanu", "te-malli-kaluddam"],
+  "steps": [
+    { "kind": "present", "items": ["te-untanu", "te-malli-kaluddam"], "say_aloud": true },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-untanu",
+        "answer": "gloss",
+        "choices": ["te-malli-kaluddam", "te-jagratta"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-malli-kaluddam",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-untanu", "te-sare"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-untanu",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-malli-kaluddam", "te-jagratta"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-ok-bye-now", "te-ex-ok-meet-again"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ok-bye-now",
+        "answer": "gloss",
+        "choices": ["te-ex-ok-meet-again", "te-ex-ok-take-care"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-untanu",
+        "prompt": "gloss",
+        "accepts": ["te-vellostanu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": { "type": "recall", "target": "te-malli-kaluddam", "prompt": "gloss" }
+    }
+  ]
+}

@@ -92,8 +92,9 @@ export function checkKin(corpus: Corpus, r: Report): void {
       );
     }
 
-    // Native-verified rule 9: every term lexeme is native-verified too.
-    if (v.state === 'native-verified') {
+    // Native-verified rule 9: every term lexeme is native-verified too. A superseded rule is
+    // frozen and keeps its state (change rule 12), so a later change of a term cannot lower it.
+    if (v.state === 'native-verified' && rec.superseded_by === undefined) {
       rec.terms.forEach((t, i) => {
         const lex = corpus.lexemeById.get(t.id);
         if (lex && lex.rec.verification.state !== 'native-verified') {

@@ -231,6 +231,70 @@ The content author writes `romanization_casual[]`. The app accepts only the list
 
 **Display.** The first item of the list is the main display form (section 1). When the learner types a listed form that is not the main form, the answer is correct and the app shows the other listed forms.
 
+### 4.6 Matching in typed answers and in search
+
+Telugu script is always a way to answer and to search. Romanized input is an extra. It does not replace the on-screen Telugu keyboard ([keyboard.md](keyboard.md)), which stays in scope (human decision, 2026-12-06).
+
+The two uses match in different ways. A quiz marks the learner, so a loose match would accept a different word. Search only shows a list, and the learner picks from it. So an unwanted result does little harm.
+
+| | Typed answer | Dictionary search |
+|---|---|---|
+| Spellings compared | `romanization_casual[]` and the ISO form | The same, and the Latin items of `search_spellings[]` |
+| Normalization | `normalizeLatin` (4.2) | `normalizeLatin`, then also the search key (below) |
+| A spelling that no list holds | Not correct | Found, if its search key matches |
+| Rules | 4.1, 4.5 and [keyboard.md](keyboard.md) 6.4 | This section |
+
+Each quiz type sets the `allowRomanized` flag. When it is false, a romanized answer gives `wrong-script` (keyboard.md 6.4, rule 2). Recall quizzes in the Core track allow romanized answers. Typing quizzes in the digital-writing track require script (keyboard.md section 13, Q2).
+
+**Search key.** Status: proposed. The human decides how loose dictionary search is. The key is proposed until bead OtherTongue-6l7.27 records the human's answer.
+
+The search key applies to a query in Latin letters. Apply these steps in this order, to the query and to each stored Latin spelling:
+
+1. Apply `normalizeLatin`.
+2. Change each `w` to `v`.
+3. Remove each run of `h` after `b`, `c`, `d`, `g`, `j`, `k`, `p`, `s` or `t`. So `th` matches `t`, `dh` matches `d`, and `sh` matches `s`.
+4. Change each run of the same letter to one letter. So a double consonant matches a single one, and `aa`, `ee` and `oo` match `a`, `e` and `o`.
+
+The table shows the source of each rule. E3, A9 and A11 are native speaker answers in the [seed batch review](../../content/review/2026-12-05-seed-batch.md). They are about how people type, not about search. All the rules are `agent-checked` at best (section 4).
+
+| Rule | Source |
+|---|---|
+| `th` and `t`, `dh` and `d`, for త and ద (step 3) | E3, which asked about త and ద only |
+| The same pairs for other letters (step 3) | Agent proposal |
+| A double consonant and a single one (step 4) | Agent proposal. A9 says that both `Annayya` and `Annaya` are common, for that one word. A11 corrects `Gorllu` to `Gorlu`, so some double letters are wrong spellings. |
+| `w` and `v` (step 2) | Agent proposal |
+| The other `h` pairs, for example `bh` and `b` (step 3) | Agent proposal |
+| A repeated vowel letter and a single one, for example `aa` and `a` (step 4) | Agent proposal |
+
+The search key does not change one vowel into another. `ee` does not match `i`, and `oo` does not match `u`. The key also does not match `f` with `ph`, or `z` with `j`. It does not add or remove a `y` at the start of a word. A search for such a spelling works when a spelling list holds it.
+
+**Result order.**
+
+1. First, the words with a spelling that matches the query after `normalizeLatin`.
+2. Then, the words that match only by the search key.
+
+An empty query or an empty key matches nothing.
+
+The dictionary spec (bead OtherTongue-6l7.27) decides these points:
+
+- Whether a query must match a whole word or only a prefix.
+- The order of the words inside each group.
+- How results for English and Telugu-script queries combine with these results.
+- Whether a query needs a minimum length.
+
+A quiz must never use the search key. Example: `kalu` and `kallu` have the same search key, but they are different words.
+
+| Query | Word | Typed answer | Search |
+|---|---|---|---|
+| `tammudu` (listed) | తమ్ముడు | Correct | First group |
+| `thamudu` (not listed) | తమ్ముడు | Not correct | Second group |
+| `kalu` | కాలు (listed) | Not correct (`ambiguous` hint) if another word in the pool also lists `kalu`. Otherwise correct | First group |
+| `kalu` | కళ్ళు (lists `kallu`) | `ambiguous` hint if కాలు is in the pool. If not, not correct | Second group |
+| `carman` (search-only) | చర్మం | Not correct | First group |
+| `wanda` (not listed) | వంద | Not correct | Second group |
+| `mudu` (listed) | మూడు | Correct | First group |
+| `midu` | మూడు | Not correct | Not found |
+
 ## 5. Contents of `romanization_casual[]` for a lexeme
 
 1. Put the main display form first. It is a casual spelling, not the ISO form. Start from the Preferred column of 4.3. The native speaker chooses the main form (R17a to R17d).
@@ -373,6 +437,8 @@ The code is not part of this bead. These tests belong with it (beads i3w.14, 6l7
 8. **Source spelling kept:** every `(s)` item is in the data, even when the native speaker corrected the script.
 9. **Anusvara by position:** `sampada` and `sanpada` match row 67 because both are listed. `rendu` and `remdu` match row 27 because both are listed.
 10. **Typo detector:** the pair మెుగుడు (U+0C46 U+0C41) is not NFC-equal to మొగుడు (U+0C4A). The validator warns on the first and suggests the second. See R10.
+
+11. **Search key (4.6):** each row of the example table in 4.6 gives the stated search result. A second pass changes nothing: `searchKey(searchKey(s))` equals `searchKey(s)`. `compareAnswer` does not use the search key.
 
 ## 8. Sources
 

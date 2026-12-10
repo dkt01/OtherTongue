@@ -19,7 +19,7 @@
 |---|---|
 | Configuration (all settings) | `configuration.md` (planned: bead OtherTongue-uei.7) |
 | Sign-in, sessions, email reset and roles | Decisions: [ADR-0004](adr/0004-authentication-and-sessions.md). Mail settings, limits and alerts: [building.md, Mail settings](building.md#mail-settings). All settings: `configuration.md` (planned: bead OtherTongue-uei.7) |
-| Deployment (Docker Compose, Caddy, TLS, backups) | [deploy.md](deploy.md) (a stub with the API image, DNS and network, DNS updater, email DNS and Caddy parts; the full guide is beads OtherTongue-uei.8 and OtherTongue-uei.59). Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md), [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (TLS at the front reverse proxy) |
+| Deployment (Docker Compose, Caddy, TLS, backups) | [deploy.md](deploy.md) (a stub with the API image, DNS and network, DNS updater, email DNS and Caddy parts; the full guide is beads OtherTongue-uei.8 and OtherTongue-uei.59). Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md), [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (TLS at the front reverse proxy), [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (publish images only from a GitHub release) |
 | Operations (upgrades, restore, certificates, incidents) | `operations.md` (planned: bead OtherTongue-tqm.1) |
 
 ## Project and decisions
@@ -30,6 +30,7 @@
 | Architecture decisions | [adr/](adr/README.md) |
 | One-page decision record that comes before an ADR | [adr/decision-record-template.md](adr/decision-record-template.md) |
 | Spike reports | [spikes/](spikes/) |
+| Device voice check page: publish it and test the Telugu voice of a phone | [../apps/web/voice-check/README.md](../apps/web/voice-check/README.md) |
 | KB-0 keyboard device check: run steps and Android results (throwaway spike) | [../spikes/keyboard-input/README.md](../spikes/keyboard-input/README.md) |
 | Kinship: path notation, term rules, open questions | [specs/kinship.md](specs/kinship.md) |
 | Content files: layout, fields, item IDs, verification, validator (proposed) | [ADR-0008](adr/0008-content-schema.md) |
@@ -38,7 +39,7 @@
 | Lessons, quizzes, script items, the strict lesson mode, refreshers and the lesson engine | Decisions: [ADR-0010](adr/0010-lesson-and-quiz-format.md). Details: [specs/lessons.md](specs/lessons.md) (record fields, validator checks and the engine API) |
 | Spaced repetition: the unit of review, the scheduler, the `srs.reviewed` event and due reviews in lessons | Decisions: [ADR-0011](adr/0011-spaced-repetition-scheduler.md). Details: [specs/spaced-repetition.md](specs/spaced-repetition.md) |
 | Alpha mode: draft lessons, draft audio, the draft banner, Alpha 0 and Alpha 1 packs | Decisions: [ADR-0012](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md). Details: [specs/lessons.md](specs/lessons.md), section "Alpha mode" |
-| Learner progress: the Phase 3 event types, the progress fold, learned words, redo and the fold time budget | Decisions: [ADR-0002](adr/0002-offline-storage-and-sync.md), [ADR-0010](adr/0010-lesson-and-quiz-format.md), [ADR-0011](adr/0011-spaced-repetition-scheduler.md). Details: [specs/progress.md](specs/progress.md) |
+| Learner progress: the Phase 3 event types, the progress fold, learned words, redo, the fold time budget and the reset of Alpha 0 progress in Alpha 1 | Decisions: [ADR-0002](adr/0002-offline-storage-and-sync.md), [ADR-0010](adr/0010-lesson-and-quiz-format.md), [ADR-0011](adr/0011-spaced-repetition-scheduler.md). Details: [specs/progress.md](specs/progress.md) |
 | Evidence: is the 1903 edition of Brown's dictionary public domain? (result: proof fails; use the 1852 edition) | [legal/brown-1903-public-domain.md](legal/brown-1903-public-domain.md) |
 | Software factory rules (agents) | [factory.md](factory.md) |
 | Run factory sessions, also in parallel | [factory.md, section 10](factory.md#10-sessions-and-agent-contexts) |

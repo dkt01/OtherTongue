@@ -195,6 +195,13 @@ export function makeKannuVerified(tree: Tree): Json {
   return k;
 }
 
+/** Make te-tinu `agent-checked`, so that it can replace a superseded item. */
+export function makeTinuShip(tree: Tree): void {
+  const tinu = rec(tree, FILES.tinu);
+  tinu.sources = [{ source: 'te-src-seed-body-parts' }];
+  Object.assign(tinu.verification as Json, { state: 'agent-checked', reviewer: 'linguist' });
+}
+
 /** Run the validator on a tree and give the errors. */
 export function runTree(tree: Tree) {
   return validateContent({ root: writeTree(tree), schemaDir });

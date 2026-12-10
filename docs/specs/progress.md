@@ -4,7 +4,7 @@
 - **Decisions:** [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, sync, derived state), [ADR-0010](../adr/0010-lesson-and-quiz-format.md) section 10 (engine intents), [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) (scheduler and `srs.reviewed`). If this spec and an ADR disagree, the ADR wins. Section 9 lists the ADR-0002 text that this spec changes.
 - **Design:** option B of [design/OtherTongue-6l7.32](../../design/OtherTongue-6l7.32/README.md), chosen by the human on 2026-12-07.
 
-This spec gives the Phase 3 event types, the output of the progress fold, the learned-word rule, the two redo actions and the time budget. It does not repeat the event shape, the sync protocol or the scheduler. It links to them.
+This spec gives the Phase 3 event types, the output of the progress fold, the learned-word rule, the two redo actions and the time budget. It does not repeat the event shape, the sync protocol or the scheduler. It links to them. Section 10 says what happens to Alpha 0 progress when a user gets an account.
 
 ## 1. Event types
 
@@ -291,6 +291,33 @@ Estimate: Core units 1 to 9 have 81 lessons. With about 20 answers for each less
    - Add the `if`/`then` check for `recall` to its schema, so that the two copies stay equal.
    - Its server pattern uses `\d`. Change it to `[0-9]`, and add the real-time check of section 2, server rule 2.
    - Name this spec, section 2, as the source of the server rules. Bead OtherTongue-1k8 follows this spec.
+
+## 10. Alpha 0 progress and Alpha 1 accounts
+
+**Rule:** an Alpha 1 account starts with no progress. The app does not keep the Alpha 0 progress of the device.
+
+The human decided this on 2026-12-09: "I agree with the recommendation for uei.33; alpha testers will be notified that they may encounter resets during development." The recommendation was: do not keep Alpha 0 device progress, and start each Alpha 1 account fresh (bead OtherTongue-uei.33).
+
+Alpha 0 has no accounts. It stores each event with `userId` `local` in the database `ot-user-local`. Bead OtherTongue-uei.47 builds these rules:
+
+1. **No move.** The app never changes the `userId` of a `local` event. It never copies a `local` event to the database of an account.
+2. **No push and no fold.** `local` is not an account. So the app never pushes these events, and it never folds them into the progress of an account (ADR-0002, "Local databases", rules 3 and 4).
+3. **Delete.** If the device has a current user (`currentUserId`, ADR-0002, "Local databases", rule 1), the app deletes `ot-user-local`. It does this after a sign-in and at each app start. If the database does not exist, the app does nothing.
+4. **No question.** The app does not ask the user to confirm the delete. ADR-0002, "Shared devices and sign-out", covers only the database of a user who signed in. `local` never signs in. So those rules, with the confirm step of rule 3, do not apply to `ot-user-local`. This section does not change ADR-0002.
+5. **Failed delete.** A failed or blocked delete does not stop the sign-in or the app start. They do not wait for the delete to succeed. The app tries again at the next start. Rules 1 and 2 apply while the database exists.
+6. **No current user.** An Alpha 1 app with no current user writes no learner event, because it opens only the user database of `currentUserId` (ADR-0002, "Local databases", rule 2). So `ot-user-local` holds only Alpha 0 events. Without a current user, the app does not delete it.
+7. **What stays.** `ot-content` and `ot-settings` stay. They hold no progress.
+
+**Notice to testers.** Before a tester gets an Alpha 1 account, the human tells the tester that progress can reset during development. The notice must say that the Alpha 0 progress does not move to the account. The app needs no screen for this notice.
+
+| Case | Expected |
+|---|---|
+| `ot-user-local` has events. The user signs in. | The account shows only the events of the account. The push sends no `local` event. `ot-user-local` is gone. |
+| `ot-user-local` has events. No user has signed in. | `ot-user-local` stays. |
+| The delete fails at sign-in | The sign-in succeeds. The account shows no `local` progress. The next app start tries the delete again. |
+| A device with no `ot-user-local` | Sign-in works. The app does not create `ot-user-local` for the delete. |
+| The app starts with a current user, and `ot-user-local` exists | The app deletes `ot-user-local`. The app start does not wait for the delete to succeed. |
+| An Alpha 1 app has no current user | The app writes no learner event. |
 
 ## Links
 
