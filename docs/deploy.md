@@ -2,6 +2,10 @@
 
 This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The API image, DNS and network, DNS updater, email DNS, and Caddy parts have been written so far.
 
+## Voice check page (GitHub Pages)
+
+The [device voice check page](../apps/web/voice-check/README.md) is a temporary test page, not part of the app. It is the only thing that this project publishes to GitHub Pages. The workflow `.github/workflows/voice-check-pages.yml` builds it and publishes it. It runs only when a person starts it, and only from `main`. The address is `https://dkt01.github.io/OtherTongue/`. A person must first set the Pages source to **GitHub Actions** in the repository settings. The page README has the steps to publish it and to remove it.
+
 ## API image
 
 `apps/api/Dockerfile` builds the API with the pinned Rust toolchain and copies the release binary into a pinned distroless Debian runtime. The process runs as UID and GID 10001. It listens on port 8080 and logs JSON by default. The image has no shell. See [building.md](building.md) for API settings.

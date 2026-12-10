@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "npm run packs -- --dev && vite",
     "build": "node build.mjs",
+    "build:voice-check": "vite build --config voice-check/vite.config.ts",
     "packs": "node ../../packages/content-tools/src/pack/cli.ts",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
