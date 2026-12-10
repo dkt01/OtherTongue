@@ -113,7 +113,7 @@ In the worktree, run every gate that applies. All must pass before the PR opens.
 - Do not silently change a gate. Do not claim a pass without a run. A PR does not open while a required gate fails, even for a failure on unchanged files. Stop and report it, or fix it first as the bullet above says.
 - If a gate cannot run here (for example a tool is missing), the change cannot affect it, and CI runs it, list it under "Not tested" with the reason. Otherwise stop and report.
 - Rust and web: every command in the "Check and test" table of `docs/building.md`, the same commands that CI runs (including `npm run build` and the bundle budget).
-- End-to-end tests: `npm run test:e2e`, when that script exists.
+- End-to-end tests, when the script `test:e2e` exists: run it on a random port, so that parallel sessions do not collide: `OT_E2E_PORT=$((20000 + RANDOM % 10000)) npm run test:e2e`. In PowerShell: `$env:OT_E2E_PORT = Get-Random -Minimum 20000 -Maximum 30000; npm run test:e2e`. If the run stops with `is already used`, run the same command again to get another port. Do not stop the program that holds the port. See [Run in two worktrees at the same time](../../../docs/building.md#run-in-two-worktrees-at-the-same-time).
 - Content: the content schema validator (when it exists)
 - `pre-commit run --all-files` (when it exists)
 

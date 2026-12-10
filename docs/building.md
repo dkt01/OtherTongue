@@ -209,14 +209,30 @@ To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti -
 
 #### Run in two worktrees at the same time
 
-The tests use 3 ports in a row, 4174 to 4176. A second run on the same ports stops with `... is already used`. To run it at the same time, set `OT_E2E_PORT` to another first port, at least 3 away from the first port of each other run:
+By default, the tests use 3 ports in a row, 4174 to 4176. A second run on the same ports stops with `... is already used`. To run two at the same time, set `OT_E2E_PORT` to another first port. It must be at least 3 away from the first port of each other run.
+
+In a POSIX shell, this command uses ports 5200 to 5202:
 
 ```sh
-OT_E2E_PORT=5200 npm run test:e2e                     # POSIX shell: ports 5200 to 5202
-$env:OT_E2E_PORT = '5200'; npm run test:e2e           # PowerShell
+OT_E2E_PORT=5200 npm run test:e2e
 ```
 
-Use one run for each worktree. Two runs in one worktree write the same `apps/web/dist-e2e/` folder. Do not use a port that browsers block, for example 6000: the tests then fail with `ERR_UNSAFE_PORT`. The TTI budget and the fold-time guard measure time, so another run on the same machine can make them fail. Run them again alone.
+In PowerShell, the variable stays set in your session, so remove it after the run:
+
+```powershell
+$env:OT_E2E_PORT = '5200'
+npm run test:e2e
+Remove-Item Env:OT_E2E_PORT
+```
+
+Use one run for each worktree. Two runs in one worktree write the same build folders, `apps/web/dist-e2e/` and `apps/web/voice-check/dist/`. Do not use a port that browsers block, for example 6000: the tests then fail with `ERR_UNSAFE_PORT`.
+
+The TTI budget and the fold-time guard measure time, so another run on the same machine can make them fail. If one fails, wait until the other run ends. Then run the failed one alone:
+
+```sh
+npm run test:e2e -w apps/web -- --project=tti --no-deps         # TTI budget
+npm run test:e2e -w apps/web -- --project=fold-time --no-deps   # fold-time guard
+```
 
 ### Ubuntu apt source in CI
 

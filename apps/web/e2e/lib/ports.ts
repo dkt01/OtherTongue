@@ -1,5 +1,5 @@
 // The ports of the end-to-end test servers. OT_E2E_PORT moves all three, so that two worktrees
-// can run the tests at the same time (docs/building.md, "End-to-end tests").
+// can run the tests at the same time (docs/building.md, "Run in two worktrees at the same time").
 
 export function portsFrom(value: string | undefined) {
   const first = value ? Number(value) : 4174;
