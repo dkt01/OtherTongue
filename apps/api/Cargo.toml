@@ -13,7 +13,7 @@ workspace = true
 
 [dependencies]
 axum = "0.8.9"
-lettre = { version = "0.11.25", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls-tls"] }
+lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls-tls"] }
 serde = { version = "1.0.229", features = ["derive"] }
 sha2 = "0.11.3"
 # No TLS feature: the database is on the same host or an internal network (ADR-0005).
