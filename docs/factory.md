@@ -166,7 +166,7 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 
 ### Screenshots
 
-<light/dark, phone/desktop; UI changes only. Otherwise delete this section.>
+<UI changes only: one Light and Dark by Phone and Desktop table for each screen. See "Screenshots in a PR". Otherwise delete this section.>
 
 ### Not tested
 
@@ -180,6 +180,35 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 3. Do not put a plain line directly after a list. It becomes part of the last item. End the list with a blank line, then start a new heading.
 4. Use a heading (`###`) for each section, not a bold label at the start of a line.
 5. Keep each bullet to one or two short lines. Move detail into a PR comment or a doc, and link to it.
+
+### Screenshots in a PR
+
+A PR that changes the UI of `apps/web` shows screenshots in the Screenshots section. The human reviews them on GitHub. A file on your machine does not count: upload it. `gh` can upload images.
+
+**Privacy rule** (human decision, 2026-12-10). An uploaded image is public to anyone who has its address, and `gh` cannot delete it. Upload an image only if all of these are true:
+
+- It shows only synthetic data: the test data of the end-to-end tests, the API stub, or the invented text of a mockup.
+- It comes from a server on localhost.
+- It shows only the page. It does not show the browser window or the desktop.
+- It has no personal data and no home-network detail.
+
+If an image meets this rule, upload it. You do not need to ask the human.
+
+**What to show.** For each changed screen: light and dark theme, each on a phone (360x800) and a desktop (1280x800). Show at most 3 screens (12 images) in one PR. Add forced-colors or zoom images only if the bead asks for them. `apps/site` does not need screenshots yet.
+
+**Steps.** Run them from the root of your worktree.
+
+1. Run `npm run screenshots -w apps/web -- --bead <id> --route <route>`. See [PR screenshots](building.md#pr-screenshots) for the routes.
+2. Open each image and look at it. Check the privacy rule.
+3. Put the tables of `scratchpad/<id>/shots/packet-screenshots.md` in the Screenshots section of your body file. Keep them as markdown image links. `gh` does not upload the file of an HTML `<img>` tag.
+4. Run `gh pr edit <n> --body-file <body file> --attach <image> --attach <image>`. The command of step 1 prints all the `--attach` options. `gh pr create` and `gh pr comment` also take `--attach`.
+5. Read the PR body (`gh pr view <n> --json body`). Each image link must start with `https://github.com/user-attachments/`. A link to `scratchpad/` means that the path in the body and the path after `--attach` differ. `gh` puts an image that the body does not link at the end of the body.
+
+**When you write the packet again,** copy the uploaded links from the PR body that is on GitHub. Upload again only if the screens changed. Then take new screenshots and replace the tables.
+
+**A screen that needs a click** has no route. Write a short Playwright script in `scratchpad/<id>/` that uses the same test data, sizes and themes. Make the same table.
+
+**If the upload fails,** run the command again once. If it fails again, write the exact error in the Screenshots section. This is the only case in which a PR says that images are not attached.
 
 ### Cost data for each panel run
 

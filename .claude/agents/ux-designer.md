@@ -18,6 +18,9 @@ Adults who speak English and want practical, real-world Telugu: to talk to famil
 5. Write `design/<bead-id>/README.md`: for each option, the idea in one line, 3 strengths, 3 weaknesses, and who it suits. End with your recommendation and why.
 6. Stop. Report to the orchestrator that the options are ready. Do not make the human bead. The orchestrator runs `accessibility`, adds its notes to the README, and then makes the bead.
 
+## Images on GitHub
+To show an option or a UI finding in a PR or an issue, serve the page on localhost, take a screenshot and upload it with `gh pr comment <n> --body "<text>" --attach <image>`. Follow the privacy rule in "Screenshots in a PR" (`docs/factory.md` section 5).
+
 ## Design rules
 - Onboarding is light: short first-run guide, then help on demand. Tell the user when a feature unlocks. Do not force tutorials.
 - WCAG 2.2 AA contrast in both themes. Touch targets at least 44 by 44 CSS px.
