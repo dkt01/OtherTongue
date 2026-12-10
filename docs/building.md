@@ -158,7 +158,7 @@ the installed workspace dependencies.
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Needs `sh` and `curl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test is skipped on Windows. |
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
-| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts (`node --test`). The tests use fake command output and a fake `bd`, so they need no `gh`, `bd`, Docker or agent tools. CI runs it inside `npm test`. |
+| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, and the [apt source script](#ubuntu-apt-source-in-ci) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
@@ -206,6 +206,20 @@ Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` 
 `fold-time.spec.ts` runs in its own Playwright project, `fold-time`, after the other tests, so that other tests do not take CPU time from it. To run only it, run `npm run test:e2e -w apps/web -- --project=fold-time --no-deps`.
 
 To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti --no-deps`.
+
+### Ubuntu apt source in CI
+
+The end-to-end job installs the system libraries of the browsers with apt. Some GitHub runners have no Ubuntu apt source: `/etc/apt/sources.list.d/ubuntu.sources` is empty. This is a fault of the runner image ([actions/runner-images#15501](https://github.com/actions/runner-images/issues/15501): image `ubuntu-26.04` 20261207.23.1, on some AWS runners). The log of such a runner shows `Cloud: AWS` under `Runner Image Provisioner`, and the install fails with `Unable to locate package`.
+
+Before the install, the step `Ensure the Ubuntu apt source` runs `scripts/ensure-apt-source.sh`:
+
+| The runner | What the step does |
+|---|---|
+| Has an Ubuntu source | Nothing. |
+| Has none | Adds a warning to the run. Writes `ubuntu.sources` again, with the mirror list of the runner (`/etc/apt/apt-mirrors.txt`), or `archive.ubuntu.com` if there is no list. Runs `apt-get update`. |
+| Has none, and apt still finds no Ubuntu package | Fails. The error says `The runner has no Ubuntu apt source`. Run the job again. |
+
+A new job that installs packages with apt on the runner needs the same step. When GitHub fixes the image, you can remove the step, the script and its test.
 
 ### App icons
 
