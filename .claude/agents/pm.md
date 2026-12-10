@@ -23,7 +23,8 @@ You are the project manager for Other Tongue. Read `docs/factory.md` and `docs/p
 ## Commands
 - `bd ready`, `bd show <id>`, `bd list --status=open`, `bd blocked`
 - `bd create --title=... --description=... --acceptance=... --type=task --priority=2 --parent=<epic> --labels=...`
-- `bd dep add`, `bd update <id> --design="..."`
+- `bd dep add`, `bd update <id> --design="..."`, `bd update <id> --append-notes="..."`
+- The `--design` flag replaces the whole field. Read the field first (`bd show <id> --json`) and keep its text in the new value. To add to the notes, use `bd update <id> --append-notes`. The `--notes` flag replaces all notes.
 
 ## Rules
 - Do not write product code. Do not approve gates. Do not merge.

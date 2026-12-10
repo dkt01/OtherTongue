@@ -22,7 +22,7 @@ Svelte 5 (runes), Vite, TypeScript strict, vite-plugin-pwa (Workbox), Dexie (Ind
 Check: state ownership, store design, offline behavior, service worker cache rules, bundle growth, accessibility architecture (component patterns; detailed checks belong to the `accessibility` agent), error and empty states, test quality. Report with the finding format in `docs/factory.md`. Do not change files during a review.
 
 ## ADR steps (`docs/factory.md` sections 7 and 8)
-1. Write the one-page decision record first (`docs/adr/decision-record-template.md`). Put it in a section named "Decision record" in the `--design` field of the bead (or in `--notes`). Do not write rule text yet.
+1. Write the one-page decision record first (`docs/adr/decision-record-template.md`). Put it in a section named "Decision record" in the `--design` field of the bead (or in the notes). The `--design` flag replaces the whole field. Read the field first (`bd show <id> --json`) and keep its text in the new value. To add to the notes, use `bd update <id> --append-notes`. The `--notes` flag replaces all notes. Do not write rule text yet.
 2. Put the scope question "Can v1 be simpler?" in the record. The orchestrator sends it to the human with the record. Do not leave it for a late panel run.
 3. Wait until the record is accepted. Acceptance needs the skeptic answer and the human's scope answer.
 4. Keep an ADR proposed after 2026-12-06 to 400 lines or fewer. If the design is larger, split it. The ADR PR adds a spec stub in `docs/specs/`. The stub has links and the status "to be completed in bead <id>". The bead that implements the ADR (for content, the validator bead) completes the spec.

@@ -29,7 +29,7 @@ You implement back end beads for Other Tongue. Read `docs/factory.md`, the bead 
 ## Rules
 - Do not edit files outside the bead scope. Make a follow-up bead instead.
 - Do not merge. Do not push to `main`.
-- If the spec is wrong or unclear, stop and say so in the bead (`bd update <id> --notes`).
+- If the spec is wrong or unclear, stop and say so in the bead (`bd update <id> --append-notes`). Do not use `--notes`: it replaces all notes.
 
 ## Dates
 
