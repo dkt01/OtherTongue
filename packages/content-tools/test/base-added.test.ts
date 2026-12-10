@@ -184,8 +184,8 @@ describe('every item of a new file is new', () => {
 });
 
 describe('the targets of new evidence (section 10)', () => {
-  const run = (file: string, covers: string[], targets: string[]) =>
-    compare(cite(file, { covers, targets }), answered).errorLines;
+  const run = (file: string, covers: string[], targets: string[], setup = answered) =>
+    compare(cite(file, { covers, targets }), setup).errorLines;
   const bad = (target: string) =>
     new RegExp(
       `evidence\\[1\\]\\.targets: new evidence: "${target.replace('.', '\\.')}" is not a target`,
@@ -209,9 +209,14 @@ describe('the targets of new evidence (section 10)', () => {
   });
 
   test('a kin aspect takes a path of the rule', () => {
-    for (const aspect of ['kin-term', 'kin-use']) {
-      assert.deepEqual(run(FILES.kin, [aspect], ['W.eB']), []);
-      assertOneError(run(FILES.kin, [aspect], ['W.yB']), bad('W.yB'));
+    // Kin rule 9: only a rule with this basis can have evidence that covers kin-path.
+    const native = (base: Tree) => {
+      answered(base);
+      kin(base).basis = 'native-answer';
+    };
+    for (const aspect of ['kin-term', 'kin-use', 'kin-path']) {
+      assert.deepEqual(run(FILES.kin, [aspect], ['W.eB'], native), []);
+      assertOneError(run(FILES.kin, [aspect], ['W.yB'], native), bad('W.yB'));
     }
   });
 
@@ -298,10 +303,21 @@ describe('a row that does not name the record gives a warning (batch file rule 6
     assert.deepEqual(warnings('Is *కళ్ళు* right?', FILES.kannu), []);
   });
 
-  test('the script must match whole grapheme clusters', () => {
-    // కంటి is a form. కంటే ends in another cluster, and కంటికి holds కంటి.
-    assert.equal(warnings('Is కంటే right?', FILES.kannu).length, 1);
+  test('the script must match whole aksharas', () => {
+    // కంటి is a form. కంటికి holds it as whole aksharas. కంటిం holds its characters, but the
+    // last akshara there is టిం, not టి.
     assert.deepEqual(warnings('Is కంటికి right?', FILES.kannu), []);
+    assert.equal(warnings('Is కంటిం right?', FILES.kannu).length, 1);
+    // బావి holds the characters of the term బావ, and ends in వి.
+    assert.equal(warnings('Is it బావి?', FILES.kin).length, 1);
+  });
+
+  test('a conjunct is one akshara', () => {
+    const conjunct = (base: Tree) => void (kannu(base).script = 'క్ష');
+    // పక్ష is the aksharas ప and క్ష. So it holds the script క్ష, but not the script ష.
+    assert.deepEqual(warnings('Is పక్ష right?', FILES.kannu, conjunct), []);
+    const tail = (base: Tree) => void (kannu(base).script = 'ష');
+    assert.equal(warnings('Is పక్ష right?', FILES.kannu, tail).length, 1);
   });
 
   test('a kin path of the rule or the script of a term is enough', () => {

@@ -356,7 +356,7 @@ Output and exit codes:
 | Append-only evidence (change rule 3) | An `evidence` or `reopened` item of the base that is removed or edited. |
 | Reopen (change rule 4) | A changed aspect field with no new `reopened` item for the aspect and target. See [Reopened items](#reopened-items). |
 | New evidence (change rule 6) | A new evidence item whose batch file or row is not at the base, or whose row is not answered at the base. See [New evidence and reopened items](#new-evidence-and-reopened-items). |
-| Revision of a new item (section 10, evidence and reopened item) | A new `evidence` or `reopened` item whose `revision` is not the `revision` of the record. |
+| Revision of a new evidence or reopened item (section 10) | A new `evidence` or `reopened` item whose `revision` is not the `revision` of the record. |
 | Targets of new evidence (section 10, evidence item) | A target that no aspect in `covers` allows. |
 | Kin paths (section 7, kin rule 7) | A new `evidence` or `reopened` item of a kin rule with a target that is not one of its `paths`. |
 | Demotion (change rule 5) | A `native-verified` item that gets a `reopened` item and keeps its state. A new `reviewer` or `promoted_by` while the state stays `native-verified`. |
@@ -406,7 +406,7 @@ A `native-verified` item with a new `reopened` item must drop to `agent-checked`
 These rules check only the items that your change adds. An item of the base stays valid when the record changes later.
 
 - An evidence item is new when the base record has no item with the same `batch` and `item`. A `reopened` item is new when the base record has no equal item. In a new file, every item is new.
-- A new evidence item needs its answered row at the base. So merge the answer first, then cite it in a later PR.
+- A new evidence item needs its answered row at the base. Merge the answer first. Cite it in a later PR.
 - A new item has the `revision` that the record has in your folder.
 - Each target of a new evidence item fits one or more aspects in `covers`:
 
@@ -419,7 +419,13 @@ These rules check only the items that your change adds. An item of the base stay
 
 - A kin rule can drop a path. Old items that name the path stay. They give no error and do not count for coverage.
 
-A new evidence item gives a warning (batch file rule 6) when its row holds none of these: the `script` of the record or of a form, a path of the kin rule, or the `script` of a lexeme in `terms` or `candidates`. Check that the row is about the record. A script must match whole grapheme clusters (the characters that a reader sees). A path must stand alone: `B` does not match `eB` or `W.B`. A note has no script and no path, so its new evidence always gives this warning.
+A new evidence item gives a warning (batch file rule 6) when its row holds none of these:
+
+- The `script` of the record or of a form.
+- A path of the kin rule.
+- The `script` of a lexeme in `terms` or `candidates`.
+
+When you see the warning, check that the row is about the record. A script must match whole aksharas: బావ does not match బావి. A path must stand alone: `B` does not match `eB` or `W.B`. A note has no script and no path, so its new evidence always gives this warning.
 
 ##### Shipped and retired items
 

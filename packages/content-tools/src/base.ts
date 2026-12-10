@@ -1,7 +1,7 @@
 /** Read the content tree at a base commit, for the rules of ADR-0008 section 14, check 9. */
 import { execFileSync } from 'node:child_process';
 import { relative, sep } from 'node:path';
-import { parseBatch } from './batches.ts';
+import { isBatchFileName, parseBatch } from './batches.ts';
 import type { BatchSet } from './batches.ts';
 import { SKIPPED_FOLDERS, TYPE_FOLDERS } from './layout.ts';
 import { parseShippedIds, SHIPPED_FILE } from './shipped-ids.ts';
@@ -54,8 +54,9 @@ function isRecordPath(path: string): boolean {
 
 /** The name of a batch file, without `.md`, for a path such as `review/<name>.md`. */
 function batchName(path: string): string | undefined {
-  const name = /^review\/([^/]+)\.md$/.exec(path)?.[1];
-  return name === 'README' ? undefined : name;
+  const [folder, file = '', ...rest] = path.split('/');
+  if (folder !== 'review' || rest.length > 0 || !isBatchFileName(file)) return undefined;
+  return file.slice(0, -'.md'.length);
 }
 
 /** The text of each blob, in the order of `oids`. One `git` process reads all of them. */

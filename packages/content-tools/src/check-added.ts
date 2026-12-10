@@ -5,6 +5,7 @@
  * valid when the record or the batch file changes later.
  */
 import { isDeepStrictEqual } from 'node:util';
+import { aksharas } from '@othertongue/lang-te/text';
 import type { BatchRow, BatchSet } from './batches.ts';
 import type { VersionedFile } from './check-states.ts';
 import type { Corpus, Evidence, Form, KinRule, Verification } from './records.ts';
@@ -13,7 +14,7 @@ import type { Report } from './report.ts';
 type Json = Record<string, unknown>;
 
 /** The fields of a record that these rules read, for each record type. */
-interface Texts {
+interface RecordFields {
   script?: string;
   forms?: Form[];
   paths?: string[];
@@ -23,7 +24,7 @@ interface Texts {
 
 /** The IDs or paths of this record that a target of `aspect` can name. */
 function targetsFor(aspect: string, rec: VersionedFile['rec']): string[] {
-  const { forms = [], paths = [] } = rec as Texts;
+  const { forms = [], paths = [] } = rec as RecordFields;
   const formIds = forms.map((form) => form.id);
   switch (aspect) {
     case 'romanization':
@@ -39,15 +40,15 @@ function targetsFor(aspect: string, rec: VersionedFile['rec']): string[] {
   }
 }
 
-const graphemes = new Intl.Segmenter('te', { granularity: 'grapheme' });
-
-/** True if `text` holds `script` as whole grapheme clusters. */
+/** True if `text` holds `script` as whole aksharas. */
 function hasScript(text: string, script: string): boolean {
-  const haystack = text.normalize('NFC');
   const needle = script.normalize('NFC');
   if (needle === '') return false;
-  const edges = new Set([...graphemes.segment(haystack)].map((s) => s.index));
-  edges.add(haystack.length);
+  const parts = aksharas(text);
+  const haystack = parts.join(''); // `text` in NFC
+  const edges = new Set([0]);
+  let end = 0;
+  for (const part of parts) edges.add((end += part.length));
   for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + 1)) {
     if (edges.has(at) && edges.has(at + needle.length)) return true;
   }
@@ -65,7 +66,7 @@ function hasPath(text: string, path: string): boolean {
 
 /** Batch file rule 6: does the row text name this record in some way? */
 function rowNamesRecord(row: BatchRow, rec: VersionedFile['rec'], corpus: Corpus): boolean {
-  const { script, forms = [], paths = [], terms = [], candidates = [] } = rec as Texts;
+  const { script, forms = [], paths = [], terms = [], candidates = [] } = rec as RecordFields;
   const linked = [...terms.map((term) => term.id), ...candidates];
   const scripts = [
     script,
@@ -149,13 +150,15 @@ export function checkAdded(
   });
 
   rec.verification.reopened.forEach((item, i) => {
+    // Not `addedReopened` of check-states.ts, which counts copies: here an item is new only when
+    // the base record has no equal item (the wording of the bead's acceptance criteria).
     if ((old.reopened ?? []).some((candidate) => isDeepStrictEqual(candidate, item))) return;
     const fail = (field: string, problem: string) =>
       report.error(file, rec.id, `verification.reopened[${i}].${field}`, problem);
     if (item.revision !== rec.revision) fail('revision', wrongRevision(item.revision));
     // Kin rule 7. Section 10 gives no target rule for the reopened items of other records.
     if (rec.type !== 'kin-rule') return;
-    const paths = new Set((rec as Texts).paths);
+    const paths = new Set((rec as RecordFields).paths);
     for (const target of item.targets ?? []) {
       if (!paths.has(target)) {
         fail('targets', `new reopened item: "${target}" is not one of the paths of this kin rule`);
