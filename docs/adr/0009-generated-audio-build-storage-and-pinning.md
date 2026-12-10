@@ -332,11 +332,13 @@ An audio key names one recipe: the inputs that make one clip.
 
 1. **Releases.** The publish job makes one release for each chunk of at most 50 keys (section 7.4). The tag is `audio-<language_id>-<YYYYMMDD>-<n>`, where `<n>` is the next free number on that day. If the tag is taken when the job publishes the release, the job tries again with `<n>` + 1 (7.4, step 7). There is no global concurrency group, because GitHub cancels a waiting run in a group when a newer one arrives. A chunk has at most 100 files (masters and renditions). GitHub allows up to 1 000 assets in one release. The release is not marked "latest". Its notes say "Audio store. Data only. See ADR-0009."
 2. **Immutable.** The repository setting "immutable releases" must be on. After publication, nobody can add, change or delete the files of a release, and its tag cannot move. A person with write access can still delete a whole release. If you delete an immutable release, its tag can be deleted but not reused. The NAS mirror and the check job (section 11) cover that risk.
+   - [ADR-0014](0014-publish-only-from-a-github-release.md) section 9: immutable releases also cover the `v*` app releases. Those releases have no assets.
 3. **Drafts.** The publish job uploads files to a draft and checks them. Then it publishes. A clean-up job deletes audio drafts that are older than 24 hours and that `github-actions[bot]` made. It never deletes a draft that a person made (for example, a restore draft, section 11).
 4. **File names.** `<sha256>.flac` for masters, `<sha256>.<ext>` for renditions (for example `.webm`) and `<sha256>.sigstore.json` for bundles. The name is the hash of the file, so a file checks itself.
 5. **Limits.** Each file must be smaller than 2 GiB. GitHub sets no total size and no bandwidth limit for releases.
 6. **Public.** Release assets of a public repository are public. The text is already public on the PR branch, and the audio is CC BY-SA 4.0 content ([ADR-0007](0007-content-licence-and-source-use.md)). So public files disclose nothing new. Forks can get the files with no account.
 7. **Other releases.** The converted ASR model uses the tag `model-asr-te-<n>`. It cannot match the audio tag pattern, so no audio job touches it.
+   - [ADR-0014](0014-publish-only-from-a-github-release.md) section 2: the app release tags `vX.Y.Z` and `vX.Y.Z-alpha.N` cannot match the audio or model tags, and these tags cannot match the app release pattern.
 8. **Clean-up of unused releases.** A monthly clean-up job looks only at releases whose tag matches `^audio-[a-z]{2,3}-[0-9]{8}-[0-9]{1,3}$`. It deletes a release only if all of these are true:
    - No `stores/` file on `main` names it.
    - No open PR names it.
@@ -541,10 +543,10 @@ Permissions are set for each job, not for each step.
 | `gh` CLI | The content CI job, the `render` job, the `publish-model` job, the pack build and the restore workflow install a pinned `gh` version and check its download against a SHA-256 on `main`. Each job gets the trusted root with `gh attestation trusted-root` when it starts, and writes it outside every checkout. |
 | Restore workflow | `workflow_dispatch` on `main`, environment with the human as required reviewer. `contents: write` only (publish the draft, push a `restore/<tag>` branch). No secret. The human opens the PR. The repository setting "Allow GitHub Actions to create and approve pull requests" stays off. |
 | Clean-up jobs | `contents: write`. They delete only releases and bot-made drafts with the audio tag pattern (section 5). |
-| Tags | Optional: a tag ruleset that lets only GitHub Actions create `audio-*` and `model-asr-*` tags, and lets nobody move or delete them. |
+| Tags | Optional: a tag ruleset that lets only GitHub Actions create `audio-*` and `model-asr-*` tags, and lets nobody move or delete them. [ADR-0014](0014-publish-only-from-a-github-release.md) section 7 adds two required rulesets on `v*` tags: only the repository admin creates them, and nobody moves or deletes them. |
 | Logs | The jobs never print the token. They do not run `set -x`. They do not upload the Hugging Face cache as an artifact. |
 | Rotation | Rotate the token once a year. Rotate it at once if a log or a person could have exposed it. Revoke it on the Hugging Face account. |
-| Signing key | The pack signing key stays in its own protected environment ([ADR-0002](0002-offline-storage-and-sync.md) Q2). The render workflow does not sign packs. |
+| Signing key | The pack signing key stays in its own protected environment ([ADR-0002](0002-offline-storage-and-sync.md) Q2). The render workflow does not sign packs. That environment is `release` ([ADR-0014](0014-publish-only-from-a-github-release.md) section 7). |
 
 ### 10. Pack build
 

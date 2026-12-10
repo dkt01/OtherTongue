@@ -338,6 +338,10 @@ describe('content packs', () => {
     ['another pack ID', (p) => (p.packId = 'other')],
     ['another version', (p) => (p.version = 2)],
     ['another schemaVersion', (p) => (p.schemaVersion = 2)],
+    ['lessons that are not a list', (p) => (p.lessons = {})],
+    ['a lesson that is null', (p) => (p.lessons = [null])],
+    ['a lesson with no ID', (p) => (p.lessons = [{}])],
+    ['a note with the ID of an item', (p) => (p.notes = [{ id: 'item-0' }])],
   ])('refuses pack content with %s', async (_name, change) => {
     // The manifest has the hash and size of the changed pack, so only the content check can fail.
     await serve(
@@ -350,6 +354,25 @@ describe('content packs', () => {
     );
     await expect(installPack('te-core', 1)).rejects.toThrow('disagrees with manifest');
     await expectNothingWritten();
+  });
+
+  it('stores the course records as items, each with its type', async () => {
+    await serve(1, 1, undefined, {
+      pack: (p) => {
+        p.tracks = [{ id: 'track-1' }];
+        p.units = [{ id: 'unit-1' }];
+        p.lessons = [{ id: 'lesson-1' }];
+        p.notes = [{ id: 'note-1' }];
+      },
+    });
+    await installPack('te-core', 1);
+    expect((await readActivePack('te-core'))?.map((r) => [r.id, r.type])).toEqual([
+      ['item-0', 'lexeme'],
+      ['lesson-1', 'lesson'],
+      ['note-1', 'note'],
+      ['track-1', 'track'],
+      ['unit-1', 'unit'],
+    ]);
   });
 
   it('shares a font between versions by hash and evicts it after the last one', async () => {

@@ -17,21 +17,21 @@
     "id": "te-akshara-a",
     "first_pack": {
       "packId": "te-core",
-      "version": 9
+      "version": 10
     }
   },
   {
     "id": "te-akshara-aa",
     "first_pack": {
       "packId": "te-core",
-      "version": 9
+      "version": 10
     }
   },
   {
     "id": "te-akshara-i",
     "first_pack": {
       "packId": "te-core",
-      "version": 9
+      "version": 10
     }
   },
   {
@@ -224,6 +224,13 @@
     }
   },
   {
+    "id": "te-ex-leaving-polite",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
     "id": "te-ex-namaste-how-are-you",
     "first_pack": {
       "packId": "te-core",
@@ -235,6 +242,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 7
+    }
+  },
+  {
+    "id": "te-ex-ok-bye-now",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
+    "id": "te-ex-ok-meet-again",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
+    "id": "te-ex-ok-take-care",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
     }
   },
   {
@@ -329,6 +357,20 @@
     }
   },
   {
+    "id": "te-lesson-bye-for-now",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
+    "id": "te-lesson-goodbye",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
     "id": "te-lesson-hello-name",
     "first_pack": {
       "packId": "te-core",
@@ -360,7 +402,7 @@
     "id": "te-lesson-vowel-letters-1",
     "first_pack": {
       "packId": "te-core",
-      "version": 9
+      "version": 10
     }
   },
   {
@@ -455,6 +497,13 @@
     }
   },
   {
+    "id": "te-note-goodbye",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
     "id": "te-note-how-are-you",
     "first_pack": {
       "packId": "te-core",
@@ -479,7 +528,7 @@
     "id": "te-note-vowel-letters",
     "first_pack": {
       "packId": "te-core",
-      "version": 9
+      "version": 10
     }
   },
   {
@@ -574,6 +623,13 @@
     }
   },
   {
+    "id": "te-unit-goodbyes",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
     "id": "te-unit-hello-name",
     "first_pack": {
       "packId": "te-core",
@@ -584,7 +640,7 @@
     "id": "te-unit-vowels-help",
     "first_pack": {
       "packId": "te-core",
-      "version": 9
+      "version": 10
     }
   },
   {

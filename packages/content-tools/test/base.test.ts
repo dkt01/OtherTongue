@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { isContentChange } from '../src/content-change.ts';
 import { validateContent } from '../src/validate.ts';
+import { assertOneError, compare, git, repoWith, writeContent } from './base-helpers.ts';
 import {
   cloneLexeme,
   FILES,
   lines,
   makeKannuVerified,
+  makeTinuShip,
   rec,
   repoRoot,
   schemaDir,
@@ -19,64 +21,9 @@ import {
 } from './helpers.ts';
 import type { Json, Tree } from './helpers.ts';
 
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], {
-    cwd,
-    stdio: 'pipe',
-  });
-
-/** Replace `<repo>/content` with the files of `tree`. */
-function writeContent(repo: string, tree: Tree): void {
-  const content = join(repo, 'content');
-  rmSync(content, { recursive: true, force: true });
-  cpSync(writeTree(tree), content, { recursive: true });
-}
-
-/** A git repository whose one commit holds `tree` as `content/`. */
-function repoWith(tree: Tree): string {
-  const repo = tempFolder();
-  git(repo, 'init', '-q');
-  writeContent(repo, tree);
-  // A file outside the content folder, so that the commit is never empty.
-  writeFileSync(join(repo, 'README.md'), 'x\n');
-  git(repo, 'add', '.');
-  git(repo, 'commit', '-q', '-m', 'base');
-  return repo;
-}
-
-/**
- * Commit a valid tree (after `setup`) as the base, apply `edit` to a copy of it, and validate the
- * result against the base.
- */
-function compare(
-  edit: (head: Tree) => void,
-  setup: (base: Tree) => void = () => {},
-  migrationsDir?: string,
-) {
-  const base = validTree();
-  setup(base);
-  const repo = repoWith(base);
-  const head = structuredClone(base);
-  edit(head);
-  writeContent(repo, head);
-  const result = validateContent({
-    root: join(repo, 'content'),
-    gitDir: repo,
-    base: 'HEAD',
-    schemaDir,
-    migrationsDir,
-  });
-  return { ...result, errorLines: lines(result.errors) };
-}
-
 const verification = (r: Json) => r.verification as Record<string, unknown>;
 const forms = (r: Json) => r.forms as Json[];
 const KEY = 'a'.repeat(64);
-
-function assertOneError(errorLines: string[], pattern: RegExp): void {
-  assert.equal(errorLines.length, 1, errorLines.join('\n'));
-  assert.match(errorLines[0] ?? '', pattern);
-}
 
 describe('content change (change rule 1)', () => {
   const base: Json = {
@@ -165,16 +112,16 @@ describe('revision (change rule 2)', () => {
     assert.deepEqual(result.errorLines, []);
   });
 
-  test('gloss_en changed with no new revision is an error', () => {
+  test('a content change with no new revision is an error', () => {
     const result = compare((head) => {
-      rec(head, FILES.kannu).gloss_en = ['eyeball'];
+      rec(head, FILES.kannu).note = 'changed';
     });
     assertOneError(result.errorLines, /te-kannu: revision: .*must be 2 \(base 1 \+ 1\), not 1/);
   });
 
   test('a content change with the next revision passes, and a skipped number does not', () => {
     const edit = (revision: number) => (head: Tree) => {
-      Object.assign(rec(head, FILES.kannu), { gloss_en: ['eyeball'], revision });
+      Object.assign(rec(head, FILES.kannu), { note: 'changed', revision });
     };
     assert.deepEqual(compare(edit(2)).errorLines, []);
     assertOneError(compare(edit(3)).errorLines, /revision: .*must be 2/);
@@ -223,7 +170,7 @@ describe('revision (change rule 2)', () => {
   test('the content folder can be the git working folder', () => {
     const repo = repoWith(validTree());
     const head = validTree();
-    rec(head, FILES.kannu).gloss_en = ['eyeball'];
+    rec(head, FILES.kannu).note = 'changed';
     writeContent(repo, head);
     const { errors } = validateContent({ root: join(repo, 'content'), base: 'HEAD', schemaDir });
     assertOneError(lines(errors), /te-kannu: revision:/);
@@ -236,7 +183,7 @@ describe('revision (change rule 2)', () => {
     writeContent(repo, validTree());
     const result = validateContent({ root: join(repo, 'content'), base: 'HEAD', schemaDir });
     assert.deepEqual(result.errors, []);
-    assert.ok(lines(result.warnings).some((l) => /te-kannu.*base rules skipped/.test(l)));
+    assert.ok(lines(result.warnings).some((l) => /te-kannu.*not a JSON object.*skipped/.test(l)));
   });
 });
 
@@ -336,12 +283,7 @@ describe('a shipped item cannot drop to draft (change rule 7)', () => {
         rec(head, FILES.kannu).revision = 2;
       },
       (base) => {
-        // The replacing item must be in a state that ships.
-        Object.assign(verification(rec(base, FILES.tinu)), {
-          state: 'agent-checked',
-          reviewer: 'linguist',
-        });
-        rec(base, FILES.tinu).sources = [{ source: 'te-src-seed-body-parts' }];
+        makeTinuShip(base);
         ships(entry('te-kannu'))(base);
       },
     );
@@ -369,8 +311,63 @@ describe('a shipped item cannot drop to draft (change rule 7)', () => {
     );
     assertOneError(
       result.errorLines,
-      /te-kannu-plural\.json: te-kannu-plural: verification\.state: .*cannot drop to draft/,
+      /te-kannu-plural\.json: te-kannu-plural: verification\.state: .*cannot be a draft/,
     );
+  });
+
+  test('a shipped form that moves into a record that is already a draft is an error', () => {
+    const result = compare(
+      (head) => {
+        const kannu = rec(head, FILES.kannu);
+        const moved = forms(kannu).find((f) => f.id === 'te-kannu-plural') as Json;
+        kannu.forms = forms(kannu).filter((f) => f !== moved);
+        kannu.revision = 2;
+        const tinu = rec(head, FILES.tinu);
+        // The ID keeps the prefix of its old lexeme, so the head checks report that too.
+        forms(tinu).push(moved);
+        tinu.revision = 2;
+        verification(tinu).reopened = [
+          { aspect: 'romanization', targets: ['te-kannu-plural'], revision: 2 },
+          { aspect: 'forms', targets: ['te-kannu-plural'], revision: 2 },
+        ];
+      },
+      ships(entry('te-kannu-plural')),
+    );
+    assert.ok(
+      result.errorLines.some((l) =>
+        /te-tinu\.json: te-kannu-plural: verification\.state: .*cannot drop to draft/.test(l),
+      ),
+      result.errorLines.join('\n'),
+    );
+  });
+
+  test('a shipped form with its own superseded_by can be in a draft record', () => {
+    const result = compare(
+      (head) => {
+        drop(head);
+        const kannu = rec(head, FILES.kannu);
+        (forms(kannu)[0] as Json).superseded_by = 'te-tinu';
+        kannu.revision = 2;
+      },
+      (base) => {
+        makeTinuShip(base);
+        ships(entry('te-kannu-plural'))(base);
+      },
+    );
+    assert.deepEqual(result.errorLines, []);
+  });
+
+  test('a broken base file does not hide a shipped draft', () => {
+    const base = validTree();
+    base.set(FILES.kannu, '[]');
+    ships(entry('te-kannu'))(base);
+    const repo = repoWith(base);
+    const head = validTree();
+    drop(head);
+    ships(entry('te-kannu'))(head);
+    writeContent(repo, head);
+    const result = validateContent({ root: join(repo, 'content'), base: 'HEAD', schemaDir });
+    assertOneError(lines(result.errors), /te-kannu: verification\.state: .*cannot be a draft/);
   });
 
   test('a new draft record that never shipped passes', () => {
@@ -473,7 +470,9 @@ describe('schema version changes (change rule 1)', () => {
     mkdirSync(dir);
     const result = compare(upgrade, oldSchema, dir);
     assertOneError(result.errorLines, /schema_version: .*0000-to-0001\.ts does not exist/);
-    assert.ok(result.errorLines[0]?.includes(join(dir, '0000-to-0001.ts')), result.errorLines[0]);
+    // The message names the script, but not where the folder is on this machine.
+    assert.ok(result.errorLines[0]?.includes('migrations/0000-to-0001.ts'), result.errorLines[0]);
+    assert.ok(!result.errorLines[0]?.includes(dir), result.errorLines[0]);
   });
 
   test('a script that returns the wrong version is one error that names it', () => {
@@ -524,7 +523,7 @@ describe('--base on the command line', () => {
     assert.match(ok.stdout, /Base rules compared with commit [0-9a-f]{40}/);
     assert.doesNotMatch(ok.stdout, /Notice:/);
     const head = validTree();
-    rec(head, FILES.kannu).gloss_en = ['eyeball'];
+    rec(head, FILES.kannu).note = 'changed';
     writeContent(repo, head);
     const bad = run('--root', root, '--base', 'HEAD');
     assert.equal(bad.status, 1);

@@ -237,6 +237,7 @@ Decision: ADR-0010 section 6. The pack build (bead OtherTongue-6l7.49) implement
 5. **Manifest.** The field `mode` is `strict` or `alpha`.
 6. **Release checks.** The strict release workflow fails on a manifest whose `mode` is `alpha`, and on a lesson with `draft: true`. It fails when strict mode leaves out a lesson of the last released manifest. It also fails when a pack has no last released manifest, unless the release names it as a new pack (`--new-pack`). After G3, it fails when strict mode leaves out a lesson of units 1 to 9. A retired lesson does not count.
 7. **Override input.** The workflow input `allow_left_out_lessons` is a comma-separated list of lesson IDs. Only the human fills it. The workflow log prints it, and the release manifest records it in the field `leftOutOverride` (a list of IDs).
+   - [ADR-0014](../adr/0014-publish-only-from-a-github-release.md) section 8: v1 has no override input. The release workflow passes no `--override-lesson`. Version order compares with the last release of either mode; lesson coverage compares with the last strict release.
 
 ## 6. Validator checks
 
@@ -301,6 +302,7 @@ The pack build and the validator print the lesson report. The pack build selects
 1. An unknown `--mode` value stops the pack build. The exit code is 2. The message is `unknown --mode '<value>': use strict or alpha`.
 2. The pack build reads no environment variable, branch name or file to select the mode.
 3. Only the alpha deploy jobs pass `--mode alpha` (ADR-0012 section 7). The strict release workflow fails on a manifest with `"mode": "alpha"`.
+   - [ADR-0014](../adr/0014-publish-only-from-a-github-release.md) section 3: an alpha release (pre-release, tag `vX.Y.Z-alpha.N`) passes `--mode alpha`. A strict release passes `--mode strict`.
 4. The strict pack build and the strict release workflow fail if a lesson in the pack has `draft: true`.
 
 ### Fields in the pack
@@ -434,7 +436,7 @@ The lesson player is in `apps/web/src/lib/player/`. It sends `look-back` when th
 Rules for the caller:
 
 1. `LessonInput` holds only resolved records. Read them in one transaction through the active-pack pointer.
-2. A missing lesson ref: `startLesson` throws `LessonInputError` with `missingRefs`. The caller does not start. It shows "This lesson needs a content update", goes back to the path screen and logs the IDs.
+2. A missing lesson ref, in a step or in `new_items`: `startLesson` throws `LessonInputError` with `missingRefs`. The caller does not start. It shows the heading "We could not load this lesson." and the text "This lesson needs a content update" with the buttons "Try again" and "Back to the path", and logs the IDs.
 3. A missing due-review ref: drop that step with `resolvableDueReviews` before `startLesson`.
 
 ## 10. Test cases for the answer-conflict pool
