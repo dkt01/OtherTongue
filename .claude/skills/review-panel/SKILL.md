@@ -65,7 +65,7 @@ Do not check out the branch. Read it with gh pr diff <n> or git show.
 5. Collect the `[DEBT]` lines of all reviewers (`docs/factory.md` section 4). Remove repeats. They do not change the verdict and are not fix-round work.
 
 ## 5. Post and report
-First, file each `[DEBT]` problem once with `node scripts/tool-debt.mjs file ... --from <id>` (see `--help`). Put each value in single quotes and remove each `'` from it, so that the shell does not run the text. Do not file a problem that is already filed for this bead, for example by an earlier panel run. Keep the bead ids for the comment.
+First, file each `[DEBT]` problem once with `node scripts/tool-debt.mjs file ... --from <id>` (see `--help`). Put each value in single quotes. First remove each `'` from the value. This stops the shell from running the text. Do not file a problem again if this bead already filed it, for example in an earlier panel run. If the script lists a candidate for the same problem, run `bd show <candidate-id>`. This bead already filed it if the candidate has a `discovered-from` link to this bead, or a note `seen again <date> from <id>` with the id of this bead. Then skip it. Do not use `--seen-again` for a repeat from the same bead. Keep the bead ids for the comment.
 
 Post one PR comment (`gh pr comment <n> --body-file <file>`) in this format:
 
