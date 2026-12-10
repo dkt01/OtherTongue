@@ -160,6 +160,7 @@ the installed workspace dependencies.
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
 | `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, and the [apt source script](#ubuntu-apt-source-in-ci) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
+| `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
@@ -539,6 +540,23 @@ To prepare a content change with new IDs:
 3. Run the normal pack build.
 
 The file is append-only. `npm run content:validate -- --base <git ref>` rejects a removed or changed entry ([Rules against a base commit](#rules-against-a-base-commit)).
+
+## PR screenshots
+
+```bash
+npm run screenshots -w apps/web -- --bead <id> --route home --route script
+```
+
+For each route, the command makes 4 images in `scratchpad/<id>/shots/`: light and dark theme, each on a phone (360x800) and a desktop (1280x800). It uses Chromium, and captures only the page, not the browser window. It also writes `packet-screenshots.md` there, with one table for each route for the pull request body, and it prints the `gh` options that upload the images.
+
+| Rule | Detail |
+|---|---|
+| Routes | An address of the app, for example `home`, `script` or `lesson/te-lesson-1`. At most 3 in one command. `home` is `/`. In Git Bash on Windows, do not start a route with `/`: the shell changes it into a Windows path. |
+| Data | Only synthetic data: the test course of `apps/web/e2e/lib/course.ts`, a pretend voice and the API stub. The images come from localhost, and the command blocks all other servers. |
+| Servers | The same as `npm run test:e2e`, on the same ports. Do not run both at the same time. |
+| Screens | Only a screen that an address opens. A screen that needs a click, such as a quiz step, has no route. For it, add a short script of your own that keeps these rules. |
+
+An uploaded image is public to anyone who has its address, and `gh` cannot delete it. Look at each image before you upload it.
 
 ## Telugu font subset
 

@@ -1,0 +1,46 @@
+/**
+ * Takes one screenshot of the page for a PR. All data is synthetic: the test course of
+ * `lib/course.ts`, a pretend voice and the API stub.
+ */
+import { expect, type Browser } from '@playwright/test';
+import { openHome } from './course';
+import { assertLocalUrl, VIEWPORTS, type Device, type Theme } from './shots';
+import { fakeSpeech } from './speech';
+
+export async function capture(
+  browser: Browser,
+  baseURL: string,
+  { route, theme, device }: { route: string; theme: Theme; device: Device },
+  path: string,
+): Promise<Buffer> {
+  assertLocalUrl(baseURL);
+  const context = await browser.newContext({
+    baseURL,
+    viewport: VIEWPORTS[device],
+    colorScheme: theme,
+    reducedMotion: 'reduce',
+    // A service worker would answer in place of the test course.
+    serviceWorkers: 'block',
+  });
+  try {
+    // Nothing from another server can get into the image.
+    await context.route(
+      (url) => url.origin !== new URL(baseURL).origin,
+      (request) => request.abort(),
+    );
+    const page = await context.newPage();
+    await fakeSpeech(page, 'te-IN', 'works');
+    // The home screen first: it installs the test course, which a lesson route needs.
+    await openHome(page);
+    await expect(page.getByRole('link', { name: 'Start lesson 1' })).toBeVisible();
+    if (route !== '/') await page.goto(route);
+    // An error screen has no such button, so it fails here.
+    await expect(page.getByRole('button', { name: 'Romanization' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(async () => void (await document.fonts.ready));
+    // The viewport only: no browser frame, no address bar.
+    return await page.screenshot({ path, animations: 'disabled' });
+  } finally {
+    await context.close();
+  }
+}
