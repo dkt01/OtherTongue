@@ -62,6 +62,12 @@ describe('bead id', () => {
     }
   });
 
+  test('without a bead list no source guesses an id', () => {
+    assert.equal(beadIdFromBranch('bead/review-packet-format', null), null);
+    assert.equal(beadIdFromTitle('Fix it (ab1.2)', null), null);
+    assert.equal(beadIdFromCommandLine('codex /build-bead ab1.2', null), null);
+  });
+
   test('from a command line', () => {
     for (const line of [
       'codex exec -C C:/x/OtherTongue-wt/ab1.2 "go"',
@@ -110,6 +116,17 @@ describe('notes and PR body', () => {
     assert.equal(parsed.stackedOn, null);
   });
 
+  test('the last set or clear marker wins', () => {
+    const set = 'stacked on OtherTongue-ab1.';
+    const clear = "Parent merged, so 'stacked on' is cleared.";
+    assert.equal(parseNotes(`${set}\n${clear}`, known).stackedOn, null);
+    assert.equal(parseNotes(`${set}\n${clear}`, known).stackedOnCleared, true);
+    assert.equal(parseNotes(`${clear}\n${set}`, known).stackedOn, 'OtherTongue-ab1');
+    assert.equal(parseNotes(`${clear}\n${set}`, known).stackedOnCleared, false);
+    assert.equal(parseNotes(`${set} ${clear}`, known).stackedOnCleared, true);
+    assert.equal(parseNotes('stacked on ab1 is cleared.', known).stackedOn, null);
+  });
+
   test('Stacked on #N only at the start of the body', () => {
     assert.equal(stackedOnPr('Stacked on #12 (merge #12 first)\n\n## Review Packet'), 12);
     assert.equal(stackedOnPr('## Review Packet\nStacked on #12'), null);
@@ -117,7 +134,17 @@ describe('notes and PR body', () => {
 });
 
 describe('squash-merge proof', () => {
-  const merged = [{ number: 7, headRefName: 'bead/ab1.2-x', headRefOid: 'aaa' }];
+  const merged = [
+    { number: 7, headRefName: 'bead/ab1.2-x', headRefOid: 'aaa', baseRefName: 'main' },
+  ];
+
+  test('a PR merged to a stack parent does not prove a merge to main', () => {
+    const stacked = [{ ...merged[0], baseRefName: 'bead/parent' }];
+    assert.deepEqual(mergeProof('bead/ab1.2-x', 'aaa', stacked), {
+      tipIsMergedHead: false,
+      mergedPr: null,
+    });
+  });
 
   test('true when the tip equals the merged head', () => {
     assert.deepEqual(mergeProof('bead/ab1.2-x', 'aaa', merged), {
@@ -153,6 +180,8 @@ test('git status leaves out build output', () => {
     '!! apps/web/dist/',
     '!! apps/site/.astro/',
     '!! apps/web/.svelte-kit/',
+    '!! apps/web/public/packs/',
+    '!! elsewhere/packs/',
     '!! target/',
     '!! scratchpad/',
     '',
@@ -160,7 +189,7 @@ test('git status leaves out build output', () => {
   assert.deepEqual(parseStatus(out), {
     dirty: ['M src/a.ts', 'R new.ts'],
     untracked: ['notes.txt'],
-    ignored: ['scratchpad/'],
+    ignored: ['elsewhere/packs/', 'scratchpad/'],
   });
 });
 
@@ -223,6 +252,7 @@ function fakeExec(repo, outputs = {}) {
   const defaults = {
     'git worktree': repo.worktrees,
     'git status': '!! scratchpad/\0',
+    'git rev-parse': join(repo.root, 'ab1.2', '.git-meta'),
     'git for-each-ref': 'bead/ab1.2-x\0aaa\0origin/bead/ab1.2-x\0[gone]\n',
     'bd list': JSON.stringify([
       { id: 'OtherTongue-ab1.2', status: 'in_progress', labels: ['human'], notes: 'stack bottom' },
@@ -233,6 +263,7 @@ function fakeExec(repo, outputs = {}) {
         title: 'Do it (ab1.2)',
         headRefName: 'bead/ab1.2-x',
         headRefOid: 'aaa',
+        baseRefName: 'main',
         mergedAt: '2026-01-09T00:00:00Z',
       },
       {
@@ -328,6 +359,7 @@ describe('collect', () => {
     assert.equal(status.beads[0].human, true);
     assert.equal(status.beads[0].stackBottom, true);
     assert.deepEqual(status.worktrees[0].ignored, ['scratchpad/']);
+    assert.deepEqual(status.worktrees[0].operation, []);
     assert.equal(status.worktrees[1].exists, false);
     assert.equal(status.worktrees[1].dirty, null);
     assert.deepEqual(status.leftoverFolders, [join(repo.root, 'leftover')]);
@@ -347,6 +379,35 @@ describe('collect', () => {
     for (const secret of ['hunter2', 'secret-body-text', 'private/x', 'another project']) {
       assert.ok(!printed.includes(secret), secret);
     }
+  });
+
+  test('reports in-progress operations even when status is clean', () => {
+    const repo = fakeRepo('operations');
+    const gitDir = join(repo.root, 'ab1.2', '.git-meta');
+    mkdirSync(join(gitDir, 'rebase-merge'), { recursive: true });
+    writeFileSync(join(gitDir, 'MERGE_HEAD'), '');
+    writeFileSync(join(gitDir, 'CHERRY_PICK_HEAD'), '');
+    const { exec } = fakeExec(repo, { 'git status': '' });
+    const status = collect({ now, exec, platform: 'win32' });
+    assert.deepEqual(status.worktrees[0].dirty, []);
+    assert.deepEqual(status.worktrees[0].operation, ['rebase', 'merge', 'cherry-pick']);
+    assert.match(formatText(status), /rebase, merge, cherry-pick/);
+  });
+
+  test('a failed git directory lookup reports operation as unknown', () => {
+    const { exec } = fakeExec(fakeRepo('unknown-operation'), { 'git rev-parse': null });
+    const status = collect({ now, exec, platform: 'win32' });
+    assert.equal(status.worktrees[0].operation, null);
+    assert.match(formatText(status), /operation unknown/);
+  });
+
+  test('a failed bead lookup leaves all mapped ids unknown', () => {
+    const { exec } = fakeExec(fakeRepo('unknown-beads'), { 'bd list': null });
+    const status = collect({ now, exec, platform: 'win32' });
+    assert.equal(status.mergedPrs[0].beadId, null);
+    assert.equal(status.worktrees[0].beadId, null);
+    assert.equal(status.branches[0].beadId, null);
+    assert.equal(status.sessions[0].beadId, null);
   });
 
   test('reads codex processes from ps on other systems', () => {
@@ -388,6 +449,9 @@ describe('collect', () => {
     const status = collect({ now, exec, platform: 'win32' });
     assert.equal(status.branches[0].tipIsMergedHead, null);
     assert.equal(status.worktrees[0].dirty, null);
+    assert.equal(status.worktrees[0].beadId, null);
+    assert.equal(status.branches[0].beadId, null);
+    assert.equal(status.mergedPrs[0]?.beadId ?? null, null);
     assert.deepEqual(status.beads, []);
     assert.equal(status.warnings.length, 5);
     assert.ok(!JSON.stringify(status).includes('secret-output'));
@@ -413,6 +477,7 @@ describe('read-only', () => {
       'gh pr',
       'gh run',
       'git for-each-ref',
+      'git rev-parse',
       'git status',
       'git worktree',
       'powershell.exe',

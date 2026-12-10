@@ -1,8 +1,9 @@
 // Report the state of the software factory: PRs, beads, worktrees, branches, agent sessions,
 // test containers and CI on main. Run: node scripts/factory-status.mjs --help
 //
-// Read-only. Every external command goes through `assertReadOnly`, which rejects any command
-// that is not in ALLOWED. The script prints only the fields that it selects. It never prints
+// Read-only. Commands pass `assertReadOnly`; on Windows, its checked claude and codex commands
+// can also invoke where.exe and cmd.exe directly to find and run their .cmd wrappers.
+// The script prints only the fields that it selects. It never prints
 // command lines, environment values, PR bodies, bead notes or the output of a failed command.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, realpathSync } from 'node:fs';
@@ -46,6 +47,7 @@ const ALLOWED = {
     [...GIT, 'worktree', 'list'],
     [...GIT, 'status'],
     [...GIT, 'for-each-ref'],
+    [...GIT, 'rev-parse', '--absolute-git-dir'],
   ],
   gh: [
     ['pr', 'list'],
@@ -110,12 +112,12 @@ const SHORT_ID = '[a-z0-9]+(?:\\.\\d+)*';
 
 /**
  * Turns a candidate short id into a full bead id, or null. With a list of known beads, the id
- * must be in it. Without a list (bd is not available), any candidate is accepted.
+ * must be in it. Without a list (bd is not available), the id is unknown.
  */
 function toBeadId(candidate, known) {
   if (!candidate) return null;
   const id = `${BEAD_PREFIX}${candidate}`;
-  return !known || known.has(id) ? id : null;
+  return known?.has(id) ? id : null;
 }
 
 export function beadIdFromBranch(branch, known) {
@@ -145,8 +147,6 @@ export function beadIdFromCommandLine(commandLine, known) {
   ];
   for (const pattern of patterns) {
     for (const m of (commandLine ?? '').matchAll(new RegExp(pattern, 'g'))) {
-      // Without a bead list, require a digit so that a plain word is not taken as an id.
-      if (!known && !/\d/.test(m[1])) continue;
       const id = toBeadId(m[1], known);
       if (id) return id;
     }
@@ -171,9 +171,19 @@ export function parseNotes(notes, known) {
       ),
     ),
   ];
+  const markers = [
+    ...text.matchAll(
+      new RegExp(
+        `\\bstacked on(?:(?:(?!\\bstacked on)[^\\n]){0,40}?\\bis cleared|\\s+(?:${BEAD_PREFIX})?(${SHORT_ID}))`,
+        'gi',
+      ),
+    ),
+  ];
+  const marker = markers.at(-1);
+  const cleared = Boolean(marker && !marker[1]);
   return {
-    stackedOn: last(new RegExp(`\\b[Ss]tacked on\\s+(?:${BEAD_PREFIX})?(${SHORT_ID})`, 'g')),
-    stackedOnCleared: /stacked on[^\n]{0,40}?\bis cleared/i.test(text),
+    stackedOn: cleared ? null : toBeadId(marker?.[1], known),
+    stackedOnCleared: cleared,
     stackBottom: /\bstack bottom\b/i.test(text),
     stack: last(new RegExp(`\\b[Ss]tack\\s+(?:${BEAD_PREFIX})?(${SHORT_ID})`, 'g')),
     worktreePath: paths.at(-1)?.[1].replace(/\.+$/, '') ?? null,
@@ -190,8 +200,7 @@ export function parseWorktreeList(text) {
   return text
     .split(/\r?\n\r?\n/)
     .map((block) => {
-      const field = (name) =>
-        block.match(new RegExp(`^${name}(?: (.*))?$`, 'm'))?.slice(1, 2)[0] ?? null;
+      const field = (name) => block.match(new RegExp(`^${name}(?: (.*))?$`, 'm'))?.[1] ?? null;
       return {
         path: field('worktree'),
         head: field('HEAD'),
@@ -201,7 +210,9 @@ export function parseWorktreeList(text) {
     .filter((w) => w.path);
 }
 
-const isBuildOutput = (path) => path.split('/').some((part) => BUILD_OUTPUT.has(part));
+const isBuildOutput = (path) =>
+  path.split('/').some((part) => BUILD_OUTPUT.has(part)) ||
+  /^apps\/web\/public\/packs(?:\/|$)/.test(path);
 
 /** Parses `git status --porcelain=v1 -z --ignored`. */
 export function parseStatus(text) {
@@ -222,13 +233,27 @@ export function parseStatus(text) {
   return result;
 }
 
+/** Operations use per-worktree Git metadata, even when the worktree is clean. */
+export function worktreeOperations(gitDir) {
+  const markers = [
+    ['rebase', ['rebase-merge', 'rebase-apply']],
+    ['merge', ['MERGE_HEAD']],
+    ['cherry-pick', ['CHERRY_PICK_HEAD']],
+    ['revert', ['REVERT_HEAD']],
+    ['sequencer', ['sequencer']],
+  ];
+  return markers
+    .filter(([, paths]) => paths.some((path) => existsSync(join(gitDir, path))))
+    .map(([operation]) => operation);
+}
+
 /**
- * Squash-merge proof: the branch tip is the head commit of a merged PR of this branch.
+ * Squash-merge proof: the branch tip is the head commit of a PR merged into main.
  * `mergedPrs` is null when GitHub did not answer. The result is then unknown (null).
  */
 export function mergeProof(branch, tip, mergedPrs) {
   if (!mergedPrs) return { tipIsMergedHead: null, mergedPr: null };
-  const ofBranch = mergedPrs.filter((pr) => pr.headRefName === branch);
+  const ofBranch = mergedPrs.filter((pr) => pr.headRefName === branch && pr.baseRefName === 'main');
   const exact = ofBranch.find((pr) => pr.headRefOid === tip);
   return {
     tipIsMergedHead: Boolean(exact),
@@ -311,6 +336,36 @@ export function collect({
   const known = beadList ? beadsById : null;
 
   const json = (source, cmd, args) => read(source, cmd, args, JSON.parse, primary);
+  const { merged, mergedPrs } = collectMergedPrs({ json, warn, sinceDate, known });
+  const openPrs = collectOpenPrs({ json, known });
+  const worktrees = collectWorktrees({ allWorktrees, factoryRoot, read, known });
+  const branches = collectBranches({ read, primary, known, merged });
+  const beads = collectBeads({ mergedPrs, openPrs, worktrees, branches, beadsById, known });
+  const sessions = collectSessions({ read, primary, factoryRoot, known, exec, warn, platform });
+  const containers = collectContainers({ read });
+  const mainCi = collectMainCi({ json });
+
+  return {
+    generatedAt: now.toISOString(),
+    since: sinceDate.toISOString(),
+    factoryRoot,
+    mergedPrs,
+    openPrs,
+    beads,
+    worktrees,
+    leftoverFolders: leftoverFolders(
+      factoryRoot,
+      allWorktrees.map((w) => w.path),
+    ),
+    branches,
+    sessions,
+    containers,
+    mainCi,
+    warnings,
+  };
+}
+
+function collectMergedPrs({ json, warn, sinceDate, known }) {
   const merged = json('gh merged PRs', 'gh', [
     'pr',
     'list',
@@ -319,7 +374,7 @@ export function collect({
     '--limit',
     String(PR_LIMIT),
     '--json',
-    'number,title,headRefName,headRefOid,mergedAt',
+    'number,title,headRefName,headRefOid,baseRefName,mergedAt',
   ]);
   if (merged?.length === PR_LIMIT) {
     warn('gh merged PRs', `only the newest ${PR_LIMIT} were read`);
@@ -332,10 +387,14 @@ export function collect({
       title: pr.title,
       headRefName: pr.headRefName,
       headRefOid: pr.headRefOid,
+      baseRefName: pr.baseRefName,
       mergedAt: pr.mergedAt,
       beadId: beadIdForPr(pr, known),
     }));
+  return { merged, mergedPrs };
+}
 
+function collectOpenPrs({ json, known }) {
   const open = json('gh open PRs', 'gh', [
     'pr',
     'list',
@@ -358,7 +417,10 @@ export function collect({
     beadId: beadIdForPr(pr, known),
     stackedOnPr: stackedOnPr(pr.body),
   }));
+  return openPrs;
+}
 
+function collectWorktrees({ allWorktrees, factoryRoot, read, known }) {
   const worktrees = allWorktrees
     .filter((w) => isInside(w.path, factoryRoot))
     .map((w) => {
@@ -373,6 +435,16 @@ export function collect({
             path,
           )
         : null;
+      const gitDir = exists
+        ? read(
+            `git directory in ${basename(path)}`,
+            'git',
+            [...GIT, 'rev-parse', '--absolute-git-dir'],
+            (out) => out.trim(),
+            path,
+          )
+        : null;
+      const operation = gitDir ? worktreeOperations(gitDir) : null;
       return {
         path,
         branch: w.branch,
@@ -383,9 +455,13 @@ export function collect({
         dirty: status?.dirty ?? null,
         untracked: status?.untracked ?? null,
         ignored: status?.ignored ?? null,
+        operation,
       };
     });
+  return worktrees;
+}
 
+function collectBranches({ read, primary, known, merged }) {
   const refs = read(
     'git branches',
     'git',
@@ -411,7 +487,10 @@ export function collect({
       upstreamState,
     };
   });
+  return branches;
+}
 
+function collectBeads({ mergedPrs, openPrs, worktrees, branches, beadsById, known }) {
   const mapped = new Set(
     [...mergedPrs, ...openPrs, ...worktrees, ...branches].map((x) => x.beadId).filter(Boolean),
   );
@@ -429,12 +508,18 @@ export function collect({
         ...parseNotes(bead.notes, known),
       };
     });
+  return beads;
+}
 
+function collectSessions({ read, primary, factoryRoot, known, exec, warn, platform }) {
   const sessions = [
     ...claudeSessions(read, [primary, factoryRoot], known),
     ...codexSessions({ exec, read, warn, platform, known }),
   ];
+  return sessions;
+}
 
+function collectContainers({ read }) {
   const containers =
     read(
       'docker',
@@ -449,7 +534,10 @@ export function collect({
           .filter((c) => c.Names.startsWith('ot-'))
           .map((c) => ({ name: c.Names, state: c.State, status: c.Status })),
     ) ?? [];
+  return containers;
+}
 
+function collectMainCi({ json }) {
   const mainCi = (
     json('gh runs on main', 'gh', [
       'run',
@@ -468,25 +556,7 @@ export function collect({
     headSha: r.headSha,
     createdAt: r.createdAt,
   }));
-
-  return {
-    generatedAt: now.toISOString(),
-    since: sinceDate.toISOString(),
-    factoryRoot,
-    mergedPrs,
-    openPrs,
-    beads,
-    worktrees,
-    leftoverFolders: leftoverFolders(
-      factoryRoot,
-      allWorktrees.map((w) => w.path),
-    ),
-    branches,
-    sessions,
-    containers,
-    mainCi,
-    warnings,
-  };
+  return mainCi;
 }
 
 /** Claude Code sessions that run in this repository or its factory worktrees. */
@@ -515,11 +585,13 @@ function claudeSessions(read, roots, known) {
 function codexSessions({ exec, read, warn, platform, known }) {
   const processes =
     platform === 'win32'
-      ? read('codex processes', 'powershell.exe', POWERSHELL_PROCESSES, (out) =>
-          [out.trim() ? JSON.parse(out) : []]
-            .flat()
-            .map((p) => ({ pid: p.ProcessId, commandLine: p.CommandLine })),
-        )
+      ? read('codex processes', 'powershell.exe', POWERSHELL_PROCESSES, (out) => {
+          const parsed = out.trim() ? JSON.parse(out) : [];
+          return (Array.isArray(parsed) ? parsed : [parsed]).map((p) => ({
+            pid: p.ProcessId,
+            commandLine: p.CommandLine,
+          }));
+        })
       : read('codex processes', 'ps', PS_PROCESSES, (out) =>
           out
             .split('\n')
@@ -595,6 +667,7 @@ export function formatText(status) {
               count(w.dirty, 'dirty'),
               count(w.untracked, 'untracked'),
               count(w.ignored, 'ignored'),
+              ...(w.operation === null ? ['operation unknown'] : w.operation),
             ].join(', ')
           : 'folder missing',
       ]),

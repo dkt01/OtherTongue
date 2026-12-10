@@ -653,8 +653,8 @@ Do not rename a job unless you also change the branch ruleset.
 
 ## Factory status
 
-Run this command to see the state of the factory before you clean up after
-merged PRs or start new bead sessions.
+Run this command to see the state of the factory. Check it before cleanup or
+before you start new bead sessions.
 
 ```bash
 node scripts/factory-status.mjs --help
@@ -671,9 +671,9 @@ take 30 seconds or more.
 | `mergedPrs` | PRs merged in the period, with the bead id from the branch or the title. `beadId` is `null` for a PR that matches no bead. |
 | `openPrs` | Open PRs: draft state, labels, mergeable state, base branch, bead id, and the PR number from a first line `Stacked on #N`. |
 | `beads` | Each bead of a listed PR, worktree or branch: status, labels, `human` flag, stack markers and the worktree path from the notes. |
-| `worktrees` | Git worktrees under the factory root: branch, HEAD, changed files (`dirty`), and `untracked` and `ignored` files that are not build output. |
+| `worktrees` | Git worktrees under the factory root: branch, HEAD, changed files (`dirty`), ongoing Git operations, and `untracked` and `ignored` files that are not build output. An unknown `operation` is `null`; an empty array means none was found. |
 | `leftoverFolders` | Folders under the factory root that are not Git worktrees, for example after a failed delete. A person or an agent must check each one before a delete. |
-| `branches` | Local `bead/*` branches. `tipIsMergedHead: true` proves that GitHub merged the branch tip. Use it because `git branch -d` fails after a squash merge. |
+| `branches` | Local `bead/*` branches. `tipIsMergedHead: true` means a PR with this exact head was merged into `main`. It does not prove that all changes in the head remain in `main`. `git branch -d` can fail after a squash merge. |
 | `sessions` | Claude Code sessions of this repository (`claude agents --json`) and all running Codex processes. A Codex entry has only the process id and the bead id. |
 | `containers` | Docker containers with a name that starts with `ot-`. |
 | `mainCi` | The last 5 workflow runs on `main`. |
