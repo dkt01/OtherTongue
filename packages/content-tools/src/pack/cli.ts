@@ -14,7 +14,7 @@ import { removeOtherPacks, writePack } from './write.ts';
 
 const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../../..');
 const USAGE =
-  'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict|alpha] [--previous-manifest <file>] [--after-g3] [--override-lesson <id>] [--bump [--register] | --dev]';
+  'Usage: npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict|alpha] [--previous-manifest <file>] [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] | --dev]';
 const BUMP =
   'Run "npm run content:pack -- --bump --register" and commit both JSON files (content/pack-version.json and content/shipped-ids.json).';
 
@@ -23,11 +23,12 @@ interface Options {
   out: string;
   /** Give each changed pack the next version, and record it. */
   bump: boolean;
+  advance: boolean;
   /** For the dev server: problems are warnings, so that it can start. */
   dev: boolean;
   register: boolean;
   mode: PackMode;
-  previous?: string;
+  previous: string[];
   afterG3: boolean;
   overrides: string[];
 }
@@ -37,9 +38,11 @@ function parseArgs(argv: string[]): Options | null {
     root: join(repoRoot, 'content'),
     out: join(repoRoot, 'apps', 'web', 'public', 'packs'),
     bump: false,
+    advance: false,
     dev: false,
     register: false,
     mode: 'strict',
+    previous: [],
     afterG3: false,
     overrides: [],
   };
@@ -53,24 +56,28 @@ function parseArgs(argv: string[]): Options | null {
       }
       options.mode = mode;
     } else if (name === '--previous-manifest' && argv[i + 1] !== undefined)
-      options.previous = resolve(argv[++i] as string);
+      options.previous.push(resolve(argv[++i] as string));
     else if (name === '--after-g3') options.afterG3 = true;
     else if (name === '--override-lesson' && argv[i + 1] !== undefined)
       options.overrides.push(argv[++i] as string);
     else if (name === '--bump') options.bump = true;
     else if (name === '--register') options.register = true;
+    else if (name === '--advance') options.advance = true;
     else if (name === '--dev') options.dev = true;
     else if ((name === '--root' || name === '--out') && argv[i + 1] !== undefined) {
       options[name === '--root' ? 'root' : 'out'] = resolve(argv[++i] as string);
     } else return null;
   }
-  return (options.bump && options.dev) || (options.register && !options.bump) ? null : options;
+  return (options.bump && options.dev) || ((options.register || options.advance) && !options.bump)
+    ? null
+    : options;
 }
 
 function main({
   root,
   out,
   bump,
+  advance,
   dev,
   register,
   mode,
@@ -102,42 +109,48 @@ function main({
   const problems: string[] = [];
   let bumped = false;
   // Build and check every pack before the first write, so that a failure changes nothing.
+  const allModes: BuiltPack[] = [];
   const packs: BuiltPack[] = languages.map((language) => {
     const packId = `${language}-core`;
     const entry = lock[packId];
-    const built = buildPack({
-      corpus,
-      language,
-      version: entry?.version ?? 1,
-      mode,
-      lessonOverrides: overrides,
-    });
-    const problem = lockProblem(entry, packId, built.contentSha256);
-    if (problem === null) return built;
-    if (!bump) {
-      problems.push(problem);
-      return built;
-    }
-    const version = entry === undefined ? 1 : entry.version + 1;
-    lock[packId] = { version, sha256: built.contentSha256 };
-    bumped = true;
-    return buildPack({ corpus, language, version, mode, lessonOverrides: overrides });
+    const make = (version: number, packMode: PackMode) =>
+      buildPack({ corpus, language, version, mode: packMode, checkAudio: mode === 'strict' });
+    let strict = make(entry?.version ?? 1, 'strict');
+    let alpha = make(entry?.version ?? 1, 'alpha');
+    const problem = lockProblem(entry, packId, strict.contentSha256, alpha.contentSha256);
+    if ((problem !== null || advance) && bump) {
+      const version = entry === undefined ? 1 : entry.version + 1;
+      lock[packId] = { version, sha256: strict.contentSha256, alphaSha256: alpha.contentSha256 };
+      bumped = true;
+      strict = make(version, 'strict');
+      alpha = make(version, 'alpha');
+    } else if (problem !== null) problems.push(problem);
+    allModes.push(strict, alpha);
+    return mode === 'strict' ? strict : alpha;
   });
 
-  if (previous !== undefined || afterG3 || overrides.length > 0) {
-    if (mode !== 'strict') throw new PackError('release checks require strict mode');
-    const prior: unknown =
-      previous === undefined ? undefined : JSON.parse(readFileSync(previous, 'utf8'));
-    checkRelease(packs, corpus, prior, afterG3, overrides);
+  if (previous.length > 0 || afterG3 || overrides.length > 0) {
+    if (mode !== 'strict' && (afterG3 || overrides.length > 0))
+      throw new PackError('lesson omission checks require strict mode');
+    const prior: unknown[] = previous.map((path) => JSON.parse(readFileSync(path, 'utf8')));
+    checkRelease(packs, corpus, prior, afterG3, overrides, mode);
     if (overrides.length > 0) console.log(`Lesson removal overrides: ${overrides.join(', ')}`);
+    for (const built of packs) {
+      const language = built.pack.language;
+      built.manifest.leftOutOverride = overrides
+        .filter((id) => id.startsWith(`${language}-`))
+        .sort();
+      built.manifestBytes = Buffer.from(JSON.stringify(built.manifest), 'utf8');
+    }
   }
+
   if (problems.length > 0) {
     for (const p of problems) console.error(`${dev ? 'warning: ' : ''}${p}. ${BUMP}`);
     if (!dev) return 1;
   }
   const shipped = readShippedIds(root);
   const listed = new Set(shipped.map((entry) => entry.id));
-  const missing = packs.flatMap((built) =>
+  const missing = (register ? allModes : packs).flatMap((built) =>
     [...built.pack.items.flatMap(idsOf), ...built.pack.lessons.map((lesson) => lesson.id)]
       .filter((id) => !listed.has(id))
       .map((id) => ({
@@ -152,7 +165,10 @@ function main({
     return dev ? 0 : 1;
   }
   if (bumped) writeLock(root, lock);
-  if (missing.length > 0) writeShippedIds(root, [...shipped, ...missing]);
+  if (missing.length > 0) {
+    const unique = new Map(missing.map((entry) => [entry.id, entry]));
+    writeShippedIds(root, [...shipped, ...unique.values()]);
+  }
   if (register) return 0;
 
   removeOtherPacks(

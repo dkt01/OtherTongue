@@ -9,6 +9,18 @@ import { repoRoot, tempFolder } from './helpers.ts';
 const base = { 'te-core': { version: 3, sha256: 'a' } };
 
 describe('compareLocks', () => {
+  test('an alpha hash change also requires a higher version', () => {
+    const base = { 'te-core': { version: 3, sha256: 'a', alphaSha256: 'b' } };
+    assert.deepEqual(
+      compareLocks(base, { 'te-core': { version: 3, sha256: 'a', alphaSha256: 'c' } }),
+      ['te-core: changed sha256 needs a higher version'],
+    );
+    assert.deepEqual(
+      compareLocks(base, { 'te-core': { version: 4, sha256: 'a', alphaSha256: 'c' } }),
+      [],
+    );
+  });
+
   test('an unchanged lock has no errors', () => {
     assert.deepEqual(compareLocks(base, base), []);
   });

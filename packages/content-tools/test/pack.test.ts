@@ -98,7 +98,7 @@ describe('pack build', () => {
     assert.deepEqual(Object.keys(manifest), [
       'mode',
       'lessonIds',
-      'lessonOverrides',
+      'leftOutOverride',
       'packId',
       'version',
       'byteLength',
@@ -563,9 +563,78 @@ describe('pack command', () => {
     const bad = run(...args, '--mode', 'beta');
     assert.equal(bad.status, 2);
     assert.match(bad.stderr, /unknown --mode 'beta': use strict or alpha/);
-    const alpha = run(...args, '--mode', 'alpha', '--bump');
+    const alpha = run(...args, '--mode', 'alpha');
     assert.equal(alpha.status, 0, alpha.stderr);
     assert.equal(manifest().mode, 'alpha');
+  });
+
+  test('release checks each prior language manifest and records only its override', () => {
+    const tree = validTree();
+    tree.set('hi/language.json', {
+      schema_version: 1,
+      type: 'language',
+      id: 'hi',
+      language: 'hi',
+      bcp47: 'hi-IN',
+      name_en: 'Hindi',
+      script_code: 'Deva',
+      canonical_romanization: 'iso15919',
+    });
+    const root = writeTree(tree);
+    const out = join(tempFolder(), 'packs');
+    const args = ['--root', root, '--out', out];
+    const register = run(...args, '--bump', '--register');
+    assert.equal(register.status, 0, register.stderr);
+    assert.equal(run(...args).status, 0);
+    const prior = (lang: string) => {
+      const data = JSON.parse(readFileSync(join(out, `${lang}-core`, 'manifest.json'), 'utf8'));
+      data.lessonIds = [`${lang}-lesson-missing`];
+      const path = join(tempFolder(), `${lang}-previous.json`);
+      writeFileSync(path, JSON.stringify(data));
+      return path;
+    };
+    const te = prior('te');
+    const hi = prior('hi');
+    const releaseArgs = [...args, '--previous-manifest', te, '--previous-manifest', hi];
+    const missing = run(...releaseArgs, '--override-lesson', 'hi-lesson-missing');
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /te-lesson-missing/);
+    const approved = run(
+      ...releaseArgs,
+      '--override-lesson',
+      'te-lesson-missing',
+      '--override-lesson',
+      'hi-lesson-missing',
+    );
+    assert.equal(approved.status, 0, approved.stderr);
+    for (const lang of ['te', 'hi']) {
+      const manifest = JSON.parse(readFileSync(join(out, `${lang}-core`, 'manifest.json'), 'utf8'));
+      assert.deepEqual(manifest.leftOutOverride, [`${lang}-lesson-missing`]);
+    }
+    assert.equal(run(...args).status, 0);
+  });
+
+  test('a prior release prevents changing modes at the same version', () => {
+    const { root, out, args } = setup();
+    assert.equal(run(...args, '--bump').status, 0);
+    const previous = join(tempFolder(), 'previous.json');
+    writeFileSync(previous, readFileSync(join(out, 'te-core', 'manifest.json')));
+    const same = run(...args, '--previous-manifest', previous);
+    assert.equal(same.status, 0, same.stderr);
+    const other = run(...args, '--mode', 'alpha', '--previous-manifest', previous);
+    assert.equal(other.status, 1);
+    assert.match(other.stderr, /version higher/);
+    const advance = run(
+      ...args,
+      '--mode',
+      'alpha',
+      '--bump',
+      '--advance',
+      '--previous-manifest',
+      previous,
+    );
+    assert.equal(advance.status, 0, advance.stderr);
+    assert.equal(readLock(root)['te-core']?.version, 2);
   });
 
   test('exit code 2 for a bad argument', () => {

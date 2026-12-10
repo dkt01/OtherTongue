@@ -11,7 +11,10 @@ export function compareLocks(base: Lock, current: Lock): string[] {
     const next = Object.hasOwn(current, id) ? current[id] : undefined;
     if (!next) errors.push(`${id}: pack entry was removed`);
     else if (next.version < old.version) errors.push(`${id}: version went down`);
-    else if (next.sha256 !== old.sha256 && next.version <= old.version) {
+    else if (
+      (next.sha256 !== old.sha256 || next.alphaSha256 !== old.alphaSha256) &&
+      next.version <= old.version
+    ) {
       errors.push(`${id}: changed sha256 needs a higher version`);
     }
   }

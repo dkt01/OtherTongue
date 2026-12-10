@@ -54,11 +54,11 @@ test('release check rejects omissions unless each is overridden', () => {
   assert.ok(item);
   item.rec.verification.state = 'agent-checked';
   const build = buildPack({ corpus, language: 'te', version: 1 });
-  const previous = { lessonIds: ['te-lesson-hello'] };
+  const previous = [{ ...build.manifest, version: 0 + 1, lessonIds: ['te-lesson-hello'] }];
   assert.throws(() => checkRelease([build], corpus, previous, false, []), /te-lesson-hello/);
   assert.doesNotThrow(() => checkRelease([build], corpus, previous, false, ['te-lesson-hello']));
   assert.throws(() => checkRelease([build], corpus, previous, false, ['te-other']), /override/);
-  assert.throws(() => checkRelease([build], corpus, undefined, true, []), /omits/);
+  assert.throws(() => checkRelease([build], corpus, [], true, []), /omits/);
 });
 
 test('notes referenced by kept lessons are present without review metadata', () => {
@@ -87,10 +87,12 @@ test('a deleted previously released lesson still needs an override', () => {
   corpus.shippedIds.add(id);
   const built = buildPack({ corpus, language: 'te', version: 1 });
   assert.throws(
-    () => checkRelease([built], corpus, { lessonIds: [id] }, false, []),
+    () => checkRelease([built], corpus, [{ ...built.manifest, lessonIds: [id] }], false, []),
     /te-lesson-hello/,
   );
-  assert.doesNotThrow(() => checkRelease([built], corpus, { lessonIds: [id] }, false, [id]));
+  assert.doesNotThrow(() =>
+    checkRelease([built], corpus, [{ ...built.manifest, lessonIds: [id] }], false, [id]),
+  );
 });
 
 test('a shipped, authored lesson removed from all units is retired', () => {
@@ -100,5 +102,7 @@ test('a shipped, authored lesson removed from all units is retired', () => {
     unit.lessons = unit.lessons.filter((lesson) => lesson !== id);
   corpus.shippedIds.add(id);
   const built = buildPack({ corpus, language: 'te', version: 1 });
-  assert.doesNotThrow(() => checkRelease([built], corpus, { lessonIds: [id] }, false, []));
+  assert.doesNotThrow(() =>
+    checkRelease([built], corpus, [{ ...built.manifest, lessonIds: [id] }], false, []),
+  );
 });

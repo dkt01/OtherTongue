@@ -403,7 +403,7 @@ The default output folder is `apps/web/public/packs/`. Git ignores it. The web b
 
 | File | Contents |
 |---|---|
-| `<packId>/manifest.json` | `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion`, `mode`, `lessonIds`, `lessonOverrides` and `files` |
+| `<packId>/manifest.json` | `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion`, `mode`, `lessonIds`, `leftOutOverride` and `files` |
 | `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution`, `items`, `tracks`, `units`, `lessons` and `notes` |
 
 Paths in `files` are relative to `<packId>/<version>/`. The list is empty until packs have audio and fonts. No signature file exists yet (bead OtherTongue-uei.30). The format types are in `packages/content-tools/src/pack/format.ts`.
@@ -423,22 +423,24 @@ Paths in `files` are relative to `<packId>/<version>/`. The list is empty until 
 
 The build defaults to `--mode strict`; pass `--mode alpha` for alpha builds. It prints the same lesson states as the validator. The manifest records the mode and the IDs of included lessons. Audio manifests are not read yet, so the validator treats every referenced audio key as missing. Strict builds fail if a kept lesson has an audio quiz because the pack cannot yet prove that the required clips ship.
 
-A strict release can pass `--previous-manifest <path>` to protect the lessons of the last released pack. Pass `--after-g3` to protect the lessons in the first nine units of each track. Each omitted protected lesson needs its own `--override-lesson <id>` argument. The build logs the overrides and records them in the manifest. A retired lesson that no unit lists is not protected. The release workflow must supply the previous manifest and the override source; bead OtherTongue-uei.66 wires that workflow.
+Pass `--previous-manifest <path>` once for each previously released pack. The build checks each pack ID, its version and its lesson IDs. In strict mode, these manifests protect the lessons of the last released packs. Pass `--after-g3` to protect the lessons in the first nine units of each track. Each omitted protected lesson needs its own `--override-lesson <id>` argument. The build logs the overrides and records them in the manifest. A retired lesson that no unit lists is not protected. The release workflow must supply each previous manifest and the override source; bead OtherTongue-uei.66 wires that workflow.
 
-The version file records one hash per pack, including its mode. A mode change changes that hash and needs the next pack version. Run the bump and registration with the target mode before building that mode. The web build uses strict mode by default. Alpha deployment must pass alpha explicitly and use its registered version; it cannot reuse a strict version for different bytes.
+The version file records one version and two mode-specific hashes for each pack. Both modes can build from the same committed file. A deployed pack that changes mode needs a higher version than the previous release, even if the pack bytes are the same. The web build uses strict mode by default. Alpha deployment must pass alpha explicitly.
 
 #### Pack version
 
-The committed file `content/pack-version.json` holds one entry for each pack: `version` (a positive integer) and `sha256`. The hash covers all that the pack ships, except the version. The build does not read the time or `git`.
+The committed file `content/pack-version.json` holds one entry per pack: `version` (a positive integer), `sha256` for strict mode and `alphaSha256` for alpha mode. Each hash covers the pack and its mode, except the version and release override metadata. The build computes both hashes on a bump. It registers IDs from both modes. The build does not read the time or `git`.
 
-The build fails if the hash of the pack is not the hash in the file. `npm test` fails too. Raise the version when a change of content or of the build code changes what ships:
+The build fails if either mode does not match its hash in the file. `npm test` fails too. Raise the version when a change of content or of the build code changes what ships:
 
 1. Run `npm run content:pack -- --bump --register`. It adds 1 to the version of each changed pack and writes the new hash. A new pack starts at 1. With `--register`, it also lists each new shipped ID in `content/shipped-ids.json` (see [Shipped IDs](#shipped-ids)). It writes no pack.
 2. Commit `content/pack-version.json` and `content/shipped-ids.json` with your change.
 
 Run the bump once for each PR. A second run adds 1 again. IDs that the first run registered then name a version that never reaches `main`, and CI fails. To redo it, take both files from `main`, then run the bump once.
 
-A change that does not change what ships needs no bump. An example is a change to a `draft` item.
+To switch modes after a release without a content change, run `npm run content:pack -- --bump --register --advance` and commit the resulting version before the next release. The release must pass the prior manifest, so the build can reject a changed mode or payload at the same version. A release workflow must check every prior pack.
+
+For an alpha web build, run `npm run build -w apps/web -- --mode alpha`. The default web build uses strict mode. A change that does not change what ships needs no bump. An example is a change to a `draft` item.
 
 Rules for the file:
 

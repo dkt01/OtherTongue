@@ -110,6 +110,7 @@ export interface BuildPackOptions {
   mode?: PackMode;
   clipStatus?: ClipStatus;
   lessonOverrides?: string[];
+  checkAudio?: boolean;
 }
 
 export interface BuiltPack {
@@ -251,6 +252,7 @@ export function buildPack({
   mode = 'strict',
   clipStatus,
   lessonOverrides = [],
+  checkAudio = true,
 }: BuildPackOptions): BuiltPack {
   if (!Number.isSafeInteger(version) || version < 1) {
     throw new PackError(`pack version must be a positive integer, not ${version}`);
@@ -306,6 +308,7 @@ export function buildPack({
   // that needs audio until the build can prove that its clips ship.
   if (
     mode === 'strict' &&
+    checkAudio &&
     lessons.some((lesson) =>
       lesson.steps.some((step) => {
         if (step.kind !== 'quiz') return false;
@@ -348,7 +351,6 @@ export function buildPack({
     JSON.stringify({
       ...pack,
       mode,
-      lessonOverrides: [...lessonOverrides].sort(compare),
       version: undefined,
       minAppVersion: MIN_APP_VERSION,
       files,
@@ -357,7 +359,7 @@ export function buildPack({
   const manifest: PackManifest = {
     mode,
     lessonIds: [...lessonIds].sort(compare),
-    lessonOverrides: [...lessonOverrides].sort(compare),
+    leftOutOverride: [...lessonOverrides].sort(compare),
     packId,
     version,
     byteLength: packBytes.byteLength,

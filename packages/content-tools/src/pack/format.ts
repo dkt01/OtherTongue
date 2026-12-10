@@ -136,7 +136,7 @@ export interface PackFileEntry {
 export interface PackManifest {
   mode: PackMode;
   lessonIds: string[];
-  lessonOverrides: string[];
+  leftOutOverride: string[];
   packId: string;
   version: number;
   byteLength: number;
