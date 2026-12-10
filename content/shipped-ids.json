@@ -273,6 +273,20 @@
     }
   },
   {
+    "id": "te-lesson-hello-name",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
+    }
+  },
+  {
+    "id": "te-lesson-how-are-you",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 7
+    }
+  },
+  {
     "id": "te-malli-cheppandi",
     "first_pack": {
       "packId": "te-core",
