@@ -1,5 +1,6 @@
 // openLessonSource against a pack that the real installer put into IndexedDB.
 import 'fake-indexeddb/auto';
+import { compareAnswer } from '@othertongue/lang-te/text';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lesson, records, stubCompare } from '../../test/lesson-fixtures';
 import { createLessonEngine, LessonInputError } from '../lesson/engine';
@@ -98,6 +99,23 @@ describe('openLessonSource', () => {
     ).not.toThrow();
   });
 
+  it('gets the kin rules of the pack, for the line beside an English prompt', async () => {
+    const rule = {
+      type: 'kin-rule',
+      id: 'te-kin-test',
+      paths: ['eB'],
+      speaker: 'any',
+      rel_age_to_speaker: 'any',
+      terms: [{ id: 'te-anna', use: 'both' }],
+    };
+    await install(1, { packItems: [...items, rule as unknown as ContentRecord] });
+    const loaded = await loadLesson(lesson.id);
+    expect(loaded.kinRules).toEqual([expect.objectContaining(rule)]);
+    expect(createItems(loaded.records, loaded.kinRules).item('te-anna').about).toBe(
+      'Kin term · your older brother',
+    );
+  });
+
   it('gets the lexeme of a form, and the items that only a note lists', async () => {
     const steps: Step[] = [
       { kind: 'present', items: ['te-kannu-plural'], say_aloud: false },
@@ -162,6 +180,25 @@ describe('openLessonSource', () => {
       seed: 1,
     });
     expect(state.steps).toHaveLength(lesson.steps.length + 1);
+  });
+
+  it('gets the records of a recall due review, also its accepted words', async () => {
+    await install(1);
+    const due: DueReviewStep = {
+      kind: 'quiz',
+      quiz: { type: 'recall', target: 'te-kaalu', prompt: 'gloss', accepts: ['te-kannu'] },
+    };
+    const loaded = await loadLesson(lesson.id, () => [due]);
+    expect(ids(loaded.records)).toEqual(expect.arrayContaining(['te-kaalu', 'te-kannu']));
+
+    // The learner can answer it with the accepted word.
+    const engine = createLessonEngine(compareAnswer);
+    const { state } = engine.startLesson({ ...loaded, dueReviews: loaded.dueReviews!, seed: 1 });
+    const accepted = createItems(loaded.records).item('te-kannu').script;
+    const { events } = engine.advance(state, { type: 'answer', value: accepted });
+    expect(events).toEqual([
+      expect.objectContaining({ item: 'te-kaalu', quizType: 'recall', outcome: 'correct' }),
+    ]);
   });
 
   it('gives the chooser the rows of the pack, the lesson and its draft flag', async () => {

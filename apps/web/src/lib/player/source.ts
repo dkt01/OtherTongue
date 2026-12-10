@@ -3,6 +3,7 @@ import type { DueReviewStep, Lesson } from '../lesson/types';
 import { LANGUAGE, PACK_ID } from '../packs/id';
 import { readActivePack } from '../packs/packs';
 import type { CurrentLesson } from '../srs/due';
+import type { KinRule } from './disambiguator';
 import type { LoadedLesson, PlayerRecord } from './types';
 
 /** The lesson is not on this device. The player shows "This lesson needs a content update". */
@@ -63,7 +64,16 @@ function pickLesson(
     needed.add(note);
     note.items.forEach(need);
   }
-  return { lesson, records: [...needed], dueReviews, draft };
+  return {
+    lesson,
+    records: [...needed],
+    // The pack rows are wider than `PlayerRecord`: the kin rules are among them.
+    kinRules: (rows as readonly { type: string }[]).filter(
+      (row): row is KinRule => row.type === 'kin-rule',
+    ),
+    dueReviews,
+    draft,
+  };
 }
 
 /**

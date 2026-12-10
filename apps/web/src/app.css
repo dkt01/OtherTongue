@@ -14,6 +14,7 @@
   --fg: #111827;
   --muted: #4b5563;
   --font-ui: system-ui, sans-serif;
+  --font-te: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;
   font-family: var(--font-ui);
   background: var(--bg);
   color: var(--fg);
@@ -40,7 +41,7 @@ body {
 
 /* Telugu script only. English keeps the system font. */
 :lang(te) {
-  font-family: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;
+  font-family: var(--font-te);
 }
 
 /* Romanized Telugu keeps the system font, also inside a Telugu element.

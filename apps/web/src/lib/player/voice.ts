@@ -7,6 +7,14 @@ export function isTeluguVoice(voice: { lang: string }): boolean {
 }
 
 /**
+ * The app uses the device voice if the device has a Telugu one and the learner did not answer "No"
+ * to the voice check (docs/specs/spaced-repetition.md section 6, step 4).
+ */
+export function usableVoice(found: boolean, check: { answer: string } | null): boolean {
+  return found && check?.answer !== 'no';
+}
+
+/**
  * The Telugu voices, best first: a voice on the device (it works offline), then an Indian one,
  * then the browser default. A voice of another language is never in the result.
  */

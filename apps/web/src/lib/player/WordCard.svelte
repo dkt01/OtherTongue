@@ -31,7 +31,9 @@
   let failures = $state(0);
   let romanizationLine = $state<HTMLElement>();
   const shown = $derived(revealed || (romanization && display === 'show'));
-  const hint = $derived(shown ? item.romanization : english ? item.meaning : '');
+  /** "English" hides the meaning of a word, not the name of a letter ("long a"). */
+  const showMeaning = $derived(english || item.akshara);
+  const hint = $derived(shown ? item.romanization : showMeaning ? item.meaning : '');
 
   /** The pressed button goes away, so the focus moves to the text that it showed. */
   async function reveal() {
@@ -59,7 +61,7 @@
   {:else}
     <button type="button" class="btn link" onclick={reveal}>Show romanization</button>
   {/if}
-  {#if english}<p>{item.meaning}</p>{/if}
+  {#if showMeaning}<p>{item.meaning}</p>{/if}
   {#if sound.on}
     {#if sound.voice}
       <PlayControl {item} {hint} onplayed={() => (failures = 0)} onfail={() => (failures += 1)} />
