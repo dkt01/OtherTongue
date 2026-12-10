@@ -4,7 +4,7 @@
   "id": "te-note-long-vowel",
   "language": "te",
   "revision": 1,
-  "text_en": "Listen for a long sound at the end of a name. It can mean two things. The first is a yes-or-no question. In mee peeru seethaa? (\"Is your name Seetha?\"), the long aa at the end makes it a question. The second is a call. To call someone, you can make the last vowel of their own name long. Ravi becomes ravee, with a long ee. Seetha becomes seethaa, with a long aa. The rest of the sentence tells you which one you hear.",
+  "text_en": "A long vowel at the end of a name can mean two things. The first is a yes-or-no question that ends in a long aa. Here is an example: mee peru seethaa? It means \"Is your name Seetha?\" The second is calling someone by name. To do this, you can make the last vowel of their own name long. Ravi becomes ravee, with a long ee. Seetha becomes seethaa, with a long aa. The rest of the sentence tells you which one you hear.",
   "items": ["te-ex-greet-my-name-ravi", "te-ex-ravi-how-are-you", "te-ex-hello-sita-whats-up"],
   "sources": [
     {
