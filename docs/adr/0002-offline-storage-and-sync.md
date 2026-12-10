@@ -152,7 +152,7 @@ Rules:
 | Busy (HTTP 429 or 503) | Keep the outbox. If the response has `Retry-After`, wait at least that time. If it does not, back off as for HTTP 5xx. This matches [ADR-0004](0004-authentication-and-sessions.md) (PR #22). |
 | Sign-in expired (HTTP 401) | Stop sync. Keep the outbox. Ask the user to sign in. |
 | Deleted account (HTTP 410 `account_deleted`) | Stop sync. Delete the database of that user on the device. See "Account deletion". |
-| App too old | The server can refuse an app version that is too old. The app then shows "Update needed". The hosting or API ADR gives the mechanism. |
+| App too old | The server can refuse an app version that is too old. The app then shows "Update needed". The hosting or API ADR gives the mechanism: [ADR-0015](0015-api-versioning.md) section 4 (`400 update_required`). |
 | Triggers | App start; the `online` event; 5 s after a new event (debounced); every 5 min while the page is visible. |
 | One sync at a time | Wrap `sync` in `navigator.locks.request('sync', ...)`. The protocol is correct without the lock. The lock only saves work. |
 | Background Sync API | Do not depend on it. It is not on iOS. |
