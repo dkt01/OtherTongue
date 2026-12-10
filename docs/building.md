@@ -158,7 +158,7 @@ the installed workspace dependencies.
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Needs `sh` and `curl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test is skipped on Windows. |
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
-| `npm run test:scripts` | Tests the [factory status](#factory-status) script (`node --test`). The tests use fake command output, so they need no `gh`, `bd`, Docker or agent tools. CI runs it inside `npm test`. |
+| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts (`node --test`). The tests use fake command output and a fake `bd`, so they need no `gh`, `bd`, Docker or agent tools. CI runs it inside `npm test`. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
@@ -601,7 +601,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
 | Configuration reference check (`npm run test:config`) | No | `Web (format, lint, check, test, build)` |
 | Release script tests (`npm run test:release`) | No | `Web (format, lint, check, test, build)` |
-| Factory status script tests (`npm run test:scripts`) | No | `Web (format, lint, check, test, build)` |
+| Factory script tests (`npm run test:scripts`) | No | `Web (format, lint, check, test, build)` |
 | Pack version check against the base commit (`check-base-cli.ts`, run from the repository root) | No | `Content (schema, validate)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | Content rules against the base commit (`npm run content:validate -- --base <git ref>`) | No | `Content (schema, validate)` |
@@ -692,6 +692,85 @@ current state.
 
 The output has local paths and session names. Remove them before you copy the
 output into a PR or another public place.
+
+## Factory tool debt
+
+A tool debt bead records a problem with a factory or developer tool, such as a
+skill, a doc, a script or a test harness. It has the label `tool-debt`. Use
+this script to file one. It searches first, so that you can add a repeat to the
+old bead as a note.
+
+```bash
+node scripts/tool-debt.mjs --help      # what to record, and all options
+
+node scripts/tool-debt.mjs file --target scripts/doctor.mjs \
+  --title "<symptom>" --what "<what happened>" \
+  --expected "<expected behavior>" --workaround "<what you did>" \
+  --from <bead-id>
+
+node scripts/tool-debt.mjs file --target <path or tool> --dry-run          # search only
+node scripts/tool-debt.mjs file --target <path or tool> --dry-run --all    # also closed and unlabelled beads
+node scripts/tool-debt.mjs report --since 14d [--json]
+```
+
+To create a bead, `file` needs `--target`, `--title`, `--what`, `--expected`,
+`--workaround` and `--from`. With `--seen-again`, it needs only `--what`,
+`--workaround` and `--from`. With `--dry-run`, it needs only `--target`.
+`--repro`, `--cost`, `--area <label>` (default `factory`) and `--blocks` are
+optional.
+
+`--target` is a file path or a tool name. The script writes a path relative to
+the repository root, and a tool name in lowercase. Write a skill name without the
+leading slash (`build-bead`), because Git Bash changes `/build-bead` into a
+Windows path.
+
+The script searches the open `tool-debt` beads. A bead is a candidate in these
+cases:
+
+- Its metadata key `debt_target` is the same target.
+- The target is a file, and the title or description names that file. A common
+  name such as `SKILL.md`, `README.md` or `package.json` counts only with its
+  folder (`build-bead/SKILL.md`).
+- The target is a skill file, and the bead names the skill (`/build-bead`).
+- The target is a tool name, and the title names the tool.
+
+If there is a candidate, the script writes nothing and exits with code 3. Run
+the same command again with one of these options:
+
+| Option | Result |
+|---|---|
+| `--seen-again <id>` | The same problem. Adds a `seen again` note to the bead and adds 1 to its `seen` count. Raises its priority as shown below. |
+| `--new` | A different problem. Creates a new bead. |
+
+A new bead has priority P3. The second sighting makes it P2, and the third
+makes it P1. With `--blocks`, the bead is P1 at once, and the `--from` bead
+depends on it until it is closed. The script never lowers a priority.
+
+If only a closed bead matches, the script creates the new bead and lists the
+closed one as a possible regression. Do not run two `--seen-again` commands for
+one bead at the same time, because one of the two counts can be lost.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Done. A dry run found no candidate. |
+| 1 | `bd` failed. Read the message. If it says `Do not file again`, run the commands that it lists. |
+| 2 | Wrong arguments. Nothing was written. |
+| 3 | Candidates found. Nothing was written. |
+
+`report` gives these numbers for the factory re-evaluation. The default period
+is the last 14 days. `--since` takes the same values as in
+[Factory status](#factory-status).
+
+| Line | JSON key | Content |
+|---|---|---|
+| New items | `newItems` | `tool-debt` beads created in the period. |
+| Items seen 2 or more times | `seenAgain` | Open `tool-debt` beads, and ones closed in the period, with a `seen` count of 2 or more. Duplicates are not counted. |
+| Closed as duplicates | `closedAsDuplicate` | Beads closed in the period as a duplicate: `tool-debt` beads, and beads without the label that repeat a `tool-debt` bead. A duplicate has a `bd duplicate` link, or a close reason that starts with "duplicate" or says "duplicate of". The target is 0. |
+| Beads blocked by an open item | `blockedBeads` | Open beads that depend on an open `tool-debt` bead now. |
+| Days to close P1 items | `p1DaysToClose` | Days from creation to close, and their median, for P1 `tool-debt` beads closed in the period. Duplicates are not counted. |
+
+The script runs only `bd list`, `bd show`, `bd create`, `bd update` and
+`bd dep add`. It turns off the automatic export, backup and push of `bd`.
 
 ## Factory usage
 

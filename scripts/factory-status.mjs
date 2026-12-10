@@ -10,7 +10,7 @@ import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const BEAD_PREFIX = 'OtherTongue-';
+export const BEAD_PREFIX = 'OtherTongue-';
 const FACTORY_ROOT_NAME = 'OtherTongue-wt';
 const DEFAULT_SINCE_DAYS = 7;
 const PR_LIMIT = 1000;
@@ -66,12 +66,17 @@ export function assertReadOnly(cmd, args) {
   if (!ok) throw new Error(`factory-status: command is not on the read-only list: ${cmd}`);
 }
 
-/** Environment for child processes. It turns off the automatic writes of `bd` and `gh`. */
-const childEnv = () => ({
-  ...process.env,
+/** Settings that turn off the automatic export, backup and push of `bd`. */
+export const BD_ENV = {
   BD_EXPORT_AUTO: 'false',
   BD_BACKUP_ENABLED: 'false',
   BD_DOLT_AUTO_PUSH: 'false',
+};
+
+/** Environment for child processes. It turns off the automatic writes of `bd` and `gh`. */
+const childEnv = () => ({
+  ...process.env,
+  ...BD_ENV,
   GIT_OPTIONAL_LOCKS: '0',
   GH_PROMPT_DISABLED: '1',
   GH_NO_UPDATE_NOTIFIER: '1',
