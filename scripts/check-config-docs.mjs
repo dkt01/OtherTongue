@@ -19,6 +19,7 @@ const OWN_TEST = 'scripts/check-config-docs.test.mjs';
 const NOT_SETTINGS = new Set([
   'CI', // set by the CI system
   'PATH',
+  'ComSpec', // set by Windows: the path of cmd.exe
   'CARGO_MANIFEST_DIR', // set by Cargo at compile time
   'CARGO_PKG_VERSION',
   'VITEST', // set by Vitest
