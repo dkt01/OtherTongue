@@ -955,7 +955,7 @@ The keyboard spec is "Proposed" and its device checks are open (keyboard.md sect
   - Search the dictionary by script, by casual spelling and by English.
   - Fix a search that finds nothing: try another spelling.
 - **Content.** Search tasks in the app. This unit depends on the dictionary feature, so we cannot finish it before that feature exists.
-- **Needs speaker.** The speaker verifies the Telugu text of the search tasks (T5). Whether search accepts a spelling that no list holds is a product question (bead OtherTongue-6l7.22).
+- **Needs speaker.** The speaker verifies the Telugu text of the search tasks (T5). Search also finds some spellings that no list holds, for example `t` for `th` or one letter for a double letter (romanization.md section 4.6, proposed).
 - **Assumptions.** T2.
 
 #### Unit DW10. Write a short message, and the Digital-writing check

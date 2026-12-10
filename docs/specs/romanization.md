@@ -231,6 +231,50 @@ The content author writes `romanization_casual[]`. The app accepts only the list
 
 **Display.** The first item of the list is the main display form (section 1). When the learner types a listed form that is not the main form, the answer is correct and the app shows the other listed forms.
 
+### 4.6 Matching in typed answers and in search
+
+Telugu script is always a way to answer and to search. Romanized input is an extra. It does not replace the on-screen Telugu keyboard ([keyboard.md](keyboard.md)), which stays in scope (human decision, 2026-12-06).
+
+The two uses match in different ways. A quiz marks the learner, so a loose match would accept a different word. Search only offers a list, so an extra result costs little.
+
+| | Typed answer | Dictionary search |
+|---|---|---|
+| Spellings compared | `romanization_casual[]` and the ISO form | The same, and the Latin items of `search_spellings[]` |
+| Normalization | `normalizeLatin` (4.2) | `normalizeLatin`, then also the search key (below) |
+| A spelling that no list holds | Not correct | Found, if its search key matches |
+| Rules | 4.1, 4.5 and [keyboard.md](keyboard.md) 6.4 | This section |
+
+A recall quiz in the Core track accepts a romanized answer. A typing quiz in the digital-writing track requires script (keyboard.md 6.4).
+
+**Search key.** Status: proposed (bead OtherTongue-6l7.22). Apply these steps in this order, to the query and to each stored spelling:
+
+1. Apply `normalizeLatin`.
+2. Change each `w` to `v`.
+3. Remove each `h`, or run of `h`, that comes directly after `b`, `c`, `d`, `g`, `j`, `k`, `p`, `s` or `t`. So `th` and `t` match, and also `dh` and `d`, `bh` and `b`, `ch` and `c`, `sh` and `s`.
+4. Change each run of the same letter to one letter. So a double consonant matches a single one, and `aa`, `ee` and `oo` match `a`, `e` and `o`.
+
+The search key does not change one vowel into another. `ee` does not match `i`, and `oo` does not match `u`. A search for those spellings works when the list holds them.
+
+**Result order.**
+
+1. First, the words with a spelling that matches the query after `normalizeLatin`.
+2. Then, the words that match only by the search key.
+
+An empty query or an empty key matches nothing. The dictionary spec (bead OtherTongue-6l7.27) decides between a whole-word match and a prefix match, the order inside each group, and how English and Telugu-script queries combine with these results.
+
+A quiz must never use the search key. Example: `kalu` and `kallu` have the same search key, but they are different words.
+
+| Query | Word | Typed answer | Search |
+|---|---|---|---|
+| `tammudu` (listed) | తమ్ముడు | Correct | First group |
+| `thamudu` (not listed) | తమ్ముడు | Not correct | Second group |
+| `kalu` | కాలు (listed) | Correct, if no other word in the pool has it | First group |
+| `kalu` | కళ్ళు (lists `kallu`) | Not correct | Second group |
+| `carman` (search-only) | చర్మం | Not correct | First group |
+| `wanda` (not listed) | వంద | Not correct | Second group |
+| `mudu` (listed) | మూడు | Correct | First group |
+| `midu` | మూడు | Not correct | Not found |
+
 ## 5. Contents of `romanization_casual[]` for a lexeme
 
 1. Put the main display form first. It is a casual spelling, not the ISO form. Start from the Preferred column of 4.3. The native speaker chooses the main form (R17a to R17d).
@@ -373,6 +417,8 @@ The code is not part of this bead. These tests belong with it (beads i3w.14, 6l7
 8. **Source spelling kept:** every `(s)` item is in the data, even when the native speaker corrected the script.
 9. **Anusvara by position:** `sampada` and `sanpada` match row 67 because both are listed. `rendu` and `remdu` match row 27 because both are listed.
 10. **Typo detector:** the pair మెుగుడు (U+0C46 U+0C41) is not NFC-equal to మొగుడు (U+0C4A). The validator warns on the first and suggests the second. See R10.
+
+11. **Search key (4.6):** each row of the example table in 4.6 gives the stated search result. The search key of a search key is the same string. `compareAnswer` does not use the search key.
 
 ## 8. Sources
 
