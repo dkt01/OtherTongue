@@ -1,6 +1,6 @@
 # Decision record: <short title>
 
-Use this page before you write the rule text of an ADR (`docs/factory.md` section 7). Keep it to one page. Keep it in a section named "Decision record" of the bead `--design` field (or in the notes). The `--design` flag replaces the whole field. Read the field first (`bd show <id> --json`) and keep its text in the new value. To add to the notes, use `bd update <id> --append-notes`. The `--notes` flag replaces all notes.
+Use this page before you write the rule text of an ADR (`docs/factory.md` section 7). Keep it to one page. Keep it in a section named "Decision record" of the bead `--design` field (or in the notes). To add to the notes, use `bd update <id> --append-notes`, because `--notes` replaces all notes. The `--design` flag replaces the whole field. Before you write it, follow `docs/factory.md` section 7 item 1.
 
 - **Bead:** <beads issue id>
 - **ADR number:** <NNNN>
