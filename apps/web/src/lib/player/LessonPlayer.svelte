@@ -121,6 +121,8 @@
   onDestroy(() => {
     // A last try for events that are not saved. The queue goes away with the player.
     void recorder.retry();
+    // Stops the test word of an open voice check. The play buttons stop their own audio.
+    voice.close();
     document.title = 'Other Tongue';
   });
 
