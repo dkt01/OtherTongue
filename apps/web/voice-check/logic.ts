@@ -1,5 +1,5 @@
 // Pure logic of the device voice check page. No DOM, so Vitest can test it.
-import { isTeluguVoice } from '../src/lib/player/voice';
+import { teluguVoices } from '../src/lib/player/voice';
 import { ITEMS_VERSION, type Item } from './items';
 
 export interface VoiceInfo {
@@ -10,15 +10,7 @@ export interface VoiceInfo {
   voiceURI: string;
 }
 
-/**
- * The Telugu voices, best first: on-device voices (they work offline), then India, then the
- * browser default. A voice of another language is never in the result.
- */
-export function teluguVoices<V extends VoiceInfo>(voices: readonly V[]): V[] {
-  const rank = (v: V) =>
-    (v.localService ? 4 : 0) + (/[-_]IN/i.test(v.lang) ? 2 : 0) + (v.default ? 1 : 0);
-  return voices.filter(isTeluguVoice).sort((a, b) => rank(b) - rank(a));
-}
+export { teluguVoices };
 
 export function voiceKey(v: VoiceInfo): string {
   return JSON.stringify([v.voiceURI, v.name, v.lang]);

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-vowel-letters",
+  "language": "te",
+  "revision": 1,
+  "text_en": "These are vowel letters. You see a vowel letter when a word starts with a vowel sound. After a consonant, Telugu does not use this letter. The consonant takes a small mark for the vowel, and the short a needs no mark. You learn the marks later. Vowel length matters in Telugu: hold the long aa longer than the short a.",
+  "items": ["te-akshara-a", "te-akshara-aa", "te-akshara-i"],
+  "sources": [
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Vowels: independent and diacritic forms, and short and long vowels",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

@@ -6,6 +6,7 @@
   import { AUDIO_FAILED, NO_AUDIO } from './messages';
   import PlayControl from './PlayControl.svelte';
   import type { Sound } from './session';
+  import VoiceNote from './VoiceNote.svelte';
 
   let {
     item,
@@ -61,7 +62,8 @@
   {#if english}<p>{item.meaning}</p>{/if}
   {#if sound.on}
     {#if sound.voice}
-      <PlayControl {item} {hint} onfail={() => (failures += 1)} />
+      <PlayControl {item} {hint} onplayed={() => (failures = 0)} onfail={() => (failures += 1)} />
+      <VoiceNote />
     {:else}
       <p class="muted">{NO_AUDIO}</p>
     {/if}
