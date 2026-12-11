@@ -6,23 +6,28 @@ mod openapi;
 use utoipa::OpenApi;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
+use crate::auth::role::Role;
 use crate::state::AppState;
 
-/// Document header. The paths and schemas come from the routes below.
+/// Document header. The paths and schemas come from the routes below, except
+/// `Role`: no route returns it yet (`docs/specs/auth.md` section 5.1).
 ///
 /// The description names the `OT-App-Build` header. The operations do not list
 /// it as a parameter, because then each call of the client would need it
 /// (ADR-0015 section 6, rule 4).
 #[derive(OpenApi)]
-#[openapi(info(
-    title = "Other Tongue API",
-    description = "Other Tongue back end API.\n\n\
-        Each request to a path under `/api/v1/` must have the header `OT-App-Build`: \
-        the build number of the app, 1 to 15 digits with no leading zero. \
-        Without it, or when the build is too old, the response is `400` with the \
-        error code `update_required`. See \
-        [ADR-0015](https://github.com/dkt01/OtherTongue/blob/main/docs/adr/0015-api-versioning.md)."
-))]
+#[openapi(
+    info(
+        title = "Other Tongue API",
+        description = "Other Tongue back end API.\n\n\
+            Each request to a path under `/api/v1/` must have the header `OT-App-Build`: \
+            the build number of the app, 1 to 15 digits with no leading zero. \
+            Without it, or when the build is too old, the response is `400` with the \
+            error code `update_required`. See \
+            [ADR-0015](https://github.com/dkt01/OtherTongue/blob/main/docs/adr/0015-api-versioning.md)."
+    ),
+    components(schemas(Role))
+)]
 struct ApiDoc;
 
 /// All routes of the API, with their full paths. The state is not set yet.
@@ -78,6 +83,17 @@ mod tests {
             })
             .map(|(name, _)| name)
             .collect()
+    }
+
+    /// All 4 values are in the document before the first path that sends them
+    /// (ADR-0015 section 2, rule 2; `docs/specs/auth.md` section 5.1).
+    #[test]
+    fn the_role_enum_lists_all_its_values() {
+        let document = json(&router().split_for_parts().1);
+        assert_eq!(
+            document["components"]["schemas"]["Role"]["enum"],
+            serde_json::json!(["student", "teacher", "admin", "reviewer"])
+        );
     }
 
     #[test]

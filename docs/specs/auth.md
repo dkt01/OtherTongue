@@ -2,7 +2,7 @@
 
 - **Status:** Accepted by the human on 2026-12-10 (bead OtherTongue-uei.34). The build beads are in section 11.
 - **Decisions:** [ADR-0004](../adr/0004-authentication-and-sessions.md) (sign-in, sessions, roles), [ADR-0015](../adr/0015-api-versioning.md) (path prefix and `update_required`), [ADR-0005](../adr/0005-hosting-deployment-and-tls.md) section 2 and [ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md) section 3 (client IP and headers), [ADR-0002](../adr/0002-offline-storage-and-sync.md) (the app side of sessions and sign-out).
-- **Rank:** ADR-0004 section 10 is a first draft (its question Q7). This spec replaces it for Alpha 1. Section 12 lists each difference, also the differences from ADR-0004 sections 1, 4, 5, 6 and 9. For every other part of ADR-0004, the ADR wins if this spec and the ADR disagree.
+- **Rank:** ADR-0004 section 10 is a first draft (its question Q7). This spec replaces it for Alpha 1. Section 12 lists each difference, also the differences from ADR-0004 sections 1, 4, 5, 6, 7 and 9. For every other part of ADR-0004, the ADR wins if this spec and the ADR disagree.
 
 This spec gives the sign-in contract for Alpha 1: tables, routes, bodies, status codes, error codes and rate limits. Alpha 1 has about 5 invited users ([plan.md](../plan.md), gate G3). When the code of a route exists, its OpenAPI document (from utoipa) becomes the source of truth for that route.
 
@@ -15,7 +15,7 @@ This spec gives the sign-in contract for Alpha 1: tables, routes, bodies, status
 | `GET /api/v1/auth/session` | "Sign out on all devices" (`POST /api/v1/auth/logout-all`): question S1 |
 | Recovery codes: a set at sign-up, a new set on request, use of a code to set a new password | Account deletion, inactive-account deletion and the `410 account_deleted` response (bead OtherTongue-uei.26) |
 | An optional email address, its verification, and password reset by email | The `security_events` table (bead OtherTongue-uei.17). Section 9 gives the interim log lines. |
-| Rate limits, the hash queue, the `Origin` check, `Cache-Control: no-store` | A role grant or removal. Sign-up gives `student`. |
+| Rate limits, the hash queue, the `Origin` check, `Cache-Control: no-store` | A role grant or removal. Sign-up gives `student` and no other role. |
 
 ## 2. Conventions
 
@@ -116,7 +116,7 @@ Each build bead adds one migration in `apps/api/migrations/` with an up step and
 
 The unique constraint on `email` is the partial unique index of ADR-0004 section 3, because `email` holds only verified addresses. The column `event_seq` of ADR-0002 comes with bead OtherTongue-uei.46, in its own migration.
 
-`roles`: `name text primary key`. The migration inserts `student`, `teacher` and `admin` (ADR-0004 section 7).
+`roles`: `name text primary key`. The migration inserts `student`, `teacher` and `admin` (ADR-0004 section 7). A second migration (bead OtherTongue-fx8t.6) inserts `reviewer`, the role of a native speaker who reviews content (section 12, item 11). No route grants `reviewer`. Bead OtherTongue-fx8t.17 adds the admin command that grants it.
 
 `user_roles`: `user_id uuid not null references users(id) on delete cascade`, `role text not null references roles(name)`, primary key `(user_id, role)`.
 
@@ -209,7 +209,7 @@ It keeps invites, so `used_by` stays for the security log. A failure goes to the
 |---|---|---|
 | `user_id` | string | UUID, lowercase with hyphens. The app uses it as `currentUserId` and as the event `userId` (ADR-0002). |
 | `username` | string | `username_display` |
-| `roles` | array of `"student"`, `"teacher"`, `"admin"` | Read from `user_roles` on each request (ADR-0004 section 7). The OpenAPI enum lists all three values from the start (ADR-0015 section 2, rule 2). |
+| `roles` | array of `"student"`, `"teacher"`, `"admin"`, `"reviewer"` | Read from `user_roles` on each request (ADR-0004 section 7). The OpenAPI enum `Role` lists all four values before the first release of a route that returns it (ADR-0015 section 2, rule 2). |
 | `recovery_codes_left` | integer, 0 or more | Unused codes of the user. Bead OtherTongue-uei.40 adds the field. |
 | `deletion_notice` | boolean | `true` when `email` is null (ADR-0004 section 9). |
 
@@ -502,11 +502,13 @@ uei.35 ─┴─ uei.36 ── uei.37 ─┬─ uei.38
                              ├─ uei.41 ─┼─ uei.45
                              └─ uei.44 ─┘
 uei.35 ── uei.59 (also needs uei.56 and uei.57)
+uei.35 ── fx8t.6 ── uei.37
 ```
 
 | Bead | Builds | Sections |
 |---|---|---|
 | OtherTongue-uei.35 | Migration of 4.1; the username module; the `username_taken` error; the invite command and its log line | 3.1, 3.4 (invite code), 4.1, 8 (`username_taken`), 9 (`invite_created`), 10 |
+| OtherTongue-fx8t.6 | The `reviewer` role: its migration, the `Role` enum in the OpenAPI document, and the function that gives the `student` role at sign-up | 4.1, 5.1, 5.2 (step 5.2) |
 | OtherTongue-uei.36 | Sign-up without the session, email verification and recovery codes (`SessionInfo` without `recovery_codes_left`); password rules; breached list; hash queue; the auth router with its body limit and `Cache-Control`; new error codes | 2, 3.2, 3.3, 3.5, 5.0, 5.1, 5.2, 6.3, 8 |
 | OtherTongue-uei.37 | Migration of 4.2; cookies; the session at sign-up (5.2, step 5.6); login; logout; session route; `CurrentUser`; the public-route test; the cleanup task; `OT_PUBLIC_ORIGIN` required | 3.4, 4.2, 4.5, 5.3, 5.4, 5.5, 7, 9 |
 | OtherTongue-uei.38 | `Origin` check; `Cache-Control` on all `/api/`; the Caddy header split | 5.11 |
@@ -567,6 +569,7 @@ Differences from ADR-0004:
 8. `sessions` has no `reauth_at` and no `user_agent_summary` (ADR-0004 section 4). See section 4.2 and question S3.
 9. `POST /api/v1/auth/password` and `POST /api/v1/auth/logout-all` are not in Alpha 1 (question S1).
 10. A reserved name also blocks its look-alikes with digits (section 3.1, rule 8, check 2). ADR-0004 section 1 names the skeleton check only.
+11. A fourth role, `reviewer`, for the native speaker review portal (epic OtherTongue-fx8t). ADR-0004 section 7 lists three roles. It is in the enum from the start, because a later value needs a new API prefix (ADR-0015 section 2, rule 2).
 
 Questions for the human. On 2026-12-10, the human answered all three with the default (bead OtherTongue-uei.74): "I agree with the recommendations for S1, S2, and S3 and accept the auth spec".
 
