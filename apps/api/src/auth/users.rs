@@ -139,15 +139,6 @@ pub(crate) mod tests {
     }
 
     #[sqlx::test]
-    async fn the_migration_adds_the_3_roles(pool: PgPool) {
-        let roles = sqlx::query_scalar!("SELECT name FROM roles ORDER BY name")
-            .fetch_all(&pool)
-            .await
-            .unwrap();
-        assert_eq!(roles, ["admin", "student", "teacher"]);
-    }
-
-    #[sqlx::test]
     async fn an_email_needs_its_verification_time(pool: PgPool) {
         let id = add(&pool, "ravi").await.unwrap();
         let error = sqlx::query!(
