@@ -1,4 +1,13 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  linkSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -111,15 +120,84 @@ export function tempFolder(): string {
   return dir;
 }
 
-/** Write a tree to a fresh temp folder and return the folder. Values that are strings are written raw. */
-export function writeTree(tree: Map<string, Json | string>): string {
-  const root = tempFolder();
+// Windows Defender scans each new file, so the helpers write as few files as they can.
+
+/** The one copy of each batch file text in this process. Trees get hard links to it. */
+const batchCopies = new Map<string, string>();
+let batchFolder: string | undefined;
+
+/** The path of the shared copy of a batch file with this text. */
+function batchCopy(text: string): string {
+  const found = batchCopies.get(text);
+  if (found === undefined) {
+    batchFolder ??= tempFolder();
+    const path = join(batchFolder, `${batchCopies.size}.md`);
+    writeFileSync(path, text);
+    batchCopies.set(text, path);
+    return path;
+  }
+  if (readFileSync(found, 'utf8') !== text) {
+    throw new Error(
+      'A test wrote into a review/*.md file of a tree in place. The file is a hard link that other trees share: remove it first, then write the new file.',
+    );
+  }
+  return found;
+}
+
+/** Remove each entry under `dir` that is not a file of `tree` or a folder on the way to one. */
+function prune(dir: string, prefix: string, tree: Tree): void {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix + entry.name;
+    const abs = join(dir, entry.name);
+    if (entry.isDirectory() && [...tree.keys()].some((key) => key.startsWith(`${rel}/`))) {
+      prune(abs, `${rel}/`, tree);
+    } else if (!entry.isFile() || !tree.has(rel)) {
+      rmSync(abs, { recursive: true, force: true });
+    }
+  }
+}
+
+/**
+ * Make `root` hold the files of `tree` and nothing else. A file that already has the right bytes is
+ * not written again. Values that are strings are written raw.
+ */
+export function syncTree(root: string, tree: Tree): void {
+  mkdirSync(root, { recursive: true });
+  prune(root, '', tree);
   for (const [rel, v] of tree) {
     const abs = join(root, rel);
+    const text = typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n';
+    if (existsSync(abs)) {
+      if (readFileSync(abs).equals(Buffer.from(text))) continue;
+      // Remove it first: a write in place would change the shared copy of a batch file.
+      rmSync(abs);
+    }
     mkdirSync(dirname(abs), { recursive: true });
-    writeFileSync(abs, typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n');
+    if (/^review\/[^/]+\.md$/.test(rel)) linkSync(batchCopy(text), abs);
+    else writeFileSync(abs, text);
   }
+}
+
+/**
+ * Write a tree to a fresh temp folder and return the folder. Use it when the test changes the
+ * folder or keeps it. To change a `review/*.md` file in it, remove the file first.
+ */
+export function writeTree(tree: Tree): string {
+  const root = tempFolder();
+  syncTree(root, tree);
   return root;
+}
+
+let reused: string | undefined;
+
+/**
+ * Write a tree to the one reused folder of this process and return the folder. The next call
+ * changes the folder, so use it only to read the tree at once, as `validateContent` does.
+ */
+export function reusedTree(tree: Tree): string {
+  reused ??= tempFolder();
+  syncTree(reused, tree);
+  return reused;
 }
 
 export const FILES = {
@@ -204,7 +282,7 @@ export function makeTinuShip(tree: Tree): void {
 
 /** Run the validator on a tree and give the errors. */
 export function runTree(tree: Tree) {
-  return validateContent({ root: writeTree(tree), schemaDir });
+  return validateContent({ root: reusedTree(tree), schemaDir });
 }
 
 /** Validate a tree after `edit` changed it. */
