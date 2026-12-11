@@ -6,7 +6,8 @@
 // looks like a merge, quoted or not.
 // Blocks: commits on a protected branch, pushes to a protected branch,
 // skipping git hooks, merging pull requests (only the human merges), and, on
-// Windows, `git worktree remove` of a worktree that contains a link.
+// Windows, `git worktree remove` of a worktree that contains a link, or of a
+// folder that the hook cannot identify.
 //
 // Merges are blocked as `gh pr merge`, `gh stack merge`, a merge URL or
 // mutation in `gh api`, a merge URL in `curl`, and the commands that install a
@@ -21,7 +22,7 @@
 // branch the command really acts on. It guards against mistakes and is not a
 // sandbox: see "Known gaps" in README.md.
 import { execFileSync } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import {
   readEvent,
@@ -50,7 +51,10 @@ function isLocalBranch(dir, name) {
 const platform =
   (process.env.NODE_ENV === 'test' && process.env.OT_HOOK_PLATFORM) || process.platform;
 
-/** The first junction or symbolic link under `root`. Does not go into links. */
+/**
+ * The first junction or symbolic link under `root`. Does not go into links.
+ * Blocks the command if it cannot read a folder.
+ */
 function findLink(root) {
   const pending = [root];
   while (pending.length) {
@@ -97,10 +101,22 @@ function worktreeFolders(dir, target) {
 /** On Windows, `git worktree remove` deletes the files in the target of a junction. */
 function checkWorktreeRemove(dir, args) {
   if (platform !== 'win32') return;
-  for (const target of args.filter((a) => !a.startsWith('-'))) {
-    if (/[$%*?]/.test(target.replace(/^\\\\\?\\/, '')))
-      block('give git worktree remove a literal path, so that the hook can check it for links.');
-    for (const folder of worktreeFolders(dir, target)) {
+  const literal =
+    'Give git worktree remove the literal absolute path of the worktree, in quotes, so that the hook can check it for links.';
+  // `$(...)` leaves an empty token: the lexer splits at the parenthesis.
+  const targets = args.filter((a) => a && !a.startsWith('-'));
+  if (!targets.length && !args.some((a) => a === '-h' || a === '--help')) block(literal);
+  for (const target of targets) {
+    // The shell expands these. `~` counts only at the start: RUNNER~1 is a real name.
+    if (target.startsWith('~') || /[$%*?]/.test(target.replace(/^\\\\\?\\/, ''))) block(literal);
+    // A relative path needs the folder that git runs in.
+    if (!isAbsolute(target) && !existsSync(dir)) block(literal);
+    const folders = worktreeFolders(dir, target).filter((f) => existsSync(f));
+    if (!folders.length)
+      block(
+        `cannot find the folder "${target}". ${literal} If the folder is already gone, use git worktree prune.`,
+      );
+    for (const folder of folders) {
       const link = findLink(folder);
       if (link)
         block(
