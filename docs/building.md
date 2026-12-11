@@ -160,6 +160,7 @@ the installed workspace dependencies.
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
 | `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, and the [apt source script](#ubuntu-apt-source-in-ci) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
+| `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
@@ -169,7 +170,7 @@ the installed workspace dependencies.
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
-| `npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict\|alpha] [--previous-manifest <file>] [--new-pack <pack id>] [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build) and [Pack mode and release check](#pack-mode-and-release-check). |
+| `npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict\|alpha] [--previous-manifest <file>]... [--new-pack <pack id>]... [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build) and [Pack mode and release check](#pack-mode-and-release-check). |
 | `node packages/content-tools/src/pack/check-base-cli.ts <base commit>` | Compares `content/pack-version.json` with the file at the base commit. Run it from the repository root. It exits 1 if a pack entry is removed, a version goes down, a hash changes with no higher version, or a new shipped ID names a version that is not the current version of its pack. It exits 2 if the argument is missing, is not one value, or starts with `-`. It also exits 2 if it cannot read the base. CI runs it in `Content (schema, validate)`. See [Pack version](#pack-version). |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
@@ -198,6 +199,7 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | `fold-time.spec.ts` | Loose guard for the progress fold: `rebuildProgress` plus `schedule` on 10,000 events at 4x CPU throttle, median of 10 runs, at most 300 ms ([progress spec](specs/progress.md) section 7). It does not measure the 100 ms budget on the reference phone. |
 | `offline.spec.ts` | [Service worker](#service-worker). With no network, the app shell, the Telugu font and an installed pack open after a reload. No request to `/api` is answered from a cache. The test serves a fixture pack to the app installer. |
 | `axe.spec.ts` | axe scan of the app in the light and dark themes, with the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA. One violation fails the test. A pass does not show that the app is accessible. |
+| `screenshots.spec.ts` | The capture of `npm run screenshots` ([PR screenshots](#pr-screenshots)): the image shows the page only, and the light and dark themes differ. It does not run the command. |
 | `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests, also after the fold-time guard. |
 | `voice-check.spec.ts` | The [device voice check page](../apps/web/voice-check/README.md), with a pretend `speechSynthesis`: the voice list; speech with a Telugu voice only, and none without one; the report; installed and with no network; no request while in use; keyboard; and axe in both themes. |
 
@@ -495,22 +497,22 @@ The app installs the current `te-core` pack at startup. It fetches pack files fr
 
 The build defaults to `--mode strict`; pass `--mode alpha` for alpha builds. It prints the same lesson states as the validator. The manifest records the mode and the IDs of included lessons.
 
-The web build uses strict mode too. For an alpha web build, run `npm run build -w apps/web -- --mode alpha`. Alpha deployment must pass alpha explicitly. The dev server builds strict packs, so it has no draft lessons. To see them, run `npm run packs -w apps/web -- --dev --mode alpha`, then `npx vite` in `apps/web`.
+The web build uses strict mode too. For an alpha web build, run `npm run build -w apps/web -- --mode alpha`. The web build passes `--mode`, `--previous-manifest` and `--new-pack` to the pack build, and refuses other options. Give `--previous-manifest` an absolute path. Alpha deployment must pass alpha explicitly. The dev server builds strict packs, so it has no draft lessons. To see them, run `npm run packs -w apps/web -- --dev --mode alpha`, then `npx vite` in `apps/web`.
 
 **Audio.** Audio manifests are not read yet, so the validator treats every referenced audio key as missing. A strict build fails if a kept lesson has a quiz step with an audio facet, because the pack cannot prove that the clips ship. The error names each lesson and step. A lesson whose item has an audio key is left out of strict packs before this check. A lesson with an audio step and no audio key is not: when all its records become `native-verified`, the strict build (also the default web build and CI) fails until packs have audio (bead OtherTongue-6l7.50).
 
 An alpha build does not run this check. It still computes the strict hash for `content/pack-version.json`, so the file can record a strict pack that a strict build refuses.
 
-**Release check.** The check runs when you pass `--previous-manifest`, `--new-pack`, `--after-g3` or `--override-lesson`. A build with none of them checks no release.
+**Release check.** The check runs when you pass `--previous-manifest`, `--new-pack`, `--after-g3` or `--override-lesson`. A build with none of them does not run the release check.
 
-- Pass `--previous-manifest <path>` once for each previously released pack. The build checks each pack ID, its version, its mode, its payload hash and its lesson IDs.
-- Every pack that the build makes needs a previous manifest. For a pack with no release yet, pass `--new-pack <pack id>` (for example `--new-pack te-core`). If a pack has neither, or has both, the check fails.
-- In strict mode, the manifests protect the lessons of the last released packs. A retired lesson that no unit lists is not protected.
+- Pass `--previous-manifest <path>` for each previously released pack. A pack can have two: one with mode `strict` and one with mode `alpha`. The build checks each pack ID and compares its version, its mode and its payload hash with each of them.
+- Every pack that the build makes needs a previous manifest. For a pack with no release yet, pass `--new-pack <pack id>` (for example `--new-pack te-core`). The check fails if a pack has no previous manifest and no `--new-pack`. It also fails if `--new-pack` names a pack that has a previous manifest.
+- In strict mode, a strict previous manifest protects its lessons. The lessons of an alpha manifest are not protected. A retired lesson that no unit lists is not protected.
 - Pass `--after-g3` to protect the lessons in the first nine units of each track.
 - Each omitted protected lesson needs its own `--override-lesson <id>` argument. The build logs the overrides and records them in the manifest.
 - `--after-g3` and `--override-lesson` need strict mode.
 
-The release workflow must supply each previous manifest and the new pack IDs; bead OtherTongue-uei.66 wires that workflow. It passes no `--override-lesson` in v1 ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8). Until then, a release builds strict packs with no release check, and an [alpha release fails](deploy.md#versions).
+A release run always runs this check ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8). `node scripts/release.mjs baseline` saves the pack manifests of the last release and of the last strict release. `node scripts/release.mjs build` then builds the web app with the mode of the release, and passes those manifests, or `--new-pack` for a pack with none. It passes no `--override-lesson`. A build for a pull request or a push passes no release option.
 
 #### Pack version
 
@@ -545,7 +547,7 @@ The build fails in these cases, and writes nothing:
 - A pack does not agree with `content/pack-version.json`.
 - A shipped ID is not in `content/shipped-ids.json`.
 - A strict build keeps a lesson with an audio quiz step.
-- The release check fails: a previous manifest is not valid or names no current pack; a pack has no previous manifest and no `--new-pack`; `--new-pack` names an unknown pack or a pack with a previous manifest; the version is not higher although the mode or payload changed; a protected lesson is left out with no override; or an override names a lesson that is not left out.
+- The release check fails: a previous manifest is not valid, names no current pack or is the second one of its mode for a pack; a pack has no previous manifest and no `--new-pack`; `--new-pack` names an unknown pack or a pack with a previous manifest; the version is not higher although the mode or payload changed; a protected lesson is left out with no override; or an override names a lesson that is not left out.
 
 Exit code 0: built. 1: content errors, a pack that cannot be built, a failed release check, or a shipped ID that is not in the list. 2: a bad argument or combination of arguments, a missing folder or an unexpected failure (for example a manifest file that cannot be read).
 
@@ -566,6 +568,27 @@ To prepare a content change with new IDs:
 3. Run the normal pack build.
 
 The file is append-only. `npm run content:validate -- --base <git ref>` rejects a removed or changed entry ([Rules against a base commit](#rules-against-a-base-commit)).
+
+## PR screenshots
+
+```bash
+npm run screenshots -w apps/web -- --bead <id> --route home --route script
+```
+
+Install the browsers once ([dev-setup.md](dev-setup.md)).
+
+For each route, the command makes 4 images in `scratchpad/<id>/shots/`. They show the light and the dark theme, each at phone size (360x800) and desktop size (1280x800). The command uses Chromium, and captures only the page, not the browser window. It also writes `packet-screenshots.md` there, with one table for each route for the pull request body. Then it prints the `gh` options that upload the images.
+
+| Rule | Detail |
+|---|---|
+| Routes | `home` (which is `/`), `lessons`, `lessons/<id>`, `script`, `script/<id>` or `lesson/<id>`. `<id>` is a lesson of the test course, for example `te-lesson-1`. After `script/`, it must be a script lesson. The command fails for any other route. It takes at most 3 routes. In Git Bash on Windows, do not start a route with `/`: the shell changes it into a Windows path. |
+| Data | Only synthetic data: the test course of `apps/web/e2e/lib/course.ts`, a pretend voice and the API stub. The images come from localhost, and the command blocks all other servers. |
+| Servers | The app (port 4174) and the API stub (port 4175) of `npm run test:e2e`. The command does not start the voice check page. Do not run both commands at the same time. |
+| Screens | The command captures the screen that an address opens, and that screen must show the Romanization button. It cannot capture a screen that needs a click or a special state, such as a quiz step or an error screen. To capture one, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr). |
+
+To put the images in a pull request, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr).
+
+An uploaded image is public to anyone who has its address, and `gh` cannot delete it. Look at each image before you upload it.
 
 ## Telugu font subset
 
@@ -654,11 +677,11 @@ The `CI` workflow also runs when a person publishes a GitHub release ([deploy.md
 
 | Order | Job | What it does |
 |---|---|---|
-| 1 | `Release check` | Checks the tag pattern, the pre-release flag and that the commit is on `main`. Chooses the pack mode. Fails an alpha release until bead OtherTongue-uei.66. |
-| 2 | All the build and test jobs above | The same jobs as on a push to `main`. In a release run, the image jobs also save their images. They start only if job 1 passes. |
+| 1 | `Release check` | Checks the tag pattern, the pre-release flag and that the commit is on `main`. Chooses the pack mode. Fails if a higher version is already published, or while the run of an earlier release is not finished. Verifies the Caddy images of the last release and of the last strict release, and saves their pack manifests ([deploy.md](deploy.md#alpha-and-strict-releases)). It can only read. |
+| 2 | All the build and test jobs above | The same jobs as on a push to `main`. They start only if job 1 passes. In a release run, the image jobs also save their images, and `Caddy image (amd64)` builds the packs in the mode of the release with the [release check](#pack-mode-and-release-check). |
 | 3 | `Release builds and tests passed` | Passes only if every job before it passed. |
 | 4 | `Push Caddy image (amd64)`, `Push API image (amd64)`, `Push API image (arm64)` | Wait for approval in the `release` environment. Each pushes one tested image with a `sha-*` tag and attests its digest. Nothing is built again. |
-| 5 | `Tag the release` | Makes the multi-architecture API image from the two digests, writes the version tags (Caddy last) and writes the digests in the run summary. It never moves a version tag. |
+| 5 | `Tag the release` | Makes the multi-architecture API image from the two digests, writes the version tags (Caddy last) and writes the digests in the run summary. It never moves a version tag, and writes none if a newer release has its version tag. |
 
 Each action in `ci.yml` and in `.github/actions/` is pinned to a commit SHA. To publish one more image, follow the comment above `jobs:` in `ci.yml`.
 

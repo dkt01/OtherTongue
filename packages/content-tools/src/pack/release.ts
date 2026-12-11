@@ -6,8 +6,6 @@ import type { PackManifest } from './format.ts';
 /** The fields of a released manifest that the release check reads. */
 type PreviousManifest = Pick<PackManifest, 'packId' | 'version' | 'sha256' | 'mode' | 'lessonIds'>;
 
-const BAD_PREVIOUS = 'previous manifest must identify one current pack and list its lessonIds';
-
 function isPreviousManifest(data: unknown): data is PreviousManifest {
   if (typeof data !== 'object' || data === null) return false;
   const { packId, version, sha256, mode, lessonIds } = data as Record<string, unknown>;
@@ -22,8 +20,9 @@ function isPreviousManifest(data: unknown): data is PreviousManifest {
 }
 
 /**
- * Match each previous manifest to a current pack. Every current pack needs one, unless `newPacks`
- * names it: a missing manifest would leave its language unchecked.
+ * Match each previous manifest to a current pack. A pack can have two: one of each mode. Every
+ * current pack needs at least one, unless `newPacks` names it: a missing manifest would leave its
+ * language unchecked.
  */
 function matchPrevious(
   packs: BuiltPack[],
@@ -32,10 +31,23 @@ function matchPrevious(
 ): { prior: PreviousManifest; current: PackManifest }[] {
   const current = new Map(packs.map(({ manifest }) => [manifest.packId, manifest]));
   const seen = new Set<string>();
+  const modes = new Set<string>();
   const matched = previous.map((prior) => {
-    if (!isPreviousManifest(prior) || seen.has(prior.packId)) throw new PackError(BAD_PREVIOUS);
+    if (!isPreviousManifest(prior)) {
+      throw new PackError(
+        'a previous manifest is not valid: it needs packId, version, sha256, mode and the lessonIds of its pack',
+      );
+    }
     const manifest = current.get(prior.packId);
-    if (manifest === undefined) throw new PackError(BAD_PREVIOUS);
+    if (manifest === undefined) {
+      throw new PackError(`a previous manifest names no current pack: ${prior.packId}`);
+    }
+    if (modes.has(`${prior.packId} ${prior.mode}`)) {
+      throw new PackError(
+        `two ${prior.mode} previous manifests for ${prior.packId}. Pass at most one of each mode for a pack`,
+      );
+    }
+    modes.add(`${prior.packId} ${prior.mode}`);
     seen.add(prior.packId);
     return { prior, current: manifest };
   });
@@ -55,8 +67,10 @@ function matchPrevious(
 }
 
 /**
- * Check a release against the last released manifests. In strict mode, it also checks for omitted
- * lessons. The caller chooses the source of the override IDs and of the new pack IDs.
+ * Check a release against the last released manifests: the version order against each of them.
+ * In strict mode, it also checks for lessons of a strict manifest that the build leaves out. Lessons
+ * of an alpha manifest do not count (ADR-0014 section 8). The caller chooses the source of the
+ * manifests, the override IDs and the new pack IDs.
  */
 export function checkRelease(
   packs: BuiltPack[],
@@ -80,7 +94,7 @@ export function checkRelease(
         `${prior.packId}: changed pack needs a version higher than the previous release`,
       );
     }
-    if (current.mode === 'alpha') continue;
+    if (current.mode === 'alpha' || prior.mode === 'alpha') continue;
     for (const id of prior.lessonIds) {
       // Retirement requires the lesson record and its shipped ID to remain in the corpus.
       // A deleted record is not evidence of retirement and must not bypass this check.
