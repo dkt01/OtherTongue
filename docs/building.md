@@ -105,6 +105,25 @@ Without `OT_TEST_SMTP_HOST`, the Mailpit tests print `SKIPPED` and pass on your 
 
 CI runs Mailpit as a service container of the `rust` job. All other mail tests (limits, retries, logs) use a fake transport and need nothing.
 
+## App build check
+
+Every request to a path under `/api/v1/` needs the header `OT-App-Build: <build>` ([ADR-0015](adr/0015-api-versioning.md) section 4). `<build>` is 1 to 15 digits, with no leading zero and no sign. When you call such a path by hand, add the header:
+
+```bash
+curl -H 'OT-App-Build: 1' http://127.0.0.1:8080/api/v1/<path>
+```
+
+The API answers `400` with `{"error": "update_required"}` and `Cache-Control: no-store` in these cases. The log gives the case at `info`:
+
+| Case in the log | Cause |
+|---|---|
+| `missing` | The request has no `OT-App-Build` header. |
+| `malformed` | The value is not a build number. The log has its length, not the value. |
+| `repeated` | The request has more than one `OT-App-Build` header. |
+| `too_old` | The build is lower than [`OT_MIN_APP_BUILD`](configuration.md#api). The log has the build number. |
+
+The check runs before authentication and before the API reads the body. A path with no route is checked too. `GET /api/health` and `GET /api/openapi.json` do not need the header. The check protects old builds from a server change. It is not a security control.
+
 ## API client
 
 `packages/api-client` (`@othertongue/api-client`) generates the TypeScript client from the OpenAPI document ([ADR-0001](adr/0001-technology-stack.md)). The generator is `@hey-api/openapi-ts`. The app does not import the client yet.
@@ -124,7 +143,13 @@ npm run check:generated -w packages/api-client
 
 CI generates the client in the `Rust (fmt, clippy, test)` job. CI keeps `openapi.json` and `src/generated/` for 7 days in the artifact `api-client`.
 
-To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with `routes!` in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together.
+To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with `routes!` in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together. Put its path under `/api/v1/`. The [app build check](#app-build-check) then applies with no more code. List its `400` response in the annotation, or a test fails:
+
+```rust
+(status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody)
+```
+
+An endpoint with more `400` codes has one `400` entry, with a description that also names `update_required`.
 
 To read input, use `ApiJson`, `ApiQuery` and `ApiPath` from `apps/api/src/extract.rs`, not the axum extractors. The axum extractors reject with plain text. Do not use the raw `Bytes`, `String` or `Form` extractors for input. Add the responses that apply to the `#[utoipa::path]` annotation of the endpoint:
 

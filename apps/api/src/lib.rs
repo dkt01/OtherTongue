@@ -3,6 +3,7 @@
 //! The router lives here, separate from `main.rs`, so tests can call it
 //! in memory without a network socket.
 
+pub mod app_build;
 pub mod config;
 pub mod db;
 pub mod error;
@@ -16,6 +17,7 @@ use std::any::Any;
 use axum::{
     Router,
     extract::{DefaultBodyLimit, Request},
+    middleware,
     response::{IntoResponse, Response},
 };
 use tower_http::{catch_panic::CatchPanicLayer, trace::TraceLayer};
@@ -38,6 +40,13 @@ fn finish(router: Router<AppState>, state: AppState) -> Router {
         .fallback(|| async { ApiError::NotFound })
         .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
+        // The app build check runs before authentication, the `Origin` check
+        // and body parsing (ADR-0015 section 4, rule 6). A later layer is
+        // outside an earlier one, so add other request checks above this line.
+        .layer(middleware::from_fn_with_state(
+            state.min_app_build,
+            app_build::require_current_build,
+        ))
         // Inside the trace layer, so the log of a panic has the request span.
         .layer(CatchPanicLayer::custom(panic_response))
         .layer(TraceLayer::new_for_http().make_span_with(path_only_span))
