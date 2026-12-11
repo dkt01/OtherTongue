@@ -47,6 +47,7 @@ The API reads its settings once, at start (`apps/api/src/config.rs`). A wrong va
 | `OT_DATABASE_URL_FILE` | Path of a file that holds the PostgreSQL URL, `postgres://user:password@host:port/database`. No variable holds the URL. See [Database](building.md#database). | none (required) | `/run/secrets/database_url` | No (the file is secret) |
 | `OT_API_ADDR` | Listen address: an IP address and a port. | `127.0.0.1:8080` | `0.0.0.0:8080` | No |
 | `OT_LOG_FORMAT` | `text` or `json`. Use `json` in containers. | `text` | `json` | No |
+| `OT_MIN_APP_BUILD` | Oldest app build that the API accepts: 1 to 15 digits, no leading zero, no sign. A request under `/api/v1/` from a lower build gets `400 update_required`. An empty value is not valid. Never set it higher than the build number of the deployed web app, or every user gets "Update needed" ([ADR-0015](adr/0015-api-versioning.md) section 4, rule 5). See [App build check](building.md#app-build-check). | none (every valid build) | `420` | No |
 | `RUST_LOG` | Log filter. The API uses `info` if the value is not a valid filter. | `info` | `othertongue_api=debug` | No |
 
 Sign-in and sessions have no settings yet.

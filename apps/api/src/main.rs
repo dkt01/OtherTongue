@@ -46,12 +46,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let listener = tokio::net::TcpListener::bind(config.addr).await?;
     tracing::info!(addr = %config.addr, "listening");
-    axum::serve(
-        listener,
-        othertongue_api::app(AppState::new(pool).with_mail(mail)),
-    )
-    .with_graceful_shutdown(shutdown_signal())
-    .await?;
+    let state = AppState::new(pool)
+        .with_mail(mail)
+        .with_min_app_build(config.min_app_build);
+    axum::serve(listener, othertongue_api::app(state))
+        .with_graceful_shutdown(shutdown_signal())
+        .await?;
     Ok(())
 }
 
