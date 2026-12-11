@@ -6,6 +6,7 @@
 set -eu
 project=othertongue-acme # the job uses this fixed name
 proxy=ot-acme-test-proxy
+ca_source=ot-acme-test-ca # never started; only holds a file to copy
 image=$(sed -n 's/.*image: &image //p' infra/acme/compose.yaml)
 pebble_image=ghcr.io/letsencrypt/pebble:2.10.3@sha256:0c81f05db371f436c97fb894bd6d2ab8fc9c8e2ce40f8bef8a8e15941bcd75ef
 pebble_dns_image=ghcr.io/letsencrypt/pebble-challtestsrv:2.10.3@sha256:0152c8cb506e2ecba2900ed47d23932e27e3e6575a7d2c8ef93c7719ee3dea4c
@@ -36,7 +37,7 @@ cleanup() {
     cat "$tmp/job/renew-cert.log" 2>/dev/null || true
     dc logs desec pebble 2>/dev/null | tail -50 || true
   fi
-  d rm -f "$proxy" >/dev/null 2>&1 || true
+  d rm -f "$proxy" "$ca_source" >/dev/null 2>&1 || true
   dc --profile job down -v --remove-orphans >/dev/null 2>&1 || true
   as_root "chown -R $(id -u):$(id -g) /t && chmod -R u+rwX /t" >/dev/null 2>&1 || true
   rm -rf "$tmp"
@@ -55,9 +56,9 @@ export OT_ACME_CERT_DIR="$host/cert"
 MSYS_NO_PATHCONV=1 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
   -days 1 -subj /CN=desec.io -addext subjectAltName=DNS:desec.io \
   -keyout "$host/tls/key.pem" -out "$host/tls/cert.pem" 2>/dev/null
-d create --name "$proxy" "$pebble_image" >/dev/null
-d cp "$proxy:/test/certs/pebble.minica.pem" "$host/tls/pebble.pem"
-d rm "$proxy" >/dev/null
+d create --name "$ca_source" "$pebble_image" >/dev/null
+d cp "$ca_source:/test/certs/pebble.minica.pem" "$host/tls/pebble.pem"
+d rm "$ca_source" >/dev/null
 cat "$tmp/tls/cert.pem" "$tmp/tls/pebble.pem" >"$tmp/tls/bundle.pem"
 chmod 755 "$tmp" "$tmp/tls"
 chmod 644 "$tmp"/tls/*
@@ -148,12 +149,11 @@ d run -d --name "$proxy" --network none --user 10009:10009 --group-add 10002 -w 
 
 dc up -d pebble challtestsrv desec
 attempt=0
-until dc logs desec | grep -q listening; do
+until dc logs desec | grep -q listening && dc logs pebble | grep -q 'ACME directory available'; do
   attempt=$((attempt + 1))
   [ "$attempt" -lt 30 ] || exit 1
   sleep 1
 done
-sleep 2 # Pebble has no health check
 
 # First run: a new account and a certificate through DNS-01.
 sh "$tmp/job/renew-cert.sh"

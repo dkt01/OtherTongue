@@ -16,7 +16,7 @@ export PATH
 # Settings come from acme.env only, not from the environment of the caller.
 unset OT_ACME_CA OT_ACME_EMAIL OT_ACME_TOKEN_SECRET_PATH OT_ACME_ACCOUNT_DIR OT_ACME_CERT_DIR \
   OT_ACME_PROXY_CONTAINER OT_ACME_PROXY_TEST_CMD OT_ACME_PROXY_RELOAD_CMD \
-  OT_ACME_DOCKER OT_ACME_OPENSSL \
+  OT_ACME_DOCKER OT_ACME_OPENSSL OT_ACME_FLOCK \
   COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES COMPOSE_ENV_FILES \
   DOCKER_HOST DOCKER_CONTEXT DOCKER_CONFIG
 
@@ -43,20 +43,22 @@ compose=$dir/compose.yaml
 log=$dir/renew-cert.log
 lock=$dir/lock
 
-# A file or folder that this user (root) owns and that nobody else can write. No symlink.
+# A file or folder that this user (root) owns and that nobody else can write. No symlink
+# and no ACL: `ls` marks an ACL with a `+` after the mode, and an ACL can give write access.
 private() {
   [ ! -L "$1" ] && [ -e "$1" ] || return 1
   set -- "$(ls -ldn "$1")"
   # shellcheck disable=SC2086
   set -- $1
   case "$1" in
-    ?????w* | ????????w*) return 1 ;;
+    ?????w* | ????????w* | ??????????+*) return 1 ;;
   esac
   [ "$3" = "$(id -u)" ]
 }
 
 for path in "$dir" "$0" "$conf" "$compose"; do
-  private "$path" || fail "$path is missing, is a link, has another owner, or others can write it"
+  private "$path" ||
+    fail "$path is missing, is a link, has another owner or an ACL, or others can write it"
 done
 
 set -a
@@ -65,6 +67,7 @@ set -a
 set +a
 docker=${OT_ACME_DOCKER:-/usr/bin/docker}
 openssl=${OT_ACME_OPENSSL:-/usr/bin/openssl}
+flock=${OT_ACME_FLOCK:-flock}
 
 for name in OT_ACME_TOKEN_SECRET_PATH OT_ACME_ACCOUNT_DIR OT_ACME_CERT_DIR; do
   value=
@@ -96,6 +99,11 @@ check_pair() {
 if [ "$mode" = check ]; then
   # Use this after a restart of the host. It needs no Docker.
   missing='a published file is missing. Is the file system of the certificate folder mounted?'
+  # The client user can write the folder, and this check reads as root. Follow no link.
+  for path in "$OT_ACME_CERT_DIR/fullchain.pem" "$OT_ACME_CERT_DIR/privkey.pem"; do
+    [ -e "$path" ] || [ -L "$path" ] || fail "$missing"
+    [ -f "$path" ] && [ ! -L "$path" ] || fail "$path is a link or not a regular file"
+  done
   fullchain=$(cat "$OT_ACME_CERT_DIR/fullchain.pem") || fail "$missing"
   privkey=$(cat "$OT_ACME_CERT_DIR/privkey.pem") || fail "$missing"
   check_pair "$fullchain" "$privkey" ||
@@ -104,7 +112,8 @@ if [ "$mode" = check ]; then
   exit 0
 fi
 
-[ ! -e "$log" ] || private "$log" || fail "$log has another owner or others can write it"
+[ ! -e "$log" ] || private "$log" ||
+  fail "$log is a link, has another owner or an ACL, or others can write it"
 if [ -f "$log" ] && [ "$(wc -c <"$log")" -gt 1048576 ]; then
   mv -f "$log" "$log.1"
 fi
@@ -121,20 +130,31 @@ die() {
   exit 1
 }
 
-if ! mkdir "$lock" 2>/dev/null; then
-  pid=$(cat "$lock/pid" 2>/dev/null || true)
-  # No PID can mean that another run is starting, so do not take the lock then.
-  [ -n "$pid" ] || die "the lock $lock has no PID. If no run is active, remove it"
-  if kill -0 "$pid" 2>/dev/null; then
-    die "another run (PID $pid) holds the lock $lock"
+if command -v "$flock" >/dev/null 2>&1; then
+  # The kernel drops this lock when the run ends in any way, so it cannot be left over.
+  exec 9>>"$lock.flock"
+  "$flock" -n 9 || die "another run holds the lock $lock.flock"
+else
+  # Without flock the lock is a folder. A run takes minutes, so a folder older than 6 hours is
+  # left over, also when its PID is in use again. Two runs that start in the same instant on a
+  # left-over lock can both continue; flock does not have this gap.
+  if ! mkdir "$lock" 2>/dev/null; then
+    if [ -z "$(find "$lock" -prune -mmin +360)" ]; then
+      pid=$(cat "$lock/pid" 2>/dev/null || true)
+      # No PID can mean that another run is starting, so do not take a new lock then.
+      [ -n "$pid" ] || die "the lock $lock has no PID. If no run is active, remove it"
+      if kill -0 "$pid" 2>/dev/null; then
+        die "another run (PID $pid) holds the lock $lock"
+      fi
+    fi
+    say 'removing the lock of a run that ended early'
+    rm -rf "$lock"
+    mkdir "$lock" || die "cannot make the lock $lock"
   fi
-  say "removing the lock of a run that ended early (PID $pid)"
-  rm -rf "$lock"
-  mkdir "$lock" || die "cannot make the lock $lock"
+  trap 'rm -rf "$lock"' EXIT
+  echo "$$" >"$lock/pid"
 fi
-trap 'rm -rf "$lock"' EXIT
 trap 'exit 1' HUP INT TERM
-echo "$$" >"$lock/pid"
 
 say "start (CA: $OT_ACME_CA)"
 

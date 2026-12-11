@@ -38,6 +38,8 @@ const checks = [
     note: 'on Windows, use Git Bash',
   },
   { name: 'curl', cmd: 'curl', args: ['--version'], required: true },
+  // The certificate job tests in `npm test` make throwaway certificates.
+  { name: 'openssl', cmd: 'openssl', args: ['version'], required: true },
   {
     name: 'pre-commit',
     cmd: 'pre-commit',

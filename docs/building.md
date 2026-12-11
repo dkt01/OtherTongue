@@ -636,7 +636,8 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`) (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)` |
 | Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities | No | `Caddy image (amd64)` |
 | Compose configuration and stack smoke test | No | `Caddy image (amd64)` |
-| DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
+| Certificate job test with the real ACME client (`sh infra/acme/test.sh`; needs Docker and `openssl`) | No | `Caddy image (amd64)` |
+| DNS updater and certificate job tests (`npm run test:infra`; need `sh`, `curl` and `openssl`) | No | `Web (format, lint, check, test, build)` |
 | Configuration reference check (`npm run test:config`) | No | `Web (format, lint, check, test, build)` |
 | Release script tests (`npm run test:release`) | No | `Web (format, lint, check, test, build)` |
 | Factory script tests (`npm run test:scripts`) | No | `Web (format, lint, check, test, build)` |

@@ -15,6 +15,7 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'renew-cert.sh');
 // Windows has no real file modes or symbolic links in this shell.
 const posixOnly = { skip: process.platform === 'win32' && 'needs POSIX file modes' };
+const has = (command) => spawnSync('sh', ['-c', `command -v ${command}`]).status === 0;
 
 // Records each call. It runs the shell text of the `publish` service on local folders.
 const FAKE_DOCKER = `#!/bin/sh
@@ -72,6 +74,26 @@ before(() => {
       { cwd: keys, stdio: 'pipe', env: { ...process.env, MSYS_NO_PATHCONV: '1' } },
     );
   }
+  // A certificate that ended yesterday, for key `a`. `req -x509` refuses a negative lifetime.
+  const openssl = (...args) =>
+    execFileSync('openssl', args, {
+      cwd: keys,
+      stdio: 'pipe',
+      env: { ...process.env, MSYS_NO_PATHCONV: '1' },
+    });
+  openssl('req', '-new', '-key', 'a.key', '-subj', '/CN=test.invalid', '-out', 'expired.csr');
+  openssl(
+    'x509',
+    '-req',
+    '-in',
+    'expired.csr',
+    '-signkey',
+    'a.key',
+    '-days',
+    '-1',
+    '-out',
+    'expired.crt',
+  );
 });
 after(() => rmSync(keys, { recursive: true, force: true }));
 
@@ -100,12 +122,15 @@ function job(t, { settings = {}, rc = {}, cert = 'a', key = 'a' } = {}) {
     OT_ACME_PROXY_RELOAD_CMD: 'reload',
     OT_ACME_DOCKER: '"$here/fake-docker"',
     OT_ACME_OPENSSL: '"$(PATH=$TEST_PATH command -v openssl)"',
+    // The folder lock, also on a host that has flock.
+    OT_ACME_FLOCK: '"$here/no-flock"',
     ...settings,
   };
   writeFileSync(
     join(dir, 'acme.env'),
     'here=${0%/*}\n' +
       Object.entries(values)
+        .filter(([, value]) => value !== undefined)
         .map(([name, value]) => `${name}=${value}\n`)
         .join(''),
   );
@@ -201,6 +226,25 @@ test('a failed client run still loads the stored certificate, then reports failu
   assert.deepEqual(j.calls().slice(-2), RELOADED);
 });
 
+test('an expired certificate changes nothing and does not reload', (t) => {
+  const j = job(t, { cert: 'expired' });
+  writeFileSync(join(j.dir, 'certs', 'fullchain.pem'), 'old\n');
+  const { code, out } = j.run();
+  assert.equal(code, 1);
+  assert.match(out, /has expired/);
+  assert.equal(j.read('certs', 'fullchain.pem'), 'old\n');
+  assert.ok(!j.calls().some((c) => c.startsWith('exec')));
+});
+
+test('--check fails for an expired certificate', (t) => {
+  const j = job(t);
+  copyFileSync(join(keys, 'expired.crt'), join(j.dir, 'certs', 'fullchain.pem'));
+  copyFileSync(join(keys, 'a.key'), join(j.dir, 'certs', 'privkey.pem'));
+  const { code, out } = j.run(['--check']);
+  assert.equal(code, 1);
+  assert.match(out, /has expired/);
+});
+
 test('with no stored certificate nothing is published or reloaded', (t) => {
   const j = job(t, { rc: { client: 1 }, cert: null, key: null });
   const { code, out } = j.run();
@@ -242,6 +286,67 @@ test('a lock of a dead process is removed', (t) => {
   assert.match(j.read('renew-cert.log'), /ended early/);
 });
 
+test('a new lock with no PID stops the run', (t) => {
+  const j = job(t);
+  mkdirSync(join(j.dir, 'lock'));
+  const { code, out } = j.run();
+  assert.equal(code, 1);
+  assert.match(out, /has no PID/);
+  assert.deepEqual(j.calls(), []);
+});
+
+const hoursAgo = (hours) => new Date(Date.now() - hours * 3600 * 1000);
+
+test('an old lock with no PID is removed', (t) => {
+  const j = job(t);
+  mkdirSync(join(j.dir, 'lock'));
+  utimesSync(join(j.dir, 'lock'), hoursAgo(7), hoursAgo(7));
+  const { code, out } = j.run();
+  assert.equal(code, 0, out);
+  assert.match(j.read('renew-cert.log'), /ended early/);
+});
+
+test('an old lock is removed also when its PID is in use again', (t) => {
+  const j = job(t);
+  // The outer shell is alive, as an unrelated process with a reused PID would be.
+  const { code, out } = j.run(
+    [],
+    {},
+    'mkdir lock; echo $$ >lock/pid; touch -t 202001010000 lock; ' +
+      'sh "$(pwd)/renew-cert.sh"; status=$?; exit $status',
+  );
+  assert.equal(code, 0, out);
+});
+
+test('with flock, a held lock stops the run', (t) => {
+  const j = job(t, { settings: { OT_ACME_FLOCK: '"$here/fake-flock"' } });
+  writeFileSync(join(j.dir, 'fake-flock'), '#!/bin/sh\nexit 1\n');
+  chmodSync(join(j.dir, 'fake-flock'), 0o755);
+  const { code, out } = j.run();
+  assert.equal(code, 1);
+  assert.match(out, /another run holds the lock/);
+  assert.deepEqual(j.calls(), []);
+});
+
+test(
+  'with the real flock, only a running holder stops the job',
+  { skip: !has('flock') && 'needs flock' },
+  (t) => {
+    const j = job(t, { settings: { OT_ACME_FLOCK: undefined } });
+    const held = j.run(
+      [],
+      {},
+      'exec 8>>lock.flock; flock -n 8; sh "$(pwd)/renew-cert.sh"; status=$?; exit $status',
+    );
+    assert.equal(held.code, 1, held.out);
+    assert.match(held.out, /another run holds the lock/);
+    assert.deepEqual(j.calls(), []);
+    // The holder has ended. The lock file stays, and does not block the next runs.
+    assert.equal(j.run().code, 0);
+    assert.equal(j.run().code, 0);
+  },
+);
+
 test('--check passes only when both published files match, and uses no Docker', (t) => {
   const j = job(t);
   const missing = j.run(['--check']);
@@ -255,14 +360,36 @@ test('--check passes only when both published files match, and uses no Docker', 
   assert.equal(j.run(['--check']).code, 1);
 });
 
-test('settings come from acme.env, not from the environment', (t) => {
-  const j = job(t);
-  const { code, out } = j.run([], {
-    OT_ACME_CA: 'something-else',
-    OT_ACME_PROXY_CONTAINER: 'other',
+for (const file of ['fullchain.pem', 'privkey.pem']) {
+  test(`--check refuses ${file} as a link`, posixOnly, (t) => {
+    const j = job(t);
+    assert.equal(j.run().code, 0);
+    copyFileSync(join(j.dir, 'certs', file), join(j.dir, 'real'));
+    rmSync(join(j.dir, 'certs', file));
+    symlinkSync(join(j.dir, 'real'), join(j.dir, 'certs', file));
+    const { code, out } = j.run(['--check']);
+    assert.equal(code, 1);
+    assert.match(out, /is a link or not a regular file/);
   });
-  assert.equal(code, 0, out);
-  assert.deepEqual(j.calls().slice(-2), RELOADED);
+
+  test(`--check refuses ${file} as a folder`, (t) => {
+    const j = job(t);
+    assert.equal(j.run().code, 0);
+    rmSync(join(j.dir, 'certs', file));
+    mkdirSync(join(j.dir, 'certs', file));
+    const { code, out } = j.run(['--check']);
+    assert.equal(code, 1);
+    assert.match(out, /is a link or not a regular file/);
+  });
+}
+
+test('settings come from acme.env, not from the environment', (t) => {
+  // A setting that acme.env lacks stays unset, also when the caller has it.
+  const j = job(t, { settings: { OT_ACME_PROXY_TEST_CMD: undefined } });
+  const { code, out } = j.run([], { OT_ACME_PROXY_TEST_CMD: 'cfgtest' });
+  assert.equal(code, 1);
+  assert.match(out, /TEST_CMD is not set/);
+  assert.deepEqual(j.calls(), []);
 });
 
 for (const [name, value, message] of [
@@ -292,15 +419,34 @@ test('refuses a relative script path and an unknown argument', (t) => {
 });
 
 for (const file of ['.', 'renew-cert.sh', 'acme.env', 'compose.yaml']) {
-  test(`refuses to run when others can write ${file}`, posixOnly, (t) => {
+  for (const [who, mode] of [
+    ['the group', 0o720],
+    ['other users', 0o702],
+  ]) {
+    test(`refuses to run when ${who} can write ${file}`, posixOnly, (t) => {
+      const j = job(t);
+      chmodSync(join(j.dir, file), mode);
+      const { code, out } = j.run();
+      assert.equal(code, 1);
+      assert.match(out, /others can write it/);
+      assert.deepEqual(j.calls(), []);
+    });
+  }
+}
+
+test(
+  'refuses a settings file with an ACL',
+  { skip: (process.platform === 'win32' || !has('setfacl')) && 'needs setfacl' },
+  (t) => {
     const j = job(t);
-    chmodSync(join(j.dir, file), 0o722);
+    // A read entry: the group and other write bits stay clear, so only the `+` shows it.
+    execFileSync('setfacl', ['-m', 'u:65534:r', join(j.dir, 'acme.env')]);
     const { code, out } = j.run();
     assert.equal(code, 1);
-    assert.match(out, /others can write it/);
+    assert.match(out, /ACL/);
     assert.deepEqual(j.calls(), []);
-  });
-}
+  },
+);
 
 test('refuses a settings file that is a symbolic link', posixOnly, (t) => {
   const j = job(t);

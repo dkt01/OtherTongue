@@ -5,12 +5,13 @@ import { check, readRepository } from './check-config-docs.mjs';
 const row = (name, secret = 'No') => `| \`${name}\` | Meaning. | none | \`x\` | ${secret} |`;
 
 /** Problems for one source file, with `names` documented and listed in the right example file. */
-function problems(file, text, { doc = [], env = [], composeEnv = [] } = {}) {
+function problems(file, text, { doc = [], env = [], composeEnv = [], acmeEnv = [] } = {}) {
   return check({
     sources: [{ file, text }],
     doc: doc.map((name) => row(name)).join('\n'),
     env: env.map((name) => `# ${name}=x`).join('\n'),
     composeEnv: composeEnv.map((name) => `${name}=x`).join('\n'),
+    acmeEnv: acmeEnv.map((name) => `${name}=x`).join('\n'),
   });
 }
 
@@ -61,6 +62,23 @@ test('a Compose variable belongs in infra/.env.example', () => {
   assert.deepEqual(problems(file, text, { doc: ['OT_NEW'], composeEnv: ['OT_NEW'] }), []);
 });
 
+test('a variable of the certificate job belongs in its own example file', () => {
+  for (const file of ['infra/acme/compose.yaml', 'infra/acme/renew-cert.sh']) {
+    const text = 'x=${OT_NEW}';
+    const found = problems(file, text, {
+      doc: ['OT_NEW'],
+      env: ['OT_NEW'],
+      composeEnv: ['OT_NEW'],
+    });
+    assert.deepEqual(found, [`OT_NEW (${file}): not in infra/acme/acme.env.example`]);
+    assert.deepEqual(problems(file, text, { doc: ['OT_NEW'], acmeEnv: ['OT_NEW'] }), []);
+  }
+  const file = 'infra/compose.yaml';
+  assert.deepEqual(problems(file, 'x=${OT_NEW}', { doc: ['OT_NEW'], acmeEnv: ['OT_NEW'] }), [
+    `OT_NEW (${file}): not in infra/.env.example`,
+  ]);
+});
+
 test('an escaped dollar sign in Compose is not a variable', () => {
   assert.deepEqual(problems('infra/compose.yaml', 'command: echo $$HOME'), []);
 });
@@ -85,6 +103,9 @@ test('reports a documented OT_ variable that nothing reads', () => {
   ]);
   assert.deepEqual(problems('apps/api/src/a.rs', '', { composeEnv: ['OT_GONE'] }), [
     'OT_GONE: in infra/.env.example, but no code reads it',
+  ]);
+  assert.deepEqual(problems('apps/api/src/a.rs', '', { acmeEnv: ['OT_GONE'] }), [
+    'OT_GONE: in infra/acme/acme.env.example, but no code reads it',
   ]);
 });
 
