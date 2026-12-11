@@ -11,6 +11,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const DOC = 'docs/configuration.md';
 const ENV = '.env.example';
 const COMPOSE_ENV = 'infra/.env.example';
+// The settings of the certificate job are in a file of their own. They count as Compose settings.
+const ACME_ENV = 'infra/acme/acme.env.example';
 const SCANNED = ['apps', 'packages', 'infra', 'scripts', '.claude/hooks'];
 // The test of this script holds reads of names that do not exist.
 const OWN_TEST = 'scripts/check-config-docs.test.mjs';
@@ -138,7 +140,7 @@ export function readRepository() {
     sources: files.map((file) => ({ file, text: text(file) })),
     doc: text(DOC),
     env: text(ENV),
-    composeEnv: text(COMPOSE_ENV),
+    composeEnv: `${text(COMPOSE_ENV)}\n${text(ACME_ENV)}`,
   };
 }
 

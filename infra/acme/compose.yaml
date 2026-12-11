@@ -1,0 +1,77 @@
+# The ACME client of ADR-0013. It is a Compose project of its own: the host job (renew-cert.sh)
+# runs it once a day from a copy of this file that only root can write.
+# Steps: docs/deploy.md, "Certificate (ACME client)".
+name: othertongue-acme
+
+services:
+  client:
+    # lego. Update the tag and the digest together (docs/dependencies.md).
+    image: &image goacme/lego:v5.8.2@sha256:35bc1a435059c2404229a97485668e74c1152dd0233fbe896bfc18c3961e6392
+    # ADR-0013 section 1: a fixed non-root UID.
+    user: '10002:10002'
+    restart: 'no'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    command: [run]
+    environment:
+      # Setting up this service accepts the terms of service of the CA.
+      LEGO_ACCEPT_TOS: 'true'
+      # A fixed name, so a new email address does not make a new account (CAA names the account).
+      LEGO_ACCOUNT_ID: othertongue
+      LEGO_EMAIL: ${OT_ACME_EMAIL:-}
+      LEGO_SERVER: ${OT_ACME_CA:?Set OT_ACME_CA to letsencrypt-staging or letsencrypt}
+      # One stored certificate for each CA. A staging one does not stop the production request.
+      LEGO_CERT_NAME: ${OT_ACME_CA}
+      LEGO_DOMAINS: app.othertongue.net
+      LEGO_DNS: desec
+      LEGO_PATH: /data
+      LEGO_RENEW_DAYS: '30'
+      # The default waits up to 8 minutes before a renewal. The host scheduler picks the time.
+      LEGO_NO_RANDOM_SLEEP: 'true'
+      LEGO_LOG_FORMAT: text
+      DESEC_TOKEN_FILE: /run/secrets/acme_dns_token
+    secrets:
+      - acme_dns_token
+    volumes:
+      - account:/data
+    networks: [acme]
+
+  # Copies the certificate and key from the client storage into the certificate folder.
+  # It has no network and no token.
+  publish:
+    image: *image
+    profiles: [job]
+    user: '10002:10002'
+    restart: 'no'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    network_mode: none
+    entrypoint: [/bin/sh, -c]
+    environment:
+      CERT_NAME: ${OT_ACME_CA}
+    volumes:
+      - account:/data:ro
+      - type: bind
+        source: ${OT_ACME_CERT_DIR:?Set OT_ACME_CERT_DIR}
+        target: /certs
+        bind:
+          create_host_path: false
+
+secrets:
+  acme_dns_token:
+    file: ${OT_ACME_TOKEN_SECRET_PATH:?Set OT_ACME_TOKEN_SECRET_PATH}
+
+volumes:
+  # The ACME account key and the client storage. The data stays in a host folder that you make
+  # by hand, so `down -v` removes only the volume entry, not the account key.
+  account:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${OT_ACME_ACCOUNT_DIR:?Set OT_ACME_ACCOUNT_DIR}
+
+networks:
+  acme:

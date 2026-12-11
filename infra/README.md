@@ -2,6 +2,7 @@
 
 Deployment files go here in Phase 2: Docker Compose (`api`, `postgres`, `caddy`), the Caddy configuration, and backup scripts. See [ADR-0001](../docs/adr/0001-technology-stack.md) and [docs/plan.md](../docs/plan.md).
 
+- `acme/`: the ACME client that gets the certificate of the app host (`compose.yaml`), its daily host job (`renew-cert.sh`) and tests. See [Certificate (ACME client)](../docs/deploy.md#certificate-acme-client).
 - `dns/`: the DNS updater (`update.sh`, `Dockerfile`, tests) and `desec-setup.sh`. See [docs/deploy.md](../docs/deploy.md).
 
 Never commit real secrets here. Use `.env.example` for example values. [docs/configuration.md](../docs/configuration.md#compose-stack) explains each one.

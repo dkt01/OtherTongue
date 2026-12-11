@@ -1,0 +1,314 @@
+// Tests for infra/acme/renew-cert.sh with a fake docker command and throwaway certificates.
+// Run: npm run test:infra
+// Needs sh and openssl on the PATH (Git Bash on Windows). infra/acme/test.sh tests the job
+// with the real client in Docker.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'renew-cert.sh');
+// Windows has no real file modes or symbolic links in this shell.
+const posixOnly = { skip: process.platform === 'win32' && 'needs POSIX file modes' };
+
+// Records each call. It runs the shell text of the `publish` service on local folders.
+const FAKE_DOCKER = `#!/bin/sh
+d=\${0%/*}
+rc() { cat "$d/$1.rc" 2>/dev/null || echo 0; }
+if [ "$1" = exec ]; then
+  echo "exec $2 $3" >>"$d/calls"
+  exit "$(rc "$3")"
+fi
+for arg; do last=$arg; done
+if [ "$last" = client ]; then
+  echo client >>"$d/calls"
+  exit "$(rc client)"
+fi
+echo publish >>"$d/calls"
+script=$(printf '%s\\n' "$last" | sed "s|/data/certificates|$d/store|g; s|cd /certs|cd '$d/certs'|")
+CERT_NAME=$OT_ACME_CA sh -c "$script"
+`;
+
+let keys;
+before(() => {
+  keys = mkdtempSync(join(tmpdir(), 'ot-acme-keys-'));
+  for (const [name, days] of [
+    ['a', '30'],
+    ['b', '30'],
+  ]) {
+    execFileSync(
+      'openssl',
+      [
+        'req',
+        '-x509',
+        '-newkey',
+        'ec',
+        '-pkeyopt',
+        'ec_paramgen_curve:prime256v1',
+        '-nodes',
+        '-days',
+        days,
+        '-subj',
+        '/CN=test.invalid',
+        '-keyout',
+        `${name}.key`,
+        '-out',
+        `${name}.crt`,
+      ],
+      { cwd: keys, stdio: 'pipe', env: { ...process.env, MSYS_NO_PATHCONV: '1' } },
+    );
+  }
+});
+after(() => rmSync(keys, { recursive: true, force: true }));
+
+function job(t, { settings = {}, rc = {}, cert = 'a', key = 'a' } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'ot-acme-job-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const sub of ['store', 'certs', 'account']) mkdirSync(join(dir, sub));
+  copyFileSync(SCRIPT, join(dir, 'renew-cert.sh'));
+  writeFileSync(join(dir, 'compose.yaml'), 'services: {}\n');
+  writeFileSync(join(dir, 'fake-docker'), FAKE_DOCKER);
+  chmodSync(join(dir, 'fake-docker'), 0o755);
+  writeFileSync(join(dir, 'token'), 'secret-test-token\n');
+  if (cert) copyFileSync(join(keys, `${cert}.crt`), join(dir, 'store', 'letsencrypt-staging.crt'));
+  if (key) copyFileSync(join(keys, `${key}.key`), join(dir, 'store', 'letsencrypt-staging.key'));
+  for (const [name, code] of Object.entries(rc))
+    writeFileSync(join(dir, `${name}.rc`), `${code}\n`);
+
+  // `$here` is the job folder as the shell sees it.
+  const values = {
+    OT_ACME_CA: 'letsencrypt-staging',
+    OT_ACME_TOKEN_SECRET_PATH: '"$here/token"',
+    OT_ACME_ACCOUNT_DIR: '"$here/account"',
+    OT_ACME_CERT_DIR: '"$here/certs"',
+    OT_ACME_PROXY_CONTAINER: 'front',
+    OT_ACME_PROXY_TEST_CMD: 'cfgtest',
+    OT_ACME_PROXY_RELOAD_CMD: 'reload',
+    OT_ACME_DOCKER: '"$here/fake-docker"',
+    OT_ACME_OPENSSL: '"$(PATH=$TEST_PATH command -v openssl)"',
+    ...settings,
+  };
+  writeFileSync(
+    join(dir, 'acme.env'),
+    'here=${0%/*}\n' +
+      Object.entries(values)
+        .map(([name, value]) => `${name}=${value}\n`)
+        .join(''),
+  );
+  chmodSync(dir, 0o700);
+  for (const file of ['renew-cert.sh', 'compose.yaml', 'acme.env'])
+    chmodSync(join(dir, file), 0o600);
+
+  const read = (...path) =>
+    existsSync(join(dir, ...path)) ? readFileSync(join(dir, ...path), 'utf8') : '';
+  return {
+    dir,
+    read,
+    calls: () => read('calls').split('\n').filter(Boolean),
+    run(args = [], env = {}, shell = 'sh "$(pwd)/renew-cert.sh" "$@"') {
+      const result = spawnSync(
+        'sh',
+        ['-c', `TEST_PATH=$PATH; export TEST_PATH; ${shell}`, 'sh', ...args],
+        {
+          cwd: dir,
+          env: { ...process.env, ...env },
+          encoding: 'utf8',
+        },
+      );
+      return { code: result.status, out: result.stdout + result.stderr };
+    },
+  };
+}
+
+const RELOADED = ['exec front cfgtest', 'exec front reload'];
+
+test('runs the client, publishes both files, tests the proxy config, then reloads', (t) => {
+  const j = job(t);
+  const { code, out } = j.run();
+  assert.equal(code, 0, out + j.read('renew-cert.log'));
+  assert.deepEqual(j.calls(), ['client', 'publish', 'publish', 'publish', ...RELOADED]);
+  assert.deepEqual(readdirSync(join(j.dir, 'certs')).sort(), ['fullchain.pem', 'privkey.pem']);
+  assert.equal(j.read('certs', 'fullchain.pem'), readFileSync(join(keys, 'a.crt'), 'utf8'));
+  assert.equal(j.read('certs', 'privkey.pem'), readFileSync(join(keys, 'a.key'), 'utf8'));
+  assert.ok(!existsSync(join(j.dir, 'lock')), 'the lock is removed');
+});
+
+test('the log has no key and no token', (t) => {
+  const j = job(t);
+  j.run();
+  const log = j.read('renew-cert.log');
+  assert.match(log, /proxy reloaded/);
+  assert.doesNotMatch(log, /PRIVATE KEY|secret-test-token/);
+});
+
+test('a second run replaces the files and succeeds', (t) => {
+  const j = job(t);
+  assert.equal(j.run().code, 0);
+  copyFileSync(join(keys, 'b.crt'), join(j.dir, 'store', 'letsencrypt-staging.crt'));
+  copyFileSync(join(keys, 'b.key'), join(j.dir, 'store', 'letsencrypt-staging.key'));
+  assert.equal(j.run().code, 0);
+  assert.equal(j.read('certs', 'privkey.pem'), readFileSync(join(keys, 'b.key'), 'utf8'));
+});
+
+test('a key that does not match the certificate changes nothing and does not reload', (t) => {
+  const j = job(t, { key: 'b' });
+  writeFileSync(join(j.dir, 'certs', 'privkey.pem'), 'old\n');
+  const { code, out } = j.run();
+  assert.equal(code, 1);
+  assert.match(out, /do not match/);
+  assert.equal(j.read('certs', 'privkey.pem'), 'old\n');
+  assert.ok(!j.calls().some((c) => c.startsWith('exec')));
+});
+
+test('a failed proxy config test stops the reload', (t) => {
+  const j = job(t, { rc: { cfgtest: 1 } });
+  const { code, out } = j.run();
+  assert.equal(code, 1);
+  assert.match(out, /config test failed/);
+  assert.deepEqual(
+    j.calls().filter((c) => c.startsWith('exec')),
+    ['exec front cfgtest'],
+  );
+});
+
+test('a failed reload fails the run, with no restart of the proxy', (t) => {
+  const j = job(t, { rc: { reload: 1 } });
+  const { code, out } = j.run();
+  assert.equal(code, 1);
+  assert.match(out, /reload failed/);
+  assert.deepEqual(j.calls().slice(-2), RELOADED);
+});
+
+test('a failed client run still loads the stored certificate, then reports failure', (t) => {
+  const j = job(t, { rc: { client: 7 } });
+  const { code, out } = j.run();
+  assert.equal(code, 1);
+  assert.match(out, /ACME client failed \(status 7\)/);
+  assert.deepEqual(j.calls().slice(-2), RELOADED);
+});
+
+test('with no stored certificate nothing is published or reloaded', (t) => {
+  const j = job(t, { rc: { client: 1 }, cert: null, key: null });
+  const { code, out } = j.run();
+  assert.equal(code, 1);
+  assert.match(out, /no certificate in the client storage/);
+  assert.deepEqual(readdirSync(join(j.dir, 'certs')), []);
+  assert.ok(!j.calls().some((c) => c.startsWith('exec')));
+});
+
+test('a missing certificate folder stops the job before the client runs', (t) => {
+  const j = job(t);
+  rmSync(join(j.dir, 'certs'), { recursive: true });
+  const { code, out } = j.run();
+  assert.equal(code, 1);
+  assert.match(out, /certificate folder is missing/);
+  assert.deepEqual(j.calls(), []);
+});
+
+test('a live lock stops a second run, and the lock stays', (t) => {
+  const j = job(t);
+  // The outer shell is alive while the job runs, so its PID holds the lock.
+  const { code, out } = j.run(
+    [],
+    {},
+    'mkdir lock; echo $$ >lock/pid; sh "$(pwd)/renew-cert.sh"; status=$?; exit $status',
+  );
+  assert.equal(code, 1);
+  assert.match(out, /another run/);
+  assert.deepEqual(j.calls(), []);
+  assert.ok(existsSync(join(j.dir, 'lock', 'pid')));
+});
+
+test('a lock of a dead process is removed', (t) => {
+  const j = job(t);
+  mkdirSync(join(j.dir, 'lock'));
+  writeFileSync(join(j.dir, 'lock', 'pid'), '999999999\n');
+  const { code, out } = j.run();
+  assert.equal(code, 0, out);
+  assert.match(j.read('renew-cert.log'), /ended early/);
+});
+
+test('--check passes only when both published files match, and uses no Docker', (t) => {
+  const j = job(t);
+  const missing = j.run(['--check']);
+  assert.equal(missing.code, 1);
+  assert.match(missing.out, /mounted/);
+  assert.equal(j.run().code, 0);
+  const before = j.calls().length;
+  assert.equal(j.run(['--check']).code, 0);
+  assert.equal(j.calls().length, before);
+  copyFileSync(join(keys, 'b.key'), join(j.dir, 'certs', 'privkey.pem'));
+  assert.equal(j.run(['--check']).code, 1);
+});
+
+test('settings come from acme.env, not from the environment', (t) => {
+  const j = job(t);
+  const { code, out } = j.run([], {
+    OT_ACME_CA: 'something-else',
+    OT_ACME_PROXY_CONTAINER: 'other',
+  });
+  assert.equal(code, 0, out);
+  assert.deepEqual(j.calls().slice(-2), RELOADED);
+});
+
+for (const [name, value, message] of [
+  ['OT_ACME_CA', 'https://ca.example.invalid/dir', /OT_ACME_CA must be/],
+  ['OT_ACME_CA', '', /OT_ACME_CA must be/],
+  ['OT_ACME_CERT_DIR', 'certs', /must be an absolute path/],
+  ['OT_ACME_ACCOUNT_DIR', '', /must be an absolute path/],
+  ['OT_ACME_PROXY_CONTAINER', '--privileged', /must be a container name/],
+  ['OT_ACME_PROXY_CONTAINER', '"two words"', /must be a container name/],
+  ['OT_ACME_PROXY_TEST_CMD', '', /TEST_CMD is not set/],
+  ['OT_ACME_PROXY_RELOAD_CMD', '', /RELOAD_CMD is not set/],
+]) {
+  test(`refuses ${name}=${value}`, (t) => {
+    const j = job(t, { settings: { [name]: value } });
+    const { code, out } = j.run();
+    assert.equal(code, 1);
+    assert.match(out, message);
+    assert.deepEqual(j.calls(), []);
+  });
+}
+
+test('refuses a relative script path and an unknown argument', (t) => {
+  const j = job(t);
+  assert.match(j.run([], {}, 'sh renew-cert.sh').out, /absolute path/);
+  assert.match(j.run(['--force']).out, /usage/);
+  assert.deepEqual(j.calls(), []);
+});
+
+for (const file of ['.', 'renew-cert.sh', 'acme.env', 'compose.yaml']) {
+  test(`refuses to run when others can write ${file}`, posixOnly, (t) => {
+    const j = job(t);
+    chmodSync(join(j.dir, file), 0o722);
+    const { code, out } = j.run();
+    assert.equal(code, 1);
+    assert.match(out, /others can write it/);
+    assert.deepEqual(j.calls(), []);
+  });
+}
+
+test('refuses a settings file that is a symbolic link', posixOnly, (t) => {
+  const j = job(t);
+  copyFileSync(join(j.dir, 'acme.env'), join(j.dir, 'real.env'));
+  rmSync(join(j.dir, 'acme.env'));
+  symlinkSync(join(j.dir, 'real.env'), join(j.dir, 'acme.env'));
+  const { code, out } = j.run();
+  assert.equal(code, 1);
+  assert.match(out, /is a link/);
+  assert.deepEqual(j.calls(), []);
+});

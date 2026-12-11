@@ -1,6 +1,6 @@
 # Deployment
 
-This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The release, API image, DNS and network, DNS updater, email DNS, and Caddy parts have been written so far.
+This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The release, API image, DNS and network, DNS updater, email DNS, Caddy and certificate parts have been written so far.
 
 ## Voice check page (GitHub Pages)
 
@@ -275,7 +275,8 @@ It needs `bash`, `curl` and `python3`. It also needs a new `temp-admin` token, b
 3. Make the `temp-admin` token. It must be allowed to manage tokens. Set `max_age` to one day or less.
 4. Run `bash infra/dns/desec-setup.sh`. It asks for the `temp-admin` secret. Without `--no-test`, it also asks for the two other secrets. It does not echo, print or store them.
 5. At the end, the script asks `Delete the temp-admin token now? [Y/n]`. Press Enter to delete the token. If you answer `n`, or if the script stops early, delete the token in the panel.
-6. Replace the secret file of the updater on the NAS and restart the stack (bead OtherTongue-uei.8). Replace the token file of the ACME client service too. Bead OtherTongue-6ym gives its path.
+6. Replace the secret file of the updater on the NAS and restart the stack (bead OtherTongue-uei.8).
+7. Replace the token file of the ACME client too. It is the file at the path in `OT_ACME_TOKEN_SECRET_PATH`. See [Replace the token](#replace-the-token).
 
 | Option | Effect |
 |---|---|
@@ -351,7 +352,8 @@ Start with IPv4 only. Before you publish an AAAA record, check that the connecti
 
 | Symptom | Likely cause |
 |---|---|
-| A DNS-01 certificate request fails with an authorization error | The `caddy-acme` token of the ACME client is wrong, or the client cannot write the record. Read the client log, without the token. ADR-0013 section 2 gives the fallback. |
+| A DNS-01 certificate request fails with an authorization error | The `caddy-acme` token of the ACME client is wrong, or the client cannot write the record. Read the [job log](#logs-and-errors). ADR-0013 section 2 gives the fallback. |
+| A DNS-01 certificate request fails after a propagation timeout | The host or the router blocks or redirects outgoing DNS (port 53). The client asks the deSEC nameservers directly. |
 | An HTTP-01 certificate request fails | Public port 80 does not reach the proxy from outside (router steps, step 4). An AAAA record exists, but inbound IPv6 does not work (see [IPv6](#ipv6)). The proxy does not serve `/.well-known/acme-challenge/` for the app host from the webroot folder (ADR-0013 section 2). The CAA record names another ACME account. Read the client log and the proxy log. Use the staging endpoint while you test. |
 | `dig` gives an old home address | The address changed less than about 65 minutes ago, the updater did not run, or its token is wrong. See [Watch the logs](#watch-the-logs). |
 | The page loads on mobile data but not at home | No LAN DNS record, and no NAT loopback. See [LAN DNS record](#lan-dns-record). |
@@ -522,8 +524,8 @@ Decision (human, 2026-12-06): a front reverse proxy owns public ports 80 and 443
 |---|---|
 | File | `infra/caddy/Caddyfile`. It has no settings. |
 | Listener | Plain HTTP, port 8081 inside the container. |
-| Network | Create a dedicated Docker network by hand, with `internal` set and a small subnet. Both Compose files name it with `external: true`. Only the front proxy and Caddy join it. Give Caddy a unique alias on it (bead OtherTongue-uei.53). The proxy sends requests to `http://<alias>:8081`. Publish no port. Fallback, only if the proxy uses the host network: publish the port on `127.0.0.1`. In any other case, ask the pm. Never forward the port from the router. |
-| Certificate | An ACME client service in our stack gets a separate certificate for the app host only, from Let's Encrypt only (ADR-0013 section 1, bead OtherTongue-6ym). The client runs once a day from the host task scheduler. It writes the full chain and the key into a host folder that the proxy mounts read-only. The proxy reads the files in the site config of the app host. The proxy's current certificate setup does not change. The method is DNS-01 at deSEC, with HTTP-01 as the fallback (ADR-0013 Q3). Caddy has no certificate, no DNS plugin and no token. |
+| Network | Create a dedicated Docker network by hand, with `internal` set and a small subnet. Both Compose files name it with `external: true`. Only the front proxy and Caddy join it. Give Caddy a unique alias on it (bead OtherTongue-uei.53). The proxy sends requests to `http://<alias>:8081`. Publish no port. Fallback, only if the proxy uses the host network: publish the port on `127.0.0.1`. In any other case, ask the human. Never forward the port from the router. |
+| Certificate | An ACME client service in our stack gets a separate certificate for the app host only, from Let's Encrypt only (ADR-0013 section 1, bead OtherTongue-6ym). The client runs once a day from the host task scheduler. It writes the full chain and the key into a host folder that the proxy mounts read-only. The proxy reads the files in the site config of the app host. See [Certificate (ACME client)](#certificate-acme-client). The proxy's current certificate setup does not change. The method is DNS-01 at deSEC, with HTTP-01 as the fallback (ADR-0013 Q3). Caddy has no certificate, no DNS plugin and no token. |
 | CAA | At the apex: `issue` for Let's Encrypt with the ACME account of the client service in `accounturi`, and `issuewild ";"`. Add them right after the first production certificate (ADR-0013 section 4, bead OtherTongue-uei.16). |
 | Image | The official Caddy image, with the built PWA in `/srv`. No plugin is needed. Run it as a non-root user with a read-only root filesystem. See [Caddy image](#caddy-image). |
 | Admin API | Off. |
@@ -537,10 +539,15 @@ What Caddy does:
 
 Set up the front proxy:
 
-1. Make a proxy host for the app host name. Proxy to `http://<alias>:8081`. For this host, offer TLS 1.3, and TLS 1.2 only with ECDHE and AEAD ciphers. If the proxy sets this for the whole listener, do not change it for other names. Tell the pm instead.
-2. Make the certificate folder on the host by hand, outside the stack (ADR-0013 section 1): mode `0750`, owned by the client UID and the dedicated group. It holds only the full chain and the key. Mount it read-only in the proxy. Get a staging certificate first, and check that both files exist. Only then name them in the site config of the app host. Do not change the proxy's current certificate setup.
+1. Make a proxy host for the app host name. Proxy to `http://<alias>:8081`. For this host, offer TLS 1.3, and TLS 1.2 only with ECDHE and AEAD ciphers. If the proxy sets this for the whole listener, do not change it for other names. Ask the human instead.
+2. Get the first certificate, from the staging endpoint.
+   - Follow [Certificate (ACME client)](#certificate-acme-client) up to the [first certificate](#first-certificate-staging). It makes the certificate folder and the two files.
+   - Check that both files exist. Only then name them in the site config of the app host.
+   - Do not change the proxy's current certificate setup.
 3. Run the proxy's config test. Then restart the proxy fully, not only a reload, and check that all its sites answer.
-4. Add one daily job to the host task scheduler: run the ACME client once, then reload the proxy (ADR-0013 section 1). The job uses the Docker command on the host. Never mount the Docker socket into the client. With DNS-01, the client keeps the scoped token in a secret file (see [Tokens](#tokens)). If DNS-01 fails, use HTTP-01. Never make the token wider (ADR-0013 section 2). With HTTP-01 only: let the proxy serve `/.well-known/acme-challenge/` for the app host on port 80 from a separate webroot folder, mounted read-only.
+4. Get the production certificate and schedule the daily job.
+   - Follow [Production certificate](#production-certificate).
+   - Then follow [Schedule the daily job](#schedule-the-daily-job). The job runs the ACME client once, then reloads the proxy (ADR-0013 section 1).
 5. Redirect HTTP to HTTPS in the front proxy.
 6. Add no security headers in the front proxy for this host. Caddy adds them. A second header (for example a second CSP) would apply together with the first.
 7. Append the client address to `X-Forwarded-For` and send `X-Forwarded-Proto`. Do not remove the headers that Caddy adds.
@@ -550,9 +557,9 @@ Set up the front proxy:
 11. On the host, check that the proxy access log for this host has no entries older than 14 days. Do this check again after each proxy change.
 12. Check that the outside expiry monitor watches `app.othertongue.net` and alerts at 14 days or fewer (bead OtherTongue-uei.16).
 
-To remove the app, keep this order: remove the app site config from the proxy and reload it, then stop or remove our stack. Never delete the certificate files while a site config names them. Removing the stack does not delete the certificate folder.
+To remove the app, keep this order: remove the app site config from the proxy and reload it, then turn off the daily certificate job, then stop or remove our stack. Never delete the certificate files while a site config names them. Removing the stack does not delete the certificate folder.
 
-If the certificate key is lost, get a new certificate; do not restore an old key. If the key may have leaked, revoke the certificate and get a new one with a new key (ADR-0013 section 1).
+If the certificate key is lost, get a new certificate; do not restore an old key. If the key may have leaked, see [If the key may have leaked](#if-the-key-may-have-leaked).
 
 The `/api` block in the Caddyfile is a comment until Alpha 1. ADR-0013 section 3 sets the rule for the chain of two proxies. Caddy always puts its direct peer (the front proxy) at the right of `X-Forwarded-For`, so the API cannot read the real client address yet. For Alpha 1, add these lines:
 
@@ -595,7 +602,7 @@ docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a
 
 ## Alpha 0 Compose stack
 
-`infra/compose.yaml` runs Caddy and the DNS updater. It publishes no host ports. Caddy joins the external hop network with the alias `othertongue-app-caddy`; only the front proxy and Caddy may join it. The updater uses a separate network with internet access. The ACME client and its certificate handling are separate work (OtherTongue-6ym).
+`infra/compose.yaml` runs Caddy and the DNS updater. It publishes no host ports. Caddy joins the external hop network with the alias `othertongue-app-caddy`; only the front proxy and Caddy may join it. The updater uses a separate network with internet access. The ACME client is not part of this file. It is a Compose project of its own, which a daily job on the host runs: see [Certificate (ACME client)](#certificate-acme-client).
 
 1. Create a dedicated internal Docker network with a small subnet. Set `OT_HOP_NETWORK` to its name. Add the front proxy to this network. Point its app upstream to `http://othertongue-app-caddy:8081`. See [ADR-0013 section 3](adr/0013-tls-at-the-front-reverse-proxy.md#3-trust-boundary-and-the-plain-http-hop).
 2. Select a [release](#make-a-release) and take the Caddy version tag and digest from its release run. Build `infra/dns/Dockerfile`, tag and push the updater image to a registry that the host can read, and record its registry digest. Use the tag and digest together for each image; do not use `latest`. A release does not publish the updater image yet (bead OtherTongue-uei.65).
@@ -606,3 +613,193 @@ docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a
 7. Check the updater logs. Check the app through the front proxy over HTTPS. Set up the proxy and certificate before users access the app.
 
 The Caddy data volume contains no ACME account key. Both services drop all capabilities, prohibit new privileges and rotate logs. The stack does not configure the front proxy or its certificate.
+
+## Certificate (ACME client)
+
+The ACME client gets the certificate of `app.othertongue.net` from Let's Encrypt, with DNS-01 at deSEC. The front proxy serves it. Decision: [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) sections 1, 2, 4 and 5. The settings are in [configuration.md](configuration.md#certificate-job).
+
+| Item | Value |
+|---|---|
+| Client | [lego](https://go-acme.github.io/lego/), the image `goacme/lego`, pinned by tag and digest in `infra/acme/compose.yaml` |
+| Files in the repository | `infra/acme/compose.yaml`, `infra/acme/renew-cert.sh` (the daily job), `infra/acme/acme.env.example` |
+| Client user | UID 10002, primary group 10002 |
+| Certificate group | GID **10002**. Only the client and the front proxy are in it. |
+| Certificate folder | Owner 10002, group 10002, mode `0750`. It holds only `fullchain.pem` and `privkey.pem`, both mode `0640`. |
+| Account folder | Owner 10002, mode `0700`. It holds the ACME account key and the client copy of the certificate and key. It is not backed up. |
+| Token file | The path in `OT_ACME_TOKEN_SECRET_PATH`. Owner 10002, mode `0400`. It holds the `caddy-acme` token. In the container it is `/run/secrets/acme_dns_token`. |
+| Job folder | Owned by root. Only root can write it. It holds `renew-cert.sh`, `compose.yaml`, `acme.env`, the log and the lock. |
+
+The client is a Compose project of its own (`othertongue-acme`). It is not in `infra/compose.yaml`, so a change or removal of the app stack does not touch it. It runs once and exits. It has its own network, no published port, a read-only root file system and no capabilities. It never gets the Docker socket.
+
+The daily job does these steps:
+
+1. It runs the client once. The client gets a certificate if it has none. It renews when 30 days or fewer are left, or earlier if Let's Encrypt asks for it.
+2. It checks that the stored key matches the stored certificate, and that the certificate has not expired. If not, it changes nothing.
+3. It replaces the two files in the certificate folder. Each file is replaced in one step.
+4. It runs the proxy's config test. If the test fails, it does not reload.
+5. It reloads the proxy. It never restarts it.
+
+If the client fails, the job still does steps 2 to 5 with the stored certificate, and then reports the failure.
+
+### Set up the host
+
+The host needs Docker with Compose, `openssl` and a task scheduler that can run a script as root. Do these steps as root, from a copy of the repository at the version that you deploy.
+
+1. Choose four absolute paths: the job folder, the account folder, the certificate folder and the token file.
+   - Do not use a shared network folder, a folder that a container mounts (except as this page says) or a folder in the repository.
+   - Only root may write the job folder and each folder above it.
+   - Put the certificate folder on a file system that the host mounts before Docker starts. The Docker data folder is on such a file system. If the folder is missing when the proxy starts, the proxy can fail to start, and its other sites go down too.
+2. Make the folders. Replace the four paths:
+
+   ```sh
+   JOB=/replace/with/absolute/path/to/job-folder
+   ACCOUNT=/replace/with/absolute/path/to/acme-account
+   CERTS=/replace/with/absolute/path/to/app-cert
+   TOKEN=/replace/with/absolute/path/to/acme-token
+
+   install -d -o root -g root -m 0700 "$JOB"
+   install -d -o 10002 -g 10002 -m 0700 "$ACCOUNT"
+   install -d -o 10002 -g 10002 -m 0750 "$CERTS"
+   install -o root -g root -m 0700 infra/acme/renew-cert.sh "$JOB/renew-cert.sh"
+   install -o root -g root -m 0600 infra/acme/compose.yaml "$JOB/compose.yaml"
+   install -o root -g root -m 0600 infra/acme/acme.env.example "$JOB/acme.env"
+   ```
+
+3. Write the token file. Use bash. The token does not go into the shell history:
+
+   ```sh
+   (umask 077; read -rs -p 'caddy-acme token: ' T && printf '%s' "$T" > "$TOKEN")
+   chown 10002:0 "$TOKEN"
+   chmod 0400 "$TOKEN"
+   ```
+
+4. Give the front proxy read access to the certificate folder.
+   - Mount the folder read-only into the proxy container.
+   - Add the group 10002 to the proxy container (in Compose: `group_add: ['10002']`).
+   - Do not add any other user or container to that group.
+   - Do not name the files in a site config yet.
+5. Edit `$JOB/acme.env`. Set the three paths. Set the name of the proxy container, and its config test command and reload command. Keep `OT_ACME_CA=letsencrypt-staging`. If `docker` or `openssl` is not in `/usr/bin`, set their paths too.
+
+The commands in the next sections use this shell function. Define it in your root shell:
+
+```sh
+JOB=/replace/with/absolute/path/to/job-folder
+acme() { docker compose --env-file "$JOB/acme.env" -f "$JOB/compose.yaml" "$@"; }
+```
+
+### First certificate (staging)
+
+A staging certificate tests the token and the setup without the production rate limits. Browsers do not trust it. Bead OtherTongue-2gt records this test.
+
+1. Run the job with its absolute path:
+
+   ```sh
+   "$JOB/renew-cert.sh"
+   cat "$JOB/renew-cert.log"
+   ```
+
+2. Check the folder and the certificate. Use your path for `$CERTS`:
+
+   ```sh
+   ls -ln "$CERTS"
+   openssl x509 -in "$CERTS/fullchain.pem" -noout -issuer -enddate -ext subjectAltName
+   ```
+
+   The folder must hold `fullchain.pem` and `privkey.pem` only. The issuer name has `(STAGING)`. The only name is `app.othertongue.net`.
+3. In the deSEC panel, check that no TXT record at `_acme-challenge.app` is left.
+4. Go back to [the front proxy steps](#caddy-behind-the-front-proxy) (step 2). Name the files in the site config, run the config test and restart the proxy (step 3). Come back here for the production certificate.
+
+If the client cannot write the DNS record, do not make the token wider, and do not use a zone-wide token. Record the error, without the token, in bead OtherTongue-ii2. The fallback is HTTP-01 (ADR-0013 section 2). The files for HTTP-01 do not exist yet, so ask the human first.
+
+### Production certificate
+
+1. In `$JOB/acme.env`, set `OT_ACME_CA=letsencrypt`.
+2. Run `"$JOB/renew-cert.sh"`. The client makes a second account and gets the production certificate. The job replaces the staging files and reloads the proxy.
+3. From outside the home network, open `https://app.othertongue.net`. The browser must accept the certificate.
+4. Add the CAA records now. Get the account URI first ([The ACME account and CAA](#the-acme-account-and-caa)).
+
+After this, do not set `letsencrypt-staging` in `acme.env` again. The job would replace the production certificate with a staging one.
+
+### Schedule the daily job
+
+Add one task to the host task scheduler:
+
+- User: root.
+- Time: once each day. Choose a minute that is not `00`.
+- Command: the absolute path of `renew-cert.sh` in the job folder.
+- Turn on the notice for a failed run, if the scheduler has one. The job exits with an error and prints one line when a step fails.
+
+The outside expiry check of bead OtherTongue-uei.16 is the second alarm.
+
+### After a restart of the host
+
+Restart the host once after the setup, and after each change of the storage. Then run:
+
+```sh
+"$JOB/renew-cert.sh" --check
+```
+
+It checks that both files are in the certificate folder, that they match and that the certificate has not expired. It does not need Docker. Check also that the proxy runs and that its sites answer.
+
+If the check fails after a restart, the file system of the certificate folder was probably not mounted in time. Move the folder to a file system that is mounted before Docker starts, or make the host mount it first.
+
+### The ACME account and CAA
+
+The client keeps one account for production and one for staging, in the account folder. The CAA record names the account by its URI. Print the URI of the production account. It is the value of `accountURL`:
+
+```sh
+acme run --rm --no-deps --entrypoint cat client /data/accounts/acme-v02.api.letsencrypt.org/othertongue/account.json
+```
+
+Add the CAA records of ADR-0013 section 4 with that URI (bead OtherTongue-uei.16).
+
+**A staging test when CAA is set.** Let's Encrypt staging also checks CAA. The production record does not allow the staging account, so the test fails. Do one of these:
+
+- Add a second `issue` record with the staging account URI. Remove it after the test.
+- Or remove the CAA records for the test, and add them again after it.
+
+Wait for the TTL of the CAA record after each change. These commands make the staging account, print its URI, and then test DNS-01. They do not change the certificate folder:
+
+```sh
+acme run --rm --no-deps -e LEGO_SERVER=letsencrypt-staging client accounts register
+acme run --rm --no-deps --entrypoint cat client /data/accounts/acme-staging-v02.api.letsencrypt.org/othertongue/account.json
+acme run --rm --no-deps -e LEGO_SERVER=letsencrypt-staging -e LEGO_CERT_NAME=letsencrypt-staging client run --renew-force
+```
+
+**A lost account, or a new host.** The account key is not backed up. `docker compose down -v` does not delete it, because it is in the account folder. If you lose that folder:
+
+1. Make a new empty account folder (step 2 of [Set up the host](#set-up-the-host)). If its path is new, set `OT_ACME_ACCOUNT_DIR`, then run `docker volume rm othertongue-acme_account`.
+2. Run `acme run --rm --no-deps client accounts register`. Print the new URI with the command above.
+3. Add the new URI to CAA. Wait for the TTL of the CAA record.
+4. Run the job. It gets a certificate with a new key.
+5. Remove the old URI from CAA.
+
+### Replace the token
+
+Make the new token first ([Make the tokens again](#make-the-tokens-again)). Then write it to the file at `OT_ACME_TOKEN_SECRET_PATH` with the commands in step 3 of [Set up the host](#set-up-the-host). No restart is needed: each job run starts a new container. The client uses the token only when it renews, so test it with the staging commands above.
+
+### If the key may have leaked
+
+1. Revoke the certificate: `acme run --rm --no-deps client certificates revoke --reason 1`
+2. Run `"$JOB/renew-cert.sh"`. It gets a new certificate with a new key and reloads the proxy.
+3. Check the certificate transparency monitor.
+
+### Update the job
+
+After a change in `infra/acme/`, copy `renew-cert.sh` and `compose.yaml` to the job folder again, with the `install` commands of [Set up the host](#set-up-the-host). Do not overwrite `acme.env`. Then run the job once and read the log.
+
+### Logs and errors
+
+The log is `renew-cert.log` in the job folder. Only root can read it. It has no token and no key. The job moves it to `renew-cert.log.1` when it is larger than 1 MiB. The job reports these errors:
+
+| Error | What to do |
+|---|---|
+| `... others can write it` | Fix the owner and mode of the file or folder that the line names. The owner must be root. |
+| `the certificate folder is missing` or `the account folder is missing` | Check that the file system is mounted. Check the path in `acme.env`. |
+| `the token file is missing or empty` | Write the token file. |
+| `the ACME client failed` | Read the client lines above the error. If the certificate has less than 30 days left, fix this soon. |
+| `no certificate in the client storage` or `no key in the client storage` | The client never got a certificate. Fix the client error first. |
+| `the stored certificate and key do not match, or the certificate has expired` | Run the client again. If the error stays, delete these files in the folder `certificates` of the account folder: the four names that are the value of `OT_ACME_CA` followed by `.crt`, `.issuer.crt`, `.key` and `.json`. Then run the job. |
+| `the proxy config test failed` | Fix the proxy config. The running proxy keeps the old certificate. |
+| `the proxy reload failed` | Check the proxy container name and the reload command. |
+| `another run ... holds the lock` or `the lock ... has no PID` | Wait for the other run. If no run is active, delete the folder `lock` in the job folder. |

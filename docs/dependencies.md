@@ -18,6 +18,8 @@ This page tells you how dependency versions are kept current, and what a human m
 | Rust toolchain | `rust-toolchain.toml`, `rust-version` in `Cargo.toml`, and the `rust:` tag and digest in `apps/api/Dockerfile` | The **Toolchain check** workflow opens an issue. Change all three in one PR. |
 | API image base images | `apps/api/Dockerfile` (tag and digest of `rust` and `distroless`) | By hand. See [deploy.md](deploy.md#api-image). Dependabot does not update them. |
 | Caddy image base | `infra/caddy/Dockerfile` (tag and digest of `caddy`). The same pin is in the validate command in [building.md](building.md), in the `Caddyfile (validate, format)` job in `.github/workflows/ci.yml`, and in the validate and format commands in [deploy.md](deploy.md#caddy-image) | By hand. Dependabot does not update it. Change every place in one PR. |
+| ACME client image (`goacme/lego`) | `infra/acme/compose.yaml` (tag and digest) | By hand. Dependabot does not update it. Wait 7 days after a release. Run `sh infra/acme/test.sh`, then [copy the file to the host](deploy.md#update-the-job). |
+| Test images of the certificate job (Pebble, `pebble-challtestsrv`, Node) | `infra/acme/test.sh` (tag and digest) | By hand. |
 | pre-commit hooks | `.pre-commit-config.yaml` | The **Toolchain check** workflow opens an issue. Run `pre-commit autoupdate` in a normal PR. |
 | gitleaks in CI | `.github/workflows/ci.yml` (`GITLEAKS_VERSION`, `GITLEAKS_SHA256`) | By hand, when the pre-commit gitleaks hook changes. Copy the SHA-256 from the release file `gitleaks_<version>_checksums.txt`. |
 | Font subset tools (fonttools, brotli, uharfbuzz), with hashes | `scripts/fonts/requirements.txt` | By hand. Then rebuild the subset ([building.md](building.md#telugu-font-subset)). |
