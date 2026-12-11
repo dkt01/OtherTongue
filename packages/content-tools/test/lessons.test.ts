@@ -24,7 +24,7 @@ import {
   quiz,
   recognition,
 } from './course.ts';
-import { lines, rec, repoRoot, runTree, schemaDir, writeTree } from './helpers.ts';
+import { lines, rec, repoRoot, reusedTree, runTree, schemaDir } from './helpers.ts';
 import type { Json, Tree } from './helpers.ts';
 
 type Edit = (t: Tree) => void;
@@ -886,7 +886,7 @@ const KEY = 'a'.repeat(64);
 const states = (edit: Edit = () => {}, clipStatus?: ClipStatus) => {
   const tree = course();
   edit(tree);
-  const result = validateContent({ root: writeTree(tree), schemaDir, clipStatus });
+  const result = validateContent({ root: reusedTree(tree), schemaDir, clipStatus });
   assert.deepEqual(lines(result.errors), []);
   return new Map(result.lessons.map((l) => [l.id, l]));
 };

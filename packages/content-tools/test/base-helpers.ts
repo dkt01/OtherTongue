@@ -1,10 +1,10 @@
 /** Helpers for the tests of the rules against a base commit: a temporary git repository. */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { validateContent } from '../src/validate.ts';
-import { lines, schemaDir, tempFolder, validTree, writeTree } from './helpers.ts';
+import { lines, schemaDir, syncTree, tempFolder, validTree } from './helpers.ts';
 import type { Tree } from './helpers.ts';
 
 export const git = (cwd: string, ...args: string[]) =>
@@ -15,21 +15,48 @@ export const git = (cwd: string, ...args: string[]) =>
 
 /** Replace `<repo>/content` with the files of `tree`. */
 export function writeContent(repo: string, tree: Tree): void {
-  const content = join(repo, 'content');
-  rmSync(content, { recursive: true, force: true });
-  cpSync(writeTree(tree), content, { recursive: true });
+  syncTree(join(repo, 'content'), tree);
 }
 
-/** A git repository whose one commit holds `tree` as `content/`. */
-export function repoWith(tree: Tree): string {
+/** A git repository with no commit. */
+function emptyRepo(): string {
   const repo = tempFolder();
-  git(repo, 'init', '-q');
-  writeContent(repo, tree);
-  // A file outside the content folder, so that the commit is never empty.
+  // No template: git would copy its sample hooks into each repository.
+  git(repo, 'init', '-q', '--template=');
+  // A file outside the content folder, so that the first commit is never empty.
   writeFileSync(join(repo, 'README.md'), 'x\n');
-  git(repo, 'add', '.');
-  git(repo, 'commit', '-q', '-m', 'base');
   return repo;
+}
+
+/** Commit `tree` as `content/`. */
+function commitContent(repo: string, tree: Tree): void {
+  writeContent(repo, tree);
+  // With no index, git reads every file again. It cannot miss a change that keeps size and time.
+  rmSync(join(repo, '.git', 'index'), { force: true });
+  git(repo, 'add', '.');
+  git(repo, 'commit', '-q', '--allow-empty', '-m', 'base');
+}
+
+/** A new git repository whose one commit holds `tree` as `content/`. */
+export function repoWith(tree: Tree): string {
+  const repo = emptyRepo();
+  commitContent(repo, tree);
+  return repo;
+}
+
+/** The one repository that `compare` reuses, and the tree of its `HEAD`. */
+let reused: { repo: string; head?: string } | undefined;
+
+/** The reused repository, with `tree` committed at `HEAD`. Older commits stay in its history. */
+function reusedRepo(tree: Tree): string {
+  reused ??= { repo: emptyRepo() };
+  const head = JSON.stringify([...tree]);
+  if (reused.head !== head) {
+    reused.head = undefined;
+    commitContent(reused.repo, tree);
+    reused.head = head;
+  }
+  return reused.repo;
 }
 
 /**
@@ -44,7 +71,7 @@ export function compare(
 ) {
   const base = tree();
   setup(base);
-  const repo = repoWith(base);
+  const repo = reusedRepo(base);
   const head = structuredClone(base);
   edit(head);
   writeContent(repo, head);
