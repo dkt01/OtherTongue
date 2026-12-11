@@ -66,7 +66,8 @@ npm run content:pack -- --bump --register --advance
 7. When the push jobs wait, read the run summary. Check the pack mode, the releases that the run compared with and each skipped release.
 8. Click **Review deployments** and approve the `release` environment.
 9. When the job `Tag the release` passes, open the run summary. Copy the table of images and digests into your deploy notes. GitHub deletes the summary after 90 days at most.
-10. [Deploy](#alpha-0-compose-stack) with the version tag and the digest. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`.
+10. Edit the release on GitHub. Add the line `App build: <number>` from the run summary to its notes. It is the [build number](building.md#build-number) of the web app in this release ([ADR-0015](adr/0015-api-versioning.md) section 4, rule 3). The edit starts no new run.
+11. [Deploy](#alpha-0-compose-stack) with the version tag and the digest. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`.
 
 ### If a release run fails
 

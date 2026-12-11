@@ -5,4 +5,10 @@ import { defineConfig } from '@hey-api/openapi-ts';
 export default defineConfig({
   input: './openapi.json',
   output: './src/generated',
+  plugins: [
+    '@hey-api/typescript',
+    '@hey-api/sdk',
+    // Sends the OT-App-Build header. The path starts from this folder.
+    { name: '@hey-api/client-fetch', runtimeConfigPath: './src/runtime-config' },
+  ],
 });

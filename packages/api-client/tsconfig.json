@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["openapi-ts.config.ts", "src/generated/**/*.ts"]
+  "include": ["openapi-ts.config.ts", "src/**/*.ts"]
 }
