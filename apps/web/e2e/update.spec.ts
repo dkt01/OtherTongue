@@ -39,6 +39,13 @@ const later = (page: Page) => page.getByRole('button', { name: 'Later', exact: t
 const isNewVersion = async (page: Page) => (await page.locator(MARK).count()) === 1;
 const startLesson = (page: Page) => page.getByRole('button', { name: 'Start lesson' });
 
+/**
+ * Waits until the page is quiet after a load. Chromium holds a worker back while the old worker
+ * has a request in flight, so a "Reload" tap right after a load could wait a long time. This
+ * made the test fail about 1 time in 100 runs.
+ */
+const settle = (page: Page) => page.waitForLoadState('networkidle');
+
 /** Opens release 1 and waits until its service worker controls the page. */
 async function openApp(page: Page) {
   await openHome(page);
@@ -80,6 +87,8 @@ test('a new version shows the notice, and only "Reload" loads it', async ({ page
   );
   // It does not take the focus, and nothing reloads by itself.
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(focused);
+  // A fixed wait is deliberate: no event says that nothing happened, so the test gives a wrong
+  // reload one second to show. The checks after it prove that the page is the same.
   await page.waitForTimeout(1000);
   expect(await sameDocument(page)).toBe(true);
   expect(await isNewVersion(page)).toBe(false);
@@ -123,6 +132,7 @@ test('"Later" hides the notice until the next app start, with the keyboard only'
   await page.reload();
   await expect(notice(page)).toBeVisible();
   expect(await isNewVersion(page)).toBe(false);
+  await settle(page);
 
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
@@ -171,6 +181,7 @@ test('with no network, a version that waited before the start shows and loads', 
   await page.reload();
   await expect(notice(page)).toBeVisible();
   expect(await isNewVersion(page)).toBe(false);
+  await settle(page);
 
   await reload(page).click();
   await expect.poll(() => isNewVersion(page).catch(() => false)).toBe(true);

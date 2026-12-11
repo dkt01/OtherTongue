@@ -1,7 +1,7 @@
 <!--
   The "Update ready" notice (design/OtherTongue-uei.42, option C screen 14), under the masthead.
-  Only pages with navigation have it, so it never shows during a lesson. It does not close by
-  itself and does not take the focus.
+  Only the home screen has it, so it never shows during a lesson. It does not close by itself
+  and does not take the focus.
 -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';

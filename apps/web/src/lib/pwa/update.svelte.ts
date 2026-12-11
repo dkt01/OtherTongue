@@ -21,6 +21,8 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
   let dismissed = $state(false);
   let registration: ServiceWorkerRegistration | undefined;
   let onready: () => void = () => {};
+  let started = false;
+  let reloading = false;
 
   function found() {
     if (ready) return;
@@ -55,7 +57,9 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
      * a new version is there. This tab still runs the old version then.
      */
     async start(whenReady: () => void = () => {}) {
-      if (!container) return;
+      // A second call would register a second set of listeners and timers.
+      if (!container || started) return;
+      started = true;
       onready = whenReady;
       // Another tab can apply the new version. This tab does not reload: it shows the notice.
       // The first worker of a first visit also takes control, and that is not a new version.
@@ -71,9 +75,10 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
         return;
       }
       // A browser that blocks service workers can answer with nothing.
-      if (!registration) return;
-      registration.addEventListener('updatefound', () => watch(registration!.installing));
-      watch(registration.installing);
+      const current = registration;
+      if (!current) return;
+      current.addEventListener('updatefound', () => watch(current.installing));
+      watch(current.installing);
       // A version that was waiting before this start.
       lookForWaiting();
       document.addEventListener('visibilitychange', check);
@@ -82,6 +87,9 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
 
     /** The "Reload" button: lets the waiting worker take over, then loads the page again. */
     reload() {
+      // A second tap while the page waits for the worker does nothing.
+      if (reloading) return;
+      reloading = true;
       const worker = registration?.waiting;
       // Another tab applied the new version already.
       if (!worker) return reloadPage();

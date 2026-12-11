@@ -151,6 +151,15 @@ describe('"Reload"', () => {
     expect(reloadPage).toHaveBeenCalledOnce();
   });
 
+  it('ignores a second tap while the new worker takes over', async () => {
+    const { update, worker } = await ready();
+    update.reload();
+    update.reload();
+    expect(worker.messages).toEqual([{ type: 'SKIP_WAITING' }]);
+    worker.become('activated');
+    expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
   it('loads the page if a newer version replaced the waiting one', async () => {
     const { update, worker } = await ready();
     update.reload();
@@ -227,6 +236,17 @@ describe('the check for a new version', () => {
     const update = await start(container);
     await vi.advanceTimersByTimeAsync(CHECK_EVERY_MS);
     expect(update.visible).toBe(false);
+  });
+});
+
+describe('a second start', () => {
+  it('does not register again or add a second check', async () => {
+    const container = installed();
+    const update = await start(container);
+    await update.start(whenReady);
+    expect(container.register).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(CHECK_EVERY_MS);
+    expect(container.registration.update).toHaveBeenCalledOnce();
   });
 });
 
