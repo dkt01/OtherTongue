@@ -44,6 +44,14 @@ export function needsSound(step: StepState | null): boolean {
   return !!step && 'quiz' in step && hasAudioFacet(step.quiz);
 }
 
+/** True for a step that the learner skipped: it has no answer to show. */
+export function isSkipped(step: StepState): boolean {
+  if (step.kind === 'matching') {
+    return step.closed && Object.values(step.outcomes).every((o) => o === 'skipped');
+  }
+  return 'outcome' in step && step.outcome === 'skipped';
+}
+
 function isHinted(step: StepState | null): boolean {
   return !!step && 'hinted' in step && step.hinted === true;
 }
@@ -145,20 +153,30 @@ export function check(
   };
   for (const value of values) send({ type: 'answer', value });
   // One "Check" ends a matching step (design screen 12). The engine keeps a step with a wrong pair
-  // open, so `reveal` closes it. Every pair has its outcome by now, so this adds no record.
+  // open, so `reveal` closes it. Only if every pair has its outcome: then `reveal` adds no record.
   const after = current.engine.step;
-  if (after?.kind === 'matching' && !after.closed) send({ type: 'reveal' });
+  if (
+    after?.kind === 'matching' &&
+    !after.closed &&
+    after.left.every((ref) => after.outcomes[ref])
+  ) {
+    send({ type: 'reveal' });
+  }
   return { session: current, events, changed: current !== session };
 }
 
 /**
- * "Show answer". It drops the picks of a matching step, so that the result does not mark a pick
- * that the learner did not check.
+ * Drops the picks of an open matching step. "Show answer" and a skip do this, so that the result
+ * does not mark a pick that the learner did not check.
  */
-export function reveal(engine: LessonEngine, session: Session, sound: Sound): Change {
+function dropUncheckedPicks(session: Session): Session {
   const { step } = session.engine;
-  const base = step?.kind === 'matching' && !step.closed ? setDraft(session, []) : session;
-  return act(engine, base, { type: 'reveal' }, sound);
+  return step?.kind === 'matching' && !step.closed ? setDraft(session, []) : session;
+}
+
+/** "Show answer". */
+export function reveal(engine: LessonEngine, session: Session, sound: Sound): Change {
+  return act(engine, dropUncheckedPicks(session), { type: 'reveal' }, sound);
 }
 
 /**
@@ -170,7 +188,7 @@ export function leaveStep(engine: LessonEngine, session: Session, sound: Sound):
   if (!step) return { session, events: [] };
   if (step.kind === 'tracing') return act(engine, session, { type: 'done' }, sound);
   if (canContinue(step)) return act(engine, session, { type: 'continue' }, sound);
-  const skipped = act(engine, session, { type: 'skip' }, sound);
+  const skipped = act(engine, dropUncheckedPicks(session), { type: 'skip' }, sound);
   const moved = act(engine, skipped.session, { type: 'continue' }, sound);
   return { session: moved.session, events: [...skipped.events, ...moved.events] };
 }

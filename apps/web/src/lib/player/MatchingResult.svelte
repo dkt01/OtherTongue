@@ -5,9 +5,9 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import type { Items } from './items';
-  import { answerSentence, isSkipped, pickedFor, type MatchingState } from './matching';
+  import { answerSentence, pickedFor, type MatchingState } from './matching';
   import { OUTCOME_TITLE } from './messages';
-  import type { AnswerValue } from './session';
+  import { isSkipped, type AnswerValue } from './session';
 
   let {
     step,
@@ -20,9 +20,12 @@
   const hinted = $derived(outcomes.includes('hint'));
   const allRight = $derived(right === step.left.length);
   const missed = $derived(step.left.filter((ref) => pickedFor(draft, ref) !== ref));
-  /** The number of the audio tile of this pair, in its column. */
-  const soundOf = (ref: string) =>
-    (step.quiz.left === 'audio' ? step.left : step.right).indexOf(ref) + 1;
+  /** The number of the audio tile of this pair, in its column. None if the step has no audio. */
+  const soundOf = (ref: string) => {
+    const { left, right } = step.quiz;
+    if (left !== 'audio' && right !== 'audio') return undefined;
+    return (left === 'audio' ? step.left : step.right).indexOf(ref) + 1;
+  };
 </script>
 
 {#if isSkipped(step)}

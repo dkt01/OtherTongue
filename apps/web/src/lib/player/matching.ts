@@ -60,14 +60,6 @@ export function usesUnheardTile(
   return !!side && attempts(draft).some((attempt) => !played.includes(attempt[side]));
 }
 
-/** True for a step that the learner skipped: it has no answer to show. */
-export function isSkipped(step: StepState): boolean {
-  if (step.kind === 'matching') {
-    return step.closed && Object.values(step.outcomes).every((o) => o === 'skipped');
-  }
-  return 'outcome' in step && step.outcome === 'skipped';
-}
-
 /** The words for the two sides, for example "meaning" and "word", or "sound" and "letter". */
 export function sideNouns(quiz: MatchingQuiz, items: readonly ItemView[]) {
   const letters = items.every((item) => item.akshara);
@@ -92,14 +84,15 @@ export interface Part {
  * The sentence that gives one right pair after the result, for example "అక్క (akka) is “older
  * sister”." `sound` is the number of the audio tile of this pair, if the step has audio.
  */
-export function answerSentence(quiz: MatchingQuiz, item: ItemView, sound: number): Part[] {
+export function answerSentence(quiz: MatchingQuiz, item: ItemView, sound?: number): Part[] {
   const script: Part = { text: item.script, lang: 'te' };
   const romanization: Part = { text: item.romanization, lang: 'te-Latn' };
   const word = [script, { text: ' (' }, romanization, { text: ')' }];
   const sides = [quiz.left, quiz.right];
-  if (sides.includes('audio')) return [{ text: `Sound ${sound} is ` }, ...word, { text: '.' }];
-  if (sides.includes('gloss')) {
-    return [...word, { text: ` is “${facetText(item, 'gloss').text}”.` }];
+  const meaning = sides.includes('gloss') ? `“${facetText(item, 'gloss').text}”` : '';
+  if (sides.includes('audio')) {
+    return [{ text: `Sound ${sound} is ` }, ...word, { text: meaning ? `, ${meaning}.` : '.' }];
   }
+  if (meaning) return [...word, { text: ` is ${meaning}.` }];
   return [script, { text: ' is ' }, romanization, { text: '.' }];
 }

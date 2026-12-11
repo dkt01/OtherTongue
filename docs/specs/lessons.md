@@ -439,6 +439,7 @@ The matching item has one select for each left side, and the learner checks all 
 2. The player sends one `answer` for each row, the wrong pairs first. The engine takes no attempt on a right side that is already matched, so the other order can lose a wrong answer.
 3. The engine keeps a step with a wrong pair open. The player then sends `reveal`, which closes the step and makes no record, because each pair has its outcome. So the learner has one try.
 4. The learner cannot select an audio-only tile before they play it (ADR-0010 section 5, rule 12).
+5. "Show answer" and "Skip this step" drop the picks that the learner did not check, so the result does not mark them.
 
 Rules for the caller:
 

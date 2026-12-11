@@ -2,7 +2,7 @@
 
 - **Status:** Complete (bead OtherTongue-6l7.63).
 - **Built:** the scheduler and its payload read check (sections 1 to 4), the payload writer (bead OtherTongue-6l7.64) and the due reviews of section 6 (bead OtherTongue-6l7.66).
-- **Not built:** the server schema check (bead OtherTongue-1k8). The player rule for audio choices is built (bead OtherTongue-6l7.56). The player speaks audio with the device Telugu voice (bead OtherTongue-6l7.158). Pack audio clips are not built (bead OtherTongue-6l7.53).
+- **Not built:** the server schema check (bead OtherTongue-1k8). The player rules for audio choices (bead OtherTongue-6l7.56) and for audio-only `matching` tiles (bead OtherTongue-6l7.60) are built. The player speaks audio with the device Telugu voice (bead OtherTongue-6l7.158). Pack audio clips are not built (bead OtherTongue-6l7.53).
 - **Decision:** [ADR-0011](../adr/0011-spaced-repetition-scheduler.md). This spec gives the details. If this spec and the ADR disagree, the ADR wins.
 
 ## 1. Module and types
@@ -205,9 +205,11 @@ Other rules:
 
 **Audio choices in the player** (ADR-0010 section 5, rule 12; bead OtherTongue-6l7.56). In a `recognition` step with an `audio` answer facet, the learner must listen to a choice before it is their answer. They need not listen to the other choices. This also applies to a copied due review.
 
+**Audio tiles in the player** (ADR-0010 section 5, rule 12; bead OtherTongue-6l7.60). In a `matching` step, the learner must listen to an audio-only tile before they can select it. A due review is never a `matching` step.
+
 ## 7. Test cases
 
-Tests of bead OtherTongue-6l7.63 are in `apps/web/src/lib/srs/scheduler.test.ts`. Tests of bead OtherTongue-6l7.66 are in `apps/web/src/lib/srs/due.test.ts` and `apps/web/src/lib/player/start.test.ts`.
+Tests of bead OtherTongue-6l7.63 are in `apps/web/src/lib/srs/scheduler.test.ts`. Tests of bead OtherTongue-6l7.60 are in `apps/web/src/lib/player/matching.test.ts` and `apps/web/e2e/matching.spec.ts`. Tests of bead OtherTongue-6l7.66 are in `apps/web/src/lib/srs/due.test.ts` and `apps/web/src/lib/player/start.test.ts`.
 
 | Case | Expected | Bead |
 |---|---|---|
@@ -240,6 +242,7 @@ Tests of bead OtherTongue-6l7.63 are in `apps/web/src/lib/srs/scheduler.test.ts`
 | The due count in an alpha pack, a card with only draft-lesson steps | The card is counted | 6l7.66 |
 | Events rejected or synced while a lesson runs | The lesson keeps the due reviews that it started with | 6l7.66 |
 | Audio choices: the learner picks a choice that they did not hear | It is not yet the answer. Other choices need not be heard | 6l7.56 |
+| A `matching` step: the learner did not play an audio-only tile | They cannot select it | 6l7.60 |
 
 ## 8. Time budget
 
@@ -269,7 +272,7 @@ The answers came in a PR #96 review comment. ADR-0011 ("Amendments") records the
 | # | Question | The human's words | What applies |
 |---|---|---|---|
 | OQ1 | ADR-0011 section 2, rule 3 needed `quizType`. Section 4, rule 2 said that the scheduler does not read it. Which rule changes? | "OQ1 - Section 2 rule 3 should apply to all quiz types, not just those three listed" | Every review replaces the facets (section 3). `quizType` decides nothing. |
-| OQ2 | Must the device play a choice that is never heard, and the `accepts` items? | "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options" | Only the items that the step can sound, and the player rule (section 6). |
+| OQ2 | Must the device play a choice that is never heard, and the `accepts` items? | "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options" | Only the items that the step can sound, and the player rule (section 6). Later chat answers added audio-only `matching` tiles to that rule (ADR-0010 section 5, rule 12). |
 | OQ3 | In an alpha pack, does a step of a draft lesson count in the due count? | "OQ3 - Yes, it counts" | It counts (section 6). |
 | OQ4 | How does the fold treat a bad payload, a bad `lessonId` and an extra field? | "OQ4 - It is acceptable to reject bad data.  A lesson should not be updated while it's in progress" | The fold skips each payload that does not match the schema (section 4). Due reviews are fixed at lesson start (section 6). |
 

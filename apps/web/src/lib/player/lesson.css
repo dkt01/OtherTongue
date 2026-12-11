@@ -524,12 +524,38 @@
 
 /* --- Matching: one native select for each left tile ----------------------------------------- */
 
+/* The row wraps: the select goes under a long label, an audio tile or large text. So the select
+   keeps a width at which the pick can be read (WCAG 1.4.4, 1.4.10). */
 .lesson .mrow {
-  display: grid;
-  grid-template-columns: minmax(5.5rem, max-content) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
-  align-items: center;
+  align-items: flex-start;
   margin: 0.375rem 0;
+}
+
+.lesson .mrow .tile {
+  min-width: min(7rem, 100%);
+  max-width: 100%;
+  min-height: 56px;
+  overflow-wrap: anywhere;
+}
+
+.lesson .mrow label.tile {
+  display: flex;
+  align-items: center;
+}
+
+.lesson .mrow label[lang='te'] {
+  font-size: 1.5rem;
+}
+
+.lesson .mrow .pick {
+  flex: 1 1 11rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .lesson .sounds {
@@ -543,13 +569,14 @@
 .lesson .sounds li,
 .lesson div.tile {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
 
 .lesson .mrow select {
   width: 100%;
-  min-height: 52px;
+  min-height: 56px;
   font: inherit;
   font-size: 1.15rem;
   padding: 0.375rem 0.75rem;
@@ -561,6 +588,8 @@
 
 .lesson .mrow select.te {
   font-family: var(--font-te);
+  font-size: 1.5rem;
+  line-height: 1.8;
 }
 
 /* The pick stays easy to read after the result. A dashed border says that it takes no input. */
@@ -571,7 +600,6 @@
 }
 
 .lesson .mrow .res {
-  grid-column: 2;
   display: flex;
   gap: 0.375rem;
   align-items: center;

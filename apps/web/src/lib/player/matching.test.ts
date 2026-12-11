@@ -9,16 +9,18 @@ import {
   answerSentence,
   inSendOrder,
   instruction,
-  isSkipped,
   pick,
   pickedFor,
   usesUnheardTile,
   type MatchingState,
 } from './matching';
 import MatchingItem from './MatchingItem.svelte';
+import { listenFirst, needAnswer, unlocked } from './messages';
 import { quizItemFor } from './quiz-items';
 import {
   check,
+  isSkipped,
+  leaveStep,
   mainButton,
   markPlayed,
   needsListen,
@@ -97,13 +99,7 @@ describe('the matching item', () => {
       { kind: 'quiz' as const, quiz: quiz() },
     ];
     const first = startSession(engine, fixtureInput({ lesson: { ...lesson, steps } }), sound);
-    const second = check(engine, first.session, sound).session;
-    const atQuiz = {
-      ...second,
-      engine: engine.advance(second.engine, { type: 'continue' }).state,
-      past: [second.engine],
-      view: 1,
-    };
+    const atQuiz = leaveStep(engine, first.session, sound).session;
     const back = show(engine, atQuiz, 0, sound);
     expect(graded(back.events)).toHaveLength(3);
     const returned = show(engine, back.session, 1, sound).session;
@@ -111,6 +107,28 @@ describe('the matching item', () => {
     expect(result.events).toEqual([]);
     expect(state(result.session).closed).toBe(true);
     expect(scoreOf(result.session.engine)).toMatchObject({ hint: 3, correct: 0, wrong: 0 });
+  });
+
+  it('does not close the step while a pair has no outcome', () => {
+    // The engine takes no attempt with a tile that is not in the step, so row C gets no outcome.
+    const draft = picks([A, A], [B, B], [C, 'te-kaalu']);
+    const result = check(engine, setDraft(start(), draft), sound);
+    expect(state(result.session).closed).toBe(false);
+    expect(graded(result.events)).toEqual([`${B} correct`, `${A} correct`]);
+  });
+
+  it('drops unchecked picks on a skip after a look-back', () => {
+    const steps = [
+      { kind: 'note' as const, note: 'te-note-family' },
+      { kind: 'quiz' as const, quiz: quiz('script', 'audio') },
+    ];
+    const first = startSession(engine, fixtureInput({ lesson: { ...lesson, steps } }), sound);
+    const atQuiz = setDraft(leaveStep(engine, first.session, sound).session, picks([A, B]));
+    const back = show(engine, atQuiz, 0, sound).session;
+    const returned = show(engine, back, 1, sound).session;
+    const result = leaveStep(engine, returned, sound);
+    expect(result.session.engine.position).toBe(2);
+    expect(result.session.drafts[1]).toEqual([]);
   });
 
   it('drops unchecked picks on "Show answer"', () => {
@@ -187,6 +205,20 @@ describe('picks', () => {
 describe('matching text', () => {
   const words = [A, B].map(items.item);
 
+  it('asks to play the sounds while one has not played', () => {
+    const sounds = state(start(quiz('audio', 'script')));
+    const ask = 'Play each sound, then choose a match in every row.';
+    expect(needAnswer(sounds, [A, B])).toBe(ask);
+    expect(needAnswer(sounds, [A, B, C])).toBe('Choose a match in every row.');
+    expect(needAnswer(state(start()))).toBe('Choose a match in every row.');
+    expect(listenFirst(sounds)).toBe('Play each sound you chose before you check.');
+  });
+
+  it('says which pick a sound made possible', () => {
+    expect(unlocked('left', 2)).toBe('You can now choose a match for sound 2.');
+    expect(unlocked('right', 3)).toBe('You can now choose sound 3.');
+  });
+
   it.each([
     [quiz('script', 'gloss'), words, 'Choose the meaning for each word.'],
     [quiz('audio', 'script'), words, 'Choose the word for each sound.'],
@@ -198,6 +230,8 @@ describe('matching text', () => {
   it.each([
     [quiz('script', 'gloss'), `అక్క (akka) is “meaning of ${B}”.`],
     [quiz('script', 'audio'), 'Sound 2 is అక్క (akka).'],
+    [quiz('audio', 'gloss'), `Sound 2 is అక్క (akka), “meaning of ${B}”.`],
+    [quiz('gloss', 'audio'), `Sound 2 is అక్క (akka), “meaning of ${B}”.`],
     [quiz('script', 'romanization'), 'అక్క is akka.'],
   ])('gives the right pair as a sentence', (matching, text) => {
     const parts = answerSentence(matching, items.item(B), 2);

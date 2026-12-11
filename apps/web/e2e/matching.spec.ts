@@ -1,6 +1,7 @@
 // The matching quiz item: one select for each word, and audio tiles that must be played first.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { LoadedLesson } from '../src/lib/player/types';
 import type { Facet } from '../src/lib/lesson/types';
 import {
   button,
@@ -148,8 +149,73 @@ test('the Telugu words are marked as Telugu, as labels and as options', async ({
   await expect(select(page, 'mother').locator('option[lang="te"]')).toHaveCount(3);
 });
 
+/** Presses Tab until `target` has the focus. */
+async function tabTo(page: Page, target: Locator) {
+  for (let i = 0; i < 20; i += 1) {
+    await page.keyboard.press('Tab');
+    if (await target.evaluate((element) => element === document.activeElement)) return;
+  }
+  await expect(target).toBeFocused();
+}
+
+async function pressEnter(page: Page) {
+  await page.waitForTimeout(PAUSE_MS);
+  await page.keyboard.press('Enter');
+}
+
+for (const [left, right] of [
+  ['audio', 'script'],
+  ['script', 'audio'],
+] as const) {
+  test(`the keyboard alone plays the sounds and pairs them, ${left} to ${right}`, async ({
+    page,
+  }) => {
+    await openMatching(page, left, right);
+    await expect(heading(page)).toBeFocused();
+    const selects = page.getByRole('combobox');
+    const play = (n: number) => button(page, `Play audio, sound ${n}`);
+    const choose = async (i: number) => {
+      await tabTo(page, selects.nth(i));
+      await page.keyboard.press('ArrowDown');
+      await expect(selects.nth(i)).not.toHaveValue('');
+    };
+    for (const i of [0, 1, 2]) {
+      await tabTo(page, play(i + 1));
+      await pressEnter(page);
+      // A sound on the left side unlocks its own row, which is next in the Tab order.
+      if (left === 'audio') {
+        await expect(selects.nth(i)).toBeEnabled();
+        await choose(i);
+      }
+    }
+    if (right === 'audio') {
+      await expect.poll(async () => (await spoken(page)).length).toBe(3);
+      for (const i of [0, 1, 2]) await choose(i);
+    }
+    await tabTo(page, button(page, 'Check'));
+    await pressEnter(page);
+    await expect(page.getByText('pairs right on the first try')).toBeVisible();
+    await expect(button(page, 'Continue')).toBeFocused();
+  });
+}
+
+/** Meanings that are much longer than a phone row. */
+const longMeanings: LoadedLesson = {
+  ...fixture,
+  records: fixture.records.map((record) =>
+    'gloss_en' in record
+      ? { ...record, gloss_en: [`${record.gloss_en![0]}, or an older relative in the family`] }
+      : record,
+  ),
+};
+
 /** A lesson of a note, then one matching step with these sides. */
-async function openMatching(page: Page, left: Facet, right: Facet, speech?: SpeechMode) {
+async function openMatching(
+  page: Page,
+  left: Facet,
+  right: Facet,
+  { speech, data: base = fixture }: { speech?: SpeechMode; data?: LoadedLesson } = {},
+) {
   const quiz = {
     type: 'matching' as const,
     pairs: ['te-amma', 'te-akka', 'te-anna'],
@@ -157,7 +223,7 @@ async function openMatching(page: Page, left: Facet, right: Facet, speech?: Spee
     right,
   };
   const steps = [fixture.lesson.steps[1]!, { kind: 'quiz' as const, quiz }];
-  const data = { ...fixture, lesson: { ...fixture.lesson, steps } };
+  const data = { ...base, lesson: { ...base.lesson, steps } };
   await openLesson(page, { data, ...(speech && { speech }) });
   await press(page, 'Start lesson');
   await press(page, 'Continue');
@@ -172,14 +238,20 @@ test('a sound on the right side cannot be picked before it played', async ({ pag
   for (let i = 0; i < 3; i += 1) await expect(options.nth(i)).toBeDisabled();
   await expect(first).toHaveAccessibleDescription('Play a sound before you can choose it.');
 
+  await press(page, 'Check');
+  await expect(page.getByText('Play each sound, then choose a match in every row.')).toBeVisible();
+
   await press(page, 'Play audio, sound 2');
   await expect(options.nth(1)).toBeEnabled();
+  await expect(page.getByRole('status').getByText('You can now choose sound 2.')).toHaveCount(1);
   await expect(options.nth(1)).toHaveText('Sound 2');
   await expect(options.nth(0)).toBeDisabled();
   await expect(options.nth(2)).toHaveText('Sound 3 (play it first)');
 
   await press(page, 'Play audio, sound 1');
   await press(page, 'Play audio, sound 3');
+  await expect(page.getByText('Play a sound before you can choose it.')).toHaveCount(0);
+  await expect(first).toHaveAccessibleDescription('');
   // The pretend voice says which word each sound was: sounds 2, 1 and 3.
   await expect.poll(async () => (await spoken(page)).length).toBe(3);
   const [two, one, three] = (await spoken(page)).map((s) => s.text);
@@ -189,8 +261,11 @@ test('a sound on the right side cannot be picked before it played', async ({ pag
   }
   await press(page, 'Check');
   await expect(page.getByText('3 of 3 pairs right on the first try')).toBeVisible();
-  // After the result, the word of each sound shows.
-  await expect(page.getByRole('list', { name: 'Sounds' }).locator('[lang="te"]')).toHaveCount(3);
+  // After the result, the word of each sound shows, with its romanization and meaning.
+  const sounds = page.getByRole('list', { name: 'Sounds' });
+  await expect(sounds.locator('[lang="te"]')).toHaveCount(3);
+  await expect(sounds.locator('[lang="te-Latn"]')).toHaveCount(3);
+  for (const meaning of Object.values(MEANING)) await expect(sounds).toContainText(meaning);
 });
 
 test('a sound on the left side locks its row until it played', async ({ page }) => {
@@ -200,12 +275,17 @@ test('a sound on the left side locks its row until it played', async ({ page }) 
   const second = select(page, 'Match for sound 2');
   await expect(second).toHaveAccessibleDescription('Play sound 2 first.');
 
+  await expect(page.getByText('Play a sound before you can choose its match.')).toBeVisible();
+
   await press(page, 'Play audio, sound 2');
   await expect(second).toBeEnabled();
+  await expect(
+    page.getByRole('status').getByText('You can now choose a match for sound 2.'),
+  ).toHaveCount(1);
   await expect(select(page, 'Match for sound 1')).toBeDisabled();
   await second.selectOption('te-amma');
   await press(page, 'Check');
-  await expect(page.getByText('Choose a match in every row.')).toBeVisible();
+  await expect(page.getByText('Play each sound, then choose a match in every row.')).toBeVisible();
 
   // The sound stays played when the learner looks back and returns.
   await press(page, 'Back');
@@ -215,11 +295,33 @@ test('a sound on the left side locks its row until it played', async ({ page }) 
 });
 
 test('when a sound does not play, the learner can skip the step', async ({ page }) => {
-  await openMatching(page, 'script', 'audio', 'fails');
+  await openMatching(page, 'script', 'audio', { speech: 'fails' });
   await press(page, 'Play audio, sound 1');
   await expect(page.getByText('Audio is not available on this device')).toBeVisible();
   await expect(page.getByRole('combobox')).toHaveCount(0);
   await expect(button(page, 'Skip this step')).toBeFocused();
+});
+
+test('with a missed sound, the result gives the word and its meaning', async ({ page }) => {
+  await openMatching(page, 'audio', 'gloss');
+  await press(page, 'Play audio, sound 1');
+  await press(page, 'Play audio, sound 2');
+  await press(page, 'Play audio, sound 3');
+  await expect.poll(async () => (await spoken(page)).length).toBe(3);
+  const words = (await spoken(page)).map((s) => WORDS.find((w) => s.text.includes(w))!);
+  // Each row gets the meaning of the next sound, so every row is wrong.
+  for (const i of [0, 1, 2]) {
+    await select(page, `Match for sound ${i + 1}`).selectOption({
+      label: MEANING[words[(i + 1) % 3]!],
+    });
+  }
+  await press(page, 'Check');
+  await expect(page.getByText('0 of 3 pairs right on the first try')).toBeVisible();
+  for (const [i, word] of words.entries()) {
+    await expect(
+      page.getByText(new RegExp(`^Sound ${i + 1} is ${word} \\(.+\\), “${MEANING[word]}”\\.$`)),
+    ).toBeVisible();
+  }
 });
 
 test('a skipped step has no rows in the earlier view', async ({ page }) => {
@@ -284,18 +386,36 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+const overflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+/** Every select keeps a width at which the pick can be read, and the page does not scroll across. */
+async function expectReadableRows(page: Page) {
+  const selects = page.getByRole('combobox');
+  await expect(selects).toHaveCount(3);
+  for (let i = 0; i < 3; i += 1) {
+    expect((await selects.nth(i).boundingBox())!.width).toBeGreaterThanOrEqual(150);
+  }
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+}
+
 for (const [left, right] of [
   ['script', 'gloss'],
+  ['gloss', 'script'],
   ['audio', 'script'],
+  ['audio', 'gloss'],
   ['script', 'audio'],
+  ['gloss', 'audio'],
 ] as const) {
-  test(`${left} to ${right} fits a narrow screen`, async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await openMatching(page, left, right);
-    const overflow = () =>
-      page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(await overflow()).toBeLessThanOrEqual(0);
-    await press(page, 'Show answer');
-    expect(await overflow()).toBeLessThanOrEqual(0);
-  });
+  for (const textSize of ['100%', '200%']) {
+    test(`${left} to ${right} fits a narrow screen with ${textSize} text`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openMatching(page, left, right, { data: longMeanings });
+      await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
+      await expectReadableRows(page);
+      await press(page, 'Show answer');
+      await expect(page.getByText('Counted as a hint')).toBeVisible();
+      await expectReadableRows(page);
+    });
+  }
 }

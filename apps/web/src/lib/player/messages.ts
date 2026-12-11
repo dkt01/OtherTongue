@@ -1,5 +1,5 @@
 /** The UI message catalog of the lesson player (ADR-0010 section 3, rule 2). */
-import { scoreOf } from '../lesson/engine';
+import { hasAudioFacet, scoreOf } from '../lesson/engine';
 import type { Facet, Outcome, StepState } from '../lesson/types';
 import type { ReadingReason, Session } from './session';
 
@@ -78,11 +78,26 @@ export const NO_AUDIO = 'No audio for this word';
 /** "Check" on an audio choice that the learner has not listened to. */
 export const LISTEN_FIRST = 'Play the answer you chose before you check it.';
 
-/** What "Check" says when there is nothing to check. */
-export function needAnswer(step: StepState): string {
+/** What "Check" says when the answer uses audio that the learner has not listened to. */
+export function listenFirst(step: StepState): string {
+  return step.kind === 'matching' ? 'Play each sound you chose before you check.' : LISTEN_FIRST;
+}
+
+/** What "Check" says when there is nothing to check. `played` are the sounds that played. */
+export function needAnswer(step: StepState, played: readonly string[] = []): string {
   if (step.kind === 'recall') return 'Type an answer.';
-  if (step.kind === 'matching') return 'Choose a match in every row.';
-  return 'Choose an answer.';
+  if (step.kind !== 'matching') return 'Choose an answer.';
+  const unheard = hasAudioFacet(step.quiz) && step.quiz.pairs.some((ref) => !played.includes(ref));
+  return unheard
+    ? 'Play each sound, then choose a match in every row.'
+    : 'Choose a match in every row.';
+}
+
+/** What a screen reader says when a sound played, and so a pick became possible. */
+export function unlocked(side: 'left' | 'right', number: number): string {
+  return side === 'left'
+    ? `You can now choose a match for sound ${number}.`
+    : `You can now choose sound ${number}.`;
 }
 
 export const OUTCOME_TITLE: Record<Outcome, string> = {

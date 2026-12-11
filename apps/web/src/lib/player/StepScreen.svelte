@@ -11,7 +11,6 @@
   import Icon from './Icon.svelte';
   import type { Items } from './items';
   import ItemList from './ItemList.svelte';
-  import { isSkipped } from './matching';
   import * as messages from './messages';
   import { ignoreKeyRepeat } from './press';
   import QuizPrompt from './QuizPrompt.svelte';
@@ -19,6 +18,7 @@
   import Feedback from './Feedback.svelte';
   import {
     backCountsAsHint,
+    isSkipped,
     mainButton,
     needsSound,
     showsHint,
