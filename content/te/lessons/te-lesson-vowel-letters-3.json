@@ -17,6 +17,10 @@
       "note": "te-note-vowel-e-ai"
     },
     {
+      "kind": "note",
+      "note": "te-note-look-alike-e-ee"
+    },
+    {
       "kind": "quiz",
       "quiz": {
         "type": "tracing",
