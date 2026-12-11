@@ -43,7 +43,13 @@ fail() {
 }
 cleanup() {
   status=$?
-  if [ "$status" -ne 0 ]; then stack logs --tail 50 >&2 || true; fi
+  if [ "$status" -ne 0 ]; then
+    stack logs --tail 50 >&2 || true
+    if docker inspect "$echo_api" >/dev/null 2>&1; then
+      echo 'compose-test: logs of the echo server' >&2
+      docker logs --tail 50 "$echo_api" >&2 || true
+    fi
+  fi
   docker rm -f "$front" "$stranger" "$echo_api" >/dev/null 2>&1 || true
   stack down -v --remove-orphans >/dev/null 2>&1 || true
   docker network rm "$OT_HOP_NETWORK" >/dev/null 2>&1 || true
@@ -105,7 +111,10 @@ networks() { # container: the names of its networks, sorted, on one line
 [ "$(networks "$api")" = "${project}_backend ${project}_edge " ] || fail 'api is not on backend and edge only'
 [ "$(networks "$caddy")" = "$(printf '%s\n' "$OT_HOP_NETWORK" "${project}_edge" | sort | tr '\n' ' ')" ] ||
   fail 'caddy is not on hop and edge only'
-[ "$(docker network inspect -f '{{.Internal}}' "${project}_backend")" = true ] || fail 'backend is not internal'
+for network in backend edge; do
+  [ "$(docker network inspect -f '{{.Internal}}' "${project}_$network")" = true ] ||
+    fail "$network is not internal"
+done
 caddy_address="$OT_EDGE_SUBNET_PREFIX.2"
 [ "$(address "$caddy" "${project}_edge")" = "$caddy_address" ] || fail 'caddy does not have its fixed address'
 docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$api" |
@@ -145,24 +154,28 @@ migrations=$(find apps/api/migrations -name '*.up.sql' | wc -l | tr -d ' ')
 [ "$(sql 'SELECT count(*) FROM _sqlx_migrations WHERE success')" = "$migrations" ] ||
   fail 'the API did not apply the migrations at start'
 
-# --- Client address: put a server that repeats X-Forwarded-For in the place of the API ---
+# --- Client address: put a server that repeats the address headers in the place of the API ---
 stack stop api >/dev/null
 docker run -d --name "$echo_api" --network "${project}_edge" --network-alias api --entrypoint sh \
-  "$OT_CADDY_IMAGE" -c 'printf ":8080 {\n respond \"xff={header.X-Forwarded-For} peer={remote_host}\"\n}\n" > /tmp/echo &&
+  "$OT_CADDY_IMAGE" -c 'printf ":8080 {\n respond \"xff={header.X-Forwarded-For} forwarded={header.Forwarded} realip={header.X-Real-IP} peer={remote_host}\"\n}\n" > /tmp/echo &&
     exec caddy run --config /tmp/echo --adapter caddyfile' >/dev/null
-seen_by_api() { # the container that sends the request, with a header that a client made up
+seen_by_api() { # the container that sends the request, with headers that a client made up
   attempt=0
   until docker exec "$1" wget -qO- --header 'X-Forwarded-For: 198.51.100.9, 203.0.113.7' \
+    --header 'Forwarded: for=198.51.100.9' --header 'X-Real-IP: 198.51.100.9' \
     http://othertongue-app-caddy:8081/api/echo 2>/dev/null; do
     attempt=$((attempt + 1))
     [ "$attempt" -lt 30 ] || return 1
     sleep 1
   done
 }
-# The front proxy appends the client address at the right. Only that value reaches the API.
-got=$(seen_by_api "$front")
-[ "$got" = "xff=203.0.113.7 peer=$caddy_address" ] || fail "from the front proxy, the API got: $got"
+# The front proxy appends the client address at the right. Only that value reaches the API, and the
+# other two headers do not.
+got=$(seen_by_api "$front") || fail 'from the front proxy, the echo server did not answer through Caddy'
+[ "$got" = "xff=203.0.113.7 forwarded= realip= peer=$caddy_address" ] ||
+  fail "from the front proxy, the API got: $got"
 # Caddy ignores the header from any other address.
-got=$(seen_by_api "$stranger")
-[ "$got" = "xff=$stranger_address peer=$caddy_address" ] || fail "from another address, the API got: $got"
+got=$(seen_by_api "$stranger") || fail 'from another address, the echo server did not answer through Caddy'
+[ "$got" = "xff=$stranger_address forwarded= realip= peer=$caddy_address" ] ||
+  fail "from another address, the API got: $got"
 echo 'compose-test: passed'

@@ -15,7 +15,7 @@ services:
         aliases: [othertongue-app-caddy]
       edge:
         # Fixed, because the API trusts X-Forwarded-For from this address only (OT_TRUSTED_PROXY).
-        ipv4_address: ${OT_EDGE_SUBNET_PREFIX:-172.30.80}.2
+        ipv4_address: &caddy_address ${OT_EDGE_SUBNET_PREFIX:-172.30.80}.2
     logging: &rotation
       driver: json-file
       options:
@@ -34,7 +34,7 @@ services:
       OT_LOG_FORMAT: json
       OT_DATABASE_URL_FILE: /run/secrets/database_url
       # The address of caddy on the edge network.
-      OT_TRUSTED_PROXY: ${OT_EDGE_SUBNET_PREFIX:-172.30.80}.2
+      OT_TRUSTED_PROXY: *caddy_address
     secrets:
       - database_url
     networks: [edge, backend]
@@ -64,7 +64,8 @@ services:
       - postgres_data:/var/lib/postgresql
     networks: [backend]
     healthcheck:
-      # TCP: during the first start, the server listens on a socket only.
+      # Check over TCP. During the first start, a temporary server runs the init scripts and listens
+      # on a Unix socket only, so a socket check would report healthy too early.
       test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres]
       interval: 5s
       timeout: 5s
@@ -118,9 +119,11 @@ networks:
   hop:
     external: true
     name: ${OT_HOP_NETWORK:?Set OT_HOP_NETWORK}
-  # caddy and api. Docker gives other containers an address from the upper half only, so no
-  # container takes the fixed address of caddy.
+  # caddy and api. No route to the outside. If the api needs one (mail), give it a network of its
+  # own, not shared with caddy. Docker gives other containers an address from the upper half only,
+  # so no container takes the fixed address of caddy.
   edge:
+    internal: true
     ipam:
       config:
         - subnet: ${OT_EDGE_SUBNET_PREFIX:-172.30.80}.0/24

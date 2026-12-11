@@ -1,6 +1,6 @@
 # Deployment
 
-This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The release, API image, DNS and network, DNS updater, email DNS, Caddy and certificate parts have been written so far.
+This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The release, API image, DNS and network, DNS updater, email DNS, Caddy, Compose stack and certificate parts have been written so far.
 
 ## Voice check page (GitHub Pages)
 
@@ -568,7 +568,7 @@ The API limits sign-in attempts by client address, so the real address must pass
 
 1. The front proxy appends the client address to `X-Forwarded-For`.
 2. Caddy reads that header only when the request comes from `OT_FRONT_PROXY_RANGE`. It takes the first address from the right that is not in that range.
-3. Caddy sends the API an `X-Forwarded-For` header with that one address.
+3. Caddy sends the API an `X-Forwarded-For` header with that one address. It removes the `Forwarded` and `X-Real-IP` headers.
 4. The API trusts the header only from the fixed address of Caddy on the `edge` network, `OT_TRUSTED_PROXY`. The Compose file sets both addresses. The API part comes with bead OtherTongue-uei.39. Until then, the API does not read the header.
 
 If the proxy uses the host network and you publish port 8081 on `127.0.0.1` (the fallback above), Caddy cannot tell the proxy from other processes on the host. Ask the human before you use `/api` in that case.
@@ -618,18 +618,18 @@ docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a
 | `postgres` | `backend` | PostgreSQL. Its data is in the volume `postgres_data`. |
 | `updater` | `updater` | The [DNS updater](#dns-updater). |
 
-The hop network is external: only the front proxy and Caddy may join it. `backend` is internal, so it has no route to the outside. The ACME client is not part of this file. It is a Compose project of its own, which a daily job on the host runs: see [Certificate (ACME client)](#certificate-acme-client).
+The hop network is external: only the front proxy and Caddy may join it. The hop network, `edge` and `backend` are internal, so `caddy`, `api` and `postgres` have no route to the internet or to your local network. Only the updater has one. The ACME client is not part of this file. It is a Compose project of its own, which a daily job on the host runs: see [Certificate (ACME client)](#certificate-acme-client).
 
 The stack has no database backup yet (bead OtherTongue-uei.57). `docker compose down -v` deletes the database.
 
 1. Create a dedicated internal Docker network with a small subnet. Set `OT_HOP_NETWORK` to its name. Add the front proxy to this network. Point its app upstream to `http://othertongue-app-caddy:8081`. Set `OT_FRONT_PROXY_RANGE` to the address of the proxy on this network, for example `192.0.2.10/32`. If the proxy has no fixed address, set it to the subnet of this network. See [ADR-0013 section 3](adr/0013-tls-at-the-front-reverse-proxy.md#3-trust-boundary-and-the-plain-http-hop).
-2. Select a [release](#make-a-release) and take the version tags and digests of Caddy and the API from its release run. Build `infra/dns/Dockerfile`, tag and push the updater image to a registry that the host can read, and record its registry digest. Use the tag and digest together for each image; do not use `latest`. A release does not publish the updater image yet (bead OtherTongue-uei.65). The PostgreSQL image is pinned in the Compose file.
+2. Select a [release](#make-a-release) and take the version tags and digests of Caddy and the API from its release run. Build the updater image from `infra/dns/Dockerfile` and give it a tag. Push it to a registry that the host can read. Record its registry digest. Use the tag and digest together for each image; do not use `latest`. A release does not publish the updater image yet (bead OtherTongue-uei.65). The PostgreSQL image is pinned in the Compose file.
 3. Put the updater token in a file outside the repository and outside shared folders. Allow container UID 10001 to read it and restrict other access. Set `OT_DNS_UPDATER_SECRET_PATH` to its absolute host path. The path must exist on the Docker host, including when Portainer runs remotely. Never put the token in the stack environment or the Compose file. Restart the updater after replacing the token file: a file bind mount can retain the old inode.
 4. Make the [database secret files](#database-secret-files).
 5. Copy `infra/.env.example` to `infra/.env` for the Compose CLI, or enter its values in the Portainer stack environment. Replace the image placeholders with the verified tags and digests. Set the file paths, the network name and the front proxy range. The variables are listed in [configuration.md](configuration.md#compose-stack).
 6. Run `docker compose --env-file infra/.env -f infra/compose.yaml config --quiet`.
 7. Start the stack in Portainer or run `docker compose --env-file infra/.env -f infra/compose.yaml up -d`. At the first start, PostgreSQL makes the role `othertongue` and a database of the same name that this role owns. The role is not a superuser. Then the API starts and applies the migrations.
-8. Check the logs of the API (`database ready`, then `listening`) and of the updater. Check the app through the front proxy over HTTPS. `https://<app host>/api/health` must answer `"status":"ok"`. Set up the proxy and certificate before users access the app.
+8. Check the logs of the API (`database ready`, then `listening`) and of the updater. Check the app through the front proxy over HTTPS. `https://<app host>/api/health` must answer `"status":"ok"`. Set up the proxy and certificate before users access the app. A wrong `OT_FRONT_PROXY_RANGE` gives no error. So when your API version includes bead OtherTongue-uei.39, check that the API sees the address of your device, not the address of the front proxy ([Client address](#client-address)).
 
 All services rotate their logs and prohibit new privileges. `caddy`, `api` and `updater` also drop all capabilities and have a read-only root file system. `postgres` does not: its entrypoint starts as root to set the owner of the data, then runs the server as the `postgres` user. The Caddy data volume contains no ACME account key. The stack does not configure the front proxy or its certificate.
 
@@ -650,7 +650,7 @@ chmod 400 postgres-password postgres-app-password database-url
 
 Then set the three `_SECRET_PATH` variables to the absolute paths of the files. Use hex passwords as above: other characters can need escapes in the URL.
 
-PostgreSQL reads the two password files only when its data volume is empty. A later change of a file changes no password. If the first start fails (for example, `postgres` cannot read a file), fix the cause. Then delete the empty database volume and start again: `docker compose --env-file infra/.env -f infra/compose.yaml down`, then `docker volume rm <project>_postgres_data`. Do this only for a new database, because it deletes all data.
+PostgreSQL reads the two password files only when its data volume is empty. A later change of a file changes no password. If the first start fails (for example, `postgres` cannot read a file), fix the cause. Then delete the database volume and start again: `docker compose --env-file infra/.env -f infra/compose.yaml down`, then `docker volume rm <project>_postgres_data`. Do this only for a new database, because it deletes all data.
 
 ## Certificate (ACME client)
 

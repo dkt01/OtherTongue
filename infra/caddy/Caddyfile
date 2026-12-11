@@ -39,9 +39,12 @@
 	# Send /api to the API. Same origin, so the API needs no CORS (ADR-0004 section 5).
 	# Without header_up, Caddy sends the front proxy address as the rightmost X-Forwarded-For value.
 	# The API reads the rightmost value (ADR-0005 section 2), so it would see one client for every user.
+	# Forwarded and X-Real-IP also name a client address. Caddy does not check them, so it removes them.
 	handle /api/* {
 		reverse_proxy api:8080 {
 			header_up X-Forwarded-For {client_ip}
+			header_up -Forwarded
+			header_up -X-Real-IP
 		}
 	}
 

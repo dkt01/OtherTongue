@@ -124,10 +124,10 @@ These are the settings of `infra/dns/update.sh` ([DNS updater](deploy.md#dns-upd
 The Compose file sets these variables of the services itself, so do not set them in the stack environment:
 
 - API: `OT_API_ADDR=0.0.0.0:8080`, `OT_LOG_FORMAT=json` and `OT_DATABASE_URL_FILE=/run/secrets/database_url` ([API](#api)).
-- API: `OT_TRUSTED_PROXY`, the fixed address of Caddy (`172.30.80.2` by default). The API does not read it yet. Bead OtherTongue-uei.39 adds that ([sign-in spec](specs/auth.md) section 6.1).
+- API: `OT_TRUSTED_PROXY`, the fixed address of Caddy (`172.30.80.2` by default). The API does not read it yet. Bead OtherTongue-uei.39 adds the API support for it ([sign-in spec](specs/auth.md) section 6.1).
 - PostgreSQL: `POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password`.
 
-The stack passes no [mail](#mail) settings and no `OT_MIN_APP_BUILD` to the API, so mail is off.
+The stack passes no [mail](#mail) settings and no `OT_MIN_APP_BUILD` to the API, so mail is off. Bead OtherTongue-0kln adds the mail settings.
 
 The Caddyfile has one setting, `OT_FRONT_PROXY_RANGE`. The Compose file passes it to Caddy.
 
