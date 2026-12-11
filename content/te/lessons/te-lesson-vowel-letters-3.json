@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-vowel-letters-3",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Vowel letters: e, long e and ai",
+  "new_items": ["te-akshara-e", "te-akshara-ee", "te-akshara-ai"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-e", "te-akshara-ee", "te-akshara-ai"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-vowel-e-ai"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-e"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-ee"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-ai"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-ai",
+        "answer": "script",
+        "choices": ["te-akshara-ee", "te-akshara-u"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-e",
+        "answer": "script",
+        "choices": ["te-akshara-ai", "te-akshara-uu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-ee",
+        "answer": "script",
+        "choices": ["te-akshara-aa", "te-akshara-ai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-e",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-aa", "te-akshara-ai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-ee",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ai", "te-akshara-i"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-ai",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-e", "te-akshara-uu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-a",
+        "answer": "script",
+        "choices": ["te-akshara-uu", "te-akshara-ai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-aa",
+        "answer": "script",
+        "choices": ["te-akshara-i", "te-akshara-u"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-i",
+        "answer": "script",
+        "choices": ["te-akshara-aa", "te-akshara-u"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-a",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ii", "te-akshara-u"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-aa",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ee", "te-akshara-uu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-i",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ai", "te-akshara-uu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-ee", "te-akshara-ai", "te-akshara-u"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}
