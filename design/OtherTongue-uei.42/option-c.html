@@ -742,39 +742,39 @@
         color-scheme: light;
         --bg: #ffffff;
         --card: #ffffff;
-        --surf: #f4f4f5;
-        --fg: #0c0c0f;
-        --mut: #46464e;
-        --line: #6c6c76;
-        --acc: #9d174d;
+        --surf: #f3f4f6;
+        --fg: #111827;
+        --mut: #4b5563;
+        --line: #6b7280;
+        --acc: #1d4ed8;
         --onacc: #ffffff;
-        --sel: #fce7f0;
+        --sel: #dbeafe;
         --warnbg: #fef3c7;
-        --warn: #663c00;
-        --okbg: #e0f2e4;
-        --ok: #124a22;
-        --badbg: #ffe9dc;
-        --bad: #7c1f00;
-        --badtext: #a62400;
+        --warn: #713f12;
+        --okbg: #dcfce7;
+        --ok: #14532d;
+        --badbg: #fee2e2;
+        --bad: #7f1d1d;
+        --badtext: #991b1b;
       }
       .f.dark {
         color-scheme: dark;
-        --bg: #0e0e11;
-        --card: #0e0e11;
-        --surf: #1b1b21;
-        --fg: #f7f7f8;
-        --mut: #c0c0c9;
-        --line: #8a8a96;
-        --acc: #f9a8d4;
-        --onacc: #2a0716;
-        --sel: #4a1530;
-        --warnbg: #3d2c05;
+        --bg: #111827;
+        --card: #111827;
+        --surf: #1f2937;
+        --fg: #f9fafb;
+        --mut: #b6bdc9;
+        --line: #8b94a3;
+        --acc: #93c5fd;
+        --onacc: #111827;
+        --sel: #1e3a5f;
+        --warnbg: #422f06;
         --warn: #fde68a;
-        --okbg: #123d20;
-        --ok: #d6f5de;
-        --badbg: #572000;
-        --bad: #ffdfc7;
-        --badtext: #e68a42;
+        --okbg: #14532d;
+        --ok: #dcfce7;
+        --badbg: #7f1d1d;
+        --bad: #fee2e2;
+        --badtext: #fca5a5;
       }
 
       .c-head {
@@ -976,6 +976,56 @@
         min-width: max-content;
         padding: 0 4px;
       }
+      .codes {
+        padding-inline-start: 2.5em;
+      }
+      /* Settings: the System, Light or Dark choice. */
+      .theme {
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .theme legend {
+        float: left;
+        width: 100%;
+        padding: 0;
+      }
+      .theme legend + * {
+        clear: left;
+        display: block;
+      }
+      .themes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      .themes label {
+        display: flex;
+        flex: 1 0 auto;
+        gap: 8px;
+        align-items: center;
+        min-height: 44px;
+        min-width: 44px;
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        cursor: pointer;
+      }
+      .themes label:has(:checked) {
+        background: var(--sel);
+        font-weight: 700;
+      }
+      .themes input {
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        flex: none;
+        accent-color: var(--acc);
+      }
+      .themes input:focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
     </style>
   </head>
   <body>
@@ -1038,8 +1088,12 @@
     </svg>
     <h1 id="top">Option C: Masthead and search</h1>
     <p>
+      <strong>Selected design (2026-12-11):</strong> the layout, type and navigation of option C,
+      with the colors of option A. Settings (screen 11) has a color choice: System, Light or Dark.
+    </p>
+    <p>
       <strong>Idea:</strong> The three learning tabs do not change. A masthead on every page holds
-      dictionary search and Settings with the sync state. High contrast, thin rules, large Telugu.
+      dictionary search and Settings with the sync state. Thin rules, large Telugu.
     </p>
     <p>
       <strong>Navigation:</strong> Tabs: Lessons, Script, Progress, as in 6l7.32 option B. A
@@ -1047,7 +1101,8 @@
     </p>
     <p>
       Each screen has 4 frames: phone light, phone dark, desktop light and desktop dark. A phone
-      frame scrolls. The controls do nothing. Screens have the same numbers in all 3 files.
+      frame scrolls. The controls do nothing, but you can select a color choice. It does not change
+      the mockup. Screens have the same numbers in all 3 files.
     </p>
     <ol class="index">
       <li><a href="#s1">Colors and type</a></li>
@@ -1090,40 +1145,40 @@
               ><span>Card<br /><code>#ffffff</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #f4f4f5"></span
-              ><span>Side surface<br /><code>#f4f4f5</code></span>
+              <span class="sw" style="background: #f3f4f6"></span
+              ><span>Side surface<br /><code>#f3f4f6</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #0c0c0f"></span
-              ><span>Text<br /><code>#0c0c0f</code></span>
+              <span class="sw" style="background: #111827"></span
+              ><span>Text<br /><code>#111827</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #46464e"></span
-              ><span>Muted text<br /><code>#46464e</code></span>
+              <span class="sw" style="background: #4b5563"></span
+              ><span>Muted text<br /><code>#4b5563</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #6c6c76"></span
-              ><span>Border<br /><code>#6c6c76</code></span>
+              <span class="sw" style="background: #6b7280"></span
+              ><span>Border<br /><code>#6b7280</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #9d174d"></span
-              ><span>Accent<br /><code>#9d174d</code></span>
+              <span class="sw" style="background: #1d4ed8"></span
+              ><span>Accent<br /><code>#1d4ed8</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #fce7f0"></span
-              ><span>Selected<br /><code>#fce7f0</code></span>
+              <span class="sw" style="background: #dbeafe"></span
+              ><span>Selected<br /><code>#dbeafe</code></span>
             </li>
             <li>
               <span class="sw" style="background: #fef3c7"></span
               ><span>Draft<br /><code>#fef3c7</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #e0f2e4"></span
-              ><span>Right<br /><code>#e0f2e4</code></span>
+              <span class="sw" style="background: #dcfce7"></span
+              ><span>Right<br /><code>#dcfce7</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #ffe9dc"></span
-              ><span>Wrong<br /><code>#ffe9dc</code></span>
+              <span class="sw" style="background: #fee2e2"></span
+              ><span>Wrong<br /><code>#fee2e2</code></span>
             </li>
           </ul>
           <table>
@@ -1140,158 +1195,180 @@
             <tbody>
               <tr>
                 <td>Text on page</td>
-                <td>19.53:1</td>
+                <td>17.74:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Muted text on page</td>
-                <td>9.35:1</td>
+                <td>7.56:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Text on card</td>
-                <td>19.53:1</td>
+                <td>17.74:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Muted text on card</td>
-                <td>9.35:1</td>
+                <td>7.56:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Text on side surface</td>
-                <td>17.77:1</td>
+                <td>16.12:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Muted text on side surface</td>
-                <td>8.50:1</td>
+                <td>6.87:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Text on selected</td>
-                <td>16.58:1</td>
+                <td>14.54:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Muted text on selected</td>
-                <td>7.94:1</td>
+                <td>6.19:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Accent text on page</td>
-                <td>7.88:1</td>
+                <td>6.70:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Accent text on card</td>
-                <td>7.88:1</td>
+                <td>6.70:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Accent text on side surface</td>
-                <td>7.17:1</td>
+                <td>6.09:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Text on accent button</td>
-                <td>7.88:1</td>
+                <td>6.70:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Draft banner</td>
-                <td>8.53:1</td>
+                <td>7.79:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Right answer</td>
-                <td>8.87:1</td>
+                <td>8.30:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Error</td>
-                <td>8.74:1</td>
+                <td>8.20:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Error text on page</td>
-                <td>7.31:1</td>
+                <td>8.31:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Error text on card</td>
-                <td>7.31:1</td>
+                <td>8.31:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Control border on page</td>
-                <td>5.19:1</td>
+                <td>4.83:1</td>
                 <td>3:1</td>
               </tr>
               <tr>
                 <td>Control border on card</td>
-                <td>5.19:1</td>
+                <td>4.83:1</td>
                 <td>3:1</td>
               </tr>
               <tr>
                 <td>Control border on side surface</td>
-                <td>4.72:1</td>
+                <td>4.39:1</td>
                 <td>3:1</td>
               </tr>
               <tr>
                 <td>Control border on selected</td>
-                <td>4.41:1</td>
+                <td>3.96:1</td>
+                <td>3:1</td>
+              </tr>
+              <tr>
+                <td>Focus ring on page</td>
+                <td>6.70:1</td>
+                <td>3:1</td>
+              </tr>
+              <tr>
+                <td>Focus ring on side surface</td>
+                <td>6.09:1</td>
+                <td>3:1</td>
+              </tr>
+              <tr>
+                <td>Focus ring and current bar on selected</td>
+                <td>5.49:1</td>
                 <td>3:1</td>
               </tr>
             </tbody>
           </table>
+          <p class="sm mut">
+            These are the colors of option A. All text pairs are 4.5:1 or more. 6 text pairs are
+            below 7:1: muted text on side surface, muted text on selected, accent text on page,
+            accent text on card, accent text on side surface and text on accent button. The accent
+            marks links, buttons, focus and the current page. Error, right and draft states also
+            have an icon or words.
+          </p>
         </div>
         <div class="f dark sheet">
           <h3 class="h1">Colors, dark</h3>
           <ul class="swatches">
             <li>
-              <span class="sw" style="background: #0e0e11"></span
-              ><span>Page<br /><code>#0e0e11</code></span>
+              <span class="sw" style="background: #111827"></span
+              ><span>Page<br /><code>#111827</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #0e0e11"></span
-              ><span>Card<br /><code>#0e0e11</code></span>
+              <span class="sw" style="background: #111827"></span
+              ><span>Card<br /><code>#111827</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #1b1b21"></span
-              ><span>Side surface<br /><code>#1b1b21</code></span>
+              <span class="sw" style="background: #1f2937"></span
+              ><span>Side surface<br /><code>#1f2937</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #f7f7f8"></span
-              ><span>Text<br /><code>#f7f7f8</code></span>
+              <span class="sw" style="background: #f9fafb"></span
+              ><span>Text<br /><code>#f9fafb</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #c0c0c9"></span
-              ><span>Muted text<br /><code>#c0c0c9</code></span>
+              <span class="sw" style="background: #b6bdc9"></span
+              ><span>Muted text<br /><code>#b6bdc9</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #8a8a96"></span
-              ><span>Border<br /><code>#8a8a96</code></span>
+              <span class="sw" style="background: #8b94a3"></span
+              ><span>Border<br /><code>#8b94a3</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #f9a8d4"></span
-              ><span>Accent<br /><code>#f9a8d4</code></span>
+              <span class="sw" style="background: #93c5fd"></span
+              ><span>Accent<br /><code>#93c5fd</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #4a1530"></span
-              ><span>Selected<br /><code>#4a1530</code></span>
+              <span class="sw" style="background: #1e3a5f"></span
+              ><span>Selected<br /><code>#1e3a5f</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #3d2c05"></span
-              ><span>Draft<br /><code>#3d2c05</code></span>
+              <span class="sw" style="background: #422f06"></span
+              ><span>Draft<br /><code>#422f06</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #123d20"></span
-              ><span>Right<br /><code>#123d20</code></span>
+              <span class="sw" style="background: #14532d"></span
+              ><span>Right<br /><code>#14532d</code></span>
             </li>
             <li>
-              <span class="sw" style="background: #572000"></span
-              ><span>Wrong<br /><code>#572000</code></span>
+              <span class="sw" style="background: #7f1d1d"></span
+              ><span>Wrong<br /><code>#7f1d1d</code></span>
             </li>
           </ul>
           <table>
@@ -1308,111 +1385,131 @@
             <tbody>
               <tr>
                 <td>Text on page</td>
-                <td>18.00:1</td>
+                <td>16.98:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Muted text on page</td>
-                <td>10.67:1</td>
+                <td>9.39:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Text on card</td>
-                <td>18.00:1</td>
+                <td>16.98:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Muted text on card</td>
-                <td>10.67:1</td>
+                <td>9.39:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Text on side surface</td>
-                <td>16.01:1</td>
+                <td>14.05:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Muted text on side surface</td>
-                <td>9.49:1</td>
+                <td>7.77:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Text on selected</td>
-                <td>13.61:1</td>
+                <td>11.01:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Muted text on selected</td>
-                <td>8.07:1</td>
+                <td>6.09:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Accent text on page</td>
-                <td>10.63:1</td>
+                <td>9.84:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Accent text on card</td>
-                <td>10.63:1</td>
+                <td>9.84:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Accent text on side surface</td>
-                <td>9.45:1</td>
+                <td>8.14:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Text on accent button</td>
-                <td>10.15:1</td>
+                <td>9.84:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Draft banner</td>
-                <td>10.80:1</td>
+                <td>10.28:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Right answer</td>
-                <td>10.49:1</td>
+                <td>8.30:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Error</td>
-                <td>10.32:1</td>
+                <td>8.20:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Error text on page</td>
-                <td>7.41:1</td>
+                <td>9.35:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Error text on card</td>
-                <td>7.41:1</td>
+                <td>9.35:1</td>
                 <td>4.5:1</td>
               </tr>
               <tr>
                 <td>Control border on page</td>
-                <td>5.65:1</td>
+                <td>5.80:1</td>
                 <td>3:1</td>
               </tr>
               <tr>
                 <td>Control border on card</td>
-                <td>5.65:1</td>
+                <td>5.80:1</td>
                 <td>3:1</td>
               </tr>
               <tr>
                 <td>Control border on side surface</td>
-                <td>5.02:1</td>
+                <td>4.80:1</td>
                 <td>3:1</td>
               </tr>
               <tr>
                 <td>Control border on selected</td>
-                <td>4.27:1</td>
+                <td>3.76:1</td>
+                <td>3:1</td>
+              </tr>
+              <tr>
+                <td>Focus ring on page</td>
+                <td>9.84:1</td>
+                <td>3:1</td>
+              </tr>
+              <tr>
+                <td>Focus ring on side surface</td>
+                <td>8.14:1</td>
+                <td>3:1</td>
+              </tr>
+              <tr>
+                <td>Focus ring and current bar on selected</td>
+                <td>6.38:1</td>
                 <td>3:1</td>
               </tr>
             </tbody>
           </table>
+          <p class="sm mut">
+            These are the colors of option A. All text pairs are 4.5:1 or more. One text pair is
+            below 7:1: muted text on selected. The accent marks links, buttons, focus and the
+            current page. Error, right and draft states also have an icon or words.
+          </p>
         </div>
       </div>
       <div class="frames">
@@ -4864,12 +4961,17 @@
                     ></span
                   >
                 </div>
-                <div class="setting">
-                  <span class="grow"
-                    ><strong>Colors</strong
-                    ><span class="sm mut">Light or dark, as your device is set.</span></span
+                <fieldset class="theme" aria-describedby="theme-hint-1">
+                  <legend><strong>Colors</strong></legend>
+                  <span class="sm mut" id="theme-hint-1"
+                    >System follows your device. Saved on this device.</span
                   >
-                </div>
+                  <div class="themes">
+                    <label><input type="radio" name="theme-1" checked />System</label
+                    ><label><input type="radio" name="theme-1" />Light</label
+                    ><label><input type="radio" name="theme-1" />Dark</label>
+                  </div>
+                </fieldset>
               </div>
               <div class="card group">
                 <h4 class="sect">About</h4>
@@ -4991,12 +5093,17 @@
                     ></span
                   >
                 </div>
-                <div class="setting">
-                  <span class="grow"
-                    ><strong>Colors</strong
-                    ><span class="sm mut">Light or dark, as your device is set.</span></span
+                <fieldset class="theme" aria-describedby="theme-hint-2">
+                  <legend><strong>Colors</strong></legend>
+                  <span class="sm mut" id="theme-hint-2"
+                    >System follows your device. Saved on this device.</span
                   >
-                </div>
+                  <div class="themes">
+                    <label><input type="radio" name="theme-2" checked />System</label
+                    ><label><input type="radio" name="theme-2" />Light</label
+                    ><label><input type="radio" name="theme-2" />Dark</label>
+                  </div>
+                </fieldset>
               </div>
               <div class="card group">
                 <h4 class="sect">About</h4>
@@ -5124,12 +5231,17 @@
                     ></span
                   >
                 </div>
-                <div class="setting">
-                  <span class="grow"
-                    ><strong>Colors</strong
-                    ><span class="sm mut">Light or dark, as your device is set.</span></span
+                <fieldset class="theme" aria-describedby="theme-hint-3">
+                  <legend><strong>Colors</strong></legend>
+                  <span class="sm mut" id="theme-hint-3"
+                    >System follows your device. Saved on this device.</span
                   >
-                </div>
+                  <div class="themes">
+                    <label><input type="radio" name="theme-3" checked />System</label
+                    ><label><input type="radio" name="theme-3" />Light</label
+                    ><label><input type="radio" name="theme-3" />Dark</label>
+                  </div>
+                </fieldset>
               </div>
               <div class="card group">
                 <h4 class="sect">About</h4>
@@ -5250,12 +5362,17 @@
                     ></span
                   >
                 </div>
-                <div class="setting">
-                  <span class="grow"
-                    ><strong>Colors</strong
-                    ><span class="sm mut">Light or dark, as your device is set.</span></span
+                <fieldset class="theme" aria-describedby="theme-hint-4">
+                  <legend><strong>Colors</strong></legend>
+                  <span class="sm mut" id="theme-hint-4"
+                    >System follows your device. Saved on this device.</span
                   >
-                </div>
+                  <div class="themes">
+                    <label><input type="radio" name="theme-4" checked />System</label
+                    ><label><input type="radio" name="theme-4" />Light</label
+                    ><label><input type="radio" name="theme-4" />Dark</label>
+                  </div>
+                </fieldset>
               </div>
               <div class="card group">
                 <h4 class="sect">About</h4>
@@ -5404,7 +5521,7 @@
               </div>
             </div>
             <div class="state-demo">
-              <p class="demo-label">State: Session ended (HTTP 401)</p>
+              <p class="demo-label">State: Sign in again (HTTP 401)</p>
               <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
               <div class="c-head">
                 <span class="brand"
@@ -5642,7 +5759,7 @@
               </div>
             </div>
             <div class="state-demo">
-              <p class="demo-label">State: Session ended (HTTP 401)</p>
+              <p class="demo-label">State: Sign in again (HTTP 401)</p>
               <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
               <div class="c-head">
                 <span class="brand"
@@ -5882,7 +5999,7 @@
               </div>
             </div>
             <div class="state-demo">
-              <p class="demo-label">State: Session ended (HTTP 401)</p>
+              <p class="demo-label">State: Sign in again (HTTP 401)</p>
               <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
               <div class="c-head">
                 <span class="brand"
@@ -6120,7 +6237,7 @@
               </div>
             </div>
             <div class="state-demo">
-              <p class="demo-label">State: Session ended (HTTP 401)</p>
+              <p class="demo-label">State: Sign in again (HTTP 401)</p>
               <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
               <div class="c-head">
                 <span class="brand"
@@ -6344,12 +6461,17 @@
                     ></span
                   >
                 </div>
-                <div class="setting">
-                  <span class="grow"
-                    ><strong>Colors</strong
-                    ><span class="sm mut">Light or dark, as your device is set.</span></span
+                <fieldset class="theme" aria-describedby="theme-hint-5">
+                  <legend><strong>Colors</strong></legend>
+                  <span class="sm mut" id="theme-hint-5"
+                    >System follows your device. Saved on this device.</span
                   >
-                </div>
+                  <div class="themes">
+                    <label><input type="radio" name="theme-5" checked />System</label
+                    ><label><input type="radio" name="theme-5" />Light</label
+                    ><label><input type="radio" name="theme-5" />Dark</label>
+                  </div>
+                </fieldset>
               </div>
               <div class="card group">
                 <h4 class="sect">About</h4>
@@ -6377,7 +6499,10 @@
                 <p>
                   3 changes on this device are not synced yet. If you sign out now, you lose them.
                 </p>
-                <p>To keep them, press Cancel, connect to the internet and wait for the sync.</p>
+                <p>
+                  To keep them, press Cancel and connect to the internet. Sign out later, after they
+                  sync.
+                </p>
                 <div class="actions">
                   <button type="button" class="b primary grow focus">Cancel</button
                   ><button type="button" class="b danger grow">Sign out and lose them</button>
@@ -6492,12 +6617,17 @@
                     ></span
                   >
                 </div>
-                <div class="setting">
-                  <span class="grow"
-                    ><strong>Colors</strong
-                    ><span class="sm mut">Light or dark, as your device is set.</span></span
+                <fieldset class="theme" aria-describedby="theme-hint-6">
+                  <legend><strong>Colors</strong></legend>
+                  <span class="sm mut" id="theme-hint-6"
+                    >System follows your device. Saved on this device.</span
                   >
-                </div>
+                  <div class="themes">
+                    <label><input type="radio" name="theme-6" checked />System</label
+                    ><label><input type="radio" name="theme-6" />Light</label
+                    ><label><input type="radio" name="theme-6" />Dark</label>
+                  </div>
+                </fieldset>
               </div>
               <div class="card group">
                 <h4 class="sect">About</h4>
@@ -6525,7 +6655,10 @@
                 <p>
                   3 changes on this device are not synced yet. If you sign out now, you lose them.
                 </p>
-                <p>To keep them, press Cancel, connect to the internet and wait for the sync.</p>
+                <p>
+                  To keep them, press Cancel and connect to the internet. Sign out later, after they
+                  sync.
+                </p>
                 <div class="actions">
                   <button type="button" class="b primary grow focus">Cancel</button
                   ><button type="button" class="b danger grow">Sign out and lose them</button>
@@ -6641,12 +6774,17 @@
                     ></span
                   >
                 </div>
-                <div class="setting">
-                  <span class="grow"
-                    ><strong>Colors</strong
-                    ><span class="sm mut">Light or dark, as your device is set.</span></span
+                <fieldset class="theme" aria-describedby="theme-hint-7">
+                  <legend><strong>Colors</strong></legend>
+                  <span class="sm mut" id="theme-hint-7"
+                    >System follows your device. Saved on this device.</span
                   >
-                </div>
+                  <div class="themes">
+                    <label><input type="radio" name="theme-7" checked />System</label
+                    ><label><input type="radio" name="theme-7" />Light</label
+                    ><label><input type="radio" name="theme-7" />Dark</label>
+                  </div>
+                </fieldset>
               </div>
               <div class="card group">
                 <h4 class="sect">About</h4>
@@ -6669,7 +6807,10 @@
                 <p>
                   3 changes on this device are not synced yet. If you sign out now, you lose them.
                 </p>
-                <p>To keep them, press Cancel, connect to the internet and wait for the sync.</p>
+                <p>
+                  To keep them, press Cancel and connect to the internet. Sign out later, after they
+                  sync.
+                </p>
                 <div class="actions">
                   <button type="button" class="b primary grow focus">Cancel</button
                   ><button type="button" class="b danger grow">Sign out and lose them</button>
@@ -6783,12 +6924,17 @@
                     ></span
                   >
                 </div>
-                <div class="setting">
-                  <span class="grow"
-                    ><strong>Colors</strong
-                    ><span class="sm mut">Light or dark, as your device is set.</span></span
+                <fieldset class="theme" aria-describedby="theme-hint-8">
+                  <legend><strong>Colors</strong></legend>
+                  <span class="sm mut" id="theme-hint-8"
+                    >System follows your device. Saved on this device.</span
                   >
-                </div>
+                  <div class="themes">
+                    <label><input type="radio" name="theme-8" checked />System</label
+                    ><label><input type="radio" name="theme-8" />Light</label
+                    ><label><input type="radio" name="theme-8" />Dark</label>
+                  </div>
+                </fieldset>
               </div>
               <div class="card group">
                 <h4 class="sect">About</h4>
@@ -6811,7 +6957,10 @@
                 <p>
                   3 changes on this device are not synced yet. If you sign out now, you lose them.
                 </p>
-                <p>To keep them, press Cancel, connect to the internet and wait for the sync.</p>
+                <p>
+                  To keep them, press Cancel and connect to the internet. Sign out later, after they
+                  sync.
+                </p>
                 <div class="actions">
                   <button type="button" class="b primary grow focus">Cancel</button
                   ><button type="button" class="b danger grow">Sign out and lose them</button>
