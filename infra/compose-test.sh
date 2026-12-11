@@ -1,48 +1,168 @@
 #!/bin/sh
-# Exercise the stack with disposable images, networks, and token. Block DNS traffic.
+# Exercise the stack with disposable images, networks, secrets and volumes. Block DNS traffic.
+# Needs the Caddy image ot-compose-caddy-test:local (docs/building.md, Check and test).
 set -eu
 project="ot-compose-test-$$"
 tmp=$(mktemp -d)
+front="$project-front" stranger="$project-stranger" echo_api="$project-echo"
 export OT_CADDY_IMAGE=ot-compose-caddy-test:local OT_UPDATER_IMAGE=ot-compose-updater-test:local
+export OT_API_IMAGE=ot-compose-api-test:local
 export OT_CADDY_DIGEST=0000000000000000000000000000000000000000000000000000000000000000
 export OT_UPDATER_DIGEST=0000000000000000000000000000000000000000000000000000000000000000
+export OT_API_DIGEST=0000000000000000000000000000000000000000000000000000000000000000
 export OT_DNS_UPDATER_SECRET_PATH="$tmp/token" OT_HOP_NETWORK="$project-hop"
+export OT_DATABASE_URL_SECRET_PATH="$tmp/database-url"
+export OT_POSTGRES_PASSWORD_SECRET_PATH="$tmp/postgres-password"
+export OT_POSTGRES_APP_PASSWORD_SECRET_PATH="$tmp/postgres-app-password"
+# Not the default subnet, so that a running stack does not collide with the test.
+export OT_EDGE_SUBNET_PREFIX="10.213.$(($$ % 256))"
+# The real value is the address of the front proxy stand-in, which does not exist yet.
+export OT_FRONT_PROXY_RANGE=192.0.2.1/32
+app_password=test-only-app
 printf 'test-token\n' > "$OT_DNS_UPDATER_SECRET_PATH"
-chmod 644 "$OT_DNS_UPDATER_SECRET_PATH"
+printf 'test-only-superuser\n' > "$OT_POSTGRES_PASSWORD_SECRET_PATH"
+printf '%s\n' "$app_password" > "$OT_POSTGRES_APP_PASSWORD_SECRET_PATH"
+printf 'postgres://othertongue:%s@postgres:5432/othertongue\n' "$app_password" > "$OT_DATABASE_URL_SECRET_PATH"
+# The containers run as other users. These are throwaway values.
+chmod 644 "$OT_DNS_UPDATER_SECRET_PATH" "$OT_POSTGRES_PASSWORD_SECRET_PATH" \
+  "$OT_POSTGRES_APP_PASSWORD_SECRET_PATH" "$OT_DATABASE_URL_SECRET_PATH"
 : > "$tmp/empty.env"
-printf 'services:\n  caddy:\n    image: ot-compose-caddy-test:local\n  updater:\n    image: ot-compose-updater-test:local\nnetworks:\n  updater:\n    internal: true\n' > "$tmp/override.yaml"
+printf 'services:\n  caddy:\n    image: %s\n  updater:\n    image: %s\n  api:\n    image: %s\nnetworks:\n  updater:\n    internal: true\n' \
+  "$OT_CADDY_IMAGE" "$OT_UPDATER_IMAGE" "$OT_API_IMAGE" > "$tmp/override.yaml"
+# The stack as it deploys. The empty env file keeps a local infra/.env out of the test.
+compose() {
+  docker compose --env-file "$tmp/empty.env" -p "$project" -f infra/compose.yaml "$@"
+}
+# The stack with the local test images.
+stack() {
+  compose -f "$tmp/override.yaml" "$@"
+}
+fail() {
+  echo "compose-test: $*" >&2
+  exit 1
+}
 cleanup() {
-  docker compose -p "$project" -f infra/compose.yaml -f "$tmp/override.yaml" down -v --remove-orphans >/dev/null 2>&1 || true
+  status=$?
+  if [ "$status" -ne 0 ]; then stack logs --tail 50 >&2 || true; fi
+  docker rm -f "$front" "$stranger" "$echo_api" >/dev/null 2>&1 || true
+  stack down -v --remove-orphans >/dev/null 2>&1 || true
   docker network rm "$OT_HOP_NETWORK" >/dev/null 2>&1 || true
   rm -rf "$tmp"
+  exit "$status"
 }
-trap cleanup EXIT HUP INT TERM
-docker compose -p "$project" -f infra/compose.yaml config --quiet
-images=$(docker compose -p "$project" -f infra/compose.yaml config --images)
-printf '%s\n' "$images" | grep -Fx "$OT_CADDY_IMAGE@sha256:$OT_CADDY_DIGEST" >/dev/null
-printf '%s\n' "$images" | grep -Fx "$OT_UPDATER_IMAGE@sha256:$OT_UPDATER_DIGEST" >/dev/null
-if (unset OT_CADDY_DIGEST; docker compose --env-file "$tmp/empty.env" -p "$project" -f infra/compose.yaml config --quiet >/dev/null 2>&1); then
-  echo 'Compose accepted a missing Caddy digest' >&2
-  exit 1
-fi
-if (unset OT_UPDATER_DIGEST; docker compose --env-file "$tmp/empty.env" -p "$project" -f infra/compose.yaml config --quiet >/dev/null 2>&1); then
-  echo 'Compose accepted a missing updater digest' >&2
-  exit 1
-fi
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+# --- Configuration ---
+compose config --quiet
+images=$(compose config --images)
+for image in "$OT_CADDY_IMAGE@sha256:$OT_CADDY_DIGEST" "$OT_UPDATER_IMAGE@sha256:$OT_UPDATER_DIGEST" \
+  "$OT_API_IMAGE@sha256:$OT_API_DIGEST"; do
+  printf '%s\n' "$images" | grep -Fx "$image" >/dev/null || fail "missing image $image"
+done
+printf '%s\n' "$images" | grep -E '^postgres:[0-9]+-alpine@sha256:[0-9a-f]{64}$' >/dev/null ||
+  fail 'postgres is not pinned by major version and digest'
+for name in OT_CADDY_DIGEST OT_UPDATER_DIGEST OT_API_IMAGE OT_API_DIGEST OT_DATABASE_URL_SECRET_PATH \
+  OT_POSTGRES_PASSWORD_SECRET_PATH OT_POSTGRES_APP_PASSWORD_SECRET_PATH OT_FRONT_PROXY_RANGE; do
+  if (unset "$name"; compose config --quiet >/dev/null 2>&1); then
+    fail "Compose accepted a missing $name"
+  fi
+done
+(unset OT_EDGE_SUBNET_PREFIX; compose config) | grep -F 'OT_TRUSTED_PROXY: 172.30.80.2' >/dev/null ||
+  fail 'the default address of Caddy is not 172.30.80.2'
+
+# --- Start ---
 docker build -t "$OT_UPDATER_IMAGE" infra/dns
+docker build -f apps/api/Dockerfile -t "$OT_API_IMAGE" .
 docker network create --internal "$OT_HOP_NETWORK" >/dev/null
-docker compose -p "$project" -f infra/compose.yaml -f "$tmp/override.yaml" up -d
-id=$(docker compose -p "$project" -f infra/compose.yaml ps -q caddy)
-updater=$(docker compose -p "$project" -f infra/compose.yaml ps -q updater)
-test -n "$id" && test -n "$updater"
-test -z "$(docker port "$id")"
+# Two containers on the hop network: a stand-in for the front proxy, and one that Caddy must not trust.
+for name in "$front" "$stranger"; do
+  docker run -d --name "$name" --network "$OT_HOP_NETWORK" --entrypoint sleep "$OT_CADDY_IMAGE" 900 >/dev/null
+done
+address() { # container, network
+  docker inspect -f "{{(index .NetworkSettings.Networks \"$2\").IPAddress}}" "$1"
+}
+front_address=$(address "$front" "$OT_HOP_NETWORK")
+stranger_address=$(address "$stranger" "$OT_HOP_NETWORK")
+export OT_FRONT_PROXY_RANGE="$front_address/32"
+stack up -d
+caddy=$(stack ps -q caddy)
+updater=$(stack ps -q updater)
+api=$(stack ps -q api)
+postgres=$(stack ps -q postgres)
+
+# --- Ports and networks ---
+for id in "$caddy" "$updater" "$api" "$postgres"; do
+  test -n "$id" || fail 'a service has no container'
+  bindings=$(docker inspect -f '{{len .HostConfig.PortBindings}}' "$id")
+  [ "$bindings" = 0 ] && [ -z "$(docker port "$id")" ] || fail 'a service publishes a host port'
+done
+networks() { # container: the names of its networks, sorted, on one line
+  docker inspect -f '{{range $name, $_ := .NetworkSettings.Networks}}{{println $name}}{{end}}' "$1" |
+    sed '/^$/d' | sort | tr '\n' ' '
+}
+[ "$(networks "$postgres")" = "${project}_backend " ] || fail 'postgres is not on backend only'
+[ "$(networks "$api")" = "${project}_backend ${project}_edge " ] || fail 'api is not on backend and edge only'
+[ "$(networks "$caddy")" = "$(printf '%s\n' "$OT_HOP_NETWORK" "${project}_edge" | sort | tr '\n' ' ')" ] ||
+  fail 'caddy is not on hop and edge only'
+[ "$(docker network inspect -f '{{.Internal}}' "${project}_backend")" = true ] || fail 'backend is not internal'
+caddy_address="$OT_EDGE_SUBNET_PREFIX.2"
+[ "$(address "$caddy" "${project}_edge")" = "$caddy_address" ] || fail 'caddy does not have its fixed address'
+docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$api" |
+  grep -Fx "OT_TRUSTED_PROXY=$caddy_address" >/dev/null || fail 'the API does not trust the Caddy address'
+
 docker exec "$updater" sh -c 'test -r "$OT_DNS_UPDATER_TOKEN_FILE"'
+
+# --- Static files ---
 attempt=0
-until docker exec "$id" wget -qO- http://127.0.0.1:8081/ > "$tmp/index.html"; do
+until docker exec "$caddy" wget -qO- http://127.0.0.1:8081/ > "$tmp/index.html"; do
   attempt=$((attempt + 1))
-  [ "$attempt" -lt 30 ] || exit 1
+  [ "$attempt" -lt 30 ] || fail 'Caddy does not answer'
   sleep 1
 done
 cmp apps/web/dist/index.html "$tmp/index.html"
-docker run --rm --network "$OT_HOP_NETWORK" --entrypoint wget "$OT_CADDY_IMAGE" -qO- http://othertongue-app-caddy:8081/ > "$tmp/alias.html"
+docker exec "$front" wget -qO- http://othertongue-app-caddy:8081/ > "$tmp/alias.html"
 cmp apps/web/dist/index.html "$tmp/alias.html"
+
+# --- API through Caddy ---
+attempt=0
+until docker exec "$front" wget -qO- http://othertongue-app-caddy:8081/api/health 2>/dev/null |
+  grep -F '"status":"ok"' >/dev/null; do
+  attempt=$((attempt + 1))
+  [ "$attempt" -lt 60 ] || fail '/api/health does not answer through Caddy'
+  sleep 1
+done
+
+# --- Database: the API role owns its database, is not a superuser, and the API migrated it ---
+sql() {
+  docker exec "$postgres" psql -U postgres -d othertongue -v ON_ERROR_STOP=1 -tAc "$1"
+}
+[ "$(sql "SELECT rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls
+  FROM pg_roles WHERE rolname = 'othertongue'")" = f ] || fail 'the application role has too many rights'
+[ "$(sql "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = 'othertongue'")" = othertongue ] ||
+  fail 'the application role does not own its database'
+migrations=$(find apps/api/migrations -name '*.up.sql' | wc -l | tr -d ' ')
+[ "$(sql 'SELECT count(*) FROM _sqlx_migrations WHERE success')" = "$migrations" ] ||
+  fail 'the API did not apply the migrations at start'
+
+# --- Client address: put a server that repeats X-Forwarded-For in the place of the API ---
+stack stop api >/dev/null
+docker run -d --name "$echo_api" --network "${project}_edge" --network-alias api --entrypoint sh \
+  "$OT_CADDY_IMAGE" -c 'printf ":8080 {\n respond \"xff={header.X-Forwarded-For} peer={remote_host}\"\n}\n" > /tmp/echo &&
+    exec caddy run --config /tmp/echo --adapter caddyfile' >/dev/null
+seen_by_api() { # the container that sends the request, with a header that a client made up
+  attempt=0
+  until docker exec "$1" wget -qO- --header 'X-Forwarded-For: 198.51.100.9, 203.0.113.7' \
+    http://othertongue-app-caddy:8081/api/echo 2>/dev/null; do
+    attempt=$((attempt + 1))
+    [ "$attempt" -lt 30 ] || return 1
+    sleep 1
+  done
+}
+# The front proxy appends the client address at the right. Only that value reaches the API.
+got=$(seen_by_api "$front")
+[ "$got" = "xff=203.0.113.7 peer=$caddy_address" ] || fail "from the front proxy, the API got: $got"
+# Caddy ignores the header from any other address.
+got=$(seen_by_api "$stranger")
+[ "$got" = "xff=$stranger_address peer=$caddy_address" ] || fail "from another address, the API got: $got"
+echo 'compose-test: passed'

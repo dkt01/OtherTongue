@@ -1,6 +1,6 @@
 # Infrastructure
 
-Deployment files go here in Phase 2: Docker Compose (`api`, `postgres`, `caddy`), the Caddy configuration, and backup scripts. See [ADR-0001](../docs/adr/0001-technology-stack.md) and [docs/plan.md](../docs/plan.md).
+Deployment files go here: Docker Compose (`api`, `postgres`, `caddy`, the DNS updater), the Caddy configuration, and later the backup scripts. See [ADR-0001](../docs/adr/0001-technology-stack.md) and [docs/plan.md](../docs/plan.md).
 
 - `acme/`: the ACME client that gets the certificate of the app host (`compose.yaml`), its daily host job (`renew-cert.sh`) and tests. See [Certificate (ACME client)](../docs/deploy.md#certificate-acme-client).
 - `dns/`: the DNS updater (`update.sh`, `Dockerfile`, tests) and `desec-setup.sh`. See [docs/deploy.md](../docs/deploy.md).
@@ -11,4 +11,4 @@ Never commit real secrets here. Use `.env.example` for example values. [docs/con
 
 `caddy/Caddyfile` serves the built PWA (`apps/web/dist`, copied to `/srv` in the image) over plain HTTP on port 8081 inside the container. A front reverse proxy ends TLS and sends requests to it. See [docs/deploy.md](../docs/deploy.md), section "Caddy behind the front proxy".
 
-The Alpha 0 stack is compose.yaml; see [docs/deploy.md](../docs/deploy.md#alpha-0-compose-stack).
+The stack is `compose.yaml`; see [docs/deploy.md](../docs/deploy.md#compose-stack). `compose-test.sh` tests it.
