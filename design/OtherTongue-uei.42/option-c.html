@@ -932,6 +932,50 @@
       .phone .huge[lang='te'] {
         font-size: min(4rem, 19.5cqi);
       }
+
+      /* Large text and narrow frames: rows wrap, and nothing prints over a neighbour. */
+      .actions .b {
+        flex-shrink: 0;
+        max-width: 100%;
+      }
+      .actions .b.grow {
+        flex-basis: auto;
+      }
+      .choice {
+        flex-wrap: wrap;
+      }
+      .choice .grow {
+        min-width: min-content;
+      }
+      .dialog {
+        max-height: 100%;
+        overflow-y: auto;
+      }
+      .newmark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.4em;
+        height: 1.4em;
+        border-radius: 50%;
+        background: var(--warn);
+        color: var(--warnbg);
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+      .account .newmark {
+        display: inline-flex;
+        flex-direction: row;
+        margin-left: 4px;
+      }
+      .c-tabs {
+        flex-wrap: wrap;
+      }
+      .bottom .tab {
+        flex: 1 0 auto;
+        min-width: max-content;
+        padding: 0 4px;
+      }
     </style>
   </head>
   <body>
@@ -1019,10 +1063,12 @@
       <li><a href="#s7">Sign in</a></li>
       <li><a href="#s8">Create an account, with an error</a></li>
       <li><a href="#s9">Recovery codes, shown once after sign-up</a></li>
-      <li><a href="#s10">First visit after sign-up, with the no-email notice</a></li>
+      <li>
+        <a href="#s10">First visit after sign-up, with the notice for no verified email address</a>
+      </li>
       <li><a href="#s11">Settings</a></li>
       <li><a href="#s12">Sync states</a></li>
-      <li><a href="#s13">Sign out with changes that did not sync</a></li>
+      <li><a href="#s13">Sign out with changes that did not sync (drawn offline)</a></li>
       <li><a href="#s14">"Update ready" notice</a></li>
       <li><a href="#s15">Loading</a></li>
       <li><a href="#s16">Load error, offline</a></li>
@@ -1483,7 +1529,7 @@
                 </button>
               </div>
               <div class="card next-card">
-                <p class="kicker">Next lesson · Speech · Unit 1</p>
+                <p class="kicker">Next lesson · Unit 1 · Lesson 3 · Speech</p>
                 <h4 class="ct">More ways to greet</h4>
                 <p class="banner">
                   <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -1505,13 +1551,13 @@
                     <span class="en">What's up?</span>
                   </li>
                 </ul>
-                <button type="button" class="b primary wide">Start lesson</button>
+                <button type="button" class="b primary wide">Open next lesson</button>
               </div>
               <p class="due">
                 <svg class="i" aria-hidden="true"><use href="#i-review" /></svg
                 ><span
-                  ><strong>6 items are due for review.</strong> They come back inside your next
-                  lesson.</span
+                  ><strong>6 items are due for review.</strong> Your next lesson starts with up to
+                  10 of them.</span
                 >
               </p>
               <p class="legend">
@@ -1633,7 +1679,7 @@
                 </button>
               </div>
               <div class="card next-card">
-                <p class="kicker">Next lesson · Speech · Unit 1</p>
+                <p class="kicker">Next lesson · Unit 1 · Lesson 3 · Speech</p>
                 <h4 class="ct">More ways to greet</h4>
                 <p class="banner">
                   <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -1655,13 +1701,13 @@
                     <span class="en">What's up?</span>
                   </li>
                 </ul>
-                <button type="button" class="b primary wide">Start lesson</button>
+                <button type="button" class="b primary wide">Open next lesson</button>
               </div>
               <p class="due">
                 <svg class="i" aria-hidden="true"><use href="#i-review" /></svg
                 ><span
-                  ><strong>6 items are due for review.</strong> They come back inside your next
-                  lesson.</span
+                  ><strong>6 items are due for review.</strong> Your next lesson starts with up to
+                  10 of them.</span
                 >
               </p>
               <p class="legend">
@@ -1876,7 +1922,7 @@
               </div>
               <div class="pane">
                 <div class="card next-card">
-                  <p class="kicker">Next lesson · Speech · Unit 1</p>
+                  <p class="kicker">Next lesson · Unit 1 · Lesson 3 · Speech</p>
                   <h4 class="ct">More ways to greet</h4>
                   <p class="banner">
                     <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -1898,13 +1944,13 @@
                       <span class="en">What's up?</span>
                     </li>
                   </ul>
-                  <button type="button" class="b primary wide">Start lesson</button>
+                  <button type="button" class="b primary wide">Open next lesson</button>
                 </div>
                 <p class="due">
                   <svg class="i" aria-hidden="true"><use href="#i-review" /></svg
                   ><span
-                    ><strong>6 items are due for review.</strong> They come back inside your next
-                    lesson.</span
+                    ><strong>6 items are due for review.</strong> Your next lesson starts with up to
+                    10 of them.</span
                   >
                 </p>
               </div>
@@ -2034,7 +2080,7 @@
               </div>
               <div class="pane">
                 <div class="card next-card">
-                  <p class="kicker">Next lesson · Speech · Unit 1</p>
+                  <p class="kicker">Next lesson · Unit 1 · Lesson 3 · Speech</p>
                   <h4 class="ct">More ways to greet</h4>
                   <p class="banner">
                     <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -2056,13 +2102,13 @@
                       <span class="en">What's up?</span>
                     </li>
                   </ul>
-                  <button type="button" class="b primary wide">Start lesson</button>
+                  <button type="button" class="b primary wide">Open next lesson</button>
                 </div>
                 <p class="due">
                   <svg class="i" aria-hidden="true"><use href="#i-review" /></svg
                   ><span
-                    ><strong>6 items are due for review.</strong> They come back inside your next
-                    lesson.</span
+                    ><strong>6 items are due for review.</strong> Your next lesson starts with up to
+                    10 of them.</span
                   >
                 </p>
               </div>
@@ -2107,7 +2153,7 @@
                 </button>
               </div>
               <div class="card next-card">
-                <p class="kicker">Next script lesson · Unit 3</p>
+                <p class="kicker">Next script lesson · Unit 3 · Lesson 2</p>
                 <h4 class="ct">Vowel letters: ee, u and oo</h4>
                 <p class="banner">
                   <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -2130,7 +2176,7 @@
                     <span class="rom" lang="te-Latn">oo</span>
                   </li>
                 </ul>
-                <button type="button" class="b primary wide">Start lesson</button>
+                <button type="button" class="b primary wide">Open script lesson</button>
               </div>
               <h4 class="unit">
                 <button type="button" class="urow" aria-expanded="true">
@@ -2262,7 +2308,7 @@
                 </button>
               </div>
               <div class="card next-card">
-                <p class="kicker">Next script lesson · Unit 3</p>
+                <p class="kicker">Next script lesson · Unit 3 · Lesson 2</p>
                 <h4 class="ct">Vowel letters: ee, u and oo</h4>
                 <p class="banner">
                   <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -2285,7 +2331,7 @@
                     <span class="rom" lang="te-Latn">oo</span>
                   </li>
                 </ul>
-                <button type="button" class="b primary wide">Start lesson</button>
+                <button type="button" class="b primary wide">Open script lesson</button>
               </div>
               <h4 class="unit">
                 <button type="button" class="urow" aria-expanded="true">
@@ -2479,7 +2525,7 @@
               </div>
               <div class="pane">
                 <div class="card next-card">
-                  <p class="kicker">Next script lesson · Unit 3</p>
+                  <p class="kicker">Next script lesson · Unit 3 · Lesson 2</p>
                   <h4 class="ct">Vowel letters: ee, u and oo</h4>
                   <p class="banner">
                     <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -2502,7 +2548,7 @@
                       <span class="rom" lang="te-Latn">oo</span>
                     </li>
                   </ul>
-                  <button type="button" class="b primary wide">Start lesson</button>
+                  <button type="button" class="b primary wide">Open script lesson</button>
                 </div>
                 <h4 class="sect">Letters</h4>
                 <ul class="letters">
@@ -2640,7 +2686,7 @@
               </div>
               <div class="pane">
                 <div class="card next-card">
-                  <p class="kicker">Next script lesson · Unit 3</p>
+                  <p class="kicker">Next script lesson · Unit 3 · Lesson 2</p>
                   <h4 class="ct">Vowel letters: ee, u and oo</h4>
                   <p class="banner">
                     <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -2663,7 +2709,7 @@
                       <span class="rom" lang="te-Latn">oo</span>
                     </li>
                   </ul>
-                  <button type="button" class="b primary wide">Start lesson</button>
+                  <button type="button" class="b primary wide">Open script lesson</button>
                 </div>
                 <h4 class="sect">Letters</h4>
                 <ul class="letters">
@@ -2745,12 +2791,13 @@
                 </button>
               </div>
               <div class="card">
-                <p class="kicker">Speech · Unit 1 · Done 1 time</p>
+                <p class="kicker">Unit 1 · Lesson 2 · Speech</p>
                 <h4 class="ct">How are you?</h4>
                 <p class="banner">
                   <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
                   ><span>Draft lesson, not yet checked by a native speaker</span>
                 </p>
+                <p>Done · 1 time · last activity 3 December</p>
                 <ul class="words">
                   <li>
                     <span lang="te" class="mid">ఎలా ఉన్నారు?</span>
@@ -2805,12 +2852,13 @@
                 </button>
               </div>
               <div class="card">
-                <p class="kicker">Speech · Unit 1 · Done 1 time</p>
+                <p class="kicker">Unit 1 · Lesson 2 · Speech</p>
                 <h4 class="ct">How are you?</h4>
                 <p class="banner">
                   <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
                   ><span>Draft lesson, not yet checked by a native speaker</span>
                 </p>
+                <p>Done · 1 time · last activity 3 December</p>
                 <ul class="words">
                   <li>
                     <span lang="te" class="mid">ఎలా ఉన్నారు?</span>
@@ -2958,12 +3006,13 @@
               </div>
               <div class="pane">
                 <div class="card">
-                  <p class="kicker">Speech · Unit 1 · Done 1 time</p>
+                  <p class="kicker">Unit 1 · Lesson 2 · Speech</p>
                   <h4 class="ct">How are you?</h4>
                   <p class="banner">
                     <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
                     ><span>Draft lesson, not yet checked by a native speaker</span>
                   </p>
+                  <p>Done · 1 time · last activity 3 December</p>
                   <ul class="words">
                     <li>
                       <span lang="te" class="mid">ఎలా ఉన్నారు?</span>
@@ -3106,12 +3155,13 @@
               </div>
               <div class="pane">
                 <div class="card">
-                  <p class="kicker">Speech · Unit 1 · Done 1 time</p>
+                  <p class="kicker">Unit 1 · Lesson 2 · Speech</p>
                   <h4 class="ct">How are you?</h4>
                   <p class="banner">
                     <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
                     ><span>Draft lesson, not yet checked by a native speaker</span>
                   </p>
+                  <p>Done · 1 time · last activity 3 December</p>
                   <ul class="words">
                     <li>
                       <span lang="te" class="mid">ఎలా ఉన్నారు?</span>
@@ -3908,7 +3958,8 @@
                 ><span>Username</span
                 ><input type="text" value="Asha" autocomplete="username" readonly /><span
                   class="sm mut"
-                  >3 to 32 letters or numbers. You can also use _ - and . between them.</span
+                  >3 to 32 letters or numbers, all from one alphabet. You can also use _ - and .
+                  between them.</span
                 ><span class="err"
                   ><svg class="i" aria-hidden="true"><use href="#i-alert" /></svg>That username is
                   taken. Choose another.</span
@@ -3929,7 +3980,8 @@
               <label class="field"
                 ><span>Email (optional)</span
                 ><input type="email" value="" autocomplete="email" readonly /><span class="sm mut"
-                  >Lets you reset your password by email. You can add it later.</span
+                  >A verified email address lets you reset your password. You can add it
+                  later.</span
                 ></label
               >
               <button type="button" class="b primary wide">Create account</button>
@@ -3970,7 +4022,8 @@
                 ><span>Username</span
                 ><input type="text" value="Asha" autocomplete="username" readonly /><span
                   class="sm mut"
-                  >3 to 32 letters or numbers. You can also use _ - and . between them.</span
+                  >3 to 32 letters or numbers, all from one alphabet. You can also use _ - and .
+                  between them.</span
                 ><span class="err"
                   ><svg class="i" aria-hidden="true"><use href="#i-alert" /></svg>That username is
                   taken. Choose another.</span
@@ -3991,7 +4044,8 @@
               <label class="field"
                 ><span>Email (optional)</span
                 ><input type="email" value="" autocomplete="email" readonly /><span class="sm mut"
-                  >Lets you reset your password by email. You can add it later.</span
+                  >A verified email address lets you reset your password. You can add it
+                  later.</span
                 ></label
               >
               <button type="button" class="b primary wide">Create account</button>
@@ -4049,7 +4103,8 @@
                   ><span>Username</span
                   ><input type="text" value="Asha" autocomplete="username" readonly /><span
                     class="sm mut"
-                    >3 to 32 letters or numbers. You can also use _ - and . between them.</span
+                    >3 to 32 letters or numbers, all from one alphabet. You can also use _ - and .
+                    between them.</span
                   ><span class="err"
                     ><svg class="i" aria-hidden="true"><use href="#i-alert" /></svg>That username is
                     taken. Choose another.</span
@@ -4070,7 +4125,8 @@
                 <label class="field"
                   ><span>Email (optional)</span
                   ><input type="email" value="" autocomplete="email" readonly /><span class="sm mut"
-                    >Lets you reset your password by email. You can add it later.</span
+                    >A verified email address lets you reset your password. You can add it
+                    later.</span
                   ></label
                 >
                 <button type="button" class="b primary wide">Create account</button>
@@ -4127,7 +4183,8 @@
                   ><span>Username</span
                   ><input type="text" value="Asha" autocomplete="username" readonly /><span
                     class="sm mut"
-                    >3 to 32 letters or numbers. You can also use _ - and . between them.</span
+                    >3 to 32 letters or numbers, all from one alphabet. You can also use _ - and .
+                    between them.</span
                   ><span class="err"
                     ><svg class="i" aria-hidden="true"><use href="#i-alert" /></svg>That username is
                     taken. Choose another.</span
@@ -4148,7 +4205,8 @@
                 <label class="field"
                   ><span>Email (optional)</span
                   ><input type="email" value="" autocomplete="email" readonly /><span class="sm mut"
-                    >Lets you reset your password by email. You can add it later.</span
+                    >A verified email address lets you reset your password. You can add it
+                    later.</span
                   ></label
                 >
                 <button type="button" class="b primary wide">Create account</button>
@@ -4323,7 +4381,7 @@
       </div>
     </div>
     <div class="screen" id="s10">
-      <h2>10. First visit after sign-up, with the no-email notice</h2>
+      <h2>10. First visit after sign-up, with the notice for no verified email address</h2>
       <div class="frames">
         <figure>
           <figcaption>Phone, 360 px, light</figcaption>
@@ -4358,8 +4416,9 @@
               </div>
               <div class="tip">
                 <p>
-                  <strong>Your account has no email address.</strong> We delete an account after 18
-                  months with no sign-in. Add an email address to get a warning first.
+                  <strong>Your account has no verified email address.</strong> We delete an account
+                  after 18 months with no sign-in. Add a verified email address to get a warning
+                  first.
                 </p>
                 <div class="actions">
                   <button type="button" class="b">Add email</button
@@ -4367,7 +4426,7 @@
                 </div>
               </div>
               <div class="card next-card">
-                <p class="kicker">Lesson 1 · Speech · Unit 1</p>
+                <p class="kicker">First lesson · Unit 1 · Lesson 1 · Speech</p>
                 <h4 class="ct">Greetings: what is your name?</h4>
                 <p class="banner">
                   <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -4389,7 +4448,7 @@
                     <span class="en">my name is</span>
                   </li>
                 </ul>
-                <button type="button" class="b primary wide">Start lesson</button>
+                <button type="button" class="b primary wide">Start lesson 1</button>
               </div>
               <div class="tip">
                 <p>
@@ -4439,8 +4498,9 @@
               </div>
               <div class="tip">
                 <p>
-                  <strong>Your account has no email address.</strong> We delete an account after 18
-                  months with no sign-in. Add an email address to get a warning first.
+                  <strong>Your account has no verified email address.</strong> We delete an account
+                  after 18 months with no sign-in. Add a verified email address to get a warning
+                  first.
                 </p>
                 <div class="actions">
                   <button type="button" class="b">Add email</button
@@ -4448,7 +4508,7 @@
                 </div>
               </div>
               <div class="card next-card">
-                <p class="kicker">Lesson 1 · Speech · Unit 1</p>
+                <p class="kicker">First lesson · Unit 1 · Lesson 1 · Speech</p>
                 <h4 class="ct">Greetings: what is your name?</h4>
                 <p class="banner">
                   <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -4470,7 +4530,7 @@
                     <span class="en">my name is</span>
                   </li>
                 </ul>
-                <button type="button" class="b primary wide">Start lesson</button>
+                <button type="button" class="b primary wide">Start lesson 1</button>
               </div>
               <div class="tip">
                 <p>
@@ -4550,8 +4610,9 @@
               <div class="pane">
                 <div class="tip">
                   <p>
-                    <strong>Your account has no email address.</strong> We delete an account after
-                    18 months with no sign-in. Add an email address to get a warning first.
+                    <strong>Your account has no verified email address.</strong> We delete an
+                    account after 18 months with no sign-in. Add a verified email address to get a
+                    warning first.
                   </p>
                   <div class="actions">
                     <button type="button" class="b">Add email</button
@@ -4559,7 +4620,7 @@
                   </div>
                 </div>
                 <div class="card next-card">
-                  <p class="kicker">Lesson 1 · Speech · Unit 1</p>
+                  <p class="kicker">First lesson · Unit 1 · Lesson 1 · Speech</p>
                   <h4 class="ct">Greetings: what is your name?</h4>
                   <p class="banner">
                     <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -4581,7 +4642,7 @@
                       <span class="en">my name is</span>
                     </li>
                   </ul>
-                  <button type="button" class="b primary wide">Start lesson</button>
+                  <button type="button" class="b primary wide">Start lesson 1</button>
                 </div>
                 <div class="tip">
                   <p>
@@ -4655,8 +4716,9 @@
               <div class="pane">
                 <div class="tip">
                   <p>
-                    <strong>Your account has no email address.</strong> We delete an account after
-                    18 months with no sign-in. Add an email address to get a warning first.
+                    <strong>Your account has no verified email address.</strong> We delete an
+                    account after 18 months with no sign-in. Add a verified email address to get a
+                    warning first.
                   </p>
                   <div class="actions">
                     <button type="button" class="b">Add email</button
@@ -4664,7 +4726,7 @@
                   </div>
                 </div>
                 <div class="card next-card">
-                  <p class="kicker">Lesson 1 · Speech · Unit 1</p>
+                  <p class="kicker">First lesson · Unit 1 · Lesson 1 · Speech</p>
                   <h4 class="ct">Greetings: what is your name?</h4>
                   <p class="banner">
                     <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -4686,7 +4748,7 @@
                       <span class="en">my name is</span>
                     </li>
                   </ul>
-                  <button type="button" class="b primary wide">Start lesson</button>
+                  <button type="button" class="b primary wide">Start lesson 1</button>
                 </div>
                 <div class="tip">
                   <p>
@@ -4742,7 +4804,7 @@
                 <div class="setting">
                   <span class="grow"
                     ><strong>Signed in as Asha</strong
-                    ><span class="sm mut">No email address is verified.</span></span
+                    ><span class="sm mut">No verified email address.</span></span
                   ><button type="button" class="b">Add email</button>
                 </div>
                 <div class="setting">
@@ -4869,7 +4931,7 @@
                 <div class="setting">
                   <span class="grow"
                     ><strong>Signed in as Asha</strong
-                    ><span class="sm mut">No email address is verified.</span></span
+                    ><span class="sm mut">No verified email address.</span></span
                   ><button type="button" class="b">Add email</button>
                 </div>
                 <div class="setting">
@@ -5002,7 +5064,7 @@
                 <div class="setting">
                   <span class="grow"
                     ><strong>Signed in as Asha</strong
-                    ><span class="sm mut">No email address is verified.</span></span
+                    ><span class="sm mut">No verified email address.</span></span
                   ><button type="button" class="b">Add email</button>
                 </div>
                 <div class="setting">
@@ -5128,7 +5190,7 @@
                 <div class="setting">
                   <span class="grow"
                     ><strong>Signed in as Asha</strong
-                    ><span class="sm mut">No email address is verified.</span></span
+                    ><span class="sm mut">No verified email address.</span></span
                   ><button type="button" class="b">Add email</button>
                 </div>
                 <div class="setting">
@@ -5342,39 +5404,6 @@
               </div>
             </div>
             <div class="state-demo">
-              <p class="demo-label">State: N rejected</p>
-              <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
-              <div class="c-head">
-                <span class="brand"
-                  ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
-                  >Other Tongue</span
-                ><a class="account warn" href="#top"
-                  ><svg class="i" aria-hidden="true"><use href="#i-user" /></svg
-                  ><span
-                    ><strong>Settings</strong
-                    ><span class="acc-sync"
-                      ><svg class="i" aria-hidden="true"><use href="#i-alert" /></svg>2 not
-                      synced</span
-                    ></span
-                  ></a
-                >
-              </div>
-              <div class="page">
-                <p class="sm mut">At the top of Settings:</p>
-                <div class="syncpanel warn">
-                  <svg class="i" aria-hidden="true"><use href="#i-alert" /></svg
-                  ><span class="grow"
-                    ><strong>2 changes could not sync</strong
-                    ><span class="sm"
-                      >The server did not accept them. They do not count in your progress. Your
-                      other progress is fine.</span
-                    ></span
-                  >
-                </div>
-              </div>
-            </div>
-            <div class="state-demo">
               <p class="demo-label">State: Session ended (HTTP 401)</p>
               <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
               <div class="c-head">
@@ -5399,10 +5428,91 @@
                   ><span class="grow"
                     ><strong>Sign in again to sync</strong
                     ><span class="sm"
-                      >Your session ended. 3 changes are safe on this device.</span
+                      >Your session ended. 3 changes are saved on this device.</span
                     ></span
                   ><button type="button" class="b primary">Sign in</button>
                 </div>
+              </div>
+            </div>
+            <div class="state-demo">
+              <p class="demo-label">State: Update needed</p>
+              <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
+              <div class="c-head">
+                <span class="brand"
+                  ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
+                  >Other Tongue</span
+                ><a class="account warn" href="#top"
+                  ><svg class="i" aria-hidden="true"><use href="#i-user" /></svg
+                  ><span
+                    ><strong>Settings</strong
+                    ><span class="acc-sync"
+                      ><svg class="i" aria-hidden="true"><use href="#i-update" /></svg>Update
+                      needed</span
+                    ></span
+                  ></a
+                >
+              </div>
+              <div class="page">
+                <p class="sm mut">At the top of Settings:</p>
+                <div class="syncpanel warn">
+                  <svg class="i" aria-hidden="true"><use href="#i-update" /></svg
+                  ><span class="grow"
+                    ><strong>Update needed</strong
+                    ><span class="sm"
+                      >This version of the app is too old to sync. 3 changes stay on this
+                      device.</span
+                    ></span
+                  ><button type="button" class="b primary">Load new version</button>
+                </div>
+              </div>
+            </div>
+            <div class="state-demo">
+              <p class="demo-label">Notice: changes could not sync (here with All synced)</p>
+              <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
+              <div class="c-head">
+                <span class="brand"
+                  ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
+                  >Other Tongue</span
+                ><a class="account" href="#top"
+                  ><svg class="i" aria-hidden="true"><use href="#i-user" /></svg
+                  ><span
+                    ><strong
+                      >Settings
+                      <span class="newmark"
+                        ><span aria-hidden="true">!</span
+                        ><span class="vh">, 1 new notice</span></span
+                      ></strong
+                    ><span class="acc-sync"
+                      ><svg class="i" aria-hidden="true"><use href="#i-check" /></svg>Synced</span
+                    ></span
+                  ></a
+                >
+              </div>
+              <div class="page">
+                <p class="sm mut">At the top of Settings:</p>
+                <div class="syncpanel">
+                  <svg class="i" aria-hidden="true"><use href="#i-check" /></svg
+                  ><span class="grow"
+                    ><strong>All synced at 2:05 PM</strong
+                    ><span class="sm">Your progress is saved to your account.</span></span
+                  >
+                </div>
+              </div>
+              <div class="page">
+                <div class="syncpanel warn">
+                  <svg class="i" aria-hidden="true"><use href="#i-alert" /></svg
+                  ><span class="grow"
+                    ><strong>2 changes could not sync</strong
+                    ><span class="sm"
+                      >The server did not accept them, so they do not count in your progress. Your
+                      other progress is fine. You do not need to do anything.</span
+                    ></span
+                  ><button type="button" class="b">Got it</button>
+                </div>
+                <p class="sm mut">After "Got it", the mark goes. This line stays:</p>
+                <p class="sm">2 changes could not sync. They do not count in your progress.</p>
               </div>
             </div>
           </div>
@@ -5532,39 +5642,6 @@
               </div>
             </div>
             <div class="state-demo">
-              <p class="demo-label">State: N rejected</p>
-              <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
-              <div class="c-head">
-                <span class="brand"
-                  ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
-                  >Other Tongue</span
-                ><a class="account warn" href="#top"
-                  ><svg class="i" aria-hidden="true"><use href="#i-user" /></svg
-                  ><span
-                    ><strong>Settings</strong
-                    ><span class="acc-sync"
-                      ><svg class="i" aria-hidden="true"><use href="#i-alert" /></svg>2 not
-                      synced</span
-                    ></span
-                  ></a
-                >
-              </div>
-              <div class="page">
-                <p class="sm mut">At the top of Settings:</p>
-                <div class="syncpanel warn">
-                  <svg class="i" aria-hidden="true"><use href="#i-alert" /></svg
-                  ><span class="grow"
-                    ><strong>2 changes could not sync</strong
-                    ><span class="sm"
-                      >The server did not accept them. They do not count in your progress. Your
-                      other progress is fine.</span
-                    ></span
-                  >
-                </div>
-              </div>
-            </div>
-            <div class="state-demo">
               <p class="demo-label">State: Session ended (HTTP 401)</p>
               <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
               <div class="c-head">
@@ -5589,10 +5666,91 @@
                   ><span class="grow"
                     ><strong>Sign in again to sync</strong
                     ><span class="sm"
-                      >Your session ended. 3 changes are safe on this device.</span
+                      >Your session ended. 3 changes are saved on this device.</span
                     ></span
                   ><button type="button" class="b primary">Sign in</button>
                 </div>
+              </div>
+            </div>
+            <div class="state-demo">
+              <p class="demo-label">State: Update needed</p>
+              <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
+              <div class="c-head">
+                <span class="brand"
+                  ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
+                  >Other Tongue</span
+                ><a class="account warn" href="#top"
+                  ><svg class="i" aria-hidden="true"><use href="#i-user" /></svg
+                  ><span
+                    ><strong>Settings</strong
+                    ><span class="acc-sync"
+                      ><svg class="i" aria-hidden="true"><use href="#i-update" /></svg>Update
+                      needed</span
+                    ></span
+                  ></a
+                >
+              </div>
+              <div class="page">
+                <p class="sm mut">At the top of Settings:</p>
+                <div class="syncpanel warn">
+                  <svg class="i" aria-hidden="true"><use href="#i-update" /></svg
+                  ><span class="grow"
+                    ><strong>Update needed</strong
+                    ><span class="sm"
+                      >This version of the app is too old to sync. 3 changes stay on this
+                      device.</span
+                    ></span
+                  ><button type="button" class="b primary">Load new version</button>
+                </div>
+              </div>
+            </div>
+            <div class="state-demo">
+              <p class="demo-label">Notice: changes could not sync (here with All synced)</p>
+              <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
+              <div class="c-head">
+                <span class="brand"
+                  ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
+                  >Other Tongue</span
+                ><a class="account" href="#top"
+                  ><svg class="i" aria-hidden="true"><use href="#i-user" /></svg
+                  ><span
+                    ><strong
+                      >Settings
+                      <span class="newmark"
+                        ><span aria-hidden="true">!</span
+                        ><span class="vh">, 1 new notice</span></span
+                      ></strong
+                    ><span class="acc-sync"
+                      ><svg class="i" aria-hidden="true"><use href="#i-check" /></svg>Synced</span
+                    ></span
+                  ></a
+                >
+              </div>
+              <div class="page">
+                <p class="sm mut">At the top of Settings:</p>
+                <div class="syncpanel">
+                  <svg class="i" aria-hidden="true"><use href="#i-check" /></svg
+                  ><span class="grow"
+                    ><strong>All synced at 2:05 PM</strong
+                    ><span class="sm">Your progress is saved to your account.</span></span
+                  >
+                </div>
+              </div>
+              <div class="page">
+                <div class="syncpanel warn">
+                  <svg class="i" aria-hidden="true"><use href="#i-alert" /></svg
+                  ><span class="grow"
+                    ><strong>2 changes could not sync</strong
+                    ><span class="sm"
+                      >The server did not accept them, so they do not count in your progress. Your
+                      other progress is fine. You do not need to do anything.</span
+                    ></span
+                  ><button type="button" class="b">Got it</button>
+                </div>
+                <p class="sm mut">After "Got it", the mark goes. This line stays:</p>
+                <p class="sm">2 changes could not sync. They do not count in your progress.</p>
               </div>
             </div>
           </div>
@@ -5724,39 +5882,6 @@
               </div>
             </div>
             <div class="state-demo">
-              <p class="demo-label">State: N rejected</p>
-              <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
-              <div class="c-head">
-                <span class="brand"
-                  ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
-                  >Other Tongue</span
-                ><a class="account warn" href="#top"
-                  ><svg class="i" aria-hidden="true"><use href="#i-user" /></svg
-                  ><span
-                    ><strong>Settings</strong
-                    ><span class="acc-sync"
-                      ><svg class="i" aria-hidden="true"><use href="#i-alert" /></svg>2 not
-                      synced</span
-                    ></span
-                  ></a
-                >
-              </div>
-              <div class="page">
-                <p class="sm mut">At the top of Settings:</p>
-                <div class="syncpanel warn">
-                  <svg class="i" aria-hidden="true"><use href="#i-alert" /></svg
-                  ><span class="grow"
-                    ><strong>2 changes could not sync</strong
-                    ><span class="sm"
-                      >The server did not accept them. They do not count in your progress. Your
-                      other progress is fine.</span
-                    ></span
-                  >
-                </div>
-              </div>
-            </div>
-            <div class="state-demo">
               <p class="demo-label">State: Session ended (HTTP 401)</p>
               <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
               <div class="c-head">
@@ -5781,10 +5906,91 @@
                   ><span class="grow"
                     ><strong>Sign in again to sync</strong
                     ><span class="sm"
-                      >Your session ended. 3 changes are safe on this device.</span
+                      >Your session ended. 3 changes are saved on this device.</span
                     ></span
                   ><button type="button" class="b primary">Sign in</button>
                 </div>
+              </div>
+            </div>
+            <div class="state-demo">
+              <p class="demo-label">State: Update needed</p>
+              <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
+              <div class="c-head">
+                <span class="brand"
+                  ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
+                  >Other Tongue</span
+                ><a class="account warn" href="#top"
+                  ><svg class="i" aria-hidden="true"><use href="#i-user" /></svg
+                  ><span
+                    ><strong>Settings</strong
+                    ><span class="acc-sync"
+                      ><svg class="i" aria-hidden="true"><use href="#i-update" /></svg>Update
+                      needed</span
+                    ></span
+                  ></a
+                >
+              </div>
+              <div class="page">
+                <p class="sm mut">At the top of Settings:</p>
+                <div class="syncpanel warn">
+                  <svg class="i" aria-hidden="true"><use href="#i-update" /></svg
+                  ><span class="grow"
+                    ><strong>Update needed</strong
+                    ><span class="sm"
+                      >This version of the app is too old to sync. 3 changes stay on this
+                      device.</span
+                    ></span
+                  ><button type="button" class="b primary">Load new version</button>
+                </div>
+              </div>
+            </div>
+            <div class="state-demo">
+              <p class="demo-label">Notice: changes could not sync (here with All synced)</p>
+              <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
+              <div class="c-head">
+                <span class="brand"
+                  ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
+                  >Other Tongue</span
+                ><a class="account" href="#top"
+                  ><svg class="i" aria-hidden="true"><use href="#i-user" /></svg
+                  ><span
+                    ><strong
+                      >Settings
+                      <span class="newmark"
+                        ><span aria-hidden="true">!</span
+                        ><span class="vh">, 1 new notice</span></span
+                      ></strong
+                    ><span class="acc-sync"
+                      ><svg class="i" aria-hidden="true"><use href="#i-check" /></svg>Synced</span
+                    ></span
+                  ></a
+                >
+              </div>
+              <div class="page">
+                <p class="sm mut">At the top of Settings:</p>
+                <div class="syncpanel">
+                  <svg class="i" aria-hidden="true"><use href="#i-check" /></svg
+                  ><span class="grow"
+                    ><strong>All synced at 2:05 PM</strong
+                    ><span class="sm">Your progress is saved to your account.</span></span
+                  >
+                </div>
+              </div>
+              <div class="page">
+                <div class="syncpanel warn">
+                  <svg class="i" aria-hidden="true"><use href="#i-alert" /></svg
+                  ><span class="grow"
+                    ><strong>2 changes could not sync</strong
+                    ><span class="sm"
+                      >The server did not accept them, so they do not count in your progress. Your
+                      other progress is fine. You do not need to do anything.</span
+                    ></span
+                  ><button type="button" class="b">Got it</button>
+                </div>
+                <p class="sm mut">After "Got it", the mark goes. This line stays:</p>
+                <p class="sm">2 changes could not sync. They do not count in your progress.</p>
               </div>
             </div>
           </div>
@@ -5914,39 +6120,6 @@
               </div>
             </div>
             <div class="state-demo">
-              <p class="demo-label">State: N rejected</p>
-              <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
-              <div class="c-head">
-                <span class="brand"
-                  ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
-                  >Other Tongue</span
-                ><a class="account warn" href="#top"
-                  ><svg class="i" aria-hidden="true"><use href="#i-user" /></svg
-                  ><span
-                    ><strong>Settings</strong
-                    ><span class="acc-sync"
-                      ><svg class="i" aria-hidden="true"><use href="#i-alert" /></svg>2 not
-                      synced</span
-                    ></span
-                  ></a
-                >
-              </div>
-              <div class="page">
-                <p class="sm mut">At the top of Settings:</p>
-                <div class="syncpanel warn">
-                  <svg class="i" aria-hidden="true"><use href="#i-alert" /></svg
-                  ><span class="grow"
-                    ><strong>2 changes could not sync</strong
-                    ><span class="sm"
-                      >The server did not accept them. They do not count in your progress. Your
-                      other progress is fine.</span
-                    ></span
-                  >
-                </div>
-              </div>
-            </div>
-            <div class="state-demo">
               <p class="demo-label">State: Session ended (HTTP 401)</p>
               <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
               <div class="c-head">
@@ -5971,10 +6144,91 @@
                   ><span class="grow"
                     ><strong>Sign in again to sync</strong
                     ><span class="sm"
-                      >Your session ended. 3 changes are safe on this device.</span
+                      >Your session ended. 3 changes are saved on this device.</span
                     ></span
                   ><button type="button" class="b primary">Sign in</button>
                 </div>
+              </div>
+            </div>
+            <div class="state-demo">
+              <p class="demo-label">State: Update needed</p>
+              <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
+              <div class="c-head">
+                <span class="brand"
+                  ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
+                  >Other Tongue</span
+                ><a class="account warn" href="#top"
+                  ><svg class="i" aria-hidden="true"><use href="#i-user" /></svg
+                  ><span
+                    ><strong>Settings</strong
+                    ><span class="acc-sync"
+                      ><svg class="i" aria-hidden="true"><use href="#i-update" /></svg>Update
+                      needed</span
+                    ></span
+                  ></a
+                >
+              </div>
+              <div class="page">
+                <p class="sm mut">At the top of Settings:</p>
+                <div class="syncpanel warn">
+                  <svg class="i" aria-hidden="true"><use href="#i-update" /></svg
+                  ><span class="grow"
+                    ><strong>Update needed</strong
+                    ><span class="sm"
+                      >This version of the app is too old to sync. 3 changes stay on this
+                      device.</span
+                    ></span
+                  ><button type="button" class="b primary">Load new version</button>
+                </div>
+              </div>
+            </div>
+            <div class="state-demo">
+              <p class="demo-label">Notice: changes could not sync (here with All synced)</p>
+              <div class="page"><p class="sm mut">In the masthead of every page:</p></div>
+              <div class="c-head">
+                <span class="brand"
+                  ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
+                  >Other Tongue</span
+                ><a class="account" href="#top"
+                  ><svg class="i" aria-hidden="true"><use href="#i-user" /></svg
+                  ><span
+                    ><strong
+                      >Settings
+                      <span class="newmark"
+                        ><span aria-hidden="true">!</span
+                        ><span class="vh">, 1 new notice</span></span
+                      ></strong
+                    ><span class="acc-sync"
+                      ><svg class="i" aria-hidden="true"><use href="#i-check" /></svg>Synced</span
+                    ></span
+                  ></a
+                >
+              </div>
+              <div class="page">
+                <p class="sm mut">At the top of Settings:</p>
+                <div class="syncpanel">
+                  <svg class="i" aria-hidden="true"><use href="#i-check" /></svg
+                  ><span class="grow"
+                    ><strong>All synced at 2:05 PM</strong
+                    ><span class="sm">Your progress is saved to your account.</span></span
+                  >
+                </div>
+              </div>
+              <div class="page">
+                <div class="syncpanel warn">
+                  <svg class="i" aria-hidden="true"><use href="#i-alert" /></svg
+                  ><span class="grow"
+                    ><strong>2 changes could not sync</strong
+                    ><span class="sm"
+                      >The server did not accept them, so they do not count in your progress. Your
+                      other progress is fine. You do not need to do anything.</span
+                    ></span
+                  ><button type="button" class="b">Got it</button>
+                </div>
+                <p class="sm mut">After "Got it", the mark goes. This line stays:</p>
+                <p class="sm">2 changes could not sync. They do not count in your progress.</p>
               </div>
             </div>
           </div>
@@ -5982,7 +6236,7 @@
       </div>
     </div>
     <div class="screen" id="s13">
-      <h2>13. Sign out with changes that did not sync</h2>
+      <h2>13. Sign out with changes that did not sync (drawn offline)</h2>
       <div class="frames">
         <figure>
           <figcaption>Phone, 360 px, light</figcaption>
@@ -6030,7 +6284,7 @@
                 <div class="setting">
                   <span class="grow"
                     ><strong>Signed in as Asha</strong
-                    ><span class="sm mut">No email address is verified.</span></span
+                    ><span class="sm mut">No verified email address.</span></span
                   ><button type="button" class="b">Add email</button>
                 </div>
                 <div class="setting">
@@ -6178,7 +6432,7 @@
                 <div class="setting">
                   <span class="grow"
                     ><strong>Signed in as Asha</strong
-                    ><span class="sm mut">No email address is verified.</span></span
+                    ><span class="sm mut">No verified email address.</span></span
                   ><button type="button" class="b">Add email</button>
                 </div>
                 <div class="setting">
@@ -6327,7 +6581,7 @@
                 <div class="setting">
                   <span class="grow"
                     ><strong>Signed in as Asha</strong
-                    ><span class="sm mut">No email address is verified.</span></span
+                    ><span class="sm mut">No verified email address.</span></span
                   ><button type="button" class="b">Add email</button>
                 </div>
                 <div class="setting">
@@ -6469,7 +6723,7 @@
                 <div class="setting">
                   <span class="grow"
                     ><strong>Signed in as Asha</strong
-                    ><span class="sm mut">No email address is verified.</span></span
+                    ><span class="sm mut">No verified email address.</span></span
                   ><button type="button" class="b">Add email</button>
                 </div>
                 <div class="setting">
@@ -6613,7 +6867,7 @@
                 </button>
               </div>
               <div class="card next-card">
-                <p class="kicker">Next lesson · Speech · Unit 1</p>
+                <p class="kicker">Next lesson · Unit 1 · Lesson 3 · Speech</p>
                 <h4 class="ct">More ways to greet</h4>
                 <p class="banner">
                   <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -6635,13 +6889,13 @@
                     <span class="en">What's up?</span>
                   </li>
                 </ul>
-                <button type="button" class="b primary wide">Start lesson</button>
+                <button type="button" class="b primary wide">Open next lesson</button>
               </div>
               <p class="due">
                 <svg class="i" aria-hidden="true"><use href="#i-review" /></svg
                 ><span
-                  ><strong>6 items are due for review.</strong> They come back inside your next
-                  lesson.</span
+                  ><strong>6 items are due for review.</strong> Your next lesson starts with up to
+                  10 of them.</span
                 >
               </p>
               <p class="legend">
@@ -6773,7 +7027,7 @@
                 </button>
               </div>
               <div class="card next-card">
-                <p class="kicker">Next lesson · Speech · Unit 1</p>
+                <p class="kicker">Next lesson · Unit 1 · Lesson 3 · Speech</p>
                 <h4 class="ct">More ways to greet</h4>
                 <p class="banner">
                   <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -6795,13 +7049,13 @@
                     <span class="en">What's up?</span>
                   </li>
                 </ul>
-                <button type="button" class="b primary wide">Start lesson</button>
+                <button type="button" class="b primary wide">Open next lesson</button>
               </div>
               <p class="due">
                 <svg class="i" aria-hidden="true"><use href="#i-review" /></svg
                 ><span
-                  ><strong>6 items are due for review.</strong> They come back inside your next
-                  lesson.</span
+                  ><strong>6 items are due for review.</strong> Your next lesson starts with up to
+                  10 of them.</span
                 >
               </p>
               <p class="legend">
@@ -7026,7 +7280,7 @@
               </div>
               <div class="pane">
                 <div class="card next-card">
-                  <p class="kicker">Next lesson · Speech · Unit 1</p>
+                  <p class="kicker">Next lesson · Unit 1 · Lesson 3 · Speech</p>
                   <h4 class="ct">More ways to greet</h4>
                   <p class="banner">
                     <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -7048,13 +7302,13 @@
                       <span class="en">What's up?</span>
                     </li>
                   </ul>
-                  <button type="button" class="b primary wide">Start lesson</button>
+                  <button type="button" class="b primary wide">Open next lesson</button>
                 </div>
                 <p class="due">
                   <svg class="i" aria-hidden="true"><use href="#i-review" /></svg
                   ><span
-                    ><strong>6 items are due for review.</strong> They come back inside your next
-                    lesson.</span
+                    ><strong>6 items are due for review.</strong> Your next lesson starts with up to
+                    10 of them.</span
                   >
                 </p>
               </div>
@@ -7194,7 +7448,7 @@
               </div>
               <div class="pane">
                 <div class="card next-card">
-                  <p class="kicker">Next lesson · Speech · Unit 1</p>
+                  <p class="kicker">Next lesson · Unit 1 · Lesson 3 · Speech</p>
                   <h4 class="ct">More ways to greet</h4>
                   <p class="banner">
                     <svg class="i" aria-hidden="true"><use href="#i-info" /></svg
@@ -7216,13 +7470,13 @@
                       <span class="en">What's up?</span>
                     </li>
                   </ul>
-                  <button type="button" class="b primary wide">Start lesson</button>
+                  <button type="button" class="b primary wide">Open next lesson</button>
                 </div>
                 <p class="due">
                   <svg class="i" aria-hidden="true"><use href="#i-review" /></svg
                   ><span
-                    ><strong>6 items are due for review.</strong> They come back inside your next
-                    lesson.</span
+                    ><strong>6 items are due for review.</strong> Your next lesson starts with up to
+                    10 of them.</span
                   >
                 </p>
               </div>
@@ -7411,7 +7665,10 @@
             <div class="page">
               <h3 class="h1">Lessons</h3>
               <h4 class="sect">The lessons could not load</h4>
-              <p>Your progress is safe on this device. Connect to the internet, then try again.</p>
+              <p>
+                Connect to the internet, then try again. Progress that already synced is safe in
+                your account.
+              </p>
               <button type="button" class="b primary wide">Try again</button>
             </div>
             <span class="spacer"></span>
@@ -7445,7 +7702,10 @@
             <div class="page">
               <h3 class="h1">Lessons</h3>
               <h4 class="sect">The lessons could not load</h4>
-              <p>Your progress is safe on this device. Connect to the internet, then try again.</p>
+              <p>
+                Connect to the internet, then try again. Progress that already synced is safe in
+                your account.
+              </p>
               <button type="button" class="b primary wide">Try again</button>
             </div>
             <span class="spacer"></span>
@@ -7485,7 +7745,10 @@
             <div class="page mid-col">
               <h3 class="h1">Lessons</h3>
               <h4 class="sect">The lessons could not load</h4>
-              <p>Your progress is safe on this device. Connect to the internet, then try again.</p>
+              <p>
+                Connect to the internet, then try again. Progress that already synced is safe in
+                your account.
+              </p>
               <button type="button" class="b primary wide">Try again</button>
             </div>
           </div>
@@ -7518,7 +7781,10 @@
             <div class="page mid-col">
               <h3 class="h1">Lessons</h3>
               <h4 class="sect">The lessons could not load</h4>
-              <p>Your progress is safe on this device. Connect to the internet, then try again.</p>
+              <p>
+                Connect to the internet, then try again. Progress that already synced is safe in
+                your account.
+              </p>
               <button type="button" class="b primary wide">Try again</button>
             </div>
           </div>
@@ -7546,8 +7812,8 @@
               <p class="errsum">
                 <svg class="i" aria-hidden="true"><use href="#i-alert" /></svg
                 ><span
-                  ><strong>The username or password is wrong.</strong> Check both and try
-                  again.</span
+                  ><strong>We could not sign you in with that username and password.</strong> Check
+                  both and try again.</span
                 >
               </p>
               <label class="field"
@@ -7590,8 +7856,8 @@
               <p class="errsum">
                 <svg class="i" aria-hidden="true"><use href="#i-alert" /></svg
                 ><span
-                  ><strong>The username or password is wrong.</strong> Check both and try
-                  again.</span
+                  ><strong>We could not sign you in with that username and password.</strong> Check
+                  both and try again.</span
                 >
               </p>
               <label class="field"
@@ -7651,8 +7917,8 @@
                 <p class="errsum">
                   <svg class="i" aria-hidden="true"><use href="#i-alert" /></svg
                   ><span
-                    ><strong>The username or password is wrong.</strong> Check both and try
-                    again.</span
+                    ><strong>We could not sign you in with that username and password.</strong>
+                    Check both and try again.</span
                   >
                 </p>
                 <label class="field"
@@ -7711,8 +7977,8 @@
                 <p class="errsum">
                   <svg class="i" aria-hidden="true"><use href="#i-alert" /></svg
                   ><span
-                    ><strong>The username or password is wrong.</strong> Check both and try
-                    again.</span
+                    ><strong>We could not sign you in with that username and password.</strong>
+                    Check both and try again.</span
                   >
                 </p>
                 <label class="field"
