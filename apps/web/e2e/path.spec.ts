@@ -273,7 +273,9 @@ test('loading, then an error that takes the focus, then "Try again"', async ({ p
     await route.fulfill({ status: 503 });
   });
   await page.goto('/');
-  await expect(page.getByRole('status')).toHaveText('Loading your lessons…');
+  await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toHaveText(
+    'Loading your lessons…',
+  );
   release();
 
   const error = page.getByRole('heading', { name: 'The lessons could not load' });
@@ -294,7 +296,9 @@ test('loading, then an error that takes the focus, then "Try again"', async ({ p
   });
   await page.keyboard.press('Enter');
   // The button is gone while the app loads, so the heading has the focus.
-  await expect(page.getByRole('status')).toHaveText('Loading your lessons…');
+  await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toHaveText(
+    'Loading your lessons…',
+  );
   await expect(h1(page)).toBeFocused();
   answer();
   await expect(h1(page)).toHaveText('Welcome');

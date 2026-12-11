@@ -37,6 +37,13 @@ describe('API requests', () => {
   });
 });
 
+describe('a new version', () => {
+  it('waits for the user, and the first one takes the open page', () => {
+    expect(workboxOptions).not.toHaveProperty('skipWaiting');
+    expect(workboxOptions.clientsClaim).toBe(true);
+  });
+});
+
 describe('caches', () => {
   it('writes no runtime cache and uses no expiry plugin', () => {
     for (const rule of workboxOptions.runtimeCaching) {

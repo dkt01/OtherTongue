@@ -14,7 +14,7 @@ The API has two routes now: `GET /api/health` and `GET /api/openapi.json`. Befor
 
 These are the forces:
 
-1. The app is an installed PWA. An installed app can run an old build for days or weeks. The service worker updates only when the app loads again (`registerType: 'autoUpdate'`).
+1. The app is an installed PWA. An installed app can run an old build for days or weeks. A new service worker waits until the user taps "Reload" in the "Update ready" notice (`registerType: 'prompt'`, ADR-0002), and the user can tap "Later".
 2. The app keeps user data offline in an outbox (ADR-0002). An old build must not lose that data when the server changes.
 3. The TypeScript client `@othertongue/api-client` is generated from the OpenAPI document that utoipa makes ([docs/building.md](../building.md)). Each app build bundles its own copy of the client.
 4. The server runs on one host (ADR-0005). Each old version that the server keeps is old code and old SQL to maintain.

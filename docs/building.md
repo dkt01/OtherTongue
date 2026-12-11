@@ -315,7 +315,24 @@ The web build makes `sw.js` with vite-plugin-pwa. The rules are in `apps/web/src
 
 The precache is the only cache of the service worker. The names of pack caches start with `ot-pack-`, and app code owns them. No rule for pack audio exists yet.
 
-A new version of the app takes over at once, without asking the user (`registerType: 'autoUpdate'`). Bead OtherTongue-uei.49 will add the "Update ready" notice.
+#### A new version of the app
+
+A new version waits until the user taps "Reload" (`registerType: 'prompt'`, [ADR-0002](adr/0002-offline-storage-and-sync.md)). `vite.config.ts` sets `injectRegister: false`. The app registers `/sw.js` itself, after the page load (`apps/web/src/lib/pwa/update.svelte.ts`). The register module of vite-plugin-pwa is not used: it reloads each tab that saw the waiting worker, so one tab could reload a lesson in another tab.
+
+| Case | What happens |
+|---|---|
+| The browser installs a new worker, or one was waiting before the start | The notice "Update ready" shows on the home screen, under the masthead. It does not take focus. Nothing reloads. |
+| A lesson is open | No notice. It shows when the learner leaves the lesson. |
+| "Reload" | The waiting worker takes over (`SKIP_WAITING`). The page loads again after the worker is active. |
+| "Later" | The notice stays hidden until the next app start. The focus goes to the page heading. A new load of the page shows the notice again. |
+| Two tabs are open, and one taps "Reload" | The other tab keeps its page and its lesson. It shows the notice when the learner is not in a lesson. Its "Reload" loads the page at once. |
+| The app is open for a long time | It asks for a new `sw.js` when it comes back to the front, and each hour. With no network, the check does nothing. |
+
+The new worker deletes the old precache files, and the server does not keep them. Because of this, the app loads the code of a lesson (`LessonPlayer` and `load`) as soon as it sees a new version. A tab that another tab updated can still open a lesson. If you add another lazy chunk that a learner can need while the app is open, add it to that list in `apps/web/src/main.ts`.
+
+A device that has a build from before this change has no notice. Its new worker waits until all tabs of the app close. The "Reload" button in Settings, under "About" (design `uei.42`), comes with the Settings page.
+
+The test `apps/web/e2e/update.spec.ts` makes a second build with the Vite API and swaps what a small server serves. It needs no other setup.
 
 The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`.
 
