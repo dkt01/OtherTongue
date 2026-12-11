@@ -52,13 +52,18 @@ These runs check the fix, not the whole PR again.
    git log --no-merges --cherry-pick --right-only -p <reviewed-head>...<head> --not origin/<base>
    git log --merges --remerge-diff -p <reviewed-head>..<head> --not origin/<base>
    ```
-   The first command has three dots. It shows the new commits of the PR. It omits commits from the base and commits that a rebase copied without a change. The second command has two dots. It shows how merge conflicts were resolved. The fix diff is the output of both commands.
+   The first command has three dots. It shows the new commits of the PR. It omits commits from the base and commits that a rebase copied without a change. The second command has two dots. It shows how merge conflicts were resolved. The fix diff is the output of both commands. `--remerge-diff` needs Git 2.36 or later. If the two commands succeed but show no diff, the fix diff is empty. Continue with step 4.
 3. If the comment has no `Reviewed head` line, or a command fails, do this run as run 1: the same reviewer rules and the same brief.
-4. The open findings of a reviewer are the BLOCKER and MAJOR findings with its name in the previous panel comment. A rejected or deferred finding is not open.
+4. The open findings of a reviewer are the BLOCKER and MAJOR findings with its name in the previous panel comment. Such a finding stops being open only in these cases:
+   - The panel rejected it. That comment lists it under `Rejected findings`.
+   - The human accepted it in a logged override (`docs/factory.md` rule 12). A bead note has the human's exact words and the local date, and the Review Packet lists the finding.
+   - It is an accessibility finding that became a bug bead with label `accessibility` (see the rule above this subsection). The bug bead records it.
+
+   Any other deferred finding stays open.
 5. Start only these reviewers:
    - the `skeptic`, in every run;
-   - each reviewer with an open finding;
-   - each reviewer whose row in the table above matches a file or content in the fix diff.
+   - the reviewers with an open finding;
+   - the reviewers whose row in the table above matches a file or content in the fix diff.
 
    Do not start any other reviewer. `code-quality` has no row in the table, so it runs only if it has an open finding.
 
@@ -90,7 +95,7 @@ Look for new problems that the fix caused. Read nearby code as needed.
 Do not review the unchanged parts of the PR again. If you see a BLOCKER or MAJOR there, report it.
 Report in the finding format from docs/factory.md section 4. End with the VERDICT line.
 Stay in your role. Do not change files.
-Do not check out the branch. Read it with git show.
+Do not check out the branch. Read it with git log or git show.
 ```
 
 ## 4. Merge the findings
