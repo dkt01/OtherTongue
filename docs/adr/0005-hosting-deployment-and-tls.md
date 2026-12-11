@@ -64,7 +64,7 @@ The "Source" column in each table gives the origin of each item. "Decided" means
 | Published ports | Only `caddy` publishes ports: 443 for HTTPS, and 80 to redirect to HTTPS. DNS-01 needs no inbound port. | Proposed |
 | PostgreSQL | No `ports:` entry. The port is not exposed on the host or on the LAN. | Proposed |
 | API | No `ports:` entry. The Compose file sets `OT_API_ADDR=0.0.0.0:8080`, so the API listens inside the Compose network. The default `127.0.0.1:8080` in [docs/building.md](../building.md) is for local development. | D5; Proposed |
-| Networks | `backend` network (`internal: true`) for `api` and `postgres`. `edge` network for `caddy` and `api`. `postgres` is not on `edge`. | Proposed |
+| Networks | `backend` network (`internal: true`) for `api` and `postgres`. `edge` network for `caddy` and `api`. `postgres` is not on `edge`. Update 2026-12-11 (bead OtherTongue-0kln): `api` is also on a `mail` network that is not internal, so that it can reach the SMTP relay. No other service is on it. | Proposed |
 | Host ports | If the NAS uses 80 and 443, Caddy publishes other host ports (for example 8080 and 8443). The router forwards public 443 (and 80) to them. | Proposed. Open question Q1. |
 | Client IP | Caddy adds the client IP as the rightmost `X-Forwarded-For` value. The API reads only that rightmost value. Give Caddy a fixed address on the `edge` network. The API trusts the header only from that address. Do not configure a broad trusted range. Bead OtherTongue-uei.8 checks that the API logs real client IPs. ADR-0004 uses the client IP for rate limits. | Proposed |
 | Security headers | Caddy adds the headers in [ADR-0004](0004-authentication-and-sessions.md) section 5 to every response. HSTS follows section 3. | Proposed |

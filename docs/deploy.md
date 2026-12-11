@@ -615,11 +615,11 @@ docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a
 | Service | Networks | What it does |
 |---|---|---|
 | `caddy` | `hop`, `edge` | Serves the web app and sends `/api` to the API. It has the alias `othertongue-app-caddy` on the hop network and the fixed address `172.30.80.2` on `edge` ([`OT_EDGE_SUBNET_PREFIX`](configuration.md#compose-stack)). |
-| `api` | `edge`, `backend` | The [API](#api-image). It applies the database migrations at each start. |
+| `api` | `edge`, `backend`, `mail` | The [API](#api-image). It applies the database migrations at each start. |
 | `postgres` | `backend` | PostgreSQL. Its data is in the volume `postgres_data`. |
 | `updater` | `updater` | The [DNS updater](#dns-updater). |
 
-The hop network is external: only the front proxy and Caddy may join it. The hop network, `edge` and `backend` are internal, so `caddy`, `api` and `postgres` have no route to the internet or to your local network. Only the updater has one. The ACME client is not part of this file. It is a Compose project of its own, which a daily job on the host runs: see [Certificate (ACME client)](#certificate-acme-client).
+The hop network is external: only the front proxy and Caddy may join it. Create it as internal, so that `caddy` has no route out. The `edge` and `backend` networks are internal, so `caddy` and `postgres` have no route to the internet or to your local network. `api` and `updater` have one. The `mail` network gives it to `api`, so that the API can reach the SMTP relay. Only `api` is on that network. It exists also when mail is off. The route is not limited to the relay: the API can reach the internet, and the local network through the Docker host. If your host allows it, add a firewall rule that limits the traffic from the `mail` network to the address and port of the relay. The ACME client is not part of this file. It is a Compose project of its own, which a daily job on the host runs: see [Certificate (ACME client)](#certificate-acme-client).
 
 `docker compose down -v` deletes the database. Set up the [database backups](#database-backups) before users add data.
 
@@ -627,7 +627,7 @@ The hop network is external: only the front proxy and Caddy may join it. The hop
 2. Select a [release](#make-a-release) and take the version tags and digests of Caddy and the API from its release run. Build the updater image from `infra/dns/Dockerfile` and give it a tag. Push it to a registry that the host can read. Record its registry digest. Use the tag and digest together for each image; do not use `latest`. A release does not publish the updater image yet (bead OtherTongue-uei.65). The PostgreSQL image is pinned in the Compose file.
 3. Put the updater token in a file outside the repository and outside shared folders. Allow container UID 10001 to read it and restrict other access. Set `OT_DNS_UPDATER_SECRET_PATH` to its absolute host path. The path must exist on the Docker host, including when Portainer runs remotely. Never put the token in the stack environment or the Compose file. Restart the updater after replacing the token file: a file bind mount can retain the old inode.
 4. Make the [database secret files](#database-secret-files).
-5. Copy `infra/.env.example` to `infra/.env` for the Compose CLI, or enter its values in the Portainer stack environment. Replace the image placeholders with the verified tags and digests. Set the file paths, the network name and the front proxy range. The variables are listed in [configuration.md](configuration.md#compose-stack).
+5. Copy `infra/.env.example` to `infra/.env` for the Compose CLI, or enter its values in the Portainer stack environment. Replace the image placeholders with the verified tags and digests. Set the file paths, the network name, the front proxy range and `OT_PUBLIC_ORIGIN`, for example `https://app.othertongue.net`. The stack does not start without it, so add it to `infra/.env` before you start an existing stack again. To send mail, also [turn on mail](#turn-on-mail). The variables are listed in [configuration.md](configuration.md#compose-stack).
 6. Run `docker compose --env-file infra/.env -f infra/compose.yaml config --quiet`.
 7. Start the stack in Portainer or run `docker compose --env-file infra/.env -f infra/compose.yaml up -d`. At the first start, PostgreSQL makes the role `othertongue` and a database of the same name that this role owns. The role is not a superuser. Then the API starts and applies the migrations.
 8. Check the logs of the API (`database ready`, then `listening`) and of the updater. Check the app through the front proxy over HTTPS. `https://<app host>/api/health` must answer `"status":"ok"`. Set up the proxy and certificate before users access the app. A wrong `OT_FRONT_PROXY_RANGE` gives no error. So when your API version includes bead OtherTongue-uei.39, check that the API sees the address of your device, not the address of the front proxy ([Client address](#client-address)).
@@ -652,6 +652,39 @@ chmod 400 postgres-password postgres-app-password database-url
 Then set the three `_SECRET_PATH` variables to the absolute paths of the files. Use hex passwords as above: other characters can need escapes in the URL.
 
 PostgreSQL reads the two password files only when its data volume is empty. A later change of a file changes no password. If the first start fails (for example, `postgres` cannot read a file), fix the cause. Then delete the database volume and start again: `docker compose --env-file infra/.env -f infra/compose.yaml down`, then `docker volume rm <project>_postgres_data`. Do this only for a new database, because it deletes all data.
+
+### Turn on mail
+
+Mail is off until you set `OT_SMTP_HOST`. The app then runs, but the email endpoints return `503 email_unavailable`. The relay, the sender and the DNS records are in [Email DNS](#email-dns).
+
+1. Make a file for the SMTP password in the folder of the [database secret files](#database-secret-files). On the Docker host, run the commands of this step as root. Run the first command alone: it waits for you. Paste the password and press Enter. The password does not show on the screen and does not go to the shell history.
+
+   ```sh
+   (umask 077; stty -echo; trap 'stty echo' EXIT; head -n 1 > /path/to/secrets/smtp-password)
+   ```
+
+   Then make the API user (UID 10001) the owner of the file:
+
+   ```sh
+   chown 10001 /path/to/secrets/smtp-password
+   chmod 400 /path/to/secrets/smtp-password
+   ```
+
+2. Set these values in `infra/.env` or in the Portainer stack environment. Never put the password there. The variables are listed in [configuration.md](configuration.md#mail).
+
+   | Variable | Value |
+   |---|---|
+   | `OT_SMTP_HOST` | Host name of the relay |
+   | `OT_SMTP_PORT` and `OT_SMTP_TLS` | Leave them out for port 587 with STARTTLS. For port 465, set `OT_SMTP_TLS=tls`. |
+   | `OT_SMTP_USER` | User name from the relay |
+   | `OT_SMTP_PASSWORD_SECRET_PATH` | Absolute path of the file from step 1 |
+   | `OT_MAIL_FROM` | A sender that the relay accepts |
+   | `OT_MAIL_REPLY_TO` | Optional. A mailbox that you read. |
+
+3. Start the stack again: `docker compose --env-file infra/.env -f infra/compose.yaml up -d`, or update the stack in Portainer.
+4. Check the log of the API. It must show `listening`, and not `mail is off`. A wrong or missing value stops the API, and the log names the variable. This check does not connect to the relay.
+
+After you change the password file, restart the API: `docker compose --env-file infra/.env -f infra/compose.yaml restart api`.
 
 ### Make an invite code
 

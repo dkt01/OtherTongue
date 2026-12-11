@@ -27,6 +27,7 @@ export OT_CADDY_IMAGE=unused OT_CADDY_DIGEST=$unused
 export OT_API_IMAGE=unused OT_API_DIGEST=$unused
 export OT_UPDATER_IMAGE=unused OT_UPDATER_DIGEST=$unused
 export OT_HOP_NETWORK=unused OT_FRONT_PROXY_RANGE=192.0.2.1/32
+export OT_PUBLIC_ORIGIN=https://app.example.test
 export OT_DNS_UPDATER_SECRET_PATH="$host/unused" OT_DATABASE_URL_SECRET_PATH="$host/unused"
 export OT_POSTGRES_PASSWORD_SECRET_PATH="$host/postgres-password"
 export OT_POSTGRES_APP_PASSWORD_SECRET_PATH="$host/postgres-app-password"

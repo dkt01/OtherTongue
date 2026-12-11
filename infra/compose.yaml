@@ -35,9 +35,23 @@ services:
       OT_DATABASE_URL_FILE: /run/secrets/database_url
       # The address of caddy on the edge network.
       OT_TRUSTED_PROXY: *caddy_address
+      OT_PUBLIC_ORIGIN: ${OT_PUBLIC_ORIGIN:?Set OT_PUBLIC_ORIGIN to the public origin of the app}
+      # Mail is off while OT_SMTP_HOST is empty. The API reads an empty value as not set.
+      OT_SMTP_HOST: ${OT_SMTP_HOST:-}
+      OT_SMTP_PORT: ${OT_SMTP_PORT:-}
+      OT_SMTP_TLS: ${OT_SMTP_TLS:-}
+      OT_SMTP_ALLOW_PLAINTEXT: ${OT_SMTP_ALLOW_PLAINTEXT:-}
+      OT_SMTP_USER: ${OT_SMTP_USER:-}
+      # Set only with a password path. The API then refuses a password file without a user name,
+      # and a user name with an empty file, so a mistake stops the start.
+      OT_SMTP_PASSWORD_FILE: ${OT_SMTP_PASSWORD_SECRET_PATH:+/run/secrets/smtp_password}
+      OT_MAIL_FROM: ${OT_MAIL_FROM:-}
+      OT_MAIL_REPLY_TO: ${OT_MAIL_REPLY_TO:-}
     secrets:
       - database_url
-    networks: [edge, backend]
+      - smtp_password
+    # mail is the only route of the API to the outside.
+    networks: [edge, backend, mail]
     # The API applies the migrations at start, so the database must answer first.
     depends_on:
       postgres:
@@ -94,6 +108,9 @@ secrets:
     file: ${OT_POSTGRES_PASSWORD_SECRET_PATH:?Set OT_POSTGRES_PASSWORD_SECRET_PATH}
   postgres_app_password:
     file: ${OT_POSTGRES_APP_PASSWORD_SECRET_PATH:?Set OT_POSTGRES_APP_PASSWORD_SECRET_PATH}
+  # An empty file while no SMTP password exists, so a stack without mail needs no file.
+  smtp_password:
+    file: ${OT_SMTP_PASSWORD_SECRET_PATH:-/dev/null}
 
 configs:
   # PostgreSQL runs this once, on an empty data volume. It makes the role of the API: it owns its
@@ -119,9 +136,8 @@ networks:
   hop:
     external: true
     name: ${OT_HOP_NETWORK:?Set OT_HOP_NETWORK}
-  # caddy and api. No route to the outside. If the api needs one (mail), give it a network of its
-  # own, not shared with caddy. Docker gives other containers an address from the upper half only,
-  # so no container takes the fixed address of caddy.
+  # caddy and api. No route to the outside. Docker gives other containers an address from the upper
+  # half only, so no container takes the fixed address of caddy.
   edge:
     internal: true
     ipam:
@@ -131,4 +147,6 @@ networks:
   # api and postgres. No route to the outside.
   backend:
     internal: true
+  # api only, to reach the SMTP relay. Never add caddy or postgres: they have no route out.
+  mail:
   updater:
