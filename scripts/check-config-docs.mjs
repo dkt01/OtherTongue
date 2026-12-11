@@ -11,6 +11,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const DOC = 'docs/configuration.md';
 const ENV = '.env.example';
 const COMPOSE_ENV = 'infra/.env.example';
+// The settings of the certificate job are in a file of their own.
+const ACME_DIR = 'infra/acme/';
+const ACME_ENV = 'infra/acme/acme.env.example';
 const SCANNED = ['apps', 'packages', 'infra', 'scripts', '.claude/hooks'];
 // The test of this script holds reads of names that do not exist.
 const OWN_TEST = 'scripts/check-config-docs.test.mjs';
@@ -78,9 +81,13 @@ function docRows(text) {
 }
 
 /** Returns one line for each problem. */
-export function check({ sources, doc, env, composeEnv }) {
+export function check({ sources, doc, env, composeEnv, acmeEnv = '' }) {
   const rows = docRows(doc);
-  const examples = { [ENV]: exampleNames(env), [COMPOSE_ENV]: exampleNames(composeEnv) };
+  const examples = {
+    [ENV]: exampleNames(env),
+    [COMPOSE_ENV]: exampleNames(composeEnv),
+    [ACME_ENV]: exampleNames(acmeEnv),
+  };
   const problems = [];
   const read = new Set();
   const reported = new Set();
@@ -89,11 +96,12 @@ export function check({ sources, doc, env, composeEnv }) {
     for (const name of patterns.flatMap((p) => [...text.matchAll(p)].map((m) => m[1]))) {
       read.add(name);
       if (NOT_SETTINGS.has(name)) continue;
-      // Compose takes its variables from infra/.env, so they must be in that example.
-      // Other code can use either file: infra/compose-test.sh reads the Compose variables.
-      const compose = isCompose(file);
-      const listed = compose
-        ? examples[COMPOSE_ENV].has(name)
+      // The certificate job reads acme.env. Compose takes its variables from infra/.env, so
+      // they must be in that example. Other code can use .env or infra/.env:
+      // infra/compose-test.sh reads the Compose variables.
+      const required = file.startsWith(ACME_DIR) ? ACME_ENV : isCompose(file) ? COMPOSE_ENV : null;
+      const listed = required
+        ? examples[required].has(name)
         : examples[ENV].has(name) || examples[COMPOSE_ENV].has(name);
       const report = (problem) => {
         // One report for each name, also when many files read it.
@@ -101,7 +109,7 @@ export function check({ sources, doc, env, composeEnv }) {
         reported.add(`${name} ${problem}`);
       };
       if (!rows.has(name)) report(`no row in ${DOC}`);
-      if (!listed) report(`not in ${compose ? COMPOSE_ENV : ENV}`);
+      if (!listed) report(`not in ${required ?? ENV}`);
     }
   }
   for (const [name, cells] of rows) {
@@ -139,6 +147,7 @@ export function readRepository() {
     doc: text(DOC),
     env: text(ENV),
     composeEnv: text(COMPOSE_ENV),
+    acmeEnv: text(ACME_ENV),
   };
 }
 

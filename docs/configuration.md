@@ -1,6 +1,6 @@
 # Configuration
 
-This page lists every setting of the API, the web app and landing site, the DNS updater, the Compose stack, and development and tests. All settings are environment variables.
+This page lists every setting of the API, the web app and landing site, the DNS updater, the Compose stack, the certificate job, and development and tests. All settings are environment variables.
 
 | Part | Settings | Example file |
 |---|---|---|
@@ -8,21 +8,23 @@ This page lists every setting of the API, the web app and landing site, the DNS 
 | Web app and landing site | [Web app and landing site](#web-app-and-landing-site) | [`.env.example`](../.env.example) |
 | DNS updater | [DNS updater](#dns-updater) | [`.env.example`](../.env.example) |
 | Compose stack | [Compose stack](#compose-stack) | [`infra/.env.example`](../infra/.env.example) |
+| Certificate job (ACME client) | [Certificate job](#certificate-job) | [`infra/acme/acme.env.example`](../infra/acme/acme.env.example) |
 | Development and tests | [Development and tests](#development-and-tests) | [`.env.example`](../.env.example) |
 
 In each table, "Secret" tells you if the value of the variable is a secret. Never commit a secret, and never put one in an example file. A variable with a name that ends in `_FILE` holds the path of a file. The path is not secret, but the content of the file is.
 
 ## Example files
 
-Both example files hold placeholder values only. Git ignores `.env` and `.env.*` files, except the example files.
+The three example files hold placeholder values only. Git ignores `.env` and `.env.*` files, except the example files.
 
 - `.env.example` at the repository root lists the variables for a process that you start yourself. All lines are comments. The API, the DNS updater and Vite do not load this file. To use it, first copy it to `.env`. Then remove the `#` from the lines that you need. Before you start the process, run `set -a; . ./.env; set +a` in a POSIX shell. The `sqlx` tools and query macros read `DATABASE_URL` from `.env` without this step.
 - `infra/.env.example` lists the variables of the Compose stack. See [Compose stack](#compose-stack).
+- `infra/acme/acme.env.example` lists the settings of the certificate job. See [Certificate job](#certificate-job).
 
 ## Add or change a setting
 
 1. Add or change the row in this page. Fill in all five columns.
-2. Add the variable to `.env.example`. A variable that `infra/compose.yaml` reads goes in `infra/.env.example`.
+2. Add the variable to `.env.example`. A variable that `infra/compose.yaml` reads goes in `infra/.env.example`. A setting of the certificate job goes in `infra/acme/acme.env.example`.
 3. Run `node scripts/check-config-docs.mjs`.
 
 CI runs this check in `npm test`. It fails if the code reads a variable that has no row here or is not in an example file. It also fails if this page or an example file names an `OT_` variable that no code reads.
@@ -84,7 +86,7 @@ These are the settings of `infra/dns/update.sh` ([DNS updater](deploy.md#dns-upd
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|
-| `OT_DNS_UPDATER_TOKEN_FILE` | Path of the file with the `home-ip-updater` token. Compose `secrets:` mounts it. It is not the DNS-01 token of the ACME client service ([ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md)). | none (required) | `/run/secrets/dns_updater_token` | No (the file is secret) |
+| `OT_DNS_UPDATER_TOKEN_FILE` | Path of the file with the `home-ip-updater` token. Compose `secrets:` mounts it. It is not the DNS-01 token of the ACME client service ([`OT_ACME_TOKEN_SECRET_PATH`](#certificate-job)). | none (required) | `/run/secrets/dns_updater_token` | No (the file is secret) |
 | `OT_DNS_DOMAIN` | Zone of the record. | `othertongue.net` | `example.net` | No |
 | `OT_DNS_SUBNAME` | Host name of the record in the zone. | `app` | `app` | No |
 | `OT_DNS_IPV6` | `0` or `1`. Set `1` to keep the AAAA record too. | `0` | `1` | No |
@@ -113,6 +115,28 @@ These are the settings of `infra/dns/update.sh` ([DNS updater](deploy.md#dns-upd
 | `OT_HOP_NETWORK` | Name of the external internal network that the stack shares with the front proxy. | none (required) | `othertongue-hop` | No |
 
 The Caddyfile has no settings.
+
+## Certificate job
+
+These are the settings of the ACME client service (`infra/acme/compose.yaml`) and of its daily job (`infra/acme/renew-cert.sh`). See [Certificate (ACME client)](deploy.md#certificate-acme-client). They are in the file `acme.env` in the job folder on the host, not in the stack environment. Copy `infra/acme/acme.env.example` to make it. Only root may write the file. The shell and Compose both read it, so put quotes around a value that has spaces. The job ignores the same variables in its own environment.
+
+These names replace `OT_ACME_CA`, `OT_ACME_EMAIL` and `OT_DNS_CHALLENGE_TOKEN_FILE` of [ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 7 ([ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) section 6).
+
+| Variable | Meaning | Default | Example | Secret |
+|---|---|---|---|---|
+| `OT_ACME_CA` | The Let's Encrypt endpoint: `letsencrypt-staging` for a test, `letsencrypt` for production. The job refuses any other value. | none (required) | `letsencrypt-staging` | No |
+| `OT_ACME_EMAIL` | Contact address of the ACME account. It is optional. | none | `admin@example.net` | No |
+| `OT_ACME_TOKEN_SECRET_PATH` | Absolute path of the file with the `caddy-acme` token on the Docker host. Compose mounts it as `/run/secrets/acme_dns_token`. | none (required) | `/replace/with/absolute/path/to/acme-token` | No (the file is secret) |
+| `OT_ACME_ACCOUNT_DIR` | Absolute path of the host folder for the client storage: the ACME account key, and the client copy of the certificate and key. You make it by hand. | none (required) | `/replace/with/absolute/path/to/acme-account` | No (the folder is secret) |
+| `OT_ACME_CERT_DIR` | Absolute path of the certificate folder that the front proxy reads. The job writes `fullchain.pem` and `privkey.pem` there. You make it by hand. | none (required) | `/replace/with/absolute/path/to/app-cert` | No (the key file is secret) |
+| `OT_ACME_PROXY_CONTAINER` | Name of the front proxy container. | none (required) | `replace-with-proxy-container-name` | No |
+| `OT_ACME_PROXY_TEST_CMD` | Command in that container that tests the proxy config. It must exit with an error if the config is bad. The job splits it at spaces. It uses no shell, so quotes and pipes do not work inside it. | none (required) | `replace-with-config-test-command` | No |
+| `OT_ACME_PROXY_RELOAD_CMD` | Command in that container that reloads the config without a restart. The same split rule applies. | none (required) | `replace-with-reload-command` | No |
+| `OT_ACME_DOCKER` | Absolute path of the `docker` program on the host. | `/usr/bin/docker` | `/usr/local/bin/docker` | No |
+| `OT_ACME_OPENSSL` | Absolute path of the `openssl` program on the host. | `/usr/bin/openssl` | `/usr/local/bin/openssl` | No |
+| `OT_ACME_FLOCK` | The `flock` program on the host, for the lock of the job. If the job does not find it, it uses a lock folder, which is weaker, and says so in the log. | `flock`, found on the job's `PATH` | `/usr/local/bin/flock` | No |
+
+The domain (`app.othertongue.net`), the renewal limit (30 days) and the numbers of the user and group (10002) are fixed in `infra/acme/compose.yaml`. They are not settings.
 
 ## Development and tests
 
