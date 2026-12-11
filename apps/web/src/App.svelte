@@ -94,6 +94,11 @@
 {/if}
 
 <style>
+  h1 {
+    font-size: 2rem;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
   .fallback {
     max-width: 40rem;
     margin: 0 auto;
@@ -114,8 +119,8 @@
     background: var(--bg);
     min-height: 44px;
     padding: 0.375rem 0.875rem;
-    border: 1px solid currentColor;
-    border-radius: 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
     cursor: pointer;
   }
 </style>

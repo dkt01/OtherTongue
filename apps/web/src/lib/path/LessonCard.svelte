@@ -11,6 +11,7 @@
   let {
     lesson,
     lead,
+    isNext = false,
     level = 2,
     status,
     openLabel,
@@ -21,6 +22,8 @@
     lesson: CourseLesson;
     /** The small line above the title. */
     lead: string;
+    /** The next lesson has a larger title. */
+    isNext?: boolean;
     /** 1 on the lesson page of a phone, where the lesson title is the page heading. */
     level?: 1 | 2;
     status?: string;
@@ -31,7 +34,7 @@
   } = $props();
 </script>
 
-<p class="kicker">{lead}</p>
+<p class="kicker" class:next={isNext}>{lead}</p>
 <svelte:element this={level === 1 ? 'h1' : 'h2'} tabindex="-1" data-focus="lesson-heading">
   {lesson.title}
 </svelte:element>

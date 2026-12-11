@@ -1,16 +1,8 @@
 /*
- * Home screen styles (design/OtherTongue-6l7.32, option B). The colors are the ones of the design
- * and of the lesson player.
+ * Home screen styles: the layout of design/OtherTongue-6l7.32 option B, in the style of
+ * design/OtherTongue-uei.42 option C. The colors are in app.css.
  */
 .path {
-  --surface: #f3f4f6;
-  --line: #6b7280;
-  --accent: #1d4ed8;
-  --on-accent: #ffffff;
-  --selected: #dbeafe;
-  --muted: #4b5563;
-  --warn-bg: #fef3c7;
-  --warn: #713f12;
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
@@ -18,19 +10,6 @@
   margin-inline: auto;
   line-height: 1.5;
   overflow-wrap: anywhere;
-}
-
-@media (prefers-color-scheme: dark) {
-  .path {
-    --surface: #1f2937;
-    --line: #8b94a3;
-    --accent: #93c5fd;
-    --on-accent: #111827;
-    --selected: #1e3a5f;
-    --muted: #b6bdc9;
-    --warn-bg: #422f06;
-    --warn: #fde68a;
-  }
 }
 
 .path * {
@@ -44,15 +23,28 @@
 }
 
 .path h1 {
-  font-size: 1.35rem;
-  line-height: 1.3;
-  margin: 0.25rem 0 0.5rem;
+  font-size: 2rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin: 0.375rem 0 0.5rem;
 }
 
 .path h2 {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   line-height: 1.35;
   margin: 0.75rem 0 0.375rem;
+}
+
+/* The title of a lesson in a card or a pane, and of the message in its place. */
+.path h2[data-focus='lesson-heading'] {
+  font-size: 1.4rem;
+  line-height: 1.3;
+  margin: 0.125rem 0 0.375rem;
+}
+
+/* The next lesson stands out. */
+.path .kicker.next + h2[data-focus='lesson-heading'] {
+  font-size: 1.6rem;
 }
 
 .path p {
@@ -63,18 +55,20 @@
   margin: 0;
 }
 
-.path .muted,
-.path .kicker {
+.path .muted {
   color: var(--muted);
 }
 
-.path .kicker,
 .path .legend {
   font-size: 0.875rem;
 }
 
 .path .kicker {
+  font-size: 0.78rem;
   font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
 }
 
 .path .icon {
@@ -96,11 +90,11 @@
 }
 
 .path .mid:lang(te) {
-  font-size: 1.5rem;
+  font-size: var(--te-mid);
 }
 
 .path .big:lang(te) {
-  font-size: 2rem;
+  font-size: var(--te-big);
 }
 
 /* --- Controls: at least 44 by 44 CSS px ----------------------------------------------------- */
@@ -119,7 +113,7 @@
   min-width: 44px;
   padding: 0.375rem 0.875rem;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--bg);
   cursor: pointer;
   text-decoration: none;
@@ -163,13 +157,19 @@
 
 .path a:focus-visible,
 .path button:focus-visible,
+.path main:focus-visible,
 .path h1:focus-visible,
 .path h2:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* It shows on focus only. */
+/* The page is as tall as its content: the ring goes inside, where it shows. */
+.path main:focus-visible {
+  outline-offset: -3px;
+}
+
+/* The skip links show on focus only. */
 .path .button.skip:not(:focus) {
   position: absolute;
   width: 1px;
@@ -182,67 +182,114 @@
   white-space: nowrap;
 }
 
+/* --- Masthead ------------------------------------------------------------------------------- */
+
+/* Gaps in px, so that large text does not make the masthead much taller. */
+.path .masthead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 3px solid var(--fg);
+}
+
+.path.wide .masthead {
+  padding: 10px 24px;
+}
+
+.path .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+}
+
+.path .logo {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
 /* --- Layout --------------------------------------------------------------------------------- */
 
 .path .page {
-  padding: 0.5rem 0.875rem 1rem;
+  padding: 0.625rem 1rem 1.25rem;
   width: 100%;
   max-width: 40rem;
   margin-inline: auto;
 }
 
+.path.wide .page {
+  padding-top: 1.25rem;
+}
+
 .path .panes {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 45%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
 }
 
 .path .list-pane {
-  padding: 1.25rem 1.75rem;
-  background: var(--surface);
-  border-right: 2px solid var(--line);
+  padding: 1rem 1.5rem;
+  border-right: 1px solid var(--fg);
 }
 
 .path .lesson-pane {
-  padding: 1.25rem 1.75rem;
+  padding: 1rem 1.5rem;
 }
 
 /* The tabs are in the page flow, so they never cover a focused control. */
 .path .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
-  border-top: 2px solid var(--line);
-  padding: 0.375rem 0.5rem;
+  gap: 4px;
+  border-top: 3px solid var(--fg);
+  padding: 0 8px 8px;
 }
 
+/* The current tab has a bar, a fill, bold and underline. Only focus has a full outline. */
 .path .tab {
-  flex: 1;
-  border-color: transparent;
+  flex: 1 0 auto;
+  min-width: max-content;
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  border-top: 6px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  font-weight: 600;
 }
 
 .path .tab[aria-current='page'] {
-  border-bottom: 6px solid var(--accent);
-  border-radius: 0;
+  border-color: var(--accent);
   background: var(--selected);
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: underline;
 }
 
 .path.wide .tabs {
   border-top: 0;
-  border-bottom: 2px solid var(--line);
-  padding: 0.5rem 1.25rem;
-  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding: 0 24px;
 }
 
 .path.wide .tab {
   flex: none;
+  min-width: 88px;
+  padding: 0 14px;
+  border-top: 0;
+  border-bottom: 5px solid transparent;
 }
 
-.path .brand {
-  font-weight: 700;
-  margin-right: auto;
+.path.wide .tab[aria-current='page'] {
+  border-bottom-color: var(--accent);
 }
 
 /* --- Content -------------------------------------------------------------------------------- */
@@ -258,7 +305,6 @@
   display: flex;
   gap: 0.5rem;
   align-items: flex-start;
-  border-radius: 8px;
   padding: 0.5rem 0.625rem;
   font-size: 0.875rem;
   font-weight: 600;
@@ -266,17 +312,16 @@
 
 .path .tag {
   display: inline-block;
-  border-radius: 6px;
   padding: 0 0.375rem;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
 .path .due,
 .path .tip {
   border: 2px solid var(--line);
-  border-radius: 10px;
-  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem;
   margin: 0.625rem 0;
 }
 
@@ -301,6 +346,12 @@
   gap: 0 0.75rem;
   align-items: baseline;
   border-bottom: 1px solid var(--line);
+  padding: 0.25rem 0;
+}
+
+/* The Telugu word has its own line, above its romanization and meaning. */
+.path .words li > :lang(te):not(:lang(te-Latn)) {
+  flex-basis: 100%;
 }
 
 /* The name of a letter ("long a"). Its weight sets it apart from the romanization. */
@@ -320,7 +371,7 @@
 .path .unit {
   font-size: 1rem;
   margin: 0.25rem 0;
-  border-bottom: 2px solid var(--line);
+  border-bottom: 2px solid var(--fg);
 }
 
 .path .lessons {
@@ -337,10 +388,10 @@
   width: 100%;
   justify-content: space-between;
   text-align: left;
-  border-color: transparent;
+  border: 0;
   background: transparent;
   padding: 0.375rem 0.25rem;
-  border-radius: 6px;
+  border-radius: 0;
 }
 
 .path .unit .row {
@@ -350,7 +401,7 @@
 /* The chosen row has a left bar, a fill and the word "Showing". */
 .path .row[aria-current='true'] {
   border-left: 8px solid var(--accent);
-  border-radius: 0;
+  padding-left: 0.5rem;
   background: var(--selected);
 }
 
@@ -381,19 +432,14 @@
 
 .path .state.next {
   font-weight: 700;
-  color: var(--accent);
 }
 
-.path .row[aria-current='true'] .state.next {
-  color: inherit;
-}
-
+/* One grid with shared rules between the cells. */
 .path .letters {
   list-style: none;
-  padding: 0;
+  padding: 1px 0 0 1px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(6.2rem, 100%), 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(5.75rem, 100%), 1fr));
 }
 
 .path .letters li {
@@ -403,11 +449,13 @@
   align-items: center;
   text-align: center;
   border: 2px dashed var(--line);
-  border-radius: 10px;
+  margin: -1px 0 0 -1px;
   padding: 0.125rem 0.25rem 0.375rem;
 }
 
+/* Above its neighbors, so that the whole border shows. */
 .path .letters li.on {
+  z-index: 1;
   border: 2px solid var(--accent);
   background: var(--selected);
 }
@@ -417,17 +465,20 @@
 }
 
 .path .skeleton {
-  height: 44px;
-  border-radius: 8px;
+  height: 56px;
+  border-radius: var(--radius);
   background: var(--surface);
   border: 1px dashed var(--line);
   margin: 0.625rem 0;
 }
 
 @media (forced-colors: active) {
-  .path .chip[aria-pressed='true'],
-  .path .tab[aria-current='page'],
-  .path .row[aria-current='true'] {
+  .path .chip[aria-pressed='true'] {
     border-width: 5px;
+  }
+
+  /* Forced colors paint a transparent border. Only the current page shows the bar. */
+  .path .tab:not([aria-current='page']) {
+    border-color: Canvas;
   }
 }

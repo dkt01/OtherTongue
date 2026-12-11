@@ -2,6 +2,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import type { RomanizationDisplay } from '../lesson/types';
+  import { fitWord } from './fit-word';
   import type { ItemView } from './items';
   import { AUDIO_FAILED, NO_AUDIO } from './messages';
   import PlayControl from './PlayControl.svelte';
@@ -44,7 +45,7 @@
 </script>
 
 <div class="word">
-  <p class="huge" lang="te">{item.script}</p>
+  <p class="huge" lang="te" use:fitWord={item.script}>{item.script}</p>
   {#if shown}
     <p class="rom" tabindex="-1" bind:this={romanizationLine}>
       <span lang="te-Latn">{item.romanization}</span>
