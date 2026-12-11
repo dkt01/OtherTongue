@@ -4,15 +4,20 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
+import * as appLimits from '../../../apps/web/src/lib/packs/limits.ts';
 import { buildPack, idsOf, NOT_SHIPPED, PackError, SHIPPED } from '../src/pack/build.ts';
 import type { BuiltPack } from '../src/pack/build.ts';
 import {
+  MAX_ASSET_BYTES,
+  MAX_MANIFEST_BYTES,
   MAX_PACK_BYTES,
+  MAX_PACK_FILES,
   MIN_APP_VERSION,
   PACK_ATTRIBUTION,
   type PackLexeme,
 } from '../src/pack/format.ts';
 import { readLock } from '../src/pack/lock.ts';
+import { recordOverrides } from '../src/pack/release.ts';
 import { writePack } from '../src/pack/write.ts';
 import type { Corpus } from '../src/records.ts';
 import { validateContent } from '../src/validate.ts';
@@ -293,6 +298,47 @@ describe('pack build', () => {
     assert.equal(build(corpus).packBytes.byteLength, MAX_PACK_BYTES - 1);
     kannu.rec.script = 'a'.repeat(room);
     assert.throws(() => build(corpus), /below/);
+  });
+
+  const withAssets = (assets: { path: string; bytes: Uint8Array }[]) =>
+    buildPack({ corpus: corpusOf(), language: 'te', version: 1, assets });
+  const emptyFiles = (count: number, name = (i: number) => `a/${i}`) =>
+    Array.from({ length: count }, (_, i) => ({ path: name(i), bytes: new Uint8Array() }));
+
+  test('has the same limits as the app', () => {
+    assert.deepEqual(
+      [MAX_MANIFEST_BYTES, MAX_PACK_FILES, MAX_ASSET_BYTES],
+      [appLimits.MANIFEST_LIMIT, appLimits.FILES_LIMIT, appLimits.ASSETS_LIMIT],
+    );
+  });
+
+  test('a pack with too many files fails, and the limit itself passes', () => {
+    assert.equal(withAssets(emptyFiles(MAX_PACK_FILES)).manifest.files.length, MAX_PACK_FILES);
+    assert.throws(() => withAssets(emptyFiles(MAX_PACK_FILES + 1)), /at most 4096/);
+  });
+
+  test('files of more than 64 MiB in total fail, and 64 MiB passes', () => {
+    const half = Buffer.alloc(MAX_ASSET_BYTES / 2);
+    const two = [
+      { path: 'a', bytes: half },
+      { path: 'b', bytes: half },
+    ];
+    assert.equal(withAssets(two).manifest.files.length, 2);
+    assert.throws(
+      () => withAssets([...two, { path: 'c', bytes: Buffer.from('x') }]),
+      (e: unknown) => e instanceof PackError && /are 67108865 bytes/.test(e.message),
+    );
+  });
+
+  test('a manifest of more than 2 MiB fails, also after a release override', () => {
+    // 4,000 long paths: each file is inside the other limits.
+    const long = (i: number) => `a/${'x'.repeat(500)}${i}`;
+    assert.throws(() => withAssets(emptyFiles(4000, long)), /manifest .* at most 2097152/);
+    const built = withAssets([]);
+    assert.throws(
+      () => recordOverrides([built], [`te-${'x'.repeat(MAX_MANIFEST_BYTES)}`]),
+      /manifest .* at most 2097152/,
+    );
   });
 
   test('refuses a version that is not a positive integer', () => {

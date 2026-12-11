@@ -13,10 +13,10 @@ async function loadOnce(page: Page) {
 }
 
 /** Serve a pack through the real installer, with a verified audio file. */
-async function serveTestPack(page: Page) {
+async function serveTestPack(page: Page, version = 1) {
   const pack = JSON.stringify({
     packId: 'te-core',
-    version: 1,
+    version,
     schemaVersion: 1,
     items: [{ id: 'te-lex-amma', text: WORD }],
   });
@@ -24,7 +24,7 @@ async function serveTestPack(page: Page) {
   const hash = (text: string) => createHash('sha256').update(text).digest('hex');
   const manifest = {
     packId: 'te-core',
-    version: 1,
+    version,
     schemaVersion: 1,
     minAppVersion: '0.1.0',
     byteLength: Buffer.byteLength(pack),
@@ -87,6 +87,30 @@ test('with no network, the app shell, the font and a pack open after a reload', 
     return { items, file: await file?.text() };
   }, CLIP);
   expect(installed).toEqual({ items: [{ id: 'te-lex-amma', text: WORD }], file: 'clip bytes' });
+});
+
+test('an update copies an unchanged clip from the old cache', async ({ page }) => {
+  await serveTestPack(page);
+  await loadOnce(page);
+  const installed = () =>
+    page.evaluate(async () => (await window.otPacks!()).readActivePack('te-core'));
+  await expect.poll(installed).toEqual([{ id: 'te-lex-amma', text: WORD }]);
+
+  await page.unroute('**/packs/te-core/**');
+  await serveTestPack(page, 2);
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+  const result = await page.evaluate(
+    async (clip) => {
+      const packs = await window.otPacks!();
+      const outcome = await packs.installLatestPack('te-core');
+      const file = await (await caches.open('ot-pack-te-core-v2')).match(clip);
+      return { outcome, file: await file?.text() };
+    },
+    CLIP.replace('/1/', '/2/'),
+  );
+  expect(result).toEqual({ outcome: 'installed', file: 'clip bytes' });
+  expect(requests).toEqual(['/packs/te-core/manifest.json', '/packs/te-core/2/pack.json']);
 });
 
 test('with no network, a new tab on any app path gets the app shell', async ({ page, context }) => {

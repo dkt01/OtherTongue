@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { version as appVersion } from '../../../package.json';
 import { openContentDb } from './db';
+import { ASSETS_LIMIT, FILES_LIMIT, MANIFEST_LIMIT } from './limits';
 import {
   cleanupPacks,
   initializePacks,
@@ -22,7 +23,8 @@ const cacheApi = {
       put: async (url: string, response: Response) => {
         entries.set(url, response);
       },
-      match: async (url: string) => entries.get(url),
+      // A real cache gives a new response each time, so a read does not use up the entry.
+      match: async (url: string) => entries.get(url)?.clone(),
       keys: async () => [...entries.keys()].map((url) => ({ url })),
       delete: async (request: Request) => entries.delete(request.url),
     };
@@ -122,7 +124,7 @@ describe('content packs', () => {
       db.close();
     }
   });
-  it('recovers staging and never exposes a partially staged version', async () => {
+  it('never exposes a partially staged version, and removes it when the install fails', async () => {
     await serve(1);
     await installPack('te-core', 1);
     await serve(2, 501);
@@ -132,7 +134,6 @@ describe('content packs', () => {
         throw new Error('tab closed');
       }),
     ).rejects.toThrow('tab closed');
-    await recoverPacks();
     const db = await openContentDb();
     expect(await db.packs.count()).toBe(1);
     expect(await db.packItems.count()).toBe(2);
@@ -213,13 +214,11 @@ describe('content packs', () => {
   it('refuses oversized manifests, oversized asset sets, and external origins', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response('x'.repeat(256 * 1024 + 1))),
+      vi.fn(async () => new Response('x'.repeat(MANIFEST_LIMIT + 1))),
     );
     await expect(installLatestPack('te-core')).rejects.toThrow('size mismatch');
     await serve(1, 2, (m) => {
-      m.files = [
-        { path: 'audio/a.opus', byteLength: 32 * 1024 * 1024 + 1, sha256: '0'.repeat(64) },
-      ];
+      m.files = [{ path: 'audio/a.opus', byteLength: ASSETS_LIMIT + 1, sha256: '0'.repeat(64) }];
     });
     await expect(installPack('te-core', 1)).rejects.toThrow('incompatible');
     await expect(installPack('te-core', 1, 'https://example.com/packs/')).rejects.toThrow(
@@ -235,22 +234,24 @@ describe('content packs', () => {
     expect(calls.every(([, options]) => options?.redirect === 'error')).toBe(true);
   });
 
-  it('times out and aborts a stalled response', async () => {
-    const realSetTimeout = globalThis.setTimeout;
-    const timer = vi
-      .spyOn(globalThis, 'setTimeout')
-      .mockImplementation((handler, delay, ...args) =>
-        realSetTimeout(handler, delay === 30_000 ? 5 : delay, ...args),
-      );
+  it('times out and aborts a request that gets no response', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
+      const asked = Promise.withResolvers<void>();
       vi.stubGlobal(
         'fetch',
-        vi.fn(() => new Promise<Response>(() => {})),
+        vi.fn(() => {
+          asked.resolve();
+          return new Promise<Response>(() => {});
+        }),
       );
-      await expect(installLatestPack('te-core')).rejects.toThrow('timed out');
+      const result = expect(installLatestPack('te-core')).rejects.toThrow('timed out');
+      await asked.promise;
+      await vi.advanceTimersByTimeAsync(30_000);
+      await result;
       expect(vi.mocked(fetch).mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
     } finally {
-      timer.mockRestore();
+      vi.useRealTimers();
     }
     await serve(1);
     await expect(installLatestPack('te-core')).resolves.toBe('installed');
@@ -304,9 +305,9 @@ describe('content packs', () => {
       },
     ],
     [
-      'more than 1,024 files',
+      'more than 4,096 files',
       (m) => {
-        m.files = Array.from({ length: 1025 }, (_, i) => ({
+        m.files = Array.from({ length: FILES_LIMIT + 1 }, (_, i) => ({
           path: `a/${i}`,
           byteLength: 0,
           sha256: '0'.repeat(64),
@@ -320,12 +321,32 @@ describe('content packs', () => {
     await expectNothingWritten();
   });
 
-  // The longer timeout is for a busy machine: 1,024 files can take more than the 5 s default.
-  it('accepts a manifest with 1,024 files', async () => {
-    const files = Object.fromEntries(Array.from({ length: 1024 }, (_, i) => [`a/f${i}x`, '']));
-    await serve(1, 2, undefined, { files });
-    await expect(installPack('te-core', 1)).resolves.toBe('installed');
-  }, 60_000);
+  // The check of the manifest comes before the first file request. So an install that fails at
+  // that request has accepted the manifest, and the test needs no real files.
+  it.each<[string, { byteLength: number; count: number }]>([
+    ['4,096 files', { byteLength: 0, count: FILES_LIMIT }],
+    ['files of 64 MiB in total', { byteLength: ASSETS_LIMIT, count: 1 }],
+    ['the audio set: 3,000 clips of 14 MiB', { byteLength: 4900, count: 3000 }],
+  ])('accepts a manifest with %s', async (_name, { byteLength, count }) => {
+    await serve(1, 2, (m) => {
+      // The fields of an audio entry (ADR-0009 section 10), so that the manifest has its real size.
+      m.files = Array.from({ length: count }, (_, i) => ({
+        path: `audio/${String(i).padStart(64, '0')}.webm`,
+        byteLength,
+        sha256: '0'.repeat(64),
+        synthetic: true,
+        generator:
+          'parler-tts:ai4bharat/indic-parler-tts@660bc53c64ae83150613264111708a0465211237:te-lalitha-v1',
+      }));
+    });
+    const served = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (String(url).endsWith('.webm')) throw new TypeError('file request');
+      return served(url, init);
+    });
+    await expect(installPack('te-core', 1)).rejects.toThrow('file request');
+    await expectNothingWritten();
+  });
 
   type Served = Record<string, unknown> & { items: unknown[] };
   it.each<[string, (pack: Served) => void]>([
@@ -456,7 +477,171 @@ describe('content packs', () => {
     await expect(installLatestPack('te-core')).rejects.toThrow('size mismatch');
     expect(cancel).toHaveBeenCalled();
     expect(vi.mocked(fetch).mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
-    // The limit is 256 KiB: five chunks of 64 KiB pass it.
-    expect(pulled).toBeLessThanOrEqual(6);
+    // 33 chunks of 64 KiB pass the limit of 2 MiB.
+    expect(pulled).toBeLessThanOrEqual(MANIFEST_LIMIT / (64 * 1024) + 2);
+  });
+
+  it('removes the rows and the cache of an install that the tab did not finish', async () => {
+    await serve(1);
+    await installPack('te-core', 1);
+    const db = await openContentDb();
+    await db.packs.put({ packId: 'te-core', version: 2, state: 'staging', files: [] });
+    await db.packItems.put({ packId: 'te-core', version: 2, itemId: 'item-0', data: {} });
+    await cacheApi.open('ot-pack-te-core-v2');
+    await recoverPacks();
+    expect(await db.packs.count()).toBe(1);
+    expect(await db.packItems.count()).toBe(2);
+    db.close();
+    expect([...store.keys()]).toEqual(['ot-pack-te-core-v1']);
+  });
+
+  it('keeps the old version when the device has no room for a file', async () => {
+    await serve(1, 2, undefined, { files: { 'audio/a.opus': 'clip' } });
+    await installPack('te-core', 1);
+    await serve(2, 2, undefined, { files: { 'audio/b.opus': 'new clip' } });
+    vi.stubGlobal('caches', {
+      ...cacheApi,
+      open: async (name: string) => ({
+        ...(await cacheApi.open(name)),
+        put: async () => {
+          throw new DOMException('full', 'QuotaExceededError');
+        },
+      }),
+    });
+    await expect(installPack('te-core', 2)).rejects.toThrow('full');
+    expect((await readActivePack('te-core'))?.[0]?.text).toBe('v1');
+    expect([...store.keys()]).toEqual(['ot-pack-te-core-v1']);
+  });
+
+  const requested = () => vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).pathname);
+  const cachedText = async (version: number, path: string) => {
+    const key = new URL(`/packs/te-core/${version}/${path}`, location.origin).href;
+    return (await (await cacheApi.open(`ot-pack-te-core-v${version}`)).match(key))?.text();
+  };
+
+  it('copies a file that the active version has, and downloads only the others', async () => {
+    await serve(1, 2, undefined, {
+      files: { 'audio/same.opus': 'same clip', 'audio/old.opus': 'old clip' },
+      headers: { 'Content-Type': 'audio/ogg' },
+    });
+    await installPack('te-core', 1);
+    // The same bytes under another name: the hash decides, not the path.
+    await serve(2, 2, undefined, {
+      files: { 'audio/renamed.opus': 'same clip', 'audio/new.opus': 'new clip' },
+    });
+    await installPack('te-core', 2);
+    expect(requested()).toEqual([
+      '/packs/te-core/manifest.json',
+      '/packs/te-core/2/pack.json',
+      '/packs/te-core/2/audio/new.opus',
+    ]);
+    await cleanupPacks();
+    expect(await cachedText(2, 'audio/renamed.opus')).toBe('same clip');
+    expect(await cachedText(2, 'audio/new.opus')).toBe('new clip');
+    const key = new URL('/packs/te-core/2/audio/renamed.opus', location.origin).href;
+    const copy = await (await cacheApi.open('ot-pack-te-core-v2')).match(key);
+    expect(copy?.headers.get('Content-Type')).toBe('audio/ogg');
+  });
+
+  it.each<[string, (entries: Map<string, Response>) => void]>([
+    ['is gone', (entries) => entries.clear()],
+    [
+      'has other bytes',
+      (entries) => {
+        for (const key of entries.keys()) entries.set(key, new Response('bad bytes'));
+      },
+    ],
+  ])('downloads a file again when its old cached copy %s', async (_name, damage) => {
+    const files = { 'audio/a.opus': 'good clip' };
+    await serve(1, 2, undefined, { files });
+    await installPack('te-core', 1);
+    damage(store.get('ot-pack-te-core-v1')!);
+    await serve(2, 2, undefined, { files });
+    await installPack('te-core', 2);
+    expect(requested()).toContain('/packs/te-core/2/audio/a.opus');
+    expect(await cachedText(2, 'audio/a.opus')).toBe('good clip');
+  });
+
+  it('does not download a font that is cached already', async () => {
+    const files = { 'fonts/sign.woff2': 'font bytes' };
+    await serve(1, 2, undefined, { files });
+    await installPack('te-core', 1);
+    await serve(2, 2, undefined, { files });
+    await installPack('te-core', 2);
+    expect(requested()).not.toContain('/packs/te-core/2/fonts/sign.woff2');
+  });
+});
+
+describe('the download deadline', () => {
+  afterEach(() => vi.useRealTimers());
+
+  /**
+   * Install a pack with one file of `size` bytes whose body the test sends piece by piece.
+   * Time is fake, so a wait of many minutes takes no real time.
+   */
+  async function startSlowInstall(size: number) {
+    const body = 'a'.repeat(size);
+    await serve(1, 2, undefined, { files: { 'audio/long.opus': body } });
+    const served = vi.mocked(fetch).getMockImplementation()!;
+    const asked = Promise.withResolvers<ReadableStreamDefaultController<Uint8Array>>();
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (!String(url).endsWith('long.opus')) return served(url, init);
+      return new Response(
+        new ReadableStream<Uint8Array>({ start: (controller) => asked.resolve(controller) }),
+      );
+    });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let outcome = 'running';
+    const done = installPack('te-core', 1).then(
+      (result) => (outcome = result),
+      (error: Error) => (outcome = error.message),
+    );
+    const controller = await asked.promise;
+    return {
+      done,
+      outcome: () => outcome,
+      send: (bytes: number) => controller.enqueue(new TextEncoder().encode('a'.repeat(bytes))),
+      end: () => controller.close(),
+    };
+  }
+
+  it('installs a large file that arrives slowly, over many minutes', async () => {
+    // 20 pieces of 100 KiB, one each 29 s: more than 9 minutes at about 3.5 KiB/s.
+    const piece = 100 * 1024;
+    const install = await startSlowInstall(20 * piece);
+    for (let i = 0; i < 20; i++) {
+      await vi.advanceTimersByTimeAsync(29_000);
+      expect(install.outcome()).toBe('running');
+      install.send(piece);
+    }
+    install.end();
+    await install.done;
+    expect(install.outcome()).toBe('installed');
+  });
+
+  it('fails a download that stops in the middle', async () => {
+    const install = await startSlowInstall(1024 * 1024);
+    install.send(1000);
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(install.outcome()).toBe('running');
+    await vi.advanceTimersByTimeAsync(1);
+    await install.done;
+    expect(install.outcome()).toBe('Pack fetch timed out');
+    vi.useRealTimers();
+    await expectNothingWritten();
+  });
+
+  it('fails a download that sends a byte now and then past its total deadline', async () => {
+    // 10 KiB: the total deadline is 60 s plus 10 s.
+    const install = await startSlowInstall(10 * 1024);
+    for (let i = 0; i < 3; i++) {
+      await vi.advanceTimersByTimeAsync(20_000);
+      install.send(1);
+    }
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(install.outcome()).toBe('running');
+    await vi.advanceTimersByTimeAsync(1);
+    await install.done;
+    expect(install.outcome()).toBe('Pack fetch timed out');
   });
 });
