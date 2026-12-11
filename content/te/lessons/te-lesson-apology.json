@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-apology",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Apologizing, and saying it's all right",
+  "new_items": ["te-kshaminchandi", "te-sorry", "te-parvaledu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-kshaminchandi", "te-sorry", "te-parvaledu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-kshaminchandi",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-parvaledu", "te-vellostanu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-sorry",
+        "answer": "gloss",
+        "choices": ["te-parvaledu", "te-jagratta"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-parvaledu",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-sorry", "te-jagratta"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-sorry-ravi-garu", "te-parvaledu-colloquial", "te-ex-no-problem-polite"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-no-problem-polite",
+        "answer": "gloss",
+        "choices": ["te-ex-sorry-ravi-garu", "te-ex-thank-you-polite"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": { "type": "recall", "target": "te-kshaminchandi", "prompt": "gloss" }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recall",
+        "target": "te-sorry",
+        "prompt": "gloss",
+        "accepts": ["te-kshaminchandi"]
+      }
+    },
+    { "kind": "quiz", "quiz": { "type": "recall", "target": "te-parvaledu", "prompt": "gloss" } }
+  ]
+}

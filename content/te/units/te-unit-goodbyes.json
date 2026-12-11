@@ -4,5 +4,10 @@
   "id": "te-unit-goodbyes",
   "language": "te",
   "title_en": "Goodbyes and politeness",
-  "lessons": ["te-lesson-goodbye", "te-lesson-bye-for-now"]
+  "lessons": [
+    "te-lesson-goodbye",
+    "te-lesson-bye-for-now",
+    "te-lesson-apology",
+    "te-lesson-no-welcome"
+  ]
 }
