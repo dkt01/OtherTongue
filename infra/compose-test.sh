@@ -132,7 +132,8 @@ has_env() { # container, NAME=value
 }
 has_env "$api" "OT_TRUSTED_PROXY=$caddy_address" || fail 'the API does not trust the Caddy address'
 has_env "$api" "OT_PUBLIC_ORIGIN=$OT_PUBLIC_ORIGIN" || fail 'the API does not get the public origin'
-has_env "$api" OT_SMTP_PASSWORD_FILE= || fail 'the API gets a password file without a user name'
+# Empty on purpose: without a password path the API gets no password file.
+has_env "$api" OT_SMTP_PASSWORD_FILE= || fail 'the API gets a password file without a password path'
 
 docker exec "$updater" sh -c 'test -r "$OT_DNS_UPDATER_TOKEN_FILE"'
 
@@ -176,6 +177,7 @@ migrations=$(find apps/api/migrations -name '*.up.sql' | wc -l | tr -d ' ')
 # --- Mail on: the API accepts every setting and reads the password file ---
 # The API sends no mail at start, so the relay does not need to exist.
 printf 'test-only-smtp\n' > "$tmp/smtp-password"
+# The API runs as UID 10001 and the test runner does not, so the file must be world-readable here.
 chmod 644 "$tmp/smtp-password"
 mail_settings='OT_SMTP_HOST=smtp.example.test OT_SMTP_PORT=2525 OT_SMTP_TLS=starttls
 OT_SMTP_USER=test-user OT_MAIL_FROM=noreply@mail.example.test OT_MAIL_REPLY_TO=help@example.test'

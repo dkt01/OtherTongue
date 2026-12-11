@@ -122,7 +122,7 @@ These are the settings of `infra/dns/update.sh` ([DNS updater](deploy.md#dns-upd
 | `OT_DATABASE_URL_SECRET_PATH` | Absolute path on the Docker host of the file with the database URL of the API. Compose mounts it as `/run/secrets/database_url` ([secret files](deploy.md#database-secret-files)). | none (required) | `/replace/with/absolute/path/to/database-url` | No (the file is secret) |
 | `OT_POSTGRES_PASSWORD_SECRET_PATH` | Absolute path of the file with the password of the PostgreSQL superuser. PostgreSQL reads it only at its first start. | none (required) | `/replace/with/absolute/path/to/postgres-password` | No (the file is secret) |
 | `OT_POSTGRES_APP_PASSWORD_SECRET_PATH` | Absolute path of the file with the password of the `othertongue` role, which the API uses. PostgreSQL reads it only at its first start. The database URL holds the same password. | none (required) | `/replace/with/absolute/path/to/postgres-app-password` | No (the file is secret) |
-| `OT_SMTP_PASSWORD_SECRET_PATH` | Absolute path of the file with the SMTP password on the Docker host. Compose mounts it as `/run/secrets/smtp_password`. Set it together with `OT_SMTP_USER` ([Turn on mail](deploy.md#turn-on-mail)). | `/dev/null` (an empty file) | `/replace/with/absolute/path/to/smtp-password` | No (the file is secret) |
+| `OT_SMTP_PASSWORD_SECRET_PATH` | Absolute path of the file with the SMTP password on the Docker host. Compose mounts it as `/run/secrets/smtp_password`. Set it when you set `OT_SMTP_USER` ([Turn on mail](deploy.md#turn-on-mail)). | `/dev/null` (an empty file) | `/replace/with/absolute/path/to/smtp-password` | No (the file is secret) |
 | `OT_EDGE_SUBNET_PREFIX` | First three numbers of the `/24` subnet of the network between Caddy and the API. Caddy has the address `.2` in it. Set it only if Docker says that the subnet overlaps another one. | `172.30.80` | `172.30.90` | No |
 
 The Compose file also passes these variables to the API. Their rows are in [Mail](#mail):
@@ -133,7 +133,7 @@ The Compose file also passes these variables to the API. Their rows are in [Mail
 The Compose file sets these variables of the services itself, so do not set them in the stack environment:
 
 - API: `OT_API_ADDR=0.0.0.0:8080`, `OT_LOG_FORMAT=json` and `OT_DATABASE_URL_FILE=/run/secrets/database_url` ([API](#api)).
-- API: `OT_SMTP_PASSWORD_FILE=/run/secrets/smtp_password`, only when `OT_SMTP_USER` is set.
+- API: `OT_SMTP_PASSWORD_FILE=/run/secrets/smtp_password`, only when `OT_SMTP_PASSWORD_SECRET_PATH` is set.
 - API: `OT_TRUSTED_PROXY`, the fixed address of Caddy (`172.30.80.2` by default). The API does not read it yet. Bead OtherTongue-uei.39 adds the API support for it ([sign-in spec](specs/auth.md) section 6.1).
 - PostgreSQL: `POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password`.
 

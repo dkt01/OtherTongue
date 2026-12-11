@@ -42,8 +42,9 @@ services:
       OT_SMTP_TLS: ${OT_SMTP_TLS:-}
       OT_SMTP_ALLOW_PLAINTEXT: ${OT_SMTP_ALLOW_PLAINTEXT:-}
       OT_SMTP_USER: ${OT_SMTP_USER:-}
-      # Set only with a user name: the API refuses a password file without one.
-      OT_SMTP_PASSWORD_FILE: ${OT_SMTP_USER:+/run/secrets/smtp_password}
+      # Set only with a password path. The API then refuses a password file without a user name,
+      # and a user name with an empty file, so a mistake stops the start.
+      OT_SMTP_PASSWORD_FILE: ${OT_SMTP_PASSWORD_SECRET_PATH:+/run/secrets/smtp_password}
       OT_MAIL_FROM: ${OT_MAIL_FROM:-}
       OT_MAIL_REPLY_TO: ${OT_MAIL_REPLY_TO:-}
     secrets:
