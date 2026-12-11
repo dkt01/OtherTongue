@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pedda",
+  "language": "te",
+  "script": "పెద్ద",
+  "romanization_iso15919": "pedda",
+  "romanization_casual": ["pedda", "peddha"],
+  "gloss_en": ["big", "elder"],
+  "part_of_speech": "adjective",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-pedda",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story dialogue: a very large photo gallery",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-time-terrorists",
+      "locator": "Narration: a loud alarm",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-34. Seen 34 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

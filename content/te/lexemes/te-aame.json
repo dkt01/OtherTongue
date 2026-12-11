@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-aame",
+  "language": "te",
+  "script": "ఆమె",
+  "romanization_iso15919": "āme",
+  "romanization_casual": ["aame", "ame"],
+  "gloss_en": ["she"],
+  "part_of_speech": "pronoun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-wikt-aame",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The page labels it slightly formal. This does not agree with the register of this entry."
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Narration about a woman",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Narration about a grandmother",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "questions": ["pending-wrd-aame-aavida", "pending-wrd-aame-register"],
+  "note": "Core entry list WRD-05. Seen 60 times as a separate word in five Eemaata stories of December 2026. ఆవిడ is a more polite word (core entry list). The stories also use it. Register conflict: Wiktionary says slightly formal, and this entry says neutral (agent judgement, no cited source).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

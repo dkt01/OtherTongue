@@ -136,6 +136,8 @@ jobs:
           sh infra/compose-test.sh
       - name: Test the certificate job
         run: sh infra/acme/test.sh
+      - name: Test the database backup and restore
+        run: sh infra/backup/test.sh
       - name: Save the tested image
         if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
         run: docker save caddy-test -o caddy-image.tar

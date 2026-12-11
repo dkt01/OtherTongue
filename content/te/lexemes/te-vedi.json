@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-vedi",
+  "language": "te",
+  "script": "వేడి",
+  "romanization_iso15919": "vēḍi",
+  "romanization_casual": ["vedi", "veedi"],
+  "gloss_en": ["hot", "heat"],
+  "part_of_speech": "adjective",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-vedi",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Story dialogue: drinking hot water",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Narration: the hot rays of the sun",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-39. Seen 3 times as a separate word in five Eemaata stories of December 2026. It is also a noun (heat).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

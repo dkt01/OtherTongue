@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-adi",
+  "language": "te",
+  "script": "అది",
+  "romanization_iso15919": "adi",
+  "romanization_casual": ["adi", "adhi"],
+  "gloss_en": ["that", "it or she (away from the speaker)"],
+  "part_of_speech": "pronoun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-adi",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Narration about a poem",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story dialogue about what someone means",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "questions": ["pending-wrd-adi-person"],
+  "note": "Core entry list WRD-10. Seen 21 times as a separate word in five Eemaata stories of December 2026. Calling a woman అది can be rude (agent knowledge, not checked).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-roju",
+  "language": "te",
+  "script": "రోజు",
+  "romanization_iso15919": "rōju",
+  "romanization_casual": ["roju", "rooju"],
+  "gloss_en": ["day"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-roju",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Narration: the next day",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-time-terrorists",
+      "locator": "Story dialogue: the day before a march",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-21. Seen 13 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

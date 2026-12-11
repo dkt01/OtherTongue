@@ -11,6 +11,7 @@ import {
   reviewers,
   schemaDir,
   tags,
+  reusedTree,
   tempFolder,
   validTree,
   writeTree,
@@ -25,7 +26,7 @@ const SOURCE = 'te/sources/te-src-seed-body-parts.json';
 const LANGUAGE = 'te/language.json';
 
 function run(tree: Map<string, Json | string>) {
-  return validateContent({ root: writeTree(tree), schemaDir }).errors;
+  return validateContent({ root: reusedTree(tree), schemaDir }).errors;
 }
 
 /** Validate a tree after `edit` changed one file. */

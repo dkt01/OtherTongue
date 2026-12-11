@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-nenu",
+  "language": "te",
+  "script": "నేను",
+  "romanization_iso15919": "nēnu",
+  "romanization_casual": ["nenu", "neenu"],
+  "gloss_en": ["I"],
+  "part_of_speech": "pronoun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-wikt-nenu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Story dialogue: a speaker says what they did",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Narration in the first person",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-01. Seen 44 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-telupu",
+  "language": "te",
+  "script": "తెలుపు",
+  "romanization_iso15919": "telupu",
+  "romanization_casual": ["thelupu", "telupu"],
+  "gloss_en": ["white (the colour)"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-telupu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-wikt-tella",
+      "locator": "Telugu entry",
+      "supports": ["existence"],
+      "note": "The page gives the adjective తెల్ల, white."
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Narration: white in a person's hair",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "questions": ["pending-wrd-colour-forms"],
+  "note": "Core entry list WRD-31. Seen 2 times as a separate word in five Eemaata stories of December 2026. Before a noun, use the adjective తెల్ల (tella). The same spelling is also a verb meaning to tell (formal).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

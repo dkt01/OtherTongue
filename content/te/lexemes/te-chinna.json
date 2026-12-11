@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-chinna",
+  "language": "te",
+  "script": "చిన్న",
+  "romanization_iso15919": "cinna",
+  "romanization_casual": ["chinna", "china"],
+  "gloss_en": ["small", "younger"],
+  "part_of_speech": "adjective",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-chinna",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Narration: a small space behind a house",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Story dialogue: a complaint about a small bundle",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-35. Seen 27 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

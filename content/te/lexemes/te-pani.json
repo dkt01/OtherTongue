@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pani",
+  "language": "te",
+  "script": "పని",
+  "romanization_iso15919": "pani",
+  "romanization_casual": ["pani"],
+  "gloss_en": ["work", "task"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-pani",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Narration: a woman goes out on a task",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-time-terrorists",
+      "locator": "Story dialogue: a speaker proposes one thing to do",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-20. Seen 11 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

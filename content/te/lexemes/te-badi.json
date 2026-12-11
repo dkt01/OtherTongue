@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-badi",
+  "language": "te",
+  "script": "బడి",
+  "romanization_iso15919": "baḍi",
+  "romanization_casual": ["badi"],
+  "gloss_en": ["school"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-badi",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Narration: a girl leaves school",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "questions": ["pending-wrd-badi-school"],
+  "note": "Core entry list WRD-18. Seen once as a separate word in five Eemaata stories of December 2026. The stories also use the English loan స్కూల్. The core entry list says that బడి may be more rural or Telangana use (no source).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

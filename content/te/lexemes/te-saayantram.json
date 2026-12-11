@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-saayantram",
+  "language": "te",
+  "script": "సాయంత్రం",
+  "romanization_iso15919": "sāyaṁtraṁ",
+  "romanization_casual": ["saayanthram", "saayantram", "sayanthram", "sayantram"],
+  "gloss_en": ["evening"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-saayantramu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Narration of a daily routine",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Story dialogue: a deadline for a fee",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-23. Seen 10 times as a separate word in five Eemaata stories of December 2026. The Wiktionary page has the longer written form సాయంత్రము.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pasupu",
+  "language": "te",
+  "script": "పసుపు",
+  "romanization_iso15919": "pasupu",
+  "romanization_casual": ["pasupu"],
+  "gloss_en": ["yellow", "turmeric"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-pasupu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Description of the paint on a tractor",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Narration: a yellow rose plant",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-33. Seen 4 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

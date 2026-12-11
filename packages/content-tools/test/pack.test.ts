@@ -21,6 +21,7 @@ import {
   rec,
   repoRoot,
   schemaDir,
+  reusedTree,
   tempFolder,
   validTree,
   writeTree,
@@ -63,7 +64,7 @@ const EXPECTED_IDS = [
 function corpusOf(edit: (tree: Tree) => void = () => {}): Corpus {
   const tree = validTree();
   edit(tree);
-  const { errors, corpus } = validateContent({ root: writeTree(tree), schemaDir });
+  const { errors, corpus } = validateContent({ root: reusedTree(tree), schemaDir });
   assert.deepEqual(errors, []);
   return corpus;
 }

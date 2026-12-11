@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-manchi",
+  "language": "te",
+  "script": "మంచి",
+  "romanization_iso15919": "maṁci",
+  "romanization_casual": ["manchi"],
+  "gloss_en": ["good"],
+  "part_of_speech": "adjective",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-manchi",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story dialogue: a good family",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-38. Seen 6 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
