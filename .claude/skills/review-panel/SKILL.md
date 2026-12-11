@@ -14,6 +14,8 @@ Follow `docs/factory.md`. Reviewers report. They do not change files.
 - Find the bead id in the PR title, body or commits (`Refs: <id>`). Run `bd show <id>` for the acceptance criteria.
 
 ## 2. Choose reviewers
+These rules are for panel run 1. For a later run, see [Panel runs 2 and later](#panel-runs-2-and-later).
+
 Always: `code-quality`, `skeptic`.
 
 Add a reviewer when a changed path matches:
@@ -39,14 +41,38 @@ If only docs changed, use `docs-proofreader` and `skeptic` only. Add `accessibil
 
 Check that the `needs native speaker` label and the packet's `Native speaker` row agree with `docs/factory.md` section 5.
 
-For panel runs 2 and later, use the smaller set in `/build-bead` section 7. Keep every reviewer whose row in the table above matches a file or content that the fix changed.
-
 An accessibility BLOCKER or MAJOR that is deferred, not fixed, becomes a bug bead with label `accessibility`: P0 for a BLOCKER, P1 for a MAJOR.
+
+### Panel runs 2 and later
+These runs check the fix, not the whole PR again.
+
+1. Find the previous panel comment: the `## Review panel run <n>` comment with the highest number. Its `Reviewed head` line gives `<reviewed-head>`.
+2. Get the fix diff. Run `git fetch origin`. Then run both commands. `<head>` is `headRefOid` and `<base>` is `baseRefName` (section 1).
+   ```sh
+   git log --no-merges --cherry-pick --right-only -p <reviewed-head>...<head> --not origin/<base>
+   git log --merges --remerge-diff -p <reviewed-head>..<head> --not origin/<base>
+   ```
+   The first command has three dots. It shows the new commits of the PR. It omits commits from the base and commits that a rebase copied without a change. The second command has two dots. It shows how merge conflicts were resolved. The fix diff is the output of both commands. `--remerge-diff` needs Git 2.36 or later. If the two commands succeed but show no diff, the fix diff is empty. Continue with step 4.
+3. If the comment has no `Reviewed head` line, or a command fails, do this run as run 1: the same reviewer rules and the same brief.
+4. The open findings of a reviewer are the BLOCKER and MAJOR findings with its name in the previous panel comment. Such a finding stops being open only in these cases:
+   - The panel rejected it. That comment lists it under `Rejected findings`.
+   - The human accepted it in a logged override (`docs/factory.md` rule 12). A bead note has the human's exact words and the local date, and the Review Packet lists the finding.
+   - It is an accessibility finding that became a bug bead with label `accessibility` (see the rule above this subsection). The bug bead records it.
+
+   Any other deferred finding stays open.
+5. Start only these reviewers:
+   - the `skeptic`, in every run;
+   - the reviewers with an open finding;
+   - the reviewers whose row in the table above matches a file or content in the fix diff.
+
+   Do not start any other reviewer. `code-quality` has no row in the table, so it runs only if it has an open finding.
 
 ## 3. Run the reviewers in parallel
 Run `date -u +%FT%TZ` before you start the reviewers, and again after the last one ends. Keep both times for the report.
 
-Start all the reviewers in one message with the Agent tool. Give each one the same short brief:
+Start all the reviewers in one message with the Agent tool.
+
+In panel run 1, give each one the same short brief:
 
 ```
 Review PR #<n> (<title>) in repo <owner/repo>. Base <base>, head <headRefOid>.
@@ -55,6 +81,21 @@ Read the diff yourself (gh pr diff <n>). Read nearby code as needed.
 Report in the finding format from docs/factory.md section 4. End with the VERDICT line.
 Stay in your role. Do not change files.
 Do not check out the branch. Read it with gh pr diff <n> or git show.
+```
+
+In panel runs 2 and later, give each one this brief. Fill in the two commands from section 2. List only the open findings of that reviewer.
+
+```
+Review the fix in PR #<n> (<title>) in repo <owner/repo>. Base <base>, head <headRefOid>, reviewed head <reviewed-head>.
+Bead <id>. Acceptance criteria: <list>.
+Your open findings: <each one with severity, file:line, problem and fix, or "none">
+Read the fix diff yourself with these commands: <the two commands>
+Check each open finding. If it is not fixed, report it again.
+Look for new problems that the fix caused. Read nearby code as needed.
+Do not review the unchanged parts of the PR again. If you see a BLOCKER or MAJOR there, report it.
+Report in the finding format from docs/factory.md section 4. End with the VERDICT line.
+Stay in your role. Do not change files.
+Do not check out the branch. Read it with git log or git show.
 ```
 
 ## 4. Merge the findings
