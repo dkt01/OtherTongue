@@ -7,11 +7,18 @@
 // Blocks: commits on a protected branch, pushes to a protected branch,
 // skipping git hooks, and merging pull requests (only the human merges).
 //
+// Merges are blocked as `gh pr merge`, `gh stack merge`, a merge URL or
+// mutation in `gh api`, a merge URL in `curl`, and the commands that install a
+// gh alias.
+//
 // The command is lexed (quotes, escapes, heredocs), so words inside commit
-// messages do not count. The hook follows `cd X`, `git -C X` and
-// `git checkout/switch` inside one command, so it checks the branch the
-// command really acts on. It cannot see inside wrapped shells
-// (`bash -c "..."`); GitHub branch protection is the second line.
+// messages do not count. The same rules apply after wrapper programs
+// (`timeout`, `xargs`, `env`, `nice`, `sudo`) and shell keywords (`if`, `do`,
+// ...), inside the string of `bash -c`, `sh -c`, `eval`, `iex` and `cmd /c`,
+// and to the program that `Start-Process` starts. The hook follows `cd X`,
+// `git -C X` and `git checkout/switch` inside one command, so it checks the
+// branch the command really acts on. It guards against mistakes and is not a
+// sandbox: see "Known gaps" in README.md.
 import { execFileSync } from 'node:child_process';
 import {
   readEvent,
@@ -43,6 +50,9 @@ if (!command) process.exit(0);
 const codex = process.argv.includes('codex');
 let dialects = [event.tool_name === 'PowerShell' ? 'powershell' : 'bash'];
 if (codex && process.platform === 'win32') dialects = ['bash', 'powershell'];
+
+// REST paths that merge a pull request, or one branch into another.
+const MERGE_URL = /pulls\/\d+\/merge\b|repos\/[^/\s]+\/[^/\s]+\/merges\b/;
 
 const MERGE_TEXT = [
   /\bgh(\.exe)?\b[^\n;|&]*\bpr\s+merge\b/i,
@@ -83,18 +93,96 @@ function branchIn(dir) {
 const isGit = (t) => /(^|[\\/])git(\.exe)?$/i.test(t);
 const isProtected = (b) => PROTECTED_BRANCHES.has(b);
 
-function check(tokens) {
-  // Skip leading VAR=value assignments and wrapper words (env, command, time, ...).
+// Wrapper programs that run the command after their own options. `short` and
+// `long` name the options whose value is the next token. `operands` counts the
+// arguments before the command (the duration of `timeout`).
+const WRAPPERS = {
+  env: { short: 'uC', long: ['--unset', '--chdir'] },
+  nice: { short: 'n', long: ['--adjustment'] },
+  sudo: {
+    short: 'CDghpRrtTUu',
+    long: ['--user', '--group', '--host', '--prompt', '--chdir', '--role', '--type'],
+  },
+  timeout: { short: 'ks', long: ['--signal', '--kill-after'], operands: 1 },
+  xargs: {
+    short: 'adEILnPs',
+    long: ['--arg-file', '--delimiter', '--max-args', '--max-procs', '--max-chars'],
+  },
+};
+const WRAPPER = /(?:^|[\\/])(env|nice|sudo|timeout|xargs)(?:\.exe)?$/i;
+const PLAIN_PREFIX = /^(command|builtin|time|exec|nohup|rtk|&|if|then|elif|else|do|while|until|!)$/;
+
+/** Drop leading VAR=value assignments, shell keywords and wrappers with their options. */
+function unwrap(tokens) {
   let k = 0;
-  while (
-    k < tokens.length &&
-    (/^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[k]) ||
-      /^(env|command|builtin|time|exec|nohup|sudo|nice|rtk|&)$/.test(tokens[k]) ||
-      (tokens[k] === 'proxy' && tokens[k - 1] === 'rtk'))
-  ) {
-    k++;
+  while (k < tokens.length) {
+    const word = tokens[k];
+    const wrapper = word.match(WRAPPER)?.[1].toLowerCase();
+    if (wrapper) {
+      const { short, long, operands = 0 } = WRAPPERS[wrapper];
+      // `-n 10` and `-Eu me` take the next token. `-n10` and `--user=me` do not.
+      const takesNext = new RegExp(`^-[^-${short}]*[${short}]$`);
+      k++;
+      while (tokens[k]?.startsWith('-')) {
+        const option = tokens[k++];
+        if (long.includes(option) || takesNext.test(option)) k++;
+      }
+      k += operands;
+    } else if (
+      /^[A-Za-z_][A-Za-z0-9_]*=/.test(word) ||
+      PLAIN_PREFIX.test(word) ||
+      (word === 'proxy' && tokens[k - 1] === 'rtk')
+    ) {
+      k++;
+    } else {
+      break;
+    }
   }
-  const t = tokens.slice(k);
+  return tokens.slice(k);
+}
+
+/** The script of `bash -c "..."` or `sh -lc "..."`. Undefined for any other call. */
+function shellScript(args) {
+  let hasC = false;
+  for (let i = 0; i < args.length; i++) {
+    if (!/^[-+]/.test(args[i])) return hasC ? args[i] : undefined;
+    if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(args[i])) hasC = true;
+    if (/^[-+][a-zA-Z]*[oO]$/.test(args[i])) i++; // -o pipefail
+  }
+  return undefined;
+}
+
+/** The command that `Start-Process` starts, if it is git or a GitHub CLI. */
+function startedCommand(args) {
+  const program = /(^|[\\/])(gh|gh-stack|gs|git)(\.exe)?$/i;
+  const fileFlag = args.findIndex((a) => /^-FilePath$/i.test(a));
+  const file = fileFlag === -1 ? args.find((a) => program.test(a)) : args[fileFlag + 1];
+  if (!program.test(file ?? '')) return [];
+  // The arguments follow -ArgumentList, or else the program name.
+  const listFlag = args.findIndex((a) => /^-(ArgumentList|Args)$/i.test(a));
+  const rest = args.slice((listFlag === -1 ? args.indexOf(file) : listFlag) + 1);
+  // `'pr', 'merge'` and "pr merge" are the same arguments.
+  return [file, ...lex(rest.join(' ').replaceAll(',', ' '), 'powershell').flat()];
+}
+
+/** Check every command in a script. */
+function checkScript(script, dialect, depth = 0) {
+  // `gh api` fills in {owner} and {repo}. The lexer would split a URL at a brace.
+  const text = script.replace(/\{(owner|repo|branch)\}/g, '$1');
+  for (const tokens of lex(text, dialect)) check(tokens, depth);
+}
+
+/** A child shell: a `cd` inside it does not change the directory of the outer command. */
+function inChildShell(run) {
+  const outer = cwd;
+  run();
+  cwd = outer;
+}
+
+function check(tokens, depth) {
+  if (depth > 5)
+    block('too many commands wrapped in each other. Run the inner command on its own.');
+  const t = unwrap(tokens);
   if (!t.length) return;
   const head = t[0];
 
@@ -102,6 +190,38 @@ function check(tokens) {
     block(
       'do not start an interactive shell. Codex runs no hook on the input you type into it. Run each command on its own.',
     );
+
+  // Commands that are given as a string.
+  if (/(^|[\\/])(bash|sh)(\.exe)?$/i.test(head)) {
+    const script = shellScript(t.slice(1));
+    if (script !== undefined) inChildShell(() => checkScript(script, 'bash', depth + 1));
+    return;
+  }
+  if (/(^|[\\/])cmd(\.exe)?$/i.test(head)) {
+    // Git Bash users write //c.
+    const flag = t.findIndex((a) => /^\/\/?[ck]$/i.test(a));
+    if (flag === -1) return;
+    const inner = t.slice(flag + 1);
+    // The PowerShell lexer keeps the backslashes of Windows paths.
+    inChildShell(() =>
+      inner.length === 1 ? checkScript(inner[0], 'powershell', depth + 1) : check(inner, depth + 1),
+    );
+    return;
+  }
+  if (head === 'eval') return checkScript(t.slice(1).join(' '), 'bash', depth + 1);
+  if (/^(iex|Invoke-Expression)$/i.test(head)) {
+    const script = t.slice(1).filter((a) => !/^-Command$/i.test(a));
+    return checkScript(script.join(' '), 'powershell', depth + 1);
+  }
+  if (/^(Start-Process|saps|start)$/i.test(head)) {
+    return check(startedCommand(t.slice(1)), depth + 1);
+  }
+
+  if (/(^|[\\/])curl(\.exe)?$/i.test(head)) {
+    if (t.some((a) => MERGE_URL.test(a)))
+      block('agents must not merge pull requests or branches (curl merge URL). The human merges.');
+    return;
+  }
 
   // Directory changes.
   if (/^(cd|pushd|Set-Location|sl|Push-Location)$/i.test(head)) {
@@ -135,6 +255,8 @@ function check(tokens) {
       g.slice(ext + 2).some((a) => /stack|merge/.test(a))
     )
       block('do not make a gh alias for stack or merge commands.');
+    if (g[ext] === 'alias' && g[ext + 1] === 'import')
+      block('do not run gh alias import. It can install a wrapper that skips this hook.');
     if (g[ext] === 'stack' && g[ext + 1] === 'alias')
       block('do not run gh stack alias. It installs a wrapper that skips this hook.');
     if (g[ext] === 'stack' && g[ext + 1] === 'merge')
@@ -146,8 +268,10 @@ function check(tokens) {
       t.some((a) => /\b(mergePullRequest|enablePullRequestAutoMerge|mergeBranch)\b/i.test(a))
     )
       block('agents must not merge pull requests (GraphQL merge mutation). The human merges.');
-    if (g[0] === 'api' && t.some((a) => /pulls\/\d+\/merge\b/.test(a))) {
-      block('agents must not merge pull requests (gh api .../merge). The human merges.');
+    if (g[0] === 'api' && t.some((a) => MERGE_URL.test(a))) {
+      block(
+        'agents must not merge pull requests or branches (gh api merge URL). The human merges.',
+      );
     }
     return;
   }
@@ -234,7 +358,7 @@ function check(tokens) {
 for (const dialect of dialects) {
   cwd = baseCwd;
   branchOverride.clear();
-  for (const tokens of lex(command, dialect)) check(tokens);
+  checkScript(command, dialect);
 }
 
 process.exit(0);
