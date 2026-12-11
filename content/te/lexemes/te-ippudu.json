@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-ippudu",
+  "language": "te",
+  "script": "ఇప్పుడు",
+  "romanization_iso15919": "ippuḍu",
+  "romanization_casual": ["ippudu", "ipudu"],
+  "gloss_en": ["now"],
+  "part_of_speech": "adverb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-ippudu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Narration about a couple's age",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Narration: a grandmother is no longer alive",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-25. Seen 19 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

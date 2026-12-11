@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akkada",
+  "language": "te",
+  "script": "అక్కడ",
+  "romanization_iso15919": "akkaḍa",
+  "romanization_casual": ["akkada", "akada"],
+  "gloss_en": ["there"],
+  "part_of_speech": "adverb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-akkada",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Narration about a space behind a house",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Narration about a banana grove",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-12. Seen 16 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

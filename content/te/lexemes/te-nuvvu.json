@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-nuvvu",
+  "language": "te",
+  "script": "నువ్వు",
+  "romanization_iso15919": "nuvvu",
+  "romanization_casual": ["nuvvu", "nuvu"],
+  "gloss_en": ["you (one person, informal)"],
+  "part_of_speech": "pronoun",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-wikt-nuvvu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The page calls it the informal singular pronoun, used with close people or people of lower social standing."
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story dialogue: one woman reassures another",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-time-terrorists",
+      "locator": "Story dialogue: a caller to a woman",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-02. Seen 13 times as a separate word in five Eemaata stories of December 2026. Use మీరు for politeness.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

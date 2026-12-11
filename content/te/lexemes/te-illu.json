@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-illu",
+  "language": "te",
+  "script": "ఇల్లు",
+  "romanization_iso15919": "illu",
+  "romanization_casual": ["illu"],
+  "gloss_en": ["house", "home"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-illu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story dialogue: a woman calls the house hers",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Narration about a broken house",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-13. Seen 14 times as a separate word in five Eemaata stories of December 2026. Common changed forms are ఇంటికి (to the house) and ఇంట్లో (in the house); the stories use both.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

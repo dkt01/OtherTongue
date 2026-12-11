@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pacha",
+  "language": "te",
+  "script": "పచ్చ",
+  "romanization_iso15919": "pacca",
+  "romanization_casual": ["pachcha", "pacha", "paccha"],
+  "gloss_en": ["green"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-pacha",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The page also gives yellowish green, yellow and emerald."
+    },
+    {
+      "source": "te-src-wikt-aakupacha",
+      "locator": "Telugu entry",
+      "supports": ["existence"],
+      "note": "The page gives ఆకుపచ్చ as leaf green, a compound of ఆకు and పచ్చ."
+    }
+  ],
+  "questions": ["pending-wrd-green-word"],
+  "note": "Core entry list WRD-32. Not seen alone in five Eemaata stories of December 2026. ఆకుపచ్చ and పచ్చటి occur. ఆకుపచ్చ (aakupachcha) may be the usual word for the colour.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-dabbu",
+  "language": "te",
+  "script": "డబ్బు",
+  "romanization_iso15919": "ḍabbu",
+  "romanization_casual": ["dabbu", "dabu"],
+  "gloss_en": ["money"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-dabbu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Narration: money that must reach a daughter",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Narration: money for a wedding",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-19. Seen 3 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

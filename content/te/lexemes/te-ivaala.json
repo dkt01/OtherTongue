@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-ivaala",
+  "language": "te",
+  "script": "ఇవాళ",
+  "romanization_iso15919": "ivāḷa",
+  "romanization_casual": ["ivaala", "ivala"],
+  "gloss_en": ["today"],
+  "part_of_speech": "adverb",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Phrases that ask about today",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Narration: what must happen today",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-time-terrorists",
+      "locator": "Story dialogue: a birthday is today",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "questions": ["pending-wrd-ivaala-register"],
+  "note": "Core entry list WRD-26. Seen 6 times as a separate word in five Eemaata stories of December 2026. ఈ రోజు is the written equivalent (core entry list). No cited source labels the register.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

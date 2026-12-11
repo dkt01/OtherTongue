@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-memu",
+  "language": "te",
+  "script": "మేము",
+  "romanization_iso15919": "mēmu",
+  "romanization_casual": ["memu", "meemu"],
+  "gloss_en": ["we (not including the listener)"],
+  "part_of_speech": "pronoun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-wikt-memu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The page calls it the exclusive we."
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Narration: a family moves house",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-time-terrorists",
+      "locator": "Story dialogue: visitors introduce themselves",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-08. Seen 12 times as a separate word in five Eemaata stories of December 2026. Wiktionary also gives the short form మేం.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

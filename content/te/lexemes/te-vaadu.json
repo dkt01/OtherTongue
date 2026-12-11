@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-vaadu",
+  "language": "te",
+  "script": "వాడు",
+  "romanization_iso15919": "vāḍu",
+  "romanization_casual": ["vaadu", "vadu"],
+  "gloss_en": ["he (informal)", "that man (informal)"],
+  "part_of_speech": "pronoun",
+  "register": "colloquial",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-wikt-vaadu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The page calls it the informal masculine pronoun."
+    },
+    {
+      "source": "te-src-wikt-atanu",
+      "locator": "Telugu entry",
+      "supports": ["existence"],
+      "note": "The page calls అతను a slightly formal word for he."
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Narration: a man pulls a basket",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story dialogue about a named man",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "questions": ["pending-wrd-vaadu-rude"],
+  "note": "Core entry list WRD-04. Seen 4 times as a separate word in five Eemaata stories of December 2026. It can be rude to an elder (core entry list, no source). అతను is the more formal word.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

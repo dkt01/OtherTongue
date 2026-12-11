@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-chali",
+  "language": "te",
+  "script": "చలి",
+  "romanization_iso15919": "cali",
+  "romanization_casual": ["chali"],
+  "gloss_en": ["cold (weather)", "chill"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-chali",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-andhrajyothy-cold-2026",
+      "locator": "Headline and body of a weather report",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-40. Seen in a news report of November 2026 about cold weather. Not seen in the five Eemaata stories.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
