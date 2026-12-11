@@ -1,7 +1,8 @@
 # Infrastructure
 
-Deployment files go here: Docker Compose (`api`, `postgres`, `caddy`, the DNS updater), the Caddy configuration, and later the backup scripts. See [ADR-0001](../docs/adr/0001-technology-stack.md) and [docs/plan.md](../docs/plan.md).
+Deployment files go here: Docker Compose (`api`, `postgres`, `caddy`, the DNS updater), the Caddy configuration and the database backup scripts. See [ADR-0001](../docs/adr/0001-technology-stack.md) and [docs/plan.md](../docs/plan.md).
 
+- `backup/`: the daily database backup (`backup.sh`), the restore test (`restore-test.sh`), the `age` image (`Dockerfile`) and tests. See [Database backups](../docs/deploy.md#database-backups).
 - `acme/`: the ACME client that gets the certificate of the app host (`compose.yaml`), its daily host job (`renew-cert.sh`) and tests. See [Certificate (ACME client)](../docs/deploy.md#certificate-acme-client).
 - `dns/`: the DNS updater (`update.sh`, `Dockerfile`, tests) and `desec-setup.sh`. See [docs/deploy.md](../docs/deploy.md).
 
