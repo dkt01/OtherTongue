@@ -6,15 +6,24 @@
 <script lang="ts">
   import type { Facet } from '../lesson/types';
   import type { Items } from './items';
+  import { instruction } from './matching';
   import PlayControl from './PlayControl.svelte';
   import type { QuizStepState } from './quiz-items';
+  import VoiceNote from './VoiceNote.svelte';
 
   let {
     step,
     items,
     number,
+    onplayed,
     onfail,
-  }: { step: QuizStepState; items: Items; number: number; onfail: () => void } = $props();
+  }: {
+    step: QuizStepState;
+    items: Items;
+    number: number;
+    onplayed: () => void;
+    onfail: () => void;
+  } = $props();
 
   const quiz = $derived(step.quiz);
   const prompt = $derived.by((): Facet | null => {
@@ -25,15 +34,18 @@
 </script>
 
 {#if quiz.type === 'matching'}
-  <p>Pair each word with its match.</p>
+  <p>{instruction(quiz, quiz.pairs.map(items.item))}</p>
 {:else}
   {@const target = items.item(quiz.target)}
   {#if prompt === 'audio'}
-    <PlayControl quizItem={number} {onfail} />
+    <PlayControl quiz={{ number, item: target }} {onplayed} {onfail} />
+    <VoiceNote />
   {:else if prompt === 'script'}
     <p class="huge" lang="te">{target.script}</p>
   {:else if prompt === 'gloss'}
-    <p class="question">{target.meaning}</p>
+    <!-- The ids describe the answer field of a recall step. -->
+    <p class="question" id="quiz-question">{target.meaning}</p>
+    {#if target.about}<p class="muted" id="quiz-about">{target.about}</p>{/if}
   {:else}
     <p class="question" lang="te-Latn">{target.romanization}</p>
   {/if}

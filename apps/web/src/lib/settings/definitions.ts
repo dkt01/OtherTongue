@@ -46,11 +46,17 @@ export const settingDefs = {
   keyboardHintSeen: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
   /** "Sound steps" (ADR-0012 section 6, rule 5). Off shows the reading version of a sound step. */
   soundSteps: { default: true, isValid: isBoolean } satisfies SettingDef<boolean>,
-  /** The voice check. The device voice bead (OtherTongue-6l7.158) writes it. */
+  /** The voice check. The lesson player asks it on the first press of a play button. */
   voiceCheck: {
     default: null,
     isValid: isVoiceCheck,
   } satisfies SettingDef<VoiceCheck | null>,
+  /** The "Romanization" switch. Home and the lesson player share it (design 6l7.32, decision 8). */
+  showRomanization: { default: true, isValid: isBoolean } satisfies SettingDef<boolean>,
+  /** The "English" switch, shared in the same way. */
+  showEnglish: { default: true, isValid: isBoolean } satisfies SettingDef<boolean>,
+  /** Home screen: the learner closed the first-run tip. */
+  homeTipSeen: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
   /** Lesson start screen: the learner closed the first-run tip. */
   lessonTipSeen: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
 };

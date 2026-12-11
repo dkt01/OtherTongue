@@ -46,9 +46,8 @@ describe('self-hosted Telugu font', () => {
   });
 
   it('uses the font stack for Telugu text, and the system font for romanized Telugu', () => {
-    const telugu = css.search(
-      /:lang\(te\)\s*{\s*font-family: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;/,
-    );
+    expect(css).toContain("--font-te: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;");
+    const telugu = css.search(/:lang\(te\)\s*{\s*font-family: var\(--font-te\);/);
     const latin = css.search(/:lang\(te-Latn\)\s*{\s*font-family: var\(--font-ui\);/);
     expect(telugu).toBeGreaterThan(-1);
     // Equal specificity: the later rule wins.

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-ai",
+  "language": "te",
+  "script": "ఐ",
+  "romanization_iso15919": "ai",
+  "romanization_casual": ["ai", "ei"],
+  "gloss_en": ["the letter ai"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "vowel",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Independent vowels, U+0C10",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Vowel table, vowel ai",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": [
+    "pending-scr-vowel-name",
+    "pending-scr-vowel-clip-word",
+    "pending-scr-vowel-ai-typing"
+  ],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. Candidate word: ఐదు. The casual form ei comes from the project romanization spec (section 4.4, rule 4).",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

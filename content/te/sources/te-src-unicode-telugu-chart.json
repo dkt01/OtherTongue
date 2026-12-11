@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-unicode-telugu-chart",
+  "language": "te",
+  "source_type": "website",
+  "title": "Unicode 18.0 code chart: Telugu, range 0C00 to 0C7F",
+  "url": "https://www.unicode.org/Public/18.0.0/charts/PDF/U0C00.pdf",
+  "accessed": "2026-12-09",
+  "author": "Unicode Consortium",
+  "note": "Fetched on 2026-12-09. Only code points and character facts are used. No chart text or glyph is imported."
+}

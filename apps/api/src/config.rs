@@ -7,6 +7,8 @@ use std::net::SocketAddr;
 
 use lettre::message::Mailbox;
 
+use crate::app_build;
+
 /// Default listen address for local development.
 pub const DEFAULT_ADDR: &str = "127.0.0.1:8080";
 
@@ -21,6 +23,9 @@ pub struct Config {
     pub database_url: DatabaseUrl,
     /// Outgoing mail. `None` when `OT_SMTP_HOST` is not set (ADR-0004 section 3).
     pub mail: Option<MailConfig>,
+    /// Oldest app build that the API accepts (`OT_MIN_APP_BUILD`). `None`
+    /// accepts every build (ADR-0015 section 4).
+    pub min_app_build: Option<u64>,
 }
 
 /// How the SMTP connection is secured (`OT_SMTP_TLS`).
@@ -152,14 +157,34 @@ impl Config {
 
         let database_url = read_database_url(&lookup, &read_file)?;
         let mail = read_mail(&lookup, &read_file)?;
+        let min_app_build = read_min_app_build(&lookup)?;
 
         Ok(Self {
             addr,
             json_logs,
             database_url,
             mail,
+            min_app_build,
         })
     }
+}
+
+/// Read `OT_MIN_APP_BUILD`. An empty value is not valid: a wrong value must
+/// never turn the minimum off without an error.
+fn read_min_app_build(
+    lookup: &impl Fn(&str) -> Option<String>,
+) -> Result<Option<u64>, ConfigError> {
+    let Some(raw) = lookup("OT_MIN_APP_BUILD") else {
+        return Ok(None);
+    };
+    app_build::parse(raw.as_bytes())
+        .map(Some)
+        .ok_or_else(|| ConfigError {
+            var: "OT_MIN_APP_BUILD",
+            reason: format!(
+                "got {raw:?}, expected a build number: 1 to 15 digits, no leading zero, no sign"
+            ),
+        })
 }
 
 /// Read the database URL from its secret file (ADR-0005 section 7). The error
@@ -403,6 +428,32 @@ mod tests {
         let c = with(&[]).unwrap();
         assert_eq!(c.addr, DEFAULT_ADDR.parse().unwrap());
         assert!(!c.json_logs);
+        assert_eq!(c.min_app_build, None);
+    }
+
+    #[test]
+    fn reads_the_minimum_app_build() {
+        let c = with(&[("OT_MIN_APP_BUILD", "420")]).unwrap();
+        assert_eq!(c.min_app_build, Some(420));
+    }
+
+    #[test]
+    fn a_bad_minimum_app_build_names_the_variable() {
+        for bad in [
+            "",
+            " ",
+            "0",
+            "007",
+            "+1",
+            "-1",
+            "1.5",
+            "420\n",
+            "v420",
+            "1000000000000000",
+        ] {
+            let err = with(&[("OT_MIN_APP_BUILD", bad)]).unwrap_err();
+            assert_eq!(err.var, "OT_MIN_APP_BUILD", "{bad:?}");
+        }
     }
 
     #[test]

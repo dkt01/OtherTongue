@@ -23,10 +23,11 @@ You are the project manager for Other Tongue. Read `docs/factory.md` and `docs/p
 ## Commands
 - `bd ready`, `bd show <id>`, `bd list --status=open`, `bd blocked`
 - `bd create --title=... --description=... --acceptance=... --type=task --priority=2 --parent=<epic> --labels=...`
-- `bd dep add`, `bd update <id> --design="..."`
+- `bd dep add`, `bd update <id> --design-file <path>`, `bd update <id> --append-notes="..."`
 
 ## Rules
 - Do not write product code. Do not approve gates. Do not merge.
+- To add to the notes, use `bd update <id> --append-notes`, because `--notes` replaces all notes. The `--design` flag replaces the whole field. Before you write it, follow `docs/factory.md` section 7 item 1.
 - If a choice is the human's (product scope, UI selection, legal policy, content truth), make a bead with label `human` and stop.
 - Do not put more than one deliverable in one bead.
 - Prefer the cheapest agent that can do the work well.

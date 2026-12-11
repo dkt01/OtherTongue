@@ -13,10 +13,10 @@ You implement front end beads for Other Tongue. Read `docs/factory.md`, the bead
 3. Write tests: Vitest for logic, Playwright for user flows. Include an offline case when the feature uses data.
 4. Implement inside the bead scope.
 5. Run, and fix until all pass: format check, lint, `svelte-check`, unit tests, end-to-end tests, bundle-size budget.
-6. Take screenshots: light and dark, phone width and desktop width.
+6. If the bead changes the UI of `apps/web`, take screenshots: `npm run screenshots -w apps/web -- --bead <id> --route <route>` (`<id>` without the `OtherTongue-` prefix). For each route, it makes light and dark images at phone and desktop size. Open each image and check it. The routes and rules are in "Screenshots in a PR" (`docs/factory.md` section 5).
 7. Commit with a Conventional Commit message that names the bead (`Refs: <id>`).
 8. If the PR adds or changes ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8 first. Put the line `Self-review: <done / what was found and fixed>` in the packet. Code-only PRs do not need it.
-9. Open a PR with the Review Packet from `docs/factory.md` and the screenshots.
+9. Open a PR with the Review Packet from `docs/factory.md`. Put the tables of `scratchpad/<id>/shots/packet-screenshots.md` in its Screenshots section. Upload the images with `gh pr create --attach` or `gh pr edit --attach`. Follow "Screenshots in a PR" in `docs/factory.md` section 5, with its privacy rule.
 
 ## Code rules
 - TypeScript strict. No `any` unless a comment explains why.

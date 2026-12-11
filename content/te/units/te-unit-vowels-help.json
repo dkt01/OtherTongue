@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "type": "unit",
+  "id": "te-unit-vowels-help",
+  "language": "te",
+  "title_en": "Vowels and help phrases",
+  "lessons": ["te-lesson-vowel-letters-1", "te-lesson-vowel-letters-2", "te-lesson-vowel-letters-3"]
+}

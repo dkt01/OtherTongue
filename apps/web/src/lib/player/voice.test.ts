@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { findTeluguVoice, isTeluguVoice } from './voice';
+import {
+  findTeluguVoice,
+  isTeluguVoice,
+  needsVoiceCheck,
+  pickTeluguVoice,
+  usableVoice,
+  voiceRejected,
+} from './voice';
 
 describe('isTeluguVoice', () => {
   it.each(['te', 'te-IN', 'TE-in', 'te_IN'])('accepts %s', (lang) => {
@@ -56,5 +63,52 @@ describe('findTeluguVoice', () => {
 
   it('says no with no speech support', async () => {
     await expect(findTeluguVoice(undefined)).resolves.toBe(false);
+  });
+});
+
+describe('pickTeluguVoice', () => {
+  const voice = (lang: string, localService = true) =>
+    ({ lang, localService, default: false }) as SpeechSynthesisVoice;
+
+  it('never picks a voice of another language', () => {
+    expect(pickTeluguVoice([voice('en-IN'), voice('tet-TL')])).toBeUndefined();
+  });
+
+  it('prefers a voice on the device, because it works offline', () => {
+    const local = voice('te');
+    expect(pickTeluguVoice([voice('te-IN', false), local])).toBe(local);
+  });
+
+  it('prefers an Indian voice', () => {
+    const indian = voice('te_IN');
+    expect(pickTeluguVoice([voice('te'), indian])).toBe(indian);
+  });
+});
+
+describe('the voice check', () => {
+  it('is needed until the learner answers for this voice', () => {
+    expect(needsVoiceCheck(null, 'a')).toBe(true);
+    expect(needsVoiceCheck({ voiceURI: 'a', answer: 'yes' }, 'a')).toBe(false);
+    expect(needsVoiceCheck({ voiceURI: 'a', answer: 'no' }, 'a')).toBe(false);
+    expect(needsVoiceCheck({ voiceURI: 'a', answer: 'yes' }, 'b')).toBe(true);
+  });
+
+  it('is not asked again after "I cannot hear audio"', () => {
+    expect(needsVoiceCheck({ voiceURI: 'a', answer: 'cannot-hear' }, 'b')).toBe(false);
+  });
+
+  it('rejects only the voice that got "No"', () => {
+    expect(voiceRejected({ voiceURI: 'a', answer: 'no' }, 'a')).toBe(true);
+    expect(voiceRejected({ voiceURI: 'a', answer: 'no' }, 'b')).toBe(false);
+    expect(voiceRejected({ voiceURI: 'a', answer: 'cannot-hear' }, 'a')).toBe(false);
+    expect(voiceRejected(null, 'a')).toBe(false);
+  });
+
+  it('leaves every other voice usable, and no voice is never usable', () => {
+    expect(usableVoice('a', null)).toBe(true);
+    expect(usableVoice('a', { voiceURI: 'a', answer: 'no' })).toBe(false);
+    expect(usableVoice('b', { voiceURI: 'a', answer: 'no' })).toBe(true);
+    expect(usableVoice('a', { voiceURI: 'a', answer: 'cannot-hear' })).toBe(true);
+    expect(usableVoice(null, null)).toBe(false);
   });
 });

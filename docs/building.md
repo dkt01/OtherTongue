@@ -23,34 +23,11 @@ Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` sele
 | `npm run dev:web` | Builds the content packs (problems are warnings), then starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to `127.0.0.1:8080` by default. Set `OT_API_URL` to send them elsewhere. |
 | `npm run dev:site` | Starts the landing site dev server (Astro). |
 
-### API settings
+### Settings
 
-The API reads its settings from environment variables. This is the only list until `docs/configuration.md` exists.
+[configuration.md](configuration.md) lists every setting of the API, the web build, the DNS updater and the Compose stack.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `OT_DATABASE_URL_FILE` | none (required) | Path of a file that holds the PostgreSQL URL, `postgres://user:password@host:port/database`. The URL is a secret, so no variable holds it. |
-| `OT_API_ADDR` | `127.0.0.1:8080` | Listen address. |
-| `OT_LOG_FORMAT` | `text` | `text` or `json`. Use `json` in containers. |
-| `RUST_LOG` | `info` | Log filter, for example `othertongue_api=debug`. |
-
-#### Mail settings
-
-Mail is for password reset, email verification and security notices (ADR-0004 section 3). Without `OT_SMTP_HOST` the API starts with a warning, mail is off, and the email endpoints return `503 email_unavailable`. With it, `OT_MAIL_FROM` and `OT_PUBLIC_ORIGIN` are required. A wrong value stops the start and names the variable. The API never logs these values, and it logs no address and no token from a mail.
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `OT_SMTP_HOST` | none (mail off) | Host name of the SMTP relay. |
-| `OT_SMTP_PORT` | `587` (`starttls`), `465` (`tls`), `25` (`none`) | Port of the relay. |
-| `OT_SMTP_TLS` | `starttls` | `starttls`, `tls` (TLS from the first byte) or `none`. Use `none` for a local mail catcher only. The API refuses `none` together with a password, and refuses it for a host that is not `localhost` or a loopback address unless `OT_SMTP_ALLOW_PLAINTEXT` is `true`. |
-| `OT_SMTP_ALLOW_PLAINTEXT` | none | Set to `true` to allow `OT_SMTP_TLS=none` to a host that is not loopback, for example a mail catcher in a container network. The API logs a warning. Never set it for a relay on the internet. |
-| `OT_SMTP_USER` | none | User name. Set it together with `OT_SMTP_PASSWORD_FILE`, or set neither. |
-| `OT_SMTP_PASSWORD_FILE` | none | Path of a file that holds the SMTP password. The password is a secret, so no variable holds it (ADR-0005 section 7). |
-| `OT_MAIL_FROM` | none (required with `OT_SMTP_HOST`) | Sender of every mail: `noreply@mail.example.net` or `Name <noreply@mail.example.net>`. It must be a sender that the relay accepts. |
-| `OT_MAIL_REPLY_TO` | none | Address for the `Reply-To` header. |
-| `OT_PUBLIC_ORIGIN` | none (required with `OT_SMTP_HOST`) | Public origin of the app, for example `https://app.othertongue.net`: a scheme and a host, with no path, query, fragment, user name or password. It must be `https`, except for `localhost` and loopback addresses. Links in mail start with it. The reset link is `<origin>/reset-password#token=...` and the verification link is `<origin>/verify-email#token=...`. |
-
-#### Mail limits and operations
+### Mail limits and operations
 
 The limits are fixed in the code and kept in memory, so they reset when the API restarts.
 
@@ -68,24 +45,6 @@ The first notice of each kind each day for a user always goes, even when the not
 The API logs an alert (`warn`) when a budget reaches 80%, and an alert (`error`) once when it reaches 100%. Each mail that a budget or limit refuses is logged at `info`, with the user ID and the reason. If a 100% alert appears, find out whether it is an attack or real growth. Look for one user ID or many in the `info` lines. For an attack, stop it at the front (rate limit, block). For real growth, change the number in `apps/api/src/mail/limits.rs` (`Budgets::default`) and deploy. A restart resets all counters, but do not use it to clear a budget while an attack runs.
 
 The send queue is in memory (256 mails). Mail that waits in it when the API stops or restarts is lost, and the API does not send it later. A temporary SMTP failure is retried 3 times (after 1 s, 10 s and 60 s). After that, the API drops the mail and logs an `error`. When the queue is full, the API refuses new mail and logs an `error`. A refused mail counts nothing against a budget.
-
-The web dev server and `vite preview` send `/api` to the URL in `OT_API_URL`. The default is `http://127.0.0.1:8080`. Only the end-to-end tests set it. They use a stub API (`apps/web/e2e/lib/api-stub.mjs`).
-
-### DNS updater settings
-
-These are the settings of `infra/dns/update.sh`. This is the only list until `docs/configuration.md` exists. All are environment variables. Only the token is secret, and it comes from a file. The updater refuses a whole-number setting (for example `OT_DNS_INTERVAL`) that is not a whole number.
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `OT_DNS_UPDATER_TOKEN_FILE` | none (required) | Path of the file with the `home-ip-updater` token. Compose `secrets:` mounts it. It is not the DNS-01 token of the ACME client service (ADR-0013). |
-| `OT_DNS_DOMAIN`, `OT_DNS_SUBNAME` | `othertongue.net`, `app` | Zone and host name of the record. |
-| `OT_DNS_IPV6` | `0` | Set `1` to keep the AAAA record too. |
-| `OT_DNS_INTERVAL` | `300` | Seconds between checks. A whole number, at least 1. |
-| `OT_DNS_TTL` | `3600` | TTL (seconds) of a record that the updater writes. A whole number, at least 1. deSEC can set a higher minimum (see [deploy.md](deploy.md)). |
-| `OT_DNS_BACKOFF_BASE`, `OT_DNS_BACKOFF_MAX` | `30`, `3600` | First and largest wait (seconds) after an error. The wait doubles on each failure in a row. Each record type has its own wait. Both are whole numbers, at least 1. |
-| `OT_DNS_IP4_URL`, `OT_DNS_IP6_URL` | `https://checkipv4.dedyn.io/`, `https://checkipv6.dedyn.io/` | Address finders (deSEC echo services). Each must return only the address as text, in 100 bytes or less. Use https. |
-| `OT_DNS_API` | `https://desec.io/api/v1` | deSEC API base. Use https. |
-| `OT_DNS_TEST_MODE`, `OT_DNS_MAX_CYCLES`, `OT_DNS_SLEEP_CMD` | `0`, `0`, `sleep` | Tests only. Test mode allows a 0 interval and a 0 base. `OT_DNS_MAX_CYCLES` stops the script after that many checks. `OT_DNS_SLEEP_CMD` replaces `sleep`. Plain http is allowed in test mode only, and only for `http://127.0.0.1` with a numeric port. |
 
 ## Database
 
@@ -105,10 +64,7 @@ These commands work in a POSIX shell (Git Bash on Windows). `docker rm -f -v ot-
 
 This development URL uses the PostgreSQL superuser. CI uses a role that owns its database and is not a superuser. The proposed deployment does the same ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). So a migration that needs a superuser works here, but fails in CI.
 
-| Variable | Used by | Meaning |
-|---|---|---|
-| `DATABASE_URL` | `cargo test`, `sqlx`, `cargo sqlx`, and the query macros at compile time | Database for development and tests. Each `#[sqlx::test]` test makes its own database, so the role needs `CREATEDB`. The running API does not read it. |
-| `SQLX_OFFLINE` | `cargo build`, `clippy`, `test` | `true` compiles the queries from `.sqlx/`, not from a live database. CI sets it. Set it when `DATABASE_URL` names a database without the current migrations. |
+`DATABASE_URL` and `SQLX_OFFLINE` are in [configuration.md](configuration.md#development-and-tests). The running API does not read them.
 
 With neither variable, `cargo build` and `cargo clippy` use `.sqlx/`. `cargo test` needs `DATABASE_URL`: the database tests fail without it.
 
@@ -145,13 +101,28 @@ export OT_TEST_SMTP_HOST=127.0.0.1   # for cargo test
 
 `docker rm -f ot-mailpit` removes it. The web page of Mailpit is <http://127.0.0.1:8025>.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `OT_TEST_SMTP_HOST` | none | Host of Mailpit. Without it, the Mailpit tests print `SKIPPED` and pass on your machine. When `CI` is set, they fail instead. |
-| `OT_TEST_SMTP_PORT` | `1025` | SMTP port of Mailpit. |
-| `OT_TEST_MAILPIT_HTTP_PORT` | `8025` | HTTP port of Mailpit. |
+Without `OT_TEST_SMTP_HOST`, the Mailpit tests print `SKIPPED` and pass on your machine. When `CI` is set, they fail instead. The port variables are in [configuration.md](configuration.md#development-and-tests).
 
 CI runs Mailpit as a service container of the `rust` job. All other mail tests (limits, retries, logs) use a fake transport and need nothing.
+
+## App build check
+
+Every request to a path under `/api/v1/` needs the header `OT-App-Build: <build>` ([ADR-0015](adr/0015-api-versioning.md) section 4). `<build>` is 1 to 15 digits, with no leading zero and no sign. When you call such a path by hand, add the header. No `/api/v1/` route exists yet, so for now this command gets `404`:
+
+```bash
+curl -H 'OT-App-Build: 1' http://127.0.0.1:8080/api/v1/<path>
+```
+
+The API answers `400` with `{"error": "update_required"}` and `Cache-Control: no-store` in these cases. The log gives the case at `info`:
+
+| Case in the log | Cause |
+|---|---|
+| `missing` | The request has no `OT-App-Build` header. |
+| `malformed` | The value is not a build number. The log has its length, not the value. |
+| `repeated` | The request has more than one `OT-App-Build` header. |
+| `too_old` | The build is lower than [`OT_MIN_APP_BUILD`](configuration.md#api). The log has the build number. |
+
+The check runs before authentication and before the API reads the body. A path with no route is checked too. `GET /api/health` and `GET /api/openapi.json` do not need the header. The check protects old builds from a server change. It is not a security control.
 
 ## API client
 
@@ -172,7 +143,15 @@ npm run check:generated -w packages/api-client
 
 CI generates the client in the `Rust (fmt, clippy, test)` job. CI keeps `openapi.json` and `src/generated/` for 7 days in the artifact `api-client`.
 
-To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with `routes!` in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together.
+To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with `routes!` in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together. Put its path under `/api/v1/`. A route test fails for any other path, except `/api/health` and `/api/openapi.json`. The [app build check](#app-build-check) then applies with no more code. List its `400` response in the annotation, or a test fails:
+
+```rust
+(status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody)
+```
+
+Import `UPDATE_REQUIRED_DESCRIPTION` from `crate::app_build` and `ErrorBody` from `crate::error`.
+
+An endpoint with more `400` codes has one `400` entry, with a description that also names `update_required`.
 
 To read input, use `ApiJson`, `ApiQuery` and `ApiPath` from `apps/api/src/extract.rs`, not the axum extractors. The axum extractors reject with plain text. Do not use the raw `Bytes`, `String` or `Form` extractors for input. Add the responses that apply to the `#[utoipa::path]` annotation of the endpoint:
 
@@ -202,19 +181,23 @@ the installed workspace dependencies.
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
 | `npm run lint` | ESLint. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
-| `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree) and the DNS updater tests (`npm run test:infra`). |
+| `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater tests (`npm run test:infra`), the configuration check (`npm run test:config`), the release script tests (`npm run test:release`) and the factory script tests (`npm run test:scripts`). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Needs `sh` and `curl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test is skipped on Windows. |
-| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. Install the browser once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
+| `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
+| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, and the [apt source script](#ubuntu-apt-source-in-ci) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
+| `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
-| `docker build -f apps/api/Dockerfile -t othertongue-api .` | Builds the API image from the repository root. CI builds and tests it on pull requests and pushes to `main` for both Linux amd64 and arm64. See [API image](deploy.md#api-image). [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (proposed) moves image pushes to a published release (bead OtherTongue-uei.63). |
-| `npm run build -w apps/web` then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-caddy .` | Builds the PWA and its content packs, then the Caddy image. CI tests it on pull requests and pushes the tested image on `main`. See [Caddy image](deploy.md#caddy-image). [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (proposed) moves image pushes to a published release (bead OtherTongue-uei.63). |
+| `docker build -f apps/api/Dockerfile -t othertongue-api .` | Builds the API image from the repository root. CI builds and tests it on pull requests and pushes to `main` for both Linux amd64 and arm64. Only a release publishes it. See [API image](deploy.md#api-image). |
+| `npm run build -w apps/web` then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-caddy .` | Builds the PWA and its content packs, then the Caddy image. CI tests it on pull requests and pushes to `main`. Only a release publishes it. See [Caddy image](deploy.md#caddy-image). |
 | `npm run build -w apps/web`, then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t ot-compose-caddy-test:local .`, then `sh infra/compose-test.sh` | Tests Compose configuration and runs the stack on disposable isolated networks. Needs Docker and a POSIX shell. CI runs it in `Caddy image (amd64)`. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
-| `npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict\|alpha] [--previous-manifest <file>] [--new-pack <pack id>] [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build) and [Pack mode and release check](#pack-mode-and-release-check). |
+| `npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict\|alpha] [--previous-manifest <file>]... [--new-pack <pack id>]... [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build) and [Pack mode and release check](#pack-mode-and-release-check). |
 | `node packages/content-tools/src/pack/check-base-cli.ts <base commit>` | Compares `content/pack-version.json` with the file at the base commit. Run it from the repository root. It exits 1 if a pack entry is removed, a version goes down, a hash changes with no higher version, or a new shipped ID names a version that is not the current version of its pack. It exits 2 if the argument is missing, is not one value, or starts with `-`. It also exits 2 if it cannot read the base. CI runs it in `Content (schema, validate)`. See [Pack version](#pack-version). |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
@@ -227,16 +210,24 @@ Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test fil
 
 ### End-to-end tests
 
-The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, so that a test can add events. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. The lesson tests have no hook for lessons: they serve a test pack, and the app installs it. Also in this mode only, a test can set `window.otPlay` to act as the voice, because the app cannot play audio yet (bead OtherTongue-6l7.158). A normal build contains none of these hooks.
+The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, so that a test can add events. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. The lesson tests have no hook for lessons: they serve a test pack, and the app installs it. A normal build contains none of these hooks. The app has no hook for sound: the tests replace `speechSynthesis` with a pretend voice (`e2e/lib/speech.ts`), because the test browser has no Telugu voice.
 
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
 | `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
-| `lesson.spec.ts` | The lesson player at `/lesson/<id>`. The test installs a fixture lesson (`e2e/lib/lesson.ts`) as a content pack. It runs the whole lesson, also with no network. It checks the content update screen for a lesson with a missing record. It checks "Back", the back gesture, exit and keyboard-only use. It checks the sound cases of the [lessons spec](specs/lessons.md) section 7. It runs axe on each screen in both themes. A pretend voice list stands in for the device voice. |
+| `path.spec.ts` | The home screen, on a phone and a wide viewport, with a test course from the real pack installer (`e2e/lib/course.ts`): the next lesson from progress, also with no network; the script path and its letter tiles; the helper switches; due reviews, also with a voice list that never arrives; the loading, empty, error and no "Next" states; axe in both themes; and reflow with large text. |
+| `path-focus.spec.ts` | The focus rules and keyboard-only use of the home screen ([design](../design/OtherTongue-6l7.32/README.md#focus-order-for-builders)), on both layouts. It runs in Chromium and in Firefox (Playwright project `firefox`). |
+| `lesson.spec.ts` | The lesson player at `/lesson/<id>`. The test installs a fixture lesson (`e2e/lib/lesson.ts`) as a content pack. It runs the whole lesson, also with no network. It checks the content update screen for a lesson with a missing record. It checks "Back", the back gesture, exit and keyboard-only use. It checks the sound cases of the [lessons spec](specs/lessons.md) section 7. It runs axe on each screen in both themes. A pretend voice stands in for the device voice. |
+| `device-voice.spec.ts` | The device voice: the play button speaks the Telugu text, also with no network; "Slow"; a second press and the next step stop the voice; no Telugu voice; the "Did you hear Telugu?" check; and axe in both themes. It does not test a real voice. To test one, use the [voice check page](../apps/web/voice-check/README.md). |
 | `recognition.spec.ts` | The recognition quiz item: right and wrong answers, also with no network; each answer facet; audio choices, which count only after the learner played them; keyboard and number keys; and axe in both themes. |
+| `matching.spec.ts` | The matching quiz item: right and wrong pairs, also with no network; "Show answer"; audio tiles, which the learner cannot select before they play them; a sound that does not play; the meaning of a missed sound; picks that stay after "Back"; a skipped step; keyboard-only use, also with audio tiles; long text on a 320 px screen, also with 200% text; and axe in both themes. |
+| `due-reviews.spec.ts` | [Due reviews](specs/spaced-repetition.md) at the start of a lesson: 10 of 12 due cards come first, also with no network; an answer saves `srs.reviewed`; "Do the lesson again" chooses again, also in a lesson with no new words; if the answers cannot be saved, the next run does not repeat them; and with sound off, no review needs sound. |
+| `draft-banner.spec.ts` | The [draft lesson banner](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md): a draft fixture lesson shows it on every screen, another lesson never does, both also with no network. A new pack that clears the flag removes it. The axe scan of `lesson.spec.ts` covers the banner. |
+| `recall.spec.ts` | The recall quiz item: typed answers in English letters and in Telugu script, also with no network; other spellings; the akshara differences; a spelling that fits two words; hints; keyboard-only use; and axe in both themes. |
 | `fold-time.spec.ts` | Loose guard for the progress fold: `rebuildProgress` plus `schedule` on 10,000 events at 4x CPU throttle, median of 10 runs, at most 300 ms ([progress spec](specs/progress.md) section 7). It does not measure the 100 ms budget on the reference phone. |
 | `offline.spec.ts` | [Service worker](#service-worker). With no network, the app shell, the Telugu font and an installed pack open after a reload. No request to `/api` is answered from a cache. The test serves a fixture pack to the app installer. |
 | `axe.spec.ts` | axe scan of the app in the light and dark themes, with the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA. One violation fails the test. A pass does not show that the app is accessible. |
+| `screenshots.spec.ts` | The capture of `npm run screenshots` ([PR screenshots](#pr-screenshots)): the image shows the page only, and the light and dark themes differ. It does not run the command. |
 | `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests, also after the fold-time guard. |
 | `voice-check.spec.ts` | The [device voice check page](../apps/web/voice-check/README.md), with a pretend `speechSynthesis`: the voice list; speech with a Telugu voice only, and none without one; the report; installed and with no network; no request while in use; keyboard; and axe in both themes. |
 
@@ -245,6 +236,47 @@ Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` 
 `fold-time.spec.ts` runs in its own Playwright project, `fold-time`, after the other tests, so that other tests do not take CPU time from it. To run only it, run `npm run test:e2e -w apps/web -- --project=fold-time --no-deps`.
 
 To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti --no-deps`.
+
+#### Run in two worktrees at the same time
+
+By default, the tests use 3 ports in a row, 4174 to 4176. A second run on the same ports stops with `... is already used`. To run two at the same time, set `OT_E2E_PORT` to another first port. It must be at least 3 away from the first port of each other run.
+
+In a POSIX shell, this command uses ports 5200 to 5202:
+
+```sh
+OT_E2E_PORT=5200 npm run test:e2e
+```
+
+In PowerShell, the variable stays set in your session, so remove it after the run:
+
+```powershell
+$env:OT_E2E_PORT = '5200'
+npm run test:e2e
+Remove-Item Env:OT_E2E_PORT
+```
+
+Use one run for each worktree. Two runs in one worktree write the same build folders, `apps/web/dist-e2e/` and `apps/web/voice-check/dist/`. Do not use a port that browsers block, for example 6000: the tests then fail with `ERR_UNSAFE_PORT`.
+
+The TTI budget and the fold-time guard measure time, so another run on the same machine can make them fail. If one fails, wait until the other run ends. Then run the failed one alone:
+
+```sh
+npm run test:e2e -w apps/web -- --project=tti --no-deps         # TTI budget
+npm run test:e2e -w apps/web -- --project=fold-time --no-deps   # fold-time guard
+```
+
+### Ubuntu apt source in CI
+
+The end-to-end job installs the system libraries of the browsers with apt. Some GitHub runners have no Ubuntu apt source: `/etc/apt/sources.list.d/ubuntu.sources` is empty. This is a fault of the runner image ([actions/runner-images#15501](https://github.com/actions/runner-images/issues/15501): image `ubuntu-26.04` 20261207.23.1, on some AWS runners). The log of such a runner shows `Cloud: AWS` under `Runner Image Provisioner`, and the install fails with `Unable to locate package`.
+
+Before the install, the step `Ensure the Ubuntu apt source` runs `scripts/ensure-apt-source.sh`:
+
+| The runner | What the step does |
+|---|---|
+| Has an Ubuntu source | Nothing. |
+| Has none | Adds a warning to the run. Writes `ubuntu.sources` again, with the mirror list of the runner (`/etc/apt/apt-mirrors.txt`), or `archive.ubuntu.com` if there is no list. Runs `apt-get update`. |
+| Has none, and apt still finds no Ubuntu package | Fails. The error says `The runner has no Ubuntu apt source`. Run the job again. |
+
+A new job that installs packages with apt on the runner needs the same step. When GitHub fixes the image, you can remove the step, the script and its test.
 
 ### App icons
 
@@ -348,13 +380,17 @@ Output and exit codes:
 
 #### Rules against a base commit
 
-`--base <git ref>` reads the records and `shipped-ids.json` of the content folder at that commit with `git`. Then it compares the content in your folder with them. To check your branch, run `git fetch origin`, then `npm run content:validate -- --base origin/main`. Rebase on `origin/main` first. If you do not, newer changes on `main` can show as errors.
+`--base <git ref>` reads the records, the batch files of the `review` folder and `shipped-ids.json` of the content folder at that commit with `git`. Then it compares the content in your folder with them. To check your branch, run `git fetch origin`, then `npm run content:validate -- --base origin/main`. Rebase on `origin/main` first. If you do not, newer changes on `main` can show as errors.
 
 | Rule ([ADR-0008](adr/0008-content-schema.md)) | What is an error |
 |---|---|
 | Revision (section 10, change rules 1 and 2) | A new file with a `revision` other than 1. A content change without base `revision` + 1. A new `revision` with no content change. `source`, `language`, `track`, `unit` and `lesson` records have no `revision`. |
 | Append-only evidence (change rule 3) | An `evidence` or `reopened` item of the base that is removed or edited. |
 | Reopen (change rule 4) | A changed aspect field with no new `reopened` item for the aspect and target. See [Reopened items](#reopened-items). |
+| New evidence (change rule 6) | A new evidence item whose batch file or row is not at the base, or whose row is not answered at the base. See [New evidence and reopened items](#new-evidence-and-reopened-items). |
+| Revision of a new evidence or reopened item (section 10) | A new `evidence` or `reopened` item whose `revision` is not the `revision` of the record. |
+| Targets of new evidence (section 10, evidence item) | A target that no aspect in `covers` allows. |
+| Kin paths (section 7, kin rule 7) | A new `evidence` or `reopened` item of a kin rule with a target that is not one of its `paths`. |
 | Demotion (change rule 5) | A `native-verified` item that gets a `reopened` item and keeps its state. A new `reviewer` or `promoted_by` while the state stays `native-verified`. |
 | Promotion (change rule 8) | A new file in `native-verified`. A promotion that changes more than `state`, `reviewer` and `promoted_by` in `verification`. |
 | Shipped items (change rule 7) | A shipped item that is `draft`. See [Shipped and retired items](#shipped-and-retired-items). |
@@ -397,6 +433,32 @@ A change to an aspect field needs a new item in `verification.reopened`. Its `re
 
 A `native-verified` item with a new `reopened` item must drop to `agent-checked` or `draft`. To verify it again, promote it in a later PR. The head checks also apply: a `native-verified` item with an aspect that no evidence covers is an error.
 
+##### New evidence and reopened items
+
+These rules check only the items that your change adds. An item of the base stays valid when the record changes later.
+
+- An evidence item is new when the base record has no item with the same `batch` and `item`. A `reopened` item is new when the base record has no equal item. In a new file, every item is new.
+- A new evidence item needs its answered row at the base. Merge the answer first. Cite it in a later PR.
+- A new item has the `revision` that the record has in your folder.
+- Each target of a new evidence item fits one or more aspects in `covers`:
+
+| Aspect | Target |
+|---|---|
+| `romanization` | the lexeme ID or a form ID of this record |
+| `forms` | a form ID of this record |
+| `kin-term`, `kin-use`, `kin-path` | a path of this kin rule |
+| other aspects | no target |
+
+- A kin rule can drop a path. Old items that name the path stay. They give no error and do not count for coverage.
+
+A new evidence item gives a warning (batch file rule 6) when its row holds none of these:
+
+- The `script` of the record or of a form.
+- A path of the kin rule.
+- The `script` of a lexeme in `terms` or `candidates`.
+
+When you see the warning, check that the row is about the record. A script must match whole aksharas: బావ does not match బావి. A path must stand alone: `B` does not match `eB` or `W.B`. A note has no script and no path, so its new evidence always gives this warning.
+
 ##### Shipped and retired items
 
 An item is shipped when its ID is in `shipped-ids.json`, at the base or in your folder.
@@ -408,7 +470,6 @@ An item is shipped when its ID is in `shipped-ids.json`, at the base or in your 
 #### Not done yet
 
 - The rest of check 9:
-  - Rules for evidence and `reopened` items that a PR adds: their targets (also kin rule 7) and the batch file rule 6 warning (bead OtherTongue-i3w.55).
   - Batch file change rules (bead OtherTongue-i3w.56).
   - Question ID kinds, and closing and replacing a question (bead OtherTongue-i3w.57).
   - Repair of a duplicate and the audio open-row fill (bead OtherTongue-i3w.58).
@@ -464,22 +525,22 @@ The app installs the current `te-core` pack at startup. It fetches pack files fr
 
 The build defaults to `--mode strict`; pass `--mode alpha` for alpha builds. It prints the same lesson states as the validator. The manifest records the mode and the IDs of included lessons.
 
-The web build uses strict mode too. For an alpha web build, run `npm run build -w apps/web -- --mode alpha`. Alpha deployment must pass alpha explicitly. The dev server builds strict packs, so it has no draft lessons. To see them, run `npm run packs -w apps/web -- --dev --mode alpha`, then `npx vite` in `apps/web`.
+The web build uses strict mode too. For an alpha web build, run `npm run build -w apps/web -- --mode alpha`. The web build passes `--mode`, `--previous-manifest` and `--new-pack` to the pack build, and refuses other options. Give `--previous-manifest` an absolute path. Alpha deployment must pass alpha explicitly. The dev server builds strict packs, so it has no draft lessons. To see them, run `npm run packs -w apps/web -- --dev --mode alpha`, then `npx vite` in `apps/web`.
 
 **Audio.** Audio manifests are not read yet, so the validator treats every referenced audio key as missing. A strict build fails if a kept lesson has a quiz step with an audio facet, because the pack cannot prove that the clips ship. The error names each lesson and step. A lesson whose item has an audio key is left out of strict packs before this check. A lesson with an audio step and no audio key is not: when all its records become `native-verified`, the strict build (also the default web build and CI) fails until packs have audio (bead OtherTongue-6l7.50).
 
 An alpha build does not run this check. It still computes the strict hash for `content/pack-version.json`, so the file can record a strict pack that a strict build refuses.
 
-**Release check.** The check runs when you pass `--previous-manifest`, `--new-pack`, `--after-g3` or `--override-lesson`. A build with none of them checks no release.
+**Release check.** The check runs when you pass `--previous-manifest`, `--new-pack`, `--after-g3` or `--override-lesson`. A build with none of them does not run the release check.
 
-- Pass `--previous-manifest <path>` once for each previously released pack. The build checks each pack ID, its version, its mode, its payload hash and its lesson IDs.
-- Every pack that the build makes needs a previous manifest. For a pack with no release yet, pass `--new-pack <pack id>` (for example `--new-pack te-core`). If a pack has neither, or has both, the check fails.
-- In strict mode, the manifests protect the lessons of the last released packs. A retired lesson that no unit lists is not protected.
+- Pass `--previous-manifest <path>` for each previously released pack. A pack can have two: one with mode `strict` and one with mode `alpha`. The build checks each pack ID and compares its version, its mode and its payload hash with each of them.
+- Every pack that the build makes needs a previous manifest. For a pack with no release yet, pass `--new-pack <pack id>` (for example `--new-pack te-core`). The check fails if a pack has no previous manifest and no `--new-pack`. It also fails if `--new-pack` names a pack that has a previous manifest.
+- In strict mode, a strict previous manifest protects its lessons. The lessons of an alpha manifest are not protected. A retired lesson that no unit lists is not protected.
 - Pass `--after-g3` to protect the lessons in the first nine units of each track.
 - Each omitted protected lesson needs its own `--override-lesson <id>` argument. The build logs the overrides and records them in the manifest.
 - `--after-g3` and `--override-lesson` need strict mode.
 
-The release workflow must supply each previous manifest and the new pack IDs; bead OtherTongue-uei.66 wires that workflow. It passes no `--override-lesson` in v1 ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8).
+A release run always runs this check ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8). `node scripts/release.mjs baseline` saves the pack manifests of the last release and of the last strict release. `node scripts/release.mjs build` then builds the web app with the mode of the release, and passes those manifests, or `--new-pack` for a pack with none. It passes no `--override-lesson`. A build for a pull request or a push passes no release option.
 
 #### Pack version
 
@@ -514,7 +575,7 @@ The build fails in these cases, and writes nothing:
 - A pack does not agree with `content/pack-version.json`.
 - A shipped ID is not in `content/shipped-ids.json`.
 - A strict build keeps a lesson with an audio quiz step.
-- The release check fails: a previous manifest is not valid or names no current pack; a pack has no previous manifest and no `--new-pack`; `--new-pack` names an unknown pack or a pack with a previous manifest; the version is not higher although the mode or payload changed; a protected lesson is left out with no override; or an override names a lesson that is not left out.
+- The release check fails: a previous manifest is not valid, names no current pack or is the second one of its mode for a pack; a pack has no previous manifest and no `--new-pack`; `--new-pack` names an unknown pack or a pack with a previous manifest; the version is not higher although the mode or payload changed; a protected lesson is left out with no override; or an override names a lesson that is not left out.
 
 Exit code 0: built. 1: content errors, a pack that cannot be built, a failed release check, or a shipped ID that is not in the list. 2: a bad argument or combination of arguments, a missing folder or an unexpected failure (for example a manifest file that cannot be read).
 
@@ -535,6 +596,27 @@ To prepare a content change with new IDs:
 3. Run the normal pack build.
 
 The file is append-only. `npm run content:validate -- --base <git ref>` rejects a removed or changed entry ([Rules against a base commit](#rules-against-a-base-commit)).
+
+## PR screenshots
+
+```bash
+npm run screenshots -w apps/web -- --bead <id> --route home --route script
+```
+
+Install the browsers once ([dev-setup.md](dev-setup.md)).
+
+For each route, the command makes 4 images in `scratchpad/<id>/shots/`. They show the light and the dark theme, each at phone size (360x800) and desktop size (1280x800). The command uses Chromium, and captures only the page, not the browser window. It also writes `packet-screenshots.md` there, with one table for each route for the pull request body. Then it prints the `gh` options that upload the images.
+
+| Rule | Detail |
+|---|---|
+| Routes | `home` (which is `/`), `lessons`, `lessons/<id>`, `script`, `script/<id>` or `lesson/<id>`. `<id>` is a lesson of the test course, for example `te-lesson-1`. After `script/`, it must be a script lesson. The command fails for any other route. It takes at most 3 routes. In Git Bash on Windows, do not start a route with `/`: the shell changes it into a Windows path. |
+| Data | Only synthetic data: the test course of `apps/web/e2e/lib/course.ts`, a pretend voice and the API stub. The images come from localhost, and the command blocks all other servers. |
+| Servers | The app (port 4174) and the API stub (port 4175) of `npm run test:e2e`. The command does not start the voice check page. Do not run both commands at the same time. |
+| Screens | The command captures the screen that an address opens, and that screen must show the Romanization button. It cannot capture a screen that needs a click or a special state, such as a quiz step or an error screen. To capture one, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr). |
+
+To put the images in a pull request, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr).
+
+An uploaded image is public to anyone who has its address, and `gh` cannot delete it. Look at each image before you upload it.
 
 ## Telugu font subset
 
@@ -604,15 +686,32 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |
-| End-to-end tests (`npm run test:e2e`): offline case, axe scan, fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
-| API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`), push and publish (`apps/api/Dockerfile`). [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (proposed) moves image pushes to a published release (bead OtherTongue-uei.63). | No | `API image (amd64)`, `API image (arm64)`, `Push API image (amd64)`, `Push API image (arm64)`, `Publish API image` |
-| Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities, then push the tested image on `main` | No | `Caddy image (amd64)`, `Push Caddy image (amd64)` |
+| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen focus tests in Chromium and Firefox, fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
+| API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`) (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)` |
+| Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities | No | `Caddy image (amd64)` |
 | Compose configuration and stack smoke test | No | `Caddy image (amd64)` |
 | DNS updater tests (`npm run test:infra`; need `sh` and `curl`) | No | `Web (format, lint, check, test, build)` |
+| Configuration reference check (`npm run test:config`) | No | `Web (format, lint, check, test, build)` |
+| Release script tests (`npm run test:release`) | No | `Web (format, lint, check, test, build)` |
+| Factory script tests (`npm run test:scripts`) | No | `Web (format, lint, check, test, build)` |
 | Pack version check against the base commit (`check-base-cli.ts`, run from the repository root) | No | `Content (schema, validate)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | Content rules against the base commit (`npm run content:validate -- --base <git ref>`) | No | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
+
+### Release runs
+
+The `CI` workflow also runs when a person publishes a GitHub release ([deploy.md](deploy.md#make-a-release), [ADR-0014](adr/0014-publish-only-from-a-github-release.md)). Only that run publishes images. A pull request and a push to `main` push no image and upload no image file. The jobs below are skipped on them, and also for a release whose tag does not start with `v`.
+
+| Order | Job | What it does |
+|---|---|---|
+| 1 | `Release check` | Checks the tag pattern, the pre-release flag and that the commit is on `main`. Chooses the pack mode. Fails if a higher version is already published, or while the run of an earlier release is not finished. Verifies the Caddy images of the last release and of the last strict release, and saves their pack manifests ([deploy.md](deploy.md#alpha-and-strict-releases)). It can only read. |
+| 2 | All the build and test jobs above | The same jobs as on a push to `main`. They start only if job 1 passes. In a release run, the image jobs also save their images, and `Caddy image (amd64)` builds the packs in the mode of the release with the [release check](#pack-mode-and-release-check). |
+| 3 | `Release builds and tests passed` | Passes only if every job before it passed. |
+| 4 | `Push Caddy image (amd64)`, `Push API image (amd64)`, `Push API image (arm64)` | Wait for approval in the `release` environment. Each pushes one tested image with a `sha-*` tag and attests its digest. Nothing is built again. |
+| 5 | `Tag the release` | Makes the multi-architecture API image from the two digests, writes the version tags (Caddy last) and writes the digests in the run summary. It never moves a version tag, and writes none if a newer release has its version tag. |
+
+Each action in `ci.yml` and in `.github/actions/` is pinned to a commit SHA. To publish one more image, follow the comment above `jobs:` in `ci.yml`.
 
 One more workflow, `Publish voice check page`, is not a check. A person starts it by hand ([deploy.md](deploy.md#voice-check-page-github-pages)).
 
@@ -624,13 +723,13 @@ One more workflow, `Publish voice check page`, is not a check. A person starts i
 
 When all three hold, a human adds the job to the branch ruleset.
 
-On a pull request the job works out the base as the first parent of the merge commit. On a push to `main` the base is the commit before the push. The job fails on a first push, because no commit comes before it. It also fails if that commit is not an ancestor of `HEAD`, for example after a force push.
+On a pull request the job works out the base as the first parent of the merge commit. In a release run the base is the parent of the tagged commit. On a push to `main` the base is the commit before the push. The job fails on a first push, because no commit comes before it. It also fails if that commit is not an ancestor of `HEAD`, for example after a force push.
 
 The job gives that commit to the validator (`--base`) and to the pack version check.
 
 If a push run has no usable base, find the last commit on `main` that passed the job. Check out the head of `main` and run `npm run content:validate -- --base <last good SHA>`. Record that SHA in the commit or the PR.
 
-Each push to `main` has its own concurrency group, so a later push does not cancel or replace an earlier run. On a pull request, a new run cancels the older run for the same ref.
+Each push to `main` has its own concurrency group, so a later push does not cancel or replace an earlier run. On a pull request, a new run cancels the older run for the same ref. A release run has a group named by its tag.
 
 The pre-commit hook `content-validate` runs without `--base`. It checks the whole tree, but it skips `content/seed/` and `content/plans/`.
 
@@ -644,16 +743,126 @@ Do not rename a job unless you also change the branch ruleset.
 4. For a full-history secret scan, install gitleaks (the version in `ci.yml`). Run `gitleaks git --redact --verbose --exit-code 1 .`, as CI does. The pre-commit hook scans staged changes only.
 5. If the failure happens only in CI, compare your versions first. Run `node --version` and `cargo --version`. Use `npm ci`, not `npm install`.
 
-### Compose stack settings
+## Factory status
 
-Copy `infra/.env.example` to `infra/.env` for the Compose CLI. For Portainer, set the same values in the stack environment. Do not put tokens in these values. The updater uses the defaults above. This stack supports IPv4 updates only.
+Run this command to see the state of the factory. Check it before cleanup or
+before you start new bead sessions.
 
-| Variable | Meaning |
+```bash
+node scripts/factory-status.mjs --help
+node scripts/factory-status.mjs                      # JSON
+node scripts/factory-status.mjs --text --since 2d    # short tables
+```
+
+`--since` selects the merged PRs to list. It takes a number of days (`2d`), a
+local date (`YYYY-MM-DD`) or an ISO time. The default is 7 days. A run can
+take 30 seconds or more.
+
+| Key | Content |
 |---|---|
-| `OT_CADDY_IMAGE`, `OT_UPDATER_IMAGE` | Caddy and DNS updater image names with release tags. |
-| `OT_CADDY_DIGEST`, `OT_UPDATER_DIGEST` | Corresponding registry SHA-256 digests without the `sha256:` prefix. |
-| `OT_DNS_UPDATER_SECRET_PATH` | Absolute host path of the updater token file. Compose mounts it as `/run/secrets/dns_updater_token`. |
-| `OT_HOP_NETWORK` | Name of the external internal network shared with the front proxy. |
+| `mergedPrs` | PRs merged in the period, with the bead id from the branch or the title. `beadId` is `null` for a PR that matches no bead. |
+| `openPrs` | Open PRs: draft state, labels, mergeable state, base branch, bead id, and the PR number from a first line `Stacked on #N`. |
+| `beads` | Each bead of a listed PR, worktree or branch: status, labels, `human` flag, stack markers and the worktree path from the notes. |
+| `worktrees` | Git worktrees under the factory root: branch, HEAD, changed files (`dirty`), Git operations, and `untracked` or `ignored` files outside build output. `operation: null` means unknown; an empty array means none was found. |
+| `leftoverFolders` | Folders under the factory root that are not Git worktrees, for example after a failed delete. A person or an agent must check each one before a delete. |
+| `branches` | Local `bead/*` branches. `tipIsMergedHead: true` means a PR with this exact head was merged into `main`. It does not prove all head changes remain in `main`. `git branch -d` can fail after a squash merge. |
+| `sessions` | Claude Code sessions of this repository (`claude agents --json`) and all running Codex processes. A Codex entry has only the process id and the bead id. |
+| `containers` | Docker containers with a name that starts with `ot-`. |
+| `mainCi` | The last 5 workflow runs on `main`. |
+| `warnings` | Sources that did not answer. |
+
+The command needs `git`. It uses `gh`, `bd`, `claude`, `codex` and Docker
+if they are available. A tool that is missing or fails gives a warning and an
+empty list, not an error. A value of `null` means unknown. For example,
+`dirty: null` does not mean that a worktree is clean. Read `warnings` before
+you delete anything.
+
+The command changes nothing. It runs only the commands on a read-only list in
+the script. It does not run `git fetch`, so the upstream state of a branch
+comes from the last fetch. Run `git fetch --prune` first if you need the
+current state.
+
+The output has local paths and session names. Remove them before you copy the
+output into a PR or another public place.
+
+## Factory tool debt
+
+A tool debt bead records a problem with a factory or developer tool, such as a
+skill, a doc, a script or a test harness. It has the label `tool-debt`. Use
+this script to file one. It searches first, so that you can add a repeat to the
+old bead as a note.
+
+```bash
+node scripts/tool-debt.mjs --help      # what to record, and all options
+
+node scripts/tool-debt.mjs file --target scripts/doctor.mjs \
+  --title "<symptom>" --what "<what happened>" \
+  --expected "<expected behavior>" --workaround "<what you did>" \
+  --from <bead-id>
+
+node scripts/tool-debt.mjs file --target <path or tool> --dry-run          # search only
+node scripts/tool-debt.mjs file --target <path or tool> --dry-run --all    # also closed and unlabelled beads
+node scripts/tool-debt.mjs report --since 14d [--json]
+```
+
+To create a bead, `file` needs `--target`, `--title`, `--what`, `--expected`,
+`--workaround` and `--from`. With `--seen-again`, it needs only `--what`,
+`--workaround` and `--from`. With `--dry-run`, it needs only `--target`.
+`--repro`, `--cost`, `--area <label>` (default `factory`) and `--blocks` are
+optional.
+
+`--target` is a file path or a tool name. The script writes a path relative to
+the repository root, and a tool name in lowercase. Write a skill name without the
+leading slash (`build-bead`), because Git Bash changes `/build-bead` into a
+Windows path.
+
+The script searches the open `tool-debt` beads. A bead is a candidate in these
+cases:
+
+- Its metadata key `debt_target` is the same target.
+- The target is a file, and the title or description names that file. A common
+  name such as `SKILL.md`, `README.md` or `package.json` counts only with its
+  folder (`build-bead/SKILL.md`).
+- The target is a skill file, and the bead names the skill (`/build-bead`).
+- The target is a tool name, and the title names the tool.
+
+If there is a candidate, the script writes nothing and exits with code 3. Run
+the same command again with one of these options:
+
+| Option | Result |
+|---|---|
+| `--seen-again <id>` | The same problem. Adds a `seen again` note to the bead and adds 1 to its `seen` count. Raises its priority as shown below. |
+| `--new` | A different problem. Creates a new bead. |
+
+A new bead has priority P3. The second sighting makes it P2, and the third
+makes it P1. With `--blocks`, the bead is P1 at once, and the `--from` bead
+depends on it until it is closed. The script never lowers a priority.
+
+If only a closed bead matches, the script creates the new bead and lists the
+closed one as a possible regression. Do not run two `--seen-again` commands for
+one bead at the same time, because one of the two counts can be lost.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Done. A dry run found no candidate. |
+| 1 | `bd` failed. Read the message. If it says `Do not file again`, run the commands that it lists. |
+| 2 | Wrong arguments. Nothing was written. |
+| 3 | Candidates found. Nothing was written. |
+
+`report` gives these numbers for the factory re-evaluation. The default period
+is the last 14 days. `--since` takes the same values as in
+[Factory status](#factory-status).
+
+| Line | JSON key | Content |
+|---|---|---|
+| New items | `newItems` | `tool-debt` beads created in the period. |
+| Items seen 2 or more times | `seenAgain` | Open `tool-debt` beads, and ones closed in the period, with a `seen` count of 2 or more. Duplicates are not counted. |
+| Closed as duplicates | `closedAsDuplicate` | Beads closed in the period as a duplicate: `tool-debt` beads, and beads without the label that repeat a `tool-debt` bead. A duplicate has a `bd duplicate` link, or a close reason that starts with "duplicate" or says "duplicate of". The target is 0. |
+| Beads blocked by an open item | `blockedBeads` | Open beads that depend on an open `tool-debt` bead now. |
+| Days to close P1 items | `p1DaysToClose` | Days from creation to close, and their median, for P1 `tool-debt` beads closed in the period. Duplicates are not counted. |
+
+The script runs only `bd list`, `bd show`, `bd create`, `bd update` and
+`bd dep add`. It turns off the automatic export, backup and push of `bd`.
 
 ## Factory usage
 

@@ -96,7 +96,18 @@ The human accepted the first form of this rule, then agreed to change steps 2 an
 5. **The Script tab.** Its "Next" is the first script lesson, in course order, that the learner never completed. Steps 1 and 2 do not apply to it. So the Script tab and the main "Next" can show different script lessons.
 6. **Reset.** A reset lesson still counts as completed in steps 1, 2 and 5. So a reset never moves the main "Next" or the Script tab "Next". The reset of an early lesson shows that lesson as "Not started" (screen 8). ADR-0011 section 5, step 4 reads reset lessons in a similar way. `rebuildProgress` does not give this value yet, so bead 6l7.26 must add it.
 7. **Pack changes.** "Furthest" uses all lessons ever completed, at their current place in the installed pack. A removed lesson does not count. After a pack removes or moves lessons, the main "Next" can jump forward or back. We accept this. A new script lesson at an early place becomes the Script tab "Next".
-8. **No "Next".** The main path has no "Next" when no strand offers a lesson. The Script tab has none when every script lesson was completed at least once. The two are separate. If lessons are not done and there is no "Next", say how many, and mark the units that hold them. Screen 11 of option B draws this for the main path. The Script tab uses the same pattern, which is not drawn.
+8. **No "Next".** The main path has no "Next" when no strand offers a lesson. The Script tab has none when every script lesson was completed at least once. The two are separate. If lessons are not done and there is no "Next", say how many, and mark the units that hold them. Screen 11 of option B draws this for the main path. The Script tab uses the same pattern, which is not drawn. [The Script tab with no "Next"](#the-script-tab-with-no-next) defines it.
+
+### The Script tab with no "Next"
+
+Bead OtherTongue-6l7.68 defines this state. It is not drawn. The layout is the one of screen 11. The heading and the text take the place of the next script lesson card. The Script tab shows no due reviews, as on screen 4. The letter grid stays.
+
+| Case | Heading | Text |
+|---|---|---|
+| Every script lesson is done | All script lessons done | You did all 8 script lessons that are in the app now. |
+| Every script lesson was completed once, and 1 is not done (a reset) | No next script lesson | 1 script lesson is not done. Open it from the list. |
+
+In the second case, each unit row with a script lesson that is not done says how many, for example "1 not done". The skip link is "Skip to message". The numbers are examples.
 
 ### What the rule costs
 
@@ -120,7 +131,7 @@ The Script tab passes over no script lesson that the learner never completed. A 
 
 ### Examples
 
-The lesson types of unit 3 are assumed here. Lessons 1, 3, 5, 7, 9 and 10 are speech, and lessons 2, 4, 6 and 8 are script. The mockups draw lessons 1 to 6. Units 1 and 2 have speech lessons only. "L" is a lesson of unit 3.
+The lesson types of unit 3 are assumed here. Lessons 1, 3, 5, 7, 9 and 10 are speech, and lessons 2, 4, 6 and 8 are script. The mockups draw lessons 1 to 6 and 8. Units 1 and 2 have speech lessons only. "L" is a lesson of unit 3.
 
 | Completed | Speech offers | Script strand offers to the main "Next" | Main "Next" | Script tab "Next" |
 |---|---|---|---|---|
@@ -398,6 +409,17 @@ These come from the open items that apply to B. The builders must meet each one,
 14. The helper switches are in the same place on every state of a page that shows the lesson list or a lesson.
 
 Known, with no build action: almost every row has a "Draft" tag, which is repeated reading (decision 7). The light accent color passes AA but not AAA, and the target is AA.
+
+### As built (bead OtherTongue-6l7.68)
+
+1. **Helper switches** (build requirement 1). On the lesson list, the Script tab and a lesson page, "Romanization" hides the romanization in word lists and letter tiles. "English" hides the English meaning of a word. Titles and other interface text stay.
+2. **Letter names** (build requirement 2). The name of a letter ("long a") shows when "English" is off, in word lists, letter tiles and lessons, on screen and to a screen reader. A word list reads letter, name, romanization.
+3. **"Got it"** (build requirement 3). Focus goes to the button of the first lesson.
+4. **Back to the row** (build requirement 6). The pane ends with a "Back to the list" button.
+5. **Browsers** (build requirement 11). Playwright runs the focus tests in Chromium and in Firefox. The screen reader runs are in bead OtherTongue-6l7.145.
+6. **Not in this build:** the "Progress" tab (bead OtherTongue-6l7.69), "Redo options" and the two redo actions (bead OtherTongue-6l7.70), and the "Settings" link, which has no screen yet.
+7. **Phone order.** On a phone, the next script lesson comes before the list, as the focus order rule says. Screen 4 draws it after the list.
+8. **Text that differs from the drawing.** The draft line says "Draft means: not yet checked by a native speaker." A letter tile that is not in review shows "Not yet", and a screen reader hears "Not yet in review". With one lesson, the no "Next" text uses the singular.
 
 ### Not tested
 

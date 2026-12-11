@@ -1,9 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import { ports } from './e2e/lib/ports';
 
-const PORT = 4174;
-const API_PORT = 4175;
-// e2e/voice-check.spec.ts uses the same number.
-const VOICE_CHECK_PORT = 4176;
+const { app: PORT, api: API_PORT, voiceCheck: VOICE_CHECK_PORT } = ports;
 const chromium = { ...devices['Desktop Chrome'] };
 
 // A production build in `e2e` mode (see src/main.ts), so the service worker is real.
@@ -17,18 +15,24 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}` },
   projects: [
     { name: 'chromium', use: chromium, testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts'] },
+    // The focus rules of the home screen also run in Firefox.
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+      testMatch: '**/path-focus.spec.ts',
+    },
     // After the other tests, so that they do not take CPU time from the measurement.
     {
       name: 'fold-time',
       use: chromium,
       testMatch: '**/fold-time.spec.ts',
-      dependencies: ['chromium'],
+      dependencies: ['chromium', 'firefox'],
     },
     {
       name: 'tti',
       use: chromium,
       testMatch: '**/tti.spec.ts',
-      dependencies: ['chromium', 'fold-time'],
+      dependencies: ['chromium', 'firefox', 'fold-time'],
     },
   ],
   webServer: [

@@ -1,16 +1,132 @@
 # Deployment
 
-This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The API image, DNS and network, DNS updater, email DNS, and Caddy parts have been written so far.
+This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The release, API image, DNS and network, DNS updater, email DNS, and Caddy parts have been written so far.
 
 ## Voice check page (GitHub Pages)
 
 The [device voice check page](../apps/web/voice-check/README.md) is a temporary test page, not part of the app. It is the only thing that this project publishes to GitHub Pages. The workflow `.github/workflows/voice-check-pages.yml` builds it and publishes it. It runs only when a person starts it, and only from `main`. The address is `https://dkt01.github.io/OtherTongue/`. A person must first set the Pages source to **GitHub Actions** in the repository settings. The page README has the steps to publish it and to remove it. All GitHub Pages sites of the account share one origin, so the page must stay free of personal data and secrets.
 
+## Make a release
+
+CI publishes images only when a person publishes a GitHub release with a version tag ([ADR-0014](adr/0014-publish-only-from-a-github-release.md)). A pull request and a push to `main` build and test, and publish nothing. A tag push without a release publishes nothing.
+
+A release publishes the [Caddy image](#caddy-image) (with the web app and the content packs) and the [API image](#api-image). It does not publish the [DNS updater](#dns-updater) image yet (bead OtherTongue-uei.65). The release has no files attached.
+
+### Before the first release
+
+Do this once (bead OtherTongue-uei.64; ADR-0014 section 5, rule 3, and section 7):
+
+- Make the `release` environment. Set yourself as the required reviewer. Allow deployment from tags `v*` only.
+- Add the two tag rulesets for `v*` tags.
+- Set the default permission of `GITHUB_TOKEN` to read-only.
+
+**Do not publish a release before the environment exists.** GitHub makes a missing environment by itself, with no protection. The images are then published with no approval.
+
+### Versions
+
+| Tag | Pre-release flag (**Set as a pre-release**) | Content packs |
+|---|---|---|
+| `vX.Y.Z`, for example `v0.1.0` | Off | Strict: no draft lessons |
+| `vX.Y.Z-alpha.N`, for example `v0.2.0-alpha.1` | On | Alpha: draft lessons with a banner |
+
+The tag and the flag must agree. If they do not, the run fails and publishes nothing.
+
+Give each release a higher version than every other published release, also higher than a release that you gave up. `X.Y.Z-alpha.N` is lower than `X.Y.Z`. The release workflow enforces this: if the version is not higher, the run fails and publishes nothing. So you cannot patch an older version.
+
+### Alpha and strict releases
+
+Both use the same workflow and the same steps. Only the tag and the flag differ ([ADR-0012](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 7, [ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 3).
+
+| | Alpha release | Strict release |
+|---|---|---|
+| Use it for | Alpha 0 and Alpha 1 | Gate G3 and later |
+| Lessons in the packs | Verified lessons and draft lessons. A draft lesson shows a banner. | Verified lessons only. Until a native speaker verifies lessons, a strict pack has none. |
+| `mode` in each pack manifest | `alpha` | `strict`. The build fails on an `alpha` manifest. |
+| Pack version check | Yes | Yes |
+| Lesson check: no lesson of the last strict release is missing | No | Yes. It has no override. |
+
+The release workflow compares the new packs with at most two earlier releases: the last release and the last strict release, by version number. It first checks the attestation of their Caddy images, then reads their pack manifests. A release with no Caddy version tag was given up, so the workflow skips it.
+
+The run summary shows the pack mode, the version of each pack, the releases that the workflow compared with and each release that it skipped. The served file `/packs/<pack id>/manifest.json` has the field `mode`.
+
+A changed pack needs a higher pack version than it had in the releases that the workflow compares with. A change from alpha to strict, or back, is also a change. If the content did not change, raise the version in a pull request first ([Pack version](building.md#pack-version)):
+
+```sh
+npm run content:pack -- --bump --register --advance
+```
+
+### Steps
+
+1. Choose a commit on `main` whose CI run passed. It must contain this release workflow.
+2. On GitHub, open **Releases** and click **Draft a new release**.
+3. Make a new tag with the version, and choose the commit (or `main`) as its target.
+4. Set the pre-release flag as in the table above. Add no files.
+5. Click **Publish release**. A draft starts nothing.
+6. Open **Actions** and open the `CI` run of the release. It builds and tests everything again.
+7. When the push jobs wait, read the run summary. Check the pack mode, the releases that the run compared with and each skipped release.
+8. Click **Review deployments** and approve the `release` environment.
+9. When the job `Tag the release` passes, open the run summary. Copy the table of images and digests into your deploy notes. GitHub deletes the summary after 90 days at most.
+10. [Deploy](#alpha-0-compose-stack) with the version tag and the digest. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`.
+
+### If a release run fails
+
+- If the `Release check` job refuses the tag, the flag or the commit, fix the cause and publish a **new version number**. A re-run reads the same release data, so it fails again. Do not delete the tag or use the number again.
+- If the `Release check` job says that the version is not higher than a published release, publish a version that is higher than the one it names.
+- If the `Release check` job says that an earlier release is not finished, open the run that it names. Approve it, reject it or cancel it. When it has ended, click **Re-run failed jobs** on the new release.
+- If the `Release check` job cannot verify an earlier image, a tag on GHCR can point to a wrong image. See [Repair a moved version tag](#repair-a-moved-version-tag).
+- If the `Caddy image (amd64)` job says that a pack needs a higher version, or that a strict release leaves out lessons, fix the content in a pull request. Then publish a new version number.
+- If the `Caddy image (amd64)` job says that a previous manifest names no current pack, a released pack is missing from the content. You cannot remove a pack in v1. Restore it in a pull request. Then publish a new version number.
+- If a job fails for another reason, click **Re-run failed jobs**. GitHub allows this for 30 days. A re-run pushes the same tested images.
+- If the re-run fails too, publish a new version number. Tags of the failed version can stay on GHCR. Do not deploy them. You can say so in its release notes.
+- After you publish a newer release, do not re-run an older one. A re-run does not repeat the release check, so both releases could ship one pack version with different content. The job `Tag the release` stops an old run only if the newer release already has its version tag.
+
+### Repair a moved version tag
+
+The release workflow reads the Caddy images of the last release and of the last strict release by their version tags. If one of these tags points to an image that the release run did not make, every later release fails. Find out who moved the tag. Then point it back:
+
+1. Set `VERSION` to the version tag of that release, and `DIGEST` to its Caddy digest (`sha256:...`) from your deploy notes. Set `IMAGE` to `caddy`.
+2. Run the command in [Check a digest from another place](#check-a-digest-from-another-place). Continue only if the digest passes.
+3. Sign in to GHCR with a token that can write packages (`docker login ghcr.io`). Do not put the token in a command line.
+4. Write the tag again. `--prefer-index=false` keeps the digest:
+
+   ```sh
+   docker buildx imagetools create --prefer-index=false \
+     --tag "ghcr.io/dkt01/othertongue/caddy:$VERSION" \
+     "ghcr.io/dkt01/othertongue/caddy@$DIGEST"
+   docker buildx imagetools inspect "ghcr.io/dkt01/othertongue/caddy:$VERSION"
+   ```
+
+5. Check that the second command prints the same digest.
+6. Remove the sign-in (`docker logout ghcr.io`).
+7. Re-run the failed release.
+
+### Check a digest from another place
+
+A digest from the summary of the release run, or from your deploy notes of that run, needs no check. Check any other digest before you use it, for example one that you read from a tag. Run this with the [GitHub CLI](https://cli.github.com/). Set `IMAGE` to `caddy` or `api`, `DIGEST` to `sha256:...` and `VERSION` to the version tag:
+
+```sh
+gh attestation verify "oci://ghcr.io/dkt01/othertongue/$IMAGE@$DIGEST" \
+  --repo dkt01/OtherTongue \
+  --cert-identity "https://github.com/dkt01/OtherTongue/.github/workflows/ci.yml@refs/tags/$VERSION" \
+  --deny-self-hosted-runners \
+  --format json --jq '.[].verificationResult.statement.subject[].name'
+```
+
+The digest is part of the version only if both are true: the command succeeds, and each line that it prints is `ghcr.io/dkt01/othertongue/` followed by the value of `IMAGE`.
+
+### Roll back to an earlier version
+
+1. Find the image tag and digest of the earlier version in your deploy notes, or in the summary of its release run. A digest from another place needs the [check above](#check-a-digest-from-another-place).
+2. Set the image variable and the digest variable to those values.
+3. Run `docker compose --env-file infra/.env -f infra/compose.yaml up -d`, or update the stack in Portainer.
+
+Nothing is built again. Do not delete or move any release, tag or image. To take back content, publish a new release: its pack needs a higher [pack version](building.md#pack-version). A bad release also gets a new version number.
+
 ## API image
 
-`apps/api/Dockerfile` builds the API with the pinned Rust toolchain and copies the release binary into a pinned distroless Debian runtime. The process runs as UID and GID 10001. It listens on port 8080 and logs JSON by default. The image has no shell. See [building.md](building.md) for API settings.
+`apps/api/Dockerfile` builds the API with the pinned Rust toolchain and copies the release binary into a pinned distroless Debian runtime. The process runs as UID and GID 10001. It listens on port 8080 and logs JSON by default. The image has no shell. See [configuration.md](configuration.md#api) for API settings.
 
-CI builds and tests Linux amd64 and arm64 images on every pull request and push to `main`. It starts each with a read-only root file system, drops all capabilities, and checks `/api/health`. On `main`, CI publishes the tested images to `ghcr.io/dkt01/othertongue/api` and creates a multi-architecture tag `sha-<full commit SHA>`. Pull requests do not publish images. Pin the `sha-<full commit SHA>` tag or the image digest when you deploy. CI also pushes the tags `sha-<full commit SHA>-amd64` and `sha-<full commit SHA>-arm64`. The Compose service is tracked in bead OtherTongue-uei.56. [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (proposed) moves the publish from `main` to a published GitHub release; bead OtherTongue-uei.63 updates this section.
+CI builds and tests Linux amd64 and arm64 images on every pull request and push to `main`. It starts each with a read-only root file system, drops all capabilities, and checks `/api/health`. Only a [release](#make-a-release) publishes them, to `ghcr.io/dkt01/othertongue/api`. The version tag (for example `v0.1.0`) and `sha-<full commit SHA>` name one multi-architecture image. The release also pushes `sha-<full commit SHA>-amd64` and `sha-<full commit SHA>-arm64`. Deploy with the version tag and the digest from the release run. The Compose service is tracked in bead OtherTongue-uei.56.
 
 New GHCR packages are private by default. To pull a private image, sign in to GHCR on the deployment host. Use a credential that has `read:packages` and access to the package. Keep that credential out of the repository. The package owner can instead make the package public in its GitHub package settings.
 
@@ -245,7 +361,7 @@ Start with IPv4 only. Before you publish an AAAA record, check that the connecti
 
 ## DNS updater
 
-The home IP address changes. A small container keeps the `A` record (and the `AAAA` record, if used) of `app.othertongue.net` at the current address. Decision: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 4. Files: `infra/dns/`. The settings are in [building.md](building.md) (DNS updater settings). The records and tokens are in [DNS and network](#dns-and-network).
+The home IP address changes. A small container keeps the `A` record (and the `AAAA` record, if used) of `app.othertongue.net` at the current address. Decision: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 4. Files: `infra/dns/`. The settings are in [configuration.md](configuration.md#dns-updater). The records and tokens are in [DNS and network](#dns-and-network).
 
 ### How it works
 
@@ -298,7 +414,7 @@ To update the base image:
 
 ## Email DNS
 
-This part lists the DNS records that let the API send mail, and how to check, tighten and change them. It holds no secrets. The owner keeps the SMTP credentials in the password manager. The API reads the user name from an environment variable and the password from a file (see [building.md, Mail settings](building.md#mail-settings); `configuration.md` will replace that list, bead OtherTongue-uei.7).
+This part lists the DNS records that let the API send mail, and how to check, tighten and change them. It holds no secrets. The owner keeps the SMTP credentials in the password manager. The API reads the user name from an environment variable and the password from a file (see [configuration.md, Mail](configuration.md#mail)).
 
 Decisions: [ADR-0004](adr/0004-authentication-and-sessions.md) (email provider).
 
@@ -447,13 +563,13 @@ The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console 
 
 ### Caddy image
 
-CI builds the PWA and its content packs, then builds `infra/caddy/Dockerfile` for Linux amd64. It tests the image on each pull request. On `main`, it pushes the same tested image to `ghcr.io/<owner>/<repository>/caddy:sha-<full-commit-sha>`. Replace the placeholders with the lowercase repository owner and name, and the full commit SHA. The image uses the official Caddy image pinned by digest. It has no DNS plugin. It runs as UID and GID 10001 with a read-only root filesystem. [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (proposed) moves the push from `main` to a published GitHub release; bead OtherTongue-uei.63 updates this section.
+CI builds the PWA and its content packs, then builds `infra/caddy/Dockerfile` for Linux amd64. It tests the image on each pull request and push to `main`. Only a [release](#make-a-release) publishes it: it pushes the tested image to `ghcr.io/dkt01/othertongue/caddy` with the tags `sha-<full commit SHA>` and the version, for example `v0.1.0`. The image uses the official Caddy image pinned by digest. It has no DNS plugin. It runs as UID and GID 10001 with a read-only root filesystem.
 
-The packs in this image are strict: they have no draft lessons ([building.md](building.md#pack-mode-and-release-check)). Bead OtherTongue-uei.66 adds alpha builds for alpha releases.
+The packs in an image from a pull request or a push are strict: they have no draft lessons. A release builds them in the mode of the release ([Alpha and strict releases](#alpha-and-strict-releases)).
 
 Before deployment, run `uname -m` on the host. If it prints `x86_64`, the host uses amd64. Tell the pm the result. Decide whether the GHCR package is public or private. For a private package, create a read-only package token for the host. Store the token in the password manager. Sign in to GHCR on the host with that token before you pull. Do not put the token in a command line or a repository file.
 
-Set `IMAGE` to the image name with the `sha-<full-commit-sha>` tag. Then pull the image:
+Set `IMAGE` to the image name with the version tag and the digest from the release run, for example `ghcr.io/dkt01/othertongue/caddy:v0.1.0@sha256:<digest>`. Then pull the image:
 
 ```sh
 docker pull "$IMAGE"
@@ -482,9 +598,9 @@ docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a
 `infra/compose.yaml` runs Caddy and the DNS updater. It publishes no host ports. Caddy joins the external hop network with the alias `othertongue-app-caddy`; only the front proxy and Caddy may join it. The updater uses a separate network with internet access. The ACME client and its certificate handling are separate work (OtherTongue-6ym).
 
 1. Create a dedicated internal Docker network with a small subnet. Set `OT_HOP_NETWORK` to its name. Add the front proxy to this network. Point its app upstream to `http://othertongue-app-caddy:8081`. See [ADR-0013 section 3](adr/0013-tls-at-the-front-reverse-proxy.md#3-trust-boundary-and-the-plain-http-hop).
-2. Select a Caddy release from the published GHCR images. Build `infra/dns/Dockerfile`, tag and push the updater image to a registry that the host can read. Record each image's registry digest. Use the tag and digest together for each image; do not use `latest`. The updater image is not published by CI yet.
+2. Select a [release](#make-a-release) and take the Caddy version tag and digest from its release run. Build `infra/dns/Dockerfile`, tag and push the updater image to a registry that the host can read, and record its registry digest. Use the tag and digest together for each image; do not use `latest`. A release does not publish the updater image yet (bead OtherTongue-uei.65).
 3. Put the updater token in a file outside the repository and outside shared folders. Allow container UID 10001 to read it and restrict other access. Set `OT_DNS_UPDATER_SECRET_PATH` to its absolute host path. The path must exist on the Docker host, including when Portainer runs remotely. Never put the token in the stack environment or the Compose file. Restart the updater after replacing the token file: a file bind mount can retain the old inode.
-4. Copy `infra/.env.example` to `infra/.env` for the Compose CLI, or enter its values in the Portainer stack environment. Replace the image placeholders with the verified tags and digests. Set the token path and network name. The variables are listed in [building.md](building.md#compose-stack-settings).
+4. Copy `infra/.env.example` to `infra/.env` for the Compose CLI, or enter its values in the Portainer stack environment. Replace the image placeholders with the verified tags and digests. Set the token path and network name. The variables are listed in [configuration.md](configuration.md#compose-stack).
 5. Run `docker compose --env-file infra/.env -f infra/compose.yaml config --quiet`.
 6. Start the stack in Portainer or run `docker compose --env-file infra/.env -f infra/compose.yaml up -d`.
 7. Check the updater logs. Check the app through the front proxy over HTTPS. Set up the proxy and certificate before users access the app.

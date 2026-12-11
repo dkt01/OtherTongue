@@ -16,6 +16,7 @@ import {
   storedEvents,
   storedSetting,
 } from './lib/lesson';
+import { serveCourse } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
 
 test('a lesson runs from start to end and saves its events', async ({ page }) => {
@@ -39,7 +40,7 @@ test('a lesson runs from start to end and saves its events', async ({ page }) =>
   ]);
 
   await press(page, 'Back to the path');
-  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(heading(page)).toHaveText('Lessons');
   await expect(page).toHaveURL('/');
 });
 
@@ -73,7 +74,7 @@ test('leaving a lesson asks first, and the next run starts at step 1', async ({ 
 
   await press(page, 'Leave lesson');
   await dialog.getByRole('button', { name: 'Leave lesson' }).click();
-  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(heading(page)).toHaveText('Lessons');
 
   await page.goto(`/lesson/${LESSON_ID}`);
   await press(page, 'Start lesson');
@@ -186,14 +187,14 @@ test('after leaving, the focus is on the home heading, and forward opens the les
   await press(page, 'Start lesson');
   await press(page, 'Leave lesson');
   await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
-  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(heading(page)).toHaveText('Lessons');
   await expect(heading(page)).toBeFocused();
 
   await page.goForward();
   await expect(page).toHaveURL(`/lesson/${LESSON_ID}`);
   await expect(heading(page)).toHaveText('Fixture lesson');
   await page.goBack();
-  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(heading(page)).toHaveText('Lessons');
   await expect(page).toHaveURL('/');
 });
 
@@ -204,7 +205,7 @@ test('a second forward gesture after leaving stays on the lesson start screen', 
   await goToStep(page, 3);
   await press(page, 'Leave lesson');
   await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
-  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(heading(page)).toHaveText('Lessons');
 
   await page.goForward();
   await expect(heading(page)).toHaveText('Fixture lesson');
@@ -229,7 +230,7 @@ test('after a reload in a lesson, one back gesture on the start screen goes home
 
   // Not `goBack`: the player passes the entries from before the reload by itself.
   await page.evaluate(() => window.history.back());
-  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(heading(page)).toHaveText('Lessons');
   await expect(page).toHaveURL('/');
 });
 
@@ -238,7 +239,7 @@ test('a jump from a step to the home entry stays on the home screen', async ({ p
   await press(page, 'Start lesson');
   await press(page, 'Leave lesson');
   await page.getByRole('dialog').getByRole('button', { name: 'Leave lesson' }).click();
-  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(heading(page)).toHaveText('Lessons');
   // Forward opens the lesson, so the home entry is just before it in the same page.
   await page.goForward();
   await press(page, 'Start lesson');
@@ -247,7 +248,7 @@ test('a jump from a step to the home entry stays on the home screen', async ({ p
 
   // As from the history menu of the browser: three entries at once.
   await page.evaluate(() => window.history.go(-3));
-  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(heading(page)).toHaveText('Lessons');
   await expect(heading(page)).toBeFocused();
   await expect(page).toHaveURL('/');
 });
@@ -302,13 +303,16 @@ test('when the player cannot load, the error screen has a way home', async ({ br
   // With no service worker, so that the test can block the player file.
   const context = await browser.newContext({ serviceWorkers: 'block' });
   const page = await context.newPage();
+  // With a course, so that the home screen has a list and takes the focus on its heading.
+  await serveCourse(page);
   await page.route(/LessonPlayer.*\.js$/, (route) => route.abort());
   await page.goto(`/lesson/${LESSON_ID}`);
   await expect(heading(page)).toHaveText('We could not load this lesson.');
   await expect(heading(page)).toBeFocused();
+  await expect(page).toHaveTitle('We could not load this lesson - Other Tongue');
   await expect(button(page, 'Try again')).toBeVisible();
   await button(page, 'Back to the path').click();
-  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(heading(page)).toHaveText('Welcome');
   await expect(heading(page)).toBeFocused();
   await context.close();
 });
@@ -317,7 +321,7 @@ test('on the end screen, the back gesture goes to the path', async ({ page }) =>
   await openLesson(page);
   await finishLesson(page);
   await page.goBack();
-  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(heading(page)).toHaveText('Lessons');
   await expect(page).toHaveURL('/');
 });
 
@@ -369,7 +373,9 @@ test('the helper switches hide romanization and English in a word step', async (
   // The text on screen. The play button keeps the meaning in a hidden description.
   await expect(card).not.toContainText('mother', { useInnerText: true });
   // With both helpers off, the play button still says what the word means.
-  await expect(card.getByRole('button', { name: /^Play/ })).toHaveAccessibleDescription('mother');
+  await expect(card.getByRole('button', { name: /^Play/ })).toHaveAccessibleDescription(
+    'mother Draft audio device voice (synthetic)',
+  );
   await press(page, 'Show romanization');
   await expect(card).toContainText('amma');
   await expect(card.locator('.rom')).toBeFocused();
@@ -455,7 +461,7 @@ test('the "Sound" switch changes the open step and stays saved', async ({ page }
 });
 
 test('when audio fails, the step offers a skip and the reading version', async ({ page }) => {
-  await openLesson(page);
+  await openLesson(page, { speech: 'fails' });
   await goToStep(page, 4);
   await press(page, 'Play audio, item 4');
   await expect(page.getByText('Audio is not available on this device')).toBeVisible();
@@ -548,7 +554,7 @@ test('a lesson that is not on the device shows an error with a way out', async (
   await press(page, 'Try again');
   await expect(heading(page)).toHaveText('We could not load this lesson.');
   await press(page, 'Back to the path');
-  await expect(heading(page)).toHaveText('Other Tongue');
+  await expect(heading(page)).toHaveText('Lessons');
 });
 
 test('a lesson with a missing record shows the content update screen', async ({ page }) => {
@@ -556,6 +562,7 @@ test('a lesson with a missing record shows the content update screen', async ({ 
   await openLesson(page, { data });
   await expect(heading(page)).toHaveText('We could not load this lesson.');
   await expect(page.getByRole('alert')).toContainText('This lesson needs a content update.');
+  await expect(page).toHaveTitle('We could not load this lesson - Other Tongue');
 });
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -590,7 +597,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
   }) => {
     test.setTimeout(90_000);
     await page.emulateMedia({ colorScheme });
-    await openLesson(page);
+    // A draft lesson, so that the scan also covers the banner.
+    await openLesson(page, { data: { ...fixture, draft: true }, speech: 'fails' });
     const check = async (screen: string) => {
       await scan(page, screen);
       await expectTeluguMarked(page, screen);

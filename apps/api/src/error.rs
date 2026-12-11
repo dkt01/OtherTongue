@@ -7,14 +7,19 @@
 use axum::{
     Json,
     extract::rejection::{JsonRejection, PathRejection, QueryRejection},
-    http::StatusCode,
+    http::{HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
 use serde::Serialize;
+use utoipa::ToSchema;
 
 /// An error that a handler returns to the client.
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
+    /// The app build is too old, or its `OT-App-Build` header is wrong
+    /// (ADR-0015 section 4). The app keeps its data and asks for an update.
+    #[error("update required")]
+    UpdateRequired,
     /// No route has this path.
     #[error("not found")]
     NotFound,
@@ -52,14 +57,17 @@ pub enum ApiError {
 }
 
 /// JSON body of every error response.
-#[derive(Debug, Serialize)]
-struct ErrorBody {
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct ErrorBody {
+    /// Stable `snake_case` code.
     error: &'static str,
 }
 
 impl ApiError {
     fn status_and_code(&self) -> (StatusCode, &'static str) {
         match self {
+            // 400, not 410: no client may confuse it with `410 account_deleted`.
+            Self::UpdateRequired => (StatusCode::BAD_REQUEST, "update_required"),
             Self::NotFound => (StatusCode::NOT_FOUND, "not_found"),
             Self::MethodNotAllowed => (StatusCode::METHOD_NOT_ALLOWED, "method_not_allowed"),
             Self::BadRequest => (StatusCode::BAD_REQUEST, "bad_request"),
@@ -83,7 +91,14 @@ impl IntoResponse for ApiError {
             tracing::error!(%cause, "internal error");
         }
         let (status, error) = self.status_and_code();
-        (status, Json(ErrorBody { error })).into_response()
+        let mut response = (status, Json(ErrorBody { error })).into_response();
+        // A cache could keep this refusal and send it after the app updates.
+        if matches!(self, Self::UpdateRequired) {
+            response
+                .headers_mut()
+                .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        }
+        response
     }
 }
 
@@ -136,6 +151,7 @@ mod tests {
     #[tokio::test]
     async fn each_error_has_a_status_and_a_code() {
         let cases = [
+            (ApiError::UpdateRequired, 400, "update_required"),
             (ApiError::NotFound, 404, "not_found"),
             (ApiError::MethodNotAllowed, 405, "method_not_allowed"),
             (ApiError::BadRequest, 400, "bad_request"),
@@ -157,6 +173,14 @@ mod tests {
             assert_eq!(got_status.as_u16(), status);
             assert_eq!(body, serde_json::json!({ "error": code }));
         }
+    }
+
+    #[test]
+    fn update_required_sets_no_store_and_not_found_does_not() {
+        let response = ApiError::UpdateRequired.into_response();
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+        let response = ApiError::NotFound.into_response();
+        assert!(!response.headers().contains_key(header::CACHE_CONTROL));
     }
 
     #[tokio::test]

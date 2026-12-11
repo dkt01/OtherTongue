@@ -143,6 +143,11 @@ export function parseBatch(
   return { file: { name, rel, batch, reviewer, rows }, problems };
 }
 
+/** True for the name of a batch file in the review folder: each `.md` file except the README. */
+export function isBatchFileName(name: string): boolean {
+  return name.endsWith('.md') && name !== 'README.md';
+}
+
 /** Read every `review/*.md` file. Returns the parsed set and the problems found in the files. */
 export function loadBatches(root: string): { set: BatchSet; errors: ContentError[] } {
   const set: BatchSet = { files: new Map() };
@@ -150,9 +155,7 @@ export function loadBatches(root: string): { set: BatchSet; errors: ContentError
   const dir = join(root, 'review');
   let names: string[];
   try {
-    names = readdirSync(dir)
-      .filter((n) => n.endsWith('.md') && n !== 'README.md')
-      .sort();
+    names = readdirSync(dir).filter(isBatchFileName).sort();
   } catch {
     return { set, errors }; // no review folder: nothing to read
   }

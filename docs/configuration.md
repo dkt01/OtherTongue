@@ -1,0 +1,129 @@
+# Configuration
+
+This page lists every setting of the API, the web app and landing site, the DNS updater, the Compose stack, and development and tests. All settings are environment variables.
+
+| Part | Settings | Example file |
+|---|---|---|
+| API | [API](#api), [Mail](#mail) | [`.env.example`](../.env.example) |
+| Web app and landing site | [Web app and landing site](#web-app-and-landing-site) | [`.env.example`](../.env.example) |
+| DNS updater | [DNS updater](#dns-updater) | [`.env.example`](../.env.example) |
+| Compose stack | [Compose stack](#compose-stack) | [`infra/.env.example`](../infra/.env.example) |
+| Development and tests | [Development and tests](#development-and-tests) | [`.env.example`](../.env.example) |
+
+In each table, "Secret" tells you if the value of the variable is a secret. Never commit a secret, and never put one in an example file. A variable with a name that ends in `_FILE` holds the path of a file. The path is not secret, but the content of the file is.
+
+## Example files
+
+Both example files hold placeholder values only. Git ignores `.env` and `.env.*` files, except the example files.
+
+- `.env.example` at the repository root lists the variables for a process that you start yourself. All lines are comments. The API, the DNS updater and Vite do not load this file. To use it, first copy it to `.env`. Then remove the `#` from the lines that you need. Before you start the process, run `set -a; . ./.env; set +a` in a POSIX shell. The `sqlx` tools and query macros read `DATABASE_URL` from `.env` without this step.
+- `infra/.env.example` lists the variables of the Compose stack. See [Compose stack](#compose-stack).
+
+## Add or change a setting
+
+1. Add or change the row in this page. Fill in all five columns.
+2. Add the variable to `.env.example`. A variable that `infra/compose.yaml` reads goes in `infra/.env.example`.
+3. Run `node scripts/check-config-docs.mjs`.
+
+CI runs this check in `npm test`. It fails if the code reads a variable that has no row here or is not in an example file. It also fails if this page or an example file names an `OT_` variable that no code reads.
+
+The check reads the code in `apps/`, `packages/`, `infra/`, `scripts/` and `.claude/hooks/`. It finds these reads:
+
+- Rust: a name in a call of `lookup`, `get` (not the method `.get`), `var`, `var_os`, `env!` or `option_env!`. Each `"OT_..."` string also counts, in tests too.
+- JavaScript, TypeScript, Svelte and Astro: `process.env` or `import.meta.env` with the name after it. It does not find destructuring.
+- Shell scripts: `OT_` variables only.
+- Compose files and the Caddyfile: variable references.
+
+It does not read Dockerfiles or Python files, and it does not find a name that the code builds at run time. It does not compare the meanings or the default values, so check those yourself.
+
+Some names are not settings, for example `CI` and `PATH`. The `NOT_SETTINGS` set in `scripts/check-config-docs.mjs` lists them.
+
+## API
+
+The API reads its settings once, at start (`apps/api/src/config.rs`). A wrong value stops the start, and the error names the variable. The API image sets `OT_API_ADDR=0.0.0.0:8080` and `OT_LOG_FORMAT=json`.
+
+| Variable | Meaning | Default | Example | Secret |
+|---|---|---|---|---|
+| `OT_DATABASE_URL_FILE` | Path of a file that holds the PostgreSQL URL, `postgres://user:password@host:port/database`. No variable holds the URL. See [Database](building.md#database). | none (required) | `/run/secrets/database_url` | No (the file is secret) |
+| `OT_API_ADDR` | Listen address: an IP address and a port. | `127.0.0.1:8080` | `0.0.0.0:8080` | No |
+| `OT_LOG_FORMAT` | `text` or `json`. Use `json` in containers. | `text` | `json` | No |
+| `OT_MIN_APP_BUILD` | Oldest app build that the API accepts: 1 to 15 digits, no leading zero, no sign. A request under `/api/v1/` from a lower build gets `400 update_required`. An empty value is not valid. Never set it higher than the build number of the deployed web app, or every user gets "Update needed" ([ADR-0015](adr/0015-api-versioning.md) section 4, rule 5). See [App build check](building.md#app-build-check). | none (every valid build) | `420` | No |
+| `RUST_LOG` | Log filter. The API uses `info` if the value is not a valid filter. | `info` | `othertongue_api=debug` | No |
+
+Sign-in and sessions have no settings yet.
+
+## Mail
+
+Mail is for password reset, email verification and security notices ([ADR-0004](adr/0004-authentication-and-sessions.md) section 3). Without `OT_SMTP_HOST` the API starts with a warning, mail is off, and the email endpoints return `503 email_unavailable`. The API then ignores the other variables in this table. With it, `OT_MAIL_FROM` and `OT_PUBLIC_ORIGIN` are required. A blank value counts as not set. The API never logs these values, and it logs no address and no token from a mail.
+
+The mail limits are not settings. See [Mail limits and operations](building.md#mail-limits-and-operations). The DNS records for mail are in [deploy.md](deploy.md).
+
+| Variable | Meaning | Default | Example | Secret |
+|---|---|---|---|---|
+| `OT_SMTP_HOST` | Host name of the SMTP relay. | none (mail off) | `smtp.example.net` | No |
+| `OT_SMTP_PORT` | Port of the relay. | `587` (`starttls`), `465` (`tls`), `25` (`none`) | `587` | No |
+| `OT_SMTP_TLS` | `starttls`, `tls` (TLS from the first byte) or `none`. Use `none` for a local mail catcher only. The API refuses `none` together with a password. It also refuses `none` for a host that is not `localhost` or a loopback address, unless `OT_SMTP_ALLOW_PLAINTEXT` is `true`. | `starttls` | `tls` | No |
+| `OT_SMTP_ALLOW_PLAINTEXT` | Set to `true` to allow `OT_SMTP_TLS=none` to a host that is not loopback, for example a mail catcher in a container network. The API logs a warning. Never set it for a relay on the internet. | none (not allowed) | `true` | No |
+| `OT_SMTP_USER` | User name. Set it together with `OT_SMTP_PASSWORD_FILE`, or set neither. | none | `apikey` | No |
+| `OT_SMTP_PASSWORD_FILE` | Path of a file that holds the SMTP password. No variable holds the password ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 7). | none | `/run/secrets/smtp_password` | No (the file is secret) |
+| `OT_MAIL_FROM` | Sender of every mail: an address, or `Name <address>`. The relay must accept this sender. | none (required with `OT_SMTP_HOST`) | `Other Tongue <noreply@mail.example.net>` | No |
+| `OT_MAIL_REPLY_TO` | Address for the `Reply-To` header. | none | `help@example.net` | No |
+| `OT_PUBLIC_ORIGIN` | Public origin of the app: a scheme and a host (and a port), with no path, query, fragment, user name or password. It must be `https`, except for `localhost` and loopback addresses. Links in mail start with it. The reset link is `<origin>/reset-password#token=...` and the verification link is `<origin>/verify-email#token=...`. | none (required with `OT_SMTP_HOST`) | `https://app.example.net` | No |
+
+## Web app and landing site
+
+The production builds of the web app and the landing site read no environment variables. The pack mode of the web build is a command argument, not a variable ([Pack mode and release check](building.md#pack-mode-and-release-check)).
+
+| Variable | Meaning | Default | Example | Secret |
+|---|---|---|---|---|
+| `OT_API_URL` | The web dev server and `vite preview` send `/api` to this URL. The end-to-end tests set it to use a stub API (`apps/web/e2e/lib/api-stub.mjs`). | `http://127.0.0.1:8080` | `http://127.0.0.1:9000` | No |
+
+## DNS updater
+
+These are the settings of `infra/dns/update.sh` ([DNS updater](deploy.md#dns-updater)). The updater refuses a whole-number setting (for example `OT_DNS_INTERVAL`) that is not a whole number. The Compose stack sets only `OT_DNS_UPDATER_TOKEN_FILE`, so the updater in the stack uses the default of each other setting. The stack supports IPv4 updates only.
+
+| Variable | Meaning | Default | Example | Secret |
+|---|---|---|---|---|
+| `OT_DNS_UPDATER_TOKEN_FILE` | Path of the file with the `home-ip-updater` token. Compose `secrets:` mounts it. It is not the DNS-01 token of the ACME client service ([ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md)). | none (required) | `/run/secrets/dns_updater_token` | No (the file is secret) |
+| `OT_DNS_DOMAIN` | Zone of the record. | `othertongue.net` | `example.net` | No |
+| `OT_DNS_SUBNAME` | Host name of the record in the zone. | `app` | `app` | No |
+| `OT_DNS_IPV6` | `0` or `1`. Set `1` to keep the AAAA record too. | `0` | `1` | No |
+| `OT_DNS_INTERVAL` | Seconds between checks. A whole number, at least 1. | `300` | `600` | No |
+| `OT_DNS_TTL` | TTL (seconds) of a record that the updater writes. A whole number, at least 1. deSEC can set a higher minimum (see [deploy.md](deploy.md)). | `3600` | `3600` | No |
+| `OT_DNS_BACKOFF_BASE` | First wait (seconds) after an error. The wait doubles on each failure in a row. Each record type has its own wait. A whole number, at least 1. | `30` | `60` | No |
+| `OT_DNS_BACKOFF_MAX` | Largest wait (seconds) after an error. A whole number, at least 1. | `3600` | `1800` | No |
+| `OT_DNS_IP4_URL` | IPv4 address finder (a deSEC echo service). It must return only the address as text, in 100 bytes or less. Use https. | `https://checkipv4.dedyn.io/` | `https://checkipv4.dedyn.io/` | No |
+| `OT_DNS_IP6_URL` | IPv6 address finder. The same rules apply. | `https://checkipv6.dedyn.io/` | `https://checkipv6.dedyn.io/` | No |
+| `OT_DNS_API` | deSEC API base. Use https. | `https://desec.io/api/v1` | `https://desec.io/api/v1` | No |
+| `OT_DNS_TEST_MODE` | Tests only. `1` allows a 0 interval and a 0 back-off. It also allows plain http, only for `http://127.0.0.1` with a numeric port. | `0` | `1` | No |
+| `OT_DNS_MAX_CYCLES` | Tests only. Stops the script after this number of checks. `0` means no limit. A value other than `0` needs test mode. | `0` | `1` | No |
+| `OT_DNS_SLEEP_CMD` | Tests only. Command that replaces `sleep` in test mode. | `sleep` | `true` | No |
+
+## Compose stack
+
+`infra/compose.yaml` reads these variables ([Alpha 0 Compose stack](deploy.md#alpha-0-compose-stack)). Copy `infra/.env.example` to `infra/.env` for the Compose CLI. For Portainer, set the same values in the stack environment. Do not put tokens in these values. Compose stops with an error if one of them is not set.
+
+| Variable | Meaning | Default | Example | Secret |
+|---|---|---|---|---|
+| `OT_CADDY_IMAGE` | Caddy image name with a [release version](deploy.md#make-a-release) tag. | none (required) | `ghcr.io/example/othertongue/caddy:vX.Y.Z` | No |
+| `OT_CADDY_DIGEST` | Registry SHA-256 digest of that image, without the `sha256:` prefix. | none (required) | 64 hexadecimal characters | No |
+| `OT_UPDATER_IMAGE` | DNS updater image name with a tag. The tag is your own, until a release publishes that image. | none (required) | `ghcr.io/example/othertongue/dns-updater:REPLACE` | No |
+| `OT_UPDATER_DIGEST` | Registry SHA-256 digest of that image, without the `sha256:` prefix. | none (required) | 64 hexadecimal characters | No |
+| `OT_DNS_UPDATER_SECRET_PATH` | Absolute path of the updater token file on the Docker host. Compose mounts it as `/run/secrets/dns_updater_token`. | none (required) | `/replace/with/absolute/path/to/updater-token` | No (the file is secret) |
+| `OT_HOP_NETWORK` | Name of the external internal network that the stack shares with the front proxy. | none (required) | `othertongue-hop` | No |
+
+The Caddyfile has no settings.
+
+## Development and tests
+
+The running API does not read these variables. [Database](building.md#database) and [Mail tests](building.md#mail-tests) tell you how to start the services. [End-to-end tests](building.md#end-to-end-tests) tells you when to set `OT_E2E_PORT`.
+
+| Variable | Meaning | Default | Example | Secret |
+|---|---|---|---|---|
+| `DATABASE_URL` | Database for development and tests: `cargo test`, `sqlx`, `cargo sqlx` and the query macros at compile time. Each `#[sqlx::test]` test makes its own database, so the role needs `CREATEDB`. | none (required for `cargo test`) | `postgres://postgres:dev-only@127.0.0.1:5432/postgres` | Yes |
+| `SQLX_OFFLINE` | `true` makes `cargo build`, `clippy` and `test` compile the queries from `.sqlx/`, not from a live database. CI sets it. Set it when `DATABASE_URL` names a database without the current migrations. | none | `true` | No |
+| `OT_TEST_SMTP_HOST` | Host of Mailpit. Without it, the Mailpit tests print `SKIPPED` and pass on your machine. When `CI` is set, they fail instead. | none | `127.0.0.1` | No |
+| `OT_TEST_SMTP_PORT` | SMTP port of Mailpit. | `1025` | `1025` | No |
+| `OT_TEST_MAILPIT_HTTP_PORT` | HTTP port of Mailpit. | `8025` | `8025` | No |
+| `OT_E2E_PORT` | First of the 3 ports of the end-to-end tests: the web app, then the stub API (+1), then the voice check page (+2). A whole number from 1024 to 65533. An empty value means 4174. Any other value stops the run. | `4174` | `5200` | No |
+| `OT_HOOK_BRANCH` | Tests only. Branch name that the [agent hooks](../.claude/hooks/README.md) use in place of the branch from Git. The hooks read it only when `NODE_ENV` is `test`. | none | `bead/x` | No |

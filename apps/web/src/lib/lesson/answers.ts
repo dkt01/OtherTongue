@@ -2,7 +2,7 @@
  * What a recall step accepts, and the answer-conflict pool of a quiz session
  * (ADR-0010 sections 5 and 9, keyboard.md 6.3 and 6.4, romanization.md 4.1).
  */
-import type { Item, RecordIndex } from './refs';
+import { askedRefs, type Item, type RecordIndex } from './refs';
 import type {
   AcceptSet,
   AnswerResult,
@@ -38,7 +38,7 @@ function itemFor(index: RecordIndex, ref: string): Item {
 }
 
 /** A form counts as its lexeme. An example counts as itself. */
-function entryId(item: Item): string {
+export function entryId(item: Item): string {
   return item.kind === 'example' ? item.spellings.id : item.lexeme.id;
 }
 
@@ -64,8 +64,7 @@ export function answerPool(steps: readonly Step[], index: RecordIndex): AcceptSe
   const pool = new Map<string, Set<string>>();
   for (const step of steps) {
     if (step.kind !== 'quiz') continue;
-    const asked = step.quiz.type === 'matching' ? step.quiz.pairs : [step.quiz.target];
-    for (const ref of asked) {
+    for (const ref of askedRefs(step.quiz)) {
       const item = itemFor(index, ref);
       if (item.kind !== 'example' && item.lexeme.part_of_speech === 'akshara') continue;
       const id = entryId(item);
@@ -153,9 +152,9 @@ export function compareRecall(
   const alternates = rest.map((c) => ({ result: run(c), expected: c.expected }));
   const hit = alternates.find((a) => isCorrect(a.result));
   if (hit) {
-    // No `otherForms`: they would be the forms of the alternate, not of the target.
     const matched = hit.result.kind === 'variant' ? hit.result.matched : hit.expected;
-    return { kind: 'variant', matched };
+    // The other forms are those of the target, main form first (keyboard.md 6.4, rule 7).
+    return { kind: 'variant', matched, otherForms: first.opts.romanizations, alternate: true };
   }
   const ambiguous = [main, ...alternates.map((a) => a.result)].filter(
     (r) => r.kind === 'ambiguous',

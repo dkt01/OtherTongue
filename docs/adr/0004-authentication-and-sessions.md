@@ -1,9 +1,10 @@
 # ADR-0004: Authentication, sessions and roles
 
-- **Status:** Accepted (2026-12-05)
+- **Status:** Accepted (2026-12-05). Amended 2026-12-09: section 10 paths (see the note at the end of section 10).
 - **Date:** 2026-12-05
 - **Deciders:** Project owner (human approver); architect-backend
 - **Bead:** OtherTongue-iq3.24
+- **Spec:** [specs/auth.md](../specs/auth.md) gives the tables, routes, bodies, status codes, error codes and rate limits of Alpha 1 (bead OtherTongue-uei.34, added 2026-12-10). It replaces the first draft of section 10 for Alpha 1.
 
 ## Context
 
@@ -100,7 +101,7 @@ The "Source" column in each table gives the origin of each item:
 | Security notice limits | Security notices have their own reserved daily budget (200). Reset mail and verification mail cannot use this budget. Each user gets at most 10 security notices a day for their own account, and the API always sends the first notice of each kind each day. A user can do at most 5 password changes or new recovery-code sets a day. The API logs an alert when one user reaches a cap. Only a correct password, a valid token or a valid recovery code can trigger a security notice. | Proposed |
 | Other mail limits | Per destination address: 3 mails each hour. Per user: 5 mails each hour. Reset mail and the "address already in use" notice share one daily budget (100). Verification mail has another (100). | Proposed |
 | Budget alerts | At 80% of any budget, the API logs an alert. At 100%, it stops sending reset and verification mail. It keeps sending security notices and logs an alert. | Proposed |
-| Caching | Every `/api/auth/*` response sends `Cache-Control: no-store`, because some responses hold recovery codes. The service worker never caches `/api/*` (ADR-0002). | Proposed |
+| Caching | Every `/api/v1/auth/*` response sends `Cache-Control: no-store`, because some responses hold recovery codes. The service worker never caches `/api/*` (ADR-0002). | Proposed |
 | SMTP not configured | The API starts and logs a warning. Reset and verification endpoints return `503 email_unavailable`. | Proposed |
 | Crate | `lettre`. | Proposed |
 
@@ -111,10 +112,10 @@ The "Source" column in each table gives the origin of each item:
 | When | Signup makes 10 recovery codes for every account, with or without an email address. The signup response shows them once. The app asks the user to save them and to confirm. | Decided: D6; Proposed (all accounts) |
 | Format | 16 base32 characters each (80 bits from the OS CSPRNG). | Spike section 8 (about 60 bits); Proposed (80 bits, because the database stores a fast hash) |
 | Storage | Only SHA-256 of each code, in `recovery_codes`. | Spike section 8 |
-| Use | `POST /api/auth/recover` with username, code and new password. One atomic statement takes the code (`DELETE ... RETURNING`). On success: delete all sessions and known devices of the user, start one new session with no `reauth_at`, and send a security notice if the account has a verified email. | Spike section 8; Proposed (details) |
+| Use | `POST /api/v1/auth/recover` with username, code and new password. One atomic statement takes the code (`DELETE ... RETURNING`). On success: delete all sessions and known devices of the user, start one new session with no `reauth_at`, and send a security notice if the account has a verified email. | Spike section 8; Proposed (details) |
 | Wrong code | One response (`400 invalid_recovery`) for an unknown user, a wrong code and a used code. Compare hashes in constant time. Run the same lookup for an unknown user. | Proposed |
-| New set | `POST /api/auth/recovery-codes` with `current_password` (step-up). The old set stops working. The API sends a security notice. | Spike section 8 |
-| Codes left | `GET /api/auth/session` returns the number of unused codes, so the app can warn when few remain. | Proposed |
+| New set | `POST /api/v1/auth/recovery-codes` with `current_password` (step-up). The old set stops working. The API sends a security notice. | Spike section 8 |
+| Codes left | `GET /api/v1/auth/session` returns the number of unused codes, so the app can warn when few remain. | Proposed |
 
 The restricted recovery session from spike section 8 (it can only add a passkey or set a password) comes with the passkey work. Before passkeys, the reset confirm and recover requests set the new password directly. A restricted session is therefore not necessary.
 
@@ -217,7 +218,7 @@ Bead OtherTongue-uei.17 records invite use in the security log.
 
 ### 9. Data shape
 
-Auth tables hold no language content, so they have no `language_id`. Each migration has a reversible down step.
+Auth tables hold no language content, so they have no `language_id`. Each migration has a reversible down step. [specs/auth.md](../specs/auth.md) section 4 gives the exact columns for Alpha 1.
 
 The API deletes an account after 18 months with no sign-in (D8). Before it deletes, it sends the three warning emails of D8. These emails go to the verified email address only. A sign-in is the only activity: a sign-in with a password, a passkey or a recovery code resets the 18 months. A session lasts at most 90 days, so a person who uses the app signs in again within that time. An account with no verified email gets no warning email. The sign-in response for such an account carries a notice flag, and the app shows a notice on every sign-in: the account is deleted after 18 months with no sign-in, and an email address gives a warning first. The API then deletes the account at 18 months, as for every other account (human decision, 2026-12-05, bead OtherTongue-uei.25). The warning emails are not security notices. They use the reset and verification email budget. The privacy policy must state the period.
 
@@ -237,24 +238,28 @@ A repeated signup does not give the same result. If a client sends a signup agai
 
 ### 10. API contract (first draft)
 
-These paths let `builder-web` and `builder-rust` work in parallel. The OpenAPI file from utoipa becomes the source of truth when the code exists. The version prefix of the paths is not decided: see bead OtherTongue-uei.15. Errors use a JSON body with a stable snake_case code, for example `{"error": "username_taken"}`.
+[specs/auth.md](../specs/auth.md) replaces this first draft for Alpha 1. Its section 12 lists the differences. These paths let `builder-web` and `builder-rust` work in parallel. The OpenAPI file from utoipa becomes the source of truth when the code exists. The paths use the version prefix `/api/v1` of [ADR-0015](0015-api-versioning.md). Errors use a JSON body with a stable snake_case code, for example `{"error": "username_taken"}`.
 
 | Method and path | Request | Success | Errors |
 |---|---|---|---|
-| `POST /api/auth/signup` | `invite_code`, `username`, `password`, `email` (optional) | `201`, session cookie, `recovery_codes` (shown once) | `403 invalid_invite`, `409 username_taken`, `422 invalid_username`, `422 weak_password`, `429`, `503 busy` |
-| `POST /api/auth/login` | `username`, `password` | `200`, session cookie | `401 invalid_credentials`, `429`, `503 busy` |
-| `POST /api/auth/logout` | none | `204` | `401` |
-| `POST /api/auth/logout-all` | none | `204` | `401` |
-| `GET /api/auth/session` | none | `200` with `user_id`, `username`, `roles`, `recovery_codes_left`, `deletion_notice` (true when the account has no verified email) | `401` |
-| `POST /api/auth/password` | `current_password`, `new_password` | `204`, new session cookie | `401`, `403 step_up_failed`, `422 weak_password`, `429`, `503 busy` |
-| `POST /api/auth/email` | `email`, `current_password` | `202` | `401`, `403 step_up_failed`, `429`, `503 busy`, `503 email_unavailable` |
-| `POST /api/auth/email/verify` | `token` | `204` | `400 invalid_token` |
-| `POST /api/auth/reset/request` | `username` or `email` | `202` always | `429`, `503 email_unavailable` |
-| `POST /api/auth/reset/confirm` | `token`, `new_password` | `204`, new session cookie | `400 invalid_token`, `422 weak_password`, `429` |
-| `POST /api/auth/recover` | `username`, `code`, `new_password` | `204`, new session cookie | `400 invalid_recovery`, `422 weak_password`, `429`, `503 busy` |
-| `POST /api/auth/recovery-codes` | `current_password` | `200` with new `recovery_codes` | `401`, `403 step_up_failed`, `429`, `503 busy` |
+| `POST /api/v1/auth/signup` | `invite_code`, `username`, `password`, `email` (optional) | `201`, session cookie, `recovery_codes` (shown once) | `403 invalid_invite`, `409 username_taken`, `422 invalid_username`, `422 weak_password`, `429`, `503 busy` |
+| `POST /api/v1/auth/login` | `username`, `password` | `200`, session cookie | `401 invalid_credentials`, `429`, `503 busy` |
+| `POST /api/v1/auth/logout` | none | `204` | `401` |
+| `POST /api/v1/auth/logout-all` | none | `204` | `401` |
+| `GET /api/v1/auth/session` | none | `200` with `user_id`, `username`, `roles`, `recovery_codes_left`, `deletion_notice` (true when the account has no verified email) | `401` |
+| `POST /api/v1/auth/password` | `current_password`, `new_password` | `204`, new session cookie | `401`, `403 step_up_failed`, `422 weak_password`, `429`, `503 busy` |
+| `POST /api/v1/auth/email` | `email`, `current_password` | `202` | `401`, `403 step_up_failed`, `429`, `503 busy`, `503 email_unavailable` |
+| `POST /api/v1/auth/email/verify` | `token` | `204` | `400 invalid_token` |
+| `POST /api/v1/auth/reset/request` | `username` or `email` | `202` always | `429`, `503 email_unavailable` |
+| `POST /api/v1/auth/reset/confirm` | `token`, `new_password` | `204`, new session cookie | `400 invalid_token`, `422 weak_password`, `429` |
+| `POST /api/v1/auth/recover` | `username`, `code`, `new_password` | `204`, new session cookie | `400 invalid_recovery`, `422 weak_password`, `429`, `503 busy` |
+| `POST /api/v1/auth/recovery-codes` | `current_password` | `200` with new `recovery_codes` | `401`, `403 step_up_failed`, `429`, `503 busy` |
 
-Every non-`GET` path above can also return `403 bad_origin` and `415`. `POST /api/auth/email` returns `202` also when the address belongs to another account (section 3).
+Every non-`GET` path above can also return `403 bad_origin` and `415`. `POST /api/v1/auth/email` returns `202` also when the address belongs to another account (section 3).
+
+Every path above can also return `400 update_required` (ADR-0015 section 4).
+
+Amended 2026-12-09 (bead OtherTongue-uei.15). The human chose the `/api/v1` prefix in chat on 2026-12-09 (ADR-0015). The amendment changes every `/api/auth/` path in this ADR to `/api/v1/auth/`, replaces the sentence "The version prefix of the paths is not decided: see bead OtherTongue-uei.15." and adds the `400 update_required` line.
 
 ## Options considered
 

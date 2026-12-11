@@ -1,5 +1,5 @@
 /** The UI message catalog of the lesson player (ADR-0010 section 3, rule 2). */
-import { scoreOf } from '../lesson/engine';
+import { hasAudioFacet, scoreOf } from '../lesson/engine';
 import type { Facet, Outcome, StepState } from '../lesson/types';
 import type { ReadingReason, Session } from './session';
 
@@ -8,17 +8,22 @@ export const READING_HEADING: Record<ReadingReason, string> = {
   'no-voice': 'Reading version: no Telugu voice on this device',
 };
 
-/** Why the step shows as a reading version. `soundOn` is true after the learner turns sound on. */
-export function readingNote(reading: ReadingReason, soundOn: boolean): string {
+/**
+ * Why the step shows as a reading version. `soundOn` is true after the learner turns sound on.
+ * `recheck` is true after the learner takes back the voice check answer "No".
+ */
+export function readingNote(reading: ReadingReason, soundOn: boolean, recheck = false): string {
   if (reading === 'no-voice') {
-    return 'Sound steps show as a reading version when this device cannot play Telugu.';
+    return soundOn && recheck
+      ? 'Sound is on again. This step stays a reading version. The next time you press Play, the app checks the voice again.'
+      : 'Sound steps show as a reading version when this device cannot play Telugu.';
   }
   return soundOn
     ? 'Sound is on. It applies from the next step.'
     : 'Sound steps show as a reading version while Sound is off.';
 }
 
-const NOUN: Record<Facet, string> = {
+export const NOUN: Record<Facet, string> = {
   script: 'word',
   gloss: 'meaning',
   romanization: 'romanization',
@@ -51,6 +56,9 @@ export function earlierPrefix(view: number): string {
   return `Step ${view + 1}, earlier, read only: `;
 }
 
+/** The exact text of ADR-0012 section 5, rule 1. */
+export const DRAFT_LESSON = 'Draft lesson, not yet checked by a native speaker';
+
 export const BACK_COUNTS = 'Back before you answer counts as a hint.';
 export const NOW_HINT = 'This step now counts as a hint. You can still answer.';
 export function lookedBack(step: number): string {
@@ -58,15 +66,38 @@ export function lookedBack(step: number): string {
 }
 
 export const AUDIO_FAILED = 'Audio is not available on this device';
+/** ADR-0012 section 5, rule 5: the exact text. */
+export const DRAFT_AUDIO = 'Draft audio';
+export const VOICE_KIND = 'device voice (synthetic)';
+/** One step is on screen at a time, so one ID is enough. */
+export const DRAFT_AUDIO_ID = 'draft-audio';
+/** After the voice check answer "No" (ADR-0006 D9, rule 3: "say why"). */
+export const VOICE_REJECTED =
+  'The device voice did not speak Telugu, so the play buttons are hidden. To check again, turn Sound off. Then turn Sound on.';
 export const NO_AUDIO = 'No audio for this word';
 /** "Check" on an audio choice that the learner has not listened to. */
 export const LISTEN_FIRST = 'Play the answer you chose before you check it.';
 
-/** What "Check" says when there is nothing to check. */
-export function needAnswer(step: StepState): string {
+/** What "Check" says when the answer uses audio that the learner has not listened to. */
+export function listenFirst(step: StepState): string {
+  return step.kind === 'matching' ? 'Play each sound you chose before you check.' : LISTEN_FIRST;
+}
+
+/** What "Check" says when there is nothing to check. `played` are the sounds that played. */
+export function needAnswer(step: StepState, played: readonly string[] = []): string {
   if (step.kind === 'recall') return 'Type an answer.';
-  if (step.kind === 'matching') return 'Match the words first.';
-  return 'Choose an answer.';
+  if (step.kind !== 'matching') return 'Choose an answer.';
+  const unheard = hasAudioFacet(step.quiz) && step.quiz.pairs.some((ref) => !played.includes(ref));
+  return unheard
+    ? 'Play each sound, then choose a match in every row.'
+    : 'Choose a match in every row.';
+}
+
+/** What a screen reader says when a sound played, and so a pick became possible. */
+export function unlocked(side: 'left' | 'right', number: number): string {
+  return side === 'left'
+    ? `You can now choose a match for sound ${number}.`
+    : `You can now choose sound ${number}.`;
 }
 
 export const OUTCOME_TITLE: Record<Outcome, string> = {

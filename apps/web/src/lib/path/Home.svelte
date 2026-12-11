@@ -1,0 +1,389 @@
+<!--
+  The home screen (design/OtherTongue-6l7.32, option B): the lessons and the script path, with the
+  next lesson. On a wide screen the list and the lesson are two panes. On a phone they are two
+  pages. The rules are in next.ts, course.ts and ../srs/due.ts.
+-->
+<script lang="ts">
+  import { onMount, tick, untrack } from 'svelte';
+  import { updatePack } from '../packs/startup';
+  import HelperSwitches, { type Helpers } from '../player/HelperSwitches.svelte';
+  import Icon from '../player/Icon.svelte';
+  import { getSettings } from '../settings/settings.svelte';
+  import { scriptLetters, type CourseLesson, type Unit } from './course';
+  import LessonCard from './LessonCard.svelte';
+  import LetterGrid from './LetterGrid.svelte';
+  import type { HomeData } from './load';
+  import { mainNext, scriptNext } from './next';
+  import './path.css';
+  import { plainClick } from './plain-click';
+  import type { HomeRoute, Tab } from './routes';
+  import Tabs from './Tabs.svelte';
+  import UnitList from './UnitList.svelte';
+  import {
+    cardText,
+    dueNote,
+    lessonsInTab,
+    lessonState,
+    noNextText,
+    plural,
+    unitsInTab,
+  } from './view';
+
+  let {
+    route,
+    onnavigate,
+    onback,
+    onopen,
+    focusOnShow = false,
+  }: {
+    route: HomeRoute;
+    onnavigate: (route: HomeRoute) => void;
+    /** Closes the lesson page of a phone. */
+    onback: () => void;
+    onopen: (lessonId: string) => void;
+    /** True when the learner comes back from a lesson. The first load moves no focus. */
+    focusOnShow?: boolean;
+  } = $props();
+
+  const settings = getSettings();
+  const media = window.matchMedia('(min-width: 48rem)');
+
+  let wide = $state(media.matches);
+  let phase = $state<'loading' | 'error' | 'ready'>('loading');
+  let announcement = $state('');
+  let data = $state.raw<HomeData | null>(null);
+  /** The due reviews. The count comes after the course. */
+  let due = $state(0);
+  /** The units that the learner opened or closed. */
+  let toggled = $state<Record<string, boolean>>({});
+  let root: HTMLElement;
+
+  const tab = $derived(route.tab);
+  const script = $derived(tab === 'script');
+  const lessons = $derived(data?.course.lessons ?? []);
+  const tabLessons = $derived(lessonsInTab(lessons, tab));
+  const units = $derived(unitsInTab(data?.course.units ?? [], tab));
+  const next = $derived(data ? (script ? scriptNext : mainNext)(lessons, data.completed) : null);
+  const selected = $derived(tabLessons.find((l) => l.id === route.selected) ?? null);
+  const isDone = (lesson: CourseLesson) => lessonState(data?.progress[lesson.id]) === 'done';
+  const notDone = $derived(tabLessons.filter((l) => !isDone(l)).length);
+  const lessonPage = $derived(phase === 'ready' && !wide && selected !== null);
+  const firstRun = $derived(
+    !script &&
+      tabLessons.length > 0 &&
+      !settings.get('homeTipSeen') &&
+      !tabLessons.some((l) => data?.progress[l.id]),
+  );
+  const heading = $derived(
+    script ? 'Script' : phase === 'ready' && firstRun ? 'Welcome' : 'Lessons',
+  );
+  const visible = $derived({
+    romanization: settings.get('showRomanization'),
+    english: settings.get('showEnglish'),
+  });
+  /** The unit that is open before the learner opens or closes one. */
+  const startUnit = $derived(
+    next?.unitNumber ?? units.find((u) => !u.lessons.every(isDone))?.number,
+  );
+  const isOpen = (unit: Unit) =>
+    toggled[unit.id] ?? (unit.number === startUnit || unit.number === selected?.unitNumber);
+
+  $effect(() => {
+    const page =
+      phase === 'error' ? 'Lessons could not load' : lessonPage ? selected!.title : heading;
+    document.title = `${page} - Other Tongue`;
+  });
+
+  /** Focuses the first of these `data-focus` keys that is on the page. */
+  async function focus(...keys: string[]) {
+    await tick();
+    for (const key of keys) {
+      const element = root.querySelector<HTMLElement>(`[data-focus="${CSS.escape(key)}"]`);
+      if (element) return element.focus();
+    }
+  }
+
+  async function read() {
+    // The reader and the scheduler load on demand, after the first paint.
+    const { loadHome } = await import('./load');
+    return loadHome();
+  }
+
+  function show(found: HomeData) {
+    data = found;
+    void found.due.then(
+      (count) => {
+        if (data === found) due = count;
+      },
+      (error: unknown) => console.warn('home: cannot count the due reviews', error),
+    );
+  }
+
+  async function load(again = false) {
+    phase = 'loading';
+    announcement = '';
+    // The status region is in the page first, then it gets its text.
+    await tick();
+    // "Try again" and "Check again" go away while this loads, so the heading takes the focus.
+    if (again) void focus('heading');
+    announcement = 'Loading your lessons…';
+    try {
+      await settings.ready;
+      let found = await read();
+      if (again || !found?.course.lessons.length) {
+        // The first visit, or a try again: wait for the pack.
+        await updatePack({ again });
+        found = await read();
+      } else {
+        // Show the installed pack now. If a newer one arrives, show it.
+        void updatePack()
+          .then(async (changed) => {
+            const newer = changed ? await read() : null;
+            if (newer) show(newer);
+          })
+          .catch((error: unknown) => console.warn('home: cannot show the new pack', error));
+      }
+      if (!found) throw new Error('No content pack is installed');
+      show(found);
+      phase = 'ready';
+      if (focusOnShow || again) void focus('heading', 'lesson-heading');
+    } catch (error) {
+      console.warn('home: cannot show the lessons', error);
+      phase = 'error';
+      void focus('error');
+    }
+  }
+
+  onMount(() => {
+    void load();
+    // A change between the phone and the wide layout keeps the focus on the same control, or on
+    // the heading of the same lesson.
+    const relayout = () => {
+      const active = document.activeElement as HTMLElement | null;
+      const key = active && root.contains(active) ? active.dataset.focus : undefined;
+      wide = media.matches;
+      if (key) void focus(key, 'lesson-heading', 'heading');
+    };
+    media.addEventListener('change', relayout);
+    return () => media.removeEventListener('change', relayout);
+  });
+
+  // The focus moves when the page changes (design, "Focus order"). It does not move on the first
+  // load.
+  let shown = untrack(() => route);
+  $effect(() => {
+    const now = route;
+    untrack(() => {
+      const before = shown;
+      shown = now;
+      if (now.tab !== before.tab) {
+        toggled = {};
+        void focus('heading');
+      } else if (now.selected && now.selected !== before.selected) {
+        void focus('lesson-heading');
+      } else if (!now.selected && before.selected) {
+        focusRow(before.selected);
+      }
+    });
+  });
+
+  function focusRow(lessonId: string) {
+    const unit = units.find((u) => u.lessons.some((l) => l.id === lessonId));
+    if (unit) toggled[unit.id] = true;
+    void focus(`row-${lessonId}`, 'heading');
+  }
+
+  function pick(lesson: CourseLesson) {
+    // The unit stays open when the learner comes back to the list.
+    const unit = units.find((u) => u.lessons.includes(lesson));
+    if (unit) toggled[unit.id] = true;
+    if (route.selected === lesson.id) void focus('lesson-heading');
+    else onnavigate({ tab, selected: lesson.id });
+  }
+
+  function pickTab(to: Tab) {
+    if (to !== tab || route.selected) onnavigate({ tab: to, selected: null });
+  }
+
+  function toggleSwitch(name: keyof Helpers) {
+    if (name === 'romanization') void settings.set('showRomanization', !visible.romanization);
+    if (name === 'english') void settings.set('showEnglish', !visible.english);
+  }
+
+  /** The tip and its button go away, so the focus moves to the button of the first lesson. */
+  function closeTip() {
+    void settings.set('homeTipSeen', true);
+    void focus('open');
+  }
+</script>
+
+{#snippet switches()}
+  <div role="group" aria-label="Helpers">
+    <HelperSwitches helpers={visible} ontoggle={toggleSwitch} />
+  </div>
+{/snippet}
+
+{#snippet pageHeading()}
+  <h1 tabindex="-1" data-focus="heading">{heading}</h1>
+  {#if script}
+    <p>Letters and reading. You do not need the speaking lessons first.</p>
+  {/if}
+{/snippet}
+
+{#snippet card(lesson: CourseLesson, level: 1 | 2)}
+  {@const isNext = lesson.id === next?.id}
+  {@const text = cardText(lesson, { tab, isNext, firstRun, progress: data!.progress[lesson.id] })}
+  <LessonCard
+    {lesson}
+    {level}
+    {visible}
+    {onopen}
+    {...text}
+    afterTitle={level === 1 ? switches : undefined}
+  />
+{/snippet}
+
+<!-- The next lesson, or why there is none, with the due reviews. -->
+{#snippet summary()}
+  {#if next}
+    {@render card(next, 2)}
+  {:else}
+    {@const none = noNextText(tab, tabLessons.length, notDone)}
+    <h2 tabindex="-1" data-focus="lesson-heading">{none.heading}</h2>
+    <p>{none.text}</p>
+  {/if}
+  {#if !script && due > 0}
+    <p class="due">
+      <Icon name="review" />
+      <span>
+        <strong>{plural(due, 'item is', 'items are')} due for review.</strong>
+        {dueNote(next !== null, notDone)}
+      </span>
+    </p>
+  {/if}
+  {#if firstRun}
+    <div class="tip">
+      <p>
+        Start with lesson 1. What you answer comes back later for review, inside new lessons. Your
+        progress is saved on this device only.
+      </p>
+      <button type="button" class="button link" data-focus="tip" onclick={closeTip}>Got it</button>
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet list()}
+  {#if tabLessons.some((l) => l.draft)}
+    <p class="legend muted">
+      <span class="tag">Draft</span> means: not yet checked by a native speaker.
+    </p>
+  {/if}
+  <UnitList
+    {units}
+    {tab}
+    progress={data!.progress}
+    nextId={next?.id}
+    showingId={wide ? (selected ?? next)?.id : undefined}
+    countNotDone={!next}
+    {isOpen}
+    ontoggle={(unit) => (toggled[unit.id] = !isOpen(unit))}
+    onpick={pick}
+  />
+{/snippet}
+
+{#snippet letters()}
+  {#if script}
+    <LetterGrid letters={scriptLetters(data!.course)} inReview={data!.inReview} {visible} />
+  {/if}
+{/snippet}
+
+<div class="path" class:wide bind:this={root}>
+  {#if wide}<Tabs {tab} {wide} onpick={pickTab} />{/if}
+  <main>
+    {#if phase !== 'ready'}
+      <div class="page">
+        <h1 tabindex="-1" data-focus="heading">{heading}</h1>
+        <p role="status">{phase === 'loading' ? announcement : ''}</p>
+        {#if phase === 'loading'}
+          <div aria-hidden="true">
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
+          </div>
+        {:else}
+          <h2 tabindex="-1" data-focus="error">The lessons could not load</h2>
+          <p>Your progress is safe on this device. Connect to the internet, then try again.</p>
+          <button
+            type="button"
+            class="button primary"
+            data-focus="retry"
+            onclick={() => void load(true)}
+          >
+            Try again
+          </button>
+        {/if}
+      </div>
+    {:else if tabLessons.length === 0}
+      <div class="page">
+        {@render pageHeading()}
+        <h2>No {script ? 'script ' : ''}lessons yet</h2>
+        <p>New lessons come with a content update.</p>
+        <button type="button" class="button" data-focus="check" onclick={() => void load(true)}>
+          Check again
+        </button>
+      </div>
+    {:else if lessonPage}
+      <div class="page">
+        <button type="button" class="button link" data-focus="back" onclick={onback}>
+          Back to list
+        </button>
+        {@render card(selected!, 1)}
+      </div>
+    {:else if wide}
+      <div class="panes">
+        <div class="list-pane">
+          {@render pageHeading()}
+          {@render switches()}
+          <a
+            class="button skip"
+            data-focus="skip"
+            href="#lesson-pane"
+            onclick={plainClick(() => void focus('lesson-heading'))}
+          >
+            Skip to {selected || next ? 'lesson' : 'message'}
+          </a>
+          {@render list()}
+        </div>
+        <div class="lesson-pane" id="lesson-pane">
+          {#if selected && selected.id !== next?.id}
+            {@render card(selected, 2)}
+          {:else}
+            {@render summary()}
+          {/if}
+          {#if selected || next}
+            <p>
+              <button
+                type="button"
+                class="button link"
+                data-focus="back"
+                onclick={() => focusRow((selected ?? next)!.id)}
+              >
+                Back to the list
+              </button>
+            </p>
+          {/if}
+          {@render letters()}
+        </div>
+      </div>
+    {:else}
+      <div class="page">
+        {@render pageHeading()}
+        {@render switches()}
+        {@render summary()}
+        {@render list()}
+        {@render letters()}
+      </div>
+    {/if}
+  </main>
+  {#if !wide}<Tabs {tab} {wide} onpick={pickTab} />{/if}
+</div>

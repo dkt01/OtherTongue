@@ -5,8 +5,10 @@
 import { createHash } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { DOUBLE_PRESS_MS } from '../../src/lib/player/press';
+import type { Lesson } from '../../src/lib/lesson/types';
 import type { LoadedLesson, PlayerRecord } from '../../src/lib/player/types';
 import { lesson, records } from '../../src/test/lesson-fixtures';
+import { fakeSpeech, type SpeechMode } from './speech';
 
 const MEANINGS: Record<string, string> = {
   'te-amma': 'mother',
@@ -35,13 +37,26 @@ export const PAUSE_MS = DOUBLE_PRESS_MS + 20;
 // install takes the next number, because the app skips a version that it already has.
 let packVersion = 1_000_000;
 
-/** Serves `data` as a content pack, and lets the app install it in a tab of its own. */
+/** The lesson as `pack.json` has it: no `type` and no `language`. */
+const packLesson = ({ id, strand, title_en, new_items, steps }: Lesson, draft: boolean) => ({
+  id,
+  strand,
+  title_en,
+  new_items,
+  steps,
+  draft,
+});
+
+/**
+ * Serves `data` as a content pack, and lets the app install it in a tab of its own. `earlier` are
+ * more lessons of the pack, with the same draft flag.
+ */
 async function installLesson(
   page: Page,
   { lesson, records, draft = false }: Omit<LoadedLesson, 'dueReviews'>,
+  earlier: Lesson[],
 ) {
-  // `pack.json` has no `type` on lessons and notes, and no `language` on lessons.
-  const { id, strand, title_en, new_items, steps } = lesson;
+  // `pack.json` has no `type` on tracks, units, lessons and notes.
   const items = records.filter((record) => record.type !== 'note');
   const version = ++packVersion;
   const pack = JSON.stringify({
@@ -49,7 +64,11 @@ async function installLesson(
     version,
     schemaVersion: 1,
     items,
-    lessons: [{ id, strand, title_en, new_items, steps, draft }],
+    tracks: [{ id: 'te-track-core', title_en: 'Core', units: ['te-unit-test'] }],
+    units: [
+      { id: 'te-unit-test', title_en: 'Unit', lessons: [...earlier, lesson].map((l) => l.id) },
+    ],
+    lessons: [...earlier, lesson].map((each) => packLesson(each, draft)),
     notes: records.filter((record) => record.type === 'note'),
   });
   const manifest = JSON.stringify({
@@ -107,25 +126,55 @@ async function activeVersion(page: Page) {
 }
 
 /**
- * Installs the fixture lesson and opens it. `voice` says if the pretend device has a Telugu voice.
- * `data` replaces the fixture, under the same ID.
+ * Writes the answer "Yes" to the voice check for the pretend voice, with plain IndexedDB. Dexie
+ * version 1 is IndexedDB version 10.
  */
-export async function openLesson(page: Page, { voice = true, data = fixture } = {}) {
-  await installLesson(page, data);
-  await page.addInitScript(
-    (lang) => {
-      // The test browser has no Telugu voice of its own.
-      Object.defineProperty(window, 'speechSynthesis', {
-        configurable: true,
-        value: {
-          getVoices: () => [{ lang, voiceURI: 'test' }],
-          addEventListener: () => {},
-          removeEventListener: () => {},
-        },
-      });
-    },
-    voice ? 'te-IN' : 'en-US',
-  );
+async function passVoiceCheck(page: Page) {
+  const tab = await page.context().newPage();
+  await tab.goto('/');
+  await tab.evaluate(async () => {
+    const request = indexedDB.open('ot-settings', 10);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore('kv', { keyPath: 'key' });
+    };
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const write = db.transaction('kv', 'readwrite');
+    write
+      .objectStore('kv')
+      .put({ key: 'setting:voiceCheck', value: { voiceURI: 'test', answer: 'yes' } });
+    await new Promise((resolve) => (write.oncomplete = resolve));
+    db.close();
+  });
+  await tab.close();
+}
+
+/**
+ * Installs the fixture lesson and opens it. `voice` says if the pretend device has a Telugu voice,
+ * and `speech` how it speaks. `checked: false` leaves the voice check to do. `data` replaces the
+ * fixture, under the same ID. `earlier` adds more lessons to the pack.
+ */
+export async function openLesson(
+  page: Page,
+  {
+    voice = true,
+    data = fixture,
+    speech = 'works',
+    checked = true,
+    earlier = [],
+  }: {
+    voice?: boolean;
+    data?: LoadedLesson;
+    speech?: SpeechMode;
+    checked?: boolean;
+    earlier?: Lesson[];
+  } = {},
+) {
+  await installLesson(page, data, earlier);
+  if (checked) await passVoiceCheck(page);
+  await fakeSpeech(page, voice ? 'te-IN' : 'en-US', speech);
   await page.goto(`/lesson/${LESSON_ID}`);
 }
 
@@ -143,27 +192,35 @@ export async function expectStep(page: Page, number: number, title: string | Reg
   await expect(heading(page)).toHaveText(title);
 }
 
-/** From the start screen to the end screen, with no answer controls (they are later beads). */
-export async function finishLesson(page: Page) {
+/**
+ * From the start screen to the end screen, with no answer controls (they are later beads).
+ * `onScreen` runs on each step and on the end screen.
+ */
+export async function finishLesson(page: Page, onScreen: () => Promise<void> = async () => {}) {
+  const step = async (number: number, title: string) => {
+    await expectStep(page, number, title);
+    await onScreen();
+  };
   await press(page, 'Start lesson');
-  await expectStep(page, 1, 'New words');
+  await step(1, 'New words');
   await press(page, 'Continue');
-  await expectStep(page, 2, 'Note');
+  await step(2, 'Note');
   await press(page, 'Continue');
-  await expectStep(page, 3, 'Choose the meaning');
+  await step(3, 'Choose the meaning');
   await press(page, 'Show answer');
   await press(page, 'Continue');
-  await expectStep(page, 4, 'Listen, then choose the word');
+  await step(4, 'Listen, then choose the word');
   await press(page, 'Skip this step');
-  await expectStep(page, 5, 'Match the pairs');
+  await step(5, 'Match the pairs');
   await press(page, 'Show answer');
   await press(page, 'Continue');
-  await expectStep(page, 6, 'Type the word');
+  await step(6, 'Type the word');
   await press(page, 'Show answer');
   await press(page, 'Continue');
-  await expectStep(page, 7, 'Trace the letter');
+  await step(7, 'Trace the letter');
   await press(page, 'Done');
   await expect(heading(page)).toHaveText('Lesson complete');
+  await onScreen();
 }
 
 /** Goes from the start screen to step `number`, by the shortest way. */

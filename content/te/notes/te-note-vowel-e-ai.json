@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-vowel-e-ai",
+  "language": "te",
+  "revision": 1,
+  "text_en": "This lesson has a pair of short and long vowels, and one more vowel. The letter long e is the long partner of the letter e. Hold it longer than the short e. People often type both as e, so look at the letter shape to tell them apart. The letter ai is one smooth sound that starts like a and ends like i. A phone voice that says one letter alone may not make the length clear. So no question in this lesson asks you to choose between a short vowel and its long partner by sound.",
+  "items": ["te-akshara-e", "te-akshara-ee", "te-akshara-ai", "te-akshara-a", "te-akshara-i"],
+  "sources": [
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Vowels: short and long vowels, and the vowel table",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-vowel-e-ai-note"],
+  "note": "The typing sentence comes from the project romanization spec (section 4.4, rule 3), not from the source. The sentences about the phone voice come from a device test (bead OtherTongue-6l7.199). Change them when letter audio makes length audible.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

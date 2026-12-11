@@ -3,6 +3,7 @@
 //! The router lives here, separate from `main.rs`, so tests can call it
 //! in memory without a network socket.
 
+pub mod app_build;
 pub mod config;
 pub mod db;
 pub mod error;
@@ -16,6 +17,7 @@ use std::any::Any;
 use axum::{
     Router,
     extract::{DefaultBodyLimit, Request},
+    middleware,
     response::{IntoResponse, Response},
 };
 use tower_http::{catch_panic::CatchPanicLayer, trace::TraceLayer};
@@ -38,9 +40,23 @@ fn finish(router: Router<AppState>, state: AppState) -> Router {
         .fallback(|| async { ApiError::NotFound })
         .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
+        // A later layer is outside an earlier one, so it runs first. Add other
+        // request checks (such as the `Origin` check) here, above the next two
+        // layers. Then they run after the app build check, and a panic or a log
+        // line in them is handled like one in a handler.
+        //
         // Inside the trace layer, so the log of a panic has the request span.
         .layer(CatchPanicLayer::custom(panic_response))
         .layer(TraceLayer::new_for_http().make_span_with(path_only_span))
+        // The app build check is the last layer, so it runs before
+        // authentication, the `Origin` check and body parsing (ADR-0015
+        // section 4, rule 6). It is outside the trace layer on purpose: no
+        // request span exists here, so its log line cannot hold the method or
+        // the path (rule 7). Do not add a layer after it.
+        .layer(middleware::from_fn_with_state(
+            state.min_app_build,
+            app_build::require_current_build,
+        ))
         .with_state(state)
 }
 

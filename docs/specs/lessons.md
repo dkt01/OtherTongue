@@ -235,7 +235,7 @@ Decision: ADR-0010 section 6. The pack build (bead OtherTongue-6l7.49) implement
 3. **Repeat rule.** The build keeps the verified lessons. Then it checks each quiz ref of each kept lesson. The ref must be met in a kept earlier lesson of the same strand or in an earlier step of this lesson. A word that is decodable from the items met in those places also passes. The build leaves out a lesson that fails this check. A lesson depends only on earlier lessons, so one pass in track order is enough.
 4. **Removal.** The build removes the IDs of left-out lessons from `unit.lessons` in the pack. It removes a unit with no lessons from `track.units`. A note in the pack lists only the items that the pack ships. Source files do not change.
 5. **Manifest.** The field `mode` is `strict` or `alpha`.
-6. **Release checks.** The strict release workflow fails on a manifest whose `mode` is `alpha`, and on a lesson with `draft: true`. It fails when strict mode leaves out a lesson of the last released manifest. It also fails when a pack has no last released manifest, unless the release names it as a new pack (`--new-pack`). After G3, it fails when strict mode leaves out a lesson of units 1 to 9. A retired lesson does not count.
+6. **Release checks.** The strict release workflow fails on a manifest whose `mode` is `alpha`, and on a lesson with `draft: true`. It fails when strict mode leaves out a lesson of the last strict released manifest. It also fails when a pack has no released manifest, unless the release names it as a new pack (`--new-pack`). After G3, it fails when strict mode leaves out a lesson of units 1 to 9. A retired lesson does not count.
 7. **Override input.** The workflow input `allow_left_out_lessons` is a comma-separated list of lesson IDs. Only the human fills it. The workflow log prints it, and the release manifest records it in the field `leftOutOverride` (a list of IDs).
    - [ADR-0014](../adr/0014-publish-only-from-a-github-release.md) section 8: v1 has no override input. The release workflow passes no `--override-lesson`. Version order compares with the last release of either mode; lesson coverage compares with the last strict release.
 
@@ -349,13 +349,13 @@ Lessons: 4 (a strict pack keeps 1, an alpha pack keeps 3)
 1. Only `approved` lesson clips ship, in both modes. An item whose clip does not ship has no clip in the pack.
 2. ADR-0006 D6 rule 4 (no-audio limit) is not checked in alpha mode. The counts of D6 rule 5 are printed.
 3. ADR-0006 D12 rule 4 is not checked in alpha mode. A step with an `audio` facet and no shipped clip is kept.
-4. If an item in an alpha pack has no clip, the player can speak its `script` with the device voice. ADR-0006 D9 rules 1 to 5 apply.
+4. If an item in an alpha pack has no clip, the player can speak its `script` with the device voice. ADR-0006 D9 rules 1 to 5 apply. If the learner turns sound on again after the voice-check answer "No" for that voice or "I cannot hear audio", the player removes that answer. The next press of a play button asks again.
 5. The "Sound steps" setting, the header button and the reading version follow ADR-0012 section 6, rules 5 to 9. The header button has the fixed name "Sound". If the learner turns sound off on an open sound step, that step changes to the reading version at once. A step that already shows a reading version, or already has an answer, does not change. The new value applies from the next step. An open step that counts as a hint (`look-back`, section 9) can also change to the reading version. It keeps the outcome `hint` and its review record. "Continue" sends `skip`, which adds no record.
 
 | Case | What a step with an audio facet shows |
 |---|---|
 | "Sound steps" is off (set by the header button, the voice-check answer "I cannot hear audio", or the Settings screen of bead OtherTongue-zf7, which is not built yet) | The reading version: script, romanization and meaning, with the heading "Reading version: sound is off". Not scored. "Continue" sends `skip`. |
-| On, the item has no shipped clip, and the device has no Telugu voice or the voice-check answer is "No" | The reading version, with the heading "Reading version: no Telugu voice on this device". "Continue" sends `skip`. |
+| On, the item has no shipped clip, and the device has no Telugu voice or the voice-check answer for that voice is "No" | The reading version, with the heading "Reading version: no Telugu voice on this device". "Continue" sends `skip`. |
 | On, the voice check passed, playback fails | "Audio is not available on this device" in a polite status region, the skip and "Show reading version" |
 | On, a clip or the device voice plays | The normal step, with the skip (ADR-0010 section 5, rule 8) |
 
@@ -433,6 +433,14 @@ Review facets: a recall answer facet is `script`; a listening prompt is `audio`;
 
 The lesson player is in `apps/web/src/lib/player/`. It sends `look-back` when the learner presses "Back" (or makes the back gesture) on an open scored step. It does not send it for a reading version or after a playback failure. It maps each intent to a stored event with `toEventInput` (`record.ts`). A quiz type gets its answer controls by one entry in `quiz-items.ts`.
 
+The matching item has one select for each left side, and the learner checks all rows at once:
+
+1. "Check" needs a pick in every row. Two rows can have the same pick.
+2. The player sends one `answer` for each row, the wrong pairs first. The engine takes no attempt on a right side that is already matched, so the other order can lose a wrong answer.
+3. The engine keeps a step with a wrong pair open. The player then sends `reveal`, which closes the step and makes no record, because each pair has its outcome. So the learner has one try.
+4. The learner cannot select an audio-only tile before they play it (ADR-0010 section 5, rule 12).
+5. "Show answer" and "Skip this step" drop the picks that the learner did not check, so the result does not mark them.
+
 Rules for the caller:
 
 1. `LessonInput` holds only resolved records. Read them in one transaction through the active-pack pointer.
@@ -450,7 +458,7 @@ Decision: ADR-0010 section 9. Tests are in `apps/web/src/lib/lesson/answers.test
 | Forms of one lexeme | One entry | "holds one entry for the forms of one lexeme" |
 | A recall step with `accepts` | The accepted refs count as correct and are not in `otherAcceptSets` | "adds the accepts refs to the answer and removes them from the other sets" |
 | An akshara and a word with the same script | The akshara is not an entry | "holds a word but not an akshara with the same script" |
-| A due-review step copied from an authored step (ADR-0010 section 7, rule 2) | The copy has the due item as target, the same facets and the same choices; the choices are not entries | Bead OtherTongue-6l7.66 adds the copy code and this test |
+| A due-review step copied from an authored step (ADR-0010 section 7, rule 2) | The copy has the due item as target, the same facets and the same choices; the choices are not entries | "adds its target, and not its choices" (`apps/web/src/lib/srs/due.test.ts`, which also holds the copy tests) |
 
 ## 11. Tracing UI criteria
 

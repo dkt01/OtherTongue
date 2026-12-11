@@ -5,6 +5,8 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { isOpen } from '../lesson/engine';
+  import { getDeviceVoice } from './device-voice.svelte';
+  import DraftBanner from './DraftBanner.svelte';
   import HelperSwitches, { type Helpers } from './HelperSwitches.svelte';
   import Icon from './Icon.svelte';
   import type { Items } from './items';
@@ -16,6 +18,7 @@
   import Feedback from './Feedback.svelte';
   import {
     backCountsAsHint,
+    isSkipped,
     mainButton,
     needsSound,
     showsHint,
@@ -27,6 +30,7 @@
   import WordCard from './WordCard.svelte';
 
   let {
+    draft,
     session,
     items,
     sound,
@@ -44,9 +48,11 @@
     onsoundoff,
     onreading,
     onfail,
+    onworked,
     onplayed,
     ondraft,
   }: {
+    draft: boolean;
     session: Session;
     items: Items;
     sound: Sound;
@@ -66,6 +72,8 @@
     onsoundoff: () => void;
     onreading: () => void;
     onfail: () => void;
+    /** Audio played to its end. */
+    onworked: () => void;
     onplayed: (ref: string) => void;
     ondraft: (draft: AnswerValue[]) => void;
   } = $props();
@@ -93,16 +101,22 @@
     if (!showsHint(session)) return '';
     return earlier ? messages.lookedBack(position + 1) : messages.NOW_HINT;
   });
-  // The status region is in the page first. It gets the text after the focus moves to the heading,
-  // so that a screen reader says the line once (design, "Focus order", rule 8).
-  let hintShown = $state('');
-  $effect(() => {
-    const text = hintLine;
-    void view;
-    hintShown = '';
-    const timer = setTimeout(() => (hintShown = text), 150);
-    return () => clearTimeout(timer);
-  });
+  /**
+   * The status region is in the page first. It gets the text after the focus moves to the heading,
+   * so that a screen reader says the line once (design, "Focus order", rule 8).
+   */
+  function afterFocus(line: () => string): () => string {
+    let shown = $state('');
+    $effect(() => {
+      const text = line();
+      void view;
+      shown = '';
+      const timer = setTimeout(() => (shown = text), 150);
+      return () => clearTimeout(timer);
+    });
+    return () => shown;
+  }
+  const hintShown = afterFocus(() => hintLine);
 
   const buttons = $derived.by(() => {
     const back = view > 0 ? ['back'] : [];
@@ -120,6 +134,13 @@
     }[main],
   );
 
+  const voice = getDeviceVoice();
+  const rejectedShown = afterFocus(() =>
+    voice.rejected && sound.on && (step.kind === 'present' || needsSound(step))
+      ? messages.VOICE_REJECTED
+      : '',
+  );
+
   /** Counts the failed presses, so that each one is announced. */
   let failures = $state(0);
   let mainElement = $state<HTMLButtonElement>();
@@ -130,11 +151,25 @@
     else onfail();
   }
 
-  /** The play button of an audio choice goes away with the choices, so the focus moves on. */
+  /**
+   * On an open step, the play button of an audio choice goes away with the choices, so the focus
+   * moves on. In a result list the buttons stay.
+   */
   async function failChoice() {
     fail();
     await tick();
-    mainElement?.focus();
+    if (cannotAnswer) mainElement?.focus();
+  }
+
+  function worked() {
+    if (earlier) earlierFailure = -1;
+    else onworked();
+  }
+
+  function playedChoice(ref: string) {
+    worked();
+    // On an earlier step, the engine is on a later one.
+    if (!earlier) onplayed(ref);
   }
 </script>
 
@@ -151,7 +186,7 @@
   ></progress>
 </header>
 
-<!-- Bead OtherTongue-6l7.159: the draft lesson banner goes here, before the first content. -->
+{#if draft}<DraftBanner />{/if}
 <div class="panes">
   <div class="stim">
     {#if earlier}
@@ -168,7 +203,7 @@
       </h1>
     {/key}
     <p class="hint" role="status">
-      {#if hintShown}<Icon name="info" /> {hintShown}{/if}
+      {#if hintShown()}<Icon name="info" /> {hintShown()}{/if}
     </p>
 
     {#key view}
@@ -198,9 +233,10 @@
         <p>{refs.length === 1 ? 'The word of this step:' : 'The words of this step:'}</p>
         <ItemList items={refs.map((ref) => items.item(ref))} large />
       {:else}
-        <QuizPrompt {step} {items} number={view + 1} onfail={fail} />
+        <QuizPrompt {step} {items} number={view + 1} onplayed={worked} onfail={fail} />
       {/if}
     {/key}
+    <p class="muted" role="status">{rejectedShown()}</p>
     <p class="failure" role="status">
       {#if failed && !reading}
         {#key failures}<span>{messages.AUDIO_FAILED}</span>{/key}
@@ -231,19 +267,22 @@
       {:else if reading}
         <p><strong>Read it. This step is not scored.</strong></p>
         <p class="muted" role="status">
-          {messages.readingNote(reading, sound.on && !earlier)}
+          {messages.readingNote(reading, sound.on && !earlier, voice.recheck)}
         </p>
-      {:else if !cannotAnswer && !('outcome' in step && step.outcome === 'skipped')}
+      {:else if !cannotAnswer && !isSkipped(step)}
         {@const QuizItem = quizItemFor(step.quiz.type)}
         <QuizItem
           {step}
           {items}
           readOnly={earlier || !isOpen(step)}
+          {earlier}
           draft={session.drafts[view] ?? []}
           {ondraft}
           onsubmit={() => mainElement?.click()}
+          focusMain={() => mainElement?.focus()}
           number={view + 1}
-          {onplayed}
+          played={session.played[view] ?? []}
+          onplayed={playedChoice}
           onfail={() => void failChoice()}
         />
       {/if}
@@ -257,7 +296,7 @@
         {#if message && !earlier}
           <p class="feedback plain">{message}</p>
         {:else if 'quiz' in step && !reading}
-          <Feedback {step} {items} />
+          <Feedback {step} {items} draft={session.drafts[view]} />
         {/if}
       {/key}
     </div>

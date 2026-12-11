@@ -112,7 +112,7 @@ To use a different model for a tier, change the `model` line in each agent file 
 
 ## Run the factory
 
-An assignment to implement a bead invokes `$build-bead` by default. This applies even when the human does not name it. The skill continues through the PR and review handoff unless the request sets a narrower scope. You can also type `$build-bead <bead-id>` or `$review-panel <pr-number>`. The `/skills` command lists the skills. To use a role agent, name it in your request, for example "Have the skeptic agent review PR 12".
+An assignment to implement a bead invokes `$build-bead` by default. This applies even when the human does not name it. The skill continues through the PR and review handoff unless the request sets a narrower scope. You can also type `$build-bead <bead-id>` or `$review-panel <pr-number>`. After PRs merge, type `$cleanup` to close the finished beads and remove their worktrees and branches. The `/skills` command lists the skills. To use a role agent, name it in your request, for example "Have the skeptic agent review PR 12".
 
 The agent and skill text uses Claude Code names. Use this table:
 
@@ -133,6 +133,7 @@ Commit and pull request attribution lines come from the tool that you use. Do no
 ## Differences that matter
 
 - **Reviewer agents can edit files.** A Codex agent file cannot limit tools, and a spawned agent gets the sandbox of the main session. Only the instructions stop a reviewer from a change. For a review-only session, start Codex with `--sandbox read-only`. A reviewer then cannot write files or reach the network, so give it the diff.
+- **Screenshot upload needs the network.** `gh pr edit --attach` is a network command. Approve it as you approve other `gh` commands. The steps are in "Screenshots in a PR" in [factory.md](factory.md#screenshots-in-a-pr).
 - **Permission rules differ.** `.claude/settings.json` does not apply to Codex. Set your own sandbox and approval mode.
 - **The Playwright browser is not set up.** The `corpus-collector` and `linguist` agents need it only when a plain fetch fails. See [dev-setup.md, section 5](dev-setup.md#5-optional-playwright-browser-for-research-agents) and add the same server with `codex mcp add`.
 - **A running shell is not checked.** Codex runs no hook on text that an agent types into a command that is already running. The git guard blocks a bare interactive shell, but another program can still read typed commands.

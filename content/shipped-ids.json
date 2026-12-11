@@ -14,6 +14,69 @@
     }
   },
   {
+    "id": "te-akshara-a",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
+    "id": "te-akshara-aa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
+    "id": "te-akshara-ai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 12
+    }
+  },
+  {
+    "id": "te-akshara-e",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 12
+    }
+  },
+  {
+    "id": "te-akshara-ee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 12
+    }
+  },
+  {
+    "id": "te-akshara-i",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
+    "id": "te-akshara-ii",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 11
+    }
+  },
+  {
+    "id": "te-akshara-u",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 11
+    }
+  },
+  {
+    "id": "te-akshara-uu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 11
+    }
+  },
+  {
     "id": "te-andi",
     "first_pack": {
       "packId": "te-core",
@@ -227,21 +290,21 @@
     "id": "te-ex-no-change",
     "first_pack": {
       "packId": "te-core",
-      "version": 10
+      "version": 13
     }
   },
   {
     "id": "te-ex-no-my-name-lata",
     "first_pack": {
       "packId": "te-core",
-      "version": 10
+      "version": 13
     }
   },
   {
     "id": "te-ex-no-problem-polite",
     "first_pack": {
       "packId": "te-core",
-      "version": 10
+      "version": 13
     }
   },
   {
@@ -276,7 +339,7 @@
     "id": "te-ex-sorry-ravi-garu",
     "first_pack": {
       "packId": "te-core",
-      "version": 10
+      "version": 13
     }
   },
   {
@@ -290,7 +353,7 @@
     "id": "te-ex-welcome-ravi-garu",
     "first_pack": {
       "packId": "te-core",
-      "version": 10
+      "version": 13
     }
   },
   {
@@ -374,7 +437,7 @@
     "id": "te-lesson-apology",
     "first_pack": {
       "packId": "te-core",
-      "version": 10
+      "version": 13
     }
   },
   {
@@ -416,7 +479,7 @@
     "id": "te-lesson-no-welcome",
     "first_pack": {
       "packId": "te-core",
-      "version": 10
+      "version": 13
     }
   },
   {
@@ -424,6 +487,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-lesson-vowel-letters-1",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
+    "id": "te-lesson-vowel-letters-2",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 11
+    }
+  },
+  {
+    "id": "te-lesson-vowel-letters-3",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 12
     }
   },
   {
@@ -549,6 +633,27 @@
     "id": "te-note-two-nos",
     "first_pack": {
       "packId": "te-core",
+      "version": 13
+    }
+  },
+  {
+    "id": "te-note-vowel-e-ai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 12
+    }
+  },
+  {
+    "id": "te-note-vowel-length-pairs",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 11
+    }
+  },
+  {
+    "id": "te-note-vowel-letters",
+    "first_pack": {
+      "packId": "te-core",
       "version": 10
     }
   },
@@ -655,6 +760,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-unit-vowels-help",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
     }
   },
   {

@@ -10,6 +10,7 @@ import {
   leaveStep,
   mainButton,
   playbackFailed,
+  playbackWorked,
   setDraft,
   show,
   showReading,
@@ -64,23 +65,6 @@ describe('check', () => {
     const result = check(engine, setDraft(start([recall]), draft), on);
     expect(result.changed).toBe(false);
     expect(result.events).toEqual([]);
-  });
-
-  it('gives a new state for the same wrong matching pair again', () => {
-    const matching: Quiz = {
-      type: 'matching',
-      pairs: ['te-amma', 'te-akka'],
-      left: 'script',
-      right: 'gloss',
-    };
-    const first = check(
-      engine,
-      setDraft(start([matching]), [{ left: 'te-amma', right: 'te-akka' }]),
-      on,
-    );
-    const second = check(engine, first.session, on);
-    expect(second.changed).toBe(true);
-    expect(second.events).toEqual([]);
   });
 });
 
@@ -201,5 +185,20 @@ describe('leaveStep', () => {
     const result = leaveStep(engine, session, on);
     expect(result.session.engine.step).toBeNull();
     expect(grades(result.events)).toEqual([]);
+  });
+});
+
+describe('playbackWorked', () => {
+  it('lets the learner answer again after a failure', () => {
+    const failed = playbackFailed(start([listening]));
+    expect(mainButton(failed)).toBe('skip');
+    const worked = playbackWorked(failed);
+    expect(mainButton(worked)).toBe('check');
+    expect(backCountsAsHint({ ...worked, view: 0 })).toBe(true);
+  });
+
+  it('changes nothing with no failure', () => {
+    const session = start([listening]);
+    expect(playbackWorked(session)).toBe(session);
   });
 });

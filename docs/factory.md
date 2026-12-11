@@ -32,7 +32,12 @@ Work moves through these stations in this sequence:
 
 1. Do not commit to `main`. Do not push to `main`. Do not merge a PR.
 2. Do not put secrets, tokens or personal data in code, logs, beads or PRs.
-3. Do one bead in one PR. If you find more work, make a new bead with `--deps discovered-from:<id>`. Do not grow the scope.
+3. Do one bead in one PR. If you find more work, make a new bead with `--deps discovered-from:<id>`. Do not grow the scope. For an escaped defect, `<id>` is the bead that added the bug, not the bead that you work on (section 11).
+   - **Tool debt** is a problem in a factory tool: a skill, agent prompt, doc, script, hook, CI config, test harness or CLI use (`bd`, `gh`, `git`, an agent CLI). The tool is broken, outdated or wrong, or lacks a feature that you need. A tool that fails on files that your bead did not change also counts.
+   - Record it if it forced a workaround, cost 2 or more failed attempts, blocked a gate or a bead, or was seen before. Do not record your own one-off mistake when the doc was right. Do not record a one-time outage of an outside service or a style preference. A product bug is not tool debt: make a bug bead. Never record a home-network detail.
+   - To record it, run `node scripts/tool-debt.mjs file ...` (see `--help` and [building.md](building.md#factory-tool-debt)). A reviewer, or an agent that cannot write beads, reports a `[DEBT]` line instead (section 4).
+   - Then use the workaround and continue. Fix it in your PR only if the fix is about 20 lines or less. In addition, your bead must already change that file, or must need the fix to meet its acceptance criteria. Never bypass a guard hook.
+   - If it blocks a required gate or your bead, look for a workaround or a fix within that limit. If you have neither, file it with `--blocks`, stop and report. Add the label `human` to the tool-debt bead only in 2 cases. The first case: the fix needs a human decision (permissions, harness settings, secrets, spending, a safety rule). The second case: the bead is P1, blocks 2 or more beads and no agent can fix it.
 4. Claim a bead before you start (`bd update <id> --claim`). Close it only when its acceptance criteria are met.
 5. Reviewer agents do not change files. They report findings only.
 6. If a decision belongs to the human, flag it: `bd create ... --labels human`. Then stop that line of work.
@@ -76,6 +81,10 @@ Report each finding on one line in this format:
 - **MAJOR:** a real defect or a large maintainability cost. Fix before merge unless the human accepts it.
 - **MINOR:** a small defect or unclear code. Fix if cheap.
 - **NIT:** style preference. The builder can ignore it.
+
+A reviewer can also add one line for each tool problem (hard rule 3). A `[DEBT]` line is not a finding and does not count toward the verdict:
+
+`[DEBT] <file or tool> — <what happened>. Expected: <behavior>. Workaround: <what you did>.`
 
 End every review with one line: `VERDICT: PASS` or `VERDICT: CHANGES REQUESTED (<n> blockers, <n> majors)`.
 
@@ -157,7 +166,7 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 
 ### Screenshots
 
-<light/dark, phone/desktop; UI changes only. Otherwise delete this section.>
+<UI changes only: one Light and Dark by Phone and Desktop table for each screen. See "Screenshots in a PR". Otherwise delete this section.>
 
 ### Not tested
 
@@ -171,6 +180,40 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 3. Do not put a plain line directly after a list. It becomes part of the last item. End the list with a blank line, then start a new heading.
 4. Use a heading (`###`) for each section, not a bold label at the start of a line.
 5. Keep each bullet to one or two short lines. Move detail into a PR comment or a doc, and link to it.
+
+### Screenshots in a PR
+
+A PR that changes the UI of `apps/web` shows screenshots in the Screenshots section. The human reviews them on GitHub. A file on your machine does not count: upload it. `gh` can upload images.
+
+**Privacy rule** (human decision, 2026-12-10). An uploaded image is public to anyone who has its address, and `gh` cannot delete it. Upload an image only if all of these are true:
+
+- It shows only synthetic test data: the test data of the end-to-end tests and the API stub.
+- It comes from a server on localhost.
+- It shows only the page. It does not show the browser window or the desktop.
+- It has no personal data and no home-network detail.
+
+If an image meets this rule, upload it. You do not need to ask the human. Do not upload a mockup image: the human has not allowed that.
+
+**What to show.** Show each changed screen in the light and dark themes, each at phone size (360x800) and desktop size (1280x800). Use Chromium only. Show at most 3 screens (12 images) in one PR. Add forced-colors or zoom images only if the bead asks for them. `apps/site` does not need screenshots yet.
+
+**Steps.** Run them from the root of your worktree.
+
+1. Run `npm run screenshots -w apps/web -- --bead <id> --route <route>`. `<id>` is the bead id without the `OtherTongue-` prefix. See [PR screenshots](building.md#pr-screenshots) for the routes.
+2. Open each image and look at it. Check the privacy rule.
+3. Put the tables of `scratchpad/<id>/shots/packet-screenshots.md` in the Screenshots section of your body file. Keep them as markdown image links. `gh` does not upload the file of an HTML `<img>` tag.
+4. Run `gh pr edit <n> --body-file <body file> --attach <image> --attach <image>`. The command of step 1 prints all the `--attach` options. `gh pr create` also takes `--attach`. An image link in the body keeps its own alt text. For an image with no link in the body, give the alt text in the option: `--attach '<image>#<alt text>'`.
+5. Read the PR body (`gh pr view <n> --json body`). Each image link must start with `https://github.com/user-attachments/`. A link to `scratchpad/` means that the path in the body and the path after `--attach` differ. `gh` puts an image that the body does not link at the end of the body.
+
+**When you write the packet again,** copy the uploaded links from the PR body that is on GitHub. Upload again only if the screens changed. Then take new screenshots and replace the tables.
+
+**For a PR comment,** run `gh pr comment <n> --body-file <file> --attach '<image>#<alt text>'`. The alt text rule of step 4 applies. Check the links with `gh pr view <n> --json comments`.
+
+**A screen that needs a click or a special state** (for example an error screen) has no route. The command of step 1 cannot capture it. Write a short Playwright script in `scratchpad/<id>/` that uses the same test data, sizes and themes. Make the same table. Every such script must do these things:
+
+- Stop if the address is not localhost. Use `assertLocalUrl` in `apps/web/e2e/lib/shots.ts`.
+- Block requests to all other origins, and block service workers. `capture()` in `apps/web/e2e/lib/capture.ts` shows how.
+
+**If the upload fails,** run the command again once. If it fails again, write the exact error in the Screenshots section. This is the only case in which a PR says that images are not attached.
 
 ### Cost data for each panel run
 
@@ -205,7 +248,7 @@ The tier names are Claude Code models. [codex.md](codex.md#models) maps each tie
 
 Hard rule 13 points to this section. It applies to every ADR.
 
-1. **Decision record first.** Before the rule text, the architect writes a one-page decision record from [docs/adr/decision-record-template.md](adr/decision-record-template.md). It holds the decision, the 5 most important rules, the options not chosen and the scope question (item 4). Store it in a section named "Decision record" of the bead `--design` field (or in `--notes`).
+1. **Decision record first.** Before the rule text, the architect writes a one-page decision record from [docs/adr/decision-record-template.md](adr/decision-record-template.md). It holds the decision, the 5 most important rules, the options not chosen and the scope question (item 4). Store it in a section named "Decision record" of the bead `--design` field (or in the notes). The `--design` and `--design-file` flags replace the whole field. Before you change the field, read it with `bd show <id> --json`. Write the old text and your change to a file. Pass the file with `bd update <id> --design-file <path>`, so that the shell does not run text in backticks. To add to the notes, use `bd update <id> --append-notes`, because `--notes` replaces all notes.
 2. **Simplicity check.** The orchestrator (`pm`, or the caller of `/build-bead`) calls the `skeptic` on the record. The skeptic reads only the record. It answers one question: "What can we cut?" It does not review rule text yet.
 3. **Acceptance.** The human or `pm` accepts the record after the skeptic answer and the human's scope answer (item 4). Then the architect writes the detailed rule text. The text follows the record. If the text must change the decision or one of the 5 rules, update the record and ask for acceptance again.
 4. **Scope question.** The record asks the human: "Can v1 be simpler?" (for example one row for each clip, or no sets). The question goes to the human with the record, not in a late panel run. `pm` labels the bead `human` until the human answers. `pm` cannot answer it. The human answers in chat or on the bead. Log the human's exact words and the local date (as in rule 12). The orchestrator writes the human's answer into the record and removes the `human` label.
@@ -245,8 +288,9 @@ A session is one Claude Code or Codex conversation.
 
 1. Use one session for each bead. In that session, run `/build-bead <id>`.
 2. End the session when the PR is ready for human review, or when the bead waits for a decision.
-3. For review comments, a decision, or the steps after the merge, start a new session. In it, run `/build-bead <id>` again. Put your request or decision in the same message, after the id. The session continues from the PR ([`/build-bead` section 1b](../.claude/skills/build-bead/SKILL.md)).
+3. For review comments or a decision, start a new session. In it, run `/build-bead <id>` again. Put your request or decision in the same message, after the id. The session continues from the PR ([`/build-bead` section 1b](../.claude/skills/build-bead/SKILL.md)). For the steps after one or more merges, run [`/cleanup`](../.claude/skills/cleanup/SKILL.md). It closes the finished beads and removes their worktrees and branches.
 4. To choose work, use `bd ready`, or ask `pm` in a short session. Do not build in that session.
+5. Run `node scripts/factory-status.mjs --text` to see the factory status. The report includes PRs, worktrees, branches and sessions. It changes nothing. See [Factory status](building.md#factory-status).
 
 ### Parallel sessions
 
@@ -266,3 +310,85 @@ A background session cannot answer a permission prompt, so it stalls. Do not use
 5. All sessions share your usage limits, CPU and disk. Start with 2 or 3 sessions.
 
 In Codex, open one Codex session for each bead. The same rules apply.
+
+## 11. Escaped defects
+
+An escaped defect is a bug that a merged PR added to `main`, and that someone finds after the merge. The human, a user, an agent or a CI run can find it. The number of escaped defects shows what the review panel does not catch.
+
+These are not escaped defects:
+
+- a bug that someone finds before the merge;
+- a failure with a cause outside the repository, for example a new security advisory or a yanked dependency;
+- a request for new behavior;
+- a correction from the native speaker to content that was not marked `native-verified`.
+
+A test that a merged PR added, and that fails only on a loaded machine, is an escaped defect.
+
+### How to record one
+
+This applies to each agent that files or triages a bug.
+
+1. Search for an existing bead: `bd search <keywords>`.
+2. Find the merged PR that added the bug. Use `git log -S "<text>" origin/main` or `git blame <file>`. The commit subject on `main` shows the bead id and the PR number, for example `(i3w.55) (#150)`. Some commits show the bead id in a `Refs:` line of the message.
+3. For a new bug, make the bead with the label, the link and the metadata. `<cause-id>` is the bead that added the bug. Write its full id, for example `OtherTongue-i3w.55`.
+
+   ```sh
+   bd create "<title>" --type bug --labels escaped \
+     --deps discovered-from:<cause-id> \
+     --metadata '{"escaped_from":"<cause-id>"}' \
+     --description "<what is wrong>. Added by PR #<n>. Found during <current-id>."
+   ```
+
+4. For a bug that has a bead already, add the same three items:
+
+   ```sh
+   bd update <id> --add-label escaped --set-metadata escaped_from=<cause-id>
+   bd dep add <id> <cause-id> --type discovered-from
+   ```
+
+Rules:
+
+- The `discovered-from` link names the bead that added the bug. Name the bead that you work on only in the description.
+- If the bug bead already has a `discovered-from` link to another bead, keep it. `escaped_from` names the cause.
+- `bd` has no `content-error` type. For a content error, use `--type bug` and add the label `content-error`.
+- If the PR has no bead, set `escaped_from` to `PR-<n>` and add no link.
+- If you cannot find the PR, do not guess. Set `escaped_from` to `unknown` and add no link.
+- Two PRs that each pass alone can break `main` together. Set `escaped_from` to `merge-race`, name both PRs in the description and add no link.
+
+### Escaped-defect rate
+
+Each factory re-evaluation reports this rate for its period:
+
+> escaped-defect rate = beads with the label `escaped` that were created in the period / PRs merged to `main` in the period
+
+Do not count a bead that was closed as a duplicate. Do not count a `merge-race` bead; report that number on its own line.
+
+Run these commands in Git Bash or another POSIX shell. `<start>` and `<end>` are UTC dates (`YYYY-MM-DD`), and the period includes both. The first command prints the escaped defects, the `merge-race` beads and the bugs that have no `escaped_from` value. The second prints the number of merged PRs.
+
+```sh
+bd list --all --limit 0 --json | node -e '
+  const [start, end] = process.argv.slice(1);
+  const beads = JSON.parse(require("fs").readFileSync(0, "utf8")).filter((b) => {
+    const day = b.created_at.slice(0, 10);
+    const duplicate =
+      /^duplicate/i.test(b.close_reason ?? "") ||
+      (b.dependencies ?? []).some((d) => d.type === "duplicates");
+    return day >= start && day <= end && !duplicate;
+  });
+  const cause = (b) => b.metadata?.escaped_from;
+  const show = (name, list) => {
+    console.log(name + ": " + list.length);
+    for (const b of list) console.log("  " + b.id, cause(b) ?? b.title);
+  };
+  const escaped = beads.filter((b) => b.labels?.includes("escaped"));
+  show("escaped", escaped.filter((b) => cause(b) !== "merge-race"));
+  show("merge-race", escaped.filter((b) => cause(b) === "merge-race"));
+  show("bugs to check", beads.filter((b) => b.issue_type === "bug" && !cause(b)));
+' <start> <end>
+
+gh pr list --state merged --base main --limit 1000 --search "merged:<start>..<end>" --json number --jq length
+```
+
+- Not every bug gets a check when someone files it. Check each bug under `bugs to check`. If it is an escaped defect, record it (step 4). Then run the first command again.
+- For each escaped defect, also report the PR that added it and the reviewers that ran on that PR (see its panel comments). This shows whether a smaller reviewer set lets more bugs through.
+- Bugs filed before 2026-12-10 have no label. Do not start a period before that date.
