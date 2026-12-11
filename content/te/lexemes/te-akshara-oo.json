@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-oo",
+  "language": "te",
+  "script": "ఓ",
+  "romanization_iso15919": "ō",
+  "romanization_casual": ["o"],
+  "gloss_en": ["the letter long o"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "vowel",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Independent vowels, U+0C13",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Vowel table, long vowel o",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": [
+    "pending-scr-vowel-name",
+    "pending-scr-vowel-clip-word",
+    "pending-scr-vowel-o-typing"
+  ],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. Candidate word: ఓడ. The casual list leaves out \"oo\", which is the main form of the letter ఊ.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

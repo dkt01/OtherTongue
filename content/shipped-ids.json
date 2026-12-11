@@ -35,6 +35,13 @@
     }
   },
   {
+    "id": "te-akshara-au",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 14
+    }
+  },
+  {
     "id": "te-akshara-e",
     "first_pack": {
       "packId": "te-core",
@@ -60,6 +67,20 @@
     "first_pack": {
       "packId": "te-core",
       "version": 11
+    }
+  },
+  {
+    "id": "te-akshara-o",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 14
+    }
+  },
+  {
+    "id": "te-akshara-oo",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 14
     }
   },
   {
@@ -511,6 +532,13 @@
     }
   },
   {
+    "id": "te-lesson-vowel-letters-4",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 14
+    }
+  },
+  {
     "id": "te-malli-cheppandi",
     "first_pack": {
       "packId": "te-core",
@@ -655,6 +683,13 @@
     "first_pack": {
       "packId": "te-core",
       "version": 10
+    }
+  },
+  {
+    "id": "te-note-vowel-o-au",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 14
     }
   },
   {
