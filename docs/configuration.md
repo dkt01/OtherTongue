@@ -166,3 +166,4 @@ The running API does not read these variables. [Database](building.md#database) 
 | `OT_TEST_MAILPIT_HTTP_PORT` | HTTP port of Mailpit. | `8025` | `8025` | No |
 | `OT_E2E_PORT` | First of the 3 ports of the end-to-end tests: the web app, then the stub API (+1), then the voice check page (+2). A whole number from 1024 to 65533. An empty value means 4174. Any other value stops the run. | `4174` | `5200` | No |
 | `OT_HOOK_BRANCH` | Tests only. Branch name that the [agent hooks](../.claude/hooks/README.md) use in place of the branch from Git. The hooks read it only when `NODE_ENV` is `test`. | none | `bead/x` | No |
+| `OT_HOOK_PLATFORM` | Tests only. Platform name that the [agent hooks](../.claude/hooks/README.md) use in place of the real one. `win32` turns on the Windows rules. The hooks read it only when `NODE_ENV` is `test`. | none | `win32` | No |
