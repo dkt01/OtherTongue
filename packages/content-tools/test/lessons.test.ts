@@ -26,6 +26,7 @@ import {
 } from './course.ts';
 import { lines, rec, repoRoot, reusedTree, runTree, schemaDir } from './helpers.ts';
 import type { Json, Tree } from './helpers.ts';
+import { giveClip } from './audio-helpers.ts';
 
 type Edit = (t: Tree) => void;
 
@@ -883,11 +884,15 @@ test('the lesson example of the spec passes, with only the warnings that the spe
 
 const KEY = 'a'.repeat(64);
 
-const states = (edit: Edit = () => {}, clipStatus?: ClipStatus) => {
+/** `noEntry`: the one error is that an audio key has no entry (ADR-0009 rule 4.8.1). */
+const states = (edit: Edit = () => {}, clipStatus?: ClipStatus, noEntry = false) => {
   const tree = course();
   edit(tree);
   const result = validateContent({ root: reusedTree(tree), schemaDir, clipStatus });
-  assert.deepEqual(lines(result.errors), []);
+  const errors = lines(result.errors);
+  if (noEntry)
+    assert.match(errors.join('\n'), /^[^\n]*has no entry in content\/audio \(rule 4.8.1\)$/);
+  else assert.deepEqual(errors, []);
   return new Map(result.lessons.map((l) => [l.id, l]));
 };
 
@@ -913,7 +918,7 @@ const setState =
 describe('lesson states in strict mode and alpha mode', () => {
   test('case 1: native-verified records and approved clips are verified in both modes', () => {
     const map = states(
-      (t) => (rec(t, PATHS.word(AKKA)).audio = [KEY]),
+      (t) => void giveClip(t, PATHS.word(AKKA)),
       () => 'approved',
     );
     for (const id of ['hello', 'letters', 'more', 'doubled']) {
@@ -936,21 +941,28 @@ describe('lesson states in strict mode and alpha mode', () => {
     ]);
   });
 
-  for (const [name, status] of [
-    ['case 3: a screened clip', 'screened'],
-    ['case 4: an audio key with no audio entry', undefined],
-  ] as const) {
-    test(`${name} makes the lesson draft`, () => {
-      const map = states(
-        (t) => (rec(t, PATHS.word(AKKA)).audio = [KEY]),
-        () => status,
-      );
-      assert.deepEqual(modes(map, 'more'), ['left out', 'draft']);
-      assert.deepEqual(map.get('te-lesson-more')?.clips, [
-        { item: AKKA, key: KEY, status: status ?? 'missing' },
-      ]);
-    });
-  }
+  test('case 3: a screened clip makes the lesson draft', () => {
+    let key = '';
+    const map = states(
+      (t) => (key = giveClip(t, PATHS.word(AKKA)).id),
+      () => 'screened',
+    );
+    assert.deepEqual(modes(map, 'more'), ['left out', 'draft']);
+    assert.deepEqual(map.get('te-lesson-more')?.clips, [{ item: AKKA, key, status: 'screened' }]);
+  });
+
+  test('case 4: an audio key with no audio entry makes the lesson draft', () => {
+    // The validator also reports the key itself (ADR-0009 rule 4.8.1).
+    const map = states(
+      (t) => (rec(t, PATHS.word(AKKA)).audio = [KEY]),
+      () => undefined,
+      true,
+    );
+    assert.deepEqual(modes(map, 'more'), ['left out', 'draft']);
+    assert.deepEqual(map.get('te-lesson-more')?.clips, [
+      { item: AKKA, key: KEY, status: 'missing' },
+    ]);
+  });
 
   test('a form of an agent-checked lexeme makes its lesson draft', () => {
     const map = states((t) => {
@@ -1022,7 +1034,7 @@ describe('lesson states in strict mode and alpha mode', () => {
 
   test('case 7: an alpha pack keeps a listening step with no clip', () => {
     // te-lesson-letters has a listening step on MA. Its audio key has no entry.
-    const map = states((t) => (rec(t, PATHS.word(MA)).audio = [KEY]));
+    const map = states((t) => (rec(t, PATHS.word(MA)).audio = [KEY]), undefined, true);
     assert.deepEqual(modes(map, 'letters'), ['left out', 'draft']);
     assert.deepEqual(map.get('te-lesson-letters')?.clips, [
       { item: MA, key: KEY, status: 'missing' },

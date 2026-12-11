@@ -18,6 +18,10 @@ export interface BaseTree {
   shippedIds: ShippedId[];
   /** The batch files of the review folder. */
   batches: BatchSet;
+  /** The text of each batch file, by name without `.md`. The audio rules compare rows by text. */
+  batchTexts: Map<string, string>;
+  /** The text of each JSON file under `audio/`, by path relative to the content root. */
+  audio: Map<string, string>;
 }
 
 function git(cwd: string, args: string[], input?: string): Buffer {
@@ -50,6 +54,11 @@ function isRecordPath(path: string): boolean {
   if ((SKIPPED_FOLDERS as readonly string[]).includes(language) || rest.length > 0) return false;
   if (third === undefined) return second === 'language.json';
   return Object.hasOwn(TYPE_FOLDERS, second) && third.endsWith('.json');
+}
+
+/** True for a JSON file of the audio manifest (ADR-0009 section 3). */
+function isAudioPath(path: string): boolean {
+  return path.startsWith('audio/') && path.endsWith('.json');
 }
 
 /** The name of a batch file, without `.md`, for a path such as `review/<name>.md`. */
@@ -96,7 +105,12 @@ export function readBase(ref: string, root: string, cwd: string = root): BaseTre
     if (!m) continue; // The end of the list, or a symbolic link or submodule.
     const [, oid = '', full = ''] = m;
     const path = prefix ? full.slice(prefix.length + 1) : full;
-    if (path === SHIPPED_FILE || isRecordPath(path) || batchName(path) !== undefined) {
+    if (
+      path === SHIPPED_FILE ||
+      isRecordPath(path) ||
+      batchName(path) !== undefined ||
+      isAudioPath(path)
+    ) {
       wanted.push({ path, oid });
     }
   }
@@ -107,6 +121,8 @@ export function readBase(ref: string, root: string, cwd: string = root): BaseTre
     unreadable: new Set(),
     shippedIds: [],
     batches: { files: new Map() },
+    batchTexts: new Map(),
+    audio: new Map(),
   };
   const texts = readBlobs(
     wanted.map((w) => w.oid),
@@ -115,7 +131,12 @@ export function readBase(ref: string, root: string, cwd: string = root): BaseTre
   wanted.forEach(({ path }, i) => {
     const text = texts[i] as string;
     const batch = batchName(path);
+    if (isAudioPath(path)) {
+      tree.audio.set(path, text);
+      return;
+    }
     if (batch !== undefined) {
+      tree.batchTexts.set(batch, text);
       // The head checks report the problems of a batch file. Here only its rows count.
       tree.batches.files.set(batch, parseBatch(batch, path, text).file);
       return;
