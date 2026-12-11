@@ -288,7 +288,7 @@ A session is one Claude Code or Codex conversation.
 
 1. Use one session for each bead. In that session, run `/build-bead <id>`.
 2. End the session when the PR is ready for human review, or when the bead waits for a decision.
-3. For review comments, a decision, or the steps after the merge, start a new session. In it, run `/build-bead <id>` again. Put your request or decision in the same message, after the id. The session continues from the PR ([`/build-bead` section 1b](../.claude/skills/build-bead/SKILL.md)).
+3. For review comments or a decision, start a new session. In it, run `/build-bead <id>` again. Put your request or decision in the same message, after the id. The session continues from the PR ([`/build-bead` section 1b](../.claude/skills/build-bead/SKILL.md)). For the steps after one or more merges, run [`/cleanup`](../.claude/skills/cleanup/SKILL.md). It closes the finished beads and removes their worktrees and branches.
 4. To choose work, use `bd ready`, or ask `pm` in a short session. Do not build in that session.
 5. Run `node scripts/factory-status.mjs --text` to see the factory status. The report includes PRs, worktrees, branches and sessions. It changes nothing. See [Factory status](building.md#factory-status).
 
