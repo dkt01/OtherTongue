@@ -4,6 +4,7 @@
 - **Date:** 2026-12-05
 - **Deciders:** Project owner (human approver); architect-backend
 - **Bead:** OtherTongue-iq3.24
+- **Spec:** [specs/auth.md](../specs/auth.md) gives the tables, routes, bodies, status codes, error codes and rate limits of Alpha 1 (bead OtherTongue-uei.34). It replaces the first draft of section 10 for Alpha 1.
 
 ## Context
 
@@ -217,7 +218,7 @@ Bead OtherTongue-uei.17 records invite use in the security log.
 
 ### 9. Data shape
 
-Auth tables hold no language content, so they have no `language_id`. Each migration has a reversible down step.
+Auth tables hold no language content, so they have no `language_id`. Each migration has a reversible down step. [specs/auth.md](../specs/auth.md) section 4 gives the exact columns for Alpha 1.
 
 The API deletes an account after 18 months with no sign-in (D8). Before it deletes, it sends the three warning emails of D8. These emails go to the verified email address only. A sign-in is the only activity: a sign-in with a password, a passkey or a recovery code resets the 18 months. A session lasts at most 90 days, so a person who uses the app signs in again within that time. An account with no verified email gets no warning email. The sign-in response for such an account carries a notice flag, and the app shows a notice on every sign-in: the account is deleted after 18 months with no sign-in, and an email address gives a warning first. The API then deletes the account at 18 months, as for every other account (human decision, 2026-12-05, bead OtherTongue-uei.25). The warning emails are not security notices. They use the reset and verification email budget. The privacy policy must state the period.
 
@@ -237,7 +238,7 @@ A repeated signup does not give the same result. If a client sends a signup agai
 
 ### 10. API contract (first draft)
 
-These paths let `builder-web` and `builder-rust` work in parallel. The OpenAPI file from utoipa becomes the source of truth when the code exists. The paths use the version prefix `/api/v1` of [ADR-0015](0015-api-versioning.md). Errors use a JSON body with a stable snake_case code, for example `{"error": "username_taken"}`.
+[specs/auth.md](../specs/auth.md) replaces this first draft for Alpha 1. Its section 12 lists the differences. These paths let `builder-web` and `builder-rust` work in parallel. The OpenAPI file from utoipa becomes the source of truth when the code exists. The paths use the version prefix `/api/v1` of [ADR-0015](0015-api-versioning.md). Errors use a JSON body with a stable snake_case code, for example `{"error": "username_taken"}`.
 
 | Method and path | Request | Success | Errors |
 |---|---|---|---|
