@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "type": "lexeme",
-  "id": "te-paata",
+  "id": "te-paatha",
   "language": "te",
   "script": "పాత",
   "romanization_iso15919": "pāta",
@@ -13,7 +13,7 @@
   "region_notes": null,
   "sources": [
     {
-      "source": "te-src-wikt-paata",
+      "source": "te-src-wikt-paatha",
       "locator": "Telugu entry",
       "supports": ["existence", "meaning", "form"]
     },
@@ -28,7 +28,7 @@
       "supports": ["existence", "form"]
     }
   ],
-  "note": "Core entry list WRD-37. Seen 7 times as a separate word in five Eemaata stories of December 2026. The core entry list says that it describes things, not people (no source).",
+  "note": "Core entry list WRD-37. Seen 7 times as a separate word in five Eemaata stories of December 2026. The core entry list says that it describes things, not people (no source). The casual spelling paata can also stand for పాట (song). Check it when that word is added.",
   "verification": {
     "state": "draft",
     "reviewer": null,

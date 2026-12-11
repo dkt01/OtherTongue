@@ -16,8 +16,8 @@
     {
       "source": "te-src-wikt-aame",
       "locator": "Telugu entry",
-      "supports": ["existence", "meaning", "form", "register"],
-      "note": "The page calls it slightly formal."
+      "supports": ["existence", "meaning", "form"],
+      "note": "The page labels it slightly formal. This does not agree with the register of this entry."
     },
     {
       "source": "te-src-eemaata-sakri",
@@ -30,8 +30,8 @@
       "supports": ["existence", "form"]
     }
   ],
-  "questions": ["pending-wrd-aame-aavida"],
-  "note": "Core entry list WRD-05. Seen 60 times as a separate word in five Eemaata stories of December 2026. ఆవిడ is a more polite word (core entry list). The stories also use it.",
+  "questions": ["pending-wrd-aame-aavida", "pending-wrd-aame-register"],
+  "note": "Core entry list WRD-05. Seen 60 times as a separate word in five Eemaata stories of December 2026. ఆవిడ is a more polite word (core entry list). The stories also use it. Register conflict: Wiktionary says slightly formal, and this entry says neutral (agent judgement, no cited source).",
   "verification": {
     "state": "draft",
     "reviewer": null,

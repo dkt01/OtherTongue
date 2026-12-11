@@ -7,7 +7,7 @@
   "romanization_iso15919": "ninna",
   "romanization_casual": ["ninna", "nina"],
   "gloss_en": ["yesterday"],
-  "part_of_speech": "noun",
+  "part_of_speech": "adverb",
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -23,7 +23,7 @@
       "supports": ["existence", "form"]
     }
   ],
-  "note": "Core entry list WRD-28. Seen 4 times as a separate word in five Eemaata stories of December 2026.",
+  "note": "Core entry list WRD-28. Seen 4 times as a separate word in five Eemaata stories of December 2026. Wiktionary lists it as a noun. This entry says adverb, to match రేపు and ఇవాళ.",
   "verification": {
     "state": "draft",
     "reviewer": null,

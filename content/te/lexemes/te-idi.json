@@ -28,7 +28,8 @@
       "supports": ["existence", "form"]
     }
   ],
-  "note": "Core entry list WRD-09. Seen 12 times as a separate word in five Eemaata stories of December 2026.",
+  "questions": ["pending-wrd-idi-person"],
+  "note": "Core entry list WRD-09. Seen 12 times as a separate word in five Eemaata stories of December 2026. Calling a woman ఇది can be rude (agent knowledge, not checked).",
   "verification": {
     "state": "draft",
     "reviewer": null,

@@ -22,13 +22,7 @@
       "source": "te-src-wikt-aakupacha",
       "locator": "Telugu entry",
       "supports": ["existence"],
-      "note": "The page gives ఆకుపచ్చ as leaf green."
-    },
-    {
-      "source": "te-src-eemaata-sakri",
-      "locator": "Description of the paint on a tractor",
-      "supports": ["existence"],
-      "note": "The story uses ఆకుపచ్చ, not పచ్చ alone."
+      "note": "The page gives ఆకుపచ్చ as leaf green, a compound of ఆకు and పచ్చ."
     }
   ],
   "questions": ["pending-wrd-green-word"],

@@ -26,8 +26,8 @@
     {
       "source": "te-src-eemaata-four-flowers",
       "locator": "Narration: a woman and her room",
-      "supports": ["existence", "form"],
-      "note": "The story uses the form గదిలోకి (into the room)."
+      "supports": ["existence"],
+      "note": "The story uses the form గదిలోకి (into the room), not the word alone."
     }
   ],
   "note": "Core entry list WRD-14. Seen once as a separate word in five Eemaata stories of December 2026.",

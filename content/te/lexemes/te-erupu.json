@@ -25,13 +25,13 @@
     },
     {
       "source": "te-src-eemaata-verlu",
-      "locator": "Description of the colour of a drink",
+      "locator": "Description of the colour of a drink, in the compound ఎరుపురంగు",
       "supports": ["existence"],
-      "note": "The story joins an ending to the noun."
+      "note": "The story has the compound ఎరుపురంగు (ఎరుపు with రంగు, colour), not the word alone."
     }
   ],
   "questions": ["pending-wrd-colour-forms"],
-  "note": "Core entry list WRD-29. In five Eemaata stories of December 2026, the adjective ఎర్ర occurs 2 times and ఎర్రటి also occurs. The noun is seen only with an ending joined to it. Before a noun, use the adjective ఎర్ర (erra).",
+  "note": "Core entry list WRD-29. In five Eemaata stories of December 2026, the adjective ఎర్ర occurs 2 times and ఎర్రటి also occurs. The noun is seen only in the compound ఎరుపురంగు (red colour). Before a noun, use the adjective ఎర్ర (erra).",
   "verification": {
     "state": "draft",
     "reviewer": null,
