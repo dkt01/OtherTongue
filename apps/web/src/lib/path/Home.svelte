@@ -13,6 +13,7 @@
   import LessonCard from './LessonCard.svelte';
   import LetterGrid from './LetterGrid.svelte';
   import type { HomeData } from './load';
+  import Masthead from './Masthead.svelte';
   import { mainNext, scriptNext } from './next';
   import './path.css';
   import { plainClick } from './plain-click';
@@ -235,6 +236,7 @@
   {@const text = cardText(lesson, { tab, isNext, firstRun, progress: data!.progress[lesson.id] })}
   <LessonCard
     {lesson}
+    {isNext}
     {level}
     {visible}
     {onopen}
@@ -249,7 +251,7 @@
     {@render card(next, 2)}
   {:else}
     {@const none = noNextText(tab, tabLessons.length, notDone)}
-    <h2 tabindex="-1" data-focus="lesson-heading">{none.heading}</h2>
+    <h2 class="lesson-title" tabindex="-1" data-focus="lesson-heading">{none.heading}</h2>
     <p>{none.text}</p>
   {/if}
   {#if !script && due > 0}
@@ -298,8 +300,18 @@
 {/snippet}
 
 <div class="path" class:wide bind:this={root}>
-  {#if wide}<Tabs {tab} {wide} onpick={pickTab} />{/if}
-  <main>
+  <!-- It moves the focus itself: a change of the address hash would look like a step back. -->
+  <a
+    class="button skip"
+    data-focus="skip-content"
+    href="#content"
+    onclick={plainClick(() => void focus('content'))}
+  >
+    Skip to content
+  </a>
+  <Masthead />
+  {#if wide}<Tabs {tab} onpick={pickTab} />{/if}
+  <main id="content" tabindex="-1" data-focus="content">
     {#if phase !== 'ready'}
       <div class="page">
         <h1 tabindex="-1" data-focus="heading">{heading}</h1>
@@ -385,5 +397,5 @@
       </div>
     {/if}
   </main>
-  {#if !wide}<Tabs {tab} {wide} onpick={pickTab} />{/if}
+  {#if !wide}<Tabs {tab} onpick={pickTab} />{/if}
 </div>

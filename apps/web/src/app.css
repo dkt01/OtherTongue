@@ -7,12 +7,33 @@
   font-display: swap;
 }
 
-/* Placeholder theme. The visual design is chosen in Phase 2 (3 options from ux-designer). */
+/*
+ * The theme: design/OtherTongue-uei.42, the layout and type of option C with the colors of
+ * option A. Screen 1 of option-c.html gives the contrast of each pair. All colors are here, so a
+ * theme changes in one place.
+ */
 :root {
   color-scheme: light dark;
   --bg: #ffffff;
   --fg: #111827;
   --muted: #4b5563;
+  --surface: #f3f4f6;
+  --line: #6b7280;
+  --accent: #1d4ed8;
+  --on-accent: #ffffff;
+  --selected: #dbeafe;
+  --warn-bg: #fef3c7;
+  --warn: #713f12;
+  --ok-bg: #dcfce7;
+  --ok: #14532d;
+  --bad-bg: #fee2e2;
+  --bad: #7f1d1d;
+  --radius: 2px;
+  /* Telugu sizes: running text, a word in a list, a letter in a grid, and the one large word. */
+  --te: 1.375rem;
+  --te-mid: 1.875rem;
+  --te-big: 2.5rem;
+  --te-huge: 4.5rem;
   --font-ui: system-ui, sans-serif;
   --font-te: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;
   font-family: var(--font-ui);
@@ -24,7 +45,18 @@
   :root {
     --bg: #111827;
     --fg: #f9fafb;
-    --muted: #9ca3af;
+    --muted: #b6bdc9;
+    --surface: #1f2937;
+    --line: #8b94a3;
+    --accent: #93c5fd;
+    --on-accent: #111827;
+    --selected: #1e3a5f;
+    --warn-bg: #422f06;
+    --warn: #fde68a;
+    --ok-bg: #14532d;
+    --ok: #dcfce7;
+    --bad-bg: #7f1d1d;
+    --bad: #fee2e2;
   }
 }
 
@@ -32,10 +64,17 @@ body {
   margin: 0;
 }
 
+/* The page title, on every screen. Each screen sets its own margin. */
+h1 {
+  font-size: 2rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
 /* Telugu needs a larger size and more line height than Latin text. */
 :lang(te) {
   /* rem, not em: nested Telugu elements must not grow. */
-  font-size: 1.25rem;
+  font-size: var(--te);
   line-height: 1.8;
 }
 

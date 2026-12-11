@@ -114,8 +114,8 @@
     background: var(--bg);
     min-height: 44px;
     padding: 0.375rem 0.875rem;
-    border: 1px solid currentColor;
-    border-radius: 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
     cursor: pointer;
   }
 </style>
