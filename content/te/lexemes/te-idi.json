@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-idi",
+  "language": "te",
+  "script": "ఇది",
+  "romanization_iso15919": "idi",
+  "romanization_casual": ["idi", "idhi"],
+  "gloss_en": ["this", "she or it (near the speaker)"],
+  "part_of_speech": "pronoun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-idi",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Story dialogue about a newly planted plant",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story dialogue about a house",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-09. Seen 12 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

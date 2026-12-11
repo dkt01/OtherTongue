@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-udayam",
+  "language": "te",
+  "script": "ఉదయం",
+  "romanization_iso15919": "udayaṁ",
+  "romanization_casual": ["udayam", "udhayam"],
+  "gloss_en": ["morning"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-udayamu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The page gives morning as one sense."
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Narration of a daily routine",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Narration: early morning in a town",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "questions": ["pending-wrd-udayam-podduna"],
+  "note": "Core entry list WRD-22. Seen 13 times as a separate word in five Eemaata stories of December 2026. The stories also use పొద్దున and పొద్దున్నే for morning.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

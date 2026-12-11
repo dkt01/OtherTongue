@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-meeru",
+  "language": "te",
+  "script": "మీరు",
+  "romanization_iso15919": "mīru",
+  "romanization_casual": ["meeru", "miru"],
+  "gloss_en": ["you (polite)", "you (more than one person)"],
+  "part_of_speech": "pronoun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-wikt-meeru",
+      "locator": "Telugu entry",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Story dialogue between an older couple",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Story dialogue: an offer of snacks",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "questions": ["pending-wrd-meeru-polite"],
+  "note": "Core entry list WRD-03. Seen 7 times as a separate word in five Eemaata stories of December 2026. The Wiktionary page glosses it only as you. No cited source states the polite use; the core entry list gives it.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

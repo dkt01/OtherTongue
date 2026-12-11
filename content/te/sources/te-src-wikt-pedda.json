@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-wikt-pedda",
+  "language": "te",
+  "source_type": "dictionary",
+  "title": "Wiktionary: పెద్ద, Telugu entry",
+  "url": "https://en.wiktionary.org/w/index.php?title=%E0%B0%AA%E0%B1%86%E0%B0%A6%E0%B1%8D%E0%B0%A6&oldid=91762230",
+  "accessed": "2026-12-11",
+  "author": "Wiktionary contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read through the MediaWiki API on 2026-12-11. No quotation or usage example is imported."
+}

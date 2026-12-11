@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-repu",
+  "language": "te",
+  "script": "రేపు",
+  "romanization_iso15919": "rēpu",
+  "romanization_casual": ["repu", "reepu"],
+  "gloss_en": ["tomorrow"],
+  "part_of_speech": "adverb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-repu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Story dialogue about more flowers",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Story dialogue: a deadline for a fee",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-ling-conversation",
+      "locator": "Making Plans With People",
+      "supports": ["existence", "meaning", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-27. Seen 10 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

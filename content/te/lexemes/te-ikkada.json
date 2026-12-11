@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-ikkada",
+  "language": "te",
+  "script": "ఇక్కడ",
+  "romanization_iso15919": "ikkaḍa",
+  "romanization_casual": ["ikkada", "ikada"],
+  "gloss_en": ["here"],
+  "part_of_speech": "adverb",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-ikkada",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Narration about a place to sit",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Narration about crops in a place",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-11. Seen 2 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

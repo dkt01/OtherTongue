@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-vaallu",
+  "language": "te",
+  "script": "వాళ్ళు",
+  "romanization_iso15919": "vāḷḷu",
+  "romanization_casual": ["vaallu", "vallu"],
+  "accepted_spellings": ["వాళ్లు"],
+  "gloss_en": ["they (people)", "those people"],
+  "part_of_speech": "pronoun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-wikt-vaaru",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning"],
+      "note": "The page defines the formal word వారు as they and lists వాళ్లు as a synonym."
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story dialogue about people in photographs",
+      "supports": ["existence", "form"],
+      "note": "Spelled వాళ్ళు."
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Story dialogue about the people of a settlement",
+      "supports": ["existence", "form"],
+      "note": "Spelled వాళ్లు."
+    }
+  ],
+  "note": "Core entry list WRD-06. Seen 19 times as వాళ్ళు and 7 times as వాళ్లు in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

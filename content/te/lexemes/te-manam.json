@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-manam",
+  "language": "te",
+  "script": "మనం",
+  "romanization_iso15919": "manaṁ",
+  "romanization_casual": ["manam"],
+  "gloss_en": ["we (including the listener)"],
+  "part_of_speech": "pronoun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["people"],
+  "sources": [
+    {
+      "source": "te-src-wikt-manamu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The page gives మనం as another form."
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Story dialogue about a plant",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-time-terrorists",
+      "locator": "Story dialogue: a plan for a trip",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-07. Seen 12 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-nalupu",
+  "language": "te",
+  "script": "నలుపు",
+  "romanization_iso15919": "nalupu",
+  "romanization_casual": ["nalupu"],
+  "gloss_en": ["black (the colour)"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-nalupu",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-wikt-nalla",
+      "locator": "Telugu entry",
+      "supports": ["existence"],
+      "note": "The page gives the adjective నల్ల, black."
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Description of dark spirits in a tale",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "questions": ["pending-wrd-colour-forms"],
+  "note": "Core entry list WRD-30. Seen once as a separate word in five Eemaata stories of December 2026. Before a noun, use the adjective నల్ల (nalla).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

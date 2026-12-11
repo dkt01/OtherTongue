@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-kotta",
+  "language": "te",
+  "script": "కొత్త",
+  "romanization_iso15919": "kotta",
+  "romanization_casual": ["kotha", "kotta", "kottha"],
+  "gloss_en": ["new"],
+  "part_of_speech": "adjective",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-kotta",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Narration: a new sari",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Narration: new clothes",
+      "supports": ["existence", "form"]
+    }
+  ],
+  "note": "Core entry list WRD-36. Seen 6 times as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

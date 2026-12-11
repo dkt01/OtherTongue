@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-gadi",
+  "language": "te",
+  "script": "గది",
+  "romanization_iso15919": "gadi",
+  "romanization_casual": ["gadi", "gadhi"],
+  "gloss_en": ["room"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["things"],
+  "sources": [
+    {
+      "source": "te-src-wikt-gadi",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Narration listing the parts of a house",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Narration: a woman and her room",
+      "supports": ["existence", "form"],
+      "note": "The story uses the form గదిలోకి (into the room)."
+    }
+  ],
+  "note": "Core entry list WRD-14. Seen once as a separate word in five Eemaata stories of December 2026.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
