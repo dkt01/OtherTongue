@@ -103,18 +103,33 @@ These are the settings of `infra/dns/update.sh` ([DNS updater](deploy.md#dns-upd
 
 ## Compose stack
 
-`infra/compose.yaml` reads these variables ([Alpha 0 Compose stack](deploy.md#alpha-0-compose-stack)). Copy `infra/.env.example` to `infra/.env` for the Compose CLI. For Portainer, set the same values in the stack environment. Do not put tokens in these values. Compose stops with an error if one of them is not set.
+`infra/compose.yaml` reads these variables ([Compose stack](deploy.md#compose-stack)). Copy `infra/.env.example` to `infra/.env` for the Compose CLI. For Portainer, set the same values in the stack environment. Do not put tokens or passwords in these values. Compose stops with an error if a required one is not set.
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|
 | `OT_CADDY_IMAGE` | Caddy image name with a [release version](deploy.md#make-a-release) tag. | none (required) | `ghcr.io/example/othertongue/caddy:vX.Y.Z` | No |
 | `OT_CADDY_DIGEST` | Registry SHA-256 digest of that image, without the `sha256:` prefix. | none (required) | 64 hexadecimal characters | No |
+| `OT_API_IMAGE` | API image name with a [release version](deploy.md#make-a-release) tag. | none (required) | `ghcr.io/example/othertongue/api:vX.Y.Z` | No |
+| `OT_API_DIGEST` | Registry SHA-256 digest of that image, without the `sha256:` prefix. | none (required) | 64 hexadecimal characters | No |
 | `OT_UPDATER_IMAGE` | DNS updater image name with a tag. The tag is your own, until a release publishes that image. | none (required) | `ghcr.io/example/othertongue/dns-updater:REPLACE` | No |
 | `OT_UPDATER_DIGEST` | Registry SHA-256 digest of that image, without the `sha256:` prefix. | none (required) | 64 hexadecimal characters | No |
 | `OT_DNS_UPDATER_SECRET_PATH` | Absolute path of the updater token file on the Docker host. Compose mounts it as `/run/secrets/dns_updater_token`. | none (required) | `/replace/with/absolute/path/to/updater-token` | No (the file is secret) |
 | `OT_HOP_NETWORK` | Name of the external internal network that the stack shares with the front proxy. | none (required) | `othertongue-hop` | No |
+| `OT_FRONT_PROXY_RANGE` | Address of the front proxy on that network, in CIDR form. If the proxy has no fixed address, use the subnet of that network. Caddy reads the client address from `X-Forwarded-For` only when the request comes from here ([ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) section 3). Never set a wider range. With a wrong value, every user has the address of the front proxy. | none (required) | `192.0.2.10/32` | No |
+| `OT_DATABASE_URL_SECRET_PATH` | Absolute path on the Docker host of the file with the database URL of the API. Compose mounts it as `/run/secrets/database_url` ([secret files](deploy.md#database-secret-files)). | none (required) | `/replace/with/absolute/path/to/database-url` | No (the file is secret) |
+| `OT_POSTGRES_PASSWORD_SECRET_PATH` | Absolute path of the file with the password of the PostgreSQL superuser. PostgreSQL reads it only at its first start. | none (required) | `/replace/with/absolute/path/to/postgres-password` | No (the file is secret) |
+| `OT_POSTGRES_APP_PASSWORD_SECRET_PATH` | Absolute path of the file with the password of the `othertongue` role, which the API uses. PostgreSQL reads it only at its first start. The database URL holds the same password. | none (required) | `/replace/with/absolute/path/to/postgres-app-password` | No (the file is secret) |
+| `OT_EDGE_SUBNET_PREFIX` | First three numbers of the `/24` subnet of the network between Caddy and the API. Caddy has the address `.2` in it. Set it only if Docker says that the subnet overlaps another one. | `172.30.80` | `172.30.90` | No |
 
-The Caddyfile has no settings.
+The Compose file sets these variables of the services itself, so do not set them in the stack environment:
+
+- API: `OT_API_ADDR=0.0.0.0:8080`, `OT_LOG_FORMAT=json` and `OT_DATABASE_URL_FILE=/run/secrets/database_url` ([API](#api)).
+- API: `OT_TRUSTED_PROXY`, the fixed address of Caddy (`172.30.80.2` by default). The API does not read it yet. Bead OtherTongue-uei.39 adds the API support for it ([sign-in spec](specs/auth.md) section 6.1).
+- PostgreSQL: `POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password`.
+
+The stack passes no [mail](#mail) settings and no `OT_MIN_APP_BUILD` to the API, so mail is off. Bead OtherTongue-0kln adds the mail settings.
+
+The Caddyfile has one setting, `OT_FRONT_PROXY_RANGE`. The Compose file passes it to Caddy.
 
 ## Certificate job
 

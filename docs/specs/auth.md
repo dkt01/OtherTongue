@@ -374,7 +374,7 @@ The limiter removes an entry when its window and its refusal time have ended. It
 2. If the TCP peer address is `OT_TRUSTED_PROXY`, the client IP is the rightmost value of the last `X-Forwarded-For` header. If that value is not an IP address, or the header is missing, the client IP is the peer address and the API logs a `warn`.
 3. In all other cases, the API ignores `X-Forwarded-For`. The client IP is the peer address. The server needs `into_make_service_with_connect_info` for this.
 4. The key for an IPv6 address is its /64 prefix (ADR-0004 section 6, row "IP key").
-5. Owners. Bead OtherTongue-uei.39 builds this section in the API and adds `OT_TRUSTED_PROXY` to [configuration.md](../configuration.md). Bead OtherTongue-uei.56 builds the Caddy and Compose side. It gives Caddy a fixed address and sets `OT_TRUSTED_PROXY` to it. It turns on the `/api` block of the Caddyfile only in the same change as the `trusted_proxies` options and `header_up X-Forwarded-For {client_ip}` (ADR-0013 section 3, and the comment in [`infra/caddy/Caddyfile`](../../infra/caddy/Caddyfile)).
+5. Owners. Bead OtherTongue-uei.39 builds this section in the API and adds `OT_TRUSTED_PROXY` to [configuration.md](../configuration.md). Bead OtherTongue-uei.56 builds the Caddy and Compose side. It gives Caddy a fixed address and sets `OT_TRUSTED_PROXY` to it. It turns on the `/api` block of the Caddyfile only in the same change as the `trusted_proxies` options and `header_up X-Forwarded-For {client_ip}` (ADR-0013 section 3, and [deploy.md, Client address](../deploy.md#client-address)).
 
 ### 6.2 Limits
 

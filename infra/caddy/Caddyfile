@@ -4,13 +4,22 @@
 # (ADR-0013 sections 1 and 2) and proxies plain HTTP to this Caddy. So Caddy gets no certificate, has no
 # DNS plugin and needs no token. Do not publish this port on the internet. Only the front proxy connects to it.
 #
-# This file has no settings. Nothing here reads the client address, so it sets no trusted proxies.
+# One setting: OT_FRONT_PROXY_RANGE, the address or subnet of the front proxy on the shared network.
 {
 	# No admin API (ADR-0005 section 2). Restart the container to load a new config.
 	admin off
 
 	# No certificates and no redirects here. The front proxy redirects HTTP to HTTPS.
 	auto_https off
+
+	# The client address (ADR-0013 section 3). The front proxy appends it to X-Forwarded-For. Caddy reads
+	# that header only from the front proxy. Strict: Caddy reads the list from the right, so a value that
+	# the client sent does not count. The default is a documentation address (RFC 5737), so a container
+	# without the setting trusts nobody.
+	servers {
+		trusted_proxies static {$OT_FRONT_PROXY_RANGE:192.0.2.1/32}
+		trusted_proxies_strict
+	}
 }
 
 # One site on an internal port. Any Host header is served: the front proxy selects the host name.
@@ -27,20 +36,17 @@
 		-Server
 	}
 
-	# Alpha 1: send /api to the API. Same origin, so the API needs no CORS (ADR-0004 section 5).
-	# Caddy always puts the address of its direct peer (the front proxy) at the right of X-Forwarded-For.
-	# The API reads the rightmost value (ADR-0005 section 2), so it would see the front proxy for every user.
-	# ADR-0013 section 3 gives the rule for the chain of two proxies. Before you turn this block on, add:
-	#   in the global options: servers { trusted_proxies static <front proxy address>
-	#                                    trusted_proxies_strict }
-	#   (if the front proxy has no fixed address, use the subnet of the dedicated hop network instead)
-	#   in the block below:    header_up X-Forwarded-For {client_ip}
-	#
-	# handle /api/* {
-	# 	reverse_proxy api:8080 {
-	# 		header_up X-Forwarded-For {client_ip}
-	# 	}
-	# }
+	# Send /api to the API. Same origin, so the API needs no CORS (ADR-0004 section 5).
+	# Without header_up, Caddy sends the front proxy address as the rightmost X-Forwarded-For value.
+	# The API reads the rightmost value (ADR-0005 section 2), so it would see one client for every user.
+	# Forwarded and X-Real-IP also name a client address. Caddy does not check them, so it removes them.
+	handle /api/* {
+		reverse_proxy api:8080 {
+			header_up X-Forwarded-For {client_ip}
+			header_up -Forwarded
+			header_up -X-Real-IP
+		}
+	}
 
 	root * /srv
 	encode zstd gzip

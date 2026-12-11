@@ -5,16 +5,72 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    environment:
+      # The front proxy, as Caddy sees it on the hop network (ADR-0013 section 3).
+      OT_FRONT_PROXY_RANGE: ${OT_FRONT_PROXY_RANGE:?Set OT_FRONT_PROXY_RANGE to the front proxy address or the hop subnet}
     volumes:
       - caddy_data:/data
     networks:
       hop:
         aliases: [othertongue-app-caddy]
+      edge:
+        # Fixed, because the API trusts X-Forwarded-For from this address only (OT_TRUSTED_PROXY).
+        ipv4_address: &caddy_address ${OT_EDGE_SUBNET_PREFIX:-172.30.80}.2
     logging: &rotation
       driver: json-file
       options:
         max-size: 10m
         max-file: '5'
+
+  api:
+    image: ${OT_API_IMAGE:?Set OT_API_IMAGE to a release tag}@sha256:${OT_API_DIGEST:?Set OT_API_DIGEST}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      # Inside the Compose networks only: no host port (ADR-0005 section 2).
+      OT_API_ADDR: 0.0.0.0:8080
+      OT_LOG_FORMAT: json
+      OT_DATABASE_URL_FILE: /run/secrets/database_url
+      # The address of caddy on the edge network.
+      OT_TRUSTED_PROXY: *caddy_address
+    secrets:
+      - database_url
+    networks: [edge, backend]
+    # The API applies the migrations at start, so the database must answer first.
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *rotation
+
+  postgres:
+    # The major version is part of the data format. See docs/dependencies.md before you change it.
+    image: postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+    restart: unless-stopped
+    # No read_only and no cap_drop: the entrypoint starts as root and sets the owner of the data
+    # (ADR-0005 section 6).
+    security_opt: [no-new-privileges:true]
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+      - postgres_app_password
+    configs:
+      - source: postgres_app_role
+        target: /docker-entrypoint-initdb.d/10-app-role.sql
+    volumes:
+      # PostgreSQL 18 keeps its data in a version folder under this path.
+      - postgres_data:/var/lib/postgresql
+    networks: [backend]
+    healthcheck:
+      # Check over TCP. During the first start, a temporary server runs the init scripts and listens
+      # on a Unix socket only, so a socket check would report healthy too early.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *rotation
 
   updater:
     image: ${OT_UPDATER_IMAGE:?Set OT_UPDATER_IMAGE to a release tag}@sha256:${OT_UPDATER_DIGEST:?Set OT_UPDATER_DIGEST}
@@ -32,12 +88,47 @@ services:
 secrets:
   dns_updater_token:
     file: ${OT_DNS_UPDATER_SECRET_PATH:?Set OT_DNS_UPDATER_SECRET_PATH}
+  database_url:
+    file: ${OT_DATABASE_URL_SECRET_PATH:?Set OT_DATABASE_URL_SECRET_PATH}
+  postgres_password:
+    file: ${OT_POSTGRES_PASSWORD_SECRET_PATH:?Set OT_POSTGRES_PASSWORD_SECRET_PATH}
+  postgres_app_password:
+    file: ${OT_POSTGRES_APP_PASSWORD_SECRET_PATH:?Set OT_POSTGRES_APP_PASSWORD_SECRET_PATH}
+
+configs:
+  # PostgreSQL runs this once, on an empty data volume. It makes the role of the API: it owns its
+  # database and is not a superuser (ADR-0005 section 5). It is inline, so the stack needs no
+  # file from the repository on the host.
+  postgres_app_role:
+    content: |
+      -- Keep the password out of the server log if a statement fails.
+      SET log_min_error_statement = panic;
+      \set app_password `cat /run/secrets/postgres_app_password`
+      SELECT :'app_password' = '' AS no_password \gset
+      \if :no_password
+        DO 'BEGIN RAISE EXCEPTION ''the postgres_app_password secret is empty or not readable''; END';
+      \endif
+      CREATE ROLE othertongue LOGIN PASSWORD :'app_password';
+      CREATE DATABASE othertongue OWNER othertongue;
 
 volumes:
   caddy_data:
+  postgres_data:
 
 networks:
   hop:
     external: true
     name: ${OT_HOP_NETWORK:?Set OT_HOP_NETWORK}
+  # caddy and api. No route to the outside. If the api needs one (mail), give it a network of its
+  # own, not shared with caddy. Docker gives other containers an address from the upper half only,
+  # so no container takes the fixed address of caddy.
+  edge:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${OT_EDGE_SUBNET_PREFIX:-172.30.80}.0/24
+          ip_range: ${OT_EDGE_SUBNET_PREFIX:-172.30.80}.128/25
+  # api and postgres. No route to the outside.
+  backend:
+    internal: true
   updater:
