@@ -144,17 +144,7 @@ impl Config {
             reason: format!("{e} (got {raw_addr:?}, expected host:port such as {DEFAULT_ADDR})"),
         })?;
 
-        let json_logs = match lookup("OT_LOG_FORMAT").as_deref() {
-            None | Some("" | "text") => false,
-            Some("json") => true,
-            Some(other) => {
-                return Err(ConfigError {
-                    var: "OT_LOG_FORMAT",
-                    reason: format!("got {other:?}, expected \"text\" or \"json\""),
-                });
-            }
-        };
-
+        let json_logs = read_json_logs(&lookup)?;
         let database_url = read_database_url(&lookup, &read_file)?;
         let mail = read_mail(&lookup, &read_file)?;
         let min_app_build = read_min_app_build(&lookup)?;
@@ -166,6 +156,49 @@ impl Config {
             mail,
             min_app_build,
         })
+    }
+}
+
+/// The settings of an admin command. It reads no setting of the server only, so
+/// a mistake in one does not stop the command.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommandConfig {
+    /// Emit JSON logs (`OT_LOG_FORMAT=json`).
+    pub json_logs: bool,
+    /// PostgreSQL connection URL, read from the file that `OT_DATABASE_URL_FILE` names.
+    pub database_url: DatabaseUrl,
+}
+
+impl CommandConfig {
+    /// Read the configuration from the process environment.
+    pub fn from_env() -> Result<Self, ConfigError> {
+        Self::from_lookup(
+            |name| std::env::var(name).ok(),
+            |path| std::fs::read_to_string(path),
+        )
+    }
+
+    /// As [`Config::from_lookup`].
+    pub fn from_lookup(
+        lookup: impl Fn(&str) -> Option<String>,
+        read_file: impl Fn(&str) -> std::io::Result<String>,
+    ) -> Result<Self, ConfigError> {
+        Ok(Self {
+            json_logs: read_json_logs(&lookup)?,
+            database_url: read_database_url(&lookup, &read_file)?,
+        })
+    }
+}
+
+/// Read `OT_LOG_FORMAT`.
+fn read_json_logs(lookup: &impl Fn(&str) -> Option<String>) -> Result<bool, ConfigError> {
+    match lookup("OT_LOG_FORMAT").as_deref() {
+        None | Some("" | "text") => Ok(false),
+        Some("json") => Ok(true),
+        Some(other) => Err(ConfigError {
+            var: "OT_LOG_FORMAT",
+            reason: format!("got {other:?}, expected \"text\" or \"json\""),
+        }),
     }
 }
 
@@ -696,6 +729,31 @@ mod tests {
             let err = parse_public_origin(bad).unwrap_err();
             assert_eq!(err.var, "OT_PUBLIC_ORIGIN", "{bad}");
         }
+    }
+
+    #[test]
+    fn an_admin_command_reads_only_the_database_and_log_settings() {
+        let asked = std::cell::RefCell::new(Vec::new());
+        let config = CommandConfig::from_lookup(
+            |name| {
+                asked.borrow_mut().push(name.to_string());
+                (name == "OT_DATABASE_URL_FILE").then(|| "url-file".to_string())
+            },
+            |_| Ok(URL.to_string()),
+        )
+        .unwrap();
+        assert_eq!(config.database_url.expose(), URL);
+        assert!(!config.json_logs);
+        assert_eq!(
+            asked.into_inner(),
+            ["OT_LOG_FORMAT", "OT_DATABASE_URL_FILE"]
+        );
+    }
+
+    #[test]
+    fn an_admin_command_needs_the_database_url_file() {
+        let error = CommandConfig::from_lookup(|_| None, |_| Ok(String::new())).unwrap_err();
+        assert_eq!(error.var, "OT_DATABASE_URL_FILE");
     }
 
     #[test]

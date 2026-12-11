@@ -20,6 +20,7 @@ Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` sele
 | Command | What it does |
 |---|---|
 | `cargo run -p othertongue-api` | Starts the API on `127.0.0.1:8080`. It needs a [database](#database), and applies the pending migrations first. Health check: <http://127.0.0.1:8080/api/health>. OpenAPI document: <http://127.0.0.1:8080/api/openapi.json>. |
+| `cargo run -p othertongue-api -- invite create [--days <1 to 90>]` | Makes one [invite code](specs/auth.md#10-admin-command-make-an-invite-code-bead-othertongue-uei35) and prints it. It needs `OT_DATABASE_URL_FILE` and a database with the migrations: start the API once first. On the deployed stack, see [Make an invite code](deploy.md#make-an-invite-code). |
 | `npm run dev:web` | Builds the content packs (problems are warnings), then starts the PWA dev server (Vite) on <http://localhost:5173>. Requests to `/api` go to `127.0.0.1:8080` by default. Set `OT_API_URL` to send them elsewhere. |
 | `npm run dev:site` | Starts the landing site dev server (Astro). |
 
