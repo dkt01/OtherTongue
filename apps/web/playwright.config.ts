@@ -1,9 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import { ports } from './e2e/lib/ports';
 
-const PORT = 4174;
-const API_PORT = 4175;
-// e2e/voice-check.spec.ts uses the same number.
-const VOICE_CHECK_PORT = 4176;
+const { app: PORT, api: API_PORT, voiceCheck: VOICE_CHECK_PORT } = ports;
 const chromium = { ...devices['Desktop Chrome'] };
 
 // A production build in `e2e` mode (see src/main.ts), so the service worker is real.

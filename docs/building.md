@@ -160,7 +160,7 @@ the installed workspace dependencies.
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
 | `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, and the [apt source script](#ubuntu-apt-source-in-ci) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
-| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
 | `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
@@ -209,6 +209,33 @@ Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` 
 `fold-time.spec.ts` runs in its own Playwright project, `fold-time`, after the other tests, so that other tests do not take CPU time from it. To run only it, run `npm run test:e2e -w apps/web -- --project=fold-time --no-deps`.
 
 To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti --no-deps`.
+
+#### Run in two worktrees at the same time
+
+By default, the tests use 3 ports in a row, 4174 to 4176. A second run on the same ports stops with `... is already used`. To run two at the same time, set `OT_E2E_PORT` to another first port. It must be at least 3 away from the first port of each other run.
+
+In a POSIX shell, this command uses ports 5200 to 5202:
+
+```sh
+OT_E2E_PORT=5200 npm run test:e2e
+```
+
+In PowerShell, the variable stays set in your session, so remove it after the run:
+
+```powershell
+$env:OT_E2E_PORT = '5200'
+npm run test:e2e
+Remove-Item Env:OT_E2E_PORT
+```
+
+Use one run for each worktree. Two runs in one worktree write the same build folders, `apps/web/dist-e2e/` and `apps/web/voice-check/dist/`. Do not use a port that browsers block, for example 6000: the tests then fail with `ERR_UNSAFE_PORT`.
+
+The TTI budget and the fold-time guard measure time, so another run on the same machine can make them fail. If one fails, wait until the other run ends. Then run the failed one alone:
+
+```sh
+npm run test:e2e -w apps/web -- --project=tti --no-deps         # TTI budget
+npm run test:e2e -w apps/web -- --project=fold-time --no-deps   # fold-time guard
+```
 
 ### Ubuntu apt source in CI
 

@@ -3,9 +3,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
+import { ports } from './lib/ports';
 
-// The same port as in playwright.config.ts.
-const ORIGIN = 'http://localhost:4176';
+const ORIGIN = `http://localhost:${ports.voiceCheck}`;
 test.use({ baseURL: ORIGIN });
 
 interface Voice {
