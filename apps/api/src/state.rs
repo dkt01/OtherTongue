@@ -2,6 +2,7 @@
 
 use sqlx::PgPool;
 
+use crate::auth::password::HashQueue;
 use crate::mail::Mailer;
 
 /// State that every handler can read with `State<AppState>`.
@@ -17,6 +18,8 @@ pub struct AppState {
     pub mail: Mailer,
     /// Oldest app build that the API accepts. `None` accepts every build.
     pub min_app_build: Option<u64>,
+    /// Queue for argon2 hashes, shared by all requests.
+    pub hash_queue: HashQueue,
 }
 
 impl AppState {
@@ -27,6 +30,7 @@ impl AppState {
             db,
             mail: Mailer::disabled(),
             min_app_build: None,
+            hash_queue: HashQueue::default(),
         }
     }
 
@@ -43,5 +47,11 @@ impl AppState {
             min_app_build,
             ..self
         }
+    }
+
+    /// The same state with `hash_queue` as the queue for argon2 hashes.
+    #[must_use]
+    pub fn with_hash_queue(self, hash_queue: HashQueue) -> Self {
+        Self { hash_queue, ..self }
     }
 }

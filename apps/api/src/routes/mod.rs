@@ -1,5 +1,6 @@
 //! HTTP routes. Each module holds the handlers and types of one area.
 
+mod auth;
 mod health;
 mod openapi;
 
@@ -9,8 +10,8 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use crate::auth::role::Role;
 use crate::state::AppState;
 
-/// Document header. The paths and schemas come from the routes below, except
-/// `Role`: no route returns it yet (`docs/specs/auth.md` section 5.1).
+/// Document header. The paths and schemas come from the routes below.
+/// `Role` is listed here as well, so the document has all its values.
 ///
 /// The description names the `OT-App-Build` header. The operations do not list
 /// it as a parameter, because then each call of the client would need it
@@ -38,6 +39,7 @@ pub(crate) fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(health::health))
         .routes(routes!(openapi::openapi_json))
+        .merge(auth::router())
 }
 
 #[cfg(test)]

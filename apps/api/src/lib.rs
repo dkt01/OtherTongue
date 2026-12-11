@@ -149,7 +149,10 @@ pub(crate) mod tests {
         assert_eq!(document["info"]["title"], "Other Tongue API");
         assert_eq!(document["info"]["version"], env!("CARGO_PKG_VERSION"));
         let paths: Vec<&String> = document["paths"].as_object().unwrap().keys().collect();
-        assert_eq!(paths, ["/api/health", "/api/openapi.json"]);
+        assert_eq!(
+            paths,
+            ["/api/health", "/api/openapi.json", "/api/v1/auth/signup"]
+        );
     }
 
     #[tokio::test]
