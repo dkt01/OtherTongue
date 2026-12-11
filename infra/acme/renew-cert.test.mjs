@@ -45,54 +45,42 @@ script=$(printf '%s\\n' "$last" | sed "s|/data/certificates|$d/store|g; s|cd /ce
 CERT_NAME=$OT_ACME_CA sh -c "$script"
 `;
 
+// The smallest settings that let `openssl ca` sign one request.
+const CA_CONFIG = `[ca]
+default_ca = test
+[test]
+database = index.txt
+new_certs_dir = .
+rand_serial = yes
+default_md = sha256
+policy = any
+[any]
+commonName = supplied
+`;
+
 let keys;
 before(() => {
   keys = mkdtempSync(join(tmpdir(), 'ot-acme-keys-'));
-  for (const [name, days] of [
-    ['a', '30'],
-    ['b', '30'],
-  ]) {
-    execFileSync(
-      'openssl',
-      [
-        'req',
-        '-x509',
-        '-newkey',
-        'ec',
-        '-pkeyopt',
-        'ec_paramgen_curve:prime256v1',
-        '-nodes',
-        '-days',
-        days,
-        '-subj',
-        '/CN=test.invalid',
-        '-keyout',
-        `${name}.key`,
-        '-out',
-        `${name}.crt`,
-      ],
-      { cwd: keys, stdio: 'pipe', env: { ...process.env, MSYS_NO_PATHCONV: '1' } },
-    );
-  }
-  // A certificate that ended yesterday, for key `a`. `req -x509` refuses a negative lifetime.
-  const openssl = (...args) =>
-    execFileSync('openssl', args, {
+  const openssl = (command) =>
+    execFileSync('openssl', command.split(' '), {
       cwd: keys,
       stdio: 'pipe',
       env: { ...process.env, MSYS_NO_PATHCONV: '1' },
     });
-  openssl('req', '-new', '-key', 'a.key', '-subj', '/CN=test.invalid', '-out', 'expired.csr');
+  for (const name of ['a', 'b']) {
+    openssl(
+      'req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 ' +
+        `-subj /CN=test.invalid -keyout ${name}.key -out ${name}.crt`,
+    );
+  }
+  // An expired certificate for key `a`. Only `ca` takes dates in the past in each OpenSSL
+  // version here: 3.5 refuses `x509 -days -1`, and 3.0 has no `x509 -not_after`.
+  writeFileSync(join(keys, 'ca.cnf'), CA_CONFIG);
+  writeFileSync(join(keys, 'index.txt'), '');
+  openssl('req -new -key a.key -subj /CN=test.invalid -out expired.csr');
   openssl(
-    'x509',
-    '-req',
-    '-in',
-    'expired.csr',
-    '-signkey',
-    'a.key',
-    '-days',
-    '-1',
-    '-out',
-    'expired.crt',
+    'ca -batch -notext -selfsign -config ca.cnf -keyfile a.key -in expired.csr ' +
+      '-startdate 20200101000000Z -enddate 20200102000000Z -out expired.crt',
   );
 });
 after(() => rmSync(keys, { recursive: true, force: true }));
@@ -326,6 +314,13 @@ test('with flock, a held lock stops the run', (t) => {
   assert.equal(code, 1);
   assert.match(out, /another run holds the lock/);
   assert.deepEqual(j.calls(), []);
+});
+
+test('a flock program that is not found is named in the log, and the job still runs', (t) => {
+  const j = job(t);
+  const { code, out } = j.run();
+  assert.equal(code, 0, out);
+  assert.match(j.read('renew-cert.log'), /no program \S*no-flock, so the lock is a folder/);
 });
 
 test(

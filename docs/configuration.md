@@ -133,7 +133,7 @@ These names replace `OT_ACME_CA`, `OT_ACME_EMAIL` and `OT_DNS_CHALLENGE_TOKEN_FI
 | `OT_ACME_PROXY_RELOAD_CMD` | Command in that container that reloads the config without a restart. The same split rule applies. | none (required) | `replace-with-reload-command` | No |
 | `OT_ACME_DOCKER` | Absolute path of the `docker` program on the host. | `/usr/bin/docker` | `/usr/local/bin/docker` | No |
 | `OT_ACME_OPENSSL` | Absolute path of the `openssl` program on the host. | `/usr/bin/openssl` | `/usr/local/bin/openssl` | No |
-| `OT_ACME_FLOCK` | The `flock` program on the host, for the lock of the job. If the host does not have it, the job uses a lock folder. | `flock`, found on the job's `PATH` | `/usr/local/bin/flock` | No |
+| `OT_ACME_FLOCK` | The `flock` program on the host, for the lock of the job. If the job does not find it, it uses a lock folder, which is weaker, and says so in the log. | `flock`, found on the job's `PATH` | `/usr/local/bin/flock` | No |
 
 The domain (`app.othertongue.net`), the renewal limit (30 days) and the numbers of the user and group (10002) are fixed in `infra/acme/compose.yaml`. They are not settings.
 

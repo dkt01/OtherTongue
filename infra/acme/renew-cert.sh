@@ -136,8 +136,11 @@ if command -v "$flock" >/dev/null 2>&1; then
   "$flock" -n 9 || die "another run holds the lock $lock.flock"
 else
   # Without flock the lock is a folder. A run takes minutes, so a folder older than 6 hours is
-  # left over, also when its PID is in use again. Two runs that start in the same instant on a
-  # left-over lock can both continue; flock does not have this gap.
+  # left over, also when its PID is in use again.
+  # This lock is weaker than flock. Runs that find the same left-over lock can both continue,
+  # because one can remove the new lock of the other. The first of them to end then removes the
+  # lock, so one more run can start. A run that takes more than 6 hours also loses its lock.
+  say "no program $flock, so the lock is a folder"
   if ! mkdir "$lock" 2>/dev/null; then
     if [ -z "$(find "$lock" -prune -mmin +360)" ]; then
       pid=$(cat "$lock/pid" 2>/dev/null || true)

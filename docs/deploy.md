@@ -649,9 +649,10 @@ The host needs Docker with Compose (the `docker compose` command), `openssl` and
    - Run `docker compose version`. It must print a version. Step 6 checks that this version can read the Compose file.
    - Run `getent passwd 10002` and `getent group 10002`. Both must print nothing. If the host has no `getent`, run `grep -w 10002 /etc/passwd /etc/group`. If a user or a group already has the number 10002, stop and ask the human. That user or group could read the key.
 2. Choose four absolute paths: the job folder, the account folder, the certificate folder and the token file.
-   - Do not use a shared network folder, a folder that a container mounts (except as this page says) or a folder in the repository.
+   - Do not use a shared network folder or a folder in the repository.
+   - Do not use a folder that a container mounts, except as this page says.
    - Only root may write the job folder and each folder above it.
-   - The job folder and its files must have no access control list (ACL). `ls -ld` shows a `+` after the mode of a file that has one. The job refuses to run then.
+   - The job folder and its files must have no access control list (ACL). Step 3 checks this.
    - Put the certificate folder on a file system that the host mounts before Docker starts. The Docker data folder is on such a file system.
    - If the folder is missing when the proxy starts, the proxy can fail to start. Its other sites then go down too.
 3. Make the folders. Replace the four paths:
@@ -670,6 +671,14 @@ The host needs Docker with Compose (the `docker compose` command), `openssl` and
    install -o root -g root -m 0600 infra/acme/acme.env.example "$JOB/acme.env"
    ```
 
+   Then check the job folder for an ACL with the ACL tool of the host. For POSIX ACLs, this command must print nothing:
+
+   ```sh
+   getfacl -R --skip-base "$JOB"
+   ```
+
+   If the host uses a different type of ACL, use the tool for that type. Do not rely on the job for this check. It sees only an ACL that `ls -l` on the host marks with a `+` after the mode. It refuses to run then.
+
 4. Write the token file. Use bash. The token does not go into the shell history:
 
    ```bash
@@ -683,7 +692,7 @@ The host needs Docker with Compose (the `docker compose` command), `openssl` and
    - Add the group 10002 to the proxy container (in Compose: `group_add: ['10002']`).
    - Do not add any other user or container to that group.
    - Do not name the files in a site config yet.
-6. Edit `$JOB/acme.env`. Set the three paths. Set the name of the proxy container, and its config test command and reload command. Keep `OT_ACME_CA=letsencrypt-staging`. If `docker` or `openssl` is not in `/usr/bin`, set their paths too. Then check that Compose can read the files:
+6. Edit `$JOB/acme.env`. Set the three paths. Set the name of the proxy container, and its config test command and reload command. Keep `OT_ACME_CA=letsencrypt-staging`. If `docker` or `openssl` is not in `/usr/bin`, set their paths too. The job looks for `flock` in `/usr/sbin`, `/usr/bin`, `/sbin` and `/bin`. If the host has it in a different folder, set `OT_ACME_FLOCK` to its path. Then check that Compose can read the files:
 
    ```sh
    docker compose --env-file "$JOB/acme.env" -f "$JOB/compose.yaml" config --quiet
@@ -809,7 +818,7 @@ The log is `renew-cert.log` in the job folder. Only root can read it. It has no 
 | Error | What to do |
 |---|---|
 | `... is missing, is a link, has another owner or an ACL, or others can write it` | Check the file or folder that the line names. It must exist, must not be a link and must have root as its owner. Only the owner may write it. It must have no ACL. |
-| `... is a link or not a regular file` (from `--check`) | Something replaced a published file. Ask the human before you delete it: the client user, or root, made the change. |
+| `... is a link or not a regular file` (from `--check`) | The job writes only regular files to the certificate folder. Ask the human before you delete or replace the file that the line names. |
 | `the certificate folder is missing` or `the account folder is missing` | Check that the file system is mounted. Check the path in `acme.env`. |
 | `the token file is missing or empty` | Write the token file. |
 | `the ACME client failed` | Read the client lines above the error. Fix the cause before the certificate has 14 days left. The outside monitor alerts at that point. |
