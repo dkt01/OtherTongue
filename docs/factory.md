@@ -300,7 +300,7 @@ Each bead has its own session. Each bead has its own worktree, but the beads of 
 claude agents   # list the sessions, read their state, answer their questions
 ```
 
-`/dispatch status` reports each session, its PR and a session that stopped.
+`/dispatch status` reports each running session, its PR, and each session that stopped. A Codex session that `/dispatch` starts is a background task of the dispatcher session. Keep that session open until Codex finishes.
 
 A background session cannot answer a permission prompt, so it stalls. Do not use the `EnterWorktree` tool in a bead session: it always prompts for a worktree outside `.claude/worktrees/`, even with an allow rule. The session makes the worktree with `git worktree add <absolute path>` and works in it with `cd` or `git -C`. If a session shows "Entering worktree" in `claude agents`, stop it and start a new one.
 
@@ -308,7 +308,7 @@ A background session cannot answer a permission prompt, so it stalls. Do not use
 2. Start only one session for a bead at a time. The bead claim does not stop a second session.
 3. A stack has one worktree. Run only one session for each stack at a time.
 4. After a merge, only one session at a time runs `gh stack sync`.
-5. All sessions share your usage limits, CPU and disk. `/dispatch` runs at most 6 bead sessions unless your request gives a number. It warns you before it starts more than 6.
+5. All sessions share your usage limits, CPU and disk. `/dispatch` runs at most 6 bead sessions unless your request gives a number. With `max=N`, the total never passes N. If a count of new sessions makes the total more than 6, it warns you, asks and waits. If it cannot ask, it starts only up to 6.
 
 In Codex, open one Codex session for each bead. The same rules apply. In a sandboxed Codex session, `$dispatch` only shows the picks and the commands.
 
