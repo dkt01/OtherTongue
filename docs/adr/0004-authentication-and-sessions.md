@@ -4,7 +4,7 @@
 - **Date:** 2026-12-05
 - **Deciders:** Project owner (human approver); architect-backend
 - **Bead:** OtherTongue-iq3.24
-- **Spec:** [specs/auth.md](../specs/auth.md) gives the tables, routes, bodies, status codes, error codes and rate limits of Alpha 1 (bead OtherTongue-uei.34). It replaces the first draft of section 10 for Alpha 1.
+- **Spec:** [specs/auth.md](../specs/auth.md) gives the tables, routes, bodies, status codes, error codes and rate limits of Alpha 1 (bead OtherTongue-uei.34, added 2026-12-10). It replaces the first draft of section 10 for Alpha 1.
 
 ## Context
 

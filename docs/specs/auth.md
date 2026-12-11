@@ -2,17 +2,17 @@
 
 - **Status:** Proposed (bead OtherTongue-uei.34). The build beads are in section 11.
 - **Decisions:** [ADR-0004](../adr/0004-authentication-and-sessions.md) (sign-in, sessions, roles), [ADR-0015](../adr/0015-api-versioning.md) (path prefix and `update_required`), [ADR-0005](../adr/0005-hosting-deployment-and-tls.md) section 2 and [ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md) section 3 (client IP and headers), [ADR-0002](../adr/0002-offline-storage-and-sync.md) (the app side of sessions and sign-out).
-- **Rank:** ADR-0004 section 10 is a first draft (its question Q7). This spec replaces it for Alpha 1. Section 12 lists each difference. For every other part of ADR-0004, the ADR wins if this spec and the ADR disagree.
+- **Rank:** ADR-0004 section 10 is a first draft (its question Q7). This spec replaces it for Alpha 1. Section 12 lists each difference, also the differences from ADR-0004 sections 1, 4 and 6. For every other part of ADR-0004, the ADR wins if this spec and the ADR disagree.
 
-This spec gives the tables, the routes, the request and response bodies, the status codes, the error codes and the rate limits of sign-in for Alpha 1. Alpha 1 has about 5 invited users ([plan.md](../plan.md), gate G3). The OpenAPI document that utoipa makes becomes the source of truth for each route when its code exists.
+This spec gives the sign-in contract for Alpha 1: tables, routes, bodies, status codes, error codes and rate limits. Alpha 1 has about 5 invited users ([plan.md](../plan.md), gate G3). When the code of a route exists, its OpenAPI document (from utoipa) becomes the source of truth for that route.
 
 ## 1. Scope
 
 | In Alpha 1 | Not in Alpha 1 |
 |---|---|
 | Invite-only sign-up with a username and a password; an admin command that makes invite codes | Passkeys (ADR-0004 section 8) |
-| Sign-in, sign-out and server-side sessions in cookies | Password change with the current password (`POST /api/v1/auth/password`): question Q1 |
-| `GET /api/v1/auth/session` | "Sign out on all devices" (`POST /api/v1/auth/logout-all`): question Q1 |
+| Sign-in, sign-out and server-side sessions in cookies | Password change with the current password (`POST /api/v1/auth/password`): question S1 |
+| `GET /api/v1/auth/session` | "Sign out on all devices" (`POST /api/v1/auth/logout-all`): question S1 |
 | Recovery codes: a set at sign-up, a new set on request, use of a code to set a new password | Account deletion, inactive-account deletion and the `410 account_deleted` response (bead OtherTongue-uei.26) |
 | An optional email address, its verification, and password reset by email | The `security_events` table (bead OtherTongue-uei.17). Section 9 gives the interim log lines. |
 | Rate limits, the hash queue, the `Origin` check, `Cache-Control: no-store` | A role grant or removal. Sign-up gives `student`. |
@@ -21,7 +21,13 @@ This spec gives the tables, the routes, the request and response bodies, the sta
 
 1. **Paths.** Every route of this spec is under `/api/v1/auth/` (ADR-0015 section 1).
 2. **`update_required`.** Bead OtherTongue-uei.67 adds the `OT-App-Build` check. It runs first, on every `/api/v1/` request (ADR-0015 section 4, rule 6). Each route here can return `400 update_required`. Each `#[utoipa::path]` annotation lists it (ADR-0015 section 6, rule 5).
-3. **Order of checks** on each request: `update_required`, then the `Origin` check (section 5.11), then the body (`Content-Type` and JSON), then the session, then the rate limit (section 6), then the hash queue, then the handler logic.
+3. **Order of checks.** Each request goes through these checks in this order:
+   1. `update_required`.
+   2. The `Origin` check (section 5.11).
+   3. The body (`Content-Type` and JSON).
+   4. The session.
+   5. The rate limit (section 6).
+   6. The handler logic. The handler uses the hash queue (section 6.3) where its steps say so.
 4. **Bodies.** Each request body and each response body is a JSON object. Field names are `snake_case`, as in ADR-0004 section 10. Each `POST` route takes a JSON body with `Content-Type: application/json`, also when it has no fields (`{}`). The API ignores unknown request fields. Clients ignore unknown response fields (ADR-0015 section 2).
 5. **Errors.** The body is `{"error": "<code>"}` ([`apps/api/src/error.rs`](../../apps/api/src/error.rs)). Section 8 lists every code. A client acts on the code, not only on the status.
 6. **Body limit.** The routes under `/api/v1/auth/` read at most 16 KiB of body. A larger body gets `413 payload_too_large`.
@@ -42,7 +48,11 @@ ADR-0004 section 1 gives the rules. This list makes them exact.
 5. Characters: each code point is "Allowed" in the UTS #39 General Security Profile, or is one of `_`, `-`, `.`. A separator is not the first or the last code point. ZWNJ and ZWJ are rejected (ADR-0004 question Q4).
 6. One script only (UTS #39). Digits and separators are "Common".
 7. Skeleton: the UTS #39 confusable skeleton of the canonical form.
-8. Reserved names: the API rejects a name whose skeleton is the skeleton of one of these names: `admin`, `administrator`, `root`, `support`, `system`, `api`, `othertongue`, `moderator`, `help`, `security`.
+8. Reserved names: `admin`, `administrator`, `root`, `support`, `system`, `api`, `othertongue`, `moderator`, `help`, `security`. The API rejects a name if one of these two checks matches a reserved name:
+   1. The skeleton of the canonical form is the skeleton of the reserved name. This catches `adrnin` and look-alikes in other scripts.
+   2. The skeleton of the uppercase canonical form (`str::to_uppercase`) is the skeleton of the uppercase reserved name. This catches `adm1n` and `r00t`. UTS #39 maps `1` and `I` to `l`, and `0` and `O` to `O`. It does not map `i` to `l` or `o` to `O`, so check 1 alone misses these names (checked with `unicode-security` 0.1.3).
+
+   Check 2 is for the reserved list only. The `username_skeleton` column uses check 1 only.
 9. A failure of rules 1 to 8 gives `422 invalid_username`.
 10. Lookups (sign-in, recovery, reset) use the canonical form. They do not apply rules 4 to 8. A name that fails rule 1 or 3 matches no account.
 
@@ -81,7 +91,7 @@ All values come from the OS CSPRNG. A stored hash is `bytea` of 32 bytes. An inp
 
 1. The list is a text file in `apps/api/data/`. The binary includes it at build time (`include_str!`), so the image needs no extra file.
 2. The file keeps only entries of 12 code points or more, in lowercase NFKC form. Shorter entries cannot match, because of section 3.2, rule 3.
-3. A `README.md` beside the file names the source, the version and the licence. Question Q2 covers the choice of source.
+3. A `README.md` beside the file names the source, the version and the licence. Question S2 covers the choice of source.
 
 ## 4. Tables
 
@@ -131,10 +141,9 @@ The unique constraint on `email` is the partial unique index of ADR-0004 section
 | `created_at` | `timestamptz not null` | Default `now()` |
 | `last_seen_at` | `timestamptz not null` | Default `now()` |
 | `expires_at` | `timestamptz not null` | `created_at` + 90 days (absolute limit) |
-| `reauth_at` | `timestamptz` | Set by a correct `current_password` (ADR-0004 section 4, row "Step-up method"). No Alpha 1 route reads it, because each step-up request carries the password. |
 | `auth_method` | `text not null` | `CHECK (auth_method IN ('password', 'recovery_code', 'email_reset'))`. Sign-up uses `password`. |
 
-ADR-0004 section 4 also lists `user_agent_summary`. Alpha 1 leaves it out: question Q3.
+ADR-0004 section 4 also lists `reauth_at` and `user_agent_summary`. Alpha 1 leaves out both (section 12). No Alpha 1 route reads `reauth_at`, because each step-up request carries `current_password`. The passkey bead adds it as a nullable column. `user_agent_summary`: question S3.
 
 `known_devices`: `token_hash bytea primary key` (32 bytes), `user_id uuid not null references users(id) on delete cascade` (index), `last_sign_in_at timestamptz not null default now()`.
 
@@ -169,7 +178,7 @@ It keeps invites, so `used_by` stays for the security log. A failure goes to the
 
 | Method and path | Session | Request | Success | Errors (besides section 2, rules 2 and 6, and section 5.11) | Bead |
 |---|---|---|---|---|---|
-| `POST /api/v1/auth/signup` | No | `invite_code`, `username`, `password`, `email` (optional) | `201`, cookies, `SignupResponse` | `403 invalid_invite`, `409 username_taken`, `422 invalid_username`, `422 weak_password`, `422 invalid_email`, `429 rate_limited`, `503 busy` | uei.36 |
+| `POST /api/v1/auth/signup` | No | `invite_code`, `username`, `password`, `email` (optional) | `201`, cookies (from uei.37), `SignupResponse` | `403 invalid_invite`, `409 username_taken`, `422 invalid_username`, `422 weak_password`, `422 invalid_email`, `429 rate_limited`, `503 busy` | uei.36 |
 | `POST /api/v1/auth/login` | No | `username`, `password` | `200`, cookies, `SessionInfo` | `401 invalid_credentials`, `429 rate_limited`, `503 busy` | uei.37 |
 | `POST /api/v1/auth/logout` | Yes | `{}` | `204`, cookie cleared | `401 unauthenticated` | uei.37 |
 | `GET /api/v1/auth/session` | Yes | none | `200`, `SessionInfo` | `401 unauthenticated` | uei.37 |
@@ -204,7 +213,15 @@ It keeps invites, so `used_by` stays for the security log. A failure goes to the
 | `recovery_codes_left` | integer, 0 or more | Unused codes of the user. Bead OtherTongue-uei.40 adds the field. |
 | `deletion_notice` | boolean | `true` when `email` is null (ADR-0004 section 9). |
 
-`SignupResponse`: `{"session": SessionInfo, "recovery_codes": [10 strings]}`. Bead OtherTongue-uei.40 adds `recovery_codes`. A new response field is not a breaking change (ADR-0015 section 2).
+`SignupResponse`: `{"session": SessionInfo, "recovery_codes": [10 strings]}`. A new response field is not a breaking change (ADR-0015 section 2). The response grows with the build beads:
+
+| After bead | Cookies | Body |
+|---|---|---|
+| OtherTongue-uei.36 | None. No session exists yet. The user signs in with section 5.3 when bead uei.37 is merged. | `{"session": SessionInfo}`. `SessionInfo` has no `recovery_codes_left`. `session` describes the new account. |
+| OtherTongue-uei.37 | Session and known device (section 7) | The same as after uei.36. `session` now describes a real session. |
+| OtherTongue-uei.40 | The same | Adds `recovery_codes` and `session.recovery_codes_left` (10). |
+
+Bead uei.41 does not change the response.
 
 `RecoveryCodes`: `{"recovery_codes": [10 strings]}`. Each string is a code in its shown form, for example `"K7Q2-MZ4A-P3XW-L5RT"`. The API shows a code only in the response that makes it.
 
@@ -226,7 +243,7 @@ Steps:
    5. Make the recovery codes (bead OtherTongue-uei.40, section 5.6).
    6. Insert the session and the known device (section 7). Bead OtherTongue-uei.37 adds this step and the cookies.
 6. On any error in step 5, roll back. The invite stays unused (ADR-0004 section 7, row "Redemption").
-7. Return `201` with the cookies and `SignupResponse`.
+7. Return `201` with `SignupResponse` and, from bead uei.37, the cookies (section 5.1 gives each stage).
 
 Two sign-ups with one invite code at the same time: the second `UPDATE` waits for the row lock of the first. Then it finds `used_at` set and returns no row. So only one sign-up succeeds. A repeated sign-up after a lost response gets `409 username_taken` (ADR-0004 section 9). Sign-up with an email does not fail when SMTP is off. The address then waits in `pending_email`, and the user can send it again with section 5.8.
 
@@ -234,7 +251,7 @@ Two sign-ups with one invite code at the same time: the second `UPDATE` waits fo
 
 Request: `{"username": string, "password": string}`.
 
-1. Rate limit (section 6.2), keyed on the canonical username.
+1. Rate limit (section 6.2), keyed on the canonical username. For the cap per identifier, the API reads the known-device cookie here, before any hash. The cookie is valid if its row exists and its `user_id` is the account of the submitted canonical username.
 2. Read the user by canonical username.
 3. Verify the password in the hash queue. For an unknown user, or a user with no `password_hash`, verify against a dummy hash. The API makes the dummy hash once at start, with the parameters of section 3.2. So each case runs exactly one argon2 verification.
 4. A wrong password or an unknown user gives `401 invalid_credentials`, with the same body and headers. Record a failure (section 6.2).
@@ -258,7 +275,7 @@ Return `200` with `SessionInfo`. This route changes no state, except `last_seen_
 **`POST /api/v1/auth/recovery-codes`.** Request: `{"current_password": string}`.
 
 1. Session, then rate limits (section 6.4).
-2. Verify `current_password` in the hash queue. A wrong one gives `403 step_up_failed` and records a step-up failure. A correct one sets `reauth_at`.
+2. Verify `current_password` in the hash queue. A wrong one gives `403 step_up_failed` and records a step-up failure.
 3. In one transaction, delete all codes of the user and insert 10 new ones.
 4. Send the security notice `RecoveryCodesRenewed` if the user has a verified email.
 5. Return `200` with `RecoveryCodes`.
@@ -266,12 +283,15 @@ Return `200` with `SessionInfo`. This route changes no state, except `last_seen_
 **`POST /api/v1/auth/recover`.** Request: `{"username": string, "code": string, "new_password": string}`.
 
 1. Rate limit (section 6).
-2. Check `new_password` (3.2). A failure gives `422 weak_password` and uses no code.
-3. Hash `new_password` in the hash queue. The API does this before the code check, so a right code and a wrong code take the same time.
-4. In one transaction: read the user ID by canonical username. For an unknown user, use the nil UUID. Run `DELETE FROM recovery_codes WHERE user_id = $1 AND code_hash = $2 RETURNING code_hash`. No row gives `400 invalid_recovery`. An unknown user, a wrong code, a used code and a code of a wrong format get the same answer.
-5. On success, in the same transaction: set the new `password_hash` and `last_sign_in_at`; delete all sessions and known devices of the user; insert one new session (`auth_method` `recovery_code`) and one known device.
-6. Send the security notice `RecoveryCodeUsed` if the user has a verified email.
-7. Return `200` with the cookies and `SessionInfo`.
+2. Check `new_password` (3.2). A failure gives `422 weak_password` and uses no code. This step makes no database call.
+3. Check the code: read the user ID by canonical username (for an unknown user, use the nil UUID), then `SELECT 1 FROM recovery_codes WHERE user_id = $1 AND code_hash = $2`. No row gives `400 invalid_recovery`. An unknown user, a wrong code, a used code and a code of a wrong format get the same answer. This step costs no argon2 work.
+4. Hash `new_password` in the hash queue. A `503 busy` here uses no code.
+5. In one transaction: `DELETE FROM recovery_codes WHERE user_id = $1 AND code_hash = $2 RETURNING code_hash`. No row (a parallel request used the code) gives `400 invalid_recovery`.
+6. On success, in the same transaction: set the new `password_hash` and `last_sign_in_at`; delete all sessions and known devices of the user; insert one new session (`auth_method` `recovery_code`) and one known device.
+7. Send the security notice `RecoveryCodeUsed` if the user has a verified email.
+8. Return `200` with the cookies and `SessionInfo`.
+
+A right code takes longer than a wrong one, because only a right code reaches the hash. This shows nothing that the answer does not show. An unknown user and a wrong code take the same path.
 
 ### 5.7 Email verification at sign-up
 
@@ -302,8 +322,10 @@ Request: `{"token": string}`. No session is needed, because the user can open th
 
 1. Rate limit (section 6).
 2. In one transaction: `DELETE FROM email_tokens WHERE token_hash = $1 AND purpose = 'verify' AND expires_at > now() RETURNING user_id, email`. No row gives `400 invalid_token`.
-3. Lock the user row. If `pending_email` is not the token `email`, return `400 invalid_token`.
-4. Set `email` to the address, `email_verified_at` to `now()` and `pending_email` to null. A unique violation on `email` (another account verified it first) gives `400 invalid_token`.
+3. Lock the user row. If `pending_email` is not the token `email`, roll back and return `400 invalid_token`.
+4. Set `email` to the address, `email_verified_at` to `now()` and `pending_email` to null. A unique violation on `email` (another account verified it first) rolls back and gives `400 invalid_token`.
+
+The token is spent only when step 4 succeeds. After a rollback in step 3 or 4, the token stays until it expires.
 5. After the commit, if the old `email` was set and differs, send the notice `AddressChanged` to the old address.
 6. Return `204`.
 
@@ -322,12 +344,13 @@ A malformed `email` value also gets `202`, because no account can match it.
 **`POST /api/v1/auth/reset/confirm`.** Request: `{"token": string, "new_password": string}`.
 
 1. Rate limit (section 6).
-2. Check `new_password` (3.2). A failure gives `422 weak_password` and uses no token.
-3. Hash `new_password` in the hash queue.
-4. In one transaction: `DELETE FROM email_tokens WHERE token_hash = $1 AND purpose = 'reset' AND expires_at > now() RETURNING user_id, email`. No row, or a token `email` that is not the current verified `email` of the user, gives `400 invalid_token`.
-5. In the same transaction: set the new `password_hash` and `last_sign_in_at`; delete all sessions, known devices and `reset` tokens of the user; insert one new session (`auth_method` `email_reset`) and one known device.
-6. Send the security notice `PasswordReset` to the verified address.
-7. Return `200` with the cookies and `SessionInfo`.
+2. Check `new_password` (3.2). A failure gives `422 weak_password` and uses no token. This step makes no database call.
+3. Check the token: `SELECT user_id, email FROM email_tokens WHERE token_hash = $1 AND purpose = 'reset' AND expires_at > now()`. No row, or a token `email` that is not the current verified `email` of the user, gives `400 invalid_token`. This step costs no argon2 work.
+4. Hash `new_password` in the hash queue. A `503 busy` here uses no token.
+5. In one transaction: `DELETE FROM email_tokens WHERE token_hash = $1 AND purpose = 'reset' AND expires_at > now() RETURNING user_id, email`. Lock the user row and check the token `email` again. No row or a different address gives `400 invalid_token`.
+6. In the same transaction: set the new `password_hash` and `last_sign_in_at`; delete all sessions, known devices and `reset` tokens of the user; insert one new session (`auth_method` `email_reset`) and one known device.
+7. Send the security notice `PasswordReset` to the verified address.
+8. Return `200` with the cookies and `SessionInfo`.
 
 The page `/reset-password` reads the token from the URL fragment. It removes the fragment with `history.replaceState`, then sends the token in this JSON `POST` (ADR-0004 section 3, row "Token in the link"). The page `/verify-email` does the same for section 5.9.
 
@@ -341,14 +364,17 @@ The page `/reset-password` reads the token from the URL fragment. It removes the
 
 ## 6. Rate limits and the hash queue (bead OtherTongue-uei.39)
 
-The state is in memory in the API process. It resets when the API restarts (ADR-0004 section 6, row "Storage"). No setting turns the limits off.
+The state is in memory in the API process. It resets when the API restarts (ADR-0004 section 6, row "Storage"). No setting turns the limits off or changes them (section 6.5).
+
+The limiter removes an entry when its window and its refusal time have ended. It checks all entries every 10 minutes. So the memory stays small. The cleanup task of section 4.5 does not do this.
 
 ### 6.1 Client IP
 
-1. `OT_TRUSTED_PROXY` is one IP address: the fixed address of Caddy (ADR-0005 section 2). It is optional.
+1. `OT_TRUSTED_PROXY` is one IP address: the fixed address of Caddy (ADR-0005 section 2). It is optional. If it is not set and `OT_PUBLIC_ORIGIN` uses `https`, the API logs a `warn` at start: every user then shares the client IP of Caddy.
 2. If the TCP peer address is `OT_TRUSTED_PROXY`, the client IP is the rightmost value of the last `X-Forwarded-For` header. If that value is not an IP address, or the header is missing, the client IP is the peer address and the API logs a `warn`.
 3. In all other cases, the API ignores `X-Forwarded-For`. The client IP is the peer address. The server needs `into_make_service_with_connect_info` for this.
 4. The key for an IPv6 address is its /64 prefix (ADR-0004 section 6, row "IP key").
+5. Owners. Bead OtherTongue-uei.39 builds this section in the API and adds `OT_TRUSTED_PROXY` to [configuration.md](../configuration.md). Bead OtherTongue-uei.56 builds the Caddy and Compose side. It gives Caddy a fixed address and sets `OT_TRUSTED_PROXY` to it. It turns on the `/api` block of the Caddyfile only in the same change as the `trusted_proxies` options and `header_up X-Forwarded-For {client_ip}` (ADR-0013 section 3, and the comment in [`infra/caddy/Caddyfile`](../../infra/caddy/Caddyfile)).
 
 ### 6.2 Limits
 
@@ -360,7 +386,7 @@ Each refusal is `429 rate_limited` with `Retry-After`: whole seconds until a req
 | Sign-in delay | Canonical username and client IP | After 5 failures in 15 minutes: refuse for 1 s. Each further failure doubles the time, up to 15 minutes. | login |
 | Cap per identifier | Canonical username | 100 failures in one hour: refuse for the rest of the hour. A request with a valid known-device cookie of that account is not refused, and its failures do not count toward the cap. They count toward the sign-in delay. | login |
 | Sign-up per IP | Client IP | 5 accounts made each day. Refused attempts do not count. | signup |
-| Sign-up, global | none | 20 accounts made each hour. Above it, log an alert at `error`. | signup |
+| Sign-up, global | none | 20 accounts made each hour. Above it: refuse with `429 rate_limited` and log an alert at `error`, once each hour. | signup |
 | Reset request | Section 5.10, step 2 | 3 requests each hour | reset/request |
 | Step-up failures | User ID | After 5 wrong `current_password` values in 15 minutes: the doubling time of the sign-in delay | recovery-codes, email |
 | New recovery-code sets | User ID | 5 each day (ADR-0004 section 3, row "Security notice limits") | recovery-codes |
@@ -377,6 +403,13 @@ A key that is a username uses the submitted value, whether or not the account ex
 ### 6.4 Order on step-up routes
 
 On `recovery-codes` and `email`: session, per-IP limit, step-up delay, then the daily cap for `recovery-codes`, then the hash queue.
+
+### 6.5 Tests under the limits
+
+1. No environment variable, file, command-line flag or Cargo feature changes the limits or turns them off. `main.rs` builds the router with `RateLimits::alpha1()` (the values of section 6.2) and the system clock. It has no other path.
+2. A unit test checks that `RateLimits::alpha1()` has the values of section 6.2.
+3. Rust integration tests build the router with the same library function. They give it a `RateLimits` value and a test clock in code. The timing test of section 5.3 gives limits that let its 40 requests pass. Each limit of section 6.2 has a test with `RateLimits::alpha1()` and the test clock: the refusal, `Retry-After` and the end of the window.
+4. End-to-end tests (beads uei.44 and uei.45) run the API binary, so they run with `RateLimits::alpha1()`. The counters are in memory, so the test run starts its own API process. Each test uses its own new username. A test that needs an account but does not test sign-up makes the account in its setup, with a direct database insert. So the run stays under "5 accounts made each day". A `429` fails the test. A test does not retry after a `429`.
 
 ## 7. Cookies and sessions
 
@@ -410,7 +443,7 @@ The extractor `CurrentUser` (bead OtherTongue-uei.37) reads the session cookie. 
 | Code | Status | Meaning | Added by |
 |---|---|---|---|
 | `update_required` | 400 | App build too old or header wrong (ADR-0015 section 4) | uei.67 |
-| `invalid_json`, `bad_request`, `invalid_body` (422), `unsupported_media_type` (415), `payload_too_large` (413), `method_not_allowed` (405), `not_found` (404), `internal` (500) | as shown | Existing ([`apps/api/src/error.rs`](../../apps/api/src/error.rs)) | uei.3 |
+| `invalid_json` (400), `bad_request` (400), `invalid_query` (400), `invalid_path` (400), `invalid_body` (422), `unsupported_media_type` (415), `payload_too_large` (413), `method_not_allowed` (405), `not_found` (404), `internal` (500) | as shown | Existing ([`apps/api/src/error.rs`](../../apps/api/src/error.rs)) | uei.3 |
 | `email_unavailable` | 503 | SMTP is off | uei.22 (exists) |
 | `bad_origin` | 403 | Section 5.11, rule 1 | uei.38 |
 | `unauthenticated` | 401 | No valid session | uei.37 |
@@ -430,7 +463,7 @@ Each new code is a variant of `ApiError`. The unit test of `error.rs` lists it.
 
 ## 9. Security log lines (until bead OtherTongue-uei.17)
 
-Each route logs one `info` line for each event below. The line has `target: "security"`, the field `event` and, when known, `user_id`. It has no other field. Each API bead adds the lines of its own routes. Bead OtherTongue-uei.17 later writes the same events to its table.
+Each route logs one `info` line for each event below. The line has `target: "security"`, the field `event` and, when known, `user_id`. It has no other field, except `limit` on `rate_limited`. Each API bead adds the lines of its own routes. Bead OtherTongue-uei.17 later writes the same events to its table.
 
 | `event` | When |
 |---|---|
@@ -441,7 +474,8 @@ Each route logs one `info` line for each event below. The line has `target: "sec
 | `step_up_failed` | A wrong `current_password` |
 | `email_change_requested` / `email_verified` | Sections 5.8 and 5.9 |
 | `password_reset` | Section 5.10, reset confirm |
-| `rate_limited` | Each refusal of section 6.2, with the limit name, no key |
+| `rate_limited` | Each refusal of section 6.2. The field `limit` has the limit name. The line has no key. |
+| `invite_created` | The command of section 10 makes an invite code. The line has no `user_id` and no code. |
 
 ## 10. Admin command: make an invite code (bead OtherTongue-uei.35)
 
@@ -451,7 +485,7 @@ othertongue-api invite create [--days <1 to 90>]
 
 1. The default is 14 days (ADR-0004 section 7, row "Invite creation").
 2. The command reads `OT_DATABASE_URL_FILE` as the server does. It does not run migrations. If the `invites` table does not exist, it exits with an error that tells the operator to start the API once.
-3. It inserts the hash and prints the code (in groups of 4) and the expiry time in UTC to standard output. It prints the code only once. It does not log it.
+3. It inserts the hash and prints the code (in groups of 4) and the expiry time in UTC to standard output. It prints the code only once. It does not log the code. It logs `invite_created` (section 9).
 4. Exit code 0 on success, 1 on an error, 2 on a wrong argument (with a usage line).
 5. With no argument, the binary starts the server as now.
 6. In the container: `docker exec <api container> /usr/local/bin/othertongue-api invite create`. The image has no shell. Bead OtherTongue-uei.59 puts the exact steps in [deploy.md](../deploy.md).
@@ -472,17 +506,28 @@ uei.35 ── uei.59 (also needs uei.56 and uei.57)
 
 | Bead | Builds | Sections |
 |---|---|---|
-| OtherTongue-uei.35 | Migration of 4.1; the username module; the invite command | 3.1, 3.4 (invite code), 4.1, 10 |
+| OtherTongue-uei.35 | Migration of 4.1; the username module; the invite command and its log line | 3.1, 3.4 (invite code), 4.1, 9 (`invite_created`), 10 |
 | OtherTongue-uei.36 | Sign-up without the session, email verification and recovery codes (`SessionInfo` without `recovery_codes_left`); password rules; breached list; hash queue; the auth router with its body limit and `Cache-Control`; new error codes | 2, 3.2, 3.3, 3.5, 5.0, 5.1, 5.2, 6.3, 8 |
 | OtherTongue-uei.37 | Migration of 4.2; cookies; the session at sign-up (5.2, step 5.6); login; logout; session route; `CurrentUser`; the public-route test; the cleanup task; `OT_PUBLIC_ORIGIN` required | 3.4, 4.2, 4.5, 5.3, 5.4, 5.5, 7, 9 |
 | OtherTongue-uei.38 | `Origin` check; `Cache-Control` on all `/api/`; the Caddy header split | 5.11 |
-| OtherTongue-uei.39 | Client IP and `OT_TRUSTED_PROXY`; all limits | 6.1, 6.2, 6.4 |
+| OtherTongue-uei.39 | Client IP and `OT_TRUSTED_PROXY`; all limits; the limit tests | 6, 9 (`rate_limited`) |
 | OtherTongue-uei.40 | Migration of 4.3; codes at sign-up; recover; new set; `recovery_codes_left` | 4.3, 5.1, 5.6 |
 | OtherTongue-uei.41 | Migration of 4.4; verification at sign-up; email route; verify; reset request and confirm | 4.4, 4.5, 5.7, 5.8, 5.9, 5.10 |
-| OtherTongue-uei.44 | Sign-up, sign-in and sign-out screens; session state | 5.1, 5.2, 5.3, 5.4, 5.5, 8 |
-| OtherTongue-uei.45 | Codes screen; recover; reset request; new password from the link | 5.1, 5.6, 5.10, 8 |
+| OtherTongue-uei.44 | Sign-up, sign-in and sign-out screens; session state | 5.1, 5.2, 5.3, 5.4, 5.5, 6.5 (rule 4), 8 |
+| OtherTongue-uei.45 | Codes screen; recover; reset request; new password from the link | 5.1, 5.6, 5.10, 6.5 (rule 4), 8 |
 | OtherTongue-uei.59 | The invite command in the deployment guide | 10 |
 | OtherTongue-uei.46 (sync) | Uses `CurrentUser` | 7.2 |
+| OtherTongue-uei.56 (Compose) | The Caddy and Compose side of the client IP | 6.1, rule 5 |
+
+**Doc updates in the same PR** (hard rule 9 in [factory.md](../factory.md)):
+
+| Bead | Doc | Change |
+|---|---|---|
+| OtherTongue-uei.37 | [configuration.md](../configuration.md) | Move `OT_PUBLIC_ORIGIN` from "Mail" to "API" and mark it required (section 7.1). |
+| OtherTongue-uei.38 | [deploy.md](../deploy.md) | In the list of what Caddy does: the API sets `Cache-Control: no-store` on `/api/`, and Caddy sets `Referrer-Policy: no-referrer` on `/reset-password` and `/verify-email` (section 5.11). |
+| OtherTongue-uei.39 | [configuration.md](../configuration.md) | Add `OT_TRUSTED_PROXY` and the start warning of section 6.1, rule 1. |
+| OtherTongue-uei.56 | [configuration.md](../configuration.md), [deploy.md](../deploy.md) | The fixed Caddy address and the `/api` block (section 6.1, rule 5). |
+| OtherTongue-uei.59 | [deploy.md](../deploy.md) | The invite command (section 10). |
 
 **Test cases that the beads must add** (besides their acceptance criteria):
 
@@ -490,6 +535,9 @@ uei.35 ── uei.59 (also needs uei.56 and uei.57)
 |---|---|---|
 | `Straße`, then `STRASSE` | `409 username_taken` | uei.35 |
 | A look-alike of `admin` in another script | `422 invalid_username` | uei.36 |
+| `adm1n`, `r00t`, `adrnin`, `he1p` | `422 invalid_username` (section 3.1, rule 8) | uei.36 |
+| `రవి` (Telugu only) | `201` | uei.36 |
+| `రవిkumar` (Telugu and Latin) | `422 invalid_username` | uei.36 |
 | A 1,025-byte password | `422 weak_password`, no hash | uei.36 |
 | A breached password in uppercase | `422 weak_password` | uei.36 |
 | Sign-up with a taken username and a valid invite | `409`; the invite stays unused | uei.36 |
@@ -497,6 +545,8 @@ uei.35 ── uei.59 (also needs uei.56 and uei.57)
 | Login with an old session cookie | The old row is deleted | uei.37 |
 | A wrong-format invite code, recovery code or token | Same answer as a wrong value | uei.36, uei.40, uei.41 |
 | Recover with a weak new password | `422`; the code still works | uei.40 |
+| Recover with a wrong code | `400 invalid_recovery`; no hash | uei.40 |
+| Reset confirm with a weak new password | `422`; the token still works | uei.41 |
 | A reset token after an address change | `400 invalid_token` | uei.41 |
 | Two accounts verify the same address | The second gets `400 invalid_token` | uei.41 |
 | `reset/request` with both fields | `422 invalid_body` | uei.41 |
@@ -504,7 +554,7 @@ uei.35 ── uei.59 (also needs uei.56 and uei.57)
 
 ## 12. Differences from ADR-0004 and open questions
 
-Differences from ADR-0004 sections 9 and 10 (first drafts):
+Differences from ADR-0004:
 
 1. A `401` has the code `unauthenticated` (login keeps `invalid_credentials`).
 2. Login, recover and reset confirm return `200` with `SessionInfo`. ADR-0004 gives `204` for recover and reset confirm. Then the app gets `user_id` with no second request. Sign-up returns `{"session", "recovery_codes"}`.
@@ -512,14 +562,18 @@ Differences from ADR-0004 sections 9 and 10 (first drafts):
 4. New column `users.last_sign_in_at`, for ADR-0004 D8.
 5. Logout takes the body `{}`, so that each `POST` has a JSON body (ADR-0004 section 5, layer 2).
 6. Each route that starts a session sets a known-device cookie, not only login. ADR-0004 section 6 says "each successful sign-in". Sign-up, recover and reset confirm also start a session.
+7. The sign-in delay of ADR-0004 section 6 is a refusal with `429 rate_limited` and `Retry-After`. The API does not hold the request open (section 6.2).
+8. `sessions` has no `reauth_at` and no `user_agent_summary` (ADR-0004 section 4). See section 4.2 and question S3.
+9. `POST /api/v1/auth/password` and `POST /api/v1/auth/logout-all` are not in Alpha 1 (question S1).
+10. A reserved name also blocks its look-alikes with digits (section 3.1, rule 8, check 2). ADR-0004 section 1 names the skeleton check only.
 
 Questions for the human (each has a default that the build beads use until the human answers):
 
 | # | Question | Default (recommended) |
 |---|---|---|
-| Q1 | Do password change and "sign out on all devices" ship in Alpha 1? No bead builds them. | No. Recover and reset confirm already end all sessions and set a new password. File one bead for both before the open beta. |
-| Q2 | Which breached-password list goes into the image? The licence must allow it. | A public list of the most common passwords (about 100,000 entries) with a permissive licence. Bead uei.36 records the source and licence. `legal-privacy` checks it before the merge. |
-| Q3 | Does `sessions` store `user_agent_summary` (ADR-0004 section 4)? | No, not in Alpha 1. No route shows it, and `legal-privacy` has not reviewed it. Add it with a device list later. |
+| S1 | Do password change and "sign out on all devices" ship in Alpha 1? No bead builds them. | No. Recover and reset confirm already end all sessions and set a new password. File one bead for both before the open beta. |
+| S2 | Which breached-password list goes into the image? The licence must allow it. | A public list of the most common passwords (about 100,000 entries) with a permissive licence. Bead uei.36 records the source and licence. `legal-privacy` checks it before the merge. |
+| S3 | Does `sessions` store `user_agent_summary` (ADR-0004 section 4)? | No, not in Alpha 1. No route shows it, and `legal-privacy` has not reviewed it. Add it with a device list later. |
 
 ## Links
 
