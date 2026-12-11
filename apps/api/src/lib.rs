@@ -4,6 +4,8 @@
 //! in memory without a network socket.
 
 pub mod app_build;
+pub mod auth;
+pub mod cli;
 pub mod config;
 pub mod db;
 pub mod error;

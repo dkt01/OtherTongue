@@ -1,30 +1,76 @@
-//! Other Tongue API server entry point.
+//! Other Tongue API entry point: the server, and the admin commands.
 
-use othertongue_api::config::Config;
+use std::process::ExitCode;
+
+use othertongue_api::auth::invite::ValidDays;
+use othertongue_api::cli::{self, Command};
+use othertongue_api::config::{CommandConfig, Config};
 use othertongue_api::db;
 use othertongue_api::mail::Mailer;
 use othertongue_api::state::AppState;
+use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::{EnvFilter, fmt};
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let config = Config::from_env()?;
+async fn main() -> ExitCode {
+    let command = match cli::parse(std::env::args_os().skip(1)) {
+        Ok(command) => command,
+        Err(err) => {
+            eprintln!("Error: {err}\n{}", cli::USAGE);
+            return ExitCode::from(2);
+        }
+    };
+    let result = match command {
+        Command::Serve => serve().await,
+        Command::InviteCreate { days } => create_invite(days).await,
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("Error: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
 
+/// Run `invite create`. Standard output holds the code only, so the log goes
+/// to standard error.
+async fn create_invite(days: ValidDays) -> Result<(), Box<dyn std::error::Error>> {
+    let config = CommandConfig::from_env()?;
+    init_logs(config.json_logs, std::io::stderr);
+    let pool = db::connect(&config.database_url).await?;
+    cli::create_invite(&pool, days, &mut std::io::stdout()).await?;
+    pool.close().await;
+    Ok(())
+}
+
+/// Set up the log and the panic hook.
+fn init_logs<W>(json: bool, writer: W)
+where
+    W: for<'a> MakeWriter<'a> + Send + Sync + 'static,
+{
     // An invalid RUST_LOG falls back to "info"; a warning is logged below.
     let (filter, bad_filter) = match EnvFilter::try_from_default_env() {
         Ok(f) => (f, None),
         Err(e) if std::env::var_os("RUST_LOG").is_some() => (EnvFilter::new("info"), Some(e)),
         Err(_) => (EnvFilter::new("info"), None),
     };
-    if config.json_logs {
-        fmt().json().with_env_filter(filter).init();
+    let logs = fmt().with_env_filter(filter).with_writer(writer);
+    if json {
+        logs.json().init();
     } else {
-        fmt().with_env_filter(filter).init();
+        logs.init();
     }
     othertongue_api::install_panic_hook();
     if let Some(err) = bad_filter {
         tracing::warn!(%err, "invalid RUST_LOG; using \"info\"");
     }
+}
+
+/// Run the API server.
+async fn serve() -> Result<(), Box<dyn std::error::Error>> {
+    let config = Config::from_env()?;
+    init_logs(config.json_logs, std::io::stdout);
 
     // Fail before the port opens, so a client never reaches an API without its database.
     let pool = db::connect_and_migrate(&config.database_url)

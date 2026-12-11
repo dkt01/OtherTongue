@@ -45,6 +45,8 @@ Some names are not settings, for example `CI` and `PATH`. The `NOT_SETTINGS` set
 
 The API reads its settings once, at start (`apps/api/src/config.rs`). A wrong value stops the start, and the error names the variable. The API image sets `OT_API_ADDR=0.0.0.0:8080` and `OT_LOG_FORMAT=json`.
 
+The admin command [`invite create`](deploy.md#make-an-invite-code) reads only `OT_DATABASE_URL_FILE` and `OT_LOG_FORMAT` from this page, and `RUST_LOG`.
+
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|
 | `OT_DATABASE_URL_FILE` | Path of a file that holds the PostgreSQL URL, `postgres://user:password@host:port/database`. No variable holds the URL. See [Database](building.md#database). | none (required) | `/run/secrets/database_url` | No (the file is secret) |

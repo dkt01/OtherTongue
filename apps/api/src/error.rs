@@ -13,6 +13,8 @@ use axum::{
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use crate::auth::users::CreateUserError;
+
 /// An error that a handler returns to the client.
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
@@ -50,6 +52,9 @@ pub enum ApiError {
     /// SMTP is not configured, so no mail can be sent (ADR-0004 section 3).
     #[error("email unavailable")]
     EmailUnavailable,
+    /// The canonical form or the skeleton of the username is in use.
+    #[error("username taken")]
+    UsernameTaken,
     /// A server fault. The cause goes to the log, never to the client.
     /// The cause must not contain secrets or personal data.
     #[error("internal error")]
@@ -80,6 +85,7 @@ impl ApiError {
                 (StatusCode::UNSUPPORTED_MEDIA_TYPE, "unsupported_media_type")
             }
             Self::EmailUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "email_unavailable"),
+            Self::UsernameTaken => (StatusCode::CONFLICT, "username_taken"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
     }
@@ -135,6 +141,16 @@ impl From<PathRejection> for ApiError {
     }
 }
 
+impl From<CreateUserError> for ApiError {
+    fn from(error: CreateUserError) -> Self {
+        match error {
+            CreateUserError::UsernameTaken => Self::UsernameTaken,
+            // The text of a database error does not quote the values of the row.
+            CreateUserError::Database(cause) => Self::Internal(Box::new(cause)),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -166,6 +182,7 @@ mod tests {
                 "unsupported_media_type",
             ),
             (ApiError::EmailUnavailable, 503, "email_unavailable"),
+            (ApiError::UsernameTaken, 409, "username_taken"),
             (ApiError::Internal("boom".into()), 500, "internal"),
         ];
         for (error, status, code) in cases {

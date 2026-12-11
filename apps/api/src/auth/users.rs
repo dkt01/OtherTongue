@@ -1,0 +1,163 @@
+//! The `users` table.
+
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+use crate::auth::username::Username;
+
+/// Constraints that keep a username unique (migration `users_and_invites`).
+const USERNAME_CONSTRAINTS: [&str; 2] = [
+    "users_username_canonical_key",
+    "users_username_skeleton_key",
+];
+
+/// Why no account was made.
+#[derive(Debug, thiserror::Error)]
+pub enum CreateUserError {
+    /// Another account has this canonical form, or a name that looks like it.
+    #[error("the username is taken")]
+    UsernameTaken,
+    /// The database failed.
+    #[error("cannot create the user: {0}")]
+    Database(#[source] sqlx::Error),
+}
+
+/// Add an account and return its ID. The caller adds the roles.
+///
+/// A repeated call adds nothing: it returns [`CreateUserError::UsernameTaken`].
+pub async fn create(
+    conn: &mut PgConnection,
+    username: &Username,
+    password_hash: &str,
+) -> Result<Uuid, CreateUserError> {
+    sqlx::query_scalar!(
+        "INSERT INTO users (username_display, username_canonical, username_skeleton, password_hash)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id",
+        username.display(),
+        username.canonical(),
+        username.skeleton(),
+        password_hash,
+    )
+    .fetch_one(conn)
+    .await
+    .map_err(|err| {
+        let taken = err
+            .as_database_error()
+            .and_then(|db| db.constraint())
+            .is_some_and(|name| USERNAME_CONSTRAINTS.contains(&name));
+        if taken {
+            CreateUserError::UsernameTaken
+        } else {
+            CreateUserError::Database(err)
+        }
+    })
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::error::ApiError;
+    use axum::http::StatusCode;
+    use axum::response::IntoResponse;
+    use http_body_util::BodyExt;
+    use sqlx::PgPool;
+
+    /// Add an account with the name `name`.
+    pub(crate) async fn add(pool: &PgPool, name: &str) -> Result<Uuid, CreateUserError> {
+        let mut conn = pool.acquire().await.unwrap();
+        create(
+            &mut conn,
+            &Username::parse(name).unwrap(),
+            "not-a-real-hash",
+        )
+        .await
+    }
+
+    async fn count(pool: &PgPool) -> i64 {
+        sqlx::query_scalar!(r#"SELECT count(*) AS "count!" FROM users"#)
+            .fetch_one(pool)
+            .await
+            .unwrap()
+    }
+
+    #[sqlx::test]
+    async fn a_new_account_keeps_its_display_and_canonical_names(pool: PgPool) {
+        let id = add(&pool, " Straße ").await.unwrap();
+        let row = sqlx::query!(
+            "SELECT username_display, username_canonical, email, password_hash
+             FROM users WHERE id = $1",
+            id
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(row.username_display, "Straße");
+        assert_eq!(row.username_canonical, "strasse");
+        assert_eq!(row.email, None);
+        assert_eq!(row.password_hash.as_deref(), Some("not-a-real-hash"));
+    }
+
+    #[sqlx::test]
+    async fn names_that_differ_only_in_case_conflict(pool: PgPool) {
+        add(&pool, "Ravi").await.unwrap();
+        let error = add(&pool, "rAVI").await.unwrap_err();
+        assert!(matches!(error, CreateUserError::UsernameTaken), "{error}");
+        assert_eq!(count(&pool).await, 1);
+    }
+
+    /// `docs/specs/auth.md` section 11.
+    #[sqlx::test]
+    async fn strasse_after_the_sharp_s_spelling_gives_409_username_taken(pool: PgPool) {
+        add(&pool, "Straße").await.unwrap();
+        let error = add(&pool, "STRASSE").await.unwrap_err();
+        let response = ApiError::from(error).into_response();
+        assert_eq!(response.status(), StatusCode::CONFLICT);
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        assert_eq!(&body[..], br#"{"error":"username_taken"}"#);
+    }
+
+    #[sqlx::test]
+    async fn names_that_look_alike_conflict(pool: PgPool) {
+        add(&pool, "paypal").await.unwrap();
+        // A different canonical form with the same skeleton.
+        let error = add(&pool, "paypa1").await.unwrap_err();
+        assert!(matches!(error, CreateUserError::UsernameTaken), "{error}");
+        assert_eq!(count(&pool).await, 1);
+    }
+
+    #[sqlx::test]
+    async fn another_database_error_is_not_a_taken_name(pool: PgPool) {
+        sqlx::query!("ALTER TABLE users ADD CONSTRAINT no_new_rows CHECK (false)")
+            .execute(&pool)
+            .await
+            .unwrap();
+        let error = add(&pool, "ravi").await.unwrap_err();
+        assert!(matches!(error, CreateUserError::Database(_)), "{error}");
+        let response = ApiError::from(error).into_response();
+        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    #[sqlx::test]
+    async fn the_migration_adds_the_3_roles(pool: PgPool) {
+        let roles = sqlx::query_scalar!("SELECT name FROM roles ORDER BY name")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+        assert_eq!(roles, ["admin", "student", "teacher"]);
+    }
+
+    #[sqlx::test]
+    async fn an_email_needs_its_verification_time(pool: PgPool) {
+        let id = add(&pool, "ravi").await.unwrap();
+        let error = sqlx::query!(
+            "UPDATE users SET email = 'ravi@example.test' WHERE id = $1",
+            id
+        )
+        .execute(&pool)
+        .await
+        .unwrap_err();
+        let constraint = error.as_database_error().and_then(|e| e.constraint());
+        assert_eq!(constraint, Some("users_check"));
+    }
+}

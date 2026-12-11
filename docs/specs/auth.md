@@ -1,8 +1,8 @@
 # Spec: sign-in, sessions and account recovery for Alpha 1
 
-- **Status:** Proposed (bead OtherTongue-uei.34). The build beads are in section 11.
+- **Status:** Accepted by the human on 2026-12-10 (bead OtherTongue-uei.34). The build beads are in section 11.
 - **Decisions:** [ADR-0004](../adr/0004-authentication-and-sessions.md) (sign-in, sessions, roles), [ADR-0015](../adr/0015-api-versioning.md) (path prefix and `update_required`), [ADR-0005](../adr/0005-hosting-deployment-and-tls.md) section 2 and [ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md) section 3 (client IP and headers), [ADR-0002](../adr/0002-offline-storage-and-sync.md) (the app side of sessions and sign-out).
-- **Rank:** ADR-0004 section 10 is a first draft (its question Q7). This spec replaces it for Alpha 1. Section 12 lists each difference, also the differences from ADR-0004 sections 1, 4 and 6. For every other part of ADR-0004, the ADR wins if this spec and the ADR disagree.
+- **Rank:** ADR-0004 section 10 is a first draft (its question Q7). This spec replaces it for Alpha 1. Section 12 lists each difference, also the differences from ADR-0004 sections 1, 4, 5, 6 and 9. For every other part of ADR-0004, the ADR wins if this spec and the ADR disagree.
 
 This spec gives the sign-in contract for Alpha 1: tables, routes, bodies, status codes, error codes and rate limits. Alpha 1 has about 5 invited users ([plan.md](../plan.md), gate G3). When the code of a route exists, its OpenAPI document (from utoipa) becomes the source of truth for that route.
 
@@ -50,7 +50,7 @@ ADR-0004 section 1 gives the rules. This list makes them exact.
 7. Skeleton: the UTS #39 confusable skeleton of the canonical form.
 8. Reserved names: `admin`, `administrator`, `root`, `support`, `system`, `api`, `othertongue`, `moderator`, `help`, `security`. The API rejects a name if one of these two checks matches a reserved name:
    1. The skeleton of the canonical form is the skeleton of the reserved name. This catches `adrnin` and look-alikes in other scripts.
-   2. The skeleton of the uppercase canonical form (`str::to_uppercase`) is the skeleton of the uppercase reserved name. This catches `adm1n` and `r00t`. UTS #39 maps `1` and `I` to `l`, and `0` and `O` to `O`. It does not map `i` to `l` or `o` to `O`, so check 1 alone misses these names (checked with `unicode-security` 0.1.3).
+   2. The skeleton of the uppercase canonical form (`str::to_uppercase`) is the skeleton of the uppercase reserved name. This catches `adm1n` and `r00t`. UTS #39 maps `1` and `I` to `l`, and `0` and `O` to `O`. It does not map `i` to `l` or `o` to `O`, so check 1 alone misses these names (checked with `unicode-security` 0.1.3, the exact version in [`apps/api/Cargo.toml`](../../apps/api/Cargo.toml)).
 
    Check 2 is for the reserved list only. The `username_skeleton` column uses check 1 only.
 9. A failure of rules 1 to 8 gives `422 invalid_username`.
@@ -449,7 +449,7 @@ The extractor `CurrentUser` (bead OtherTongue-uei.37) reads the session cookie. 
 | `unauthenticated` | 401 | No valid session | uei.37 |
 | `invalid_credentials` | 401 | Wrong username or password | uei.37 |
 | `invalid_invite` | 403 | Wrong, used or expired invite code | uei.36 |
-| `username_taken` | 409 | The canonical form or the skeleton is in use | uei.36 |
+| `username_taken` | 409 | The canonical form or the skeleton is in use | uei.35 |
 | `invalid_username` | 422 | Section 3.1 | uei.36 |
 | `weak_password` | 422 | Section 3.2 | uei.36 |
 | `invalid_email` | 422 | Section 3.3 | uei.36 |
@@ -484,11 +484,11 @@ othertongue-api invite create [--days <1 to 90>]
 ```
 
 1. The default is 14 days (ADR-0004 section 7, row "Invite creation").
-2. The command reads `OT_DATABASE_URL_FILE` as the server does. It does not run migrations. If the `invites` table does not exist, it exits with an error that tells the operator to start the API once.
-3. It inserts the hash and prints the code (in groups of 4) and the expiry time in UTC to standard output. It prints the code only once. It does not log the code. It logs `invite_created` (section 9).
+2. The command reads `OT_DATABASE_URL_FILE` as the server does. For its log, it also reads `OT_LOG_FORMAT` and `RUST_LOG`. It reads no other setting. It does not run migrations. If the `invites` table does not exist, it exits with an error that tells the operator to start the API once.
+3. It inserts the hash and prints the code (in groups of 4) and the expiry time in UTC to standard output. It prints the code only once. It does not log the code. It logs `invite_created` (section 9) to standard error. So with `docker exec`, the line shows in the terminal of the operator, not in the container log.
 4. Exit code 0 on success, 1 on an error, 2 on a wrong argument (with a usage line).
 5. With no argument, the binary starts the server as now.
-6. In the container: `docker exec <api container> /usr/local/bin/othertongue-api invite create`. The image has no shell. Bead OtherTongue-uei.59 puts the exact steps in [deploy.md](../deploy.md).
+6. In the container: `docker exec <api container> /usr/local/bin/othertongue-api invite create`. The image has no shell. [deploy.md, Make an invite code](../deploy.md#make-an-invite-code) gives the steps. Bead OtherTongue-uei.59 adds them to the numbered deployment steps.
 
 ## 11. Build order and section map
 
@@ -506,7 +506,7 @@ uei.35 ── uei.59 (also needs uei.56 and uei.57)
 
 | Bead | Builds | Sections |
 |---|---|---|
-| OtherTongue-uei.35 | Migration of 4.1; the username module; the invite command and its log line | 3.1, 3.4 (invite code), 4.1, 9 (`invite_created`), 10 |
+| OtherTongue-uei.35 | Migration of 4.1; the username module; the `username_taken` error; the invite command and its log line | 3.1, 3.4 (invite code), 4.1, 8 (`username_taken`), 9 (`invite_created`), 10 |
 | OtherTongue-uei.36 | Sign-up without the session, email verification and recovery codes (`SessionInfo` without `recovery_codes_left`); password rules; breached list; hash queue; the auth router with its body limit and `Cache-Control`; new error codes | 2, 3.2, 3.3, 3.5, 5.0, 5.1, 5.2, 6.3, 8 |
 | OtherTongue-uei.37 | Migration of 4.2; cookies; the session at sign-up (5.2, step 5.6); login; logout; session route; `CurrentUser`; the public-route test; the cleanup task; `OT_PUBLIC_ORIGIN` required | 3.4, 4.2, 4.5, 5.3, 5.4, 5.5, 7, 9 |
 | OtherTongue-uei.38 | `Origin` check; `Cache-Control` on all `/api/`; the Caddy header split | 5.11 |
@@ -515,7 +515,7 @@ uei.35 ── uei.59 (also needs uei.56 and uei.57)
 | OtherTongue-uei.41 | Migration of 4.4; verification at sign-up; email route; verify; reset request and confirm | 4.4, 4.5, 5.7, 5.8, 5.9, 5.10 |
 | OtherTongue-uei.44 | Sign-up, sign-in and sign-out screens; session state | 5.1, 5.2, 5.3, 5.4, 5.5, 6.5 (rule 4), 8 |
 | OtherTongue-uei.45 | Codes screen; recover; reset request; new password from the link | 5.1, 5.6, 5.10, 6.5 (rule 4), 8 |
-| OtherTongue-uei.59 | The invite command in the deployment guide | 10 |
+| OtherTongue-uei.59 | The invite command in the numbered deployment steps | 10 |
 | OtherTongue-uei.46 (sync) | Uses `CurrentUser` | 7.2 |
 | OtherTongue-uei.56 (Compose) | The Caddy and Compose side of the client IP | 6.1, rule 5 |
 
@@ -523,11 +523,12 @@ uei.35 ── uei.59 (also needs uei.56 and uei.57)
 
 | Bead | Doc | Change |
 |---|---|---|
+| OtherTongue-uei.35 | [deploy.md](../deploy.md), [configuration.md](../configuration.md) | How the owner makes an invite code; the settings that the command reads (section 10). |
 | OtherTongue-uei.37 | [configuration.md](../configuration.md) | Move `OT_PUBLIC_ORIGIN` from "Mail" to "API" and mark it required (section 7.1). |
 | OtherTongue-uei.38 | [deploy.md](../deploy.md) | In the list of what Caddy does: the API sets `Cache-Control: no-store` on `/api/`, and Caddy sets `Referrer-Policy: no-referrer` on `/reset-password` and `/verify-email` (section 5.11). |
 | OtherTongue-uei.39 | [configuration.md](../configuration.md) | Add `OT_TRUSTED_PROXY` and the start warning of section 6.1, rule 1. |
 | OtherTongue-uei.56 | [configuration.md](../configuration.md), [deploy.md](../deploy.md) | The fixed Caddy address and the `/api` block (section 6.1, rule 5). |
-| OtherTongue-uei.59 | [deploy.md](../deploy.md) | The invite command (section 10). |
+| OtherTongue-uei.59 | [deploy.md](../deploy.md) | The invite command in the numbered deployment steps (section 10). |
 
 **Test cases that the beads must add** (besides their acceptance criteria):
 
@@ -552,7 +553,7 @@ uei.35 ── uei.59 (also needs uei.56 and uei.57)
 | `reset/request` with both fields | `422 invalid_body` | uei.41 |
 | A known-device cookie of another user at the cap | Refused | uei.39 |
 
-## 12. Differences from ADR-0004 and open questions
+## 12. Differences from ADR-0004 and answered questions
 
 Differences from ADR-0004:
 
@@ -567,13 +568,13 @@ Differences from ADR-0004:
 9. `POST /api/v1/auth/password` and `POST /api/v1/auth/logout-all` are not in Alpha 1 (question S1).
 10. A reserved name also blocks its look-alikes with digits (section 3.1, rule 8, check 2). ADR-0004 section 1 names the skeleton check only.
 
-Questions for the human (each has a default that the build beads use until the human answers):
+Questions for the human. On 2026-12-10, the human answered all three with the default (bead OtherTongue-uei.74): "I agree with the recommendations for S1, S2, and S3 and accept the auth spec".
 
-| # | Question | Default (recommended) |
-|---|---|---|
-| S1 | Do password change and "sign out on all devices" ship in Alpha 1? No bead builds them. | No. Recover and reset confirm already end all sessions and set a new password. File one bead for both before the open beta. |
-| S2 | Which breached-password list goes into the image? The licence must allow it. | A public list of the most common passwords (about 100,000 entries) with a permissive licence. Bead uei.36 records the source and licence. `legal-privacy` checks it before the merge. |
-| S3 | Does `sessions` store `user_agent_summary` (ADR-0004 section 4)? | No, not in Alpha 1. No route shows it, and `legal-privacy` has not reviewed it. Add it with a device list later. |
+| # | Question | Default (recommended) | Answer |
+|---|---|---|---|
+| S1 | Do password change and "sign out on all devices" ship in Alpha 1? No bead builds them. | No. Recover and reset confirm already end all sessions and set a new password. File one bead for both before the open beta. | Default, 2026-12-10. The bead is OtherTongue-m6ky. |
+| S2 | Which breached-password list goes into the image? The licence must allow it. | A public list of the most common passwords (about 100,000 entries) with a permissive licence. Bead uei.36 records the source and licence. `legal-privacy` checks it before the merge. | Default, 2026-12-10 |
+| S3 | Does `sessions` store `user_agent_summary` (ADR-0004 section 4)? | No, not in Alpha 1. No route shows it, and `legal-privacy` has not reviewed it. Add it with a device list later. | Default, 2026-12-10 |
 
 ## Links
 

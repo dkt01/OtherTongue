@@ -653,6 +653,36 @@ Then set the three `_SECRET_PATH` variables to the absolute paths of the files. 
 
 PostgreSQL reads the two password files only when its data volume is empty. A later change of a file changes no password. If the first start fails (for example, `postgres` cannot read a file), fix the cause. Then delete the database volume and start again: `docker compose --env-file infra/.env -f infra/compose.yaml down`, then `docker volume rm <project>_postgres_data`. Do this only for a new database, because it deletes all data.
 
+### Make an invite code
+
+Sign-up needs an invite code ([sign-in spec](specs/auth.md) section 10). Each code works once and expires. No web page makes codes: you make each one on the Docker host. The stack must be running, and the API must have started at least once.
+
+1. Open a shell on the Docker host (on a NAS, usually with SSH) as a user who can run `docker`. The API image has no shell, so you run the command from the host.
+2. Find the name of the API container:
+
+   ```sh
+   docker ps --filter label=com.docker.compose.service=api --format '{{.Names}}'
+   ```
+
+3. Make the code. Replace `<api container>` with that name:
+
+   ```sh
+   docker exec <api container> /usr/local/bin/othertongue-api invite create
+   ```
+
+4. The command prints the code and the time when it expires, in UTC:
+
+   ```text
+   Invite code: XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XX
+   Expires: <date> <time> UTC
+   ```
+
+5. Send the code to one person in a private message. Do not put it in a file, a ticket or a shared chat.
+
+A code expires after 14 days. To choose another time, add `--days <1 to 90>` at the end of the command. The database keeps only a hash of the code, so no command can show it again. If you lose a code, make a new one.
+
+The command also writes one log line with `invite_created`. It shows in your terminal, not in the container log. If the command prints server log lines and no code, the API image is older than this command: deploy a newer [release](#make-a-release).
+
 ## Database backups
 
 A script on the host dumps the database once each day and encrypts the dump with [`age`](https://age-encryption.org) ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). The host holds only the public key. So it cannot read its own backups, and a person who takes the host or a backup cannot read them.

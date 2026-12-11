@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT used_by, used_at IS NOT NULL AS \"used!\" FROM invites",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "used_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "invites",
+            "name": "used_by"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "used!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true,
+      null
+    ]
+  },
+  "hash": "a98a77c651cfeabb1eef64f13d05cd404009134a6a28d164233c72704ffb39a7"
+}
