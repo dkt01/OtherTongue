@@ -8,6 +8,7 @@
   import Icon from './Icon.svelte';
   import type { Items } from './items';
   import ItemList from './ItemList.svelte';
+  import MatchingResult from './MatchingResult.svelte';
   import { OUTCOME_TITLE } from './messages';
   import type { QuizStepState } from './quiz-items';
   import RecallAskAgain from './RecallAskAgain.svelte';
@@ -72,16 +73,5 @@
     <p>Type the word in Telugu letters or English letters.</p>
   </div>
 {:else if step.kind === 'matching' && step.closed}
-  <ul class="pairs">
-    {#each step.quiz.pairs as ref (ref)}
-      {@const result = step.outcomes[ref] ?? 'skipped'}
-      <li class="feedback {tone(result)}">
-        {@render title(result)}
-        <ItemList items={[items.item(ref)]} />
-      </li>
-    {/each}
-  </ul>
-{:else if step.kind === 'matching' && step.lastAttempt}
-  {@const result = step.lastAttempt.correct ? 'correct' : 'wrong'}
-  <div class="feedback {tone(result)}">{@render title(result)}</div>
+  <MatchingResult {step} {items} {draft} />
 {/if}

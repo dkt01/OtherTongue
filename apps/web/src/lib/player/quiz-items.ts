@@ -11,6 +11,7 @@ import type { Component } from 'svelte';
 import type { QuizType, StepState } from '../lesson/types';
 import ChoiceItem from './ChoiceItem.svelte';
 import type { Items } from './items';
+import MatchingItem from './MatchingItem.svelte';
 import QuizItemPlaceholder from './QuizItemPlaceholder.svelte';
 import RecallItem from './RecallItem.svelte';
 import type { AnswerValue } from './session';
@@ -34,7 +35,9 @@ export interface QuizItemProps {
   focusMain: () => void;
   /** The number of the step on screen. Play buttons use it in their names. */
   number: number;
-  /** The learner listened to this choice. "Check" needs it for an audio choice. */
+  /** The refs of the audio choices or audio tiles that the learner listened to. */
+  played: readonly string[];
+  /** The learner listened to this choice or tile. "Check" needs it for an audio one. */
   onplayed: (ref: string) => void;
   /** The audio of a choice did not play. */
   onfail: () => void;
@@ -43,6 +46,7 @@ export interface QuizItemProps {
 export const quizItems: Partial<Record<QuizType, Component<QuizItemProps>>> = {
   recognition: ChoiceItem,
   recall: RecallItem,
+  matching: MatchingItem,
 };
 
 export function quizItemFor(type: QuizType): Component<QuizItemProps> {

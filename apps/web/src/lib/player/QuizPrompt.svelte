@@ -6,6 +6,7 @@
 <script lang="ts">
   import type { Facet } from '../lesson/types';
   import type { Items } from './items';
+  import { instruction } from './matching';
   import PlayControl from './PlayControl.svelte';
   import type { QuizStepState } from './quiz-items';
   import VoiceNote from './VoiceNote.svelte';
@@ -33,7 +34,7 @@
 </script>
 
 {#if quiz.type === 'matching'}
-  <p>Pair each word with its match.</p>
+  <p>{instruction(quiz, quiz.pairs.map(items.item))}</p>
 {:else}
   {@const target = items.item(quiz.target)}
   {#if prompt === 'audio'}

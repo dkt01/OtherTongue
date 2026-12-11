@@ -22,7 +22,7 @@
   import { createItems, type Items } from './items';
   import LeaveDialog from './LeaveDialog.svelte';
   import './lesson.css';
-  import { heading, LISTEN_FIRST, needAnswer, summary } from './messages';
+  import { heading, listenFirst, needAnswer, summary } from './messages';
   import { createPressGuard } from './press';
   import { createRecorder } from './record';
   import * as run from './session';
@@ -240,7 +240,10 @@
         break;
       case 'check': {
         const result = run.check(engine, session, sound);
-        const ask = run.needsListen(session) ? LISTEN_FIRST : needAnswer(session.engine.step!);
+        const { position, step } = session.engine;
+        const ask = run.needsListen(session)
+          ? listenFirst(step!)
+          : needAnswer(step!, session.played[position]);
         message = result.changed ? '' : ask;
         // A new key announces the result again, also when the text is the same.
         feedbackKey += 1;
@@ -269,7 +272,7 @@
   function reveal() {
     clearMessages();
     feedbackKey += 1;
-    apply(run.act(engine, session!, { type: 'reveal' }, sound));
+    apply(run.reveal(engine, session!, sound));
     void focus('[data-main]');
   }
 
