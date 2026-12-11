@@ -4,6 +4,7 @@
  * one other change is the repair of a duplicate batch number. A new file has the current bars.
  */
 import type { BaseTree } from '../base.ts';
+import type { BatchSet } from '../batches.ts';
 import type { Corpus } from '../records.ts';
 import type { Report } from '../report.ts';
 import { splitBatch } from './batch.ts';
@@ -29,6 +30,8 @@ export interface ChangeInput {
   manifest: Manifest;
   corpus: Corpus;
   base: BaseTree;
+  /** The batch files of the head, with any `**Batch:**` value. */
+  batches?: BatchSet;
 }
 
 /** Batch names that a review record or an evidence item names, on the head or on the base. */
@@ -225,7 +228,15 @@ export function checkBatchChanges(input: ChangeInput, report: Report): void {
   );
   for (const name of baseAudio) {
     const text = texts.get(name);
-    if (text === undefined)
+    const now = [...(input.batches?.files.values() ?? [])].find((f) => f.name === name);
+    if (text === undefined && now)
+      report.error(
+        `review/${name}.md`,
+        name,
+        'Batch',
+        `the Batch line of a batch file of the base is now "${now.batch ?? ''}", not A<n>; only the repair of a duplicate changes it, to another A<n> value (rule 4.8.20)`,
+      );
+    else if (text === undefined)
       report.error(
         `review/${name}.md`,
         name,

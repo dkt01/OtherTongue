@@ -62,6 +62,6 @@ repos:
         entry: npm run --silent content:validate
         language: system
         # Also an audio file anywhere outside spikes/ (ADR-0009 rule 4.8.7).
-        files: ^content/|\.(opus|ogg|oga|flac|wav|mp3|m4a|mp4|aac|webm)$
+        files: ^content/|(?i:\.(opus|ogg|oga|flac|wav|mp3|m4a|mp4|aac|webm)$)
         exclude: ^(content/(seed|plans)|spikes)/
         pass_filenames: false

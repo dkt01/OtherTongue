@@ -16,7 +16,8 @@ export const SCREENING_STATUS = {
 
 /**
  * Section 6, rule 13: the renditions that a pack can ship for an `approved` entry. Only a rendition
- * that an `approve` record names ships. The pack build reads this, so it ships what the speaker heard.
+ * that an `approve` record names ships. The pack build will read this, so that it ships what the
+ * speaker heard. It does not call this function yet (bead OtherTongue-6l7.50).
  */
 export function approvedRenditions(entry: Entry): string[] {
   if (entry.status !== 'approved') return [];

@@ -1,7 +1,7 @@
 import type { Corpus } from '../records.ts';
 
 /** The text group of a script: equal after the removal of ZWNJ and ZWJ (ADR-0009 section 4, rule 1). */
-export const textGroup = (text: string): string => text.replace(/[‌‍]/g, '');
+export const textGroup = (text: string): string => text.replace(/[\u200C\u200D]/g, '');
 
 /** An audio holder: a lexeme, an item in `forms[]`, or an example (ADR-0009 section 4, rule 1). */
 export interface Holder {

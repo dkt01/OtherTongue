@@ -1,9 +1,11 @@
 /** The audio validator rules of ADR-0009 section 4 that need no base (bead OtherTongue-6l7.43). */
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { parseBatch } from '../src/audio/batch.ts';
+import { recordOf } from '../src/audio/check-records.ts';
 import { approvedRenditions } from '../src/audio/check-status.ts';
 import { validateContent } from '../src/validate.ts';
 import {
@@ -231,6 +233,7 @@ describe('keys and holders (rules 4.8.1, 4.8.2, 4.8.6, 4.8.10, 4.8.12, 4.8.16, 4
     const tree = validTree();
     const clip = kannuClip(tree);
     entryOf(tree, clip).status = 'withdrawn';
+    assertErrors(audioErrors(tree), /content must not refer to it.*4\.8\.6/);
     rec(tree, FILES.kannu).superseded_by = 'te-tinu';
     assert.ok(!audioErrors(tree).some((l) => /4\.8\.6/.test(l)));
   });
@@ -455,6 +458,25 @@ describe('records match the rows (rules 4.8.15 and 4.8.18)', () => {
     assertErrors(audioErrors(tree), /is used by another record.*rule 4\.8\.15/);
   });
 
+  test('a record needs a committed answer (section 6, rule 7)', () => {
+    // Fail: a record for a row that has no answer yet.
+    const tree = validTree();
+    const { clips } = scenario(tree);
+    entryOf(tree, clips[0]!).reviews = [review(clips[0]!, NAME, rowId('A1', 1))];
+    entryOf(tree, clips[0]!).status = 'approved';
+    assertErrors(audioErrors(tree), /row A1-001 of .* gives no record: it has no valid answer/);
+    // Fail: a record for a batch file that is not committed.
+    const noFile = validTree();
+    const made = scenario(noFile, { answers: APPROVE, records: true });
+    noFile.delete(`review/${NAME}.md`);
+    assertErrors(audioErrors(noFile), /is not an audio batch file of the review folder/);
+    // Pass: the same record, with the answer in the file.
+    const answered = validTree();
+    scenario(answered, { answers: APPROVE, records: true });
+    assert.deepEqual(audioErrors(answered), []);
+    assert.equal(made.clips.length, 3);
+  });
+
   test('a row that gives no record is not an error (skipped, or second row of a pair)', () => {
     const tree = validTree();
     const clips = scenario(tree, { answers: ['-', '-', '-', '-'] });
@@ -559,6 +581,119 @@ describe('batch files (rule 4.8.19)', () => {
     const { clips } = scenario(tree, { answers: ['-', '-', '-', '-'] });
     tree.set('review/2026-12-28-audio-batch-2.md', batchFile('A2', pairRows('A2', clips)));
     assert.deepEqual(audioErrors(tree), []);
+  });
+});
+
+describe('parseBatch: each failure and the pair and set rows (rule 4.8.19)', () => {
+  const clips = ['అ', 'ఆ', 'ఇ', 'ఈ'].map((t) => makeClip(t));
+  const three = clips.slice(0, 3);
+  const same = (master: string) => master;
+  const valid = (answer: Answer | undefined = APPROVE) =>
+    batchFile('A1', pairRows('A1', three, [answer, answer, answer]));
+  const mutate = (answer: Answer): string => valid(answer);
+  const fails = (text: string, pattern: RegExp) =>
+    assert.throws(() => parseBatch(text, same), pattern);
+
+  test('an invalid repeat pair fails: not mutual, other master, or in a set', () => {
+    const rows = pairRows('A1', three);
+    rows[1]!.repeat = rowId('A1', 3);
+    fails(batchFile('A1', rows), /Invalid repeat pair A1-001/);
+    const other = pairRows('A1', three);
+    other[1]!.clip = clips[3]!;
+    fails(batchFile('A1', other), /Invalid repeat pair A1-001/);
+    const set = pairRows('A1', three);
+    set[0]!.choices = set[1]!.choices = 'pick / reject';
+    fails(batchFile('A1', set), /Invalid repeat pair A1-001/);
+  });
+
+  test('an invalid row or Choices value fails', () => {
+    const rows = pairRows('A1', three);
+    fails(batchFile('A1', rows).replace(masterOf(three[0]!), 'abc'), /Invalid row A1-001/);
+    rows[0]!.choices = 'approve / approve';
+    fails(batchFile('A1', rows), /Invalid row A1-001/);
+  });
+
+  test('an invalid verdict, score, wrong sound or incomplete approval fails', () => {
+    fails(mutate(['5', '4', 'no', 'pick']), /Invalid verdict in A1-001/);
+    fails(mutate(['5', '4', 'no', 'maybe']), /Invalid verdict in A1-001/);
+    fails(mutate(['9', '4', 'no', 'approve']), /Invalid score: 9/);
+    fails(mutate(['5', '4', 'maybe', 'approve']), /Invalid wrong sound in A1-001/);
+    fails(mutate(['5', '-', 'no', 'approve']), /Incomplete approval in A1-001/);
+    fails(mutate(['-', '4', 'no', 'approve']), /Incomplete approval in A1-001/);
+    fails(mutate(['5', '4', '-', 'approve']), /Incomplete approval in A1-001/);
+  });
+
+  test('duplicate row IDs, an invalid audio row ID and a wrong table heading fail', () => {
+    const rows = pairRows('A1', three);
+    rows[2]!.id = rows[0]!.id;
+    fails(batchFile('A1', rows), /duplicate row IDs/);
+    fails(`${valid()}| junk | x |\n`, /Invalid audio row ID/);
+    fails(valid().replace('Your verdict', 'Verdict'), /Invalid audio table header/);
+  });
+
+  test('invalid Pair floor or Noise values fail', () => {
+    fails(valid().replace('**Pair floor:** 3', '**Pair floor:** 0'), /Invalid batch thresholds/);
+    fails(valid().replace('**Pair floor:** 3', '**Pair floor:** x'), /Invalid batch thresholds/);
+    fails(valid().replace('**Noise:** 2/3', '**Noise:** 3/2'), /Invalid batch thresholds/);
+    fails(valid().replace('**Noise:** 2/3', '**Noise:** 0/3'), /Invalid batch thresholds/);
+    fails(valid().replace('**Noise:** 2/3', '**Noise:** x'), /Invalid audio batch header/);
+  });
+
+  test('a reviewer who is not for the language fails the validator', () => {
+    const tree = validTree();
+    scenario(tree);
+    tree.set('reviewers.json', {
+      schema_version: 1,
+      reviewers: [{ id: 'ns-1', kind: 'native-speaker', languages: ['hi'] }],
+    });
+    assertErrors(audioErrors(tree), /"ns-1" is not a reviewer for language te/);
+  });
+
+  test('a batch with repeat pairs and a set parses', () => {
+    const [a, b] = [makeClip('ఉ'), makeClip('ఉ', { seed: 1 })];
+    const set = [a, b].map((clip, i) => ({
+      id: rowId('A1', i + 1),
+      clip,
+      choices: 'pick / reject',
+      answer: ['5', '4', 'no', i === 0 ? 'pick' : 'reject'] as Answer,
+    }));
+    const text = batchFile('A1', [
+      ...set,
+      ...pairRows('A1', three, [APPROVE, APPROVE, APPROVE], 2),
+    ]);
+    const batch = parseBatch(text, (m) => (m === masterOf(a) || m === masterOf(b) ? 'g' : m));
+    assert.equal(batch.rows.length, 8);
+    assert.deepEqual(
+      batch.records.map((r) => [r.id, r.verdict]),
+      [
+        ['A1-001', 'approve'],
+        ['A1-002', 'reject'],
+        ['A1-003', 'approve'],
+        ['A1-005', 'approve'],
+        ['A1-007', 'approve'],
+      ],
+    );
+  });
+
+  test('an approve / withdraw row that misses a bar gives a withdraw record with no scores', () => {
+    const clip = makeClip('ఊ', { status: 'approved' });
+    const row = (answer: Answer) => ({
+      id: 'A2-001',
+      clip,
+      choices: 'approve / withdraw',
+      answer,
+    });
+    const [low] = parseBatch(batchFile('A2', [row(['2', '4', 'no', 'approve'])]), same).records;
+    assert.equal(low?.verdict, 'withdraw');
+    assert.equal(low?.turned, true);
+    const record = recordOf(low!, 'b', 'ns-1');
+    assert.equal(record.verdict, 'withdraw');
+    assert.equal('scores' in record, false);
+    assert.equal('wrong_sound' in record, false);
+    const [wrong] = parseBatch(batchFile('A2', [row(['5', '4', 'yes', 'approve'])]), same).records;
+    assert.equal(wrong?.verdict, 'withdraw');
+    const [ok] = parseBatch(batchFile('A2', [row(['5', '4', 'no', 'approve'])]), same).records;
+    assert.equal(ok?.verdict, 'approve');
   });
 });
 
@@ -699,5 +834,19 @@ describe('no audio file outside spikes (rule 4.8.7)', () => {
 
   test('a file under spikes, and a file with another extension, pass', () => {
     assert.deepEqual(run(['spikes/tts/samples/01.opus', 'notes/audio.txt']), []);
+  });
+
+  test('with git, it lists tracked files and untracked files that git does not ignore (rule 4.8.7)', () => {
+    const repo = tempFolder();
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, stdio: 'pipe' });
+    git('init', '-q', '--template=');
+    for (const file of ['tracked.wav', 'untracked.mp3', 'ignored.opus', '.gitignore'])
+      writeFileSync(join(repo, file), file === '.gitignore' ? '*.opus\n' : 'x');
+    git('add', 'tracked.wav');
+    const root = writeTree(validTree());
+    const files = validateContent({ root, schemaDir, repoDir: repo })
+      .errors.map((e) => e.file)
+      .sort();
+    assert.deepEqual(files, ['tracked.wav', 'untracked.mp3']);
   });
 });

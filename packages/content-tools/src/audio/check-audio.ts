@@ -38,7 +38,7 @@ export function checkAudio({ root, corpus, batches, report, base, repoDir }: Aud
   checkRecords(parsed, manifest, report);
   if (base) {
     checkEntryChanges(manifest, holders, parsed, base, report);
-    checkBatchChanges({ texts, parsed, manifest, corpus, base }, report);
+    checkBatchChanges({ texts, parsed, manifest, corpus, base, batches }, report);
   }
   if (repoDir !== undefined) checkNoAudioFiles(repoDir, report);
 }

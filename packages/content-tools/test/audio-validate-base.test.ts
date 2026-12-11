@@ -47,6 +47,15 @@ describe('new entries (rule 4.8.11)', () => {
     const result = compare((head) => void addClip(head, makeClip('చేప', { status: 'approved' })));
     assertSome(result.errorLines, /a new entry has the status generated.*rule 4\.8\.11/);
   });
+
+  test('a new entry that has a record fails, also with a before-review status (rule 4.8.11)', () => {
+    const clip = makeClip('చేప');
+    const result = compare((head) => {
+      clip.entry.reviews = [review(clip, NAME, rowId('A1', 1))];
+      addClip(head, clip);
+    });
+    assertSome(result.errorLines, /a new entry has the status generated.*rule 4\.8\.11/);
+  });
 });
 
 describe('the machine part and the records (section 6, rules 1 and 2)', () => {
@@ -449,5 +458,30 @@ describe('the repair of a duplicate batch number (rule 4.8.20)', () => {
       },
     );
     assertSome(result.errorLines, /a review record or an evidence item names this file/);
+  });
+});
+
+describe('a base file that is not an entry (section 6, rules 1 to 3 and 14)', () => {
+  test('a malformed base entry is skipped with a warning, with no crash', () => {
+    const clip = makeClip('చేప');
+    const result = compare(
+      (head) => void head.set(clip.path, clip.entry),
+      (base) => void base.set(clip.path, { id: clip.id, recipe: 'x' }),
+    );
+    assert.ok(result.warnings.some((w) => /not valid JSON, or not an entry/.test(w.problem)));
+    assert.deepEqual(result.errorLines, []);
+  });
+});
+
+describe('a Batch line that is not A<n> (rule 4.8.20)', () => {
+  test('a base audio file that gets another kind of batch value gets a clear error', () => {
+    const result = compare(
+      (head) => void head.set(path(), text(head).replace('**Batch:** A1', '**Batch:** 7')),
+      open,
+    );
+    assertSome(
+      result.errorLines,
+      /the Batch line of a batch file of the base is now "7", not A<n>/,
+    );
   });
 });

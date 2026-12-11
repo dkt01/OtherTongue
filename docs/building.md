@@ -503,20 +503,21 @@ The validator reads `content/audio/` and the audio batch files (`**Batch:** A<n>
 | 4.8.11 | A new entry has a status other than `generated`, `screen-failed`, `screen-borderline` or `screened`, or has a record (needs `--base`). |
 | 4.8.12 | A master SHA-256 is in two entries. |
 | 4.8.14 | `recipe.kind` is not `tts`. |
+| Section 6 rule 7 | A record names a batch file that is not in the review folder, or a row that has no valid answer. A record needs a committed answer. (It is checked with 4.8.15 and 4.8.18.) |
 | 4.8.15, 4.8.18 | A record does not equal its batch row. Or a row that gives a record has none. Or a date is not a real date. Or one row has two records. |
 | 4.8.17 | `superseded_by` does not name an entry of the same text group with an `approve` record. |
 | 4.8.19 | An audio batch breaks the header, the table, the pair floor, the pair and set rows, or the open-row rules. Or its reviewer is not a native-speaker role of the language. |
 | 4.8.20 | A batch file of the base is deleted, gets a row, or changes a cell that is not an empty answer cell. Or a new batch file has other values than the bars 4 and 3, the pair floor 3 and the noise 2/3 of ADR-0006 D4. Or a new row is filled, or has the wrong `Choices` value for its entry (needs `--base`). The repair of a duplicate batch number is allowed in the later file. A repair, and an open file that is skipped with `-`, give a warning that lists the rows. |
 | Section 6 rules 1 to 3, 14 | An entry changes its machine part, a record or an allowed status path. Or an entry with a record, a batch row or a user is deleted (needs `--base`). |
 
-Section 6 rule 8 (pairs and noise) decides which rows give a record. The validator reads the bars, the pair floor and the noise from the header of each batch, never from a constant. The constants for a new batch are `BATCH_VALUES` in `packages/content-tools/src/audio/check-batch-changes.ts`. If ADR-0006 D4 changes, change them in the same PR.
+Section 6 rule 8 (pairs and noise) decides which rows give a record. The validator reads the bars, the pair floor and the noise of an existing batch from its own header. It never uses a constant for them. Only the check of a new batch file uses the constants `BATCH_VALUES` in `packages/content-tools/src/audio/check-batch-changes.ts`, to test its header values. If ADR-0006 D4 changes, change them in the same PR.
 
 Notes:
 
-- A record that is superseded is frozen (ADR-0008). It cannot move to a new key. So the rules that need such a move (4.8.6 first part, 4.8.10 and 4.8.16) skip a holder that has `superseded_by`, or whose record has it. Rules 4.8.1 and 4.8.2 still apply to it.
-- Section 6 rule 13 is a rule of the pack build. `approvedRenditions` in `src/audio/check-status.ts` gives the renditions that a pack can ship for an entry.
+- An entry that has `superseded_by` is frozen (ADR-0008). It cannot move to a new key. So the rules that need such a move (4.8.6 first part, 4.8.10 and 4.8.16) skip a holder that has `superseded_by`, or whose record has it. Rules 4.8.1 and 4.8.2 still apply to it.
+- Section 6 rule 13 is a rule of the pack build. `approvedRenditions` in `src/audio/check-status.ts` gives the renditions that a pack can ship for an entry. The pack build does not call it yet (bead OtherTongue-6l7.50).
 - Without `--base`, the rules that need a base are skipped. The notice says so.
-- The validator reads no audio file. Rule 4.8.7 only looks at file names.
+- The validator reads no audio file. Rule 4.8.7 only looks at file names. With a custom `--root`, rule 4.8.7 scans that folder, not the repository.
 
 #### Not done yet
 
@@ -761,7 +762,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Pack version check against the base commit (`check-base-cli.ts`, run from the repository root) | No | `Content (schema, validate)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | Content rules against the base commit (`npm run content:validate -- --base <git ref>`) | No | `Content (schema, validate)` |
-| Audio rules of ADR-0009 (part of `npm run content:validate`; see [Audio rules](#audio-rules)) | Yes (when a file under `content/` changes, or a file with an audio extension changes) | `Content (schema, validate)` |
+| Audio rules of ADR-0009 (part of `npm run content:validate`; see [Audio rules](#audio-rules)) | Yes (when a file under `content/` changes, except `content/seed/` and `content/plans/`, or when a file with an audio extension changes outside `spikes/`) | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
 
 ### Release runs

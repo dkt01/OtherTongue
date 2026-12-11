@@ -10,9 +10,29 @@
 import type { Report } from '../report.ts';
 import { groupKey } from './holders.ts';
 import type { Holder } from './holders.ts';
-import type { Manifest, Placed } from './manifest.ts';
+import type { Entry, Manifest, Placed } from './manifest.ts';
 
 export const CLOSED = new Set(['rejected', 'superseded', 'withdrawn']);
+
+/** The identity of a recipe for a request: text, tts_text, seed and preset (rule 4.8.6). */
+export const recipeKey = (
+  text: string,
+  ttsText: string | null,
+  seed: number,
+  preset: string,
+): string => JSON.stringify([text, ttsText, seed, preset]);
+
+/** The closed entries (rejected, superseded, withdrawn) by `recipeKey`. */
+export function closedRecipes(manifest: Manifest): Map<string, Entry[]> {
+  const out = new Map<string, Entry[]>();
+  for (const { entry } of manifest.entries.values()) {
+    if (!CLOSED.has(entry.status)) continue;
+    const c = entry.recipe;
+    const key = recipeKey(c.text, c.tts_text, c.seed, c.voice.preset);
+    out.set(key, [...(out.get(key) ?? []), entry]);
+  }
+  return out;
+}
 
 export function checkHolders(holders: Holder[], manifest: Manifest, report: Report): void {
   const { entries } = manifest;
@@ -38,24 +58,16 @@ export function checkHolders(holders: Holder[], manifest: Manifest, report: Repo
   }
 
   // Rule 4.8.6 (second part): no request matches the recipe of a closed entry.
+  const closed = closedRecipes(manifest);
   for (const { file, requests } of manifest.requests) {
     requests.forEach((r, i) => {
-      for (const { entry } of entries.values()) {
-        const c = entry.recipe;
-        if (
-          CLOSED.has(entry.status) &&
-          c.text === r.text &&
-          c.tts_text === r.tts_text &&
-          c.seed === r.seed &&
-          c.voice.preset === r.preset
-        )
-          report.error(
-            file,
-            entry.id,
-            `requests[${i}]`,
-            `the request matches the recipe of a ${entry.status} entry; use another seed, preset or tts_text (rule 4.8.6)`,
-          );
-      }
+      for (const entry of closed.get(recipeKey(r.text, r.tts_text, r.seed, r.preset)) ?? [])
+        report.error(
+          file,
+          entry.id,
+          `requests[${i}]`,
+          `the request matches the recipe of a ${entry.status} entry; use another seed, preset or tts_text (rule 4.8.6)`,
+        );
     });
   }
 

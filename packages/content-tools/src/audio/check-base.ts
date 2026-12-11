@@ -8,6 +8,7 @@ import type { BaseTree } from '../base.ts';
 import type { Report } from '../report.ts';
 import { splitBatch } from './batch.ts';
 import type { ParsedBatch } from './check-batches.ts';
+import { recipeKey } from './check-holders.ts';
 import type { Holder } from './holders.ts';
 import { entryKeyOf } from './manifest.ts';
 import type { Entry, Manifest } from './manifest.ts';
@@ -23,19 +24,41 @@ const ALLOWED: Record<string, string[]> = {
 const NEW_STATUSES = ['generated', 'screen-failed', 'screen-borderline', 'screened'];
 const FINAL = ['rejected', 'superseded', 'withdrawn'];
 
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The fields that the rules of this module read. The entry rules report the rest. */
+function isEntry(v: unknown): v is Entry {
+  if (!isObject(v) || !isObject(v.recipe) || !isObject(v.master) || !isObject(v.recipe.voice))
+    return false;
+  return (
+    typeof v.id === 'string' &&
+    typeof v.status === 'string' &&
+    typeof v.recipe.text === 'string' &&
+    typeof v.recipe.seed === 'number' &&
+    typeof v.recipe.voice.preset === 'string' &&
+    typeof v.master.sha256 === 'string' &&
+    Array.isArray(v.renditions) &&
+    Array.isArray(v.reviews) &&
+    (v.superseded_by === null || typeof v.superseded_by === 'string')
+  );
+}
+
 function baseEntries(base: BaseTree, report: Report): Map<string, { file: string; entry: Entry }> {
   const out = new Map<string, { file: string; entry: Entry }>();
   for (const [file, text] of base.audio) {
     const key = entryKeyOf(file);
     if (!key) continue;
     try {
-      out.set(key, { file, entry: JSON.parse(text) as Entry });
+      const entry: unknown = JSON.parse(text);
+      if (!isEntry(entry)) throw new Error('shape');
+      out.set(key, { file, entry });
     } catch {
       report.warn(
         file,
         key,
         '',
-        'the file of the base is not valid JSON; the audio rules that compare with it are skipped',
+        'the file of the base is not valid JSON, or not an entry; the audio rules that compare with it are skipped',
       );
     }
   }
@@ -137,21 +160,25 @@ export function checkEntryChanges(
   for (const text of base.batchTexts.values()) {
     for (const cells of splitBatch(text).rows) inRows.add((cells[1] ?? '').toLowerCase());
   }
+  const requested = new Set(
+    manifest.requests.flatMap(({ requests }) =>
+      requests.map((r) => recipeKey(r.text, r.tts_text, r.seed, r.preset)),
+    ),
+  );
   for (const [key, { file, entry }] of before) {
     if (now.has(key) || manifest.broken.has(key)) continue;
     const fail = (problem: string) =>
       report.error(file, key, '', `the entry is deleted, but ${problem} (section 6, rule 14)`);
-    if (entry.reviews?.length > 0) fail('it has a review record');
+    if (entry.reviews.length > 0) fail('it has a review record');
     else if (inRows.has(entry.master.sha256)) fail('a row of an audio batch names it');
     else if (holders.some((h) => h.audio[0] === key)) fail('content uses it');
     else if (
-      manifest.requests.some(({ requests }) =>
-        requests.some(
-          (r) =>
-            r.text === entry.recipe.text &&
-            r.tts_text === entry.recipe.tts_text &&
-            r.seed === entry.recipe.seed &&
-            r.preset === entry.recipe.voice.preset,
+      requested.has(
+        recipeKey(
+          entry.recipe.text,
+          entry.recipe.tts_text,
+          entry.recipe.seed,
+          entry.recipe.voice.preset,
         ),
       )
     )
