@@ -1,12 +1,13 @@
 #!/bin/sh
 # Exercise the stack with disposable images, networks, secrets and volumes. Block DNS traffic.
-# Needs the Caddy image ot-compose-caddy-test:local (docs/building.md, Check and test).
+# Needs a Caddy image: ot-compose-caddy-test:local, or the one that CADDY_TEST_IMAGE names
+# (docs/building.md, Check and test). The other images get a tag for this run only.
 set -eu
 project="ot-compose-test-$$"
 tmp=$(mktemp -d)
 front="$project-front" stranger="$project-stranger" echo_api="$project-echo"
-export OT_CADDY_IMAGE=ot-compose-caddy-test:local OT_UPDATER_IMAGE=ot-compose-updater-test:local
-export OT_API_IMAGE=ot-compose-api-test:local
+export OT_CADDY_IMAGE="${CADDY_TEST_IMAGE:-ot-compose-caddy-test:local}"
+export OT_UPDATER_IMAGE="ot-compose-updater-test:$project" OT_API_IMAGE="ot-compose-api-test:$project"
 export OT_CADDY_DIGEST=0000000000000000000000000000000000000000000000000000000000000000
 export OT_UPDATER_DIGEST=0000000000000000000000000000000000000000000000000000000000000000
 export OT_API_DIGEST=0000000000000000000000000000000000000000000000000000000000000000
@@ -16,6 +17,10 @@ export OT_POSTGRES_PASSWORD_SECRET_PATH="$tmp/postgres-password"
 export OT_POSTGRES_APP_PASSWORD_SECRET_PATH="$tmp/postgres-app-password"
 # Not the default subnet, so that a running stack does not collide with the test.
 export OT_EDGE_SUBNET_PREFIX="10.213.$(($$ % 256))"
+export OT_PUBLIC_ORIGIN=https://app.example.test
+# Mail starts off. A value from the shell of the developer must not reach the test.
+unset OT_SMTP_HOST OT_SMTP_PORT OT_SMTP_TLS OT_SMTP_ALLOW_PLAINTEXT OT_SMTP_USER \
+  OT_SMTP_PASSWORD_SECRET_PATH OT_MAIL_FROM OT_MAIL_REPLY_TO
 # The real value is the address of the front proxy stand-in, which does not exist yet.
 export OT_FRONT_PROXY_RANGE=192.0.2.1/32
 app_password=test-only-app
@@ -53,6 +58,7 @@ cleanup() {
   docker rm -f "$front" "$stranger" "$echo_api" >/dev/null 2>&1 || true
   stack down -v --remove-orphans >/dev/null 2>&1 || true
   docker network rm "$OT_HOP_NETWORK" >/dev/null 2>&1 || true
+  docker image rm "$OT_UPDATER_IMAGE" "$OT_API_IMAGE" >/dev/null 2>&1 || true
   rm -rf "$tmp"
   exit "$status"
 }
@@ -69,7 +75,8 @@ done
 printf '%s\n' "$images" | grep -E '^postgres:[0-9]+-alpine@sha256:[0-9a-f]{64}$' >/dev/null ||
   fail 'postgres is not pinned by major version and digest'
 for name in OT_CADDY_DIGEST OT_UPDATER_DIGEST OT_API_IMAGE OT_API_DIGEST OT_DATABASE_URL_SECRET_PATH \
-  OT_POSTGRES_PASSWORD_SECRET_PATH OT_POSTGRES_APP_PASSWORD_SECRET_PATH OT_FRONT_PROXY_RANGE; do
+  OT_POSTGRES_PASSWORD_SECRET_PATH OT_POSTGRES_APP_PASSWORD_SECRET_PATH OT_FRONT_PROXY_RANGE \
+  OT_PUBLIC_ORIGIN; do
   if (unset "$name"; compose config --quiet >/dev/null 2>&1); then
     fail "Compose accepted a missing $name"
   fi
@@ -108,17 +115,24 @@ networks() { # container: the names of its networks, sorted, on one line
     sed '/^$/d' | sort | tr '\n' ' '
 }
 [ "$(networks "$postgres")" = "${project}_backend " ] || fail 'postgres is not on backend only'
-[ "$(networks "$api")" = "${project}_backend ${project}_edge " ] || fail 'api is not on backend and edge only'
+[ "$(networks "$api")" = "${project}_backend ${project}_edge ${project}_mail " ] ||
+  fail 'api is not on backend, edge and mail only'
 [ "$(networks "$caddy")" = "$(printf '%s\n' "$OT_HOP_NETWORK" "${project}_edge" | sort | tr '\n' ' ')" ] ||
   fail 'caddy is not on hop and edge only'
 for network in backend edge; do
   [ "$(docker network inspect -f '{{.Internal}}' "${project}_$network")" = true ] ||
     fail "$network is not internal"
 done
+[ "$(docker network inspect -f '{{.Internal}}' "${project}_mail")" = false ] ||
+  fail 'mail is internal, so the API cannot reach an SMTP relay'
 caddy_address="$OT_EDGE_SUBNET_PREFIX.2"
 [ "$(address "$caddy" "${project}_edge")" = "$caddy_address" ] || fail 'caddy does not have its fixed address'
-docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$api" |
-  grep -Fx "OT_TRUSTED_PROXY=$caddy_address" >/dev/null || fail 'the API does not trust the Caddy address'
+has_env() { # container, NAME=value
+  docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$1" | grep -Fx "$2" >/dev/null
+}
+has_env "$api" "OT_TRUSTED_PROXY=$caddy_address" || fail 'the API does not trust the Caddy address'
+has_env "$api" "OT_PUBLIC_ORIGIN=$OT_PUBLIC_ORIGIN" || fail 'the API does not get the public origin'
+has_env "$api" OT_SMTP_PASSWORD_FILE= || fail 'the API gets a password file without a user name'
 
 docker exec "$updater" sh -c 'test -r "$OT_DNS_UPDATER_TOKEN_FILE"'
 
@@ -134,13 +148,18 @@ docker exec "$front" wget -qO- http://othertongue-app-caddy:8081/ > "$tmp/alias.
 cmp apps/web/dist/index.html "$tmp/alias.html"
 
 # --- API through Caddy ---
-attempt=0
-until docker exec "$front" wget -qO- http://othertongue-app-caddy:8081/api/health 2>/dev/null |
-  grep -F '"status":"ok"' >/dev/null; do
-  attempt=$((attempt + 1))
-  [ "$attempt" -lt 60 ] || fail '/api/health does not answer through Caddy'
-  sleep 1
-done
+wait_for_api() {
+  attempt=0
+  until docker exec "$front" wget -qO- http://othertongue-app-caddy:8081/api/health 2>/dev/null |
+    grep -F '"status":"ok"' >/dev/null; do
+    attempt=$((attempt + 1))
+    [ "$attempt" -lt 60 ] || fail '/api/health does not answer through Caddy'
+    sleep 1
+  done
+}
+wait_for_api
+mail_off='OT_SMTP_HOST is not set: mail is off'
+docker logs "$api" 2>&1 | grep -F "$mail_off" >/dev/null || fail 'without settings, mail is not off'
 
 # --- Database: the API role owns its database, is not a superuser, and the API migrated it ---
 sql() {
@@ -153,6 +172,30 @@ sql() {
 migrations=$(find apps/api/migrations -name '*.up.sql' | wc -l | tr -d ' ')
 [ "$(sql 'SELECT count(*) FROM _sqlx_migrations WHERE success')" = "$migrations" ] ||
   fail 'the API did not apply the migrations at start'
+
+# --- Mail on: the API accepts every setting and reads the password file ---
+# The API sends no mail at start, so the relay does not need to exist.
+printf 'test-only-smtp\n' > "$tmp/smtp-password"
+chmod 644 "$tmp/smtp-password"
+mail_settings='OT_SMTP_HOST=smtp.example.test OT_SMTP_PORT=2525 OT_SMTP_TLS=starttls
+OT_SMTP_USER=test-user OT_MAIL_FROM=noreply@mail.example.test OT_MAIL_REPLY_TO=help@example.test'
+(
+  for setting in $mail_settings; do
+    export "${setting?}"
+  done
+  export OT_SMTP_PASSWORD_SECRET_PATH="$tmp/smtp-password"
+  stack up -d api
+)
+api=$(stack ps -q api)
+for setting in $mail_settings OT_SMTP_PASSWORD_FILE=/run/secrets/smtp_password; do
+  has_env "$api" "$setting" || fail "the API does not get $setting"
+done
+docker cp "$api:/run/secrets/smtp_password" "$tmp/mounted-password"
+cmp "$tmp/smtp-password" "$tmp/mounted-password" || fail 'the SMTP password secret is not mounted'
+wait_for_api
+if docker logs "$api" 2>&1 | grep -F "$mail_off" >/dev/null; then
+  fail 'with all the settings, mail is off'
+fi
 
 # --- Client address: put a server that repeats the address headers in the place of the API ---
 stack stop api >/dev/null

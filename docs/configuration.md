@@ -59,7 +59,7 @@ Sign-in and sessions have no settings yet.
 
 ## Mail
 
-Mail is for password reset, email verification and security notices ([ADR-0004](adr/0004-authentication-and-sessions.md) section 3). Without `OT_SMTP_HOST` the API starts with a warning, mail is off, and the email endpoints return `503 email_unavailable`. The API then ignores the other variables in this table. With it, `OT_MAIL_FROM` and `OT_PUBLIC_ORIGIN` are required. A blank value counts as not set. The API never logs these values, and it logs no address and no token from a mail.
+Mail is for password reset, email verification and security notices ([ADR-0004](adr/0004-authentication-and-sessions.md) section 3). Without `OT_SMTP_HOST` the API starts with a warning, mail is off, and the email endpoints return `503 email_unavailable`. The API then ignores the other variables in this table. With it, `OT_MAIL_FROM` and `OT_PUBLIC_ORIGIN` are required. A blank value counts as not set. In the Compose stack, set these variables in the stack environment, except `OT_SMTP_PASSWORD_FILE` ([Compose stack](#compose-stack)). The API never logs these values, and it logs no address and no token from a mail.
 
 The mail limits are not settings. See [Mail limits and operations](building.md#mail-limits-and-operations). The DNS records for mail are in [deploy.md](deploy.md).
 
@@ -73,7 +73,7 @@ The mail limits are not settings. See [Mail limits and operations](building.md#m
 | `OT_SMTP_PASSWORD_FILE` | Path of a file that holds the SMTP password. No variable holds the password ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 7). | none | `/run/secrets/smtp_password` | No (the file is secret) |
 | `OT_MAIL_FROM` | Sender of every mail: an address, or `Name <address>`. The relay must accept this sender. | none (required with `OT_SMTP_HOST`) | `Other Tongue <noreply@mail.example.net>` | No |
 | `OT_MAIL_REPLY_TO` | Address for the `Reply-To` header. | none | `help@example.net` | No |
-| `OT_PUBLIC_ORIGIN` | Public origin of the app: a scheme and a host (and a port), with no path, query, fragment, user name or password. It must be `https`, except for `localhost` and loopback addresses. Links in mail start with it. The reset link is `<origin>/reset-password#token=...` and the verification link is `<origin>/verify-email#token=...`. | none (required with `OT_SMTP_HOST`) | `https://app.example.net` | No |
+| `OT_PUBLIC_ORIGIN` | Public origin of the app: a scheme and a host (and a port), with no path, query, fragment, user name or password. It must be `https`, except for `localhost` and loopback addresses. Links in mail start with it. The reset link is `<origin>/reset-password#token=...` and the verification link is `<origin>/verify-email#token=...`. | none (required with `OT_SMTP_HOST`, and always in the [Compose stack](#compose-stack)) | `https://app.example.net` | No |
 
 ## Web app and landing site
 
@@ -122,15 +122,22 @@ These are the settings of `infra/dns/update.sh` ([DNS updater](deploy.md#dns-upd
 | `OT_DATABASE_URL_SECRET_PATH` | Absolute path on the Docker host of the file with the database URL of the API. Compose mounts it as `/run/secrets/database_url` ([secret files](deploy.md#database-secret-files)). | none (required) | `/replace/with/absolute/path/to/database-url` | No (the file is secret) |
 | `OT_POSTGRES_PASSWORD_SECRET_PATH` | Absolute path of the file with the password of the PostgreSQL superuser. PostgreSQL reads it only at its first start. | none (required) | `/replace/with/absolute/path/to/postgres-password` | No (the file is secret) |
 | `OT_POSTGRES_APP_PASSWORD_SECRET_PATH` | Absolute path of the file with the password of the `othertongue` role, which the API uses. PostgreSQL reads it only at its first start. The database URL holds the same password. | none (required) | `/replace/with/absolute/path/to/postgres-app-password` | No (the file is secret) |
+| `OT_SMTP_PASSWORD_SECRET_PATH` | Absolute path of the file with the SMTP password on the Docker host. Compose mounts it as `/run/secrets/smtp_password`. Set it together with `OT_SMTP_USER` ([Turn on mail](deploy.md#turn-on-mail)). | `/dev/null` (an empty file) | `/replace/with/absolute/path/to/smtp-password` | No (the file is secret) |
 | `OT_EDGE_SUBNET_PREFIX` | First three numbers of the `/24` subnet of the network between Caddy and the API. Caddy has the address `.2` in it. Set it only if Docker says that the subnet overlaps another one. | `172.30.80` | `172.30.90` | No |
+
+The Compose file also passes these variables to the API. Their rows are in [Mail](#mail):
+
+- `OT_PUBLIC_ORIGIN`. The stack requires it, also when mail is off.
+- `OT_SMTP_HOST`, `OT_SMTP_PORT`, `OT_SMTP_TLS`, `OT_SMTP_ALLOW_PLAINTEXT`, `OT_SMTP_USER`, `OT_MAIL_FROM` and `OT_MAIL_REPLY_TO`. They are optional. Mail is off without `OT_SMTP_HOST`.
 
 The Compose file sets these variables of the services itself, so do not set them in the stack environment:
 
 - API: `OT_API_ADDR=0.0.0.0:8080`, `OT_LOG_FORMAT=json` and `OT_DATABASE_URL_FILE=/run/secrets/database_url` ([API](#api)).
+- API: `OT_SMTP_PASSWORD_FILE=/run/secrets/smtp_password`, only when `OT_SMTP_USER` is set.
 - API: `OT_TRUSTED_PROXY`, the fixed address of Caddy (`172.30.80.2` by default). The API does not read it yet. Bead OtherTongue-uei.39 adds the API support for it ([sign-in spec](specs/auth.md) section 6.1).
 - PostgreSQL: `POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password`.
 
-The stack passes no [mail](#mail) settings and no `OT_MIN_APP_BUILD` to the API, so mail is off. Bead OtherTongue-0kln adds the mail settings.
+The stack passes no `OT_MIN_APP_BUILD` to the API, so the API accepts every app build.
 
 The Caddyfile has one setting, `OT_FRONT_PROXY_RANGE`. The Compose file passes it to Caddy.
 
