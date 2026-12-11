@@ -9,6 +9,9 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "skipLibCheck": true,
+    // e2e/shots/run.ts runs in Node, which needs the extension in an import.
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
     "types": ["vite/client", "vite-plugin-pwa/client"]
   },
   "include": [
@@ -16,6 +19,7 @@
     "src/**/*.svelte",
     "vite.config.ts",
     "playwright.config.ts",
+    "screenshots.config.ts",
     "e2e/**/*.ts",
     "voice-check/*.ts"
   ]
