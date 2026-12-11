@@ -105,6 +105,20 @@ Without `OT_TEST_SMTP_HOST`, the Mailpit tests print `SKIPPED` and pass on your 
 
 CI runs Mailpit as a service container of the `rust` job. All other mail tests (limits, retries, logs) use a fake transport and need nothing.
 
+## Build number
+
+Each web build has a build number: the number of commits in the history of the built commit, `git rev-list --count HEAD` ([ADR-0015](adr/0015-api-versioning.md) section 4, rule 3). `apps/web/vite.config.ts` reads it and puts it in the app. The [API client](#api-client) sends it.
+
+So `npm run build`, `npm run dev:web`, `npm test` and `npm run test:e2e` need git and a full clone. In a shallow clone, or with no git (for example in a ZIP download of the code), they fail with `No build number`. There is no default number and no setting to give one. To fix a shallow clone, run:
+
+```bash
+git fetch --unshallow
+```
+
+In CI, each job that builds the web app checks out with `fetch-depth: 0`. A test in `npm run test:release` checks this. No Dockerfile builds the web app: the [Caddy image](deploy.md#caddy-image) copies the finished `apps/web/dist/`.
+
+A release run prints the build number in its run summary. A person adds it to the release notes ([Make a release](deploy.md#make-a-release)). To get the number of a release by hand, run `git rev-list --count <tag>` in a full clone.
+
 ## App build check
 
 Every request to a path under `/api/v1/` needs the header `OT-App-Build: <build>` ([ADR-0015](adr/0015-api-versioning.md) section 4). `<build>` is 1 to 15 digits, with no leading zero and no sign. When you call such a path by hand, add the header. No `/api/v1/` route exists yet, so for now this command gets `404`:
@@ -127,6 +141,8 @@ The check runs before authentication and before the API reads the body. A path w
 ## API client
 
 `packages/api-client` (`@othertongue/api-client`) generates the TypeScript client from the OpenAPI document ([ADR-0001](adr/0001-technology-stack.md)). The generator is `@hey-api/openapi-ts`. The app does not import the client yet.
+
+The client sends the `OT-App-Build` header on every request. `packages/api-client/src/runtime-config.ts` sets it, and `openapi-ts.config.ts` makes the generated client call it. The value is `__APP_BUILD__`, the [build number](#build-number) that the Vite config of the web app defines. A bundler that does not define it gets an error when it loads the client. Do not set the header anywhere else.
 
 | Path in `packages/api-client/` | Contents |
 |---|---|
@@ -708,7 +724,7 @@ The `CI` workflow also runs when a person publishes a GitHub release ([deploy.md
 | Order | Job | What it does |
 |---|---|---|
 | 1 | `Release check` | Checks the tag pattern, the pre-release flag and that the commit is on `main`. Chooses the pack mode. Fails if a higher version is already published, or while the run of an earlier release is not finished. Verifies the Caddy images of the last release and of the last strict release, and saves their pack manifests ([deploy.md](deploy.md#alpha-and-strict-releases)). It can only read. |
-| 2 | All the build and test jobs above | The same jobs as on a push to `main`. They start only if job 1 passes. In a release run, the image jobs also save their images, and `Caddy image (amd64)` builds the packs in the mode of the release with the [release check](#pack-mode-and-release-check). |
+| 2 | All the build and test jobs above | The same jobs as on a push to `main`. They start only if job 1 passes. In a release run, the image jobs also save their images, and `Caddy image (amd64)` builds the packs in the mode of the release with the [release check](#pack-mode-and-release-check), and prints the [build number](#build-number) in the run summary. |
 | 3 | `Release builds and tests passed` | Passes only if every job before it passed. |
 | 4 | `Push Caddy image (amd64)`, `Push API image (amd64)`, `Push API image (arm64)` | Wait for approval in the `release` environment. Each pushes one tested image with a `sha-*` tag and attests its digest. Nothing is built again. |
 | 5 | `Tag the release` | Makes the multi-architecture API image from the two digests, writes the version tags (Caddy last) and writes the digests in the run summary. It never moves a version tag, and writes none if a newer release has its version tag. |

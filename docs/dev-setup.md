@@ -6,7 +6,7 @@ This guide works on Windows, macOS and Linux.
 
 | Tool | Version | Install |
 |---|---|---|
-| Git | any recent | <https://git-scm.com/downloads> |
+| Git | any recent. Clone with the full history: the web app does not build in a shallow clone ([building.md, "Build number"](building.md#build-number)). | <https://git-scm.com/downloads> |
 | Node.js | 22.23.4+ or 24+ (`engines` in `package.json`; `.nvmrc` = 24, used by CI) | <https://nodejs.org/> or a version manager (fnm, nvm) |
 | Rust (rustup) | `rust-toolchain.toml` pins the version | Windows: `winget install Rustlang.Rustup`. macOS/Linux: <https://rustup.rs/> |
 | Python 3 + pre-commit | any recent (required) | `pip install pre-commit` |

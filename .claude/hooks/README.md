@@ -6,7 +6,7 @@ These hooks enforce the hard rules in [docs/factory.md](../../docs/factory.md). 
 
 | Hook | Event | What it does |
 |---|---|---|
-| `guard-git.mjs` | PreToolUse (Bash, PowerShell) | Blocks a commit on `main` or `master`. Blocks a push to `main` or `master`, and `git push --all` or `--mirror`. Blocks `--no-verify` on commit or push, `-n` on commit, and changes to `core.hooksPath`. Blocks `gh pr merge`, `gh stack merge` (also through `gh extension exec`, `gh-stack`, `gs` or a full path to `gh`) and `gh api .../pulls/<n>/merge`. Blocks the GraphQL merge and auto-merge mutations in `gh api`. Blocks a `gh alias set` that names `stack` or `merge`. Blocks `gh stack alias`. |
+| `guard-git.mjs` | PreToolUse (Bash, PowerShell) | Blocks a commit on `main` or `master`. Blocks a push to `main` or `master`, and `git push --all` or `--mirror`. Blocks `--no-verify` on commit or push, `-n` on commit, and changes to `core.hooksPath`. Blocks `gh pr merge` and `gh stack merge` (also through `gh extension exec`, `gh-stack`, `gs` or a full path to `gh`). Blocks the merge URLs `pulls/<n>/merge` and `repos/<owner>/<repo>/merges` in `gh api` and `curl`. Blocks the GraphQL merge and auto-merge mutations in `gh api`. Blocks a `gh alias set` that names `stack` or `merge`. Blocks `gh alias import`, `gh stack alias`, `gh-stack alias` and `gs alias`. |
 | `guard-secrets.mjs` | PreToolUse (Write, Edit, MultiEdit, NotebookEdit) | Blocks text that looks like a secret: private keys, tokens, API keys, JWTs, and URLs with a password for a non-local host. Blocks `.env` and `.envrc` files. Allows `.env.example`, `.env.sample` and `.env.template`. |
 | `check-format.mjs` | Stop | Runs `cargo fmt --all -- --check` if a `Cargo.toml` exists. Runs `npm run format:check` if `package.json` has that script. If a check fails, the agent must fix it before it stops. A tool that is not installed is skipped. The hook runs once for each stop. |
 
@@ -16,14 +16,35 @@ The `SessionStart` entry in `settings.json` (`bd prime`) belongs to beads, not t
 
 - It lexes the command. Text in quotes, PowerShell here-strings and bash heredocs is data, not commands. So a commit message that contains "gh pr merge" is allowed.
 - Bash uses `\` as the escape character. PowerShell uses `` ` ``.
-- It skips wrapper words such as `env`, `time`, `rtk` and `rtk proxy` before a command.
+- It skips the words `command`, `builtin`, `time`, `exec`, `nohup`, `rtk` and `rtk proxy` before a command.
+- It skips the wrappers `env`, `nice`, `sudo`, `timeout` and `xargs`, with their options. So it checks `timeout 60 gh pr merge 1` as `gh pr merge 1`.
+- It skips the shell keywords `if`, `then`, `elif`, `else`, `do`, `while`, `until` and `!` before a command.
+- It checks the command string of `bash -c`, `sh -c` (also `-lc`), `eval`, `iex`, `Invoke-Expression` and `cmd /c` with the same rules. It blocks a command with more than 5 such levels.
+- It checks `Start-Process` of `gh`, `gh-stack`, `gs` or `git`, with its argument list.
 - It follows `cd <dir>`, `git -C <dir>`, and `git checkout` or `git switch` inside one command. It checks the branch of the repository that the command acts on. This matters for builder agents that work in worktrees.
 
 ## Limits
 
 Codex runs no hook on text typed into a command that is already running.
 
-An agent can bypass these hooks, for example with `bash -c "git push origin main"` or `git push origin $(echo main)`. If the hook cannot read a directory that the command changes to, it checks the session directory instead. The hooks are the first line of defense. For commits and pushes, the second line is pre-commit, CI (gitleaks, formatters, linters) and GitHub branch protection on `main`. Branch protection does not stop an agent from merging a PR if the ruleset needs 0 approvals. For merges, the hook is the only control.
+The hooks guard against mistakes. They are not a sandbox, and an agent can bypass them. If the hook cannot read a directory that the command changes to, it checks the session directory instead. The hooks are the first line of defense. For commits and pushes, the second line is pre-commit, CI (gitleaks, formatters, linters) and GitHub branch protection on `main`. Branch protection does not stop an agent from merging a PR if the ruleset needs 0 approvals. For merges, the hook is the only control.
+
+### Known gaps
+
+`guard-git` does not block these:
+
+- `gh` or `git` that is run through a shell variable or `$(command -v gh)`.
+- A PowerShell `Set-Alias` or function.
+- A `gh` alias that is already in `config.yml`.
+- A custom wrapper or alias name, or a wrapper that is not in the lists above.
+- Another shell with a command string, such as `pwsh -Command` or `zsh -c`.
+- A command that a shell reads from a pipe, a heredoc or a file, such as `echo "gh pr merge 1" | bash`.
+- A PowerShell array in `@( )` as the argument list of `Start-Process`.
+- A GraphQL query that is read from a file.
+- A merge request from a program other than `gh` or `curl`, or a GraphQL mutation sent with `curl`.
+- Merge text that is built at run time, such as `git push origin $(echo main)`.
+
+In Codex, the merge text check blocks some of these.
 
 If `node` is missing, the hooks fail open: Claude Code and Codex both treat the error as non-blocking. Node.js 20 or later is a project requirement.
 

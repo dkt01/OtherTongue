@@ -1,7 +1,9 @@
+import { fileURLToPath } from 'node:url';
 import { defaultClientConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
+import { buildNumber } from './build-number.ts';
 import { workboxOptions } from './src/lib/pwa/workbox';
 
 export default defineConfig({
@@ -39,6 +41,11 @@ export default defineConfig({
       workbox: workboxOptions,
     }),
   ],
+  // The API client sends it as OT-App-Build (packages/api-client/src/runtime-config.ts). The
+  // dev server and the tests need it too. It fails in a shallow clone.
+  define: {
+    __APP_BUILD__: JSON.stringify(buildNumber(fileURLToPath(new URL('.', import.meta.url)))),
+  },
   build: {
     // scripts/check-bundle-size.mjs reads the manifest to find the initial chunks.
     manifest: true,
