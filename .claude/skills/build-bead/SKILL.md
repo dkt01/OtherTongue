@@ -74,7 +74,7 @@ Do this when an earlier session started the bead. Do not make a second branch or
    - First child of a parent that is a plain branch and not in a stack: the parent branch is checked out in its own bead worktree.
      - Find the checkout holding the parent branch with `git worktree list`. Check its recorded path and ownership in the parent bead.
      - If a checkout holds it, check that `git status` shows it clean and that the branch is pushed.
-     - If the factory owns the checkout and its path is verified, remove that exact worktree with `git worktree remove`.
+     - If the factory owns the checkout and its path is verified, remove that exact worktree with [Remove a worktree folder](../cleanup/SKILL.md#remove-a-worktree-folder).
      - If the host owns it or ownership is unknown, do not remove it. Stop and report that its owner must release the branch.
      - If no checkout holds the parent branch, fetch the remote and verify that the local parent ref matches its pushed ref.
      - Run `git worktree add <factory-root>/stack-<bottom-id> <parent-branch>`.

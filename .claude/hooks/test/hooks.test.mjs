@@ -4,7 +4,15 @@ import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  readFileSync,
+  existsSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 
 const hooks = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -414,6 +422,72 @@ test('guard-secrets allows local dev URLs, placeholders and normal code', () => 
     'fn main() { println!("hi"); }',
   ]) {
     assert.equal(run('guard-secrets.mjs', write('cfg.toml', content)), 0, content);
+  }
+});
+
+// ---------- guard-git: worktree removal ----------
+
+/** A repository with a linked worktree `wt/<name>`, and a folder outside it. */
+function worktreeFixture(name, { linked }) {
+  const root = mkdtempSync(join(tmpdir(), 'ot-hook-wt-'));
+  const repo = join(root, 'repo');
+  const wt = join(root, 'wt', name);
+  const outside = join(root, 'outside');
+  mkdirSync(repo);
+  mkdirSync(outside);
+  writeFileSync(join(outside, 'keep.txt'), 'x');
+  const g = (...a) => execFileSync('git', a, { cwd: repo, stdio: 'ignore' });
+  g('init', '-b', 'main');
+  g('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '--allow-empty', '-m', 'x');
+  g('worktree', 'add', wt, '-b', name);
+  mkdirSync(join(wt, 'node_modules', '@scope'), { recursive: true });
+  const link = join(wt, 'node_modules', '@scope', 'pkg');
+  if (linked) symlinkSync(outside, link, 'junction');
+  return { root, repo, wt, link };
+}
+
+function guardOn(platform, event) {
+  return spawnSync(process.execPath, [join(hooks, 'guard-git.mjs')], {
+    input: JSON.stringify(event),
+    encoding: 'utf8',
+    env: { ...process.env, NODE_ENV: 'test', OT_HOOK_PLATFORM: platform },
+  }).status;
+}
+
+test('on Windows, blocks git worktree remove of a worktree with a link', () => {
+  const { root, repo, wt, link } = worktreeFixture('abc', { linked: true });
+  try {
+    const path = wt.replaceAll('\\', '/');
+    for (const event of [
+      bash(`git worktree remove ${path}`, repo),
+      bash(`git worktree remove --force "${path}"`, repo),
+      bash(`git -C ${repo.replaceAll('\\', '/')} worktree remove ../wt/abc`, root),
+      bash(`cd ${path} && git worktree remove .`, repo),
+      // git accepts the last part of the path as the name of a worktree.
+      bash('git worktree remove abc', repo),
+      pwsh(`git worktree remove '${wt}'`, repo),
+      bash('git worktree remove "$WT"', repo),
+    ]) {
+      assert.equal(guardOn('win32', event), 2, event.tool_input.command);
+    }
+    assert.equal(guardOn('linux', bash(`git worktree remove ${path}`, repo)), 0);
+
+    // After the link is removed, the removal is allowed.
+    rmSync(link, { recursive: false, force: true });
+    assert.equal(guardOn('win32', bash(`git worktree remove ${path}`, repo)), 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('on Windows, allows git worktree remove of a worktree with no link', () => {
+  const { root, repo } = worktreeFixture('plain', { linked: false });
+  try {
+    assert.equal(guardOn('win32', bash('git worktree remove ../wt/plain', repo)), 0);
+    assert.equal(guardOn('win32', bash('git worktree remove no-such-worktree', repo)), 0);
+    assert.equal(guardOn('win32', bash('git worktree list', repo)), 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
 

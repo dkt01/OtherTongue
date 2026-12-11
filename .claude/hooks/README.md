@@ -6,7 +6,7 @@ These hooks enforce the hard rules in [docs/factory.md](../../docs/factory.md). 
 
 | Hook | Event | What it does |
 |---|---|---|
-| `guard-git.mjs` | PreToolUse (Bash, PowerShell) | Blocks a commit on `main` or `master`. Blocks a push to `main` or `master`, and `git push --all` or `--mirror`. Blocks `--no-verify` on commit or push, `-n` on commit, and changes to `core.hooksPath`. Blocks `gh pr merge` and `gh stack merge` (also through `gh extension exec`, `gh-stack`, `gs` or a full path to `gh`). Blocks the merge URLs `pulls/<n>/merge` and `repos/<owner>/<repo>/merges` in `gh api` and `curl`. Blocks the GraphQL merge and auto-merge mutations in `gh api`. Blocks a `gh alias set` that names `stack` or `merge`. Blocks `gh alias import`, `gh stack alias`, `gh-stack alias` and `gs alias`. |
+| `guard-git.mjs` | PreToolUse (Bash, PowerShell) | Blocks a commit on `main` or `master`. Blocks a push to `main` or `master`, and `git push --all` or `--mirror`. Blocks `--no-verify` on commit or push, `-n` on commit, and changes to `core.hooksPath`. Blocks `gh pr merge` and `gh stack merge` (also through `gh extension exec`, `gh-stack`, `gs` or a full path to `gh`). Blocks the merge URLs `pulls/<n>/merge` and `repos/<owner>/<repo>/merges` in `gh api` and `curl`. Blocks the GraphQL merge and auto-merge mutations in `gh api`. Blocks a `gh alias set` that names `stack` or `merge`. Blocks `gh alias import`, `gh stack alias`, `gh-stack alias` and `gs alias`. On Windows, blocks `git worktree remove` of a worktree that contains a junction or a symbolic link, because git deletes the files in the link target. Also blocks it if the path has a variable or a wildcard, or if a folder cannot be read. To remove such a worktree, follow [Remove a worktree folder](../skills/cleanup/SKILL.md#remove-a-worktree-folder). |
 | `guard-secrets.mjs` | PreToolUse (Write, Edit, MultiEdit, NotebookEdit) | Blocks text that looks like a secret: private keys, tokens, API keys, JWTs, and URLs with a password for a non-local host. Blocks `.env` and `.envrc` files. Allows `.env.example`, `.env.sample` and `.env.template`. |
 | `check-format.mjs` | Stop | Runs `cargo fmt --all -- --check` if a `Cargo.toml` exists. Runs `npm run format:check` if `package.json` has that script. If a check fails, the agent must fix it before it stops. A tool that is not installed is skipped. The hook runs once for each stop. |
 
@@ -43,6 +43,8 @@ The hooks guard against mistakes. They are not a sandbox, and an agent can bypas
 - A GraphQL query that is read from a file.
 - A merge request from a program other than `gh` or `curl`, or a GraphQL mutation sent with `curl`.
 - Merge text that is built at run time, such as `git push origin $(echo main)`.
+- `git worktree remove` with no path in the command (for example, `xargs` supplies it), or with a relative path after a `cd` to a variable.
+- Another command that deletes a folder and follows its links.
 
 In Codex, the merge text check blocks some of these.
 
@@ -54,4 +56,4 @@ If `node` is missing, the hooks fail open: Claude Code and Codex both treat the 
 npm run test:hooks
 ```
 
-The tests make temporary git repositories in the system temp folder. They use the variable `OT_HOOK_BRANCH` to set a branch without git. The hooks read this variable only when `NODE_ENV=test`.
+The tests make temporary git repositories in the system temp folder. They use the variable `OT_HOOK_BRANCH` to set a branch without git, and `OT_HOOK_PLATFORM` to run the Windows rules on another system. The hooks read these variables only when `NODE_ENV=test`.

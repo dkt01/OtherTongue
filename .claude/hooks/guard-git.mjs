@@ -5,7 +5,8 @@
 // so in that mode the guard blocks a bare interactive shell, and any text that
 // looks like a merge, quoted or not.
 // Blocks: commits on a protected branch, pushes to a protected branch,
-// skipping git hooks, and merging pull requests (only the human merges).
+// skipping git hooks, merging pull requests (only the human merges), and, on
+// Windows, `git worktree remove` of a worktree that contains a link.
 //
 // Merges are blocked as `gh pr merge`, `gh stack merge`, a merge URL or
 // mutation in `gh api`, a merge URL in `curl`, and the commands that install a
@@ -20,6 +21,8 @@
 // branch the command really acts on. It guards against mistakes and is not a
 // sandbox: see "Known gaps" in README.md.
 import { execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { isAbsolute, join } from 'node:path';
 import {
   readEvent,
   block,
@@ -40,6 +43,70 @@ function isLocalBranch(dir, name) {
     return true;
   } catch {
     return false;
+  }
+}
+
+// Test-only override: OT_HOOK_PLATFORM is used only when NODE_ENV=test.
+const platform =
+  (process.env.NODE_ENV === 'test' && process.env.OT_HOOK_PLATFORM) || process.platform;
+
+/** The first junction or symbolic link under `root`. Does not go into links. */
+function findLink(root) {
+  const pending = [root];
+  while (pending.length) {
+    const dir = pending.pop();
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch (e) {
+      if (e.code === 'ENOENT' || e.code === 'ENOTDIR') continue;
+      block(`cannot check "${dir}" for links (${e.code}). Do not remove the worktree.`);
+    }
+    for (const entry of entries) {
+      const path = join(dir, entry.name);
+      if (entry.isSymbolicLink()) return path;
+      if (entry.isDirectory()) pending.push(path);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The folders that `git worktree remove <target>` can mean: the path itself, or
+ * a worktree whose path ends with `target`.
+ */
+function worktreeFolders(dir, target) {
+  const folders = [resolveDir(dir, target)];
+  if (isAbsolute(target)) return folders;
+  const norm = (p) => p.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase();
+  try {
+    const list = execFileSync('git', ['worktree', 'list', '--porcelain'], {
+      cwd: dir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 5000,
+    });
+    for (const [, path] of list.matchAll(/^worktree (.+?)\r?$/gm))
+      if (norm(path).endsWith(`/${norm(target)}`)) folders.push(path);
+  } catch {
+    // Not a repository: git fails too.
+  }
+  return folders;
+}
+
+/** On Windows, `git worktree remove` deletes the files in the target of a junction. */
+function checkWorktreeRemove(dir, args) {
+  if (platform !== 'win32') return;
+  for (const target of args.filter((a) => !a.startsWith('-'))) {
+    if (/[$%*?]/.test(target.replace(/^\\\\\?\\/, '')))
+      block('give git worktree remove a literal path, so that the hook can check it for links.');
+    for (const folder of worktreeFolders(dir, target)) {
+      const link = findLink(folder);
+      if (link)
+        block(
+          `"${link}" is a link. git worktree remove deletes the files in its target, even outside the worktree. Follow "Remove a worktree folder" in .claude/skills/cleanup/SKILL.md.`,
+        );
+    }
   }
 }
 
@@ -297,6 +364,8 @@ function check(tokens, depth) {
   const sub = t[i];
   // Drop redirect tokens (2>&1, >out.txt) so they are not read as arguments.
   const args = t.slice(i + 1).filter((a) => !/^(\d*|&)[<>]/.test(a));
+
+  if (sub === 'worktree' && args[0] === 'remove') checkWorktreeRemove(dir, args.slice(1));
 
   if (sub === 'config' && args.some((a) => /^core\.hookspath$/i.test(a))) {
     block('do not change core.hooksPath. It skips git hooks.');
