@@ -1,14 +1,16 @@
 import { openContentDb, type Asset, type ContentDb, type Manifest, type PackRow } from './db';
 import { version as appVersion } from '../../../package.json';
 import { supportsApp } from './version';
+import { ASSETS_LIMIT, FILES_LIMIT, MANIFEST_LIMIT } from './limits';
 
 const PREFIX = 'ot-pack-';
 const FONT_CACHE = 'ot-pack-fonts';
-const MANIFEST_LIMIT = 256 * 1024;
-const ASSETS_LIMIT = 32 * 1024 * 1024;
-// Each file has its own deadline, so the count bounds how long an install can hold the lock.
-const FILES_LIMIT = 1024;
-const FETCH_TIMEOUT_MS = 30_000;
+/** A request fails when it gets no data for this long. */
+const STALL_TIMEOUT_MS = 30_000;
+// A request also has a total deadline that grows with its size limit. So a response that sends a
+// few bytes now and then cannot hold the pack lock without end.
+const BASE_DEADLINE_MS = 60_000;
+const MIN_BYTES_PER_SECOND = 1024;
 const cacheName = (id: string, version: number) => `${PREFIX}${id}-v${version}`;
 const fontKey = (hash: string) => new URL(`/__ot-font/${hash}`, location.origin).href;
 const isFont = (path: string) => /\.(woff2?|ttf|otf)$/i.test(path);
@@ -76,14 +78,20 @@ async function readBounded(
   if (url.origin !== location.origin) throw new Error('Pack URL must be same-origin');
   const controller = new AbortController();
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let expire = () => {};
   const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
+    expire = () => {
       controller.abort();
       void reader?.cancel().catch(() => {});
       reject(new Error('Pack fetch timed out'));
-    }, FETCH_TIMEOUT_MS);
+    };
   });
+  const total = setTimeout(expire, BASE_DEADLINE_MS + (limit / MIN_BYTES_PER_SECOND) * 1000);
+  let stall = setTimeout(expire, STALL_TIMEOUT_MS);
+  const progress = () => {
+    clearTimeout(stall);
+    stall = setTimeout(expire, STALL_TIMEOUT_MS);
+  };
   try {
     return await Promise.race([
       deadline,
@@ -99,6 +107,7 @@ async function readBounded(
           (response.url && new URL(response.url).origin !== location.origin)
         )
           throw new Error('Pack redirect refused');
+        progress();
         reader = response.body?.getReader();
         const chunks: Uint8Array[] = [];
         let length = 0;
@@ -106,6 +115,7 @@ async function readBounded(
           for (;;) {
             const result = await reader.read();
             if (result.done) break;
+            if (result.value.byteLength > 0) progress();
             length += result.value.byteLength;
             if (length > limit) {
               controller.abort();
@@ -125,8 +135,14 @@ async function readBounded(
       })(),
     ]);
   } finally {
-    if (timer) clearTimeout(timer);
+    clearTimeout(total);
+    clearTimeout(stall);
   }
+}
+
+async function sha256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 async function verified(
@@ -136,11 +152,7 @@ async function verified(
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; headers: Headers }> {
   const { bytes, headers } = await readBounded(url, size);
   if (bytes.byteLength !== size) throw new Error('Pack size mismatch');
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  const actual = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join(
-    '',
-  );
-  if (actual !== hash) throw new Error('Pack hash mismatch');
+  if ((await sha256Hex(bytes)) !== hash) throw new Error('Pack hash mismatch');
   return { bytes, headers };
 }
 
@@ -153,6 +165,55 @@ function cacheable(bytes: Uint8Array<ArrayBuffer>, served: Headers): Response {
   const type = served.get('Content-Type');
   if (type) headers.set('Content-Type', type);
   return new Response(bytes, { headers });
+}
+
+/**
+ * The response to cache for a file that this device already has. `undefined` if the slot does not
+ * hold it, or if the cached bytes do not match: the installer then downloads the file.
+ */
+async function cachedCopy(
+  slot: { cache: string; key: string },
+  file: Asset,
+): Promise<Response | undefined> {
+  try {
+    const hit = await (await caches.open(slot.cache)).match(slot.key);
+    if (!hit) return undefined;
+    const bytes = new Uint8Array(await hit.arrayBuffer());
+    if (bytes.byteLength !== file.byteLength || (await sha256Hex(bytes)) !== file.sha256)
+      return undefined;
+    return cacheable(bytes, hit.headers);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Put every file of a version into its cache, one at a time, so that only one file is in memory.
+ * A file with the same SHA-256 as one of the active version (or a font that is cached already)
+ * comes from the cache, not from the network (ADR-0002, "Service worker caching").
+ */
+async function cacheFiles(
+  files: Asset[],
+  packCache: string,
+  folder: URL,
+  old: { row: PackRow; folder: URL } | undefined,
+): Promise<void> {
+  const oldByHash = new Map(old?.row.files.map((file) => [file.sha256, file]));
+  // Every version gets its own cache, also when it has no files of its own.
+  await caches.open(packCache);
+  for (const file of files) {
+    const slot = assetSlot(file, packCache, folder);
+    const same = oldByHash.get(file.sha256);
+    const source = isFont(file.path)
+      ? slot
+      : old && same && assetSlot(same, cacheName(old.row.packId, old.row.version), old.folder);
+    let response = source && (await cachedCopy(source, file));
+    if (!response) {
+      const asset = await verified(new URL(file.path, folder), file.byteLength, file.sha256);
+      response = cacheable(asset.bytes, asset.headers);
+    }
+    await (await caches.open(slot.cache)).put(slot.key, response);
+  }
 }
 
 /** Install a version under the shared lock. Signatures are added in Alpha 1. */
@@ -223,54 +284,52 @@ async function install(
         new Set(records.map((record) => record.id)).size !== records.length
       )
         throw new Error('Pack content disagrees with manifest');
-      // Check every byte before changing IndexedDB or Cache Storage. A bad later
-      // asset must not leave earlier assets or staging rows behind.
-      const assets: { file: Asset; response: Response }[] = [];
-      for (const file of manifest.files) {
-        const url = new URL(file.path, folder);
-        const asset = await verified(url, file.byteLength, file.sha256);
-        assets.push({ file, response: cacheable(asset.bytes, asset.headers) });
-      }
       const key: [string, number] = [packId, version];
-      await db.transaction('rw', db.packs, db.packItems, async () => {
-        await db.packItems.where('[packId+version]').equals(key).delete();
-        await db.packs.put({ packId, version, state: 'staging', files: manifest.files });
-      });
-      for (let i = 0; i < records.length; i += 500) {
-        await db.packItems.bulkPut(
-          records
-            .slice(i, i + 500)
-            .map((data) => ({ packId, version, itemId: data.id as string, data })),
-        );
-        await afterChunk?.();
-      }
-      const packCache = cacheName(packId, version);
-      // Every version gets its own cache, also when it has no files of its own.
-      await caches.open(packCache);
-      for (const { file, response } of assets) {
-        const slot = assetSlot(file, packCache, folder);
-        await (await caches.open(slot.cache)).put(slot.key, response);
-      }
-      for (const file of manifest.files) {
-        const slot = assetSlot(file, packCache, folder);
-        if (!(await (await caches.open(slot.cache)).match(slot.key)))
-          throw new Error('Pack file missing from cache');
-      }
-      await db.transaction('rw', db.packs, db.packItems, db.activePacks, async () => {
-        if (
-          (await db.packs.get(key))?.state !== 'staging' ||
-          (await db.packItems.where('[packId+version]').equals(key).count()) !== records.length
-        )
-          throw new Error('Staged pack incomplete');
-        const previous = await db.activePacks.get(packId);
-        if (previous) await db.packs.update([packId, previous.version], { state: 'retired' });
-        await db.packs.update(key, { state: 'ready' });
-        await db.activePacks.put({
-          packId,
-          version,
-          highestVersion: Math.max(previous?.highestVersion ?? 0, version),
+      const oldRow = active && (await db.packs.get([packId, active.version]));
+      const old = oldRow && { row: oldRow, folder: new URL(`${oldRow.version}/`, root) };
+      try {
+        await db.transaction('rw', db.packs, db.packItems, async () => {
+          await db.packItems.where('[packId+version]').equals(key).delete();
+          await db.packs.put({ packId, version, state: 'staging', files: manifest.files });
         });
-      });
+        for (let i = 0; i < records.length; i += 500) {
+          await db.packItems.bulkPut(
+            records
+              .slice(i, i + 500)
+              .map((data) => ({ packId, version, itemId: data.id as string, data })),
+          );
+          await afterChunk?.();
+        }
+        const packCache = cacheName(packId, version);
+        await cacheFiles(manifest.files, packCache, folder, old);
+        for (const file of manifest.files) {
+          const slot = assetSlot(file, packCache, folder);
+          if (!(await (await caches.open(slot.cache)).match(slot.key)))
+            throw new Error('Pack file missing from cache');
+        }
+        await db.transaction('rw', db.packs, db.packItems, db.activePacks, async () => {
+          if (
+            (await db.packs.get(key))?.state !== 'staging' ||
+            (await db.packItems.where('[packId+version]').equals(key).count()) !== records.length
+          )
+            throw new Error('Staged pack incomplete');
+          const previous = await db.activePacks.get(packId);
+          if (previous) await db.packs.update([packId, previous.version], { state: 'retired' });
+          await db.packs.update(key, { state: 'ready' });
+          await db.activePacks.put({
+            packId,
+            version,
+            highestVersion: Math.max(previous?.highestVersion ?? 0, version),
+          });
+        });
+      } catch (error) {
+        // Remove what this try wrote, so that it takes no space. If this fails too, the next
+        // start does it (`recoverPacks`).
+        await removeRows(db, [{ packId, version }])
+          .then(() => cleanCaches(db))
+          .catch(() => {});
+        throw error;
+      }
       return 'installed';
     } finally {
       db.close();
@@ -286,7 +345,10 @@ export async function installLatestPack(
   return install(packId, undefined, base);
 }
 
-async function removeRows(db: ContentDb, rows: PackRow[]): Promise<void> {
+async function removeRows(
+  db: ContentDb,
+  rows: Pick<PackRow, 'packId' | 'version'>[],
+): Promise<void> {
   await db.transaction('rw', db.packs, db.packItems, async () => {
     for (const row of rows) {
       await db.packItems.where('[packId+version]').equals([row.packId, row.version]).delete();

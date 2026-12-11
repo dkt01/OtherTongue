@@ -5,7 +5,10 @@ import { sha256 } from '../hash.ts';
 import type { Corpus, Verification } from '../records.ts';
 import {
   ITEM_ID,
+  MAX_ASSET_BYTES,
+  MAX_MANIFEST_BYTES,
   MAX_PACK_BYTES,
+  MAX_PACK_FILES,
   MIN_APP_VERSION,
   PACK_ATTRIBUTION,
   PACK_LICENSE,
@@ -329,6 +332,32 @@ function fileList(assets: PackAsset[]): PackFileEntry[] {
   });
 }
 
+/** The app refuses a pack that passes one of these limits, so such a pack must not be built. */
+function assertAssetLimits(packId: string, files: PackFileEntry[]): void {
+  if (files.length > MAX_PACK_FILES) {
+    throw new PackError(
+      `pack "${packId}" has ${files.length} files; the app accepts at most ${MAX_PACK_FILES}`,
+    );
+  }
+  const total = files.reduce((sum, file) => sum + file.byteLength, 0);
+  if (total > MAX_ASSET_BYTES) {
+    throw new PackError(
+      `the files of pack "${packId}" are ${total} bytes; the app accepts at most ${MAX_ASSET_BYTES} (64 MiB)`,
+    );
+  }
+}
+
+/** The bytes of the manifest file. */
+export function manifestBytesOf(manifest: PackManifest): Buffer {
+  const bytes = Buffer.from(JSON.stringify(manifest), 'utf8');
+  if (bytes.byteLength > MAX_MANIFEST_BYTES) {
+    throw new PackError(
+      `the manifest of pack "${manifest.packId}" is ${bytes.byteLength} bytes; the app accepts at most ${MAX_MANIFEST_BYTES} (2 MiB)`,
+    );
+  }
+  return bytes;
+}
+
 /**
  * Build the pack and the manifest of one language. The result depends only on the input: no clock,
  * no locale and no file order.
@@ -370,6 +399,7 @@ export function buildPack({
   }
   const sorted = [...assets].sort((a, b) => compare(a.path, b.path));
   const files = fileList(sorted);
+  assertAssetLimits(packId, files);
   const contentSha256 = sha256(
     JSON.stringify({
       ...pack,
@@ -393,6 +423,6 @@ export function buildPack({
     minAppVersion: MIN_APP_VERSION,
     files,
   };
-  const manifestBytes = Buffer.from(JSON.stringify(manifest), 'utf8');
+  const manifestBytes = manifestBytesOf(manifest);
   return { pack, manifest, packBytes, manifestBytes, assets: sorted, contentSha256, leftOut };
 }

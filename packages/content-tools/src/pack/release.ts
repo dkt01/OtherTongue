@@ -1,5 +1,5 @@
 import type { Corpus } from '../records.ts';
-import { PackError } from './build.ts';
+import { manifestBytesOf, PackError } from './build.ts';
 import type { BuiltPack } from './build.ts';
 import type { PackManifest } from './format.ts';
 
@@ -125,6 +125,6 @@ export function recordOverrides(packs: BuiltPack[], overrides: string[]): void {
     built.manifest.leftOutOverride = overrides
       .filter((id) => id.startsWith(`${built.pack.language}-`))
       .sort();
-    built.manifestBytes = Buffer.from(JSON.stringify(built.manifest), 'utf8');
+    built.manifestBytes = manifestBytesOf(built.manifest);
   }
 }

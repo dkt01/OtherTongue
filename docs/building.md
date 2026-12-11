@@ -527,7 +527,18 @@ The default output folder is `apps/web/public/packs/`. Git ignores it. The web b
 
 Paths in `files` are relative to `<packId>/<version>/`. The list is empty until packs have audio and fonts. No signature file exists yet (bead OtherTongue-uei.30). The format types are in `packages/content-tools/src/pack/format.ts`.
 
-The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. A manifest can be at most 256 KiB. It can list at most 1,024 files, which can total at most 32 MiB. Each request has a 30-second deadline. If an update fails, the installed version stays active. At startup, the app removes incomplete and retired versions; no production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets.
+The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. If an update fails, the installed version stays active, and the app removes what the failed install wrote. At startup, the app removes incomplete and retired versions; no production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets.
+
+The pack build fails if a pack passes a size limit, because the app refuses such a pack. The limits are in `packages/content-tools/src/pack/format.ts` and `apps/web/src/lib/packs/limits.ts`. A content tool test keeps the two equal.
+
+| Item | Limit |
+|---|---|
+| `pack.json` | Below 2 MiB |
+| `manifest.json` | At most 2 MiB |
+| Entries in `files` | At most 4,096 |
+| Total size of the files in `files` | At most 64 MiB |
+
+The app downloads and checks one file at a time, and puts it in the cache of the new version. It does not download a file that has the same SHA-256 as a file of the active version: it copies that file from the cache. A request fails if it gets no data for 30 seconds. It also fails after a total time of 60 seconds plus 1 second for each KiB of its size limit. The size limit of a file is its `byteLength`, and that of the manifest is 2 MiB. So a large file on a slow connection can finish.
 
 #### What goes into a pack
 
