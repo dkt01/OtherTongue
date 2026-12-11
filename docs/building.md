@@ -246,7 +246,7 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | `recall.spec.ts` | The recall quiz item: typed answers in English letters and in Telugu script, also with no network; other spellings; the akshara differences; a spelling that fits two words; hints; keyboard-only use; and axe in both themes. |
 | `fold-time.spec.ts` | Loose guard for the progress fold: `rebuildProgress` plus `schedule` on 10,000 events at 4x CPU throttle, median of 10 runs, at most 300 ms ([progress spec](specs/progress.md) section 7). It does not measure the 100 ms budget on the reference phone. |
 | `offline.spec.ts` | [Service worker](#service-worker). With no network, the app shell, the Telugu font and an installed pack open after a reload. No request to `/api` is answered from a cache. The test serves a fixture pack to the app installer. |
-| `update.spec.ts` | The ["Update ready" notice](#a-new-version-of-the-app). Each test deploys a second build. It checks that only "Reload" loads the new version, "Later", keyboard-only use, no notice in a lesson, no network, a second tab, axe in both themes, and 320 px with 200% text. |
+| `update.spec.ts` | The ["Update ready" notice](#a-new-version-of-the-app). Each test deploys a second build. It checks that only "Reload" loads the new version, "Reload" right after the start, "Later", keyboard-only use, no notice in a lesson, no network, a second tab, axe in both themes, and 320 px with 200% text. |
 | `axe.spec.ts` | axe scan of the app in the light and dark themes, with the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA. One violation fails the test. A pass does not show that the app is accessible. |
 | `screenshots.spec.ts` | The capture of `npm run screenshots` ([PR screenshots](#pr-screenshots)): the image shows the page only, and the light and dark themes differ. It does not run the command. |
 | `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests, also after the fold-time guard. |
@@ -324,16 +324,16 @@ A new version waits until the user taps "Reload" (`registerType: 'prompt'`, [ADR
 |---|---|
 | The browser installs a new worker, or one was waiting before the start | The notice "Update ready" shows on the home screen, under the masthead. It does not take focus. Nothing reloads. |
 | A lesson is open | No notice. It shows when the learner leaves the lesson. |
-| "Reload" | The waiting worker takes over (`SKIP_WAITING`). The page loads again after the worker is active. |
+| "Reload" | The waiting worker takes over (`SKIP_WAITING`). The page loads again after the worker is active. The button dims (`aria-busy`) while it waits. If the worker is not active after 3 seconds, the page loads anyway (`RELOAD_FALLBACK_MS`). The request stays with the worker, so it activates after the load or at the next start. If it still waits, the notice shows again. |
 | "Later" | The notice stays hidden until the next app start. The focus goes to the page heading. A new load of the page shows the notice again. |
 | Two tabs are open, and one taps "Reload" | The other tab keeps its page and its lesson. It shows the notice when the learner is not in a lesson. Its "Reload" loads the page at once. |
 | The app is open for a long time | It asks for a new `sw.js` when it comes back to the front, and each hour. With no network, the check does nothing. |
 
-The new worker deletes the old precache files, and the server does not keep them. So the app loads the code of a lesson (`apps/web/src/lib/player/LessonPlayer.svelte` and `apps/web/src/lib/path/load`) as soon as it sees a new version, and a tab that another tab updated can still open a lesson. To add another lazy chunk, list it in `apps/web/src/main.ts`.
+The new worker deletes the old precache files, and the server does not keep them. So the app loads the code of a lesson as soon as it sees a new version. This code is in `apps/web/src/lib/player/LessonPlayer.svelte` and `apps/web/src/lib/path/load.ts`. A tab that another tab updated can then still open a lesson. To add another lazy chunk, list it in `apps/web/src/main.ts`.
 
 A device that has a build from before this change has no notice. Its new worker waits until all tabs of the app close. Settings has no update button yet. Design uei.42 plans one under "About".
 
-The test `apps/web/e2e/update.spec.ts` makes a second build with the Vite API and swaps what a small server serves. The helper `apps/web/e2e/lib/releases.ts` builds the second release in a temporary folder, so the test needs no other setup. A new Dexie schema version must handle `versionchange` in an old tab, because old and new tabs now run side by side (bead OtherTongue-r1ok).
+The test `apps/web/e2e/update.spec.ts` makes a second build with the Vite API and swaps what a small server serves. The helper `apps/web/e2e/lib/releases.ts` builds the second release in a temporary folder, so the test needs no other setup. Handle `versionchange` in each new Dexie schema version. Old and new tabs now run side by side (bead OtherTongue-r1ok).
 
 The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`.
 

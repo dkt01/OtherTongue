@@ -250,6 +250,12 @@
   margin: 0;
 }
 
+/* After the tap: the button looks dim, keeps its text and its focus ring. */
+.path .update-actions .button.pending {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 /* --- Layout --------------------------------------------------------------------------------- */
 
 .path .page {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CHECK_EVERY_MS, createAppUpdate } from './update.svelte';
+import { CHECK_EVERY_MS, createAppUpdate, RELOAD_FALLBACK_MS } from './update.svelte';
 
 class FakeWorker extends EventTarget {
   messages: unknown[] = [];
@@ -173,6 +173,37 @@ describe('"Reload"', () => {
     update.reload();
     expect(reloadPage).toHaveBeenCalledOnce();
     expect(worker.messages).toEqual([]);
+  });
+
+  it('ignores a second tap when another tab applied the new version', async () => {
+    const { container, update } = await ready();
+    container.registration.waiting = null;
+    update.reload();
+    update.reload();
+    expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
+  it('loads the page after the fallback time if the worker does not change state', async () => {
+    const { update, worker } = await ready();
+    update.reload();
+    expect(update.reloading).toBe(true);
+    vi.advanceTimersByTime(RELOAD_FALLBACK_MS - 1);
+    expect(reloadPage).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(reloadPage).toHaveBeenCalledOnce();
+    // The request stays with the worker, and a late state change does not reload again.
+    expect(worker.messages).toEqual([{ type: 'SKIP_WAITING' }]);
+    worker.become('activated');
+    vi.advanceTimersByTime(10 * RELOAD_FALLBACK_MS);
+    expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
+  it('does not use the fallback if the worker activated', async () => {
+    const { update, worker } = await ready();
+    update.reload();
+    worker.become('activated');
+    vi.advanceTimersByTime(10 * RELOAD_FALLBACK_MS);
+    expect(reloadPage).toHaveBeenCalledOnce();
   });
 
   it('in another tab does not reload this tab', async () => {

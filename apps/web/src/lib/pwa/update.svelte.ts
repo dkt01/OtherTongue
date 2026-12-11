@@ -10,6 +10,9 @@
 /** A tab that stays open asks for a new version this often. It also asks when it comes back. */
 export const CHECK_EVERY_MS = 60 * 60 * 1000;
 
+/** After "Reload", the page loads again after this time, even if the worker did not activate. */
+export const RELOAD_FALLBACK_MS = 3000;
+
 export interface UpdateEnvironment {
   /** `navigator.serviceWorker`. A browser or a page with no service worker has none. */
   container: ServiceWorkerContainer | undefined;
@@ -22,7 +25,17 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
   let registration: ServiceWorkerRegistration | undefined;
   let onready: () => void = () => {};
   let started = false;
-  let reloading = false;
+  let reloading = $state(false);
+  let pageLoaded = false;
+  let fallback: ReturnType<typeof setTimeout> | undefined;
+
+  /** Loads the page again one time, whatever asks for it first. */
+  function loadPage() {
+    clearTimeout(fallback);
+    if (pageLoaded) return;
+    pageLoaded = true;
+    reloadPage();
+  }
 
   function found() {
     if (ready) return;
@@ -85,6 +98,11 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
       setInterval(check, CHECK_EVERY_MS);
     },
 
+    /** True from the tap on "Reload" until the page loads again. */
+    get reloading() {
+      return reloading;
+    },
+
     /** The "Reload" button: lets the waiting worker take over, then loads the page again. */
     reload() {
       // A second tap while the page waits for the worker does nothing.
@@ -92,12 +110,16 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
       reloading = true;
       const worker = registration?.waiting;
       // Another tab applied the new version already.
-      if (!worker) return reloadPage();
+      if (!worker) return loadPage();
       worker.addEventListener('statechange', () => {
         // "redundant": a still newer version replaced this one. The next page offers it.
-        if (worker.state === 'activated' || worker.state === 'redundant') reloadPage();
+        if (worker.state === 'activated' || worker.state === 'redundant') loadPage();
       });
       worker.postMessage({ type: 'SKIP_WAITING' });
+      // Chromium sometimes does not activate the worker at once (cause not proven, bead
+      // OtherTongue-uei.49). The request stays with the worker: it activates after the page loads
+      // or at the next start. If it still waits then, the notice shows again.
+      fallback = setTimeout(loadPage, RELOAD_FALLBACK_MS);
     },
 
     /** The "Later" button: hides the notice until the next app start. */

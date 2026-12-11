@@ -84,7 +84,7 @@ Rules:
 ### 5. App behaviour on `update_required`
 
 1. The app stops sync. It keeps the outbox and all local data. It does not sign the user out.
-2. The app shows "Update needed". The message offers to load the new build (the service worker update).
+2. The app shows "Update needed". The message offers to load the new build (the service worker update). This is not the "Update ready" notice, which shows when a new build waits.
 3. The app does not retry the request until a new build runs.
 4. The app treats `update_required` the same on every path, also on auth paths.
 

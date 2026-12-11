@@ -29,8 +29,13 @@
     {#if shown}<strong>Update ready.</strong> Reload to use the new version. Your progress is saved.{/if}
   </p>
   {#if shown}
-    <div class="update-actions">
-      <button type="button" class="button primary" onclick={() => appUpdate.reload()}>
+    <div class="update-actions" aria-busy={appUpdate.reloading}>
+      <button
+        type="button"
+        class="button primary"
+        class:pending={appUpdate.reloading}
+        onclick={() => appUpdate.reload()}
+      >
         Reload
       </button>
       <button type="button" class="button" onclick={later}>Later</button>

@@ -40,9 +40,11 @@ const isNewVersion = async (page: Page) => (await page.locator(MARK).count()) ==
 const startLesson = (page: Page) => page.getByRole('button', { name: 'Start lesson' });
 
 /**
- * Waits until the page is quiet after a load. Chromium holds a worker back while the old worker
- * has a request in flight, so a "Reload" tap right after a load could wait a long time. This
- * made the test fail about 1 time in 100 runs.
+ * Work-around: waits until the page is quiet after a load. Without it, a "Reload" tap right after
+ * a load did not activate the waiting worker in about 3 of 300 runs under load (0 of 300 with it).
+ * The cause in Chromium is unproven (bead OtherTongue-uei.49). The app has a fallback for this
+ * (RELOAD_FALLBACK_MS), and one test below taps with no settle. The other tests settle, so they
+ * test one thing each.
  */
 const settle = (page: Page) => page.waitForLoadState('networkidle');
 
@@ -87,8 +89,8 @@ test('a new version shows the notice, and only "Reload" loads it', async ({ page
   );
   // It does not take the focus, and nothing reloads by itself.
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(focused);
-  // A fixed wait is deliberate: no event says that nothing happened, so the test gives a wrong
-  // reload one second to show. The checks after it prove that the page is the same.
+  // A fixed wait is deliberate. No event shows that a reload did not happen. The test waits
+  // one second, then checks that the document is the same and still the old version.
   await page.waitForTimeout(1000);
   expect(await sameDocument(page)).toBe(true);
   expect(await isNewVersion(page)).toBe(false);
@@ -97,6 +99,24 @@ test('a new version shows the notice, and only "Reload" loads it', async ({ page
   await expect.poll(() => isNewVersion(page).catch(() => false)).toBe(true);
   await expect(h1(page)).toBeVisible();
   await expect(notice(page)).toHaveCount(0);
+});
+
+test('"Reload" right after the app starts loads the new version, with no settle', async ({
+  page,
+  site,
+}) => {
+  await openApp(page);
+  site.deploy();
+  await comeBack(page);
+  await waitingWorker(page);
+  await page.reload();
+  await expect(reload(page)).toBeVisible();
+  // No settle here. The fallback (3 s) loads the page if the worker does not activate at once.
+  const start = Date.now();
+  await reload(page).click();
+  await expect.poll(() => isNewVersion(page).catch(() => false), { timeout: 8000 }).toBe(true);
+  console.log(`update-timing: new version after ${Date.now() - start} ms`);
+  await expect(h1(page)).toBeVisible();
 });
 
 test('"Later" hides the notice until the next app start, with the keyboard only', async ({
