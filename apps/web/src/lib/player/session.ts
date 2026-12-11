@@ -5,6 +5,7 @@
  */
 import { canContinue, hasAudioFacet, isOpen, type LessonEngine } from '../lesson/engine';
 import type { Action, EngineEvent, EngineState, LessonInput, StepState } from '../lesson/types';
+import { allPicked, inSendOrder, usesUnheardTile } from './matching';
 
 export type AnswerValue = Extract<Action, { type: 'answer' }>['value'];
 
@@ -30,7 +31,7 @@ export interface Session {
   readonly failed: Readonly<Record<number, boolean>>;
   /** Answers that the learner has not checked yet, by position. */
   readonly drafts: Readonly<Record<number, AnswerValue[]>>;
-  /** Audio choices that the learner listened to, by position. */
+  /** Audio choices and audio tiles that the learner listened to, by position. */
   readonly played: Readonly<Record<number, readonly string[]>>;
 }
 
@@ -91,29 +92,36 @@ export function act(engine: LessonEngine, session: Session, action: Action, soun
 }
 
 /**
- * True if the drafted choice is audio that the learner has not listened to. Such a choice is not
- * their answer yet. The other choices need no listening (ADR-0010 section 5, rule 12).
+ * True if the draft uses audio that the learner has not listened to: the drafted choice, or an
+ * audio tile of a matching step. It is not their answer yet. The other choices need no listening
+ * (ADR-0010 section 5, rule 12).
  */
 export function needsListen(session: Session): boolean {
   const { position, step } = session.engine;
+  const draft = session.drafts[position] ?? [];
+  const played = session.played[position] ?? [];
+  if (step?.kind === 'matching') return usesUnheardTile(step.quiz, draft, played);
   if (step?.kind !== 'choice' || step.quiz.type !== 'recognition') return false;
   if (step.quiz.answer !== 'audio') return false;
-  const choice = session.drafts[position]?.[0];
-  return typeof choice === 'string' && !session.played[position]?.includes(choice);
+  const choice = draft[0];
+  return typeof choice === 'string' && !played.includes(choice);
 }
 
-/** The learner listened to one choice of the current step. */
+/** The learner listened to one choice or one audio tile of the current step. */
 export function markPlayed(session: Session, ref: string): Session {
   const { position, step } = session.engine;
-  if (step?.kind !== 'choice' || !step.options.includes(ref)) return session;
+  const refs =
+    step?.kind === 'choice' ? step.options : step?.kind === 'matching' ? step.quiz.pairs : [];
+  if (!refs.includes(ref)) return session;
   const before = session.played[position] ?? [];
   if (before.includes(ref)) return session;
   return { ...session, played: { ...session.played, [position]: [...before, ref] } };
 }
 
 /**
- * "Check": sends each drafted answer. `changed` is false for no answer, a blank one or an audio
- * choice that the learner has not listened to, so the player can ask for one.
+ * "Check": sends each drafted answer. `changed` is false for no answer, a blank one, a matching step
+ * with a row that has no pick, or audio that the learner has not listened to, so the player can ask
+ * for it.
  */
 export function check(
   engine: LessonEngine,
@@ -122,13 +130,35 @@ export function check(
 ): Change & { changed: boolean } {
   let current = session;
   const events: EngineEvent[] = [];
-  if (needsListen(session)) return { session, events, changed: false };
-  for (const value of session.drafts[session.engine.position] ?? []) {
-    const result = act(engine, current, { type: 'answer', value }, sound);
+  const unchanged = { session, events, changed: false };
+  const { position, step } = session.engine;
+  let values = session.drafts[position] ?? [];
+  if (needsListen(session)) return unchanged;
+  if (step?.kind === 'matching') {
+    if (!allPicked(step, values)) return unchanged;
+    values = inSendOrder(values);
+  }
+  const send = (action: Action) => {
+    const result = act(engine, current, action, sound);
     current = result.session;
     events.push(...result.events);
-  }
+  };
+  for (const value of values) send({ type: 'answer', value });
+  // One "Check" ends a matching step (design screen 12). The engine keeps a step with a wrong pair
+  // open, so `reveal` closes it. Every pair has its outcome by now, so this adds no record.
+  const after = current.engine.step;
+  if (after?.kind === 'matching' && !after.closed) send({ type: 'reveal' });
   return { session: current, events, changed: current !== session };
+}
+
+/**
+ * "Show answer". It drops the picks of a matching step, so that the result does not mark a pick
+ * that the learner did not check.
+ */
+export function reveal(engine: LessonEngine, session: Session, sound: Sound): Change {
+  const { step } = session.engine;
+  const base = step?.kind === 'matching' && !step.closed ? setDraft(session, []) : session;
+  return act(engine, base, { type: 'reveal' }, sound);
 }
 
 /**

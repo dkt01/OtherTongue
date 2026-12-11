@@ -193,6 +193,7 @@
 }
 
 .lesson button:focus-visible,
+.lesson select:focus-visible,
 .lesson dialog p:focus-visible,
 .lesson summary:focus-visible,
 .lesson h1:focus-visible,
@@ -521,9 +522,73 @@
   align-items: center;
 }
 
-.lesson ul.pairs {
+/* --- Matching: one native select for each left tile ----------------------------------------- */
+
+.lesson .mrow {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, max-content) minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  margin: 0.375rem 0;
+}
+
+.lesson .sounds {
   list-style: none;
   padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.lesson .sounds li,
+.lesson div.tile {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lesson .mrow select {
+  width: 100%;
+  min-height: 52px;
+  font: inherit;
+  font-size: 1.15rem;
+  padding: 0.375rem 0.75rem;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.lesson .mrow select.te {
+  font-family: var(--font-te);
+}
+
+/* The pick stays easy to read after the result. A dashed border says that it takes no input. */
+.lesson .mrow select:disabled {
+  color: var(--fg);
+  opacity: 1;
+  border-style: dashed;
+}
+
+.lesson .mrow .res {
+  grid-column: 2;
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+  font-weight: 600;
+}
+
+.lesson .mrow .res.muted {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.lesson .mrow .res.ok {
+  color: var(--ok);
+}
+
+.lesson .mrow .res.bad {
+  color: var(--bad);
 }
 
 .lesson table {

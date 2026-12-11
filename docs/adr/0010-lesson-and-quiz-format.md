@@ -202,7 +202,9 @@ Rules:
 9. **Tracing (Q1).** The player shows the letter in the primary font as a guide and owns the drawing canvas. For a vowel-sign item, the guide is the whole carrier syllable. v1 has no stroke check, no score, no review record and no SRS entry. "Done" works with no tracing, so a learner who cannot trace is not blocked (curriculum A13). A later ADR adds stroke grading.
 10. A type that is not in v1 is not in the schema enum. The validator rejects it.
 11. Speaking is not a quiz type. `say_aloud` steps are not scored.
-12. **Audio choices.** In a `recognition` step with an `audio` answer facet, a choice is the learner's answer only after the learner listened to it. The learner does not need to listen to the other choices. The player applies this rule (bead OtherTongue-6l7.56). Added 2026-12-08. The human's words (PR #96): "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options".
+12. **Listen first.** The player applies this rule to audio choices and to audio tiles.
+    - **Audio choices.** In a `recognition` step with an `audio` answer facet, a choice is the learner's answer only after the learner listened to it. The learner does not need to listen to the other choices (bead OtherTongue-6l7.56). Added 2026-12-08. The human's words (PR #96): "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options".
+    - **Matching tiles.** A tile is one side of one pair on the screen. In a `matching` step, the learner must listen to an audio-only tile before they can select it. A tile with both written and spoken parts needs no listening. In v1 a tile shows one facet, so only a tile of an `audio` side is audio-only (bead OtherTongue-6l7.60). Added 2026-12-10. The human's words, in chat: "if the tile has both written and spoken components, the user does not have to listen to the audio to choose it" (2026-12-09) and "yes, user must listen to audio before selecting" (2026-12-10).
 
 ## 6. Verified state and strict mode
 

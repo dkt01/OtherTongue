@@ -269,7 +269,7 @@
   function reveal() {
     clearMessages();
     feedbackKey += 1;
-    apply(run.act(engine, session!, { type: 'reveal' }, sound));
+    apply(run.reveal(engine, session!, sound));
     void focus('[data-main]');
   }
 

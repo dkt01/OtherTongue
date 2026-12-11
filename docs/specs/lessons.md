@@ -433,6 +433,13 @@ Review facets: a recall answer facet is `script`; a listening prompt is `audio`;
 
 The lesson player is in `apps/web/src/lib/player/`. It sends `look-back` when the learner presses "Back" (or makes the back gesture) on an open scored step. It does not send it for a reading version or after a playback failure. It maps each intent to a stored event with `toEventInput` (`record.ts`). A quiz type gets its answer controls by one entry in `quiz-items.ts`.
 
+The matching item has one select for each left side, and the learner checks all rows at once:
+
+1. "Check" needs a pick in every row. Two rows can have the same pick.
+2. The player sends one `answer` for each row, the wrong pairs first. The engine takes no attempt on a right side that is already matched, so the other order can lose a wrong answer.
+3. The engine keeps a step with a wrong pair open. The player then sends `reveal`, which closes the step and makes no record, because each pair has its outcome. So the learner has one try.
+4. The learner cannot select an audio-only tile before they play it (ADR-0010 section 5, rule 12).
+
 Rules for the caller:
 
 1. `LessonInput` holds only resolved records. Read them in one transaction through the active-pack pointer.

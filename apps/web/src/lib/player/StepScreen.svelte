@@ -11,6 +11,7 @@
   import Icon from './Icon.svelte';
   import type { Items } from './items';
   import ItemList from './ItemList.svelte';
+  import { isSkipped } from './matching';
   import * as messages from './messages';
   import { ignoreKeyRepeat } from './press';
   import QuizPrompt from './QuizPrompt.svelte';
@@ -268,7 +269,7 @@
         <p class="muted" role="status">
           {messages.readingNote(reading, sound.on && !earlier, voice.recheck)}
         </p>
-      {:else if !cannotAnswer && !('outcome' in step && step.outcome === 'skipped')}
+      {:else if !cannotAnswer && !isSkipped(step)}
         {@const QuizItem = quizItemFor(step.quiz.type)}
         <QuizItem
           {step}
@@ -280,6 +281,7 @@
           onsubmit={() => mainElement?.click()}
           focusMain={() => mainElement?.focus()}
           number={view + 1}
+          played={session.played[view] ?? []}
           onplayed={playedChoice}
           onfail={() => void failChoice()}
         />

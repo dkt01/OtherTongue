@@ -54,7 +54,7 @@ Amended 2026-12-08 (bead OtherTongue-6l7.63, PR #96). The human answered the 4 q
 | # | The human's words | What changed |
 |---|---|---|
 | OQ1 | "OQ1 - Section 2 rule 3 should apply to all quiz types, not just those three listed" | Section 2, rule 3: a `matching` event also replaces the facets. Section 5, step 5. Section 4, rule 2 no longer conflicts (bead OtherTongue-7q0). |
-| OQ2 | "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options" | Section 5, step 4: a choice that is never heard, and an `accepts` item, need no audio. The player rule is [ADR-0010](0010-lesson-and-quiz-format.md) section 5, rule 12. |
+| OQ2 | "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options" | Section 5, step 4: a choice that is never heard, and an `accepts` item, need no audio. The player rule for audio choices is [ADR-0010](0010-lesson-and-quiz-format.md) section 5, rule 12. These words are about the choices of a `recognition` step. Later chat answers, quoted in that rule, added audio-only `matching` tiles to it (2026-12-10, bead OtherTongue-6l7.60). They do not change section 5, step 4, because a due review is never a `matching` step. |
 | OQ3 | "OQ3 - Yes, it counts" | Section 5, rule 7: the due count includes the steps of draft lessons. |
 | OQ4 | "OQ4 - It is acceptable to reject bad data.  A lesson should not be updated while it's in progress" | Section 3, step 1 and section 4, rule 2: the scheduler checks the whole payload. Section 5, rule 8: due reviews are fixed at lesson start. |
 
@@ -254,7 +254,7 @@ Each question has a recommended default. The ADR text uses the default.
 - **Amendments that other documents need:**
   - [curriculum.md](../curriculum.md) section 3, rule 4 and [pedagogy.md](../pedagogy.md) section 9, principle 8: an item enters the review schedule at its first scored quiz answer (section 1). It does not enter when it is met. pm adds this change to the curriculum amendment bead of ADR-0010 (not created yet).
   - [ADR-0010](0010-lesson-and-quiz-format.md) section 7, rule 2: a due-review step is copied only from a lesson that the learner completed. If no step matches the facets, any source step for the ref is used (section 5, steps 4 and 5). The facets are those of the latest review of any quiz type (section 2, rule 3). A pointer line is under the rule.
-  - ADR-0010 section 5: the player rule for audio choices (amendment of 2026-12-08). It is rule 12.
+  - ADR-0010 section 5: the player rule for audio choices (amendment of 2026-12-08). It is rule 12. Since 2026-12-10, rule 12 also covers audio-only `matching` tiles.
   - ADR-0010 section 10, rule 7: section 4 of this ADR fixes the `srs.reviewed` payload. Bead OtherTongue-6l7.26 copies it and does not choose it again.
   - [ADR-0002](0002-offline-storage-and-sync.md), derived state table, row "SRS reviews (future)": a link to this ADR. This PR adds the link.
   - [lessons.md](../specs/lessons.md), spec question 2: answered by section 1, rule 5. This PR adds the link.

@@ -23,7 +23,7 @@ export function readingNote(reading: ReadingReason, soundOn: boolean, recheck = 
     : 'Sound steps show as a reading version while Sound is off.';
 }
 
-const NOUN: Record<Facet, string> = {
+export const NOUN: Record<Facet, string> = {
   script: 'word',
   gloss: 'meaning',
   romanization: 'romanization',
@@ -81,7 +81,7 @@ export const LISTEN_FIRST = 'Play the answer you chose before you check it.';
 /** What "Check" says when there is nothing to check. */
 export function needAnswer(step: StepState): string {
   if (step.kind === 'recall') return 'Type an answer.';
-  if (step.kind === 'matching') return 'Match the words first.';
+  if (step.kind === 'matching') return 'Choose a match in every row.';
   return 'Choose an answer.';
 }
 

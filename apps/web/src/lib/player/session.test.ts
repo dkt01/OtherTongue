@@ -66,23 +66,6 @@ describe('check', () => {
     expect(result.changed).toBe(false);
     expect(result.events).toEqual([]);
   });
-
-  it('gives a new state for the same wrong matching pair again', () => {
-    const matching: Quiz = {
-      type: 'matching',
-      pairs: ['te-amma', 'te-akka'],
-      left: 'script',
-      right: 'gloss',
-    };
-    const first = check(
-      engine,
-      setDraft(start([matching]), [{ left: 'te-amma', right: 'te-akka' }]),
-      on,
-    );
-    const second = check(engine, first.session, on);
-    expect(second.changed).toBe(true);
-    expect(second.events).toEqual([]);
-  });
 });
 
 describe('Back', () => {

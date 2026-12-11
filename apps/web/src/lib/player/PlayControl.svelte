@@ -4,7 +4,7 @@
   While it speaks, the icon is a stop sign and a press stops it. The name does not change.
 
   The name follows ADR-0006 D12 rule 5: in a quiz, "Play audio, item N", which gives no answer away.
-  An audio choice is "Play audio, choice N".
+  An audio choice is "Play audio, choice N". An audio tile of a matching step is "Play audio, sound N".
   In a lesson step with both helpers off, the name is the Telugu word, and the meaning is the
   accessible description.
 -->
@@ -32,8 +32,8 @@
     hint?: string;
     /** In a quiz: the step number and the item to speak. */
     quiz?: { number: number; item: ItemView };
-    /** An audio choice: its item and its number in the list. */
-    choice?: { number: number; item: ItemView };
+    /** An audio choice, or an audio tile of a matching step: its item and its number in the list. */
+    choice?: { number: number; item: ItemView; noun?: 'sound' };
     /** The audio played to its end. */
     onplayed?: () => void;
     onfail: () => void;
@@ -76,7 +76,12 @@
       <span>Play <span lang="te">{item.script}</span>{hint ? ` (${hint})` : ''}</span>
     {:else if choice}
       <!-- The short text fits beside the choice. The name still starts with it (WCAG 2.5.3). -->
-      <span>Play<span class="visually-hidden"> audio, choice {choice.number}</span></span>
+      <span>
+        Play<span class="visually-hidden">
+          audio, {choice.noun ?? 'choice'}
+          {choice.number}
+        </span>
+      </span>
     {:else}
       Play audio, item {quiz?.number}
     {/if}
