@@ -483,6 +483,14 @@ test('on Windows, allows git worktree remove of a worktree with no link, and hel
     for (const event of [
       bash('git worktree remove ../wt/plain', repo),
       bash(`git worktree remove "${wt}" 2>&1`, repo),
+      // The file after a redirect is not a target.
+      bash(`git worktree remove "${wt}" > log.txt`, repo),
+      bash(`git worktree remove "${wt}" 2>> log.txt < in.txt`, repo),
+      // An absolute path does not need the current folder.
+      bash(`cd - && git worktree remove "${wt}"`, repo),
+      bash('cd - && cd "' + repo + '" && git worktree remove ../wt/plain', repo),
+      // A `cd` in a child shell does not carry over.
+      bash('bash -c "cd -"; git worktree remove ../wt/plain', repo),
       bash('git worktree remove plain', repo),
       bash('git worktree remove -h', repo),
       bash('git worktree remove --help', repo),
@@ -497,9 +505,22 @@ test('on Windows, allows git worktree remove of a worktree with no link, and hel
 
 test('on Windows, blocks git worktree remove if it cannot know the folder', () => {
   // No link here: each command is blocked only because the folder is unknown.
-  const { root, repo } = worktreeFixture('plain', { linked: false });
+  const { root, repo, wt } = worktreeFixture('plain', { linked: false });
+  writeFileSync(join(repo, 'wt.txt'), wt);
   try {
     for (const event of [
+      // xargs adds paths that the hook cannot see.
+      bash('xargs git worktree remove < wt.txt', repo),
+      bash(`cat wt.txt | xargs -n 1 git worktree remove --force "${wt}"`, repo),
+      // A file is not a worktree folder, and the file after `<` is not a target.
+      bash('git worktree remove wt.txt', repo),
+      bash('git worktree remove < wt.txt', repo),
+      // The hook does not know the folder after these.
+      bash('cd - && git worktree remove ../wt/plain', repo),
+      bash('cd && git worktree remove ../wt/plain', repo),
+      bash('popd && git worktree remove ../wt/plain', repo),
+      bash('cd - && cd . && git worktree remove ../wt/plain', repo),
+      pwsh('Pop-Location; git worktree remove ../wt/plain', repo),
       // No path: the lexer splits at a parenthesis and a backtick.
       bash('git worktree remove', repo),
       bash('git worktree remove --force', repo),
@@ -527,6 +548,29 @@ test('on Windows, blocks git worktree remove if it cannot know the folder', () =
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test(
+  'on Windows, blocks an MSYS path, which Node resolves to another folder',
+  { skip: process.platform !== 'win32' },
+  () => {
+    const { root, repo, wt } = worktreeFixture('msys', { linked: false });
+    try {
+      // Without the drive, Node finds this folder, but Git Bash does not mean it.
+      const path = wt.replaceAll('\\', '/').replace(/^[a-z]:/i, '');
+      for (const command of [
+        `git worktree remove "${path}"`,
+        `cd "${path}" && git worktree remove .`,
+        `git -C "${path}" worktree remove .`,
+      ]) {
+        assert.equal(guardOn('win32', bash(command, repo)), 2, command);
+      }
+      const drive = wt.replaceAll('\\', '/').replace(/^([a-z]):/i, '/$1');
+      assert.equal(guardOn('win32', bash(`git worktree remove "${drive}"`, repo)), 0, drive);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+);
 
 // Windows ignores chmod, and root can read every folder.
 const cannotLockFolder = process.platform === 'win32' || process.getuid?.() === 0;

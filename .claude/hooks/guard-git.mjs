@@ -22,7 +22,7 @@
 // branch the command really acts on. It guards against mistakes and is not a
 // sandbox: see "Known gaps" in README.md.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import {
   readEvent,
@@ -98,20 +98,43 @@ function worktreeFolders(dir, target) {
   return folders;
 }
 
+function isDirectory(path) {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+// Git Bash maps `/tmp/x` to a folder that Node does not know. `/c/x` is drive C.
+// Uses the real platform: on Linux, `/tmp/x` is a normal path.
+const isMsysPath = (p) => process.platform === 'win32' && /^\/(?![a-z](\/|$))/i.test(p);
+
+/** True if the folder is unknown after a change to `path`. No path: `cd`, `cd -`. */
+const losesFolder = (lost, path) => !path || isMsysPath(path) || (lost && !isAbsolute(path));
+
+// A redirect with a space before its file: `<`, `>`, `2>>`.
+const BARE_REDIRECT = /^(\d*|&)(<+|>+&?)$/;
+const REDIRECT = /^(\d*|&)[<>]/;
+
 /** On Windows, `git worktree remove` deletes the files in the target of a junction. */
-function checkWorktreeRemove(dir, args) {
+function checkWorktreeRemove(dir, args, { lost, xargs }) {
   if (platform !== 'win32') return;
   const literal =
     'Give git worktree remove the literal absolute path of the worktree, in quotes, so that the hook can check it for links.';
+  if (xargs) block(`do not run git worktree remove with xargs. ${literal}`);
   // `$(...)` leaves an empty token: the lexer splits at the parenthesis.
-  const targets = args.filter((a) => a && !a.startsWith('-'));
+  const targets = args.filter(
+    (a, i) => a && !a.startsWith('-') && !REDIRECT.test(a) && !BARE_REDIRECT.test(args[i - 1]),
+  );
   if (!targets.length && !args.some((a) => a === '-h' || a === '--help')) block(literal);
   for (const target of targets) {
     // The shell expands these. `~` counts only at the start: RUNNER~1 is a real name.
     if (target.startsWith('~') || /[$%*?]/.test(target.replace(/^\\\\\?\\/, ''))) block(literal);
+    if (isMsysPath(target)) block(literal);
     // A relative path needs the folder that git runs in.
-    if (!isAbsolute(target) && !existsSync(dir)) block(literal);
-    const folders = worktreeFolders(dir, target).filter((f) => existsSync(f));
+    if (!isAbsolute(target) && (lost || !isDirectory(dir))) block(literal);
+    const folders = worktreeFolders(dir, target).filter(isDirectory);
     if (!folders.length)
       block(
         `cannot find the folder "${target}". ${literal} If the folder is already gone, use git worktree prune.`,
@@ -162,6 +185,7 @@ const isInteractive = (args) =>
 
 const baseCwd = event.cwd || process.cwd();
 let cwd = baseCwd;
+let cwdLost = false; // true after a directory change that the hook cannot follow
 const branchOverride = new Map(); // dir -> branch set by checkout/switch earlier in this command
 
 function branchIn(dir) {
@@ -257,9 +281,9 @@ function checkScript(script, dialect, depth = 0) {
 
 /** A child shell: a `cd` inside it does not change the directory of the outer command. */
 function inChildShell(run) {
-  const outer = cwd;
+  const outer = [cwd, cwdLost];
   run();
-  cwd = outer;
+  [cwd, cwdLost] = outer;
 }
 
 function check(tokens, depth) {
@@ -309,7 +333,12 @@ function check(tokens, depth) {
   // Directory changes.
   if (/^(cd|pushd|Set-Location|sl|Push-Location)$/i.test(head)) {
     const target = t.slice(1).find((a) => !a.startsWith('-'));
+    cwdLost = losesFolder(cwdLost, target);
     if (target) cwd = resolveDir(cwd, target);
+    return;
+  }
+  if (/^(popd|Pop-Location)$/i.test(head)) {
+    cwdLost = true;
     return;
   }
 
@@ -363,10 +392,12 @@ function check(tokens, depth) {
 
   // git global options.
   let dir = cwd;
+  let lost = cwdLost;
   let i = 1;
   while (i < t.length && t[i].startsWith('-')) {
     const opt = t[i];
     if (opt === '-C') {
+      lost = losesFolder(lost, t[i + 1] ?? '.');
       dir = resolveDir(dir, t[i + 1] ?? '.');
       i += 2;
     } else if (opt === '-c') {
@@ -379,9 +410,14 @@ function check(tokens, depth) {
   }
   const sub = t[i];
   // Drop redirect tokens (2>&1, >out.txt) so they are not read as arguments.
-  const args = t.slice(i + 1).filter((a) => !/^(\d*|&)[<>]/.test(a));
+  const args = t.slice(i + 1).filter((a) => !REDIRECT.test(a));
 
-  if (sub === 'worktree' && args[0] === 'remove') checkWorktreeRemove(dir, args.slice(1));
+  if (sub === 'worktree' && args[0] === 'remove') {
+    const wrappers = tokens.slice(0, tokens.length - t.length);
+    const xargs = wrappers.some((w) => w.match(WRAPPER)?.[1].toLowerCase() === 'xargs');
+    // The raw tokens: the check needs each redirect to find the file after it.
+    checkWorktreeRemove(dir, t.slice(t.indexOf('remove', i + 1) + 1), { lost, xargs });
+  }
 
   if (sub === 'config' && args.some((a) => /^core\.hookspath$/i.test(a))) {
     block('do not change core.hooksPath. It skips git hooks.');
@@ -442,6 +478,7 @@ function check(tokens, depth) {
 
 for (const dialect of dialects) {
   cwd = baseCwd;
+  cwdLost = false;
   branchOverride.clear();
   checkScript(command, dialect);
 }
