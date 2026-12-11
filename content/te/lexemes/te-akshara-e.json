@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-e",
+  "language": "te",
+  "script": "ఎ",
+  "romanization_iso15919": "e",
+  "romanization_casual": ["e"],
+  "gloss_en": ["the letter e"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "vowel",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Independent vowels, U+0C0E",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Vowel table, short vowel e",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": [
+    "pending-scr-vowel-name",
+    "pending-scr-vowel-clip-word",
+    "pending-scr-vowel-e-typing"
+  ],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. Candidate word: ఎవరు.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
