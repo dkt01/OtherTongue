@@ -17,6 +17,7 @@ import {
   writeTree,
 } from './helpers.ts';
 import type { Json } from './helpers.ts';
+import { kannuClip } from './audio-helpers.ts';
 
 const KANNU = 'te/lexemes/te-kannu.json';
 const TINU = 'te/lexemes/te-tinu.json';
@@ -374,10 +375,9 @@ describe('review points of PR 46', () => {
   });
 
   it('an audio key is 64 lower-case hex characters', () => {
-    assert.deepEqual(
-      runEdited(KANNU, (r) => (r.audio = ['a'.repeat(64)])),
-      [],
-    );
+    const tree = validTree();
+    kannuClip(tree);
+    assert.deepEqual(run(tree), []);
     for (const bad of ['a'.repeat(63), 'A'.repeat(64), 'g'.repeat(64), 'clip.mp3']) {
       const errors = runEdited(KANNU, (r) => (r.audio = [bad]));
       assert.equal(errors.length, 1, bad);
@@ -571,13 +571,19 @@ describe('other structural checks', () => {
     );
   });
 
-  it('skips audio, fixtures, plans, review, seed and schema folders', () => {
+  it('skips the fixtures, plans, review, seed and schema folders', () => {
     const tree = validTree();
-    for (const d of ['audio', 'fixtures', 'plans', 'review', 'seed', 'schema']) {
+    for (const d of ['fixtures', 'plans', 'review', 'seed', 'schema']) {
       tree.set(`${d}/anything.json`, 'not json at all');
     }
     tree.delete('schema/anything.json');
     assert.deepEqual(run(tree), []);
+  });
+
+  it('does not skip the audio folder: the audio rules check it (ADR-0009)', () => {
+    const tree = validTree();
+    tree.set('audio/anything.json', 'not json at all');
+    assert.match(run(tree)[0]?.problem ?? '', /unexpected file/);
   });
 
   it('rejects a language folder name that is not 2 or 3 letters', () => {

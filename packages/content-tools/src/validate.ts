@@ -31,6 +31,7 @@ import type {
   Track,
   Unit,
 } from './records.ts';
+import { checkAudio } from './audio/check-audio.ts';
 import { checkAkshara } from './check-akshara.ts';
 import { checkCourse } from './check-course.ts';
 import { checkLessons } from './check-lessons.ts';
@@ -53,6 +54,11 @@ export interface ValidateOptions {
   base?: string;
   /** The git working folder in which `base` is read. Default: `root`. */
   gitDir?: string;
+  /**
+   * The git working folder in which rule 4.8.7 of ADR-0009 looks for audio files outside `spikes/`.
+   * Without it, that rule is skipped.
+   */
+  repoDir?: string;
   /** Folder of the schema migration scripts. Default: `packages/content-tools/migrations`. */
   migrationsDir?: string;
 }
@@ -340,6 +346,7 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
   checkCourse(corpus, report);
   checkLessons(corpus, report);
   if (base) checkChanges(corpus, shipped, base, report, opts.migrationsDir);
+  checkAudio({ root: opts.root, corpus, batches: set, report, base, repoDir: opts.repoDir });
   errors.push(...report.errors);
 
   return {

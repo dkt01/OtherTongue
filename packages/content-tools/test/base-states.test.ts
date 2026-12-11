@@ -14,6 +14,7 @@ import {
   validTree,
 } from './helpers.ts';
 import type { Json, Tree } from './helpers.ts';
+import { kannuEntry, withKannuEntry } from './audio-helpers.ts';
 
 type Edit = (tree: Tree) => void;
 /** An aspect, with the target of a per-target aspect. */
@@ -180,13 +181,16 @@ describe('a changed aspect field reopens the aspect (change rule 4)', () => {
           note: 'A note.',
           tags: ['body', 'food'],
           questions: ['pending-kandlu', 'pending-other'],
-          audio: ['a'.repeat(64)],
+          audio: [kannuEntry().id],
         });
         (k.sources as Json[]).push({ source, supports: ['region'] });
         (forms(k)[0] as Json).note = 'A note.';
       },
       [],
-      (base) => (source = addWebSource(base)),
+      (base) => {
+        source = addWebSource(base);
+        withKannuEntry(base);
+      },
     );
   });
 
@@ -484,8 +488,11 @@ describe('a promotion is its own PR (change rule 8)', () => {
     );
     assertOneError(content.errorLines, /but .*note.* also changed/);
     const audio = compare(
-      alsoChange((head) => (kannu(head).audio = ['a'.repeat(64)])),
-      ready,
+      alsoChange((head) => (kannu(head).audio = [kannuEntry().id])),
+      (base) => {
+        ready(base);
+        withKannuEntry(base);
+      },
     );
     assertOneError(audio.errorLines, /but audio also changed/);
   });
@@ -537,6 +544,7 @@ function targets(tree: Tree): void {
 describe('a superseded record is frozen (section 2 rule 6, change rule 12)', () => {
   const superseded = (base: Tree) => {
     targets(base);
+    withKannuEntry(base);
     kannu(base).superseded_by = 'te-tinu';
   };
   const run = (edit: (k: Json) => void) =>
@@ -560,7 +568,7 @@ describe('a superseded record is frozen (section 2 rule 6, change rule 12)', () 
       frozen,
     );
     assertOneError(
-      run((k) => (k.audio = ['a'.repeat(64)])),
+      run((k) => (k.audio = [kannuEntry().id])),
       frozen,
     );
     assertOneError(

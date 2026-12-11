@@ -20,6 +20,7 @@ import {
   writeTree,
 } from './helpers.ts';
 import type { Json, Tree } from './helpers.ts';
+import { addClip, makeClip } from './audio-helpers.ts';
 
 const verification = (r: Json) => r.verification as Record<string, unknown>;
 const forms = (r: Json) => r.forms as Json[];
@@ -106,8 +107,9 @@ describe('revision (change rule 2)', () => {
   test('audio changed only needs no new revision', () => {
     const result = compare((head) => {
       const kannu = rec(head, FILES.kannu);
-      kannu.audio = [KEY];
-      (forms(kannu)[0] as Json).audio = [KEY];
+      const form = forms(kannu)[0] as Json;
+      addClip(head, makeClip(String(kannu.script)), [FILES.kannu]);
+      form.audio = [addClip(head, makeClip(String(form.script))).id];
     });
     assert.deepEqual(result.errorLines, []);
   });
