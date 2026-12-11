@@ -8,14 +8,12 @@
 
 mod common;
 
-use axum::body::Body;
-use axum::http::{Request, StatusCode, header};
-use common::Capture;
+use axum::http::StatusCode;
+use common::{Capture, json_request, send};
 use othertongue_api::auth::invite::{self, ValidDays};
 use othertongue_api::state::AppState;
 use serde_json::json;
 use sqlx::PgPool;
-use tower::ServiceExt;
 
 const PASSWORD: &str = "marker-password-9f3a7c";
 const USERNAME: &str = "marker-user-4d1e";
@@ -47,7 +45,7 @@ async fn no_secret_reaches_the_log(pool: PgPool) {
     let attempts = [
         // The success.
         json!({ "invite_code": shown, "username": USERNAME, "password": PASSWORD, "email": EMAIL }),
-        // The invite is used now.
+        // The invite is used now, with another name.
         json!({ "invite_code": shown, "username": "other-name", "password": PASSWORD }),
         // A taken name, with a new invite.
         json!({ "invite_code": second_shown, "username": USERNAME, "password": PASSWORD }),
@@ -57,14 +55,7 @@ async fn no_secret_reaches_the_log(pool: PgPool) {
     ];
     let mut statuses = Vec::new();
     for body in attempts {
-        let request = Request::builder()
-            .method("POST")
-            .uri("/api/v1/auth/signup")
-            .header("OT-App-Build", "5000")
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap();
-        statuses.push(app.clone().oneshot(request).await.unwrap().status());
+        statuses.push(send(app.clone(), json_request(&body)).await.status);
     }
     assert_eq!(
         statuses,

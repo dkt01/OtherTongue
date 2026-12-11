@@ -34,6 +34,9 @@ impl Role {
     }
 }
 
+/// The role that sign-up gives. The handler and the database write both use it.
+pub const SIGN_UP_ROLE: Role = Role::Student;
+
 /// Give a new account the role of sign-up: `student`, and no other role
 /// (`docs/specs/auth.md` section 5.2, step 5.2).
 ///
@@ -42,7 +45,7 @@ pub async fn add_sign_up_role(conn: &mut PgConnection, user_id: Uuid) -> Result<
     sqlx::query!(
         "INSERT INTO user_roles (user_id, role) VALUES ($1, $2) ON CONFLICT DO NOTHING",
         user_id,
-        Role::Student.name(),
+        SIGN_UP_ROLE.name(),
     )
     .execute(conn)
     .await?;

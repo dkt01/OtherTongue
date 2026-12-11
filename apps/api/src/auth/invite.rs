@@ -158,6 +158,24 @@ pub async fn is_open(pool: &PgPool, code: &InviteCode) -> Result<bool, sqlx::Err
     .await
 }
 
+/// The canonical username of the account that used the code, or `None` when
+/// the code is unknown or not used.
+///
+/// Sign-up uses it to tell a repeat of a finished sign-up (`409`) from a wrong
+/// code (`403`). The caller holds the code, so this reveals nothing new.
+pub async fn used_by_username(
+    pool: &PgPool,
+    code: &InviteCode,
+) -> Result<Option<String>, sqlx::Error> {
+    sqlx::query_scalar!(
+        "SELECT u.username_canonical FROM invites i JOIN users u ON u.id = i.used_by
+         WHERE i.code_hash = $1",
+        code.hash(),
+    )
+    .fetch_optional(pool)
+    .await
+}
+
 /// Take the code for the account `user_id`. `false` means that the code is
 /// wrong, used or expired.
 ///

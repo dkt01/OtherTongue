@@ -197,7 +197,10 @@ mod tests {
 
     #[test]
     fn an_input_of_more_than_1024_bytes_is_refused_before_nfkc() {
-        assert!(NewPassword::parse(&"a".repeat(1024)).is_err_and(|e| e == PasswordError::Length));
+        assert_eq!(
+            NewPassword::parse(&"a".repeat(1024)).unwrap_err(),
+            PasswordError::Length
+        );
         assert_eq!(
             NewPassword::parse(&"a".repeat(1025)).unwrap_err(),
             PasswordError::InputTooLong
@@ -206,6 +209,7 @@ mod tests {
 
     #[test]
     fn a_breached_password_is_refused_in_any_case() {
+        // The first use parses the list and builds the `BREACHED` set.
         let listed = BREACHED.iter().next().copied().unwrap();
         assert_eq!(
             NewPassword::parse(listed).unwrap_err(),

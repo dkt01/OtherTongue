@@ -82,14 +82,14 @@ pub(crate) struct SignupResponse {
 
 /// Sign up with an invite code.
 ///
-/// Public: no session is needed. The response has no cookie, so no session
-/// exists yet: the client does not treat the user as signed in until bead
-/// OtherTongue-uei.37 adds the session cookie. Until then the user signs in
-/// with the sign-in route when it exists.
+/// Public: no session is needed. The response sets no cookie, so no session
+/// exists yet. Do not treat the user as signed in until the sign-in route is
+/// available.
 ///
 /// The invite is used in the same transaction that makes the account, so a
-/// failed sign-up leaves the invite unused. Two sign-ups with one invite code:
-/// only one succeeds. A repeated sign-up gets `409 username_taken`.
+/// failed sign-up leaves the invite unused. Of two sign-ups with one invite
+/// code, only one succeeds. A repeat of a finished sign-up gets
+/// `409 username_taken`.
 #[utoipa::path(
     post,
     path = "/api/v1/auth/signup",
@@ -113,7 +113,12 @@ pub(crate) struct SignupResponse {
             body = ErrorBody
         ),
         (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
-        (status = SERVICE_UNAVAILABLE, description = "`busy`: the password hash queue is full. Try again after `Retry-After` seconds", body = ErrorBody),
+        (
+            status = SERVICE_UNAVAILABLE,
+            description = "`busy`: the password hash queue is full. Try again after `Retry-After` seconds",
+            body = ErrorBody,
+            headers(("Retry-After" = u64, description = "Seconds to wait before the next try"))
+        ),
     ),
 )]
 pub(crate) async fn signup(
@@ -133,6 +138,13 @@ pub(crate) async fn signup(
     // Step 3: a wrong format gets the same answer as a wrong code.
     let invite = InviteCode::parse(&request.invite_code).ok_or(ApiError::InvalidInvite)?;
     if !invite::is_open(&state.db, &invite).await? {
+        // A repeat of a finished sign-up (the response was lost) names the
+        // account that used the invite: that is a taken name, not a wrong
+        // code (ADR-0004 section 9). The caller holds the code.
+        let used_by = invite::used_by_username(&state.db, &invite).await?;
+        if used_by.as_deref() == Some(username.canonical()) {
+            return Err(ApiError::UsernameTaken);
+        }
         return Err(ApiError::InvalidInvite);
     }
 
@@ -160,7 +172,7 @@ pub(crate) async fn signup(
             session: SessionInfo {
                 user_id,
                 username: username.display().to_owned(),
-                roles: vec![Role::Student],
+                roles: vec![role::SIGN_UP_ROLE],
                 // No verified address yet (ADR-0004 section 9).
                 deletion_notice: true,
             },

@@ -3,22 +3,21 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+mod common;
+
 use std::time::Duration;
 
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
-use http_body_util::BodyExt;
+use common::{BUILD, Reply, json_request, send};
 use othertongue_api::auth::invite::{self, InviteCode, ValidDays};
 use othertongue_api::auth::password::HashQueue;
 use othertongue_api::state::AppState;
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use tower::ServiceExt;
 
 const PASSWORD: &str = "correct horse battery";
-/// Every `/api/v1/` request needs the header (ADR-0015 section 4).
-const BUILD: &str = "5000";
 
 fn app(pool: &PgPool) -> Router {
     othertongue_api::app(AppState::new(pool.clone()))
@@ -37,33 +36,6 @@ async fn new_invite(pool: &PgPool) -> InviteCode {
         .await
         .unwrap()
         .code
-}
-
-struct Reply {
-    status: StatusCode,
-    headers: header::HeaderMap,
-    body: Value,
-}
-
-async fn send(app: Router, request: Request<Body>) -> Reply {
-    let response = app.oneshot(request).await.unwrap();
-    let (parts, body) = response.into_parts();
-    let bytes = body.collect().await.unwrap().to_bytes();
-    Reply {
-        status: parts.status,
-        headers: parts.headers,
-        body: serde_json::from_slice(&bytes).unwrap_or(Value::Null),
-    }
-}
-
-fn json_request(body: &Value) -> Request<Body> {
-    Request::builder()
-        .method("POST")
-        .uri("/api/v1/auth/signup")
-        .header("OT-App-Build", BUILD)
-        .header(header::CONTENT_TYPE, "application/json")
-        .body(Body::from(body.to_string()))
-        .unwrap()
 }
 
 fn request_body(invite: &str, username: &str, password: &str) -> Value {
@@ -312,6 +284,8 @@ async fn a_look_alike_of_an_existing_name_gives_409(pool: PgPool) {
     assert_eq!(reply.status, StatusCode::CONFLICT);
 }
 
+/// The wait for the row lock of the first transaction is proven in
+/// `auth::invite` (unit tests); this test proves the route's end result.
 #[sqlx::test]
 async fn two_sign_ups_with_one_invite_at_the_same_time_give_one_account(pool: PgPool) {
     let invite = new_invite(&pool).await;
@@ -368,16 +342,26 @@ async fn a_telugu_only_username_is_accepted(pool: PgPool) {
     assert_eq!(reply.body["session"]["username"], "రవి");
 }
 
+/// The response was lost and the app sends the same body again: the invite is
+/// used by this very name, so the answer is `409 username_taken` (ADR-0004
+/// section 9), not `403`.
 #[sqlx::test]
-async fn a_repeated_sign_up_after_a_lost_response_gives_409(pool: PgPool) {
+async fn the_same_body_twice_gives_201_then_409(pool: PgPool) {
     let invite = new_invite(&pool).await;
-    let first = sign_up(app(&pool), &invite, "ravi", PASSWORD).await;
+    let first = sign_up(app(&pool), &invite, "Ravi", PASSWORD).await;
     assert_eq!(first.status, StatusCode::CREATED);
-    // The invite is used now, so a repeat with it gets 403 before the name
-    // check; a repeat with a new invite and the same name gets 409.
-    let again = new_invite(&pool).await;
-    let second = sign_up(app(&pool), &again, "ravi", PASSWORD).await;
+    let second = sign_up(app(&pool), &invite, "Ravi", PASSWORD).await;
     assert_eq!(second.status, StatusCode::CONFLICT);
+    assert_eq!(second.body, json!({ "error": "username_taken" }));
+    assert_eq!(user_count(&pool).await, 1);
+
+    // The same invite with another name is still a wrong code.
+    let other = sign_up(app(&pool), &invite, "asha", PASSWORD).await;
+    assert_eq!(other.status, StatusCode::FORBIDDEN);
+    // A new invite and the same name is a taken name.
+    let again = new_invite(&pool).await;
+    let third = sign_up(app(&pool), &again, "ravi", PASSWORD).await;
+    assert_eq!(third.status, StatusCode::CONFLICT);
     assert_eq!(user_count(&pool).await, 1);
 }
 
@@ -422,7 +406,7 @@ async fn a_bad_body_gives_the_common_errors_with_no_store(pool: PgPool) {
 }
 
 #[sqlx::test]
-async fn a_wrong_method_is_refused_and_no_account_is_made(pool: PgPool) {
+async fn a_get_to_the_sign_up_path_gives_a_json_405_with_no_store(pool: PgPool) {
     let request = Request::builder()
         .method("GET")
         .uri("/api/v1/auth/signup")
@@ -431,6 +415,8 @@ async fn a_wrong_method_is_refused_and_no_account_is_made(pool: PgPool) {
         .unwrap();
     let reply = send(app(&pool), request).await;
     assert_eq!(reply.status, StatusCode::METHOD_NOT_ALLOWED);
+    assert_eq!(reply.body, json!({ "error": "method_not_allowed" }));
+    assert_eq!(reply.headers[header::CACHE_CONTROL], "no-store");
 }
 
 #[sqlx::test]
@@ -470,8 +456,11 @@ async fn the_openapi_document_describes_sign_up(pool: PgPool) {
         ]
     );
     let description = operation["description"].as_str().unwrap();
-    assert!(description.contains("does not treat the user as signed in"));
-    assert!(description.contains("uei.37"));
+    assert!(description.contains("sets no cookie"));
+    assert_eq!(
+        operation["responses"]["503"]["headers"]["Retry-After"]["schema"]["type"],
+        "integer"
+    );
     assert_eq!(
         document["components"]["schemas"]["SessionInfo"]["properties"]["roles"]["items"]["$ref"],
         "#/components/schemas/Role"

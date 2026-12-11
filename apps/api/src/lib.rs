@@ -19,6 +19,7 @@ use std::any::Any;
 use axum::{
     Router,
     extract::{DefaultBodyLimit, Request},
+    http::header,
     middleware,
     response::{IntoResponse, Response},
 };
@@ -40,7 +41,14 @@ pub fn app(state: AppState) -> Router {
 fn finish(router: Router<AppState>, state: AppState) -> Router {
     router
         .fallback(|| async { ApiError::NotFound })
-        .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
+        // `no-store` also here, because a wrong method on an auth route does not
+        // reach the layer of that router (`docs/specs/auth.md` section 2, rule 7).
+        .method_not_allowed_fallback(|| async {
+            (
+                [(header::CACHE_CONTROL, "no-store")],
+                ApiError::MethodNotAllowed,
+            )
+        })
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
         // A later layer is outside an earlier one, so it runs first. Add other
         // request checks (such as the `Origin` check) here, above the next two
