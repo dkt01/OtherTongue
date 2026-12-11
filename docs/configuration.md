@@ -156,7 +156,7 @@ The domain (`app.othertongue.net`), the renewal limit (30 days) and the numbers 
 
 ## Database backup
 
-These are the settings of `infra/backup/backup.sh` ([Database backups](deploy.md#database-backups)). On the host, they are in the file `backup.env` in the job folder. Only root may write the file. The script reads it with the shell, so put quotes around a value that has spaces. It ignores the same variables in its own environment. `infra/backup/restore-test.sh` has no settings file. It reads `OT_BACKUP_DOCKER` and `OT_BACKUP_AGE_IMAGE` from its environment.
+These are the settings of `infra/backup/backup.sh` ([Database backups](deploy.md#database-backups)). On the host, they are in the file `backup.env` in the job folder. Only root may write the file. The script reads it with the shell, so put quotes around a value that has spaces. Environment variables with these names have no effect on `backup.sh`: set them in `backup.env`. `infra/backup/restore-test.sh` has no settings file. It reads `OT_BACKUP_DOCKER` and `OT_BACKUP_AGE_IMAGE` from its environment.
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|
@@ -166,7 +166,7 @@ These are the settings of `infra/backup/backup.sh` ([Database backups](deploy.md
 | `OT_BACKUP_AGE_IMAGE` | Name of the local `age` image that you build from `infra/backup/Dockerfile`. The scripts never pull it. | `othertongue-backup-age:local` | `othertongue-backup-age:local` | No |
 | `OT_BACKUP_DOCKER` | The `docker` program. For `backup.sh`, an absolute path. | `/usr/bin/docker` (`backup.sh`), `docker` (`restore-test.sh`) | `/usr/local/bin/docker` | No |
 
-The database name (`othertongue`) and the retention (7 daily, 4 weekly and 6 monthly dumps) are fixed in `backup.sh`. They are not settings.
+The database name (`othertongue`), the retention (7 daily, 4 weekly and 6 monthly dumps) and the 183-day limit are fixed in `backup.sh`. They are not settings. [Database backups](deploy.md#database-backups) gives the rules.
 
 ## Development and tests
 

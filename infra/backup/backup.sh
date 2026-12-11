@@ -6,8 +6,9 @@
 #
 # The folder of this script also holds lib.sh and backup.env (settings). Only root may write
 # that folder. The host holds only the public age key, so it cannot read its own backups.
-# It exits with an error if any step fails. A failed dump deletes no earlier dump.
-# Steps: docs/deploy.md, "Database backups".
+# It exits with an error if any step fails. A run that makes no dump deletes only the dumps
+# that are more than 183 days old, and never the newest dump.
+# Setup: docs/deploy.md, "Database backups". Errors and updates: docs/operations.md.
 set -eu
 umask 077
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -20,6 +21,9 @@ unset OT_BACKUP_DIR OT_BACKUP_AGE_RECIPIENT OT_BACKUP_CONTAINER OT_BACKUP_DOCKER
 keep_daily=7
 keep_weekly=4
 keep_monthly=6
+# The 183-day limit: no dump but the newest stays longer than 6 months, because a dump can
+# hold an account that its user deleted.
+max_age_days=183
 
 fail() {
   printf 'backup: error: %s\n' "$1" >&2
@@ -41,6 +45,7 @@ dir=${0%/*}
 
 # A file or folder that this user (root) owns and that nobody else can write. No symlink
 # and no ACL: `ls` marks an ACL with a `+` after the mode.
+# infra/acme/renew-cert.sh has a copy of this function: change both.
 private() {
   [ ! -L "$1" ] && [ -e "$1" ] || return 1
   set -- "$(ls -ldn "$1")"
@@ -52,9 +57,13 @@ private() {
   [ "$3" = "$(id -u)" ]
 }
 
+require_private() {
+  private "$1" ||
+    fail "$1 is missing, is a link, has another owner or an ACL, or its group or others can write it"
+}
+
 for path in "$dir" "$0" "$dir/lib.sh" "$dir/backup.env"; do
-  private "$path" ||
-    fail "$path is missing, is a link, has another owner or an ACL, or others can write it"
+  require_private "$path"
 done
 # shellcheck source=lib.sh
 . "$dir/lib.sh"
@@ -67,11 +76,37 @@ case "${OT_BACKUP_DIR:-}" in
 esac
 # A missing folder usually means that its file system is not mounted, so do not make it.
 [ -d "$OT_BACKUP_DIR" ] || fail 'the backup folder is missing'
+require_private "$OT_BACKUP_DIR"
 
-# Keeps the newest dump of each of the last 7 days, 4 weeks and 6 months that have a dump,
-# and deletes the other dumps. It never deletes dump $1 (the one that this run made).
-# It touches only files with a dump name.
+delete() {
+  if ! rm -f "${OT_BACKUP_DIR:?}/${1:?}"; then
+    printf 'backup: error: cannot delete the old dump %s\n' "$1" >&2
+    return 1
+  fi
+  echo "backup: deleted $1"
+}
+
+# Deletes each dump that is more than max_age_days old, by the date in its name. It never
+# deletes the newest dump. It tries each old dump, and fails if one stays.
+expire() {
+  now=$(date -u +%s) || return 1
+  all=$(list_dumps "$OT_BACKUP_DIR")
+  newest=$(printf '%s\n' "$all" | tail -n 1)
+  left=0
+  for name in $all; do
+    read_dump_name "$name"
+    if [ "$name" != "$newest" ] && [ $((now - epoch)) -gt $((max_age_days * 86400)) ]; then
+      delete "$name" || left=1
+    fi
+  done
+  return "$left"
+}
+
+# Applies the 183-day limit. Then keeps the newest dump of each of the last 7 days, 4 weeks and
+# 6 months that have a dump, and deletes the other dumps. It never deletes dump $1 (the one
+# that this run made). It touches only files with a dump name.
 prune() {
+  expire || fail 'cannot apply the 183-day limit'
   daily=0 weekly=0 monthly=0 last_day='' last_week='' last_month=''
   newest_first=$(list_dumps "$OT_BACKUP_DIR" | LC_ALL=C sort -r)
   for name in $newest_first; do
@@ -87,8 +122,7 @@ prune() {
       last_month=$month monthly=$((monthly + 1)) keep=yes
     fi
     if [ -z "$keep" ] && [ "$name" != "${1:-}" ]; then
-      rm -f "${OT_BACKUP_DIR:?}/${name:?}" || fail "cannot delete the old dump $name"
-      echo "backup: deleted $name"
+      delete "$name" || fail 'cannot apply the retention rule'
     fi
   done
 }
@@ -97,6 +131,10 @@ if [ "$mode" = prune ]; then
   prune
   exit 0
 fi
+
+# The 183-day limit applies also when this run fails, so it comes first. A dump that cannot be
+# deleted must not stop the new backup: `prune` tries again after it, and fails then.
+expire || true
 
 docker=${OT_BACKUP_DOCKER:-/usr/bin/docker}
 image=${OT_BACKUP_AGE_IMAGE:-othertongue-backup-age:local}
@@ -113,12 +151,15 @@ case "${OT_BACKUP_AGE_RECIPIENT:-}" in
 esac
 
 name=othertongue-$(date -u +%Y%m%dT%H%M%SZ).dump.age
-partial=$OT_BACKUP_DIR/.$name.$$.partial
 # A run that the host stopped can leave an unfinished file. Remove it after a day.
-find "$OT_BACKUP_DIR" -name '.othertongue-*.partial' -type f -mtime +0 -exec rm -f {} \;
+find "$OT_BACKUP_DIR" -name '.othertongue-*.partial.*' -type f -mtime +0 -exec rm -f {} \;
 work=$(mktemp -d) || fail 'cannot make a temporary folder'
-trap 'rm -rf "${work:?}"; rm -f "${partial:?}"' EXIT
+partial=
+trap 'rm -rf "${work:?}"; [ -z "$partial" ] || rm -f "${partial:?}"' EXIT
 trap 'exit 1' HUP INT TERM
+# mktemp makes a new file with a name that nobody can know before. BusyBox needs the X
+# characters at the end.
+partial=$(mktemp "$OT_BACKUP_DIR/.$name.partial.XXXXXX") || fail 'cannot write the backup folder'
 
 # The dump goes through a pipe to age, so no unencrypted copy is on the disk. A pipe hides the
 # status of its first command, so that command leaves a mark when it succeeds. The log driver

@@ -662,16 +662,19 @@ A script on the host dumps the database once each day and encrypts the dump with
 | Files in the repository | `infra/backup/backup.sh` (the daily job), `lib.sh`, `restore-test.sh`, `Dockerfile` (`age`) |
 | Dump | `pg_dump --format=custom` of the database `othertongue`, through `docker exec`. No unencrypted copy goes to the disk. |
 | File name | `othertongue-<UTC time>.dump.age`, for example `othertongue-20260131T031500Z.dump.age`. Only root can read it. |
-| Retention | The newest dump of each of the last 7 days, 4 weeks (Monday to Sunday) and 6 months that have a dump. One dump can count for more than one of these. The daily run deletes the other dumps, and only after a new dump succeeds. `backup.sh --prune` deletes them without a new dump. |
-| Failure | The script prints one `backup: error:` line and exits with an error. It deletes no earlier dump. |
+| Retention | The job keeps the newest dump of each of the last 7 days, 4 weeks (Monday to Sunday) and 6 months that have a dump. One dump can count for more than one of these. It deletes the other dumps only after a new dump succeeds. |
+| 183-day limit | Each run also deletes every dump that is more than 183 days old, by the date in its name. It does this also when the dump fails. It never deletes the newest dump. A run that stops at a check of the job folder, the settings file or the backup folder deletes nothing. |
+| Delete only | `backup.sh --prune` applies both rules and makes no new dump. |
+| Failure | The script prints a `backup: error:` line and exits with an error. If it made no new dump, it deletes no dump that is 183 days old or less. |
 | Settings | `backup.env` in the job folder ([configuration.md](configuration.md#database-backup)) |
 | Job folder | Owned by root. Only root can write it. It holds `backup.sh`, `lib.sh` and `backup.env`. |
+| Backup folder | Owned by root. Only root can write it. The script checks this. |
 
-The host needs Docker, a POSIX shell with the usual tools (BusyBox is enough) and a task scheduler that can run a script as root. It does not need `age`: the script runs it from a small image that you build once.
+The host needs Docker, a task scheduler that can run a script as root, and a POSIX shell with `date`, `find`, `head`, `id`, `ls`, `mktemp`, `sort`, `sync` and `tail` (BusyBox has all of them). It does not need `age`: the script runs it from a small image that you build once.
 
 The backup holds the database only. Do not back up the ACME account key or the certificate key: after a loss, make new ones ([ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) sections 1 and 4). The Caddy data volume holds no key. You can make the [database secret files](#database-secret-files) and the DNS tokens again.
 
-A person must do the steps in the next 5 sections.
+A person must do the steps in the next 5 sections. To update the job later, or to fix a failed run, see [operations.md](operations.md#database-backups).
 
 ### 1. Make the key pair
 
@@ -687,7 +690,8 @@ grep 'public key' ~/.othertongue/backup.key
 The last command prints the public key. It starts with `age1`. The file is the private key.
 
 - Keep two copies of the private key in two safe places, for example a password manager and a USB stick that you keep offline.
-- Never copy the private key to the host, to the place of the off-NAS copy, or into the repository.
+- When the two copies exist, delete the file on your computer: `rm ~/.othertongue/backup.key`. Put it on your computer again only for a restore test.
+- Never copy the private key to the host or into the repository. Never put it with the off-site copy.
 - If you lose the private key, nobody can read the backups. Then make a new key pair and put the new public key in `backup.env`.
 
 ### 2. Set up the job on the host
@@ -724,7 +728,12 @@ Do these steps as root, from a copy of the repository at the version that you de
    )
    ```
 
-   If `docker` is not at `/usr/bin/docker`, add `OT_BACKUP_DOCKER=` with its absolute path.
+   If `docker` is not at `/usr/bin/docker`, add this line to `backup.env`. `command -v docker` prints the path.
+
+   ```sh
+   OT_BACKUP_DOCKER=<absolute path of docker>
+   ```
+
 5. Run the job once with its absolute path: `"$JOB/backup.sh"`. It must print `backup: wrote` and a file name.
 
 ### 3. Schedule the daily backup
@@ -736,41 +745,24 @@ Add one task to the host task scheduler:
 - Command: the absolute path of `backup.sh` in the job folder.
 - Turn on the notice for a failed run. Without it, you do not learn that the backups stopped.
 
-### 4. Choose the off-NAS copy
+A task that is deleted or turned off gives no notice. Then no run makes a dump, and no run deletes an old dump. After each system update of the host, check that the task exists and is turned on.
+
+### 4. Choose the off-site copy
 
 A lost disk or a lost host must not lose the backups ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5, question Q5). Choose a second disk or a cloud bucket. Copy the `*.dump.age` files there each day, after the backup. The files are encrypted. The scripts do not make this copy.
 
-A deleted account stays in a backup for up to 6 months. So the copy must not keep a dump longer than that.
+The copy must follow these rules:
+
+- Only the backup job, with its copy step, may write the copy. `age` does not prove who made a dump. A person who has the public key and can write the copy can put a false dump there.
+- The copy must delete each dump that the job deletes. A deleted account stays in a backup for up to 6 months, and no copy may keep it longer.
+- No version history, recycle bin or snapshot may keep a dump for more than 183 days. This also applies to snapshots of the backup folder on the host.
+- A cloud provider processes personal data for you. Choose a provider that gives you a data processing agreement. Choose a region that the privacy policy names.
+
+If you lose the backup folder, turn off the copy step before it runs again. A copy step that deletes files can otherwise empty the off-site copy.
 
 ### 5. Run the restore test
 
-Do this on your own computer, with the private key. Do it after the setup, before gate G2, and after a change to the backup scripts or to the PostgreSQL image.
-
-1. Copy the newest dump into an empty folder. Take it from the off-NAS copy, so that you test that copy too.
-2. In a copy of the repository, build the image (step 1 of [Make the key pair](#1-make-the-key-pair)) if you do not have it.
-3. Run:
-
-   ```sh
-   sh infra/backup/restore-test.sh /path/to/folder-with-the-dump ~/.othertongue/backup.key
-   ```
-
-It must print `restore-test: passed`. It fails if the newest dump is 26 hours old or older, if the key cannot decrypt it, or if it does not restore. It restores into a new PostgreSQL container with no network, and removes the container at the end. It does not touch the live database.
-
-A restore into the live database after a loss is not written yet. Bead OtherTongue-tqm.1 adds it, with the full restore drill.
-
-### Update the backup job
-
-After a change in `infra/backup/`, run the `install` commands for `backup.sh` and `lib.sh` and the `docker build` command of [Set up the job on the host](#2-set-up-the-job-on-the-host) again. Do not overwrite `backup.env`. Then run the job once.
-
-### Backup errors
-
-| Error | What to do |
-|---|---|
-| `... is missing, is a link, has another owner or an ACL, or others can write it` | Check the file or folder that the line names. Root must own it, and only root may write it. |
-| `the backup folder is missing` | Check that the file system is mounted. Check `OT_BACKUP_DIR`. |
-| `pg_dump failed` | Check that the PostgreSQL container runs and that `OT_BACKUP_CONTAINER` is its name. A redeploy can change the name. |
-| `age failed` | Check the public key. If Docker says that it has no such image, build it again. |
-| `OT_BACKUP_AGE_RECIPIENT holds a private key` | Remove the key from the host. Make a new key pair, because this one is not safe now. |
+Do the [restore test](operations.md#run-the-restore-test) on your own computer. Do it after this setup and before gate G2.
 
 ## Certificate (ACME client)
 

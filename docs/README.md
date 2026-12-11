@@ -20,7 +20,7 @@
 | Configuration (all settings) | [configuration.md](configuration.md) |
 | Sign-in, sessions, email reset and roles | Decisions: [ADR-0004](adr/0004-authentication-and-sessions.md). Alpha 1 tables, routes, error codes and rate limits: [specs/auth.md](specs/auth.md). Mail settings: [configuration.md, Mail](configuration.md#mail). Mail limits and alerts: [building.md, Mail limits and operations](building.md#mail-limits-and-operations) |
 | Deployment (Docker Compose, Caddy, TLS, backups) | [deploy.md](deploy.md) (a stub with the API image, DNS and network, DNS updater, email DNS, Caddy, Compose stack and certificate (ACME client) parts; the full guide is beads OtherTongue-uei.8 and OtherTongue-uei.59). Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md), [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (TLS at the front reverse proxy), [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (publish images only from a GitHub release) |
-| Operations (upgrades, restore, certificates, incidents) | `operations.md` (planned: bead OtherTongue-tqm.1) |
+| Operations (upgrades, restore, certificates, incidents) | [operations.md](operations.md) (a stub with the database backup part: restore test, job update and errors; the full runbook is bead OtherTongue-tqm.1) |
 
 ## Project and decisions
 

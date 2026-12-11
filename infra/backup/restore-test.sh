@@ -7,7 +7,7 @@
 #
 # The scratch database is a new PostgreSQL container with no network. Its data is in memory.
 # The script removes it at the end. Needs Docker, a POSIX shell and the age image
-# (docs/deploy.md, "Database backups").
+# (docs/deploy.md, "Database backups"). Steps: docs/operations.md, "Run the restore test".
 set -eu
 umask 077
 # Git Bash on Windows must not rewrite the paths inside containers.

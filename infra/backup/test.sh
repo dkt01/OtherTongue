@@ -3,6 +3,8 @@
 # real age. It makes a throwaway key pair, and removes the containers, the volume, the image
 # and the key at the end. Needs Docker with Compose and a POSIX shell.
 # Run from the repository root: sh infra/backup/test.sh
+# BACKUP_TEST_PREFIX sets the start of the names of the containers, the volume and the image
+# (default ot-backup-test).
 set -eu
 # Git Bash on Windows must not rewrite the paths inside containers.
 export MSYS_NO_PATHCONV=1
@@ -54,15 +56,9 @@ trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 
 docker build -t "$image" infra/backup
-compose up -d postgres
+compose up -d --wait postgres
 postgres=$(compose ps -q postgres)
 [ -n "$postgres" ] || fail 'postgres has no container'
-attempt=0
-until docker exec "$postgres" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do
-  attempt=$((attempt + 1))
-  [ "$attempt" -lt 60 ] || fail 'postgres does not start'
-  sleep 1
-done
 
 # Data that the role of the API owns, in a table like the one of the migrations.
 marker=ot-backup-test-marker
@@ -86,7 +82,7 @@ OT_BACKUP_CONTAINER=$postgres
 OT_BACKUP_AGE_IMAGE=$image
 OT_BACKUP_DOCKER="$(command -v docker.exe || command -v docker)"
 EOF
-chmod 700 "$tmp/job"
+chmod 700 "$tmp/job" "$tmp/dumps"
 chmod 600 "$tmp/job/backup.env" "$tmp/job/backup.sh" "$tmp/job/lib.sh"
 
 echo '--- backup'
@@ -110,9 +106,15 @@ docker run --rm -i --network none --log-driver none --user "$(id -u):$(id -g)" \
 
 echo '--- a wrong private key'
 docker run --rm --network none --entrypoint /age-keygen "$image" >"$tmp/other-key" 2>/dev/null
-if OT_BACKUP_AGE_IMAGE=$image sh "$repo/infra/backup/restore-test.sh" "$tmp/dumps" "$tmp/other-key"; then
+if out=$(OT_BACKUP_AGE_IMAGE=$image sh "$repo/infra/backup/restore-test.sh" "$tmp/dumps" "$tmp/other-key" 2>&1); then
   fail 'the restore test passed with a wrong key'
 fi
+printf '%s\n' "$out"
+# The words of age. The error line of restore-test.sh also says "no identity matched".
+case "$out" in
+  *'no identity matched any'*) ;;
+  *) fail 'the restore test failed, but not because of the wrong key' ;;
+esac
 
 echo '--- a stopped database'
 compose stop postgres
