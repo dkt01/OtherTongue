@@ -1,6 +1,6 @@
 # Configuration
 
-This page lists every setting of the API, the web app and landing site, the DNS updater, the Compose stack, the certificate job, and development and tests. All settings are environment variables.
+This page lists every setting of the API, the web app and landing site, the DNS updater, the Compose stack, the certificate job, the database backup, and development and tests. All settings are environment variables.
 
 | Part | Settings | Example file |
 |---|---|---|
@@ -9,6 +9,7 @@ This page lists every setting of the API, the web app and landing site, the DNS 
 | DNS updater | [DNS updater](#dns-updater) | [`.env.example`](../.env.example) |
 | Compose stack | [Compose stack](#compose-stack) | [`infra/.env.example`](../infra/.env.example) |
 | Certificate job (ACME client) | [Certificate job](#certificate-job) | [`infra/acme/acme.env.example`](../infra/acme/acme.env.example) |
+| Database backup | [Database backup](#database-backup) | [`.env.example`](../.env.example) |
 | Development and tests | [Development and tests](#development-and-tests) | [`.env.example`](../.env.example) |
 
 In each table, "Secret" tells you if the value of the variable is a secret. Never commit a secret, and never put one in an example file. A variable with a name that ends in `_FILE` holds the path of a file. The path is not secret, but the content of the file is.
@@ -152,6 +153,20 @@ These names replace `OT_ACME_CA`, `OT_ACME_EMAIL` and `OT_DNS_CHALLENGE_TOKEN_FI
 | `OT_ACME_FLOCK` | The `flock` program on the host, for the lock of the job. If the job does not find it, it uses a lock folder, which is weaker, and says so in the log. | `flock`, found on the job's `PATH` | `/usr/local/bin/flock` | No |
 
 The domain (`app.othertongue.net`), the renewal limit (30 days) and the numbers of the user and group (10002) are fixed in `infra/acme/compose.yaml`. They are not settings.
+
+## Database backup
+
+These are the settings of `infra/backup/backup.sh` ([Database backups](deploy.md#database-backups)). On the host, they are in the file `backup.env` in the job folder. Only root may write the file. The script reads it with the shell, so put quotes around a value that has spaces. Environment variables with these names have no effect on `backup.sh`: set them in `backup.env`. `infra/backup/restore-test.sh` has no settings file. It reads `OT_BACKUP_DOCKER` and `OT_BACKUP_AGE_IMAGE` from its environment.
+
+| Variable | Meaning | Default | Example | Secret |
+|---|---|---|---|---|
+| `OT_BACKUP_DIR` | Absolute path of the folder for the encrypted dumps. You make it by hand. | none (required) | `/replace/with/absolute/path/to/backups` | No |
+| `OT_BACKUP_AGE_RECIPIENT` | The public `age` key. The script encrypts each dump to it. Never put the private key here, or anywhere on this host. | none (required) | `age1replacewithyourpublickey` | No |
+| `OT_BACKUP_CONTAINER` | Name of the PostgreSQL container of the stack. | none (required) | `replace-with-postgres-container-name` | No |
+| `OT_BACKUP_AGE_IMAGE` | Name of the local `age` image that you build from `infra/backup/Dockerfile`. The scripts never pull it. | `othertongue-backup-age:local` | `othertongue-backup-age:local` | No |
+| `OT_BACKUP_DOCKER` | The `docker` program. For `backup.sh`, an absolute path. | `/usr/bin/docker` (`backup.sh`), `docker` (`restore-test.sh`) | `/usr/local/bin/docker` | No |
+
+The database name (`othertongue`), the retention (7 daily, 4 weekly and 6 monthly dumps) and the 183-day limit are fixed in `backup.sh`. They are not settings. [Database backups](deploy.md#database-backups) gives the rules.
 
 ## Development and tests
 

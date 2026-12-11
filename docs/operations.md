@@ -1,0 +1,82 @@
+# Operations
+
+This guide is a stub. It has only the database backup part. Bead OtherTongue-tqm.1 writes the full runbook.
+
+## Database backups
+
+[Database backups](deploy.md#database-backups) in the deployment guide gives the rules and the setup steps: the key pair, the job on the host, the daily task and the off-site copy.
+
+### Run the restore test
+
+Do this on your own computer, **not on the host**, because it needs the private key. Do it at these times:
+
+- After the setup of the backups.
+- Before gate G2.
+- After a change to the backup scripts or to the PostgreSQL image.
+
+You need Docker, a POSIX shell (Git Bash on Windows) and a copy of the repository.
+
+1. Copy the newest dump into an empty folder. Take it from the off-site copy, so that you test that copy too.
+2. In the copy of the repository, build the `age` image:
+
+   ```sh
+   docker build -t othertongue-backup-age:local infra/backup
+   ```
+
+3. Copy the private key from one of its safe places to the file `~/.othertongue/backup.key`. Only you may read the file.
+4. Run:
+
+   ```sh
+   sh infra/backup/restore-test.sh /path/to/folder-with-the-dump ~/.othertongue/backup.key
+   ```
+
+5. Delete the key file: `rm ~/.othertongue/backup.key`. Keep the two copies in their safe places.
+
+The test must print `restore-test: passed`. It fails in these cases:
+
+- The newest dump is 26 hours old or older.
+- The key cannot decrypt the dump.
+- The dump does not restore.
+
+The test restores into a new PostgreSQL container with no network, and removes the container at the end. It does not touch the live database.
+
+A dump holds the accounts that existed on its date. So a restore into the live database brings back accounts that users deleted after that date.
+
+### Update the backup job
+
+After a change in `infra/backup/`, do these steps on the host as root. Use a copy of the repository at the version that you deploy.
+
+1. Set `JOB` to the absolute path of the job folder:
+
+   ```sh
+   JOB=/replace/with/absolute/path/to/backup-job
+   ```
+
+2. Copy the scripts and build the image. Do not overwrite `backup.env`.
+
+   ```sh
+   install -o root -g root -m 0700 infra/backup/backup.sh "$JOB/backup.sh"
+   install -o root -g root -m 0600 infra/backup/lib.sh "$JOB/lib.sh"
+   docker build -t othertongue-backup-age:local infra/backup
+   ```
+
+3. Run the job once: `"$JOB/backup.sh"`. It must print `backup: wrote` and a file name.
+
+### Backup errors
+
+| Error | What to do |
+|---|---|
+| `... is missing, is a link, has another owner or an ACL, or its group or others can write it` | Check the file or folder that the line names. Root must own it. Remove write access for its group and for others, and remove any ACL. |
+| `the backup folder is missing` | Check that the file system is mounted. Check `OT_BACKUP_DIR`. |
+| `cannot write the backup folder` | Check that the file system has free space and is not read-only. |
+| `pg_dump failed` | Check that the PostgreSQL container runs and that `OT_BACKUP_CONTAINER` is its name. A redeploy can change the name. |
+| `age failed` | Check the public key. If Docker says that it has no such image, build it again. |
+| `cannot delete the old dump` | Check that the file system is not read-only. Check the file that the line names. |
+| `OT_BACKUP_AGE_RECIPIENT holds a private key` | Remove the key from the host. Make a new key pair, because this one is not safe now. |
+
+### Not written yet
+
+Bead OtherTongue-tqm.1 adds these parts:
+
+- A restore into the live database after a loss. Before the restore, it must check that the dump is authentic. After the restore, it must delete again the accounts that the restore brings back.
+- The full restore drill (gate G6).

@@ -1,6 +1,6 @@
 # Deployment
 
-This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The release, API image, DNS and network, DNS updater, email DNS, Caddy, Compose stack and certificate parts have been written so far.
+This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The release, API image, DNS and network, DNS updater, email DNS, Caddy, Compose stack, database backup and certificate parts have been written so far.
 
 ## Voice check page (GitHub Pages)
 
@@ -621,7 +621,7 @@ docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a
 
 The hop network is external: only the front proxy and Caddy may join it. The hop network, `edge` and `backend` are internal, so `caddy`, `api` and `postgres` have no route to the internet or to your local network. Only the updater has one. The ACME client is not part of this file. It is a Compose project of its own, which a daily job on the host runs: see [Certificate (ACME client)](#certificate-acme-client).
 
-The stack has no database backup yet (bead OtherTongue-uei.57). `docker compose down -v` deletes the database.
+`docker compose down -v` deletes the database. Set up the [database backups](#database-backups) before users add data.
 
 1. Create a dedicated internal Docker network with a small subnet. Set `OT_HOP_NETWORK` to its name. Add the front proxy to this network. Point its app upstream to `http://othertongue-app-caddy:8081`. Set `OT_FRONT_PROXY_RANGE` to the address of the proxy on this network, for example `192.0.2.10/32`. If the proxy has no fixed address, set it to the subnet of this network. See [ADR-0013 section 3](adr/0013-tls-at-the-front-reverse-proxy.md#3-trust-boundary-and-the-plain-http-hop).
 2. Select a [release](#make-a-release) and take the version tags and digests of Caddy and the API from its release run. Build the updater image from `infra/dns/Dockerfile` and give it a tag. Push it to a registry that the host can read. Record its registry digest. Use the tag and digest together for each image; do not use `latest`. A release does not publish the updater image yet (bead OtherTongue-uei.65). The PostgreSQL image is pinned in the Compose file.
@@ -652,6 +652,117 @@ chmod 400 postgres-password postgres-app-password database-url
 Then set the three `_SECRET_PATH` variables to the absolute paths of the files. Use hex passwords as above: other characters can need escapes in the URL.
 
 PostgreSQL reads the two password files only when its data volume is empty. A later change of a file changes no password. If the first start fails (for example, `postgres` cannot read a file), fix the cause. Then delete the database volume and start again: `docker compose --env-file infra/.env -f infra/compose.yaml down`, then `docker volume rm <project>_postgres_data`. Do this only for a new database, because it deletes all data.
+
+## Database backups
+
+A script on the host dumps the database once each day and encrypts the dump with [`age`](https://age-encryption.org) ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). The host holds only the public key. So it cannot read its own backups, and a person who takes the host or a backup cannot read them.
+
+| Item | Value |
+|---|---|
+| Files in the repository | `infra/backup/backup.sh` (the daily job), `lib.sh`, `restore-test.sh`, `Dockerfile` (`age`) |
+| Dump | `pg_dump --format=custom` of the database `othertongue`, through `docker exec`. No unencrypted copy goes to the disk. |
+| File name | `othertongue-<UTC time>.dump.age`, for example `othertongue-20260131T031500Z.dump.age`. Only root can read it. |
+| Retention | The job keeps the newest dump of each of the last 7 days, 4 weeks (Monday to Sunday) and 6 months that have a dump. One dump can count for more than one of these. It deletes the other dumps only after a new dump succeeds. |
+| 183-day limit | Each run also deletes every dump that is more than 183 days old, by the date in its name. It does this also when the dump fails. It never deletes the newest dump. A run that stops at a check of the job folder, the settings file or the backup folder deletes nothing. |
+| Delete only | `backup.sh --prune` applies both rules and makes no new dump. |
+| Failure | The script prints a `backup: error:` line and exits with an error. If it made no new dump, it deletes no dump that is 183 days old or less. |
+| Settings | `backup.env` in the job folder ([configuration.md](configuration.md#database-backup)) |
+| Job folder | Owned by root. Only root can write it. It holds `backup.sh`, `lib.sh` and `backup.env`. |
+| Backup folder | Owned by root. Only root can write it. The script checks this. |
+
+The host needs Docker, a task scheduler that can run a script as root, and a POSIX shell with `date`, `find`, `head`, `id`, `ls`, `mktemp`, `sort`, `sync` and `tail` (BusyBox has all of them). It does not need `age`: the script runs it from a small image that you build once.
+
+The backup holds the database only. Do not back up the ACME account key or the certificate key: after a loss, make new ones ([ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) sections 1 and 4). The Caddy data volume holds no key. You can make the [database secret files](#database-secret-files) and the DNS tokens again.
+
+A person must do the steps in the next 5 sections. To update the job later, or to fix a failed run, see [operations.md](operations.md#database-backups).
+
+### 1. Make the key pair
+
+Do this on your own computer, **not on the host**. You need Docker and a copy of the repository. In Git Bash on Windows, first run `export MSYS_NO_PATHCONV=1`.
+
+```sh
+docker build -t othertongue-backup-age:local infra/backup
+mkdir -p -m 700 ~/.othertongue
+(umask 077; docker run --rm --network none --entrypoint /age-keygen othertongue-backup-age:local > ~/.othertongue/backup.key)
+grep 'public key' ~/.othertongue/backup.key
+```
+
+The last command prints the public key. It starts with `age1`. The file is the private key.
+
+- Keep two copies of the private key in two safe places, for example a password manager and a USB stick that you keep offline.
+- When the two copies exist, delete the file on your computer: `rm ~/.othertongue/backup.key`. Put it on your computer again only for a restore test.
+- Never copy the private key to the host or into the repository. Never put it with the off-site copy.
+- If you lose the private key, nobody can read the backups. Then make a new key pair and put the new public key in `backup.env`.
+
+### 2. Set up the job on the host
+
+Do these steps as root, from a copy of the repository at the version that you deploy.
+
+1. Choose two absolute paths: the job folder and the backup folder. Do not use a shared network folder or a folder in the repository. Only root may write the job folder and each folder above it.
+2. Make the folders, copy the scripts and build the image. Replace the two paths:
+
+   ```sh
+   JOB=/replace/with/absolute/path/to/backup-job
+   BACKUPS=/replace/with/absolute/path/to/backups
+
+   install -d -o root -g root -m 0700 "$JOB" "$BACKUPS"
+   install -o root -g root -m 0700 infra/backup/backup.sh "$JOB/backup.sh"
+   install -o root -g root -m 0600 infra/backup/lib.sh "$JOB/lib.sh"
+   docker build -t othertongue-backup-age:local infra/backup
+   ```
+
+3. Find the name of the PostgreSQL container:
+
+   ```sh
+   docker ps --filter label=com.docker.compose.service=postgres --format '{{.Names}}'
+   ```
+
+4. Write the settings file. Replace the public key and the container name:
+
+   ```sh
+   (umask 077; cat > "$JOB/backup.env" <<EOF
+   OT_BACKUP_DIR="$BACKUPS"
+   OT_BACKUP_AGE_RECIPIENT=age1replacewithyourpublickey
+   OT_BACKUP_CONTAINER=replace-with-postgres-container-name
+   EOF
+   )
+   ```
+
+   If `docker` is not at `/usr/bin/docker`, add this line to `backup.env`. `command -v docker` prints the path.
+
+   ```sh
+   OT_BACKUP_DOCKER=<absolute path of docker>
+   ```
+
+5. Run the job once with its absolute path: `"$JOB/backup.sh"`. It must print `backup: wrote` and a file name.
+
+### 3. Schedule the daily backup
+
+Add one task to the host task scheduler:
+
+- User: root.
+- Time: once each day, at the same time.
+- Command: the absolute path of `backup.sh` in the job folder.
+- Turn on the notice for a failed run. Without it, you do not learn that the backups stopped.
+
+A task that is deleted or turned off gives no notice. Then no run makes a dump, and no run deletes an old dump. After each system update of the host, check that the task exists and is turned on.
+
+### 4. Choose the off-site copy
+
+A lost disk or a lost host must not lose the backups ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5, question Q5). Choose a second disk or a cloud bucket. Copy the `*.dump.age` files there each day, after the backup. The files are encrypted. The scripts do not make this copy.
+
+The copy must follow these rules:
+
+- Only the backup job, with its copy step, may write the copy. `age` does not prove who made a dump. A person who has the public key and can write the copy can put a false dump there.
+- The copy must delete each dump that the job deletes. A deleted account stays in a backup for up to 6 months, and no copy may keep it longer.
+- No version history, recycle bin or snapshot may keep a dump for more than 183 days. This also applies to snapshots of the backup folder on the host.
+- A cloud provider processes personal data for you. Choose a provider that gives you a data processing agreement. Choose a region that the privacy policy names.
+
+If you lose the backup folder, turn off the copy step before it runs again. A copy step that deletes files can otherwise empty the off-site copy.
+
+### 5. Run the restore test
+
+Do the [restore test](operations.md#run-the-restore-test) on your own computer. Do it after this setup and before gate G2.
 
 ## Certificate (ACME client)
 
