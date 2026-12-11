@@ -34,8 +34,13 @@
   } = $props();
 </script>
 
-<p class="kicker" class:next={isNext}>{lead}</p>
-<svelte:element this={level === 1 ? 'h1' : 'h2'} tabindex="-1" data-focus="lesson-heading">
+<p class="kicker">{lead}</p>
+<svelte:element
+  this={level === 1 ? 'h1' : 'h2'}
+  class={['lesson-title', { next: isNext }]}
+  tabindex="-1"
+  data-focus="lesson-heading"
+>
   {lesson.title}
 </svelte:element>
 {@render afterTitle?.()}

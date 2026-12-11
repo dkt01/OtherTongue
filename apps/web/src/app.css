@@ -64,6 +64,13 @@ body {
   margin: 0;
 }
 
+/* The page title, on every screen. Each screen sets its own margin. */
+h1 {
+  font-size: 2rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
 /* Telugu needs a larger size and more line height than Latin text. */
 :lang(te) {
   /* rem, not em: nested Telugu elements must not grow. */

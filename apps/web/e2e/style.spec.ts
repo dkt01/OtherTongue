@@ -2,7 +2,7 @@
 // landmarks and the skip link, forced colors, and the large Telugu word at 320 px and 200% text.
 import { expect, test, type Page } from '@playwright/test';
 import type { LoadedLesson } from '../src/lib/player/types';
-import { DESKTOP, h1, openHome, PHONE, row, tab } from './lib/course';
+import { DESKTOP, h1, openHome, PHONE, row, rows, tab } from './lib/course';
 import { fixture, goToStep, openLesson, press } from './lib/lesson';
 
 const skip = (page: Page) => page.getByRole('link', { name: 'Skip to content' });
@@ -47,13 +47,13 @@ for (const [name, viewport] of [
     await page.setViewportSize(viewport);
     await page.emulateMedia({ forcedColors: 'active' });
     await openHome(page, '/script');
-    const side = viewport === PHONE ? 'Top' : 'Bottom';
+    const side = viewport === PHONE ? 'top' : 'bottom';
     const bar = (name: 'Lessons' | 'Script') =>
       tab(page, name).evaluate((element, side) => {
         const style = getComputedStyle(element);
         return {
-          color: style[`border${side as 'Top'}Color`],
-          width: style[`border${side as 'Top'}Width`],
+          color: style.getPropertyValue(`border-${side}-color`),
+          width: style.getPropertyValue(`border-${side}-width`),
           // Only focus has a full outline (builder requirement 8).
           sides: [style.borderLeftWidth, style.borderRightWidth],
         };
@@ -86,6 +86,82 @@ test('in forced colors, the chosen lesson row has a bar on one side only', async
   expect(widths).toEqual(['0px', '0px', '8px']);
 });
 
+for (const [name, viewport, side] of [
+  ['phone', PHONE, 'bottom'],
+  ['desktop', DESKTOP, 'right'],
+] as const) {
+  test(`in forced colors, a line separates the lesson panes and the progress bar shows: ${name}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await openLesson(page);
+    await press(page, 'Start lesson');
+    const widths = await page.locator('.stim').evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { right: style.borderRightWidth, bottom: style.borderBottomWidth };
+    });
+    expect(widths).toEqual({ right: '0px', bottom: '0px', [side]: '2px' });
+    await expect(page.locator('progress')).toHaveCSS('border-top-width', '1px');
+  });
+}
+
+// Words as wide as the widest words of the course, as test data.
+for (const script of ['నమస్కారం', 'ధన్యవాదాలు']) {
+  test(`at 320 px with 200% text, ${script} stays on one line in the word list`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openHome(
+      page,
+      '/',
+      rows((record) => {
+        if (record.id === 'te-amma') record.script = script;
+      }),
+    );
+    await page.addStyleTag({ content: LARGE_TEXT });
+    await page.evaluate(async () => void (await document.fonts.ready));
+    const word = page.locator('.words .mid').first();
+    await expect(word).toHaveText(script);
+    expect(await word.evaluate(lineCount)).toBe(1);
+  });
+}
+
+// With no voice, a matching step with sounds shows all its words to read.
+test('at 320 px with 200% text, the reading version with 3 words does not scroll sideways', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const matching = {
+    type: 'matching' as const,
+    pairs: ['te-amma', 'te-akka', 'te-anna'],
+    left: 'audio' as const,
+    right: 'script' as const,
+  };
+  const steps = [fixture.lesson.steps[1]!, { kind: 'quiz' as const, quiz: matching }];
+  const data = withWord('ధన్యవాదాలు');
+  await openLesson(page, { voice: false, data: { ...data, lesson: { ...data.lesson, steps } } });
+  await press(page, 'Start lesson');
+  await press(page, 'Continue');
+  await page.addStyleTag({ content: LARGE_TEXT });
+  const words = page.locator('ul.items.large .script');
+  await expect(words).toHaveCount(3);
+  await page.evaluate(async () => void (await document.fonts.ready));
+  expect(await words.first().evaluate(lineCount)).toBe(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('at 320 px, a word too long for 20 px scrolls inside its box, on one line', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openLesson(page, { voice: false, data: withWord('నమస్కారం'.repeat(8), 'te-akka') });
+  await goToStep(page, 4);
+  await expect.poll(async () => (await measure(page)).size).toBe(20);
+  expect(await measure(page)).toMatchObject({ lines: 1, pageFits: true });
+  await expect(page.locator('.huge')).toHaveCSS('overflow-x', 'auto');
+});
+
 test('the viewport allows pinch zoom', async ({ page }) => {
   await page.goto('/');
   const content = await page.locator('meta[name="viewport"]').getAttribute('content');
@@ -100,6 +176,13 @@ const withWord = (script: string, id = 'te-amma'): LoadedLesson => ({
   ...fixture,
   records: fixture.records.map((record) => (record.id === id ? { ...record, script } : record)),
 });
+
+/** The number of lines of the text of an element. */
+function lineCount(element: Element) {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+}
 
 /** The large word: its lines, and if it and the page stay inside their width. */
 const measure = (page: Page) =>

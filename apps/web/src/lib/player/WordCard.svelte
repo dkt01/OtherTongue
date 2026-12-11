@@ -45,7 +45,7 @@
 </script>
 
 <div class="word">
-  <p class="huge" lang="te" use:fitWord={item.script}>{item.script}</p>
+  <p class="huge" lang="te" use:fitWord>{item.script}</p>
   {#if shown}
     <p class="rom" tabindex="-1" bind:this={romanizationLine}>
       <span lang="te-Latn">{item.romanization}</span>

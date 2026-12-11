@@ -94,11 +94,6 @@
 {/if}
 
 <style>
-  h1 {
-    font-size: 2rem;
-    line-height: 1.25;
-    letter-spacing: -0.02em;
-  }
   .fallback {
     max-width: 40rem;
     margin: 0 auto;

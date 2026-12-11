@@ -17,7 +17,7 @@
   {#each items as item (item.ref)}
     <li>
       {#if large && items.length === 1}
-        <span class="script huge" lang="te" use:fitWord={item.script}>{item.script}</span>
+        <span class="script huge" lang="te" use:fitWord>{item.script}</span>
       {:else}
         <span class="script" lang="te">{item.script}</span>
       {/if}

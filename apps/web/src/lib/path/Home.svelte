@@ -251,7 +251,7 @@
     {@render card(next, 2)}
   {:else}
     {@const none = noNextText(tab, tabLessons.length, notDone)}
-    <h2 tabindex="-1" data-focus="lesson-heading">{none.heading}</h2>
+    <h2 class="lesson-title" tabindex="-1" data-focus="lesson-heading">{none.heading}</h2>
     <p>{none.text}</p>
   {/if}
   {#if !script && due > 0}

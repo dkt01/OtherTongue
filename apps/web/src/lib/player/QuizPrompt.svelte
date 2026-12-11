@@ -42,7 +42,7 @@
     <PlayControl quiz={{ number, item: target }} {onplayed} {onfail} />
     <VoiceNote />
   {:else if prompt === 'script'}
-    <p class="huge" lang="te" use:fitWord={target.script}>{target.script}</p>
+    <p class="huge" lang="te" use:fitWord>{target.script}</p>
   {:else if prompt === 'gloss'}
     <!-- The ids describe the answer field of a recall step. -->
     <p class="question" id="quiz-question">{target.meaning}</p>
