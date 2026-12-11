@@ -92,7 +92,7 @@ impl IntoResponse for ApiError {
         }
         let (status, error) = self.status_and_code();
         let mut response = (status, Json(ErrorBody { error })).into_response();
-        // A stored refusal would still reach the app after it updates.
+        // A cache could keep this refusal and send it after the app updates.
         if matches!(self, Self::UpdateRequired) {
             response
                 .headers_mut()
@@ -176,7 +176,7 @@ mod tests {
     }
 
     #[test]
-    fn only_update_required_forbids_caching_here() {
+    fn update_required_sets_no_store_and_not_found_does_not() {
         let response = ApiError::UpdateRequired.into_response();
         assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
         let response = ApiError::NotFound.into_response();

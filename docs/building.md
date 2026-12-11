@@ -107,7 +107,7 @@ CI runs Mailpit as a service container of the `rust` job. All other mail tests (
 
 ## App build check
 
-Every request to a path under `/api/v1/` needs the header `OT-App-Build: <build>` ([ADR-0015](adr/0015-api-versioning.md) section 4). `<build>` is 1 to 15 digits, with no leading zero and no sign. When you call such a path by hand, add the header:
+Every request to a path under `/api/v1/` needs the header `OT-App-Build: <build>` ([ADR-0015](adr/0015-api-versioning.md) section 4). `<build>` is 1 to 15 digits, with no leading zero and no sign. When you call such a path by hand, add the header. No `/api/v1/` route exists yet, so for now this command gets `404`:
 
 ```bash
 curl -H 'OT-App-Build: 1' http://127.0.0.1:8080/api/v1/<path>
@@ -143,11 +143,13 @@ npm run check:generated -w packages/api-client
 
 CI generates the client in the `Rust (fmt, clippy, test)` job. CI keeps `openapi.json` and `src/generated/` for 7 days in the artifact `api-client`.
 
-To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with `routes!` in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together. Put its path under `/api/v1/`. The [app build check](#app-build-check) then applies with no more code. List its `400` response in the annotation, or a test fails:
+To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with `routes!` in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together. Put its path under `/api/v1/`. A route test fails for any other path, except `/api/health` and `/api/openapi.json`. The [app build check](#app-build-check) then applies with no more code. List its `400` response in the annotation, or a test fails:
 
 ```rust
 (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody)
 ```
+
+Import `UPDATE_REQUIRED_DESCRIPTION` from `crate::app_build` and `ErrorBody` from `crate::error`.
 
 An endpoint with more `400` codes has one `400` entry, with a description that also names `update_required`.
 

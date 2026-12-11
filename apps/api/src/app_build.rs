@@ -22,7 +22,8 @@ const HEADER: HeaderName = HeaderName::from_static("ot-app-build");
 /// to each path that starts with it, with or without a route.
 const LIVE_PREFIX: &str = "/api/v1/";
 
-/// Most digits in a build number, so that it fits a JavaScript safe integer.
+/// Most digits in a build number. A number of this length always fits a
+/// JavaScript safe integer.
 const MAX_DIGITS: usize = 15;
 
 /// Description of the `400 update_required` response. Each `/api/v1` operation
@@ -54,19 +55,20 @@ enum Refusal {
 }
 
 impl Refusal {
-    /// Log the case and no other request data. `parent: None` keeps the method
-    /// and the path of the request span out of the line.
+    /// Log the case and no other request data. This layer is outside the trace
+    /// layer (`finish` in `lib.rs`), so no request span adds the method or the
+    /// path to the line.
     fn log(&self) {
         const MESSAGE: &str = "app build refused";
         match *self {
-            Self::Missing => tracing::info!(parent: None, case = "missing", "{MESSAGE}"),
+            Self::Missing => tracing::info!(case = "missing", "{MESSAGE}"),
             // The value can hold anything, so only its length is logged.
             Self::Malformed { length } => {
-                tracing::info!(parent: None, case = "malformed", length, "{MESSAGE}");
+                tracing::info!(case = "malformed", length, "{MESSAGE}");
             }
-            Self::Repeated => tracing::info!(parent: None, case = "repeated", "{MESSAGE}"),
+            Self::Repeated => tracing::info!(case = "repeated", "{MESSAGE}"),
             Self::TooOld { build } => {
-                tracing::info!(parent: None, case = "too_old", build, "{MESSAGE}");
+                tracing::info!(case = "too_old", build, "{MESSAGE}");
             }
         }
     }

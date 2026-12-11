@@ -6,41 +6,14 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use std::io::Write;
-use std::sync::{Arc, Mutex};
+mod common;
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
+use common::Capture;
 use othertongue_api::state::AppState;
+use serde_json::{Value, json};
 use tower::ServiceExt;
-
-/// A writer that keeps what the log layer prints.
-#[derive(Clone, Default)]
-struct Capture(Arc<Mutex<Vec<u8>>>);
-
-impl Capture {
-    /// The text logged since the last call.
-    fn take(&self) -> String {
-        String::from_utf8(std::mem::take(&mut *self.0.lock().unwrap())).unwrap()
-    }
-}
-
-impl Write for Capture {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().unwrap().extend_from_slice(buf);
-        Ok(buf.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Capture {
-    type Writer = Capture;
-    fn make_writer(&'a self) -> Capture {
-        self.clone()
-    }
-}
 
 /// Send one request with the `OT-App-Build` fields `builds`. The path, the
 /// query and the other headers hold a marker that must not reach the log.
@@ -62,26 +35,56 @@ async fn refuse(builds: &[&str]) {
 
 #[tokio::test]
 async fn a_refusal_logs_its_case_and_no_other_request_data() {
+    // Each case: the header fields, the text fields and the JSON fields.
+    let cases: [(&[&str], &str, Value); 4] = [
+        (&[], r#"case="missing""#, json!({ "case": "missing" })),
+        (
+            &["private-build"],
+            r#"case="malformed" length=13"#,
+            json!({ "case": "malformed", "length": 13 }),
+        ),
+        (
+            &["7777", "8888"],
+            r#"case="repeated""#,
+            json!({ "case": "repeated" }),
+        ),
+        (
+            &["4999"],
+            r#"case="too_old" build=4999"#,
+            json!({ "case": "too_old", "build": 4999 }),
+        ),
+    ];
     let capture = Capture::default();
-    let subscriber = tracing_subscriber::fmt()
-        .with_max_level(tracing::Level::INFO)
-        .with_ansi(false)
-        .without_time()
-        .with_target(false)
-        .with_writer(capture.clone())
-        .finish();
-    let _guard = tracing::subscriber::set_default(subscriber);
+    let builder = || {
+        tracing_subscriber::fmt()
+            .with_max_level(tracing::Level::INFO)
+            .with_ansi(false)
+            .without_time()
+            .with_target(false)
+            .with_writer(capture.clone())
+    };
 
     // The whole line is compared, so nothing else can be in it.
-    let cases: [(&[&str], &str); 4] = [
-        (&[], r#"case="missing""#),
-        (&["private-build"], r#"case="malformed" length=13"#),
-        (&["7777", "8888"], r#"case="repeated""#),
-        (&["4999"], r#"case="too_old" build=4999"#),
-    ];
-    for (builds, fields) in cases {
+    {
+        let _guard = tracing::subscriber::set_default(builder().finish());
+        for (builds, text, _) in &cases {
+            refuse(builds).await;
+            assert_eq!(
+                capture.take().trim(),
+                format!("INFO app build refused {text}")
+            );
+        }
+    }
+
+    // The JSON format, as in production. It adds the `span` and `spans` keys
+    // when a request span is current, so the whole object is compared too.
+    let _guard = tracing::subscriber::set_default(builder().json().finish());
+    for (builds, _, fields) in cases {
         refuse(builds).await;
         let log = capture.take();
-        assert_eq!(log.trim(), format!("INFO app build refused {fields}"));
+        assert!(!log.contains("private"), "{log}");
+        let mut expected = json!({ "level": "INFO", "fields": fields });
+        expected["fields"]["message"] = json!("app build refused");
+        assert_eq!(serde_json::from_str::<Value>(&log).unwrap(), expected);
     }
 }

@@ -5,10 +5,12 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use std::io::Write;
+mod common;
+
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use common::Capture;
 use lettre::Message;
 use othertongue_api::config::{MailConfig, SmtpTls};
 use othertongue_api::mail::{
@@ -36,27 +38,6 @@ impl Transport for Scripted {
                 script.remove(0)
             }
         })
-    }
-}
-
-/// A writer that keeps what the log layer prints.
-#[derive(Clone, Default)]
-struct Capture(Arc<Mutex<Vec<u8>>>);
-
-impl Write for Capture {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().unwrap().extend_from_slice(buf);
-        Ok(buf.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Capture {
-    type Writer = Capture;
-    fn make_writer(&'a self) -> Capture {
-        self.clone()
     }
 }
 
@@ -122,7 +103,7 @@ async fn logs_hold_no_address_and_no_token() {
     }
     tokio::time::sleep(Duration::from_millis(50)).await;
 
-    let log = String::from_utf8(capture.0.lock().unwrap().clone()).unwrap();
+    let log = capture.take();
     for expected in [
         "mail sent",
         "will retry",

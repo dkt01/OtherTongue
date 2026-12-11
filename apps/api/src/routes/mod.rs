@@ -62,15 +62,19 @@ mod tests {
         found
     }
 
-    /// `/api/v1` operations whose `400` response does not name `update_required`.
+    /// `/api/v1` operations whose `400` response does not name `update_required`
+    /// or does not have an `ErrorBody` as its JSON content.
     fn without_update_required(document: &Value) -> Vec<String> {
         operations(document)
             .into_iter()
             .filter(|(name, operation)| {
-                name.contains(" /api/v1/")
-                    && !operation["responses"]["400"]["description"]
-                        .as_str()
-                        .is_some_and(|text| text.contains("update_required"))
+                let response = &operation["responses"]["400"];
+                let named = response["description"]
+                    .as_str()
+                    .is_some_and(|text| text.contains("update_required"));
+                let error_body = response["content"]["application/json"]["schema"]["$ref"]
+                    == "#/components/schemas/ErrorBody";
+                name.contains(" /api/v1/") && !(named && error_body)
             })
             .map(|(name, _)| name)
             .collect()
@@ -134,10 +138,21 @@ mod tests {
         )]
         async fn unlisted() {}
 
+        #[utoipa::path(
+            get,
+            path = "/api/v1/without-body",
+            responses((status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION)),
+        )]
+        async fn without_body() {}
+
         let router = OpenApiRouter::<AppState>::new()
             .routes(routes!(listed))
-            .routes(routes!(unlisted));
+            .routes(routes!(unlisted))
+            .routes(routes!(without_body));
         let document = json(&router.split_for_parts().1);
-        assert_eq!(without_update_required(&document), ["get /api/v1/unlisted"]);
+        assert_eq!(
+            without_update_required(&document),
+            ["get /api/v1/unlisted", "get /api/v1/without-body"]
+        );
     }
 }
