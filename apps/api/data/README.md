@@ -12,7 +12,7 @@
 | Chosen by | The human, question S2 of the sign-in spec (bead OtherTongue-uei.74): a public list of the most common passwords with a permissive licence. |
 | Licence check | `legal-privacy` checks the licence before this file is merged. |
 
-The list holds passwords, not accounts or people. The build script drops an entry that looks like an email address. It also drops a hash fragment, and an entry that is not valid UTF-8 after it decodes `$HEX[..]`. A few entries hold a domain name such as `@hotmail.com`, because people use those as passwords. Every entry is a password that many people have used.
+The list holds passwords, not accounts or people. The build script drops an entry that looks like an email address. It also drops a hash fragment, and an entry that is not valid UTF-8 after decoding `$HEX[..]`. Some entries hold a domain name, such as `@hotmail.com`. Every entry is a password that many people have used.
 
 ## Format
 
@@ -28,6 +28,6 @@ Download the source file at the commit above. Check that its SHA-256 is the one 
 node apps/api/data/build-breached-passwords.mjs Pwdb_top-100000.txt
 ```
 
-To use a newer version of the source, change the commit, the SHA-256 and the licence line in this file, and in `NOTICE.txt`, in the same change.
+To use a newer version of the source, change the commit, the SHA-256 and the licence line in this file. Change `NOTICE.txt` in the same change.
 
 Then ask `legal-privacy` to check them.

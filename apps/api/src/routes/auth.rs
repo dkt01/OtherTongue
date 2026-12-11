@@ -82,14 +82,15 @@ pub(crate) struct SignupResponse {
 
 /// Sign up with an invite code.
 ///
-/// Public: no session is needed. The response sets no cookie, so no session
+/// No session is needed for this route. The response sets no cookie, so no session
 /// exists yet. Do not treat the user as signed in until the sign-in route is
 /// available.
 ///
-/// The invite is used in the same transaction that makes the account, so a
-/// failed sign-up leaves the invite unused. Of two sign-ups with one invite
-/// code, only one succeeds. A repeat of a finished sign-up gets
-/// `409 username_taken`.
+/// The sign-up uses the invite in the same transaction that makes the account.
+/// A failed sign-up leaves the invite unused. Of two sign-ups with one invite
+/// code, only one succeeds. A repeat of a finished sign-up with the same
+/// username gets `409 username_taken`. With another username, it gets
+/// `403 invalid_invite`.
 #[utoipa::path(
     post,
     path = "/api/v1/auth/signup",
@@ -104,7 +105,7 @@ pub(crate) struct SignupResponse {
             body = ErrorBody
         ),
         (status = FORBIDDEN, description = "`invalid_invite`: the invite code is wrong, used or expired", body = ErrorBody),
-        (status = CONFLICT, description = "`username_taken`: another account has this name or a name that looks like it", body = ErrorBody),
+        (status = CONFLICT, description = "`username_taken`: another account has this name or a name that looks like it. A repeat with the same invite code and name also gets this", body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (

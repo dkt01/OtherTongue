@@ -162,7 +162,8 @@ pub async fn is_open(pool: &PgPool, code: &InviteCode) -> Result<bool, sqlx::Err
 /// the code is unknown or not used.
 ///
 /// Sign-up uses it to tell a repeat of a finished sign-up (`409`) from a wrong
-/// code (`403`). The caller holds the code, so this reveals nothing new.
+/// code (`403`). The caller holds the code. The answer shows only the name of the account
+/// that used it.
 pub async fn used_by_username(
     pool: &PgPool,
     code: &InviteCode,
