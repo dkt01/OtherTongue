@@ -3,7 +3,8 @@
 //
 //   node scripts/release.mjs check              checks the release event, prints the pack mode
 //   node scripts/release.mjs baseline           saves the pack manifests of the earlier releases
-//   node scripts/release.mjs build              builds the web app and checks the packs
+//   node scripts/release.mjs build              builds the web app, checks the packs and
+//                                               prints the app build number
 //   node scripts/release.mjs push-digest <tag>  reads `docker push` output on stdin, prints the digest
 //   node scripts/release.mjs index              makes the multi-architecture API index
 //   node scripts/release.mjs tag                writes the version tags and the digest table
@@ -22,6 +23,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { buildNumber } from '../apps/web/build-number.ts';
 
 // ADR-0014 section 2, rule 1.
 const VERSION = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-alpha\.[1-9][0-9]*)?$/;
@@ -394,12 +396,19 @@ function build(env) {
   const versions = JSON.parse(readFileSync(join(root, 'content', 'pack-version.json'), 'utf8'));
   const packIds = Object.keys(versions);
   const web = join(root, 'apps', 'web');
+  // The number that Vite puts in the app. It fails here, before the build, in a shallow clone.
+  const appBuild = buildNumber(web);
   execFileSync(process.execPath, ['build.mjs', ...buildOptions(index, packIds, folder)], {
     cwd: web,
     stdio: 'inherit',
   });
   const packs = checkBuiltPacks(join(web, 'dist', 'packs'), mode, packIds);
   const summary = [
+    `## App build of release ${release}`,
+    '',
+    // The workflow cannot edit the release (ADR-0014 section 4, rule 7), so a person does.
+    `Add this line to the release notes: ${code(`App build: ${appBuild}`)}`,
+    '',
     `## Content packs of release ${release}`,
     '',
     `Pack mode: ${code(mode)}.`,

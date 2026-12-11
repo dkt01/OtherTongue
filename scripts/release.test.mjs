@@ -740,8 +740,17 @@ describe('baseline manifests and the release build', () => {
       mkdirSync(dirname(join(tree, path)), { recursive: true });
       writeFileSync(join(tree, path), text);
     };
-    for (const path of ['scripts/release.mjs', 'apps/web/build.mjs']) {
+    for (const path of ['scripts/release.mjs', 'apps/web/build.mjs', 'apps/web/build-number.ts']) {
       write(path, readFileSync(new URL(path, root), 'utf8'));
+    }
+    // Two commits, so the build number of this tree is 2.
+    const git = (...args) => {
+      const identity = ['-c', 'user.name=t', '-c', 'user.email=t@example.test'];
+      execFileSync('git', [...identity, '-c', 'commit.gpgsign=false', ...args], { cwd: tree });
+    };
+    git('init', '--quiet');
+    for (const message of ['one', 'two']) {
+      git('commit', '--quiet', '--allow-empty', '--no-verify', '-m', message);
     }
     write('content/pack-version.json', JSON.stringify({ 'te-core': {}, 'hi-core': {} }));
     write(
@@ -771,6 +780,7 @@ describe('baseline manifests and the release build', () => {
     const passed = JSON.parse(/^pack (.*)$/m.exec(result.stdout)[1]);
     assert.deepEqual(passed, buildOptions(await index, ['te-core', 'hi-core'], out));
     assert.match(readFileSync(summary, 'utf8'), /\| `hi-core` \| 2 \| `strict` \| 0 \|/);
+    assert.match(readFileSync(summary, 'utf8'), /release notes: `App build: 2`\n/);
   });
 
   test('the web build refuses every other option, such as an override', () => {
@@ -825,6 +835,25 @@ describe('workflow', () => {
       /if: github\.event_name != 'release' \|\| !startsWith\(github\.event\.release\.tag_name, 'v'\)\n {8}run: npm run build -w apps\/web\n/,
     );
     assert.equal(image.match(/npm run build/g).length, 1);
+  });
+
+  // The build number counts the commits, so a shallow clone fails the build (ADR-0015).
+  test('every job that builds the web app has a full clone', () => {
+    for (const name of ['caddy-image', 'web', 'e2e']) {
+      assert.match(
+        job(name),
+        /uses: actions\/checkout@.*\n {8}with:\n(?: {10}.*\n)*? {10}fetch-depth: 0\b/,
+        name,
+      );
+    }
+    // A new job that builds the web app must join the list above.
+    const builds =
+      /run: (npm run build|npm test$|npm run test:e2e|node scripts\/release\.mjs build)/m;
+    const names = [...ci.slice(ci.indexOf('\njobs:\n')).matchAll(/^ {2}([a-z0-9-]+):$/gm)];
+    assert.deepEqual(
+      names.map((m) => m[1]).filter((name) => builds.test(job(name))),
+      ['caddy-image', 'web', 'e2e'],
+    );
   });
 
   test('no release step overrides the release check (ADR-0014 section 8)', () => {
