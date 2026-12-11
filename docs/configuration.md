@@ -115,7 +115,7 @@ The Caddyfile has no settings.
 
 ## Development and tests
 
-The running API does not read these variables. [Database](building.md#database) and [Mail tests](building.md#mail-tests) tell you how to start the services.
+The running API does not read these variables. [Database](building.md#database) and [Mail tests](building.md#mail-tests) tell you how to start the services. [End-to-end tests](building.md#end-to-end-tests) tells you when to set `OT_E2E_PORT`.
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|
@@ -124,4 +124,5 @@ The running API does not read these variables. [Database](building.md#database) 
 | `OT_TEST_SMTP_HOST` | Host of Mailpit. Without it, the Mailpit tests print `SKIPPED` and pass on your machine. When `CI` is set, they fail instead. | none | `127.0.0.1` | No |
 | `OT_TEST_SMTP_PORT` | SMTP port of Mailpit. | `1025` | `1025` | No |
 | `OT_TEST_MAILPIT_HTTP_PORT` | HTTP port of Mailpit. | `8025` | `8025` | No |
+| `OT_E2E_PORT` | First of the 3 ports of the end-to-end tests: the web app, then the stub API (+1), then the voice check page (+2). A whole number from 1024 to 65533. An empty value means 4174. Any other value stops the run. | `4174` | `5200` | No |
 | `OT_HOOK_BRANCH` | Tests only. Branch name that the [agent hooks](../.claude/hooks/README.md) use in place of the branch from Git. The hooks read it only when `NODE_ENV` is `test`. | none | `bead/x` | No |
