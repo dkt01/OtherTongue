@@ -67,7 +67,7 @@ codex exec --dangerously-bypass-approvals-and-sandbox -C 'C:/path/to/worktree' '
 
 Ask Claude to run the command with its Bash tool's `run_in_background` option, then collect the task output. Claude must also permit the exact Bash invocation. Approve that invocation in Claude, or configure a narrowly scoped permission before an unattended parent starts. Do not grant a blanket `Bash(codex *)` permission. The Codex flag does not bypass Claude's permission check. A background parent can stall if that check needs an answer.
 
-For a whole-bead session, use a whole-bead prompt only when the human explicitly authorizes that entire session to run without the sandbox. Include the grant and its scope in the prompt. The flag does not grant permission to merge a PR, approve a gate, or sync Beads. Do not use this configuration on untrusted work. Project hooks still need trust, and an untrusted hook is inactive. Check the guards in [Set up](#set-up), step 5, in the target worktree before unattended bead work. Stop if the checks fail. Hooks are not a sandbox; see their [limits](../.claude/hooks/README.md#limits).
+For a whole-bead session, use the launch command of the [dispatch skill](../.claude/skills/dispatch/SKILL.md#8-launch-a-codex-session). It is the one form for a bead session. Use it only when the human explicitly authorizes that entire session to run without the sandbox. The flag does not grant permission to merge a PR, approve a gate, or sync Beads. Do not use this configuration on untrusted work. Project hooks still need trust, and an untrusted hook is inactive. Check the guards in [Set up](#set-up), step 5, in the target worktree before unattended bead work. Stop if the checks fail. Hooks are not a sandbox; see their [limits](../.claude/hooks/README.md#limits).
 
 Before relying on a new launch environment, ask the launched Codex to run `docker version` and check that it reports a server, and to run `node -e "require('node:child_process').execFileSync(process.execPath, ['--version'], {stdio: 'inherit'})"`. A client version alone does not prove Docker access. A failure is a setup failure, not a passed gate.
 
@@ -112,7 +112,7 @@ To use a different model for a tier, change the `model` line in each agent file 
 
 ## Run the factory
 
-An assignment to implement a bead invokes `$build-bead` by default. This applies even when the human does not name it. The skill continues through the PR and review handoff unless the request sets a narrower scope. You can also type `$build-bead <bead-id>` or `$review-panel <pr-number>`. After PRs merge, type `$cleanup` to close the finished beads and remove their worktrees and branches. The `/skills` command lists the skills. To use a role agent, name it in your request, for example "Have the skeptic agent review PR 12".
+An assignment to implement a bead invokes `$build-bead` by default. This applies even when the human does not name it. The skill continues through the PR and review handoff unless the request sets a narrower scope. You can also type `$build-bead <bead-id>` or `$review-panel <pr-number>`. To choose beads, type `$dispatch --plan <count>`. After PRs merge, type `$cleanup` to close the finished beads and remove their worktrees and branches. The `/skills` command lists the skills. To use a role agent, name it in your request, for example "Have the skeptic agent review PR 12".
 
 The agent and skill text uses Claude Code names. Use this table:
 
