@@ -1,8 +1,9 @@
 // Helpers for the tests against the real API (e2e/api/). Import `test` from here.
 //
-// The rate limits are on (docs/specs/auth.md section 6.5). All tests come from one address: at most
-// 10 sign-ins a minute and 5 accounts made by sign-up a day, for the whole run. So make accounts
-// and sessions here, and call the sign-up and sign-in routes only in the tests of those routes.
+// Bead OtherTongue-uei.39 adds the rate limits (docs/specs/auth.md section 6). All tests come from
+// one address, so then the whole run gets 10 requests a minute from that address on each auth route
+// that needs no session, and 5 accounts made by sign-up. So make accounts and sessions here, and
+// call the sign-up and sign-in routes only in the tests of those routes.
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +17,7 @@ import { realApiSettings } from './real-api-env';
 export const PASSWORD = 'correct horse battery';
 
 const run = promisify(execFile);
+let build: string | undefined;
 let cached: ReturnType<typeof binaries> | undefined;
 
 async function command(program: 'api' | 'fixture', ...args: string[]) {
@@ -75,7 +77,7 @@ export async function makeInviteCode() {
  * The page must be on the app already.
  */
 export function apiFetch(page: Page, path: string, body?: unknown) {
-  const build = buildNumber(fileURLToPath(new URL('.', import.meta.url)));
+  build ??= buildNumber(fileURLToPath(new URL('.', import.meta.url)));
   return page.evaluate(
     async ({ path, body, build }) => {
       const headers: Record<string, string> = { 'OT-App-Build': build };

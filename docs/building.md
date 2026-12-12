@@ -105,7 +105,7 @@ export OT_TEST_SMTP_HOST=127.0.0.1   # for cargo test
 
 Without `OT_TEST_SMTP_HOST`, the Mailpit tests print `SKIPPED` and pass on your machine. When `CI` is set, they fail instead. The port variables are in [configuration.md](configuration.md#development-and-tests).
 
-CI runs Mailpit as a service container of the `rust` job. All other mail tests (limits, retries, logs) use a fake transport and need nothing.
+CI runs Mailpit as a service container of the `rust` job and the `e2e` job. All other mail tests (limits, retries, logs) use a fake transport and need nothing.
 
 ## Build number
 
@@ -238,6 +238,7 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
 | `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
+| `auth.spec.ts` | The sign-in and sign-up screens with a pretend API: a lesson address shows sign-in first; `autocomplete` values; `lang="te"`; keyboard-only use; the error messages; no network; reflow at 320 px with 200% text; the sign-out question for unsynced events; and axe in both themes. |
 | `path.spec.ts` | The home screen, on a phone and a wide viewport, with a test course from the real pack installer (`e2e/lib/course.ts`): the next lesson from progress, also with no network; the script path and its letter tiles; the helper switches; due reviews, also with a voice list that never arrives; the loading, empty, error and no "Next" states; axe in both themes; and reflow with large text. |
 | `path-focus.spec.ts` | The focus rules and keyboard-only use of the home screen ([design](../design/OtherTongue-6l7.32/README.md#focus-order-for-builders)), on both layouts. It runs in Chromium and in Firefox (Playwright project `firefox`). |
 | `style.spec.ts` | The [overall style and navigation](../design/OtherTongue-uei.42/README.md). On both layouts, it checks the masthead and "Skip to content". In forced colors, only the current tab and the chosen lesson row show a bar. Also in forced colors, a line separates the 2 lesson panes, and the progress bar has a border. The viewport allows pinch zoom. At 320 px with 200% text, a long word and a long phrase stay inside their box. Wide words in the home word list stay on one line. The reading version with 3 words does not scroll sideways. At 320 px, a long word of the reading version stays inside its box. A word that is too long for 20 px text scrolls inside its box. The large word grows again when the window gets wider. |
@@ -255,6 +256,8 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | `screenshots.spec.ts` | The capture of `npm run screenshots` ([PR screenshots](#pr-screenshots)): the image shows the page only, and the light and dark themes differ. It does not run the command. |
 | `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests, also after the fold-time guard. |
 | `voice-check.spec.ts` | The [device voice check page](../apps/web/voice-check/README.md), with a pretend `speechSynthesis`: the voice list; speech with a Telugu voice only, and none without one; the report; installed and with no network; no request while in use; keyboard; and axe in both themes. |
+
+The app shows sign-in to a person who is not signed in, and the stub API has no sign-in. So each test starts with a signed-in user: `playwright.config.ts` puts it in `localStorage` (`e2e/lib/signed-in.ts`), and only the `e2e` build reads it. A test of a signed-out screen uses `SIGNED_OUT` from that file.
 
 Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` files. The other files in `e2e/lib/` are helpers. The specs in `e2e/api/` use the [real API](#tests-against-the-real-api).
 
@@ -314,13 +317,15 @@ A run does these things:
 3. It starts a new API process, so the [rate limit](specs/auth.md#65-tests-under-the-limits) counters are empty. No `OT_` variable of your shell reaches it.
 4. It serves the web build, which sends `/api` to this API. So the browser uses one origin, and `OT_PUBLIC_ORIGIN` is that origin.
 
-It uses the first 2 ports of the [port block](#run-in-two-worktrees-at-the-same-time), so do not run it at the same time as `npm run test:e2e` in the same worktree.
+It uses the first 2 ports of the [port block](#run-in-two-worktrees-at-the-same-time). Do not run it at the same time as `npm run test:e2e` in the same worktree.
+
+`auth.spec.ts` there runs sign-up, sign-in, sign-out, a start with no network and an ended session. `harness.spec.ts` checks the helpers.
 
 Rules for a test:
 
 - Import `test` from `e2e/lib/real-api.ts`. A test then fails when the API answers `429`. Do not retry after a `429`.
 - Make test data with the helpers of that file: `makeUser`, `signIn` (a session with no sign-in request), `makeInviteCode`, `apiFetch` and `waitForMail`. Each test uses its own new username.
-- Call the sign-up and sign-in routes only in the tests of those routes. All tests come from one address: at most 10 sign-ins a minute, and 5 accounts made by sign-up in one run.
+- Call the sign-up and sign-in routes only in the tests of those routes. Bead OtherTongue-uei.39 adds the [rate limits](specs/auth.md#62-limits). All tests come from one address. Then each auth route that needs no session takes 10 requests a minute from it, and one run can make 5 accounts by sign-up.
 - TypeScript does not compute a canonical username, a skeleton or a password hash. The test data program uses the code of the API for them.
 
 ### Ubuntu apt source in CI
@@ -753,10 +758,10 @@ For each route, the command makes 4 images in `scratchpad/<id>/shots/`. They sho
 
 | Rule | Detail |
 |---|---|
-| Routes | `home` (which is `/`), `lessons`, `lessons/<id>`, `script`, `script/<id>` or `lesson/<id>`. `<id>` is a lesson of the test course, for example `te-lesson-1`. After `script/`, it must be a script lesson. The command fails for any other route. It takes at most 3 routes. In Git Bash on Windows, do not start a route with `/`: the shell changes it into a Windows path. |
+| Routes | `home` (which is `/`), `lessons`, `lessons/<id>`, `script`, `script/<id>`, `lesson/<id>`, `sign-in`, `sign-up` or `settings`. `<id>` is a lesson of the test course, for example `te-lesson-1`. After `script/`, it must be a script lesson. The command fails for any other route. It takes at most 3 routes. In Git Bash on Windows, do not start a route with `/`: the shell changes it into a Windows path. |
 | Data | Only synthetic data: the test course of `apps/web/e2e/lib/course.ts`, a pretend voice and the API stub. The images come from localhost, and the command blocks all other servers. |
 | Servers | The app (port 4174) and the API stub (port 4175) of `npm run test:e2e`. The command does not start the voice check page. Do not run both commands at the same time. |
-| Screens | The command captures the screen that an address opens, and that screen must show the Romanization button. It cannot capture a screen that needs a click or a special state, such as a quiz step or an error screen. To capture one, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr). |
+| Screens | The command captures the screen that an address opens. A lesson or home screen must show the Romanization button, `settings` the "Sign out" button, and `sign-in` and `sign-up` the Username field. The sign-in and sign-up images have nobody signed in; the others have the test user. It cannot capture a screen that needs a click or a special state, such as a quiz step or an error screen. To capture one, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr). |
 
 To put the images in a pull request, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr).
 

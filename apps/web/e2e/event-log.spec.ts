@@ -1,16 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import { h1, openHome } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
+import { E2E_USER_DB } from './lib/signed-in';
 
 /** Reads the stored rows with plain IndexedDB, so the app code is not its own witness. */
 function stored(page: Page) {
-  return page.evaluate(async () => {
+  return page.evaluate(async (name) => {
     const wait = <T>(request: IDBRequest<T>) =>
       new Promise<T>((resolve, reject) => {
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
-    const db = await wait(indexedDB.open('ot-user-local'));
+    const db = await wait(indexedDB.open(name));
     const all = (name: string) =>
       wait(db.transaction(name).objectStore(name).getAll() as IDBRequest<{ id: string }[]>);
     const out = {
@@ -20,7 +21,7 @@ function stored(page: Page) {
     };
     db.close();
     return out;
-  });
+  }, E2E_USER_DB);
 }
 
 test('events are still there after a reload with no network', async ({ page, context }) => {

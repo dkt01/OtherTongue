@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
+  import { getAuth } from '../auth/auth.svelte';
   import { updatePack } from '../packs/startup';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
@@ -38,6 +39,7 @@
     onnavigate,
     onback,
     onopen,
+    onsettings,
     focusOnShow = false,
   }: {
     route: HomeRoute;
@@ -45,11 +47,13 @@
     /** Closes the lesson page of a phone. */
     onback: () => void;
     onopen: (lessonId: string) => void;
+    onsettings: () => void;
     /** True when the learner comes back from a lesson. The first load moves no focus. */
     focusOnShow?: boolean;
   } = $props();
 
   const settings = getSettings();
+  const auth = getAuth();
   const media = window.matchMedia('(min-width: 48rem)');
 
   let wide = $state(media.matches);
@@ -214,6 +218,12 @@
     if (name === 'english') void settings.set('showEnglish', !visible.english);
   }
 
+  /** The notice and its button go away, so the focus moves to the heading. */
+  function closeNotice() {
+    auth.dismissNotice();
+    void focus('heading', 'lesson-heading');
+  }
+
   /** The tip and its button go away, so the focus moves to the button of the first lesson. */
   function closeTip() {
     void settings.set('homeTipSeen', true);
@@ -312,7 +322,7 @@
   >
     Skip to content
   </a>
-  <Masthead />
+  <Masthead {onsettings} />
   {#if wide}<Tabs {tab} onpick={pickTab} />{/if}
   {#if updateNeeded.active}
     <UpdateNeededNotice />
@@ -320,6 +330,16 @@
     <UpdateNotice onlater={() => void focus('heading', 'lesson-heading')} />
   {/if}
   <main id="content" tabindex="-1" data-focus="content">
+    {#if auth.deletionNotice}
+      <!-- After each sign-in of an account with no verified email (ADR-0004 section 9). -->
+      <div class="notice">
+        <p>
+          <strong>Your account has no verified email address.</strong> We delete an account after 18 months
+          with no sign-in. With a verified email address, we warn you first.
+        </p>
+        <button type="button" class="button" onclick={closeNotice}>Not now</button>
+      </div>
+    {/if}
     {#if phase !== 'ready'}
       <div class="page">
         <h1 tabindex="-1" data-focus="heading">{heading}</h1>

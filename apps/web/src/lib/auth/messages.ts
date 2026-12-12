@@ -1,0 +1,60 @@
+/** The words for each failure of the sign-up and sign-in forms (design/OtherTongue-uei.42). */
+import type { Failure } from './api';
+
+export type Screen = 'signIn' | 'signUp';
+export type Field = 'invite_code' | 'username' | 'password' | 'email';
+
+export interface FormError {
+  /** The field to mark. `null`: the failure is of the whole form. */
+  field: Field | null;
+  text: string;
+}
+
+const FIELD_ERRORS: Record<string, [Field, string]> = {
+  invalid_invite: ['invite_code', 'This invite code does not work. Ask for a new one.'],
+  username_taken: ['username', 'That username is taken. Choose another.'],
+  invalid_username: [
+    'username',
+    'Use 3 to 32 letters or numbers, all from one alphabet. You can also use _ - and . between ' +
+      'them. Some names are reserved. If the app does not accept your name, choose another.',
+  ],
+  weak_password: ['password', 'Use 12 characters or more, and do not use a common password.'],
+  invalid_email: ['email', 'Check the email address.'],
+};
+
+export const offlineText = (screen: Screen) =>
+  `You are offline. Connect to the internet to ${screen === 'signIn' ? 'sign in' : 'create an account'}.`;
+
+export function waitText(seconds: number): string {
+  const [count, unit] =
+    seconds < 60 ? [Math.max(1, seconds), 'second'] : [Math.ceil(seconds / 60), 'minute'];
+  return `${count} ${unit}${count === 1 ? '' : 's'}`;
+}
+
+export function formError(failure: Failure, screen: Screen, online: boolean): FormError {
+  const field = FIELD_ERRORS[failure.code];
+  if (field) return { field: field[0], text: field[1] };
+  const text = (() => {
+    switch (failure.code) {
+      case 'invalid_credentials':
+        return 'We could not sign you in with that username and password. Check both and try again.';
+      case 'rate_limited':
+        return `Too many tries. Wait ${failure.retryAfter ? waitText(failure.retryAfter) : 'a minute'}, then try again.`;
+      case 'busy':
+        return 'The server is busy. Try again in a moment.';
+      case 'update_required':
+        return 'Update needed. This version of the app is too old. Load the new version, then try again.';
+      case 'network':
+        return online
+          ? 'We could not reach the server. Check your connection, then try again.'
+          : offlineText(screen);
+      case 'sign_in_needed':
+        return 'Your account is ready, but you are not signed in yet. Sign in to continue.';
+      case 'storage':
+        return 'This browser could not save your sign-in. Turn off private browsing, then try again.';
+      default:
+        return 'Something went wrong. Try again in a moment.';
+    }
+  })();
+  return { field: null, text };
+}

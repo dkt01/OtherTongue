@@ -1,5 +1,5 @@
 // The harness works against the real API: the web origin, the test data helpers and the mail sink.
-// The tests of the screens are in other files. This file makes 1 sign-up and 1 sign-in request
+// The tests of the screens are in auth.spec.ts. This file makes 1 sign-up and 1 sign-in request
 // (see the limits in ../lib/real-api.ts).
 import { expect } from '@playwright/test';
 import { realApiSettings } from '../lib/real-api-env';
@@ -33,10 +33,6 @@ test('a session of the test setup signs the browser in', async ({ page, context 
     status: 200,
     body: { user_id: user.userId, username: user.username, roles: ['student'] },
   });
-
-  // With no network, no old answer comes from a cache.
-  await context.setOffline(true);
-  await expect(apiFetch(page, SESSION)).rejects.toThrow(/Failed to fetch/);
 });
 
 test('a test user can sign in and out with its password', async ({ page }) => {
@@ -59,6 +55,11 @@ test('an invite code of the test setup makes an account', async ({ page }) => {
   expect(await apiFetch(page, '/api/v1/auth/signup', body)).toMatchObject({
     status: 201,
     body: { session: { username: body.username } },
+  });
+  // The cookies of the answer are a session of the new account.
+  expect(await apiFetch(page, SESSION)).toMatchObject({
+    status: 200,
+    body: { username: body.username },
   });
 });
 

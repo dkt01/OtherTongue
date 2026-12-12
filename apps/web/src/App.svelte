@@ -1,21 +1,83 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { getAuth } from './lib/auth/auth.svelte';
+  import SignIn from './lib/auth/SignIn.svelte';
+  import SignUp from './lib/auth/SignUp.svelte';
   import Home from './lib/path/Home.svelte';
-  import { homePath, lessonPath, parseHomePath, type HomeRoute } from './lib/path/routes';
+  import {
+    homePath,
+    lessonPath,
+    parseHomePath,
+    SETTINGS_PATH,
+    SIGN_IN_PATH,
+    SIGN_UP_PATH,
+    type HomeRoute,
+    type Tab,
+  } from './lib/path/routes';
+  import SettingsScreen from './lib/settings/SettingsScreen.svelte';
 
   const LESSON_PATH = /^\/lesson\/([a-z0-9-]{1,64})\/?$/;
   const lessonInPath = () => LESSON_PATH.exec(location.pathname)?.[1] ?? null;
+  const auth = getAuth();
+  let path = $state(location.pathname);
   let lessonId = $state(lessonInPath());
   /** The home page now, or the one that a lesson goes back to. */
   let route = $state.raw(parseHomePath(location.pathname));
-  /** The lesson goes away with the focused control, so the home screen must take the focus. */
+  /** The page before goes away with the focused control, so the new one must take the focus. */
   let returned = $state(false);
+
+  /** The form that shows in place of the page, or `null`. With no user, every path shows one. */
+  const authForm = $derived.by(() => {
+    if (auth.status === 'signedOut') return path === SIGN_UP_PATH ? 'signUp' : 'signIn';
+    return auth.expired && path === SIGN_IN_PATH ? 'signIn' : null;
+  });
+
+  // A signed-in person with a session has nothing to do on the sign-in and sign-up paths. After a
+  // sign-out on Settings, the next person starts at home.
+  $effect(() => {
+    const signedIn = auth.status === 'signedIn' && !authForm;
+    const leave =
+      (signedIn && (path === SIGN_IN_PATH || path === SIGN_UP_PATH)) ||
+      (auth.status === 'signedOut' && path === SETTINGS_PATH);
+    if (leave) untrack(() => goHome());
+  });
 
   /** Marks a history entry that has the list before it. */
   const FROM_LIST = 'otFromList';
 
+  /** To a page that is not a home page or a lesson. */
+  function go(to: string) {
+    returned = true;
+    history.pushState(null, '', to);
+    path = to;
+    lessonId = null;
+  }
+
+  /** Replaces the history entry: "Back" must not come to a page that sends the learner here. */
+  function goHome() {
+    returned = true;
+    route = { tab: 'lessons', selected: null };
+    history.replaceState(null, '', homePath(route));
+    path = location.pathname;
+  }
+
+  function openTab(tab: Tab) {
+    navigate({ tab, selected: null });
+    returned = true;
+  }
+
+  /** After a sign-in or a sign-up. A path to a page stays, for example a lesson. */
+  function signedIn() {
+    returned = true;
+    lessonId = lessonInPath();
+    if (path === SIGN_IN_PATH || path === SIGN_UP_PATH) goHome();
+    else route = parseHomePath(path);
+  }
+
   function navigate(to: HomeRoute) {
     const fromList = to.selected !== null && route.selected === null;
     history.pushState(fromList ? { [FROM_LIST]: true } : null, '', homePath(to));
+    path = location.pathname;
     route = to;
   }
 
@@ -32,6 +94,7 @@
 
   function openLesson(id: string) {
     history.pushState(null, '', lessonPath(id));
+    path = location.pathname;
     lessonId = id;
   }
 
@@ -42,18 +105,26 @@
 
   function closeLesson() {
     history.replaceState(null, '', homePath(route));
+    path = location.pathname;
     showHome();
   }
 
   /** Back and forward between the home screen and a lesson. The player handles its own steps. */
   function followAddress() {
+    const before = path;
+    path = location.pathname;
+    if (path === SETTINGS_PATH || path === SIGN_IN_PATH || path === SIGN_UP_PATH) {
+      returned = true;
+      lessonId = null;
+      return;
+    }
     const id = lessonInPath();
     if (id) {
       lessonId = id;
       return;
     }
     route = parseHomePath(location.pathname);
-    if (lessonId) showHome();
+    if (lessonId || before !== path) showHome();
   }
 
   /** The error screen of the player file: it names the page and takes the focus. */
@@ -65,7 +136,23 @@
 
 <svelte:window onpopstate={followAddress} />
 
-{#if lessonId}
+{#if auth.status === 'loading'}
+  <main class="fallback"><p role="status">Loading…</p></main>
+{:else if auth.status === 'error'}
+  <main class="fallback">
+    <h1>We could not open the app.</h1>
+    <p role="alert">The browser did not give the app its saved data. Try again.</p>
+    <div class="actions">
+      <button type="button" onclick={() => location.reload()}>Try again</button>
+    </div>
+  </main>
+{:else if authForm === 'signUp'}
+  <SignUp focusOnShow={returned} onnavigate={go} ondone={signedIn} />
+{:else if authForm === 'signIn'}
+  <SignIn focusOnShow={returned} onnavigate={go} ondone={signedIn} />
+{:else if path === SETTINGS_PATH}
+  <SettingsScreen focusOnShow={returned} onnavigate={go} ontab={openTab} />
+{:else if lessonId}
   <!-- The player, the engine and the Telugu answer rules load only for a lesson. -->
   {#key lessonId}
     {#await import('./lib/player/LessonPlayer.svelte')}
@@ -90,6 +177,7 @@
     onnavigate={navigate}
     onback={backToList}
     onopen={openLesson}
+    onsettings={() => go(SETTINGS_PATH)}
   />
 {/if}
 
