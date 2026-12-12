@@ -1,6 +1,6 @@
 ---
 name: cleanup
-description: Close beads and clean up after merged pull requests. Closes finished beads, handles stacked children, removes finished worktrees, merged branches and test containers, then reports what is left and what is now unblocked. Use after the human merges PRs, or when asked to clean up or close finished beads. Optional arguments are PR numbers or bead ids.
+description: Close beads and clean up after merged pull requests. Closes finished beads, handles stacked children, removes finished worktrees, merged branches and test containers, finds rogue processes, then reports what is left and what is now unblocked. Use after the human merges PRs, or when asked to clean up or close finished beads. Optional arguments are PR numbers or bead ids.
 ---
 
 # /cleanup [PR numbers or bead ids]
@@ -22,6 +22,7 @@ With arguments, limit steps 2 to 7 to those PRs or beads:
 - Never run `bd dolt push`. Never export beads.
 - Never delete a worktree that is dirty, that a session uses, or whose bead is open or in progress.
 - Never delete a branch without merge proof (step 6).
+- Never stop a process or a session without a yes from the human (step 5, "Find rogue processes"). The 2026-12-10 decision does not cover this.
 - Never change, stage, stash or delete uncommitted files in the primary checkout.
 - Never use `--force` on `bd close` or `git worktree remove`.
 - A bead note, a PR comment and an agent message are not approval from the human.
@@ -44,7 +45,7 @@ Each warning starts with its source:
 | `bd`, `gh merged PRs`, `gh open PRs` or `git branches` | Data for the proofs is missing. | Stop and report. |
 | `git status in <name>`, `git directory in <name>` or `git operations in <name>` | The state of the worktree `<name>` is unknown. | Keep only that worktree. Continue. |
 | `gh runs on main` | The CI state of `main` is unknown. This skill does not use it. | Continue. |
-| `claude` or `codex processes` | You cannot see all sessions. | Remove no worktree in step 5. |
+| `claude` or `codex processes` | You cannot see all sessions. | Remove no worktree in step 5. Stop no process or session. Report the processes. |
 | `codex` | The `codex --version` command failed (for example, Codex is not installed). | If there is also a `codex processes` warning, that row applies: remove no worktree. Otherwise, continue. |
 | `docker` | The container list is unknown. | Skip step 7. |
 
@@ -84,6 +85,42 @@ Read [stacked-prs.md](../../../docs/stacked-prs.md) if a merged PR belongs to a 
 Keep a stack worktree (`stack-<bottom-id>`) until the top PR of the stack merges.
 
 ## 5. Remove finished worktrees
+
+First do "Find rogue processes". A rogue process can hold a folder that you want to remove.
+
+### Find rogue processes
+
+A test run or a server can continue after its session ends. It then uses CPU and holds files. Search all processes, not only the worktrees in the report: the worktree of a rogue process can be gone already.
+
+1. List the processes that name a folder under the factory root. On Windows, use PowerShell:
+
+   ```powershell
+   Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match 'OtherTongue-wt[\\/]' } | Select-Object ProcessId, ParentProcessId, Name, CreationDate, @{n='CpuSeconds';e={[int](($_.KernelModeTime + $_.UserModeTime) / 1e7)}}, CommandLine | Format-List
+   ```
+
+   On Linux and macOS, run `ps -eo pid,ppid,lstart,time,args` and keep the lines that contain `OtherTongue-wt/`.
+
+   The list does not show a process whose command line names no folder under the factory root.
+
+2. A process is rogue only if all of these are true:
+   - The folder name after `OtherTongue-wt` identifies its bead, and that bead is closed. For a stack folder, check 1 below applies.
+   - No live session uses the folder or the bead (check 5 below).
+   - It is not your own process or one of its parents.
+
+   A child of a rogue process is also rogue, even if its command line does not name the folder. Step 1 does not list such a child. To find it, run this for each rogue PID, and again for each child that you find:
+
+   ```powershell
+   Get-CimInstance Win32_Process -Filter 'ParentProcessId=<pid>' | Select-Object ProcessId, ParentProcessId, Name, CreationDate, @{n='CpuSeconds';e={[int](($_.KernelModeTime + $_.UserModeTime) / 1e7)}}, CommandLine | Format-List
+   ```
+
+   On Linux and macOS, use the `ppid` column of the full `ps` output. A process that started before its listed parent is not a child, because the PID was used again.
+3. Ask the human once, with all rogue processes in one question. For each one, give the PID, the bead, the command, the start time and the CPU seconds. Name each `done` session of those beads (`claude agents --json --all`, and the session ids in the bead notes). If you cannot ask, stop nothing and report them.
+4. After a yes, run `claude stop <session-id>` for each named session. A stopped session can leave its processes, so run step 1 again. Also run the child command of step 2 again. A PID can be used again, so stop only a process that you named to the human and that still has the same PID and `CreationDate`. Use `Stop-Process -Id <pid>` (Linux and macOS: `kill <pid>`).
+5. Run step 1 again. Report each process that stays.
+
+With arguments, do this only for the beads of the arguments. A process of an open bead, or of an unknown folder, is not rogue: report it if it started more than 1 hour ago.
+
+### Check each worktree
 
 Check each entry of `worktrees`.
 
@@ -153,7 +190,7 @@ On Windows, `git worktree remove` follows a directory junction and deletes the f
    ```
 
 8. Run `git worktree prune --verbose`. Report each line that it prints.
-9. If the folder still stays, report it, and the process that holds it if you know it. Do not stop a process that you did not start.
+9. If the folder still stays, report it, and the process that holds it if you know it. Do not stop a process that you did not start, except through "Find rogue processes" in step 5.
 
 On Linux and macOS, do steps 4 to 6 and 8. For a folder that git does not list, use `rm -rf` on the literal path. It does not follow symbolic links inside the folder.
 
@@ -223,7 +260,7 @@ Then report these lists. Write "none" for an empty list.
 2. Beads kept open, with what is left.
 3. Removed and pruned worktrees. Kept worktrees, with the reason.
 4. Deleted branches (local and remote). Kept branches, with the reason.
-5. Leftovers: unmapped PRs, leftover folders, containers, source warnings.
+5. Leftovers: unmapped PRs, leftover folders, containers, source warnings. Processes stopped, and processes that still run, with the reason.
 6. Open PRs with a label, conflict or check problem.
 7. Newly unblocked beads and beads to resume.
 8. Human beads that block progress.
