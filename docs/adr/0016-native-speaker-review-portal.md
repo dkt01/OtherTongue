@@ -5,7 +5,7 @@
 - **Deciders:** Project owner (human approver), architect-backend (author), architect-frontend (client section). Consults: security, legal-privacy, linguist, skeptic.
 - **Bead:** OtherTongue-fx8t.7 (epic OtherTongue-fx8t)
 - **Decision record:** in the `--design` field of the bead. Accepted by the human on 2026-12-12 ("I accept fx8t.7."), after the skeptic answer and the human's scope answer of 2026-12-11.
-- **Spec:** [docs/specs/review-portal.md](../specs/review-portal.md). The stub is in this PR. Bead OtherTongue-fx8t.8 completes it.
+- **Spec:** [docs/specs/review-portal.md](../specs/review-portal.md): tables, routes, the review set and export JSON Schemas, admin commands and retention. Bead OtherTongue-fx8t.8 completed it from the stub of this ADR.
 - **Relation to other ADRs:** [ADR-0008](0008-content-schema.md) gets Amendment 2 in the same PR (section 13, "Amendment 2: portal batch tables"). This ADR adds a fourth role to [ADR-0004](0004-authentication-and-sessions.md) section 7 and to the example of [ADR-0015](0015-api-versioning.md) section 2, rule 2 (bead OtherTongue-fx8t.6 built the role). It does not change [ADR-0002](0002-offline-storage-and-sync.md) (sections "Service worker caching" and "User event log"). Section 7 of this ADR gives the reason.
 
 ## Context
@@ -203,9 +203,9 @@ A table with two or more answer columns cannot go into a set. On 2026-12-12 no t
 - **Good:** The reviewer answers small parts on a phone, when it suits the reviewer. The proof chain of ADR-0008 stays: the batch file on `main` is still the only proof, and the human still writes every answer cell. Role IDs are the only identity in the repository. The canonical cells let the linguist map answers with less work.
 - **Bad:** The server now keeps reviewer answers (personal data), so the purge command and the reviewer notice must stay in step. The admin runs four or five commands for each round. A reviewer with a weak signal must tap Retry. Old batch files show only open questions.
 - **Follow-up:**
-  - Bead OtherTongue-fx8t.8 completes [docs/specs/review-portal.md](../specs/review-portal.md).
+  - Bead OtherTongue-fx8t.8 completed [docs/specs/review-portal.md](../specs/review-portal.md).
   - Bead OtherTongue-fx8t.14 adds Amendment 2 to the validator. No batch file uses the new columns before it merges.
-  - Beads that this ADR and the scope answer change are in the spec stub, section 11: fx8t.15, fx8t.16, fx8t.17, fx8t.18, fx8t.20, fx8t.21, fx8t.23 and fx8t.26.
+  - The spec lists the beads that this ADR and the scope answer change, in section 12.2.
   - The deployment guide (bead OtherTongue-fx8t.27) documents the commands, the purge time and the deletion steps of section 10, rule 4. `docs/deploy.md` and `docs/configuration.md` change in the build beads (factory hard rule 9).
   - The notice owner (bead OtherTongue-fx8t.12, and bead OtherTongue-fx8t.39 for the change in progress) updates the notice to this ADR:
     - The row "Reviewer link" says that the code stays reserved with no account (section 10, rule 3).

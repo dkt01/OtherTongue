@@ -1,0 +1,312 @@
+{
+  "description": "Invalid review-set files (docs/specs/review-portal.md section 11.3, rule 2). Each case applies its changes to a copy of review-set.example.json, in order. A change sets the value at the JSON Pointer \"pointer\" (an array index equal to the length adds an entry), or removes it when \"remove\" is true. The schema must refuse the result, with an error of the keyword \"keyword\" at the JSON Pointer \"error_path\".",
+  "cases": [
+    {
+      "name": "unknown-field",
+      "about": "A person field at the top level",
+      "changes": [
+        {
+          "pointer": "/user_id",
+          "value": "6d1f0a52-3b7e-4c11-9a0e-1f2b3c4d5e6f"
+        }
+      ],
+      "keyword": "additionalProperties",
+      "error_path": ""
+    },
+    {
+      "name": "no-items",
+      "about": "A set with no items",
+      "changes": [
+        {
+          "pointer": "/items",
+          "value": []
+        }
+      ],
+      "keyword": "minItems",
+      "error_path": "/items"
+    },
+    {
+      "name": "source-path",
+      "about": "A source path outside content/review/",
+      "changes": [
+        {
+          "pointer": "/source/path",
+          "value": "../outside/2026-12-12-example-portal-batch.md"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/source/path"
+    },
+    {
+      "name": "title-too-long",
+      "about": "A title of 301 characters (cap 300)",
+      "changes": [
+        {
+          "pointer": "/title",
+          "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "keyword": "maxLength",
+      "error_path": "/title"
+    },
+    {
+      "name": "p-block-with-level",
+      "about": "A p block with a level",
+      "changes": [
+        {
+          "pointer": "/intro/0/level",
+          "value": 2
+        }
+      ],
+      "keyword": "not",
+      "error_path": "/intro/0"
+    },
+    {
+      "name": "line-break",
+      "about": "A line break in a block text",
+      "changes": [
+        {
+          "pointer": "/intro/0/text",
+          "value": "This is a synthetic example.\nIt is not a real batch."
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/intro/0/text"
+    },
+    {
+      "name": "row-id-pattern",
+      "about": "A row ID in lower case",
+      "changes": [
+        {
+          "pointer": "/items/0/row_id",
+          "value": "b900-01a"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/items/0/row_id"
+    },
+    {
+      "name": "category-audio",
+      "about": "The category audio (refused in v1)",
+      "changes": [
+        {
+          "pointer": "/items/0/category",
+          "value": "audio"
+        }
+      ],
+      "keyword": "enum",
+      "error_path": "/items/0/category"
+    },
+    {
+      "name": "category-vulgar",
+      "about": "The category vulgar (refused in v1)",
+      "changes": [
+        {
+          "pointer": "/items/0/category",
+          "value": "vulgar"
+        }
+      ],
+      "keyword": "enum",
+      "error_path": "/items/0/category"
+    },
+    {
+      "name": "h-block-without-level",
+      "about": "An h block with no level",
+      "changes": [
+        {
+          "pointer": "/items/0/instructions/0/level",
+          "remove": true
+        }
+      ],
+      "keyword": "required",
+      "error_path": "/items/0/instructions/0"
+    },
+    {
+      "name": "bidi-control",
+      "about": "U+202E in a question cell",
+      "changes": [
+        {
+          "pointer": "/items/0/question/0/text",
+          "value": "Do people type \u202e this?"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/items/0/question/0/text"
+    },
+    {
+      "name": "bidi-mark",
+      "about": "U+200F in a heading",
+      "changes": [
+        {
+          "pointer": "/items/0/heading",
+          "value": "Part A.\u200f Spelling in English letters"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/items/0/heading"
+    },
+    {
+      "name": "tag-character",
+      "about": "U+E0041 (a tag character) in a question cell",
+      "changes": [
+        {
+          "pointer": "/items/2/question/1/text",
+          "value": "Is \udb40\udc41 the right meaning?"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/items/2/question/1/text"
+    },
+    {
+      "name": "reason-too-long",
+      "about": "A reason of 2,001 characters (cap 2,000)",
+      "changes": [
+        {
+          "pointer": "/items/0/reason",
+          "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "keyword": "maxLength",
+      "error_path": "/items/0/reason"
+    },
+    {
+      "name": "one-choice",
+      "about": "A row with choices that has one choice",
+      "changes": [
+        {
+          "pointer": "/items/0/choices/1",
+          "remove": true
+        }
+      ],
+      "keyword": "minItems",
+      "error_path": "/items/0/choices"
+    },
+    {
+      "name": "choice-markdown",
+      "about": "A choice with a Markdown mark",
+      "changes": [
+        {
+          "pointer": "/items/0/choices/0",
+          "value": "**yes**"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/items/0/choices/0"
+    },
+    {
+      "name": "choice-other-prefix",
+      "about": "A choice that starts with other:",
+      "changes": [
+        {
+          "pointer": "/items/0/choices/1",
+          "value": "Other: maybe"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/items/0/choices/1"
+    },
+    {
+      "name": "choice-pipe",
+      "about": "A choice with |",
+      "changes": [
+        {
+          "pointer": "/items/0/choices/1",
+          "value": "no | maybe"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/items/0/choices/1"
+    },
+    {
+      "name": "choice-duplicate",
+      "about": "Two equal choices",
+      "changes": [
+        {
+          "pointer": "/items/0/choices/1",
+          "value": "yes"
+        }
+      ],
+      "keyword": "uniqueItems",
+      "error_path": "/items/0/choices"
+    },
+    {
+      "name": "open-question-with-choices",
+      "about": "An open question with choices",
+      "changes": [
+        {
+          "pointer": "/items/3/choices",
+          "value": ["yes", "no"]
+        }
+      ],
+      "keyword": "maxItems",
+      "error_path": "/items/3/choices"
+    },
+    {
+      "name": "context-old-shape",
+      "about": "A context record with gloss_en instead of meanings_en",
+      "changes": [
+        {
+          "pointer": "/items/0/context/0/meanings_en",
+          "remove": true
+        },
+        {
+          "pointer": "/items/0/context/0/gloss_en",
+          "value": "grandfather"
+        }
+      ],
+      "keyword": "required",
+      "error_path": "/items/0/context/0"
+    },
+    {
+      "name": "context-too-many-meanings",
+      "about": "A context record with 11 meanings (cap 10)",
+      "changes": [
+        {
+          "pointer": "/items/0/context/0/meanings_en",
+          "value": [
+            "meaning 1",
+            "meaning 2",
+            "meaning 3",
+            "meaning 4",
+            "meaning 5",
+            "meaning 6",
+            "meaning 7",
+            "meaning 8",
+            "meaning 9",
+            "meaning 10",
+            "meaning 11"
+          ]
+        }
+      ],
+      "keyword": "maxItems",
+      "error_path": "/items/0/context/0/meanings_en"
+    },
+    {
+      "name": "context-vulgar-register",
+      "about": "A context record with the register vulgar",
+      "changes": [
+        {
+          "pointer": "/items/0/context/0/register",
+          "value": "vulgar"
+        }
+      ],
+      "keyword": "enum",
+      "error_path": "/items/0/context/0/register"
+    },
+    {
+      "name": "context-example-with-example",
+      "about": "An example record whose example is not null",
+      "changes": [
+        {
+          "pointer": "/items/4/context/0/example",
+          "value": {
+            "script": "తాత",
+            "translation_en": "grandfather"
+          }
+        }
+      ],
+      "keyword": "type",
+      "error_path": "/items/4/context/0/example"
+    }
+  ]
+}

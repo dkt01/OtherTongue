@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "review-set.json",
+  "title": "Review set, version 1 (docs/specs/review-portal.md section 3)",
+  "description": "npm run review:set writes it. The admin command review load reads it. One set holds the open rows of one text batch file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "language",
+    "batch",
+    "batch_number",
+    "reviewer",
+    "source",
+    "title",
+    "intro",
+    "items"
+  ],
+  "properties": {
+    "format": { "const": "othertongue-review-set" },
+    "version": { "const": 1 },
+    "language": { "$ref": "#/$defs/language" },
+    "batch": { "$ref": "#/$defs/batch" },
+    "batch_number": { "$ref": "#/$defs/batchNumber" },
+    "reviewer": { "$ref": "#/$defs/roleId" },
+    "source": { "$ref": "#/$defs/source" },
+    "title": { "$ref": "#/$defs/shortText" },
+    "intro": { "$ref": "#/$defs/blocks" },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": { "$ref": "#/$defs/item" }
+    }
+  },
+  "$defs": {
+    "language": { "type": "string", "pattern": "^[a-z]{2,3}$" },
+    "batch": {
+      "description": "The batch file name without .md, as in the evidence field batch (ADR-0008 section 10).",
+      "type": "string",
+      "maxLength": 100,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}-[A-Za-z0-9][A-Za-z0-9-]*$"
+    },
+    "batchNumber": {
+      "description": "The **Batch:** line of a text batch file (ADR-0008 section 10, batch file rule 1).",
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,5}$"
+    },
+    "roleId": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "commit"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "maxLength": 140,
+          "pattern": "^content/review/[0-9]{4}-[0-9]{2}-[0-9]{2}-[A-Za-z0-9][A-Za-z0-9-]*\\.md$"
+        },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "commit": { "$ref": "#/$defs/commit" }
+      }
+    },
+    "safeText": {
+      "description": "No character that section 7, rule 3 of the spec refuses: C0 and C1 controls, bidi controls and marks, U+00AD, U+200B, U+2028, U+2029, U+2060 to U+2064, U+FEFF and the tag characters U+E0000 to U+E007F. The tag range is written as JSON escapes of the characters, not as a regex escape, so that each regex engine reads the same characters.",
+      "type": "string",
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u00ad\\u061c\\u200b\\u200e\\u200f\\u2028\\u2029\\u202a-\\u202e\\u2060-\\u2064\\u2066-\\u2069\\ufeff\udb40\udc00-\udb40\udc7f]*$"
+    },
+    "text": { "$ref": "#/$defs/safeText", "type": "string", "minLength": 1, "maxLength": 2000 },
+    "shortText": { "$ref": "#/$defs/safeText", "type": "string", "minLength": 1, "maxLength": 300 },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "text"],
+      "properties": {
+        "kind": { "enum": ["h", "p", "li"] },
+        "level": { "type": "integer", "minimum": 2, "maximum": 6 },
+        "text": { "$ref": "#/$defs/text" }
+      },
+      "if": { "properties": { "kind": { "const": "h" } } },
+      "then": { "required": ["level"] },
+      "else": { "not": { "required": ["level"] } }
+    },
+    "blocks": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/block" } },
+    "rowId": {
+      "type": "string",
+      "pattern": "^(B[1-9][0-9]{0,5}-[0-9]{2,3}[a-z]?|[A-Z][0-9]{1,2}[a-z]?)$"
+    },
+    "groupId": {
+      "type": "string",
+      "pattern": "^(B[1-9][0-9]{0,5}-[0-9]{2,3}|[A-Z][0-9]{1,2})$"
+    },
+    "category": {
+      "description": "ADR-0008 Amendment 2, rule P2, without audio and vulgar (refused until epic OtherTongue-kd8s).",
+      "enum": [
+        "romanization",
+        "main-spelling",
+        "script",
+        "meaning",
+        "register",
+        "alt-word",
+        "phrase",
+        "confirm-list",
+        "kin",
+        "forms",
+        "open-question"
+      ]
+    },
+    "cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["header", "text"],
+      "properties": {
+        "header": { "$ref": "#/$defs/shortText" },
+        "text": { "$ref": "#/$defs/text" }
+      }
+    },
+    "choice": {
+      "description": "ADR-0008 Amendment 2, rule P3: no '|', and no 'other:' or 'no:' at the start (any case). Section 3.5, rule 7: no Markdown mark ('*', '`', '[').",
+      "$ref": "#/$defs/safeText",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "^(?![Oo][Tt][Hh][Ee][Rr]:)(?![Nn][Oo]:)[^|*`\\[]+$"
+    },
+    "register": {
+      "description": "The register values of ADR-0008 without vulgar, which v1 refuses (section 3.5, rule 8).",
+      "enum": ["colloquial", "neutral", "formal", "literary", "old-fashioned", "slang"]
+    },
+    "contextRecord": {
+      "description": "Display-only context from one lexeme or example record that names the row in its questions (section 3.3). covers never rests on it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "script", "romanizations", "meanings_en", "register", "example"],
+      "properties": {
+        "type": { "enum": ["lexeme", "example"] },
+        "script": { "$ref": "#/$defs/shortText" },
+        "romanizations": {
+          "type": "array",
+          "maxItems": 50,
+          "items": { "$ref": "#/$defs/shortText" }
+        },
+        "meanings_en": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/shortText" }
+        },
+        "register": { "$ref": "#/$defs/register" },
+        "example": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["script", "translation_en"],
+              "properties": {
+                "script": { "$ref": "#/$defs/shortText" },
+                "translation_en": { "$ref": "#/$defs/shortText" }
+              }
+            },
+            { "type": "null" }
+          ]
+        }
+      },
+      "if": { "properties": { "type": { "const": "example" } } },
+      "then": {
+        "properties": {
+          "meanings_en": { "type": "array", "maxItems": 1 },
+          "example": { "type": "null" }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "row_id",
+        "group",
+        "position",
+        "category",
+        "heading",
+        "instructions",
+        "question",
+        "choices",
+        "reason",
+        "context"
+      ],
+      "properties": {
+        "row_id": { "$ref": "#/$defs/rowId" },
+        "group": { "$ref": "#/$defs/groupId" },
+        "position": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "category": { "$ref": "#/$defs/category" },
+        "heading": { "$ref": "#/$defs/safeText", "type": "string", "maxLength": 300 },
+        "instructions": { "$ref": "#/$defs/blocks" },
+        "question": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": { "$ref": "#/$defs/cell" }
+        },
+        "choices": {
+          "type": "array",
+          "maxItems": 12,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/choice" }
+        },
+        "reason": { "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "null" }] },
+        "context": {
+          "oneOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5,
+              "items": { "$ref": "#/$defs/contextRecord" }
+            },
+            { "type": "null" }
+          ]
+        }
+      },
+      "if": {
+        "properties": { "category": { "enum": ["alt-word", "open-question"] } }
+      },
+      "then": { "properties": { "choices": { "type": "array", "maxItems": 0 } } },
+      "else": { "properties": { "choices": { "type": "array", "minItems": 2 } } }
+    }
+  }
+}
