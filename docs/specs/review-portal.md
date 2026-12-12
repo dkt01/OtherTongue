@@ -49,12 +49,15 @@ To be completed: the JSON Schema of the file that `npm run review:set` writes an
 - A row of an old-style table has the category `open-question`, no choices and no context. The set holds the instruction text above its table, for example "How to answer" (ADR-0016 section 11).
 - Refusals: a file with uncommitted changes, an audio batch, a row with `audio` or `vulgar`, a table with two or more answer columns.
 - `review load`: the same SHA-256 again does nothing. Other content for a loaded batch fails. New questions go in a new batch file (ADR-0008 Amendment 2, rule P6).
+- A PR changes the question cells of an open row after `review load`: the apply tool does not fill that row, so it stays open. The linguist asks again in a new batch file (rule P6).
+- Optional: `review:set` warns when the current value of a record is not one of the choices of its row (rule P3).
 
 ## 4. Export JSON
 
 To be completed: the JSON Schema of the export.
 
 - Fixed (ADR-0016 section 9, rule 2): the latest claimed answer of each pair (assignment, item), each claimed comment, and the canonical cell text. Role IDs only. The SHA-256 and the git commit of each batch file.
+- Fixed (ADR-0016 section 9, rule 2): the command builds the body only from the rows that the claim returns.
 - The apply tool refuses a file that holds any other field for a person (username, email, IP address, user ID).
 
 ## 5. Canonical cells
@@ -98,7 +101,7 @@ To be completed: the arguments, the output and the exit codes (as auth spec sect
 
 ## 10. Retention
 
-To be completed: the SQL of `review purge` and its `--dry-run` output. The rules are ADR-0016 section 10. Also the rows of a closed set (items, assignments) and of a voided export. The query that finds the unapplied exports that hold answers of one user (ADR-0016 section 10, rule 4).
+To be completed: the SQL of `review purge` and its `--dry-run` output. The rules are ADR-0016 section 10. Also the rows of a closed set (items, assignments) and of a voided export. The query that finds the unapplied exports that hold answers or comments of one user (ADR-0016 section 10, rule 4).
 
 ## 11. Build order and bead map
 
@@ -110,8 +113,8 @@ To be completed: a table that maps each section to a bead, as in auth spec secti
 | OtherTongue-fx8t.16 | Refuse an export file inside any git work tree (ADR-0008 Amendment 2, rule P7). |
 | OtherTongue-fx8t.17 | Add `reviewer grant --rebind` (ADR-0016 section 3, rule 3). |
 | OtherTongue-fx8t.18 | A set can have more than one assignment. Add `review assign`. Each batch file is loaded once. |
-| OtherTongue-fx8t.20 | After export, an answer gets `409 item_exported`. A comment has its own route. No correction answer. The answer write and the export claim lock the assignment row (ADR-0016 section 4, rule 8). |
-| OtherTongue-fx8t.21 | No `review export get`. No stored body. Add `review export applied`, the exported marks and the purge rules. `review set close` is in v1 (the accepted decision record lists it). |
+| OtherTongue-fx8t.20 | After export, an answer gets `409 item_exported`. A comment has its own route. No correction answer. The answer write, the comment write and the export claim lock the assignment row (ADR-0016 section 4, rule 8). |
+| OtherTongue-fx8t.21 | No `review export get`. No stored body. Add `review export applied`, the exported marks and the purge rules. Void refuses an export after a purge. `review set close` is in v1 (the accepted decision record lists it). |
 | OtherTongue-fx8t.23 | No device store and no outbox. Only an in-memory retry. |
 | OtherTongue-fx8t.26 | The answer states of section 8, rule 4. |
 

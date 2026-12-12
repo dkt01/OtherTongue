@@ -25,7 +25,7 @@ Human answers that this ADR applies:
 
 | Bead | Answer (2026-12-11 unless noted) |
 |---|---|
-| fx8t.1 | Option A: an invited account plus the role `reviewer`, granted by an admin command. Option A said that the session lasts 30 days from the last use. |
+| fx8t.1 | "Invited account (Recommended)", and "A" in chat. Option A is an invited account plus the role `reviewer`, granted by an admin command. Option A said that the session lasts 30 days from the last use. |
 | fx8t.2 | Text items only in v1. Admin work by commands only. After export, an item is read-only with a comment field. |
 | fx8t.3 | No batch goes by email. Every pending text batch waits for the portal. |
 | fx8t.4 | Archived answers are kept 90 days after the answers PR merges. Then the admin purge command deletes them. |
@@ -77,10 +77,10 @@ The spec gives the DDL. Each migration has a down step. These rules are fixed he
 4. **Append-only answers.** An answer is a new row. A change before export adds a new row. The latest row for the pair (assignment, item) wins. "Latest" is the server insert order, never a client clock. No route updates or deletes an answer row.
 5. **Idempotent writes.** The client makes a UUIDv7 for each answer and each comment. It is the key in the path. The pair (user, key) is unique. The same key with the same body gives the stored result again (`200`). The same key with another body gives `409 idempotency_conflict`. A retry after a lost response reuses the key.
 6. **After export.** When an export holds the latest answer of a pair, that pair is read-only. A new answer for it gets `409 item_exported`. The reviewer can add a short comment to it. A comment is append-only, idempotent like an answer, and goes into the next export. The apply tool never writes a comment into an answer cell (ADR-0008 Amendment 2, rule P8).
-7. **Exported mark.** The export claim also writes an exported mark for each pair that it claims. The mark holds the pair and the export ID, and no answer text. Purge never deletes a mark (section 10). So a pair stays read-only after its answers are purged. A void (section 9, rule 4) removes the marks of its export.
-8. **No lost change.** An answer write and the export claim both lock the assignment row first. So they run one after the other. An answer that commits first goes into the export. An answer that comes after the claim gets `409 item_exported`. A change never lands unseen behind an export.
+7. **Exported mark.** The export claim also writes an exported mark for each pair that it claims. The mark holds the pair and the export ID, and no answer text. Purge never deletes a mark (section 10). So a pair stays read-only after its answers are purged. A void (section 9, rule 4) removes the marks of its export. Void refuses an export after a purge deleted its rows.
+8. **No lost change.** An answer write, a comment write and the export claim all lock the assignment row first. So they run one after the other. An answer or comment that commits first goes into the export. An answer that comes after the claim gets `409 item_exported`. A comment that comes after the claim waits for the next export. A change never lands unseen behind an export.
 9. **Two reviewers.** A set can have more than one assignment. `review load` makes the first one. `review assign <batch> <role ID>` adds another. Each assignment has its own answers. Only the answers of the role ID on the `**Reviewer:**` line can fill the cells of that batch file (ADR-0008 Amendment 2, rule P9). What to do when two reviewers disagree is the deferred human bead OtherTongue-fx8t.5.
-10. **Closed sets.** `review set close <batch>` stops new answers and comments for the set (`409 set_closed`). The export still takes its unexported answers.
+10. **Closed sets.** `review set close <batch>` stops new answers and comments for the set (`409 set_closed`). The export still takes its unexported answers and comments.
 11. **Terms.** Before the first answer, the reviewer accepts the contribution terms (CC BY-SA 4.0) of the reviewer notice. The server stores each acceptance with the terms version and the time. It never overwrites an earlier acceptance. Each answer and comment route refuses a reviewer with no acceptance of the current version (`403 terms_required`). The spec says where the server reads the current version.
 
 ### 5. API contract
@@ -104,7 +104,7 @@ All paths are under `/api/v1/review/` (ADR-0015). The spec gives the types, the 
 
 1. The server applies NFC to each text field.
 2. A text field has at most 1,000 characters after NFC. A request body has at most 16 KiB.
-3. The server refuses control characters with `422 invalid_text`. These are U+0000 to U+001F and U+007F to U+009F, so also line breaks. It also refuses the bidi controls U+202A to U+202E and U+2066 to U+2069. It allows ZWJ (U+200D) and ZWNJ (U+200C). The client changes each typed line break to a space before it sends, so a line break never fails the send.
+3. The server refuses control characters with `422 invalid_text`. These are U+0000 to U+001F and U+007F to U+009F. Line breaks are in this range. It also refuses the bidi controls U+202A to U+202E and U+2066 to U+2069. It allows ZWJ (U+200D) and ZWNJ (U+200C). The client changes each typed line break to a space before it sends, so a line break never fails the send.
 4. A choice answer must equal one of the choices of the item. Otherwise `422 invalid_choice`. The choice `no` can carry a text (ADR-0008 Amendment 2, rule P5). A row with choices also takes Other with a text, Not sure and Skip. A row with no choices takes free text, Not sure or Skip only.
 5. Each text field is trimmed. It must pass the valid-answer test of ADR-0008 section 10, batch file rule 4. So it is not empty, `?`, `-`, `not sure`, `unknown` or `skipped`, in any case and with or without one trailing `.`. Otherwise `422 invalid_text`. The reviewer uses Not sure or Skip for these.
 6. The server never logs answer text or comment text. Logs hold the user ID (auth spec section 2, rule 8).
@@ -131,7 +131,7 @@ All commands are subcommands of the API binary, as `invite create` (auth spec se
 | `review assign <batch> <role ID>` | Add an assignment for a second reviewer |
 | `review set close <batch>` | Stop new answers and comments |
 | `review export create` | Claim and print an export (section 9) |
-| `review export void <export id>` | Free the rows of an export that is not marked applied |
+| `review export void <export id>` | Free the rows of an export that is not marked applied and not purged (section 9, rule 4) |
 | `review export applied <export id> --date <YYYY-MM-DD>` | Record the merge date of the answers PR |
 | `review purge [--dry-run]` | Delete the rows that are past their retention (section 10) |
 
@@ -148,10 +148,10 @@ All commands are subcommands of the API binary, as `invite create` (auth spec se
 ### 9. Export
 
 1. **Claim.** `review export create` runs one transaction. It gives a new export ID to each answer row and each comment row that has no export ID. So it claims exactly the rows that no export holds. It locks each assignment row first and writes the exported marks (section 4, rules 7 and 8). Nothing is deleted at export.
-2. **Content.** The export JSON holds, for each pair (assignment, item) with a claimed answer, the latest answer only, and each claimed comment. Each entry has the batch, the row ID and the role ID. It also has the SHA-256 and git commit of the batch file that the set came from. An answer entry also has the canonical cell text (ADR-0008 Amendment 2, rule P5). A comment entry has the comment text. It never holds a user ID, a username, an email address, an IP address or a session detail.
+2. **Content.** The command builds the export JSON only from the rows that the claim returns. It never reads the tables again for the body. The JSON holds, for each pair (assignment, item) with a claimed answer, the latest answer only, and each claimed comment. Each entry has the batch, the row ID and the role ID. It also has the SHA-256 and git commit of the batch file that the set came from. An answer entry also has the canonical cell text (ADR-0008 Amendment 2, rule P5). A comment entry has the comment text. It never holds a user ID, a username, an email address, an IP address or a session detail.
 3. **Stored data.** The server keeps the export ID, the SHA-256 of the printed JSON, the row count and the time. It also keeps the state: created, voided, or applied with its date. It does not keep the export body. There is no `review export get`.
-4. **Lost file.** If the admin loses the file before the apply step, `review export void <id>` frees its rows. A new export then gives the same answers. Void refuses an export that is marked applied.
-5. **The file.** The admin keeps the file outside the repository. The apply tool refuses an export file inside any git work tree, also another clone or a worktree. `.gitignore` also ignores the export file name (bead OtherTongue-fx8t.16). The admin deletes the file when the answers PR merges, or 90 days after the export if the answers never merge (human, bead OtherTongue-fx8t.11, 2026-12-12). The apply tool prints this reminder.
+4. **Lost file.** If the admin loses the file before the apply step, `review export void <id>` frees its rows. A new export then gives the same answers and comments. Void refuses an export that is marked applied. It also refuses an export after a purge deleted its rows, because the void would open answered pairs again.
+5. **The file.** The admin keeps the file outside the repository. The apply tool refuses an export file inside any git work tree, also another clone or a worktree. `.gitignore` also ignores the export file name (bead OtherTongue-fx8t.16). The admin deletes the file right after a void. Otherwise, the admin deletes it when the answers PR merges, or 90 days after the export if the answers never merge (human, bead OtherTongue-fx8t.11, 2026-12-12). The apply tool prints this reminder.
 
 ### 10. Retention and privacy
 
@@ -163,13 +163,13 @@ All commands are subcommands of the API binary, as `invite create` (auth spec se
    Purge keeps the exported marks (section 4, rule 7).
 2. The purge is a command, not a timer. The admin runs it. The guide of bead OtherTongue-fx8t.27 says when.
 3. Account deletion (ADR-0004 D8 and bead OtherTongue-uei.26) also deletes the answers, comments, assignments and terms acceptances of the user. The profile keeps its role ID with no user. So no other person gets the role ID (section 3, rule 3).
-4. **Deletion before publication.** The reviewer notice promises that the admin removes the answers of a deleted reviewer from the export files before they are published. So, for a deletion request, the admin does these steps in this order:
-   1. Find each export that holds answers of the user and is not marked applied. If its answers PR merged, mark it applied. Else run `review export void` for it.
-   2. Delete the account. This deletes the answers of the user.
-   3. Run `review export create`. The new export holds the answers of the other reviewers only.
-   4. Delete each old export file. If an answers PR from an old file is open, the human closes it and applies the new file.
+4. **Deletion before publication.** The reviewer notice promises that the admin removes the answers of a deleted reviewer from the export files before they are published. This step covers her comments too. So, for a deletion request, the admin does these steps in this order:
+   1. Find each export that holds answers or comments of the user and is not marked applied. If its answers PR merged, mark it applied. Otherwise, run `review export void` for it and delete its file at once.
+   2. Delete the account. This deletes the answers and comments of the user.
+   3. Run `review export create`. The new export holds the answers and comments of the other reviewers only.
+   4. If an answers PR from a voided file is open, the human closes it and applies the new file.
 
-   An export that is marked applied is on GitHub. Its answers stay there (rule 6).
+   An export that is marked applied is on GitHub. Its answers stay there (section 10, rule 6).
 5. The portal has no device ID of its own and no analytics. Logs hold user IDs, never answer text. The proxy log is kept at most 14 days (ADR-0013).
 6. Answers in a batch file on GitHub are public and stay (reviewer notice, "The licence cannot be taken back").
 
@@ -201,7 +201,7 @@ A table with two or more answer columns cannot go into a set. On 2026-12-12 no t
 - **Follow-up:**
   - Bead OtherTongue-fx8t.8 completes [docs/specs/review-portal.md](../specs/review-portal.md).
   - Bead OtherTongue-fx8t.14 adds Amendment 2 to the validator. No batch file uses the new columns before it merges.
-  - Beads that this ADR and the scope answer change are in the spec stub, section 11: fx8t.15, fx8t.18, fx8t.20, fx8t.21, fx8t.23 and fx8t.26.
+  - Beads that this ADR and the scope answer change are in the spec stub, section 11: fx8t.15, fx8t.16, fx8t.17, fx8t.18, fx8t.20, fx8t.21, fx8t.23 and fx8t.26.
   - The deployment guide (bead OtherTongue-fx8t.27) documents the commands, the purge time and the deletion steps of section 10, rule 4. `docs/deploy.md` and `docs/configuration.md` change in the build beads (factory hard rule 9).
   - Bead OtherTongue-fx8t.12 (reviewer notice) updates the notice to this ADR. The rows "Answers on your phone" go, because v1 keeps no answers on the phone. The row "Reviewer link" says that the code stays reserved with no account (section 10, rule 3).
 
