@@ -91,6 +91,10 @@ pub enum ApiError {
     /// (`docs/specs/auth.md` section 5.6).
     #[error("step-up failed")]
     StepUpFailed,
+    /// The recovery code is wrong or used, or has a wrong format, or no
+    /// account has the name. One answer for all.
+    #[error("invalid recovery")]
+    InvalidRecovery,
     /// The email token is wrong, used or expired, or has a wrong format.
     #[error("invalid token")]
     InvalidToken,
@@ -137,6 +141,7 @@ impl ApiError {
             Self::InvalidCredentials => (StatusCode::UNAUTHORIZED, "invalid_credentials"),
             Self::RateLimited { .. } => (StatusCode::TOO_MANY_REQUESTS, "rate_limited"),
             Self::StepUpFailed => (StatusCode::FORBIDDEN, "step_up_failed"),
+            Self::InvalidRecovery => (StatusCode::BAD_REQUEST, "invalid_recovery"),
             Self::InvalidToken => (StatusCode::BAD_REQUEST, "invalid_token"),
             Self::Busy => (StatusCode::SERVICE_UNAVAILABLE, "busy"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
@@ -287,6 +292,7 @@ mod tests {
                 "rate_limited",
             ),
             (ApiError::StepUpFailed, 403, "step_up_failed"),
+            (ApiError::InvalidRecovery, 400, "invalid_recovery"),
             (ApiError::InvalidToken, 400, "invalid_token"),
             (ApiError::Busy, 503, "busy"),
             (ApiError::Internal("boom".into()), 500, "internal"),

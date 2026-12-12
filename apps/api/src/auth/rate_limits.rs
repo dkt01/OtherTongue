@@ -74,8 +74,7 @@ pub struct RateLimits {
     pub reset_request: Rate,
     /// Wrong current passwords of one user.
     pub step_up_delay: Delay,
-    /// New sets of recovery codes of one user. Bead OtherTongue-uei.40 adds
-    /// the route that counts them.
+    /// New sets of recovery codes of one user.
     pub recovery_sets: Rate,
     /// Failed sign-ins of all clients before an alert. It refuses nothing.
     pub sign_in_alert: Rate,
@@ -145,11 +144,9 @@ pub enum Route {
     SignUp,
     /// `POST /api/v1/auth/login`.
     Login,
-    /// `POST /api/v1/auth/recover`. Bead OtherTongue-uei.40 adds the route
-    /// and calls this limit.
+    /// `POST /api/v1/auth/recover`.
     Recover,
-    /// `POST /api/v1/auth/recovery-codes`. Bead OtherTongue-uei.40 adds the
-    /// route and calls this limit.
+    /// `POST /api/v1/auth/recovery-codes`.
     RecoveryCodes,
     /// `POST /api/v1/auth/email`.
     Email,
@@ -534,8 +531,7 @@ impl Limiter {
         })
     }
 
-    /// Reserve one of the new sets of recovery codes of `user_id`. Bead
-    /// OtherTongue-uei.40 calls this.
+    /// Reserve one of the new sets of recovery codes of `user_id`.
     pub fn recovery_set(&self, user_id: Uuid) -> Result<RecoverySet, Refused> {
         let rate = self.0.limits.recovery_sets;
         let (mut state, now) = self.lock();
@@ -701,8 +697,7 @@ impl Drop for StepUpAttempt {
     }
 }
 
-/// A reserved new set of recovery codes. Drop it when no set was made. Bead
-/// OtherTongue-uei.40 makes the sets.
+/// A reserved new set of recovery codes. Drop it when no set was made.
 #[must_use]
 #[derive(Debug)]
 pub struct RecoverySet {

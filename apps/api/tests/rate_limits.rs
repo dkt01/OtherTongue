@@ -135,6 +135,11 @@ async fn each_route_takes_10_requests_a_minute_from_one_client(pool: PgPool) {
         ),
         (VERIFY, json!({ "token": "x" }), StatusCode::BAD_REQUEST),
         (
+            "/api/v1/auth/recover",
+            json!({ "username": "nobody", "code": "x", "new_password": PASSWORD }),
+            StatusCode::BAD_REQUEST,
+        ),
+        (
             CONFIRM,
             json!({ "token": "x", "new_password": "short" }),
             StatusCode::UNPROCESSABLE_ENTITY,

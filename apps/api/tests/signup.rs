@@ -88,8 +88,9 @@ async fn a_valid_sign_up_makes_the_account_with_the_student_role_and_uses_the_in
     assert_eq!(session["username"], "Ravi");
     assert_eq!(session["roles"], json!(["student"]));
     assert_eq!(session["deletion_notice"], true);
-    assert!(session.get("recovery_codes_left").is_none());
-    assert_eq!(reply.body.as_object().unwrap().len(), 1);
+    assert_eq!(session["recovery_codes_left"], 10);
+    assert_eq!(reply.body["recovery_codes"].as_array().unwrap().len(), 10);
+    assert_eq!(reply.body.as_object().unwrap().len(), 2);
 
     let user_id: uuid::Uuid = session["user_id"].as_str().unwrap().parse().unwrap();
     // The new account has exactly the role student.

@@ -13,6 +13,7 @@ const session = (n: number, more: Partial<SessionInfo> = {}): SessionInfo => ({
   user_id: `00000000-0000-4000-8000-00000000000${n}`,
   username: `user${n}`,
   roles: ['student'],
+  recovery_codes_left: 10,
   deletion_notice: false,
   ...more,
 });

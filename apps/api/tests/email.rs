@@ -30,6 +30,8 @@ const EMAIL: &str = "/api/v1/auth/email";
 const VERIFY: &str = "/api/v1/auth/email/verify";
 const REQUEST: &str = "/api/v1/auth/reset/request";
 const CONFIRM: &str = "/api/v1/auth/reset/confirm";
+const RECOVER: &str = "/api/v1/auth/recover";
+const CODES: &str = "/api/v1/auth/recovery-codes";
 const SESSION: &str = "/api/v1/auth/session";
 
 const VERIFICATION: &str = "Confirm your email address for Other Tongue";
@@ -37,6 +39,8 @@ const RESET: &str = "Reset your Other Tongue password";
 const IN_USE: &str = "Someone used your email address on Other Tongue";
 const RESET_NOTICE: &str = "Security notice: Your password was reset";
 const CHANGE_NOTICE: &str = "Security notice: Your email address changed";
+const CODE_USED_NOTICE: &str = "Security notice: A recovery code was used";
+const NEW_CODES_NOTICE: &str = "Security notice: You have new recovery codes";
 
 /// A message as the SMTP server would get it.
 #[derive(Debug, Clone)]
@@ -750,6 +754,7 @@ async fn a_reset_sets_the_password_and_ends_all_sessions(pool: PgPool) {
             "user_id": user.to_string(),
             "username": "Ravi",
             "roles": ["student"],
+            "recovery_codes_left": 0,
             "deletion_notice": false,
         })
     );
@@ -989,5 +994,85 @@ async fn an_address_change_during_a_reset_changes_nothing(pool: PgPool) {
     assert_error(&reply, StatusCode::UNAUTHORIZED, "unauthenticated");
     assert_eq!(h.addresses(user).await, (None, None));
     assert_eq!(h.count("email_tokens").await, 0);
+    h.no_mail().await;
+}
+
+// Section 5.6: recovery codes, their notices and the mailed links.
+
+/// A new set of codes for the account of `cookie`.
+async fn new_codes(h: &Harness, cookie: &str) -> Vec<String> {
+    let body = json!({ "current_password": PASSWORD });
+    let reply = h.post(CODES, body, Some(cookie)).await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+    reply.body["recovery_codes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|code| code.as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[sqlx::test]
+async fn a_recovery_ends_the_mailed_links_and_sends_the_notices(pool: PgPool) {
+    let user = add_user(&pool, "ravi", Some("ravi@example.test")).await;
+    let h = Harness::new(&pool);
+    let cookie = h.cookie("ravi").await;
+
+    let codes = new_codes(&h, &cookie).await;
+    let notice = h.mail().await;
+    assert_eq!(notice.to, "ravi@example.test");
+    assert_eq!(notice.subject, NEW_CODES_NOTICE);
+    for code in &codes {
+        assert!(
+            !notice.body.contains(code.as_str()),
+            "a code is in the mail"
+        );
+    }
+
+    // A person with the old password asked to move the address.
+    let reply = h.set_email(&cookie, "evil@example.test").await;
+    assert_eq!(reply.status, StatusCode::ACCEPTED, "{}", reply.body);
+    let verify = h.mail().await.token();
+    let reset = h.reset_token("ravi").await;
+
+    let body = json!({ "username": "ravi", "code": codes[0], "new_password": NEW_PASSWORD });
+    let reply = h.post(RECOVER, body, None).await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+    assert_eq!(reply.body["deletion_notice"], false);
+    let notice = h.mail().await;
+    assert_eq!(notice.to, "ravi@example.test");
+    assert_eq!(notice.subject, CODE_USED_NOTICE);
+
+    assert_eq!(h.count("email_tokens").await, 0);
+    assert_eq!(
+        h.addresses(user).await,
+        (Some("ravi@example.test".into()), None)
+    );
+    assert_error(
+        &h.verify(&verify).await,
+        StatusCode::BAD_REQUEST,
+        "invalid_token",
+    );
+    assert_error(
+        &h.confirm(&reset, "another long password 9").await,
+        StatusCode::BAD_REQUEST,
+        "invalid_token",
+    );
+}
+
+#[sqlx::test]
+async fn an_account_without_a_verified_address_gets_no_notice(pool: PgPool) {
+    add_user(&pool, "ravi", None).await;
+    let h = Harness::new(&pool);
+    let cookie = h.cookie("ravi").await;
+    let reply = h.set_email(&cookie, "ravi@example.test").await;
+    assert_eq!(reply.status, StatusCode::ACCEPTED, "{}", reply.body);
+    assert_eq!(h.mail().await.subject, VERIFICATION);
+
+    let codes = new_codes(&h, &cookie).await;
+    let body = json!({ "username": "ravi", "code": codes[0], "new_password": NEW_PASSWORD });
+    let reply = h.post(RECOVER, body, None).await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+    assert_eq!(reply.body["deletion_notice"], true);
     h.no_mail().await;
 }

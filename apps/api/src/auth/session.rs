@@ -29,6 +29,8 @@ pub const IDLE_DAYS: i32 = 30;
 pub enum AuthMethod {
     /// A password: sign-up and sign-in.
     Password,
+    /// A recovery code.
+    RecoveryCode,
     /// A reset link from an email.
     EmailReset,
 }
@@ -37,6 +39,7 @@ impl AuthMethod {
     fn name(self) -> &'static str {
         match self {
             Self::Password => "password",
+            Self::RecoveryCode => "recovery_code",
             Self::EmailReset => "email_reset",
         }
     }

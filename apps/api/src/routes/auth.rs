@@ -1,5 +1,6 @@
 //! Sign-up, sign-in, sign-out and session routes (`docs/specs/auth.md`
-//! section 5). The email and reset routes are in `auth_email.rs`.
+//! section 5). The email and reset routes are in `auth_email.rs`, the
+//! recovery code routes in `auth_recovery.rs`.
 
 use axum::{
     Json,
@@ -17,6 +18,7 @@ use crate::auth::email::Email;
 use crate::auth::invite::{self, InviteCode};
 use crate::auth::password::{NewPassword, Verdict};
 use crate::auth::rate_limits::Route;
+use crate::auth::recovery;
 use crate::auth::role::{self, Role};
 use crate::auth::security_log::{self, Event, record_refusal};
 use crate::auth::session::{self, AuthMethod, Started};
@@ -46,6 +48,7 @@ pub(super) fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(logout))
         .routes(routes!(current_session))
         .merge(super::auth_email::router())
+        .merge(super::auth_recovery::router())
         // The layer closest to the handler overrides the default limit.
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
 }
@@ -75,15 +78,21 @@ pub(crate) struct SessionInfo {
     pub(super) username: String,
     /// The roles of the account.
     pub(super) roles: Vec<Role>,
+    /// Recovery codes of the account that are not used yet.
+    pub(super) recovery_codes_left: u32,
     /// `true` when the account has no verified email address.
     pub(super) deletion_notice: bool,
 }
 
 /// Response body of `POST /api/v1/auth/signup`.
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Serialize, ToSchema)]
 pub(crate) struct SignupResponse {
     /// The new account, as the new session sees it.
     session: SessionInfo,
+    /// The 10 recovery codes of the account, each as 4 groups of 4. No later
+    /// response shows them again.
+    #[schema(min_items = 10, max_items = 10)]
+    recovery_codes: Vec<String>,
 }
 
 /// Sign up with an invite code.
@@ -95,11 +104,14 @@ pub(crate) struct SignupResponse {
 /// sign-up. When another account has the address, that account gets a notice
 /// instead. The answer is the same.
 ///
-/// The sign-up uses the invite in the same transaction that makes the account
-/// and the session. A failed sign-up leaves the invite unused. Of two sign-ups
-/// with one invite code, only one succeeds. A repeat of a finished sign-up with
-/// the same username gets `409 username_taken`. With another username, it gets
-/// `403 invalid_invite`.
+/// The response has the 10 recovery codes of the account. The API shows them
+/// only here and keeps only their hashes.
+///
+/// The sign-up uses the invite in the same transaction that makes the account,
+/// the codes and the session. A failed sign-up leaves the invite unused. Of two
+/// sign-ups with one invite code, only one succeeds. A repeat of a finished
+/// sign-up with the same username gets `409 username_taken`. With another
+/// username, it gets `403 invalid_invite`.
 ///
 /// One client address can send 10 requests each minute and make 5 accounts
 /// each day. All clients together can make 20 accounts each hour.
@@ -199,6 +211,9 @@ pub(crate) async fn signup(
             pending_mail = Some(verification::prepare(&mut tx, user_id, email).await?);
         }
     }
+    // Step 5.5.
+    let recovery_codes = recovery::replace_all(&mut tx, user_id).await?;
+    let recovery_codes_left = recovery::unused_count(&mut *tx, user_id).await?;
     // Step 5.6. A session cookie that the request has is ended (rotation).
     let started = session::start(
         &mut tx,
@@ -222,9 +237,11 @@ pub(crate) async fn signup(
                 user_id,
                 username: username.display().to_owned(),
                 roles: vec![role::SIGN_UP_ROLE],
+                recovery_codes_left,
                 // No verified address yet (ADR-0004 section 9).
                 deletion_notice: true,
             },
+            recovery_codes,
         }),
     ))
 }
@@ -368,6 +385,7 @@ pub(crate) async fn login(
     if let (Some(new), Some(old)) = (&rehash, &account.password_hash) {
         users::replace_password_hash(&mut tx, user_id, old, new).await?;
     }
+    let recovery_codes_left = recovery::unused_count(&mut *tx, user_id).await?;
     let cookies = set_cookies(&state, &started)?;
     security_log::commit_with_event(tx, Event::SignIn, Some(user_id)).await?;
     attempt.succeeded();
@@ -379,6 +397,7 @@ pub(crate) async fn login(
             user_id,
             username: account.username_display,
             roles,
+            recovery_codes_left,
             deletion_notice: account.deletion_notice,
         }),
     ))
@@ -452,11 +471,16 @@ pub(crate) async fn logout(
         (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
     ),
 )]
-pub(crate) async fn current_session(user: CurrentUser) -> Json<SessionInfo> {
-    Json(SessionInfo {
+pub(crate) async fn current_session(
+    State(state): State<AppState>,
+    user: CurrentUser,
+) -> Result<Json<SessionInfo>, ApiError> {
+    let recovery_codes_left = recovery::unused_count(&state.db, user.user_id).await?;
+    Ok(Json(SessionInfo {
         user_id: user.user_id,
         username: user.username,
         roles: user.roles,
+        recovery_codes_left,
         deletion_notice: user.deletion_notice,
-    })
+    }))
 }

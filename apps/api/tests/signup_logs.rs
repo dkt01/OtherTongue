@@ -1,5 +1,5 @@
-//! A sign-up logs no password, no invite code, no username and no email
-//! address (`docs/specs/auth.md` section 2, rule 8).
+//! A sign-up logs no password, no invite code, no recovery code, no username
+//! and no email address (`docs/specs/auth.md` section 2, rule 8).
 //!
 //! This test is alone in its file (its own process), so no other test can
 //! change which log events the subscriber sees.
@@ -53,8 +53,13 @@ async fn no_secret_reaches_the_log(pool: PgPool) {
         json!({ "invite_code": shown, "username": "third-name", "password": PASSWORD, "email": "marker-bad-email" }),
     ];
     let mut statuses = Vec::new();
+    let mut recovery_codes = Vec::new();
     for body in attempts {
-        statuses.push(send(app.clone(), json_request(&body)).await.status);
+        let reply = send(app.clone(), json_request(&body)).await;
+        statuses.push(reply.status);
+        if let Some(codes) = reply.body["recovery_codes"].as_array() {
+            recovery_codes.extend(codes.iter().map(|code| code.as_str().unwrap().to_owned()));
+        }
     }
     assert_eq!(
         statuses,
@@ -87,5 +92,10 @@ async fn no_secret_reaches_the_log(pool: PgPool) {
         &second_shown.replace('-', ""),
     ] {
         assert!(!log.contains(secret), "the log has {secret:?}:\n{log}");
+    }
+    assert_eq!(recovery_codes.len(), 10);
+    for code in recovery_codes {
+        assert!(!log.contains(&code), "the log has a recovery code:\n{log}");
+        assert!(!log.contains(&code.replace('-', "")), "{log}");
     }
 }

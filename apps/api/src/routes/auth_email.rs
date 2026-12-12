@@ -16,6 +16,7 @@ use crate::auth::email::Email;
 use crate::auth::email_token::{self, Purpose};
 use crate::auth::password::NewPassword;
 use crate::auth::rate_limits::Route;
+use crate::auth::recovery;
 use crate::auth::reset::{self, Identifier};
 use crate::auth::role::Role;
 use crate::auth::security_log::{self, Event, record_refusal};
@@ -385,6 +386,7 @@ pub(crate) async fn confirm_reset(
         session::start(&mut tx, user_id, AuthMethod::EmailReset, &request_cookies).await?;
     let (username, roles) = users::name_and_roles(&mut tx, user_id).await?;
     let roles = Role::parse_all(&roles)?;
+    let recovery_codes_left = recovery::unused_count(&mut *tx, user_id).await?;
     let cookies = set_cookies(&state, &started)?;
     security_log::commit_with_event(tx, Event::PasswordReset, Some(user_id)).await?;
 
@@ -398,6 +400,7 @@ pub(crate) async fn confirm_reset(
             user_id,
             username,
             roles,
+            recovery_codes_left,
             // The reset went to the verified address.
             deletion_notice: false,
         }),

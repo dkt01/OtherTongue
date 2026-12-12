@@ -85,6 +85,7 @@ async fn sign_in_gives_the_session_info_and_both_cookies(pool: PgPool) {
             "user_id": id.to_string(),
             "username": "Ravi",
             "roles": ["student"],
+            "recovery_codes_left": 0,
             "deletion_notice": true,
         })
     );
