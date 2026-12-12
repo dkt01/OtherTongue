@@ -1,6 +1,6 @@
 # Operations
 
-This guide is a stub. It has only the database backup part and notes on database migrations. Bead OtherTongue-tqm.1 writes the full runbook.
+This guide is a stub. It has only notes on database migrations, the database backup part and the rate limit alerts. Bead OtherTongue-tqm.1 writes the full runbook.
 
 ## Database migrations
 
@@ -27,6 +27,15 @@ A device that synced before the revert keeps its cursor. The server numbers new 
 This migration adds the table `email_tokens` for the links of [email verification and password reset](specs/auth.md#510-password-reset-by-email).
 
 **A revert drops the table and every open verification and reset link.** A link that was already mailed does not work after it, also when you apply the migration again. The user asks for a new link. A link works for 30 minutes only, so the loss is small. Accounts and verified addresses stay.
+
+## Rate limit alerts
+
+The [rate limits](specs/auth.md#62-limits) of the API write two alerts to its log at `error`. Each one comes at most once in one hour. A restart of the API clears the counters.
+
+| Log message | Meaning | What to do |
+|---|---|---|
+| `the global sign-up limit is reached; sign-ups are refused` | The API made 20 accounts in one hour and then refused a sign-up. | Look at the `sign_up` lines of the [security log](specs/auth.md#9-security-log). If you did not expect these accounts, check who has your invite codes. Sign-up works again when the oldest account of the 20 is one hour old. |
+| `many failed sign-ins in the last hour` | More than 1,000 sign-ins failed in one hour (field `threshold`). This can be password guessing. The alert refuses nothing. The other limits still apply. | Look at the `sign_in_failed` lines of the security log. A `user_id` that comes back often names an account that someone tries to open. |
 
 ## Database backups
 

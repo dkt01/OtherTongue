@@ -4,11 +4,13 @@
 //! (daily budgets) after it is accepted. The state resets when the API restarts.
 //! Logs carry user IDs only, never addresses.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
+
+use crate::window::Window;
 
 const HOUR: Duration = Duration::from_secs(3600);
 const DAY: Duration = Duration::from_secs(24 * 3600);
@@ -94,28 +96,6 @@ impl Default for Budgets {
             notice_day: 200,
             notice_user_day: 10,
         }
-    }
-}
-
-/// Times of the mails accepted inside a window.
-#[derive(Debug, Default)]
-struct Window(VecDeque<Instant>);
-
-impl Window {
-    fn count(&mut self, now: Instant, span: Duration) -> usize {
-        while let Some(&oldest) = self.0.front() {
-            if now.saturating_duration_since(oldest) >= span {
-                self.0.pop_front();
-            } else {
-                break;
-            }
-        }
-        self.0.len()
-    }
-
-    fn push(&mut self, now: Instant) -> usize {
-        self.0.push_back(now);
-        self.0.len()
     }
 }
 
@@ -355,8 +335,8 @@ mod tests {
         for _ in 0..10 {
             assert!(l.admit(t, user(1), "a@x.test", Class::Reset).is_err());
         }
-        assert_eq!(l.reset_day.0.len(), 3);
-        assert_eq!(l.per_user[&user(1)].0.len(), 3);
+        assert_eq!(l.reset_day.len(), 3);
+        assert_eq!(l.per_user[&user(1)].len(), 3);
     }
 
     #[test]

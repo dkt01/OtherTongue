@@ -13,7 +13,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
 use crate::auth::current_user::CurrentUser;
-use crate::auth::security_log::{self, Event};
+use crate::auth::security_log::record_refusal;
 use crate::error::{ApiError, ErrorBody};
 use crate::extract::{ApiJson, ApiQuery};
 use crate::origin::BAD_ORIGIN_DESCRIPTION;
@@ -35,20 +35,6 @@ fn admit(state: &AppState, user_id: Uuid, direction: Direction) -> Result<(), Ap
         .rate
         .admit(Instant::now(), user_id, direction)
         .map_err(|retry_after| refused(direction.name(), retry_after))
-}
-
-/// Write each refusal of a limit to the security log (`docs/specs/auth.md`
-/// section 9), after the database work of the request has ended.
-async fn record_refusal<T>(
-    state: &AppState,
-    user_id: Uuid,
-    result: Result<T, ApiError>,
-) -> Result<T, ApiError> {
-    if let Err(ApiError::RateLimited { limit, .. }) = &result {
-        let event = Event::RateLimited { limit };
-        security_log::record(&state.db, event, Some(user_id)).await;
-    }
-    result
 }
 
 /// Request body of `POST /api/v1/sync/events`.
@@ -146,7 +132,8 @@ pub(crate) async fn push_events(
     body: Result<ApiJson<PushRequest>, ApiError>,
 ) -> Result<Json<PushResponse>, ApiError> {
     let result = push(&state, &user, body).await;
-    record_refusal(&state, user.user_id, result).await
+    // After the database work of the request has ended.
+    record_refusal(&state.db, Some(user.user_id), result).await
 }
 
 async fn push(
@@ -210,7 +197,7 @@ pub(crate) async fn pull_events(
     query: Result<ApiQuery<PullQuery>, ApiError>,
 ) -> Result<Json<PullResponse>, ApiError> {
     let result = pull(&state, &user, query).await;
-    record_refusal(&state, user.user_id, result).await
+    record_refusal(&state.db, Some(user.user_id), result).await
 }
 
 async fn pull(

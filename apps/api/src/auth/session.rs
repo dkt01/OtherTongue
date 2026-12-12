@@ -108,6 +108,28 @@ pub async fn start(
     Ok(Started { session, device })
 }
 
+/// Whether `token` is a known device of the account with this canonical
+/// username (`docs/specs/auth.md` section 5.3, step 1).
+pub async fn is_known_device(
+    pool: &PgPool,
+    token: &Token,
+    canonical: &str,
+) -> Result<bool, sqlx::Error> {
+    let row = sqlx::query!(
+        "SELECT d.user_id
+         FROM known_devices d
+         JOIN users u ON u.id = d.user_id
+         WHERE d.token_hash = $1 AND u.username_canonical = $2
+           AND d.last_sign_in_at > now() - make_interval(days => $3)",
+        token.hash(),
+        canonical,
+        IDLE_DAYS,
+    )
+    .fetch_optional(pool)
+    .await?;
+    Ok(row.is_some())
+}
+
 /// Delete the session with this token hash. A repeat deletes nothing.
 pub async fn delete(pool: &PgPool, id_hash: &[u8]) -> Result<(), sqlx::Error> {
     sqlx::query!("DELETE FROM sessions WHERE id_hash = $1", id_hash)

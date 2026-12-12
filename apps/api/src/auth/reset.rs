@@ -78,6 +78,22 @@ pub enum Identifier {
     Email(String),
 }
 
+impl Identifier {
+    /// The key of the rate limit (`docs/specs/auth.md` section 5.10, step 2):
+    /// the canonical username or the lowercase address. A value that fails the
+    /// input rules is keyed as typed, trimmed and lowercase. It holds personal
+    /// data: do not log it.
+    pub fn limit_key(&self) -> String {
+        match self {
+            Self::Username(name) => format!("username:{}", username::limit_key(name)),
+            Self::Email(address) => match Email::parse(address) {
+                Ok(address) => format!("email:{}", address.as_str()),
+                Err(_) => format!("email:{}", address.trim().to_lowercase()),
+            },
+        }
+    }
+}
+
 /// Send a reset link to the verified address of the account that `identifier`
 /// names. Do nothing when no account matches or it has no verified address.
 ///

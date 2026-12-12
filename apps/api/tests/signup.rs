@@ -501,7 +501,7 @@ async fn the_openapi_document_describes_sign_up(pool: PgPool) {
     assert_eq!(
         statuses,
         [
-            "201", "400", "403", "409", "413", "415", "422", "500", "503"
+            "201", "400", "403", "409", "413", "415", "422", "429", "500", "503"
         ]
     );
     let description = operation["description"].as_str().unwrap();

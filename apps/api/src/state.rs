@@ -1,11 +1,13 @@
 //! Shared application state.
 
+use std::net::IpAddr;
 use std::sync::Arc;
 
 use sqlx::PgPool;
 
 use crate::auth::cookie::CookieConfig;
 use crate::auth::password::HashQueue;
+use crate::auth::rate_limits::{Clock, Limiter, RateLimits};
 use crate::auth::reset::ResetTasks;
 use crate::mail::Mailer;
 use crate::sync::{EventType, SyncState};
@@ -35,11 +37,16 @@ pub struct AppState {
     /// The origin of the app (`OT_PUBLIC_ORIGIN`). A state-changing request
     /// must come from it. With `None`, the API refuses each one.
     pub public_origin: Option<Arc<str>>,
+    /// Counters of the rate limits of the sign-in routes.
+    pub limits: Limiter,
+    /// The address of the proxy whose `X-Forwarded-For` the API reads
+    /// (`OT_TRUSTED_PROXY`).
+    pub trusted_proxy: Option<IpAddr>,
 }
 
 impl AppState {
-    /// State for a server that uses `db`, with mail off, no minimum app build
-    /// and no public origin.
+    /// State for a server that uses `db`, with mail off, no minimum app build,
+    /// no public origin, no trusted proxy and the rate limits of the server.
     pub fn new(db: PgPool) -> Self {
         Self {
             version: env!("CARGO_PKG_VERSION"),
@@ -51,6 +58,26 @@ impl AppState {
             cookies: CookieConfig::default(),
             sync: SyncState::default(),
             public_origin: None,
+            limits: Limiter::default(),
+            trusted_proxy: None,
+        }
+    }
+
+    /// The same state with new counters for `limits` on `clock`.
+    #[must_use]
+    pub fn with_rate_limits(self, limits: RateLimits, clock: Clock) -> Self {
+        Self {
+            limits: Limiter::new(limits, clock),
+            ..self
+        }
+    }
+
+    /// The same state with `proxy` as the trusted proxy.
+    #[must_use]
+    pub fn with_trusted_proxy(self, proxy: Option<IpAddr>) -> Self {
+        Self {
+            trusted_proxy: proxy,
+            ..self
         }
     }
 

@@ -8,7 +8,8 @@
 //! secret, IP address or user agent.
 //!
 //! A refusal of a rate limit costs little, so its rows are limited here (see
-//! [`Event::RateLimited`]). A caller records each refusal and filters nothing.
+//! [`Event::RateLimited`]). A caller records each refusal, with
+//! [`record_refusal`], and filters nothing.
 
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex, PoisonError};
@@ -16,6 +17,8 @@ use std::time::{Duration, Instant};
 
 use sqlx::{PgExecutor, PgPool, Postgres, Transaction};
 use uuid::Uuid;
+
+use crate::error::ApiError;
 
 /// The cleanup deletes an event this many days after it happened (section 4.5).
 pub const KEPT_DAYS: i32 = 90;
@@ -120,6 +123,22 @@ pub async fn record(pool: &PgPool, event: Event, user_id: Option<Uuid>) {
     if let Err(err) = store(pool, event, user_id).await {
         tracing::error!(%err, event = event.name(), "cannot store a security event");
     }
+}
+
+/// Give `result` back, with its error as an [`ApiError`]. When a rate limit
+/// refused the request, record [`Event::RateLimited`] first. `user_id` is
+/// known only when the request has a session: a refusal does not look for an
+/// account.
+pub async fn record_refusal<T, E: Into<ApiError>>(
+    pool: &PgPool,
+    user_id: Option<Uuid>,
+    result: Result<T, E>,
+) -> Result<T, ApiError> {
+    let result = result.map_err(Into::into);
+    if let Err(ApiError::RateLimited { limit, .. }) = &result {
+        record(pool, Event::RateLimited { limit }, user_id).await;
+    }
+    result
 }
 
 /// Record an event in the transaction of the change that it reports, then
