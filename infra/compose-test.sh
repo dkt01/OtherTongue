@@ -21,6 +21,8 @@ export OT_PUBLIC_ORIGIN=https://app.example.test
 # Mail starts off. A value from the shell of the developer must not reach the test.
 unset OT_SMTP_HOST OT_SMTP_PORT OT_SMTP_TLS OT_SMTP_ALLOW_PLAINTEXT OT_SMTP_USER \
   OT_SMTP_PASSWORD_SECRET_PATH OT_MAIL_FROM OT_MAIL_REPLY_TO
+# The minimum app build also starts unset.
+unset OT_MIN_APP_BUILD
 # The real value is the address of the front proxy stand-in, which does not exist yet.
 export OT_FRONT_PROXY_RANGE=192.0.2.1/32
 app_password=test-only-app
@@ -134,6 +136,11 @@ has_env "$api" "OT_TRUSTED_PROXY=$caddy_address" || fail 'the API does not trust
 has_env "$api" "OT_PUBLIC_ORIGIN=$OT_PUBLIC_ORIGIN" || fail 'the API does not get the public origin'
 # Empty on purpose: without a password path the API gets no password file.
 has_env "$api" OT_SMTP_PASSWORD_FILE= || fail 'the API gets a password file without a password path'
+# Not even an empty value: the API does not start with one. For a variable that is not set, inspect
+# lists the name with no "=", and the container does not get it.
+if docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$api" | grep '^OT_MIN_APP_BUILD=' >/dev/null; then
+  fail 'the API gets a minimum app build although none is set'
+fi
 
 docker exec "$updater" sh -c 'test -r "$OT_DNS_UPDATER_TOKEN_FILE"'
 
@@ -246,6 +253,7 @@ OT_SMTP_USER=test-user OT_MAIL_FROM=noreply@mail.example.test OT_MAIL_REPLY_TO=h
     export "${setting?}"
   done
   export OT_SMTP_PASSWORD_SECRET_PATH="$tmp/smtp-password"
+  export OT_MIN_APP_BUILD=100
   stack up -d api
 )
 api=$(stack ps -q api)
@@ -258,6 +266,11 @@ wait_for_api
 if docker logs "$api" 2>&1 | grep -F "$mail_off" >/dev/null; then
   fail 'with all the settings, mail is off'
 fi
+
+# --- Minimum app build: a set value reaches the API and takes effect ---
+has_env "$api" OT_MIN_APP_BUILD=100 || fail 'the API does not get the minimum app build'
+check_headers 400 "$default_referrer" POST "$logout" 'OT-App-Build: 99' "Origin: $OT_PUBLIC_ORIGIN"
+check_headers 401 "$default_referrer" POST "$logout" 'OT-App-Build: 100' "Origin: $OT_PUBLIC_ORIGIN"
 
 # --- Client address: put a server that repeats the address headers in the place of the API ---
 stack stop api >/dev/null
