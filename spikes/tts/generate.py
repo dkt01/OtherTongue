@@ -111,14 +111,15 @@ MODELS = {
 # ---------------------------------------------------------------- synthesis
 
 
-def load_parler(repo: str, revision: str | None):
+def load_parler(repo: str, revision: str | None, desc_repo: str | None = None, **model_args):
+    """desc_repo and model_args let bench/ load from local pinned files."""
     import torch
     from parler_tts import ParlerTTSForConditionalGeneration
     from transformers import AutoTokenizer
 
-    model = ParlerTTSForConditionalGeneration.from_pretrained(repo, revision=revision).to("cpu").eval()
+    model = ParlerTTSForConditionalGeneration.from_pretrained(repo, revision=revision, **model_args).to("cpu").eval()
     tok = AutoTokenizer.from_pretrained(repo, revision=revision)
-    desc_tok = AutoTokenizer.from_pretrained(model.config.text_encoder._name_or_path)
+    desc_tok = AutoTokenizer.from_pretrained(desc_repo or model.config.text_encoder._name_or_path)
     speaker = os.environ.get("PARLER_SPEAKER", "Lalitha")
     desc = desc_tok(PARLER_DESC.format(speaker=speaker), return_tensors="pt")
 

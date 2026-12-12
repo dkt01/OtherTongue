@@ -1,0 +1,58 @@
+# Spike OtherTongue-6l7.167: TTS render and screening benchmark. Paste into a
+# Portainer stack and follow README.md in this folder. No service publishes a port.
+
+name: ot-tts-bench
+
+x-hardening: &hardening
+  image: ${BENCH_IMAGE:-ot-tts-bench:local}
+  platform: linux/amd64
+  user: '10001:10001'
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  pids_limit: 512
+  mem_limit: ${BENCH_MEM_LIMIT:-12g}
+  cpus: ${BENCH_CPUS:-4}
+  restart: 'no'
+
+services:
+  # The only service with a network. It gets the model files and then stops.
+  # A later run finds them in the volume and fetches nothing.
+  download:
+    <<: *hardening
+    # Built on the host from this public repository. A local image with the name in
+    # BENCH_IMAGE is used as it is.
+    build:
+      context: ${BENCH_CONTEXT:-https://github.com/dkt01/OtherTongue.git#main:spikes/tts}
+      dockerfile: bench/Dockerfile
+    command: ['download']
+    tmpfs: ['/tmp:size=256m,mode=1777']
+    volumes:
+      - models:/models
+      - type: bind
+        source: ${BENCH_HF_TOKEN_FILE:-/opt/ot-tts-bench/hf_token}
+        target: /run/secrets/hf_token
+        read_only: true
+        bind:
+          create_host_path: false
+
+  render:
+    <<: *hardening
+    command: ['run']
+    network_mode: none
+    depends_on:
+      download:
+        condition: service_completed_successfully
+    environment:
+      HF_HUB_OFFLINE: '1'
+      TRANSFORMERS_OFFLINE: '1'
+      BENCH_MODE: ${BENCH_MODE:-benchmark}
+      BENCH_SET: ${BENCH_SET:-all}
+      BENCH_CPUS: ${BENCH_CPUS:-4}
+    tmpfs: ['/tmp:size=512m,mode=1777']
+    volumes:
+      - models:/models:ro
+
+volumes:
+  models:
+    name: ot-tts-bench-models
