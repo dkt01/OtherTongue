@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { END_TIMEOUT_MS, OUTCOME, START_TIMEOUT_MS, speak } from './speak';
+import { END_TIMEOUT_MS, OUTCOME, START_TIMEOUT_MS, heldCount, speak } from './speak';
 
 class Utterance {
   voice: unknown = null;
@@ -31,6 +31,41 @@ afterEach(() => {
 });
 
 describe('speak', () => {
+  it('holds each utterance until it ends, then lets it go', async () => {
+    const speaking = speak(synth, telugu, 'అమ్మ');
+    expect(heldCount()).toBe(1);
+    spoken[0]?.onstart?.();
+    expect(heldCount()).toBe(1);
+    spoken[0]?.onend?.();
+    await speaking.done;
+    expect(heldCount()).toBe(0);
+  });
+
+  it('lets go of an utterance after an error, a stop and a time-out', async () => {
+    const failed = speak(synth, telugu, 'అ');
+    spoken[0]?.onerror?.({ error: 'network' });
+    await failed.done;
+    const stopped = speak(synth, telugu, 'ఆ');
+    expect(heldCount()).toBe(1);
+    stopped.stop();
+    await stopped.done;
+    const silent = speak(synth, telugu, 'ఇ');
+    vi.advanceTimersByTime(START_TIMEOUT_MS);
+    await silent.done;
+    expect(heldCount()).toBe(0);
+  });
+
+  it('lets go of an utterance when the browser throws on speak', async () => {
+    const throwing = {
+      speak: () => {
+        throw new Error('boom');
+      },
+      cancel,
+    } as unknown as SpeechSynthesis;
+    await speak(throwing, telugu, 'అ').done;
+    expect(heldCount()).toBe(0);
+  });
+
   it('refuses a voice of another language and speaks nothing', () => {
     const english = { name: 'E', lang: 'en-IN' } as SpeechSynthesisVoice;
     expect(() => speak(synth, english, 'అమ్మ')).toThrow('Not a Telugu voice');
