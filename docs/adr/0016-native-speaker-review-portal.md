@@ -1,6 +1,6 @@
 # ADR-0016: Native speaker review portal
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-12). The human approved this ADR in chat ("I accept ADR-0016").
 - **Date:** 2026-12-12
 - **Deciders:** Project owner (human approver), architect-backend (author), architect-frontend (client section). Consults: security, legal-privacy, linguist, skeptic.
 - **Bead:** OtherTongue-fx8t.7 (epic OtherTongue-fx8t)
