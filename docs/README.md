@@ -33,6 +33,7 @@
 | Spike reports | [spikes/](spikes/) |
 | Device voice check page: publish it and test the Telugu voice of a phone | [../apps/web/voice-check/README.md](../apps/web/voice-check/README.md) |
 | KB-0 keyboard device check: run steps and Android results (throwaway spike) | [../spikes/keyboard-input/README.md](../spikes/keyboard-input/README.md) |
+| TTS benchmark stack for Portainer: run steps (throwaway spike) | [../spikes/tts/bench/README.md](../spikes/tts/bench/README.md) |
 | Kinship: path notation, term rules, open questions | [specs/kinship.md](specs/kinship.md) |
 | Content files: layout, fields, item IDs, verification, validator (proposed) | [ADR-0008](adr/0008-content-schema.md) |
 | Language-teaching research and curriculum principles | [pedagogy.md](pedagogy.md) |

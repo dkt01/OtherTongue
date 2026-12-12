@@ -1,0 +1,8 @@
+# Installed with --no-deps after requirements.lock, which holds their dependencies.
+# The two source archives are pinned commits. parler-tts is the ADR-0006 D1 commit.
+descript-audio-codec==1.0.0 \
+    --hash=sha256:7ecd1883040613d143494f27f199c11c7053a8a7f9fd2120568c5a98db926e61
+descript-audiotools @ https://github.com/descriptinc/audiotools/archive/348ebf2034ce24e2a91a553e3171cb00c0c71678.tar.gz \
+    --hash=sha256:c93fc09f338eec2e8b08f39af18699cf75f24db156802590fa87934dafd3b9a1
+parler-tts @ https://github.com/huggingface/parler-tts/archive/d108732cd57788ec86bc857d99a6cabd66663d68.tar.gz \
+    --hash=sha256:216767fadd90807a8bb8d81dbe9e9e6b9ad91f76e8371fcfa93a1d59e99f273a

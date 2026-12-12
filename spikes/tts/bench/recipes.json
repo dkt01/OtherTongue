@@ -1,0 +1,38 @@
+{
+ "words": [
+  {"id": "w01", "item": "01"},
+  {"id": "w02", "item": "03"},
+  {"id": "w03", "item": "05"},
+  {"id": "w04", "item": "09"},
+  {"id": "w05", "item": "11"},
+  {"id": "w06", "item": "14"},
+  {"id": "w07", "item": "16"},
+  {"id": "w08", "item": "18"},
+  {"id": "w09", "item": "20"},
+  {"id": "w10", "item": "22"}
+ ],
+ "examples": [
+  {"id": "e01", "item": "23"},
+  {"id": "e02", "item": "24"},
+  {"id": "e03", "item": "25"},
+  {"id": "e04", "item": "26"},
+  {"id": "e05", "item": "27"},
+  {"id": "e06", "te": "బానే ఉన్నాను.", "source": ["te-ex-fine-casual"]},
+  {"id": "e07", "te": "చిల్లర లేదు.", "source": ["te-ex-no-change"]},
+  {"id": "e08", "te": "సరే, జాగ్రత్త.", "source": ["te-ex-ok-take-care"]},
+  {"id": "e09", "te": "నమస్తే రవిగారు.", "source": ["te-ex-namaste-ravi-garu"]},
+  {"id": "e10", "te": "రవీ, ఎలా ఉన్నావు?", "source": ["te-ex-ravi-how-are-you"]}
+ ],
+ "lines": [
+  {"id": "l01", "te": "నమస్కారం! మీ పేరు ఏంటి? అవును, నా పేరు సీత.", "source": ["te-ex-greet-ask-name", "te-ex-yes-my-name-sita"]},
+  {"id": "l02", "te": "నమస్కారం, నా పేరు రవి. మీ పేరు సీతా?", "source": ["te-ex-greet-my-name-ravi"]},
+  {"id": "l03", "te": "నమస్తే, ఎలా ఉన్నారు? బాగున్నాను, థాంక్స్.", "source": ["te-ex-namaste-how-are-you", "te-ex-well-thanks"]},
+  {"id": "l04", "te": "హలో సీతా, ఏంటి సంగతి? బానే ఉన్నాను.", "source": ["te-ex-hello-sita-whats-up", "te-ex-fine-casual"]},
+  {"id": "l05", "te": "నమస్కారం! ఎలా ఉన్నారు? బాగున్నానండి.", "source": ["te-ex-greet-how-are-you", "te-ex-fine-polite"]},
+  {"id": "l06", "te": "క్షమించండి రవిగారు. పర్లేదండి.", "source": ["te-ex-sorry-ravi-garu", "te-ex-no-problem-polite"]},
+  {"id": "l07", "te": "స్వాగతం రవిగారు. ధన్యవాదాలండి.", "source": ["te-ex-welcome-ravi-garu", "te-ex-thank-you-polite"]},
+  {"id": "l08", "te": "కాదు, నా పేరు లత. నమస్తే రవిగారు.", "source": ["te-ex-no-my-name-lata", "te-ex-namaste-ravi-garu"]},
+  {"id": "l09", "te": "సరే, మళ్ళీ కలుద్దాం. వెళ్ళొస్తానండి.", "source": ["te-ex-ok-meet-again", "te-ex-leaving-polite"]},
+  {"id": "l10", "te": "చిల్లర లేదు. సరే, ఉంటాను.", "source": ["te-ex-no-change", "te-ex-ok-bye-now"]}
+ ]
+}

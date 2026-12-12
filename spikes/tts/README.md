@@ -13,6 +13,7 @@ The clips in `samples/` are evidence for the TTS decision. They stay in git. Pro
 | `rate.html` | Blind rating page, ranking question and device voice check. |
 | `clips.js` | Generated. Repo copy of the clip list (all models, without the clips that screening removed). Not blind. |
 | `rate-key.js` | Generated. The key for `clips.js`. The page loads it only when you press **Reveal**. |
+| [`bench/`](bench/README.md) | Times rendering and screening on a CPU-only host, as a Portainer stack (bead OtherTongue-6l7.167). |
 
 ## Set up (Windows, CPU only)
 
