@@ -123,10 +123,10 @@ A release run prints the build number in its run summary. A person adds it to th
 
 ## App build check
 
-Every request to a path under `/api/v1/` needs the header `OT-App-Build: <build>` ([ADR-0015](adr/0015-api-versioning.md) section 4). `<build>` is 1 to 15 digits, with no leading zero and no sign. When you call such a path by hand, add the header. No `/api/v1/` route exists yet, so for now this command gets `404`:
+Every request to a path under `/api/v1/` needs the header `OT-App-Build: <build>` ([ADR-0015](adr/0015-api-versioning.md) section 4). `<build>` is 1 to 15 digits, with no leading zero and no sign. When you call such a path by hand, add the header. This command gets `401 unauthenticated`, because it sends no session:
 
 ```bash
-curl -H 'OT-App-Build: 1' http://127.0.0.1:8080/api/v1/<path>
+curl -H 'OT-App-Build: 1' http://127.0.0.1:8080/api/v1/auth/session
 ```
 
 The API answers `400` with `{"error": "update_required"}` and `Cache-Control: no-store` in these cases. The log gives the case at `info`:
@@ -184,6 +184,11 @@ To read input, use `ApiJson`, `ApiQuery` and `ApiPath` from `apps/api/src/extrac
 | The body is larger than 512 KiB. | `413 payload_too_large` |
 | The `Content-Type` is missing or is not `application/json`. | `415 unsupported_media_type` |
 | The JSON does not have the expected fields or types. | `422 invalid_body` |
+
+The [sync routes](specs/sync.md) also have rate limits and an event quota. They need a session. To call them by hand:
+
+1. Sign in with [`POST /api/v1/auth/login`](specs/auth.md#53-post-apiv1authlogin).
+2. Send the session cookie of the response with each call.
 
 A handler that panics returns `500 internal`. The log has the source location of the panic. It does not have the panic message, because the message can quote input.
 

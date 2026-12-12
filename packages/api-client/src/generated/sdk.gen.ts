@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, SignupData, SignupErrors, SignupResponses } from './types.gen';
+import type { CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, SignupData, SignupErrors, SignupResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -96,6 +96,48 @@ export const currentSession = <ThrowOnError extends boolean = false>(options?: O
  */
 export const signup = <ThrowOnError extends boolean = false>(options: Options<SignupData, ThrowOnError>): RequestResult<SignupResponses, SignupErrors, ThrowOnError> => (options.client ?? client).post<SignupResponses, SignupErrors, ThrowOnError>({
     url: '/api/v1/auth/signup',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Pull the events of the signed-in user that come after a cursor.
+ *
+ * A user can pull 60 times each minute.
+ */
+export const pullEvents = <ThrowOnError extends boolean = false>(options?: Options<PullEventsData, ThrowOnError>): RequestResult<PullEventsResponses, PullEventsErrors, ThrowOnError> => (options?.client ?? client).get<PullEventsResponses, PullEventsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-ot_session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/sync/events',
+    ...options
+});
+
+/**
+ * Push events of the signed-in user.
+ *
+ * The server applies one push in one database transaction. A repeat is safe: an
+ * event that the server has already, with the same content, is listed in
+ * `duplicates`. The response is `200` also when some events are rejected.
+ *
+ * A user can push 60 times each minute and store 10000 events in 24 hours. A
+ * push that would pass the event quota stores nothing and gets `429`.
+ *
+ * Send one push at a time. A push that starts while another push of the same
+ * user runs stores nothing and gets `429` with `Retry-After: 1`.
+ */
+export const pushEvents = <ThrowOnError extends boolean = false>(options: Options<PushEventsData, ThrowOnError>): RequestResult<PushEventsResponses, PushEventsErrors, ThrowOnError> => (options.client ?? client).post<PushEventsResponses, PushEventsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-ot_session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/sync/events',
     ...options,
     headers: {
         'Content-Type': 'application/json',
