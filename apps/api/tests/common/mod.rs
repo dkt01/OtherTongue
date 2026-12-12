@@ -1,5 +1,7 @@
 //! Helpers that more than one test file uses.
 
+pub mod mailpit;
+
 use std::io::Write;
 use std::sync::{Arc, Mutex};
 

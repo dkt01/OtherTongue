@@ -1,6 +1,7 @@
 //! HTTP routes. Each module holds the handlers and types of one area.
 
 mod auth;
+mod auth_email;
 mod health;
 mod openapi;
 mod sync;

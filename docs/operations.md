@@ -22,6 +22,12 @@ The steps to restore into the live database are not written yet (bead OtherTongu
 
 A device that synced before the revert keeps its cursor. The server numbers new events from 1 again, so that device does not get the new events until the numbers pass its cursor (bead OtherTongue-heuf).
 
+### 20261212151112_email_tokens
+
+This migration adds the table `email_tokens` for the links of [email verification and password reset](specs/auth.md#510-password-reset-by-email).
+
+**A revert drops the table and every open verification and reset link.** A link that was already mailed does not work after it, also when you apply the migration again. The user asks for a new link. A link works for 30 minutes only, so the loss is small. Accounts and verified addresses stay.
+
 ## Database backups
 
 [Database backups](deploy.md#database-backups) in the deployment guide gives the rules and the setup steps: the key pair, the job on the host, the daily task and the off-site copy.

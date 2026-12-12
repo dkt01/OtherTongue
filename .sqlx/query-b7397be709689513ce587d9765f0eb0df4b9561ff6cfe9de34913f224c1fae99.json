@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO email_tokens (token_hash, user_id, purpose, email, expires_at)\n             VALUES (sha256('old'), $1, 'reset', 'ravi@example.test', now()),\n                    (sha256('new'), $1, 'verify', 'ravi@example.test', now() + interval '1 minute')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b7397be709689513ce587d9765f0eb0df4b9561ff6cfe9de34913f224c1fae99"
+}

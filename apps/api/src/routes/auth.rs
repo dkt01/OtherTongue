@@ -1,5 +1,5 @@
 //! Sign-up, sign-in, sign-out and session routes (`docs/specs/auth.md`
-//! section 5).
+//! section 5). The email and reset routes are in `auth_email.rs`.
 
 use axum::{
     Json,
@@ -21,6 +21,7 @@ use crate::auth::security_log::{self, Event};
 use crate::auth::session::{self, AuthMethod, Started};
 use crate::auth::username::{self, Username};
 use crate::auth::users;
+use crate::auth::verification;
 use crate::error::{ApiError, ErrorBody};
 use crate::extract::ApiJson;
 use crate::origin::BAD_ORIGIN_DESCRIPTION;
@@ -38,6 +39,7 @@ pub(super) fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(login))
         .routes(routes!(logout))
         .routes(routes!(current_session))
+        .merge(super::auth_email::router())
         // The layer closest to the handler overrides the default limit.
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
 }
@@ -52,7 +54,8 @@ pub(crate) struct SignupRequest {
     username: String,
     /// 12 to 128 characters, not in a list of breached passwords.
     password: String,
-    /// Optional. The address is not verified yet.
+    /// Optional. The address is not verified yet. When mail is on, the API
+    /// sends it a verification link.
     email: Option<String>,
 }
 
@@ -61,13 +64,13 @@ pub(crate) struct SignupRequest {
 pub(crate) struct SessionInfo {
     /// ID of the account: a UUID, lowercase with hyphens.
     #[schema(value_type = String)]
-    user_id: Uuid,
+    pub(super) user_id: Uuid,
     /// The name as the user typed it.
-    username: String,
+    pub(super) username: String,
     /// The roles of the account.
-    roles: Vec<Role>,
+    pub(super) roles: Vec<Role>,
     /// `true` when the account has no verified email address.
-    deletion_notice: bool,
+    pub(super) deletion_notice: bool,
 }
 
 /// Response body of `POST /api/v1/auth/signup`.
@@ -81,6 +84,10 @@ pub(crate) struct SignupResponse {
 ///
 /// No session is needed for this route. The response starts a session: it sets
 /// the session cookie and the known-device cookie.
+///
+/// With an `email` and mail on, the API mails a verification link after the
+/// sign-up. When another account has the address, that account gets a notice
+/// instead. The answer is the same.
 ///
 /// The sign-up uses the invite in the same transaction that makes the account
 /// and the session. A failed sign-up leaves the invite unused. Of two sign-ups
@@ -163,8 +170,13 @@ pub(crate) async fn signup(
     if !invite::redeem(&mut tx, &invite, user_id).await? {
         return Err(ApiError::InvalidInvite);
     }
-    if let Some(email) = &email {
-        users::set_pending_email(&mut tx, user_id, email).await?;
+    // Without mail, the address waits for `POST /api/v1/auth/email`.
+    let mut pending_mail = None;
+    if let Some(email) = email {
+        users::set_pending_email(&mut tx, user_id, &email).await?;
+        if state.mail.is_available() {
+            pending_mail = Some(verification::prepare(&mut tx, user_id, email).await?);
+        }
     }
     // Step 5.6. A session cookie that the request has is ended (rotation).
     let started = session::start(
@@ -176,6 +188,9 @@ pub(crate) async fn signup(
     .await?;
     let cookies = set_cookies(&state, &started)?;
     security_log::commit_with_event(tx, Event::SignUp, Some(user_id)).await?;
+    if let Some(pending_mail) = pending_mail {
+        pending_mail.send(&state.mail);
+    }
 
     Ok((
         StatusCode::CREATED,
@@ -193,10 +208,10 @@ pub(crate) async fn signup(
 }
 
 /// The `Set-Cookie` headers of a route that starts a session.
-type Cookies = AppendHeaders<[(HeaderName, HeaderValue); 2]>;
+pub(super) type Cookies = AppendHeaders<[(HeaderName, HeaderValue); 2]>;
 
 /// Both cookies of a new session (`docs/specs/auth.md` section 7.1).
-fn set_cookies(state: &AppState, started: &Started) -> Result<Cookies, ApiError> {
+pub(super) fn set_cookies(state: &AppState, started: &Started) -> Result<Cookies, ApiError> {
     Ok(AppendHeaders([
         (header::SET_COOKIE, state.cookies.session(&started.session)?),
         (header::SET_COOKIE, state.cookies.device(&started.device)?),
@@ -282,6 +297,19 @@ pub(crate) async fn login(
     // Step 5.
     let request_cookies = state.cookies.read(&headers);
     let mut tx = state.db.begin().await?;
+    // A password reset can run while this request verifies the old password.
+    // The lock makes the reset wait, or shows that it changed the hash: then
+    // the old password must not start a session.
+    //
+    // A parallel sign-in that stores a new hash for old parameters (step 5)
+    // also changes it. Then this request gets `401` for a right password, and
+    // the next try works. It can happen only until the account has its new
+    // hash, so there is no second verification here.
+    if users::lock_password_hash(&mut tx, user_id).await? != account.password_hash {
+        drop(tx);
+        security_log::record(&state.db, Event::SignInFailed, known).await;
+        return Err(ApiError::InvalidCredentials);
+    }
     let roles = Role::parse_all(&account.roles)?;
     let started = session::start(&mut tx, user_id, AuthMethod::Password, &request_cookies).await?;
     if let (Some(new), Some(old)) = (&rehash, &account.password_hash) {

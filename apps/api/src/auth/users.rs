@@ -1,6 +1,6 @@
 //! The `users` table.
 
-use sqlx::PgConnection;
+use sqlx::{PgConnection, PgExecutor};
 use uuid::Uuid;
 
 use crate::auth::email::Email;
@@ -121,9 +121,8 @@ pub async fn replace_password_hash(
     Ok(())
 }
 
-/// Keep an address that waits for verification (`docs/specs/auth.md` section
-/// 5.2, step 5.4). The caller makes the address lowercase. Another bead adds
-/// the verification.
+/// Keep an address that waits for verification (`docs/specs/auth.md` sections
+/// 5.2 and 5.8).
 pub async fn set_pending_email(
     conn: &mut PgConnection,
     user_id: Uuid,
@@ -137,6 +136,198 @@ pub async fn set_pending_email(
     .execute(conn)
     .await?;
     Ok(())
+}
+
+/// Forget the address that waits for verification.
+pub async fn clear_pending_email(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "UPDATE users SET pending_email = NULL WHERE id = $1",
+        user_id
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Lock the row of an account for this transaction.
+pub async fn lock(conn: &mut PgConnection, user_id: Uuid) -> Result<(), sqlx::Error> {
+    sqlx::query!("SELECT id FROM users WHERE id = $1 FOR UPDATE", user_id)
+        .fetch_optional(conn)
+        .await?;
+    Ok(())
+}
+
+/// Lock the row of an account for this transaction and read its password hash.
+/// A change that depends on the current password compares this hash, so a
+/// password reset that ran meanwhile stops it.
+pub async fn lock_password_hash(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+) -> Result<Option<String>, sqlx::Error> {
+    let row = sqlx::query!(
+        "SELECT password_hash FROM users WHERE id = $1 FOR UPDATE",
+        user_id
+    )
+    .fetch_optional(conn)
+    .await?;
+    Ok(row.and_then(|row| row.password_hash))
+}
+
+/// The password hash of an account, without a lock.
+pub async fn password_hash(
+    db: impl PgExecutor<'_>,
+    user_id: Uuid,
+) -> Result<Option<String>, sqlx::Error> {
+    let row = sqlx::query!("SELECT password_hash FROM users WHERE id = $1", user_id)
+        .fetch_optional(db)
+        .await?;
+    Ok(row.and_then(|row| row.password_hash))
+}
+
+/// Set the password of an account.
+pub async fn set_password_hash(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    hash: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "UPDATE users SET password_hash = $2 WHERE id = $1",
+        user_id,
+        hash
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Another account than `user_id` that has `email` as its verified address.
+pub async fn other_owner(
+    conn: &mut PgConnection,
+    email: &Email,
+    user_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    let row = sqlx::query!(
+        "SELECT id FROM users WHERE email = $1 AND id <> $2",
+        email.as_str(),
+        user_id,
+    )
+    .fetch_optional(conn)
+    .await?;
+    Ok(row.map(|row| row.id))
+}
+
+/// The verified and the pending address of an account. It holds personal data,
+/// so it has no `Debug`.
+pub struct Addresses {
+    /// The verified address.
+    pub email: Option<String>,
+    /// The address that waits for verification.
+    pub pending_email: Option<String>,
+}
+
+/// Read the addresses of an account.
+pub async fn addresses(conn: &mut PgConnection, user_id: Uuid) -> Result<Addresses, sqlx::Error> {
+    sqlx::query_as!(
+        Addresses,
+        "SELECT email, pending_email FROM users WHERE id = $1",
+        user_id
+    )
+    .fetch_one(conn)
+    .await
+}
+
+/// Make `email` the verified address of an account and clear the pending one.
+/// `false` when another account has the address. Then the transaction cannot
+/// be used any more: roll it back.
+pub async fn set_verified_email(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    email: &str,
+) -> Result<bool, sqlx::Error> {
+    let result = sqlx::query!(
+        "UPDATE users SET email = $2, email_verified_at = now(), pending_email = NULL
+         WHERE id = $1",
+        user_id,
+        email,
+    )
+    .execute(conn)
+    .await;
+    match result {
+        Ok(_) => Ok(true),
+        Err(err)
+            if err.as_database_error().and_then(|db| db.constraint())
+                == Some("users_email_key") =>
+        {
+            Ok(false)
+        }
+        Err(err) => Err(err),
+    }
+}
+
+/// An account with a verified address. It has no `Debug`: the address is
+/// personal data.
+pub struct VerifiedAccount {
+    /// ID of the account.
+    pub id: Uuid,
+    /// The verified address.
+    pub email: String,
+}
+
+/// Lock the account with this canonical username, if it has a verified address.
+pub async fn lock_verified_by_username(
+    conn: &mut PgConnection,
+    canonical: &str,
+) -> Result<Option<VerifiedAccount>, sqlx::Error> {
+    sqlx::query_as!(
+        VerifiedAccount,
+        r#"SELECT id, email AS "email!" FROM users
+           WHERE username_canonical = $1 AND email IS NOT NULL
+           FOR UPDATE"#,
+        canonical,
+    )
+    .fetch_optional(conn)
+    .await
+}
+
+/// Lock the account whose verified address is `email`.
+pub async fn lock_verified_by_email(
+    conn: &mut PgConnection,
+    email: &Email,
+) -> Result<Option<VerifiedAccount>, sqlx::Error> {
+    sqlx::query_as!(
+        VerifiedAccount,
+        r#"SELECT id, email AS "email!" FROM users WHERE email = $1 FOR UPDATE"#,
+        email.as_str(),
+    )
+    .fetch_optional(conn)
+    .await
+}
+
+/// The name and the roles of an account.
+///
+/// [`find_for_login`] and the session check of `auth::session` join the roles
+/// in the same way. They are separate because each query is checked as fixed
+/// SQL and reads different columns.
+pub async fn name_and_roles(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+) -> Result<(String, Vec<String>), sqlx::Error> {
+    let row = sqlx::query!(
+        r#"SELECT u.username_display,
+                  COALESCE(array_agg(r.role ORDER BY r.role) FILTER (WHERE r.role IS NOT NULL),
+                           ARRAY[]::text[]) AS "roles!"
+           FROM users u
+           LEFT JOIN user_roles r ON r.user_id = u.id
+           WHERE u.id = $1
+           GROUP BY u.id"#,
+        user_id,
+    )
+    .fetch_one(conn)
+    .await?;
+    Ok((row.username_display, row.roles))
 }
 
 #[cfg(test)]

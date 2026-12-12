@@ -5,6 +5,21 @@ export type ClientOptions = {
 };
 
 /**
+ * Request body of `POST /api/v1/auth/email`. It holds a secret and an
+ * address, so it has no `Debug`.
+ */
+export type EmailRequest = {
+    /**
+     * The current password.
+     */
+    current_password: string;
+    /**
+     * The new address, or the pending one to send the link again.
+     */
+    email: string;
+};
+
+/**
  * JSON body of every error response.
  */
 export type ErrorBody = {
@@ -162,6 +177,36 @@ export type Rejected = {
 };
 
 /**
+ * Request body of `POST /api/v1/auth/reset/confirm`. It holds secrets, so it
+ * has no `Debug`.
+ */
+export type ResetConfirmRequest = {
+    /**
+     * 12 to 128 characters, not in a list of breached passwords.
+     */
+    new_password: string;
+    /**
+     * The token from the link.
+     */
+    token: string;
+};
+
+/**
+ * Request body of `POST /api/v1/auth/reset/request`: exactly one of the two
+ * fields. It holds personal data, so it has no `Debug`.
+ */
+export type ResetRequest = {
+    /**
+     * The verified email address.
+     */
+    email?: string | null;
+    /**
+     * The username, in any case and Unicode form.
+     */
+    username?: string | null;
+};
+
+/**
  * A role of an account. Each value is a row of the `roles` table.
  *
  * The API can send this enum in a response, so a new value after the first
@@ -197,7 +242,8 @@ export type SessionInfo = {
  */
 export type SignupRequest = {
     /**
-     * Optional. The address is not verified yet.
+     * Optional. The address is not verified yet. When mail is on, the API
+     * sends it a verification link.
      */
     email?: string | null;
     /**
@@ -266,6 +312,17 @@ export type StoredEvent = {
     v: number;
 };
 
+/**
+ * Request body of `POST /api/v1/auth/email/verify`. It holds a secret, so it
+ * has no `Debug`.
+ */
+export type VerifyEmailRequest = {
+    /**
+     * The token from the link.
+     */
+    token: string;
+};
+
 export type HealthData = {
     body?: never;
     path?: never;
@@ -299,6 +356,102 @@ export type OpenapiJsonResponses = {
 };
 
 export type OpenapiJsonResponse = OpenapiJsonResponses[keyof OpenapiJsonResponses];
+
+export type SetEmailData = {
+    body: EmailRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/email';
+};
+
+export type SetEmailErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON
+     */
+    400: ErrorBody;
+    /**
+     * `unauthenticated`: no valid session
+     */
+    401: ErrorBody;
+    /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `step_up_failed`: the current password is wrong
+     */
+    403: ErrorBody;
+    /**
+     * `payload_too_large`: the body is larger than 16 KiB
+     */
+    413: ErrorBody;
+    /**
+     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     */
+    415: ErrorBody;
+    /**
+     * `invalid_email` or `invalid_body`
+     */
+    422: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+    /**
+     * `email_unavailable`: the server has no mail. Or `busy`: the password hash queue is full. Try again after `Retry-After` seconds
+     */
+    503: ErrorBody;
+};
+
+export type SetEmailError = SetEmailErrors[keyof SetEmailErrors];
+
+export type SetEmailResponses = {
+    /**
+     * The address is pending. The API mails the link.
+     */
+    202: unknown;
+};
+
+export type VerifyEmailData = {
+    body: VerifyEmailRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/email/verify';
+};
+
+export type VerifyEmailErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON. Or `invalid_token`: the token is wrong, used or expired, the pending address changed, or another account has the address
+     */
+    400: ErrorBody;
+    /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app
+     */
+    403: ErrorBody;
+    /**
+     * `payload_too_large`: the body is larger than 16 KiB
+     */
+    413: ErrorBody;
+    /**
+     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     */
+    415: ErrorBody;
+    /**
+     * `invalid_body`
+     */
+    422: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+};
+
+export type VerifyEmailError = VerifyEmailErrors[keyof VerifyEmailErrors];
+
+export type VerifyEmailResponses = {
+    /**
+     * The address is verified
+     */
+    204: void;
+};
+
+export type VerifyEmailResponse = VerifyEmailResponses[keyof VerifyEmailResponses];
 
 export type LoginData = {
     body: LoginRequest;
@@ -401,6 +554,102 @@ export type LogoutResponses = {
 };
 
 export type LogoutResponse = LogoutResponses[keyof LogoutResponses];
+
+export type ConfirmResetData = {
+    body: ResetConfirmRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/reset/confirm';
+};
+
+export type ConfirmResetErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON. Or `invalid_token`: the token is wrong, used or expired, or the address of the account changed
+     */
+    400: ErrorBody;
+    /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app
+     */
+    403: ErrorBody;
+    /**
+     * `payload_too_large`: the body is larger than 16 KiB
+     */
+    413: ErrorBody;
+    /**
+     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     */
+    415: ErrorBody;
+    /**
+     * `weak_password` or `invalid_body`
+     */
+    422: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+    /**
+     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds
+     */
+    503: ErrorBody;
+};
+
+export type ConfirmResetError = ConfirmResetErrors[keyof ConfirmResetErrors];
+
+export type ConfirmResetResponses = {
+    /**
+     * The password is new and a session started. Sets the session cookie and the known-device cookie.
+     */
+    200: SessionInfo;
+};
+
+export type ConfirmResetResponse = ConfirmResetResponses[keyof ConfirmResetResponses];
+
+export type RequestResetData = {
+    body: ResetRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/reset/request';
+};
+
+export type RequestResetErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON
+     */
+    400: ErrorBody;
+    /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app
+     */
+    403: ErrorBody;
+    /**
+     * `payload_too_large`: the body is larger than 16 KiB
+     */
+    413: ErrorBody;
+    /**
+     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     */
+    415: ErrorBody;
+    /**
+     * `invalid_body`: also when the body has both fields or neither
+     */
+    422: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+    /**
+     * `email_unavailable`: the server has no mail
+     */
+    503: ErrorBody;
+};
+
+export type RequestResetError = RequestResetErrors[keyof RequestResetErrors];
+
+export type RequestResetResponses = {
+    /**
+     * The request was taken. A mail follows only if a matching account has a verified address.
+     */
+    202: unknown;
+};
 
 export type CurrentSessionData = {
     body?: never;
