@@ -1,6 +1,7 @@
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ContentError } from './errors.ts';
+import { headerProblems, portalColumns, rowProblems } from './portal-tables.ts';
 
 /** One question row of a review batch file (ADR-0008 section 10, batch file rules 2 to 4). */
 export interface BatchRow {
@@ -9,6 +10,8 @@ export interface BatchRow {
   answered: boolean;
   /** The row text, for the warning of rule 6. */
   text: string;
+  /** The `Category` cell of a portal table (rule P2). */
+  category?: string;
 }
 
 export interface BatchFile {
@@ -120,7 +123,14 @@ export function parseBatch(
     }
     const headerCells = splitRow(block[0] as string);
     const answerCols = headerCells.flatMap((h, c) => (/\byour\b/i.test(h) ? [c] : []));
+    // Audio batch files have their own `Choices` column (ADR-0009), so rules P1 to P3 skip them.
+    const audio = /^A[0-9]+$/.test(batch ?? '');
+    if (!audio) {
+      for (const problem of headerProblems(headerCells, answerCols.length))
+        problems.push({ field: 'table header', problem: `${problem} (rule P1)` });
+    }
     if (answerCols.length === 0) continue; // not a question table (rule 2)
+    const portal = audio ? null : portalColumns(headerCells);
     for (const line of block.slice(1)) {
       const cells = splitRow(line);
       if (isSeparator(cells)) continue;
@@ -136,11 +146,23 @@ export function parseBatch(
         problems.push({ field: `row ${id}`, problem: `row ID "${id}" appears twice in this file` });
         continue;
       }
-      rows.set(id, {
+      const row: BatchRow = {
         id,
         answered: answerCols.every((c) => isValidAnswer(cells[c] ?? '')),
         text: cells.join(' | '),
-      });
+      };
+      rows.set(id, row);
+      if (portal === null) continue;
+      if (cells.length !== headerCells.length) {
+        problems.push({
+          field: `row ${id}`,
+          problem: `the row has ${cells.length} cells and the header has ${headerCells.length}; a cell of a portal table has no "|" (rules P1 and P3)`,
+        });
+        continue;
+      }
+      row.category = cells[portal.category] as string;
+      for (const p of rowProblems(row.category, cells[portal.choices] as string, isValidAnswer))
+        problems.push({ field: `row ${id} ${p.column}`, problem: p.problem });
     }
   }
   return { file: { name, rel, batch, reviewer, rows }, problems };

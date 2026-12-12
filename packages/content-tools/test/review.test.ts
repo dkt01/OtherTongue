@@ -585,3 +585,58 @@ describe('review CLIs', () => {
     assert.match(readFileSync(t.batchFile, 'utf8'), /\| ok \|\r\n/);
   });
 });
+
+const PORTAL = `# Portal batch (test)
+
+**Batch:** 9 · **Reviewer:** ns-1
+
+## A. Words
+
+| # | Question | Why we ask | Category | Choices | Your answer |
+|---|---|---|---|---|---|
+| B9-01 | Is "aunt" right for అత్త? | Two lists differ. | meaning | yes; no | |
+| B9-02 | Which spelling of తాతయ్య do you type? | | main-spelling | *thathayya*; tatayya | |
+| B9-03 | What do you call a ladle? | | open-question | | |
+`;
+
+describe('review tools with a portal table (ADR-0008 rule P10)', () => {
+  const [email] = renderEmails(parseBatch(PORTAL));
+
+  it('shows the choices as numbered options and hides the category', () => {
+    const body = email?.text ?? '';
+    assert.match(body, /Why we ask: Two lists differ\.\nChoices:\n {3}\(1\) yes\n {3}\(2\) no\n/);
+    assert.match(body, /Choices:\n {3}\(1\) thathayya\n {3}\(2\) tatayya\n/);
+    assert.doesNotMatch(body, /Category|main-spelling|open-question/);
+    assert.equal(body.match(/^Choices:$/gm)?.length, 2);
+    assert.match(body, /Write the words of your choice, not its number/);
+    assert.match(body, /no: your reason/);
+    assert.match(email?.html ?? '', /\(1\) yes<br>/);
+  });
+
+  it('gives no choices text to a batch with no choices', () => {
+    const [plain] = renderEmails(parseBatch(BATCH));
+    assert.doesNotMatch(plain?.text ?? '', /Choices|numbered choices/);
+  });
+
+  it('does not read a copied option line as an answer', () => {
+    const batch = parseBatch(PORTAL);
+    const map = makeMap('portal.md', PORTAL, batch, renderEmails(batch));
+    const reply = parseReply(batch, 'my list:\n\n(1) yes\n(2) no\n\n1: yes\n2: tatayya\n', map);
+    assert.deepEqual(
+      [...reply.answers],
+      [
+        ['B9-01', 'yes'],
+        ['B9-02', 'tatayya'],
+      ],
+    );
+    assert.match(fillAnswers(batch, reply.answers).join('\n'), /\| meaning \| yes; no \| yes \|$/m);
+  });
+
+  it('refuses a row of the category vulgar or audio', () => {
+    for (const category of ['vulgar', 'audio']) {
+      const batch = parseBatch(PORTAL.replace('| meaning |', `| ${category} |`));
+      assert.match(unsupportedReason(batch) ?? '', /audio or vulgar yet \(rows B9-01\)/);
+    }
+    assert.equal(unsupportedReason(parseBatch(PORTAL)), undefined);
+  });
+});

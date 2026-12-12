@@ -1,14 +1,16 @@
 /**
  * The rules for the `evidence` and `reopened` items that a change adds (ADR-0008 section 14,
  * check 9): change rule 6, the evidence target rule of section 10, the rule for an empty `covers`
- * (section 10), kin rule 7 of section 7 and the warning of batch file rule 6. They run only on
- * added items, so an item of the base stays valid when the record or the batch file changes later.
+ * (section 10), kin rule 7 of section 7, the warning of batch file rule 6 and the warning of rule P2
+ * (`covers` outside the category). They run only on added items, so an item of the base stays valid
+ * when the record or the batch file changes later.
  */
 import { isDeepStrictEqual } from 'node:util';
 import { aksharas } from '@othertongue/lang-te/text';
 import type { BatchRow, BatchSet } from './batches.ts';
 import { rowKey } from './check-questions.ts';
 import type { VersionedFile } from './check-states.ts';
+import { CATEGORY_ASPECTS } from './portal-tables.ts';
 import type { Corpus, Evidence, Form, KinRule, Verification } from './records.ts';
 import type { Report } from './report.ts';
 
@@ -148,6 +150,16 @@ export function checkAdded(
       );
     }
     const row = checkCitedRow(item, batches, fail);
+    const allowed = CATEGORY_ASPECTS.get(row?.category ?? '');
+    const outside = allowed ? item.covers.filter((aspect) => !allowed.includes(aspect)) : [];
+    if (outside.length > 0) {
+      report.warn(
+        file,
+        rec.id,
+        `verification.evidence[${i}].covers`,
+        `row ${item.item} of batch ${item.batch} has the category "${row?.category}", which may cover ${allowed?.join(', ') || 'no aspect'}; check ${outside.join(', ')} (rule P2)`,
+      );
+    }
     if (row && !rowNamesRecord(row, rec, corpus)) {
       report.warn(
         file,

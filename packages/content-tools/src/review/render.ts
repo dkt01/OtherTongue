@@ -19,7 +19,8 @@ type Item = Block | { kind: 'row'; n: number; lines: string[] } | { kind: 'rule'
 const TELUGU = /[\u0C00-\u0C7F]/;
 
 export function rowMinutes(row: BatchRow): number {
-  const words = row.cells.reduce((n, c) => n + c.text.split(/\s+/).length, 0);
+  const texts = [...row.cells.map((c) => c.text), ...row.choices];
+  const words = texts.reduce((n, t) => n + t.split(/\s+/).length, 0);
   return 0.5 + words / 40;
 }
 
@@ -37,6 +38,9 @@ function rowLines(row: BatchRow): string[] {
     else if (TELUGU.test(c.text)) out.push(`${label}:`, `   ${c.text}`);
     else out.push(`${label}: ${c.text}`);
   }
+  // "(1)", not "1.": review:parse reads "1." at the start of a line as the answer to question 1.
+  if (row.choices.length > 0)
+    out.push('Choices:', ...row.choices.map((c, i) => `   (${i + 1}) ${c}`));
   return out;
 }
 
@@ -75,6 +79,21 @@ function htmlText(s: string): string {
 function exampleNumbers(total: number): number[] {
   const base = Math.max(90, total + 1);
   return [base, base + 1, base + 2, base + 3];
+}
+
+/** What to write for a row with choices. Only for a part that has such a row. */
+function choicesHowTo(rows: BatchRow[]): Item[] {
+  const choices = rows.flatMap((r) => r.choices);
+  if (choices.length === 0) return [];
+  const no = choices.some((c) => c.toLowerCase() === 'no')
+    ? ' If you answer no, you can add your reason like this: no: your reason.'
+    : '';
+  return [
+    {
+      kind: 'p',
+      text: `Some questions have numbered choices. Write the words of your choice, not its number. If no choice fits, write: other: and then your answer.${no}`,
+    },
+  ];
 }
 
 function howToAnswer(total: number): Item[] {
@@ -119,7 +138,7 @@ function partItems(
       kind: 'p',
       text: 'The numbers continue in the other parts. Each part is separate.',
     });
-  items.push(...howToAnswer(total));
+  items.push(...howToAnswer(total), ...choicesHowTo(rows));
   const intro = batch.intro.filter((b) => !SKIP_INTRO.test(b.text));
   if (part.part > 1 && intro.some((b) => /\bpart [A-D]\b/i.test(b.text)))
     items.push({
