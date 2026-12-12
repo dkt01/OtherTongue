@@ -179,15 +179,15 @@ The database name (`othertongue`), the retention (7 daily, 4 weekly and 6 monthl
 
 ## Development and tests
 
-The running API does not read these variables. [Database](building.md#database) and [Mail tests](building.md#mail-tests) tell you how to start the services. [End-to-end tests](building.md#end-to-end-tests) tells you when to set `OT_E2E_PORT`.
+The running API does not read these variables. [Database](building.md#database) and [Mail tests](building.md#mail-tests) tell you how to start the services. [End-to-end tests](building.md#end-to-end-tests) tells you when to set `OT_E2E_PORT`. [Tests against the real API](building.md#tests-against-the-real-api) need `DATABASE_URL` and `OT_TEST_SMTP_HOST`.
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|
-| `DATABASE_URL` | Database for development and tests: `cargo test`, `sqlx`, `cargo sqlx` and the query macros at compile time. Each `#[sqlx::test]` test makes its own database, so the role needs `CREATEDB`. | none (required for `cargo test`) | `postgres://postgres:dev-only@127.0.0.1:5432/postgres` | Yes |
+| `DATABASE_URL` | Database for development and tests: `cargo test`, `sqlx`, `cargo sqlx`, the query macros at compile time and `npm run test:e2e:api`. Each `#[sqlx::test]` test and each `test:e2e:api` run makes its own database, so the role needs `CREATEDB`. | none (required for `cargo test` and `test:e2e:api`) | `postgres://postgres:dev-only@127.0.0.1:5432/postgres` | Yes |
 | `SQLX_OFFLINE` | `true` makes `cargo build`, `clippy` and `test` compile the queries from `.sqlx/`, not from a live database. CI sets it. Set it when `DATABASE_URL` names a database without the current migrations. | none | `true` | No |
-| `OT_TEST_SMTP_HOST` | Host of Mailpit. Without it, the Mailpit tests print `SKIPPED` and pass on your machine. When `CI` is set, they fail instead. | none | `127.0.0.1` | No |
+| `OT_TEST_SMTP_HOST` | Host of Mailpit. Without it, the Mailpit tests print `SKIPPED` and pass on your machine. When `CI` is set, they fail instead. `npm run test:e2e:api` fails without it, and takes only a loopback host. | none | `127.0.0.1` | No |
 | `OT_TEST_SMTP_PORT` | SMTP port of Mailpit. | `1025` | `1025` | No |
 | `OT_TEST_MAILPIT_HTTP_PORT` | HTTP port of Mailpit. | `8025` | `8025` | No |
-| `OT_E2E_PORT` | First of the 3 ports of the end-to-end tests: the web app, then the stub API (+1), then the voice check page (+2). A whole number from 1024 to 65533. An empty value means 4174. Any other value stops the run. | `4174` | `5200` | No |
+| `OT_E2E_PORT` | First of the 3 ports of the end-to-end tests: the web app, then the stub API (+1), then the voice check page (+2). The tests against the real API use the first 2: the web app, then the API. A whole number from 1024 to 65533. An empty value means 4174. Any other value stops the run. | `4174` | `5200` | No |
 | `OT_HOOK_BRANCH` | Tests only. Branch name that the [agent hooks](../.claude/hooks/README.md) use in place of the branch from Git. The hooks read it only when `NODE_ENV` is `test`. | none | `bead/x` | No |
 | `OT_HOOK_PLATFORM` | Tests only. Platform name that the [agent hooks](../.claude/hooks/README.md) use in place of the real one. `win32` turns on the Windows rules. The hooks read it only when `NODE_ENV` is `test`. | none | `win32` | No |

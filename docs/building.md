@@ -207,6 +207,7 @@ the installed workspace dependencies.
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
 | `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, and the [apt source script](#ubuntu-apt-source-in-ci) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end (Playwright, axe, TTI)`. See [Tests against the real API](#tests-against-the-real-api). |
 | `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
@@ -253,7 +254,7 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests, also after the fold-time guard. |
 | `voice-check.spec.ts` | The [device voice check page](../apps/web/voice-check/README.md), with a pretend `speechSynthesis`: the voice list; speech with a Telugu voice only, and none without one; the report; installed and with no network; no request while in use; keyboard; and axe in both themes. |
 
-Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` files. The other files in `e2e/lib/` are helpers.
+Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` files. The other files in `e2e/lib/` are helpers. The specs in `e2e/api/` use the [real API](#tests-against-the-real-api).
 
 `fold-time.spec.ts` runs in its own Playwright project, `fold-time`, after the other tests, so that other tests do not take CPU time from it. To run only it, run `npm run test:e2e -w apps/web -- --project=fold-time --no-deps`.
 
@@ -261,7 +262,7 @@ To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti -
 
 #### Run in two worktrees at the same time
 
-By default, the tests use 3 ports in a row, 4174 to 4176. A second run on the same ports stops with `... is already used`. To run two at the same time, set `OT_E2E_PORT` to another first port. It must be at least 3 away from the first port of each other run.
+By default, the tests use 3 ports in a row, 4174 to 4176. The tests against the real API use the first 2. A second run on the same ports stops with `... is already used`. To run two at the same time, set `OT_E2E_PORT` to another first port. It must be at least 3 away from the first port of each other run.
 
 In a POSIX shell, this command uses ports 5200 to 5202:
 
@@ -285,6 +286,40 @@ The TTI budget and the fold-time guard measure time, so another run on the same 
 npm run test:e2e -w apps/web -- --project=tti --no-deps         # TTI budget
 npm run test:e2e -w apps/web -- --project=fold-time --no-deps   # fold-time guard
 ```
+
+#### Tests against the real API
+
+`npm run test:e2e` uses a stub API. `npm run test:e2e:api` runs the tests in `apps/web/e2e/api/` against the real API, with `apps/web/playwright.api.config.ts`. These tests need:
+
+- PostgreSQL ([Database](#database)). The role of `DATABASE_URL` needs `CREATEDB`.
+- Mailpit on your machine ([Mail tests](#mail-tests)). The API sends its mail there.
+- Cargo, and the Playwright browsers ([dev-setup.md](dev-setup.md)).
+
+Set the 2 variables, then run the tests:
+
+```bash
+export DATABASE_URL="postgres://postgres:dev-only@127.0.0.1:5432/postgres"
+export OT_TEST_SMTP_HOST=127.0.0.1
+npm run test:e2e:api
+```
+
+[configuration.md](configuration.md#development-and-tests) lists the variables for other Mailpit ports.
+
+A run does these things:
+
+1. It builds the API and the test data program `apps/api/examples/e2e_fixture.rs`, with the query data in `.sqlx/`. The first build takes some minutes.
+2. It drops and makes the database `ot_e2e_<API port>` (`ot_e2e_4175` by default) on the server of `DATABASE_URL`. The database stays after the run, so you can look at it. `DATABASE_URL` itself gets no change.
+3. It starts a new API process, so the [rate limit](specs/auth.md#65-tests-under-the-limits) counters are empty. No `OT_` variable of your shell reaches it.
+4. It serves the web build, which sends `/api` to this API. So the browser uses one origin, and `OT_PUBLIC_ORIGIN` is that origin.
+
+It uses the first 2 ports of the [port block](#run-in-two-worktrees-at-the-same-time), so do not run it at the same time as `npm run test:e2e` in the same worktree.
+
+Rules for a test:
+
+- Import `test` from `e2e/lib/real-api.ts`. A test then fails when the API answers `429`. Do not retry after a `429`.
+- Make test data with the helpers of that file: `makeUser`, `signIn` (a session with no sign-in request), `makeInviteCode`, `apiFetch` and `waitForMail`. Each test uses its own new username.
+- Call the sign-up and sign-in routes only in the tests of those routes. All tests come from one address: at most 10 sign-ins a minute, and 5 accounts made by sign-up in one run.
+- TypeScript does not compute a canonical username, a skeleton or a password hash. The test data program uses the code of the API for them.
 
 ### Ubuntu apt source in CI
 
@@ -787,6 +822,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |
 | End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen focus tests in Chromium and Firefox, fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
+| End-to-end tests against the real API (`npm run test:e2e:api`) | No | `End-to-end (Playwright, axe, TTI)` (with PostgreSQL and Mailpit services) |
 | API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`) (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)` |
 | Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities | No | `Caddy image (amd64)` |
 | Compose configuration and stack smoke test | No | `Caddy image (amd64)` |
