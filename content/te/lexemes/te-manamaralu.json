@@ -42,6 +42,12 @@
       "locator": "Relationships.md, row Granddaughter",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Granddaughter\". Seed Telugu: మనమరాలు. Seed romanization: Manamaralu."
+    },
+    {
+      "source": "te-src-wikt-manamaralu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives granddaughter and the plural మనమరాళ్ళు."
     }
   ],
   "questions": ["B2-10b", "pending-kin-call-no-form"],

@@ -48,7 +48,7 @@
     },
     {
       "source": "te-src-tewikt-annayya",
-      "locator": "Meaning and plural sections",
+      "locator": "Meaning section",
       "supports": ["existence", "meaning"],
       "note": "Gives elder brother."
     }

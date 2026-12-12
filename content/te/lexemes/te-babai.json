@@ -49,6 +49,7 @@
     }
   ],
   "note": "Batch 1 D5 confirmed the meanings.",
+  "questions": ["pending-kin-plural-babai", "pending-kin-call-babai"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -75,6 +76,5 @@
       }
     ]
   },
-  "revision": 3,
-  "questions": ["pending-kin-plural-babai", "pending-kin-call-long"]
+  "revision": 3
 }

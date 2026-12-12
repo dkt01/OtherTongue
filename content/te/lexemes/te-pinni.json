@@ -10,16 +10,6 @@
   "part_of_speech": "noun",
   "forms": [
     {
-      "id": "te-pinni-plural",
-      "kind": "plural",
-      "features": {
-        "number": "pl"
-      },
-      "script": "పిన్నులు",
-      "romanization_iso15919": "pinnulu",
-      "romanization_casual": ["pinnulu"]
-    },
-    {
       "id": "te-pinni-plural-ilu",
       "kind": "plural",
       "features": {
@@ -28,6 +18,16 @@
       "script": "పిన్నిలు",
       "romanization_iso15919": "pinnilu",
       "romanization_casual": ["pinnilu"]
+    },
+    {
+      "id": "te-pinni-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పిన్నులు",
+      "romanization_iso15919": "pinnulu",
+      "romanization_casual": ["pinnulu"]
     },
     {
       "id": "te-pinni-vocative",
@@ -60,6 +60,7 @@
     }
   ],
   "note": "Batch 1 D6 confirmed the meanings.",
+  "questions": ["pending-kin-plural-pinni", "pending-kin-call-long"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -86,6 +87,5 @@
       }
     ]
   },
-  "revision": 3,
-  "questions": ["pending-kin-plural-pinni", "pending-kin-call-long"]
+  "revision": 3
 }

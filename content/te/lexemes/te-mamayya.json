@@ -53,7 +53,7 @@
     },
     {
       "source": "te-src-tewikt-mamayya",
-      "locator": "Meaning and plural sections",
+      "locator": "Meaning section",
       "supports": ["existence", "meaning"],
       "note": "Gives the husband of అత్త and the mother's brother."
     }

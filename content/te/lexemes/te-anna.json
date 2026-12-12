@@ -54,6 +54,7 @@
     }
   ],
   "note": "Second word of the seed row Brother (older). Batch 1 C4: both words are common; the speaker prefers అన్నయ్య. D15: parallel cousins use the sibling words.",
+  "questions": ["pending-kin-address-nonrelative"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -91,6 +92,5 @@
       }
     ]
   },
-  "revision": 3,
-  "questions": ["pending-kin-address-nonrelative"]
+  "revision": 3
 }

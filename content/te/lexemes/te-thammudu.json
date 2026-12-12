@@ -77,6 +77,7 @@
       "note": "Gives younger brother and the plurals తమ్ములు and తమ్ముళ్లు."
     }
   ],
+  "questions": ["pending-kin-call-long", "pending-kin-retroflex-dh"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -107,6 +108,5 @@
       }
     ]
   },
-  "revision": 3,
-  "questions": ["pending-kin-call-long"]
+  "revision": 3
 }

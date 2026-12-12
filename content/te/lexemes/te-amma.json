@@ -49,6 +49,7 @@
       "note": "Gives mother and the plural అమ్మలు. Also gives lady and woman."
     }
   ],
+  "questions": ["pending-kin-address-nonrelative"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -67,6 +68,5 @@
       }
     ]
   },
-  "revision": 2,
-  "questions": ["pending-kin-address-nonrelative"]
+  "revision": 2
 }

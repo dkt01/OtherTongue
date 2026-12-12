@@ -54,14 +54,7 @@
       "note": "Gives wife's younger sister or younger brother's wife, and the plural మరదళ్ళు."
     }
   ],
-  "questions": [
-    "B2-07",
-    "B2-01a",
-    "B2-01d",
-    "B2-01e",
-    "pending-kin-call-no-form",
-    "pending-kin-main-maradalu"
-  ],
+  "questions": ["B2-07", "B2-01a", "B2-01d", "B2-01e", "pending-kin-call-no-form"],
   "note": "Batch 1 D9 confirmed the meanings for a man, including the younger brother's wife (the row asked it with a question mark; the answer was \"correct\"). Batch 2 B2-07 asks what a woman calls her younger brother's wife.",
   "verification": {
     "state": "draft",

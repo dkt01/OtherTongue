@@ -59,7 +59,7 @@
     {
       "source": "te-src-wikt-bava",
       "locator": "Telugu section",
-      "supports": ["existence", "meaning", "form"],
+      "supports": ["existence", "meaning"],
       "note": "Entry for బావ: sister's husband only, plural బావలు."
     }
   ],
@@ -74,7 +74,7 @@
     "B2-03b",
     "B2-03c"
   ],
-  "note": "Batch 1 A7: the speaker says బావా is correct, so the script stays. The word can be బావ and బావా the call form; batch 2 B2-16a asks again. Batch 1 D8 confirmed the meanings (for a man, always the wife's older brother). The seed gloss \"Mammayya's brother (older)\" is read as the older son of మామయ్య or అత్తయ్య. Batch 2 B2-03 asks what a woman calls these relatives.",
+  "note": "Batch 1 A7: the speaker says బావా is correct, so the script stays. The word can be బావ and బావా the call form; batch 2 B2-16a asks again. While B2-16a is open, the call form repeats the headword on purpose. Batch 1 D8 confirmed the meanings (for a man, always the wife's older brother). The seed gloss \"Mammayya's brother (older)\" is read as the older son of మామయ్య or అత్తయ్య. Batch 2 B2-03 asks what a woman calls these relatives.",
   "verification": {
     "state": "draft",
     "reviewer": null,

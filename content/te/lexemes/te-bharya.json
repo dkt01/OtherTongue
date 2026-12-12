@@ -38,6 +38,7 @@
       "note": "Gives wife and the plural భార్యలు."
     }
   ],
+  "questions": ["pending-kin-call-no-form", "pending-kin-bh-b"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -56,6 +57,5 @@
       }
     ]
   },
-  "revision": 2,
-  "questions": ["pending-kin-call-no-form", "pending-kin-bh-b"]
+  "revision": 2
 }

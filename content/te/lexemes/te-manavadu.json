@@ -46,6 +46,7 @@
     }
   ],
   "note": "Batch 1 A3: the speaker confirmed మనవడు. The seed script మనవడ was a typo. It is search only.",
+  "questions": ["pending-kin-call-no-form", "pending-kin-retroflex-dh"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -76,6 +77,5 @@
       }
     ]
   },
-  "revision": 3,
-  "questions": ["pending-kin-call-no-form"]
+  "revision": 3
 }

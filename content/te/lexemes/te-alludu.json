@@ -67,7 +67,8 @@
     "B2-04a",
     "B2-04b",
     "pending-kin-call-long",
-    "pending-kin-retroflex-dh"
+    "pending-kin-retroflex-dh",
+    "pending-kin-plural-alludu"
   ],
   "note": "Batch 1 D12: \"first sentance is correct\". Only son-in-law is taken as confirmed. The row's first sentence also lists a man's sister's son and a woman's brother's son, so the answer may cover those too. Batch 2 B2-04 asks again. The seed glosses \"Brother's son\" and \"Brother-in-law's son\" are not in gloss_en until B2-04 and B2-14 are answered.",
   "verification": {

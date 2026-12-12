@@ -95,7 +95,7 @@
     },
     {
       "source": "te-src-tewikt-tatayya",
-      "locator": "Meaning and plural sections",
+      "locator": "Meaning section",
       "supports": ["existence", "meaning"],
       "note": "Gives grandfather on the mother's side or the father's side, and also తాత."
     }
