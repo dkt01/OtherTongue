@@ -83,6 +83,12 @@ for name in OT_CADDY_DIGEST OT_UPDATER_DIGEST OT_API_IMAGE OT_API_DIGEST OT_DATA
     fail "Compose accepted a missing $name"
   fi
 done
+# A deploy gives the minimum app build in an env file, not in the shell.
+printf 'OT_MIN_APP_BUILD=100\n' > "$tmp/min-app-build.env"
+(unset OT_MIN_APP_BUILD
+  docker compose --env-file "$tmp/min-app-build.env" -p "$project" -f infra/compose.yaml config) |
+  grep -F 'OT_MIN_APP_BUILD: "100"' >/dev/null ||
+  fail 'a minimum app build in an env file does not reach the API environment'
 (unset OT_EDGE_SUBNET_PREFIX; compose config) | grep -F 'OT_TRUSTED_PROXY: 172.30.80.2' >/dev/null ||
   fail 'the default address of Caddy is not 172.30.80.2'
 
@@ -136,8 +142,8 @@ has_env "$api" "OT_TRUSTED_PROXY=$caddy_address" || fail 'the API does not trust
 has_env "$api" "OT_PUBLIC_ORIGIN=$OT_PUBLIC_ORIGIN" || fail 'the API does not get the public origin'
 # Empty on purpose: without a password path the API gets no password file.
 has_env "$api" OT_SMTP_PASSWORD_FILE= || fail 'the API gets a password file without a password path'
-# Not even an empty value: the API does not start with one. For a variable that is not set, inspect
-# lists the name with no "=", and the container does not get it.
+# Not even an empty value: the API does not start with one. For a variable that is not set, the
+# container gets no variable. The check looks for NAME=, because docker inspect can list the bare name.
 if docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$api" | grep '^OT_MIN_APP_BUILD=' >/dev/null; then
   fail 'the API gets a minimum app build although none is set'
 fi
@@ -243,6 +249,7 @@ migrations=$(find apps/api/migrations -name '*.up.sql' | wc -l | tr -d ' ')
 
 # --- Mail on: the API accepts every setting and reads the password file ---
 # The API sends no mail at start, so the relay does not need to exist.
+# The same start sets the minimum app build.
 printf 'test-only-smtp\n' > "$tmp/smtp-password"
 # The API runs as UID 10001 and the test runner does not, so the file must be world-readable here.
 chmod 644 "$tmp/smtp-password"

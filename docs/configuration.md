@@ -129,7 +129,7 @@ The Compose file also passes these variables to the API. Their rows are in [API]
 
 - `OT_PUBLIC_ORIGIN` (in [API](#api)). The API and the stack require it, also when mail is off.
 - `OT_SMTP_HOST`, `OT_SMTP_PORT`, `OT_SMTP_TLS`, `OT_SMTP_ALLOW_PLAINTEXT`, `OT_SMTP_USER`, `OT_MAIL_FROM` and `OT_MAIL_REPLY_TO`. They are optional. Mail is off without `OT_SMTP_HOST`.
-- `OT_MIN_APP_BUILD` (in [API](#api)). It is optional. The API gets it only when it is set. Do not set an empty value: the API does not start with it. See [Minimum app build](deploy.md#minimum-app-build).
+- `OT_MIN_APP_BUILD` (in [API](#api)). It is optional. The API gets it only when it is set. Do not set an empty value: the API does not start with an empty value. See [Minimum app build](deploy.md#minimum-app-build).
 
 The Compose file sets these variables of the services itself, so do not set them in the stack environment:
 

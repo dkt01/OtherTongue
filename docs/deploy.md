@@ -726,7 +726,7 @@ The command also writes one log line with `invite_created`. It shows in your ter
 
 The [Compose stack](#compose-stack) passes this variable to the API only when `infra/.env` or the Portainer stack environment has it. To remove the minimum, delete the line. Do not leave `OT_MIN_APP_BUILD=` with no value: the API does not start with an empty value.
 
-The host must use the `infra/compose.yaml` of a version that has this variable. An older Compose file ignores the value without an error. Check the file before you use the steps below: it has the line `OT_MIN_APP_BUILD:` under the `api` service.
+Use an `infra/compose.yaml` from a release that has this variable. An older Compose file ignores the value without an error. Check the file before you use the steps below: it has the line `OT_MIN_APP_BUILD:` under the `api` service.
 
 Do not raise the minimum before the app has the "Update needed" screen (bead OtherTongue-uei.70). Without it, users see a failed request and no reason.
 
