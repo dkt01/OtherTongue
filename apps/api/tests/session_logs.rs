@@ -9,12 +9,11 @@
 mod common;
 
 use axum::http::StatusCode;
-use common::{Capture, request, send, set_cookie};
+use common::{Capture, request, send, set_cookie, state};
 use othertongue_api::auth::password::{HashQueue, NewPassword};
 use othertongue_api::auth::role;
 use othertongue_api::auth::username::Username;
 use othertongue_api::auth::users;
-use othertongue_api::state::AppState;
 use serde_json::json;
 use sqlx::PgPool;
 
@@ -42,7 +41,7 @@ async fn no_secret_reaches_the_log(pool: PgPool) {
         .unwrap();
     role::add_sign_up_role(&mut tx, id).await.unwrap();
     tx.commit().await.unwrap();
-    let app = othertongue_api::app(AppState::new(pool.clone()));
+    let app = othertongue_api::app(state(&pool));
 
     let login = |name: &str, password: &str| {
         let body = json!({ "username": name, "password": password });

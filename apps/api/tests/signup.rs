@@ -9,25 +9,23 @@ use std::time::Duration;
 
 use axum::Router;
 use axum::body::Body;
-use axum::http::{Request, StatusCode, header};
-use common::{BUILD, Reply, json_request, send, set_cookie};
+use axum::http::{HeaderValue, Request, StatusCode, header};
+use common::{BUILD, ORIGIN, Reply, json_request, send, set_cookie, state};
 use othertongue_api::auth::invite::{self, InviteCode, ValidDays};
 use othertongue_api::auth::password::HashQueue;
-use othertongue_api::state::AppState;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
 const PASSWORD: &str = "correct horse battery";
 
 fn app(pool: &PgPool) -> Router {
-    othertongue_api::app(AppState::new(pool.clone()))
+    othertongue_api::app(state(pool))
 }
 
 /// An app whose hash queue has no place: a request that reaches the hash gets
 /// `503 busy`. A request that fails an input rule never reaches it.
 fn app_without_hash_places(pool: &PgPool) -> Router {
-    let state =
-        AppState::new(pool.clone()).with_hash_queue(HashQueue::new(0, Duration::from_millis(20)));
+    let state = state(pool).with_hash_queue(HashQueue::new(0, Duration::from_millis(20)));
     othertongue_api::app(state)
 }
 
@@ -392,6 +390,7 @@ async fn a_bad_body_gives_the_common_errors_with_no_store(pool: PgPool) {
         .method("POST")
         .uri("/api/v1/auth/signup")
         .header("OT-App-Build", BUILD)
+        .header(header::ORIGIN, ORIGIN)
         .header(header::CONTENT_TYPE, "application/json")
         .body(Body::from("{not json"))
         .unwrap();
@@ -403,6 +402,7 @@ async fn a_bad_body_gives_the_common_errors_with_no_store(pool: PgPool) {
         .method("POST")
         .uri("/api/v1/auth/signup")
         .header("OT-App-Build", BUILD)
+        .header(header::ORIGIN, ORIGIN)
         .body(Body::from("{}"))
         .unwrap();
     let reply = send(app(&pool), no_type).await;
@@ -431,7 +431,7 @@ async fn a_get_to_the_sign_up_path_gives_a_json_405_with_no_store(pool: PgPool) 
 #[sqlx::test]
 async fn an_old_app_build_gets_update_required_before_anything_else(pool: PgPool) {
     let invite = new_invite(&pool).await;
-    let state = AppState::new(pool.clone()).with_min_app_build(Some(5001));
+    let state = state(&pool).with_min_app_build(Some(5001));
     let reply = send(
         othertongue_api::app(state),
         json_request(&request_body(&invite.shown(), "ravi", PASSWORD)),
@@ -440,6 +440,31 @@ async fn an_old_app_build_gets_update_required_before_anything_else(pool: PgPool
     assert_eq!(reply.status, StatusCode::BAD_REQUEST);
     assert_eq!(error(&reply), "update_required");
     assert_eq!(user_count(&pool).await, 0);
+}
+
+/// Another origin, or none, is refused before the body and the invite.
+#[sqlx::test]
+async fn sign_up_from_another_origin_is_refused_and_keeps_the_invite(pool: PgPool) {
+    let invite = new_invite(&pool).await;
+    let body = request_body(&invite.shown(), "ravi", PASSWORD);
+    for origin in [Some("https://evil.example.test"), Some("null"), None] {
+        let mut request = json_request(&body);
+        request.headers_mut().remove(header::ORIGIN);
+        if let Some(origin) = origin {
+            request
+                .headers_mut()
+                .insert(header::ORIGIN, HeaderValue::from_static(origin));
+        }
+        let reply = send(app(&pool), request).await;
+        assert_eq!(reply.status, StatusCode::FORBIDDEN, "{origin:?}");
+        assert_eq!(error(&reply), "bad_origin");
+        assert_eq!(reply.headers[header::CACHE_CONTROL], "no-store");
+        assert!(!reply.headers.contains_key(header::SET_COOKIE));
+    }
+    assert_eq!(user_count(&pool).await, 0);
+    // The same request from the app still works with the invite.
+    let reply = send(app(&pool), json_request(&body)).await;
+    assert_eq!(reply.status, StatusCode::CREATED);
 }
 
 /// The annotation must match the behavior (code rule: OpenAPI).

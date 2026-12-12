@@ -162,6 +162,48 @@ wait_for_api
 mail_off='OT_SMTP_HOST is not set: mail is off'
 docker logs "$api" 2>&1 | grep -F "$mail_off" >/dev/null || fail 'without settings, mail is not off'
 
+# --- Response headers: each one comes from one layer, once (docs/specs/auth.md section 5.11) ---
+response() { # method, path, extra header lines: the status line and the headers, from the front proxy
+  {
+    printf '%s %s HTTP/1.1\r\n' "$1" "$2"
+    shift 2
+    printf '%s\r\n' 'Host: app' 'Connection: close' 'Content-Length: 0' "$@" ''
+  } | docker exec -i "$front" nc othertongue-app-caddy 8081 | tr -d '\r' | sed '/^$/q'
+}
+header_is() { # headers, name, value: the header is there once, with this value
+  [ "$(printf '%s\n' "$1" | grep -i "^$2:")" = "$2: $3" ] ||
+    fail "not exactly one '$2: $3' in: $1"
+}
+check_headers() { # status, referrer policy, method, path, extra header lines
+  status=$1 referrer=$2
+  shift 2
+  headers=$(response "$@")
+  printf '%s\n' "$headers" | head -n 1 | grep -F " $status " >/dev/null || fail "$1 $2 is not $status: $headers"
+  header_is "$headers" Referrer-Policy "$referrer"
+  header_is "$headers" Strict-Transport-Security 'max-age=86400'
+  header_is "$headers" X-Content-Type-Options nosniff
+  header_is "$headers" Cross-Origin-Opener-Policy same-origin
+  for name in Content-Security-Policy Permissions-Policy; do
+    [ "$(printf '%s\n' "$headers" | grep -ci "^$name:")" = 1 ] || fail "not exactly one $name in: $headers"
+  done
+  case $2 in
+    /api/*) header_is "$headers" Cache-Control no-store ;;
+  esac
+}
+default_referrer=strict-origin-when-cross-origin
+check_headers 200 "$default_referrer" GET /
+check_headers 200 no-referrer GET /reset-password
+check_headers 200 no-referrer GET /verify-email
+check_headers 404 "$default_referrer" GET /assets/missing.js
+check_headers 200 "$default_referrer" GET /api/health
+check_headers 404 "$default_referrer" GET /api/nothing
+# The Origin check: none and a foreign one are refused. The public origin passes to the session check.
+logout=/api/v1/auth/logout
+build='OT-App-Build: 5000'
+check_headers 403 "$default_referrer" POST "$logout" "$build"
+check_headers 403 "$default_referrer" POST "$logout" "$build" 'Origin: https://evil.example.test'
+check_headers 401 "$default_referrer" POST "$logout" "$build" "Origin: $OT_PUBLIC_ORIGIN"
+
 # --- Database: the API role owns its database, is not a superuser, and the API migrated it ---
 sql() {
   docker exec "$postgres" psql -U postgres -d othertongue -v ON_ERROR_STOP=1 -tAc "$1"

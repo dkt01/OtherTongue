@@ -200,6 +200,31 @@ mod tests {
         );
     }
 
+    /// `/api/v1` operations that can change state and whose `403` response
+    /// does not name `bad_origin` or does not have an `ErrorBody`.
+    fn without_bad_origin(document: &Value) -> Vec<String> {
+        operations(document)
+            .into_iter()
+            .filter(|(name, operation)| {
+                let response = &operation["responses"]["403"];
+                let named = response["description"]
+                    .as_str()
+                    .is_some_and(|text| text.contains("`bad_origin`"));
+                let error_body = response["content"]["application/json"]["schema"]["$ref"]
+                    == "#/components/schemas/ErrorBody";
+                let reads = name.starts_with("get ") || name.starts_with("head ");
+                !reads && name.contains(" /api/v1/") && !(named && error_body)
+            })
+            .map(|(name, _)| name)
+            .collect()
+    }
+
+    #[test]
+    fn every_state_changing_operation_lists_bad_origin() {
+        let document = json(&router().split_for_parts().1);
+        assert_eq!(without_bad_origin(&document), Vec::<String>::new());
+    }
+
     /// Routes that need no session (`docs/specs/auth.md` section 7.2). Each
     /// other route must take `CurrentUser`. Add a route here only when it
     /// must work for a user who is not signed in.
@@ -230,7 +255,9 @@ mod tests {
                 .method(method.to_uppercase().as_str())
                 .uri(path);
             if path.starts_with("/api/v1/") {
-                request = request.header("OT-App-Build", "5000");
+                request = request
+                    .header("OT-App-Build", "5000")
+                    .header("origin", crate::tests::ORIGIN);
             }
             let request = request
                 .header("content-type", "application/json")

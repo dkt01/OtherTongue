@@ -20,7 +20,7 @@ const HEADER: HeaderName = HeaderName::from_static("ot-app-build");
 
 /// The live version prefix. All app routes are under it, and the check applies
 /// to each path that starts with it, with or without a route.
-const LIVE_PREFIX: &str = "/api/v1/";
+pub(crate) const LIVE_PREFIX: &str = "/api/v1/";
 
 /// Most digits in a build number. A number of this length always fits a
 /// JavaScript safe integer.
@@ -108,7 +108,12 @@ pub(crate) async fn require_current_build(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{extract::ApiJson, finish, state::AppState, tests::state};
+    use crate::{
+        extract::ApiJson,
+        finish,
+        state::AppState,
+        tests::{ORIGIN, state},
+    };
     use axum::{
         Router,
         body::{Body, Bytes},
@@ -142,7 +147,12 @@ mod tests {
     }
 
     fn request(method: Method, path: &str, builds: &[&[u8]]) -> axum::http::request::Builder {
-        let mut request = Request::builder().method(method).uri(path);
+        // The `Origin` check runs after this one, so a request that passes here
+        // needs the header.
+        let mut request = Request::builder()
+            .method(method)
+            .uri(path)
+            .header(header::ORIGIN, ORIGIN);
         for build in builds {
             request = request.header(HEADER, *build);
         }
