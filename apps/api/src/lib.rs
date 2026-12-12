@@ -203,6 +203,8 @@ pub(crate) mod tests {
                 "/api/v1/auth/email/verify",
                 "/api/v1/auth/login",
                 "/api/v1/auth/logout",
+                "/api/v1/auth/recover",
+                "/api/v1/auth/recovery-codes",
                 "/api/v1/auth/reset/confirm",
                 "/api/v1/auth/reset/request",
                 "/api/v1/auth/session",

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ConfirmResetData, ConfirmResetErrors, ConfirmResetResponses, CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, RequestResetData, RequestResetErrors, RequestResetResponses, SetEmailData, SetEmailErrors, SetEmailResponses, SignupData, SignupErrors, SignupResponses, VerifyEmailData, VerifyEmailErrors, VerifyEmailResponses } from './types.gen';
+import type { ConfirmResetData, ConfirmResetErrors, ConfirmResetResponses, CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, RecoverData, RecoverErrors, RecoverResponses, RenewRecoveryCodesData, RenewRecoveryCodesErrors, RenewRecoveryCodesResponses, RequestResetData, RequestResetErrors, RequestResetResponses, SetEmailData, SetEmailErrors, SetEmailResponses, SignupData, SignupErrors, SignupResponses, VerifyEmailData, VerifyEmailErrors, VerifyEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -123,6 +123,56 @@ export const logout = <ThrowOnError extends boolean = false>(options: Options<Lo
 });
 
 /**
+ * Set a new password with a recovery code.
+ *
+ * A code works once. The request ends all sessions and forgets all known
+ * devices of the account, and starts a new session. It ends each open
+ * verification and reset link and drops an address that is not verified yet.
+ * When the account has a verified address, that address gets a notice. A weak
+ * password or a full hash queue does not use the code.
+ *
+ * An unknown user, a wrong code, a used code and a code of a wrong format get
+ * the same answer.
+ *
+ * One client address can send 10 requests each minute.
+ */
+export const recover = <ThrowOnError extends boolean = false>(options: Options<RecoverData, ThrowOnError>): RequestResult<RecoverResponses, RecoverErrors, ThrowOnError> => (options.client ?? client).post<RecoverResponses, RecoverErrors, ThrowOnError>({
+    url: '/api/v1/auth/recover',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Make a new set of recovery codes.
+ *
+ * The old codes stop working. The response shows the 10 new codes once: the
+ * API keeps only their hashes. When the account has a verified address, that
+ * address gets a notice.
+ *
+ * One client address can send 10 requests each minute. One user can make 5
+ * new sets each day.
+ *
+ * After 5 wrong current passwords in 15 minutes, the API refuses the user for
+ * 1 second. Each further wrong password doubles the time, up to 15 minutes.
+ */
+export const renewRecoveryCodes = <ThrowOnError extends boolean = false>(options: Options<RenewRecoveryCodesData, ThrowOnError>): RequestResult<RenewRecoveryCodesResponses, RenewRecoveryCodesErrors, ThrowOnError> => (options.client ?? client).post<RenewRecoveryCodesResponses, RenewRecoveryCodesErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-ot_session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/auth/recovery-codes',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Set a new password with the token of a reset link.
  *
  * A token works once and for 30 minutes. The reset ends all sessions and
@@ -187,11 +237,14 @@ export const currentSession = <ThrowOnError extends boolean = false>(options?: O
  * sign-up. When another account has the address, that account gets a notice
  * instead. The answer is the same.
  *
- * The sign-up uses the invite in the same transaction that makes the account
- * and the session. A failed sign-up leaves the invite unused. Of two sign-ups
- * with one invite code, only one succeeds. A repeat of a finished sign-up with
- * the same username gets `409 username_taken`. With another username, it gets
- * `403 invalid_invite`.
+ * The response has the 10 recovery codes of the account. The API shows them
+ * only here and keeps only their hashes.
+ *
+ * The sign-up uses the invite in the same transaction that makes the account,
+ * the codes and the session. A failed sign-up leaves the invite unused. Of two
+ * sign-ups with one invite code, only one succeeds. A repeat of a finished
+ * sign-up with the same username gets `409 username_taken`. With another
+ * username, it gets `403 invalid_invite`.
  *
  * One client address can send 10 requests each minute and make 5 accounts
  * each day. All clients together can make 20 accounts each hour.

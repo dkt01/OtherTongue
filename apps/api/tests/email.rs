@@ -10,13 +10,13 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use axum::http::{HeaderValue, StatusCode, header};
-use common::{Reply, login, request, send, session_cookie, set_cookie, state};
+use common::{
+    PASSWORD, Reply, assert_error, codes_of, login, request, send, session_cookie, set_cookie,
+    state, wait_for_a_lock_wait,
+};
 use lettre::Message;
 use othertongue_api::auth::invite::{self, ValidDays};
-use othertongue_api::auth::password::{HashQueue, NewPassword};
-use othertongue_api::auth::role;
-use othertongue_api::auth::username::Username;
-use othertongue_api::auth::users;
+use othertongue_api::auth::password::HashQueue;
 use othertongue_api::config::{MailConfig, SmtpTls};
 use othertongue_api::mail::{Budgets, Mail, Mailer, RetryPolicy, SendFuture, Transport};
 use othertongue_api::state::AppState;
@@ -24,12 +24,13 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-const PASSWORD: &str = "correct horse battery";
 const NEW_PASSWORD: &str = "staple battery horse 7";
 const EMAIL: &str = "/api/v1/auth/email";
 const VERIFY: &str = "/api/v1/auth/email/verify";
 const REQUEST: &str = "/api/v1/auth/reset/request";
 const CONFIRM: &str = "/api/v1/auth/reset/confirm";
+const RECOVER: &str = "/api/v1/auth/recover";
+const CODES: &str = "/api/v1/auth/recovery-codes";
 const SESSION: &str = "/api/v1/auth/session";
 
 const VERIFICATION: &str = "Confirm your email address for Other Tongue";
@@ -37,6 +38,8 @@ const RESET: &str = "Reset your Other Tongue password";
 const IN_USE: &str = "Someone used your email address on Other Tongue";
 const RESET_NOTICE: &str = "Security notice: Your password was reset";
 const CHANGE_NOTICE: &str = "Security notice: Your email address changed";
+const CODE_USED_NOTICE: &str = "Security notice: A recovery code was used";
+const NEW_CODES_NOTICE: &str = "Security notice: You have new recovery codes";
 
 /// A message as the SMTP server would get it.
 #[derive(Debug, Clone)]
@@ -260,16 +263,7 @@ async fn post(state: &AppState, path: &str, body: Value, cookie: Option<&str>) -
 
 /// An account with `PASSWORD`, and with `email` as its verified address.
 async fn add_user(pool: &PgPool, name: &str, email: Option<&str>) -> Uuid {
-    let hash = HashQueue::default()
-        .hash(NewPassword::parse(PASSWORD).unwrap())
-        .await
-        .unwrap();
-    let mut tx = pool.begin().await.unwrap();
-    let id = users::create(&mut tx, &Username::parse(name).unwrap(), &hash)
-        .await
-        .unwrap();
-    role::add_sign_up_role(&mut tx, id).await.unwrap();
-    tx.commit().await.unwrap();
+    let id = common::add_user(pool, name).await;
     if let Some(email) = email {
         sqlx::query("UPDATE users SET email = $2, email_verified_at = now() WHERE id = $1")
             .bind(id)
@@ -279,19 +273,6 @@ async fn add_user(pool: &PgPool, name: &str, email: Option<&str>) -> Uuid {
             .unwrap();
     }
     id
-}
-
-fn error(reply: &Reply) -> &str {
-    reply.body["error"].as_str().unwrap_or("<no error>")
-}
-
-fn assert_error(reply: &Reply, status: StatusCode, code: &str) {
-    assert_eq!(
-        (reply.status, error(reply)),
-        (status, code),
-        "{}",
-        reply.body
-    );
 }
 
 fn user_id(reply: &Reply) -> Uuid {
@@ -750,6 +731,7 @@ async fn a_reset_sets_the_password_and_ends_all_sessions(pool: PgPool) {
             "user_id": user.to_string(),
             "username": "Ravi",
             "roles": ["student"],
+            "recovery_codes_left": 0,
             "deletion_notice": false,
         })
     );
@@ -922,24 +904,6 @@ async fn of_two_confirms_with_one_token_only_one_succeeds(pool: PgPool) {
 
 // A password reset that runs while another request is in progress.
 
-/// Wait until a statement of this database waits for a row lock.
-async fn wait_for_a_lock_wait(pool: &PgPool) {
-    for _ in 0..3000 {
-        let waiting: i64 = sqlx::query_scalar(
-            "SELECT count(*) FROM pg_stat_activity
-             WHERE datname = current_database() AND wait_event_type = 'Lock'",
-        )
-        .fetch_one(pool)
-        .await
-        .unwrap();
-        if waiting > 0 {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-    panic!("no statement waits for a lock");
-}
-
 #[sqlx::test]
 async fn a_sign_in_with_the_old_password_during_a_reset_starts_no_session(pool: PgPool) {
     let user = add_user(&pool, "ravi", None).await;
@@ -989,5 +953,80 @@ async fn an_address_change_during_a_reset_changes_nothing(pool: PgPool) {
     assert_error(&reply, StatusCode::UNAUTHORIZED, "unauthenticated");
     assert_eq!(h.addresses(user).await, (None, None));
     assert_eq!(h.count("email_tokens").await, 0);
+    h.no_mail().await;
+}
+
+// Section 5.6: recovery codes, their notices and the mailed links.
+
+/// A new set of codes for the account of `cookie`.
+async fn new_codes(h: &Harness, cookie: &str) -> Vec<String> {
+    let body = json!({ "current_password": PASSWORD });
+    let reply = h.post(CODES, body, Some(cookie)).await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+    codes_of(&reply.body)
+}
+
+#[sqlx::test]
+async fn a_recovery_ends_the_mailed_links_and_sends_the_notices(pool: PgPool) {
+    let user = add_user(&pool, "ravi", Some("ravi@example.test")).await;
+    let h = Harness::new(&pool);
+    let cookie = h.cookie("ravi").await;
+
+    let codes = new_codes(&h, &cookie).await;
+    let notice = h.mail().await;
+    assert_eq!(notice.to, "ravi@example.test");
+    assert_eq!(notice.subject, NEW_CODES_NOTICE);
+    for code in &codes {
+        assert!(
+            !notice.body.contains(code.as_str()),
+            "a code is in the mail"
+        );
+    }
+
+    // A person with the old password asked to move the address.
+    let reply = h.set_email(&cookie, "evil@example.test").await;
+    assert_eq!(reply.status, StatusCode::ACCEPTED, "{}", reply.body);
+    let verify = h.mail().await.token();
+    let reset = h.reset_token("ravi").await;
+
+    let body = json!({ "username": "ravi", "code": codes[0], "new_password": NEW_PASSWORD });
+    let reply = h.post(RECOVER, body, None).await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+    assert_eq!(reply.body["deletion_notice"], false);
+    let notice = h.mail().await;
+    assert_eq!(notice.to, "ravi@example.test");
+    assert_eq!(notice.subject, CODE_USED_NOTICE);
+
+    assert_eq!(h.count("email_tokens").await, 0);
+    assert_eq!(
+        h.addresses(user).await,
+        (Some("ravi@example.test".into()), None)
+    );
+    assert_error(
+        &h.verify(&verify).await,
+        StatusCode::BAD_REQUEST,
+        "invalid_token",
+    );
+    assert_error(
+        &h.confirm(&reset, "another long password 9").await,
+        StatusCode::BAD_REQUEST,
+        "invalid_token",
+    );
+}
+
+#[sqlx::test]
+async fn an_account_without_a_verified_address_gets_no_notice(pool: PgPool) {
+    add_user(&pool, "ravi", None).await;
+    let h = Harness::new(&pool);
+    let cookie = h.cookie("ravi").await;
+    let reply = h.set_email(&cookie, "ravi@example.test").await;
+    assert_eq!(reply.status, StatusCode::ACCEPTED, "{}", reply.body);
+    assert_eq!(h.mail().await.subject, VERIFICATION);
+
+    let codes = new_codes(&h, &cookie).await;
+    let body = json!({ "username": "ravi", "code": codes[0], "new_password": NEW_PASSWORD });
+    let reply = h.post(RECOVER, body, None).await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+    assert_eq!(reply.body["deletion_notice"], true);
     h.no_mail().await;
 }

@@ -7,6 +7,7 @@ const SESSION = {
   user_id: '0b9f6c3e-6f1d-4a43-9c55-2f1f0f6f7b10',
   username: 'Asha',
   roles: ['student'],
+  recovery_codes_left: 10,
   deletion_notice: true,
 };
 

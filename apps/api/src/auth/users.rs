@@ -102,6 +102,20 @@ pub async fn find_for_login(
     }))
 }
 
+/// The ID of the account with this canonical username.
+pub async fn id_by_username(
+    db: impl PgExecutor<'_>,
+    canonical: &str,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    let row = sqlx::query!(
+        "SELECT id FROM users WHERE username_canonical = $1",
+        canonical
+    )
+    .fetch_optional(db)
+    .await?;
+    Ok(row.map(|row| row.id))
+}
+
 /// Store a new hash for an account whose stored hash has old parameters. It
 /// changes nothing if the hash is no longer `old` (a parallel change wins).
 pub async fn replace_password_hash(

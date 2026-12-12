@@ -10,14 +10,13 @@ use serde::Deserialize;
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
-use super::auth::{Cookies, RATE_LIMITED_DESCRIPTION, SessionInfo, set_cookies};
+use super::auth::{Cookies, PasswordReset, RATE_LIMITED_DESCRIPTION, SessionInfo, reset_password};
 use crate::auth::current_user::CurrentUser;
 use crate::auth::email::Email;
 use crate::auth::email_token::{self, Purpose};
 use crate::auth::password::NewPassword;
 use crate::auth::rate_limits::Route;
 use crate::auth::reset::{self, Identifier};
-use crate::auth::role::Role;
 use crate::auth::security_log::{self, Event, record_refusal};
 use crate::auth::session::{self, AuthMethod};
 use crate::auth::step_up;
@@ -374,32 +373,23 @@ pub(crate) async fn confirm_reset(
     if addresses.email.as_deref() != Some(target.email.as_str()) {
         return Err(ApiError::InvalidToken);
     }
-    users::set_password_hash(&mut tx, user_id, &hash).await?;
-    session::delete_all(&mut tx, user_id).await?;
-    // Also the verify links and the pending address: a person who had the old
-    // password must not be able to move the address after the reset.
-    email_token::delete_all(&mut tx, user_id).await?;
-    users::clear_pending_email(&mut tx, user_id).await?;
-    let request_cookies = state.cookies.read(&headers);
-    let started =
-        session::start(&mut tx, user_id, AuthMethod::EmailReset, &request_cookies).await?;
-    let (username, roles) = users::name_and_roles(&mut tx, user_id).await?;
-    let roles = Role::parse_all(&roles)?;
-    let cookies = set_cookies(&state, &started)?;
+    let (cookies, session) = reset_password(
+        &mut tx,
+        &state,
+        &headers,
+        PasswordReset {
+            user_id,
+            hash: &hash,
+            method: AuthMethod::EmailReset,
+            // The reset went to the verified address.
+            deletion_notice: false,
+        },
+    )
+    .await?;
     security_log::commit_with_event(tx, Event::PasswordReset, Some(user_id)).await?;
 
     // Step 7.
     let notice = Mail::SecurityNotice(NoticeKind::PasswordReset);
     state.mail.send_after_commit(user_id, &target.email, notice);
-    Ok((
-        StatusCode::OK,
-        cookies,
-        Json(SessionInfo {
-            user_id,
-            username,
-            roles,
-            // The reset went to the verified address.
-            deletion_notice: false,
-        }),
-    ))
+    Ok((StatusCode::OK, cookies, Json(session)))
 }

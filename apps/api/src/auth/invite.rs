@@ -7,16 +7,13 @@ use sha2::{Digest, Sha256};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
+use crate::auth::code;
 use crate::auth::security_log::{self, Event};
 
 /// Random bytes in a code (128 bits).
 const CODE_BYTES: usize = 16;
 /// Characters of a code: [`CODE_BYTES`] in base32 without padding.
 const CODE_CHARS: usize = 26;
-/// Largest input, in bytes. A longer input is wrong.
-const MAX_INPUT_BYTES: usize = 128;
-/// Characters in each group of the shown form.
-const GROUP: usize = 4;
 /// `undefined_table` of PostgreSQL.
 const UNDEFINED_TABLE: &str = "42P01";
 
@@ -62,29 +59,12 @@ impl InviteCode {
     /// Read a code that a user typed. Spaces, `-` and lowercase are accepted.
     /// `None` means a wrong code: it needs no database call.
     pub fn parse(input: &str) -> Option<Self> {
-        if input.len() > MAX_INPUT_BYTES {
-            return None;
-        }
-        let code: String = input
-            .chars()
-            .filter(|c| !matches!(c, ' ' | '-'))
-            .map(|c| c.to_ascii_uppercase())
-            .collect();
-        let valid = code.len() == CODE_CHARS
-            && code.bytes().all(|b| matches!(b, b'A'..=b'Z' | b'2'..=b'7'));
-        valid.then_some(Self(code))
+        code::normalize(input, CODE_CHARS).map(Self)
     }
 
     /// The form for a person: groups of 4, joined by `-`. Never log it.
     pub fn shown(&self) -> String {
-        let mut shown = String::new();
-        for (index, c) in self.0.chars().enumerate() {
-            if index > 0 && index % GROUP == 0 {
-                shown.push('-');
-            }
-            shown.push(c);
-        }
-        shown
+        code::grouped(&self.0)
     }
 
     /// What the database stores.

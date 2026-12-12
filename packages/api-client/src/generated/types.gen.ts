@@ -153,6 +153,60 @@ export type PushResponse = {
 };
 
 /**
+ * Request body of `POST /api/v1/auth/recover`. It holds secrets, so it has no
+ * `Debug`.
+ */
+export type RecoverRequest = {
+    /**
+     * One recovery code: 16 characters from `A` to `Z` and `2` to `7`, shown
+     * as 4 groups of 4 joined by `-`. Spaces, `-` and lowercase are accepted.
+     */
+    code: string;
+    /**
+     * 12 to 128 characters, not in a list of breached passwords.
+     */
+    new_password: string;
+    /**
+     * The name, in any case and Unicode form.
+     */
+    username: string;
+};
+
+/**
+ * Response body of `POST /api/v1/auth/recovery-codes`. It holds secrets, so
+ * it has no `Debug`.
+ */
+export type RecoveryCodes = {
+    /**
+     * The 10 new codes, each as 4 groups of 4. No later response shows them
+     * again.
+     */
+    recovery_codes: [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+    ];
+};
+
+/**
+ * Request body of `POST /api/v1/auth/recovery-codes`. It holds a secret, so
+ * it has no `Debug`.
+ */
+export type RecoveryCodesRequest = {
+    /**
+     * The current password.
+     */
+    current_password: string;
+};
+
+/**
  * Why the server did not store an event. ADR-0015 section 2, rule 2: this list
  * is complete for `/api/v1`. A new value needs `/api/v2`.
  *
@@ -223,6 +277,10 @@ export type SessionInfo = {
      */
     deletion_notice: boolean;
     /**
+     * Recovery codes of the account that are not used yet.
+     */
+    recovery_codes_left: number;
+    /**
      * The roles of the account.
      */
     roles: Array<Role>;
@@ -264,6 +322,22 @@ export type SignupRequest = {
  * Response body of `POST /api/v1/auth/signup`.
  */
 export type SignupResponse = {
+    /**
+     * The 10 recovery codes of the account, each as 4 groups of 4. No later
+     * response shows them again.
+     */
+    recovery_codes: [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+    ];
     /**
      * The new account, as the new session sees it.
      */
@@ -566,6 +640,116 @@ export type LogoutResponses = {
 };
 
 export type LogoutResponse = LogoutResponses[keyof LogoutResponses];
+
+export type RecoverData = {
+    body: RecoverRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/recover';
+};
+
+export type RecoverErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON. Or `invalid_recovery`: the user is unknown, or the code is wrong or used
+     */
+    400: ErrorBody;
+    /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app
+     */
+    403: ErrorBody;
+    /**
+     * `payload_too_large`: the body is larger than 16 KiB
+     */
+    413: ErrorBody;
+    /**
+     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     */
+    415: ErrorBody;
+    /**
+     * `weak_password` or `invalid_body`
+     */
+    422: ErrorBody;
+    /**
+     * `rate_limited`: a rate limit is reached. Try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+    /**
+     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds
+     */
+    503: ErrorBody;
+};
+
+export type RecoverError = RecoverErrors[keyof RecoverErrors];
+
+export type RecoverResponses = {
+    /**
+     * The password is new and a session started. Sets the session cookie and the known-device cookie.
+     */
+    200: SessionInfo;
+};
+
+export type RecoverResponse = RecoverResponses[keyof RecoverResponses];
+
+export type RenewRecoveryCodesData = {
+    body: RecoveryCodesRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/recovery-codes';
+};
+
+export type RenewRecoveryCodesErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON
+     */
+    400: ErrorBody;
+    /**
+     * `unauthenticated`: no valid session
+     */
+    401: ErrorBody;
+    /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `step_up_failed`: the current password is wrong
+     */
+    403: ErrorBody;
+    /**
+     * `payload_too_large`: the body is larger than 16 KiB
+     */
+    413: ErrorBody;
+    /**
+     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     */
+    415: ErrorBody;
+    /**
+     * `invalid_body`
+     */
+    422: ErrorBody;
+    /**
+     * `rate_limited`: a rate limit is reached. Try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+    /**
+     * `busy`: the password hash queue is full. Try again after `Retry-After` seconds
+     */
+    503: ErrorBody;
+};
+
+export type RenewRecoveryCodesError = RenewRecoveryCodesErrors[keyof RenewRecoveryCodesErrors];
+
+export type RenewRecoveryCodesResponses = {
+    /**
+     * The new codes
+     */
+    200: RecoveryCodes;
+};
+
+export type RenewRecoveryCodesResponse = RenewRecoveryCodesResponses[keyof RenewRecoveryCodesResponses];
 
 export type ConfirmResetData = {
     body: ResetConfirmRequest;

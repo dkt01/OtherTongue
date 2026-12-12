@@ -13,20 +13,15 @@ use axum::Router;
 use axum::body::Body;
 use axum::extract::ConnectInfo;
 use axum::http::{HeaderValue, Request, StatusCode, header};
-use common::{Reply, mail, request, send, session_cookie, set_cookie, state};
+use common::{PASSWORD, Reply, add_user, mail, request, send, session_cookie, set_cookie, state};
 use othertongue_api::auth::invite::{self, ValidDays};
-use othertongue_api::auth::password::{HashQueue, NewPassword};
+use othertongue_api::auth::password::HashQueue;
 use othertongue_api::auth::rate_limits::{Clock, Rate, RateLimits};
-use othertongue_api::auth::role;
-use othertongue_api::auth::username::Username;
-use othertongue_api::auth::users;
 use othertongue_api::state::AppState;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use uuid::Uuid;
 
-const PASSWORD: &str = "correct horse battery";
 const SIGNUP: &str = "/api/v1/auth/signup";
 const LOGIN: &str = "/api/v1/auth/login";
 const EMAIL: &str = "/api/v1/auth/email";
@@ -84,21 +79,6 @@ impl Server {
     }
 }
 
-/// An account that exists with `PASSWORD`, made without the sign-up route.
-async fn add_user(pool: &PgPool, name: &str) -> Uuid {
-    let hash = HashQueue::default()
-        .hash(NewPassword::parse(PASSWORD).unwrap())
-        .await
-        .unwrap();
-    let mut tx = pool.begin().await.unwrap();
-    let id = users::create(&mut tx, &Username::parse(name).unwrap(), &hash)
-        .await
-        .unwrap();
-    role::add_sign_up_role(&mut tx, id).await.unwrap();
-    tx.commit().await.unwrap();
-    id
-}
-
 fn assert_limited(reply: &Reply, retry_after: u64) {
     assert_eq!(
         reply.status,
@@ -134,6 +114,11 @@ async fn each_route_takes_10_requests_a_minute_from_one_client(pool: PgPool) {
             StatusCode::UNPROCESSABLE_ENTITY,
         ),
         (VERIFY, json!({ "token": "x" }), StatusCode::BAD_REQUEST),
+        (
+            "/api/v1/auth/recover",
+            json!({ "username": "nobody", "code": "x", "new_password": PASSWORD }),
+            StatusCode::BAD_REQUEST,
+        ),
         (
             CONFIRM,
             json!({ "token": "x", "new_password": "short" }),

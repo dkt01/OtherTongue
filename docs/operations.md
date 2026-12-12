@@ -28,6 +28,14 @@ This migration adds the table `email_tokens` for the links of [email verificatio
 
 **A revert drops the table and every open verification and reset link.** A link that was already mailed does not work after it, also when you apply the migration again. The user asks for a new link. A link works for 30 minutes only, so the loss is small. Accounts and verified addresses stay.
 
+### 20261212215821_recovery_codes
+
+This migration adds the table `recovery_codes`: the hashes of the [recovery codes](specs/auth.md#56-recovery-codes) of each account.
+
+**A revert drops the table and every unused recovery code.** The codes that users saved do not work after it, also when you apply the migration again. Accounts, passwords and sessions stay. After you apply the migration again, a user who can sign in can make a new set with the current password. A user who forgot the password can [reset it by email](specs/auth.md#510-password-reset-by-email), if the account has a verified address. Other users who forgot the password cannot sign in again.
+
+Before you revert it, make a backup on the host, as in step 2 of [20261212064350_user_events](#20261212064350_user_events).
+
 ## Rate limit alerts
 
 The [rate limits](specs/auth.md#62-limits) of the API write two alerts to its log at `error`. Each one comes at most once in one hour. A restart of the API clears the counters.

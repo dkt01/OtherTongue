@@ -2,6 +2,7 @@
 
 mod auth;
 mod auth_email;
+mod auth_recovery;
 mod health;
 mod openapi;
 mod sync;
@@ -328,7 +329,7 @@ mod tests {
                 "{name}"
             );
         }
-        assert_eq!(limited, 6);
+        assert_eq!(limited, 8);
     }
 
     /// Routes that need no session (`docs/specs/auth.md` section 7.2). Each
