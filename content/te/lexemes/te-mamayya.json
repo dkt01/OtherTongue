@@ -5,9 +5,41 @@
   "language": "te",
   "script": "మామయ్య",
   "romanization_iso15919": "māmayya",
-  "romanization_casual": ["mamayya"],
+  "romanization_casual": ["mamayya", "maamayya", "mamaya", "maamaya"],
   "gloss_en": ["maternal uncle (mother's brother)", "father-in-law", "father's sister's husband"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-mamayya-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "మామయ్యలు",
+      "romanization_iso15919": "māmayyalu",
+      "romanization_casual": ["mamayyalu", "maamayyalu", "mamayalu", "maamayalu"]
+    },
+    {
+      "id": "te-mamayya-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "మామయ్యా",
+      "romanization_iso15919": "māmayyā",
+      "romanization_casual": [
+        "mamayyaa",
+        "maamayyaa",
+        "mamayaa",
+        "maamayaa",
+        "mamayya",
+        "maamayya",
+        "mamaya",
+        "maamaya"
+      ]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +50,12 @@
       "locator": "Relationships.md, row Mother's brother",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Mother's brother/ Father's brother-in-law/ Father-in- law\". Seed Telugu: మామయ్య. Seed romanization: Mamayya."
+    },
+    {
+      "source": "te-src-tewikt-mamayya",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives the husband of అత్త and the mother's brother."
     }
   ],
   "note": "Batch 1 D1 confirmed the three meanings; the kin rules hold the exact paths. C6: the speaker does not add గారు to this word, but some people do for in-laws.",
@@ -34,7 +72,18 @@
         "revision": 2
       }
     ],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-mamayya", "te-mamayya-plural", "te-mamayya-vocative"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-mamayya-plural", "te-mamayya-vocative"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 2
+  "revision": 3
 }

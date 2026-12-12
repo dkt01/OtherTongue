@@ -8,6 +8,29 @@
   "romanization_casual": ["ammamma"],
   "gloss_en": ["maternal grandmother", "mother's mother"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-ammamma-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "అమ్మమ్మలు",
+      "romanization_iso15919": "ammammalu",
+      "romanization_casual": ["ammammalu"]
+    },
+    {
+      "id": "te-ammamma-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "అమ్మమ్మా",
+      "romanization_iso15919": "ammammā",
+      "romanization_casual": ["ammammaa", "ammamma"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +41,12 @@
       "locator": "Relationships.md, row Grandmother (Maternal)",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Grandmother (Maternal)\". Seed Telugu: అమ్మమ్మ. Seed romanization: Ammamma."
+    },
+    {
+      "source": "te-src-wikt-ammamma",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives mother's mother and the plural అమ్మమ్మలు."
     }
   ],
   "verification": {
@@ -25,7 +54,18 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-ammamma-plural", "te-ammamma-vocative"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-ammamma-plural", "te-ammamma-vocative"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }
