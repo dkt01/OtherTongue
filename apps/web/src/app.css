@@ -43,8 +43,13 @@
   color: var(--fg);
 }
 
+/*
+ * The dark colors, twice: for a device that is dark, unless the learner chose "Light" in
+ * Settings, and for the choice "Dark" (public/theme.js sets `data-theme`). lib/settings/theme.test.ts
+ * checks that both lists are the same.
+ */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #111827;
     --fg: #f9fafb;
     --muted: #b6bdc9;
@@ -61,6 +66,29 @@
     --bad: #fee2e2;
     --bad-text: #fca5a5;
   }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #111827;
+  --fg: #f9fafb;
+  --muted: #b6bdc9;
+  --surface: #1f2937;
+  --line: #8b94a3;
+  --accent: #93c5fd;
+  --on-accent: #111827;
+  --selected: #1e3a5f;
+  --warn-bg: #422f06;
+  --warn: #fde68a;
+  --ok-bg: #14532d;
+  --ok: #dcfce7;
+  --bad-bg: #7f1d1d;
+  --bad: #fee2e2;
+  --bad-text: #fca5a5;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
 body {
