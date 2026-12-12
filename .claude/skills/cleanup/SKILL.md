@@ -123,7 +123,7 @@ A test run or a server can continue after its session ends. It then uses CPU and
 
    A session that a bead started often has its `cwd` in the primary checkout. So do not use `cwd` alone. If you cannot ask, stop nothing and report the processes.
 4. After a yes, run `claude stop <id>` for each named session. A stopped session can leave its processes. So run step 1 and the child command of step 2 again. A PID can be used again. Stop a process only if you named it to the human, and its PID and start time are the same as before. The start time is `CreationDate` (Linux and macOS: `lstart`). Use `Stop-Process -Id <pid>` (Linux and macOS: `kill <pid>`).
-5. Run step 1 again. Report each process that stays.
+5. Run step 1 and the child command of step 2 again. Report each process that stays.
 
 A process of an open bead, or of an unknown folder, is report-only: never offer to stop it. This is on purpose, also when no session is live, because the work can continue later. A folder is unknown if its name identifies no bead. Report these processes in each run, with or without arguments.
 
