@@ -3,12 +3,59 @@
 use std::io::Write;
 use std::sync::{Arc, Mutex};
 
+use axum::Router;
+use axum::body::Body;
+use axum::http::{Request, StatusCode, header};
+use http_body_util::BodyExt;
+use serde_json::Value;
+use tower::ServiceExt;
 use tracing_subscriber::fmt::MakeWriter;
 
+/// Every `/api/v1/` request needs the `OT-App-Build` header (ADR-0015
+/// section 4).
+#[allow(dead_code)]
+pub const BUILD: &str = "5000";
+
+/// A response, read in full.
+#[allow(dead_code)]
+pub struct Reply {
+    pub status: StatusCode,
+    pub headers: header::HeaderMap,
+    pub body: Value,
+}
+
+/// Send one request to the app and read the answer. `Null` is the body when
+/// it is not JSON.
+#[allow(dead_code)]
+pub async fn send(app: Router, request: Request<Body>) -> Reply {
+    let response = app.oneshot(request).await.unwrap();
+    let (parts, body) = response.into_parts();
+    let bytes = body.collect().await.unwrap().to_bytes();
+    Reply {
+        status: parts.status,
+        headers: parts.headers,
+        body: serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    }
+}
+
+/// A `POST /api/v1/auth/signup` request with a JSON body.
+#[allow(dead_code)]
+pub fn json_request(body: &Value) -> Request<Body> {
+    Request::builder()
+        .method("POST")
+        .uri("/api/v1/auth/signup")
+        .header("OT-App-Build", BUILD)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap()
+}
+
 /// A writer that keeps what the log layer prints.
+#[allow(dead_code)]
 #[derive(Clone, Default)]
 pub struct Capture(Arc<Mutex<Vec<u8>>>);
 
+#[allow(dead_code)]
 impl Capture {
     /// The text logged since the last call.
     pub fn take(&self) -> String {

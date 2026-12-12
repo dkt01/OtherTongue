@@ -13,6 +13,7 @@ use axum::{
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use crate::auth::password::{self, HashError, PasswordError};
 use crate::auth::users::CreateUserError;
 
 /// An error that a handler returns to the client.
@@ -55,6 +56,21 @@ pub enum ApiError {
     /// The canonical form or the skeleton of the username is in use.
     #[error("username taken")]
     UsernameTaken,
+    /// The invite code is wrong, used or expired, or has a wrong format.
+    #[error("invalid invite")]
+    InvalidInvite,
+    /// The username breaks a rule of `docs/specs/auth.md` section 3.1.
+    #[error("invalid username")]
+    InvalidUsername,
+    /// The new password breaks a rule of `docs/specs/auth.md` section 3.2.
+    #[error("weak password")]
+    WeakPassword,
+    /// The email address breaks a rule of `docs/specs/auth.md` section 3.3.
+    #[error("invalid email")]
+    InvalidEmail,
+    /// The hash queue is full (`docs/specs/auth.md` section 6.3).
+    #[error("busy")]
+    Busy,
     /// A server fault. The cause goes to the log, never to the client.
     /// The cause must not contain secrets or personal data.
     #[error("internal error")]
@@ -86,6 +102,11 @@ impl ApiError {
             }
             Self::EmailUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "email_unavailable"),
             Self::UsernameTaken => (StatusCode::CONFLICT, "username_taken"),
+            Self::InvalidInvite => (StatusCode::FORBIDDEN, "invalid_invite"),
+            Self::InvalidUsername => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_username"),
+            Self::WeakPassword => (StatusCode::UNPROCESSABLE_ENTITY, "weak_password"),
+            Self::InvalidEmail => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_email"),
+            Self::Busy => (StatusCode::SERVICE_UNAVAILABLE, "busy"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
     }
@@ -103,6 +124,13 @@ impl IntoResponse for ApiError {
             response
                 .headers_mut()
                 .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        }
+        // The client waits before it sends the work again.
+        if matches!(self, Self::Busy) {
+            response.headers_mut().insert(
+                header::RETRY_AFTER,
+                HeaderValue::from(password::RETRY_AFTER_SECONDS),
+            );
         }
         response
     }
@@ -151,6 +179,29 @@ impl From<CreateUserError> for ApiError {
     }
 }
 
+impl From<PasswordError> for ApiError {
+    fn from(_: PasswordError) -> Self {
+        Self::WeakPassword
+    }
+}
+
+impl From<HashError> for ApiError {
+    fn from(error: HashError) -> Self {
+        match error {
+            HashError::Busy => Self::Busy,
+            // The text names no password.
+            HashError::Failed(_) => Self::Internal(Box::new(error)),
+        }
+    }
+}
+
+impl From<sqlx::Error> for ApiError {
+    fn from(error: sqlx::Error) -> Self {
+        // The text of a database error does not quote the values of the row.
+        Self::Internal(Box::new(error))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -183,6 +234,11 @@ mod tests {
             ),
             (ApiError::EmailUnavailable, 503, "email_unavailable"),
             (ApiError::UsernameTaken, 409, "username_taken"),
+            (ApiError::InvalidInvite, 403, "invalid_invite"),
+            (ApiError::InvalidUsername, 422, "invalid_username"),
+            (ApiError::WeakPassword, 422, "weak_password"),
+            (ApiError::InvalidEmail, 422, "invalid_email"),
+            (ApiError::Busy, 503, "busy"),
             (ApiError::Internal("boom".into()), 500, "internal"),
         ];
         for (error, status, code) in cases {
@@ -198,6 +254,14 @@ mod tests {
         assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
         let response = ApiError::NotFound.into_response();
         assert!(!response.headers().contains_key(header::CACHE_CONTROL));
+    }
+
+    #[test]
+    fn busy_says_when_to_try_again() {
+        let response = ApiError::Busy.into_response();
+        assert_eq!(response.headers()[header::RETRY_AFTER], "5");
+        let response = ApiError::WeakPassword.into_response();
+        assert!(!response.headers().contains_key(header::RETRY_AFTER));
     }
 
     #[tokio::test]

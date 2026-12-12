@@ -233,7 +233,7 @@ Steps:
 
 1. Rate limit (section 6).
 2. Check the username (3.1), the password (3.2) and the email, if present (3.3). These steps make no database call.
-3. Read the invite: it must exist, have no `used_at` and have `expires_at > now()`. If not, return `403 invalid_invite`. A wrong format of the code gives the same answer.
+3. Read the invite: it must exist, have no `used_at` and have `expires_at > now()`. If not, return `403 invalid_invite`. A wrong format of the code gives the same answer. Exception: if the invite is used and its `used_by` account has the requested canonical username, return `409 username_taken` (a repeat after a lost response, ADR-0004 section 9).
 4. Hash the password in the hash queue (section 6.3).
 5. In one transaction:
    1. Insert the user. A unique violation on `username_canonical` or `username_skeleton` gives `409 username_taken`.

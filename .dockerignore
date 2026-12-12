@@ -13,3 +13,5 @@
 !apps/api/migrations/**
 !apps/api/src/
 !apps/api/src/**
+!apps/api/data/
+!apps/api/data/**

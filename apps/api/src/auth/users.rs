@@ -3,6 +3,7 @@
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::auth::email::Email;
 use crate::auth::username::Username;
 
 /// Constraints that keep a username unique (migration `users_and_invites`).
@@ -52,6 +53,24 @@ pub async fn create(
             CreateUserError::Database(err)
         }
     })
+}
+
+/// Keep an address that waits for verification (`docs/specs/auth.md` section
+/// 5.2, step 5.4). The caller makes the address lowercase. Another bead adds
+/// the verification.
+pub async fn set_pending_email(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    email: &Email,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "UPDATE users SET pending_email = $2 WHERE id = $1",
+        user_id,
+        email.as_str(),
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -136,6 +155,24 @@ pub(crate) mod tests {
         assert!(matches!(error, CreateUserError::Database(_)), "{error}");
         let response = ApiError::from(error).into_response();
         assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    #[sqlx::test]
+    async fn a_pending_email_is_kept_apart_from_the_verified_one(pool: PgPool) {
+        let id = add(&pool, "ravi").await.unwrap();
+        let mut conn = pool.acquire().await.unwrap();
+        let email = Email::parse("Ravi@Example.test").unwrap();
+        set_pending_email(&mut conn, id, &email).await.unwrap();
+        let row = sqlx::query!(
+            "SELECT email, email_verified_at IS NOT NULL AS \"verified!\", pending_email FROM users WHERE id = $1",
+            id
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(row.email, None);
+        assert!(!row.verified);
+        assert_eq!(row.pending_email.as_deref(), Some("ravi@example.test"));
     }
 
     #[sqlx::test]
