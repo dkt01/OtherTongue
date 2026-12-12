@@ -651,6 +651,13 @@
     }
   },
   {
+    "id": "te-note-look-alike-e-ee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 15
+    }
+  },
+  {
     "id": "te-note-respect-words",
     "first_pack": {
       "packId": "te-core",

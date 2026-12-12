@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-look-alike-e-ee",
+  "language": "te",
+  "revision": 1,
+  "text_en": "The letters e and long e look alike. In printed letters both have a small loop at the bottom left and one long curve that goes up from the loop, over the top, and down on the right. Long e has one extra short curved stroke at the top left, above the loop. The letter e has nothing there. If you see that small stroke, it is the long vowel. Handwriting varies, so the loop and the curve may be drawn bigger or smaller.",
+  "items": ["te-akshara-e", "te-akshara-ee"],
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Independent vowels, U+0C0E and U+0C0F",
+      "supports": ["existence"],
+      "note": "The chart gives the two letters as separate characters. It does not describe their shapes."
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Vowel table, short and long e",
+      "supports": ["existence", "meaning"],
+      "note": "Confirms the short and long pair. The shape description is the agent's own reading of the printed glyphs (the app font Noto Sans Telugu and Nirmala UI show the same shapes), not from a source."
+    }
+  ],
+  "questions": ["pending-look-alike-e-ee-shape", "pending-look-alike-handwriting-extra-stroke"],
+  "note": "Shape-difference note for the first look-alike set (bead OtherTongue-hqh.1.2). It is also the non-visual alternative to the stroke player. No colour words. Questions for the speaker: does this describe the pair the way a Telugu reader sees it, and is the extra stroke the same in handwriting?",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}
