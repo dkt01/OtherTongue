@@ -23,7 +23,7 @@ The web bead (OtherTongue-fx8t.22) shows the text in [Part 1](#part-1-first-sign
 - **Export** means: the admin collects your answers from the portal into one file. From then on you cannot change them. The screen says "until the admin collects your answers".
 - **Archived answers** means: your answers in the portal after the export. The admin deletes them 90 days after the admin adds your answers to the content on GitHub. The exact trigger for the 90 days is the merge of the answers into main on GitHub (human decision in bead OtherTongue-fx8t.4). Keep this trigger in notes only. Do not put it in screen text.
 - **Delete an export:** Part 2 promises that the admin removes your answers from an export before publication. The API bead (OtherTongue-fx8t.8) must provide a way to cancel an export, delete answers and export again.
-- **Delete older versions:** Part 2 promises that the admin deletes older versions of an answer at the same time as the archived answer. The API bead (OtherTongue-fx8t.8) must provide this.
+- **Delete older versions:** Part 2 promises that the admin deletes older versions of an answer at the same time as the archived answer. The API bead (OtherTongue-fx8t.8) must provide this. It must also provide the 90-day deletion of replaced versions while a question group is open and not collected.
 - The strings are English. A Telugu version needs a native speaker check and a new terms version. Do not machine-translate it.
 
 ## Part 1: first-sign-in screen
@@ -136,7 +136,8 @@ The portal keeps no analytics and no advertising data. It does not use the answe
 
 | Data | Time |
 |---|---|
-| Answers in the portal | You can change them until the admin collects them in the export. After that we call them archived answers. The admin deletes older versions of an answer at the same time as the archived answer. |
+| Answers in the portal | You can change them until the admin collects them in the export. After that we call them archived answers. The admin deletes older versions of an answer at the same time as the archived answer, or earlier (see the next row). |
+| Older versions of an answer, in a question group that is open and that the admin has not collected | 90 days after a newer answer replaces the older version. Then the admin deletes the older version. |
 | Archived answers | 90 days after the admin adds your answers to the content on GitHub. Then the admin deletes them. |
 | Archived answers, if the admin never adds them to the content | 90 days after the admin collects your answers. Then the admin deletes them. |
 | Answers that the admin never collects, in a question group that the project cancels or closes | 90 days after the project cancels or closes the question group. Then the admin deletes them. |
@@ -203,7 +204,7 @@ The same lawyer check covers the contributor clause for the repository ([ADR-000
 2. **Reviewer rights wording.** Decided: the admin answers reviewer requests within 30 days. The admin does copy, delete and stop future use by hand. The retention of archived answers (90 days after the admin adds your answers to the content on GitHub) is decided in bead OtherTongue-fx8t.4.
 3. **Age limit.** Decided: 18. The DPDP Act sets 18 as the age of a child.
 4. **Telugu text.** Decided: English only for the pilot. A Telugu version comes later, after a native speaker check.
-5. **Answers that are never exported or never added to the content.** Decided: for an export that the admin never adds to the content, 90 days after the admin collects the answers. Decided: for cancelled or closed question groups, 90 days after the cancel or close.
+5. **Answers that are never exported or never added to the content.** Decided: for an export that the admin never adds to the content, 90 days after the admin collects the answers. Decided: for cancelled or closed question groups, 90 days after the cancel or close. Decided (2026-12-12): in a question group that stays open and is never collected, the admin deletes an older version of an answer 90 days after a newer answer replaces it.
 6. **Security log.** Decided: 90 days.
 7. **Export files.** Decided: the admin deletes export files on the admin's computer when the content update with the answers merges. If it never merges, the admin deletes them 90 days after collection. The export record in the portal is deleted with the archived answers.
 8. **Off-site backup.** Open. This is the only open point in this list. Part 2 has a placeholder for the location and region of the encrypted backups. Fill it in. Do not put home-network detail in a committed file.
