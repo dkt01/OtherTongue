@@ -481,7 +481,7 @@ The human answered all of these in chat on 2026-12-06. All are closed. H1 and H3
 
 ### For the speaker (OtherTongue-i3w.31 to i3w.33)
 
-S7, S9 and S10 ask for word lists and forms. They are candidates to move off the i3w.31 sheet to the content beads (section 17 gives the time estimate).
+The review sheet is [content/review/2026-12-11-curriculum-outline.md](../content/review/2026-12-11-curriculum-outline.md) (batch 31, 13 questions, about 20 minutes). S7, S9 and S10 ask for word lists and forms. They are not on the sheet. They go to the content beads (section 17 gives the time estimate). The sheet maps to this section as follows: B31-04 is S1, B31-05 is S2, B31-06 is S3, B31-07 is S4, B31-08 is S5, B31-09 is S6, B31-10 is S8, B31-11 is S12, B31-12 is S13 and B31-13 is S14. B31-01 to B31-03 are new. They ask about the order of the units, the topics and the Applied units.
 
 | # | Question | Current value | Our proposal | Answer |
 |---|---|---|---|---|
@@ -1074,7 +1074,7 @@ Earlier drafts had H10, H13 and H14. They are withdrawn, and the numbers are not
 
 ### For the speaker: review sheet of OtherTongue-i3w.31
 
-These three questions go to the review sheet. Together with S1 to S10 of section 9 they make 13 questions. Estimated time for the speaker: S1 to S6, S8 and S12 to S14 take about 17 minutes in total. S7 (5 to 8 word pairs), S9 (a verb table) and S10 (nine list questions) are word lists and forms, and they add about 20 minutes. They are candidates to move to the content beads of units 5, 15 and the core list. With them moved, the sheet has 10 questions and is within 20 minutes. If they stay, the sheet is too long.
+These three questions go to the review sheet. Together with S1 to S10 of section 9 they make 13 questions. Estimated time for the speaker: S1 to S6, S8 and S12 to S14 take about 17 minutes in total. S7 (5 to 8 word pairs), S9 (a verb table) and S10 (nine list questions) are word lists and forms, and they add about 20 minutes. They moved to the content beads of units 5, 15 and the core list. The sheet has 13 questions: the 10 that remain, and 3 new questions about order and topics (B31-01 to B31-03). It is within 20 minutes.
 
 | # | Question | Current value | Our proposal | Answer |
 |---|---|---|---|---|
