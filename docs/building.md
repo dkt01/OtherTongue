@@ -446,7 +446,7 @@ If the test fails, read the `TTI run` lines in the log. Reduce the work at start
 
 `npm run content:validate [-- [--root <content folder>] [--base <git ref>]]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
 
-Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Check 9 runs in part ([Rules against a base commit](#rules-against-a-base-commit)). Check 13 runs in part: the [audio rules](#audio-rules) run, except the stores files and the provenance. Check 10 is not done yet (see the end of this section).
+Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Check 9 runs in part ([Rules against a base commit](#rules-against-a-base-commit) and [Question IDs](#question-ids)). Check 13 runs in part: the [audio rules](#audio-rules) run, except the stores files and the provenance. Check 10 is not done yet (see the end of this section).
 
 Checks on each file (JSON Schema and layout):
 
@@ -467,7 +467,7 @@ Cross-entry checks (they run on the files that passed the checks on each file):
 - Kin rules: path grammar, normal form, sex of W and H steps, prefix against `rel_age_to_speaker`, duplicate meaning, `basis` rules, vocative forms, and unique scripts of kin-term lexemes (H11).
 - Verification: states, role kinds, and evidence. Each evidence row must exist in the batch files of the `review` folder, be answered, and match the reviewer. Coverage with `reopened` and the batch file header lines and row IDs are checked too.
 - Sources and regions: author, `url` and deny list, region claims and `region_notes`.
-- Question IDs: each item in `questions` is a batch, spec or `pending-*` ID. See [Question IDs](#question-ids).
+- Question IDs: a batch or spec ID in `questions` names something that exists. The schema checks the form of the ID. See [Question IDs](#question-ids).
 - Lessons: the track, unit, lesson, note and script item checks. [specs/lessons.md](specs/lessons.md) section 6 lists each error and warning. The akshara rules are in `@othertongue/lang-te/akshara`.
 
 Output and exit codes:
@@ -483,6 +483,7 @@ Output and exit codes:
   - A bad argument. For `--base`, this is no value, or a value that starts with `-`.
   - A missing folder.
   - A base that git cannot read.
+  - A spec document that a question ID names and that cannot be read.
   - A `shipped-ids.json` at the base that is not valid.
   - An unexpected failure of the tool.
 
@@ -490,12 +491,12 @@ Output and exit codes:
 
 The syntax tells the kind of an ID ([ADR-0008](adr/0008-content-schema.md) section 3). These checks run with and without a base.
 
-| Kind | What is an error |
+| Kind | Result of the check |
 |---|---|
-| Batch, for example `B2-01` | A batch file with that number exists, and the ID names none of its rows. An ID with no letter (`B2-01`) names the row with that ID and each row with that ID and one letter. An ID with a letter (`B2-01a`) names that row only. |
-| Batch, with no batch file for the number | The ID is not in the planned-question table. The table is [specs/kinship.md](specs/kinship.md) section 9, and the validator reads it from the heading `## 9.`. An ID in the table gives a warning. |
-| Spec: `spec-rom-`, `spec-kin-`, `spec-kbd-` | The part after the prefix is not a whole word in `romanization.md`, `kinship.md` or `keyboard.md` of `docs/specs/`. So `R1` does not match `R13`. A part that is a batch question ID is also an error. |
-| Pending: `pending-*` | None. The schema pattern is the only check. |
+| Batch, for example `B2-01` | An error if a batch file with that number exists, and the ID names none of its rows. An ID with no letter (`B2-01`) names the row with that ID and each row with that ID and one letter. An ID with a letter (`B2-01a`) names that row only. |
+| Batch, with no batch file for the number | An error if the ID is not in the planned-question table. The table is [specs/kinship.md](specs/kinship.md) section 9, and the validator reads it from the heading `## 9.`. An ID in the table gives a warning, not an error. |
+| Spec: `spec-rom-`, `spec-kin-`, `spec-kbd-` | An error if the part after the prefix is not a whole word in `romanization.md`, `kinship.md` or `keyboard.md` of `docs/specs/`. A `-` is part of a word, so `R1` does not match `R13`, and `K` does not match `K-2`. A part that is a batch question ID is also an error. A document that cannot be read stops the run (exit code 2). |
+| Pending: `pending-*` | No error. The schema pattern is the only check. |
 
 #### Rules against a base commit
 
@@ -513,8 +514,8 @@ The syntax tells the kind of an ID ([ADR-0008](adr/0008-content-schema.md) secti
 | Demotion (change rule 5) | A `native-verified` item that gets a `reopened` item and keeps its state. A new `reviewer` or `promoted_by` while the state stays `native-verified`. |
 | Promotion (change rule 8) | A new file in `native-verified`. A promotion that changes more than `state`, `reviewer` and `promoted_by` in `verification`. |
 | Shipped items (change rule 7) | A shipped item that is `draft`. See [Shipped and retired items](#shipped-and-retired-items). |
-| Closing a question (change rule 9) | A batch question ID leaves `questions`, and it is not replaced. One of its rows is not answered, or no `evidence` item of the record cites one of its rows. |
-| Replacing a question (change rule 10) | A batch question ID leaves `questions` for a new batch or `pending-*` ID in the same record, and each of its rows is answered. Then only closing it is allowed. |
+| Closing a question (change rule 9) | A batch question ID leaves `questions`, and it is not replaced. One of its rows is not answered at the base, or no `evidence` item of the record cites one of its rows (the same batch file and row ID). |
+| Replacing a question (change rule 10) | A batch question ID leaves `questions` for a new batch or `pending-*` ID in the same record, and it names one or more rows that are all answered at the base. Then only closing it is allowed. |
 | Empty `covers` (section 10, evidence item) | A new evidence item with an empty `covers`, unless its row belongs to a question that the same change closes. |
 | Frozen items (section 2, retired items rule 6, and change rule 12) | Any change to a superseded record or form, except a new `superseded_by` value. |
 | Retired forms (section 2, retired items rule 5) | A lexeme gets `superseded_by`, and one of its shipped forms does not. |
@@ -524,6 +525,10 @@ The syntax tells the kind of an ID ([ADR-0008](adr/0008-content-schema.md) secti
 | Batch file tables, rows and files (batch file rule 5) | A deleted batch file. A removed table. A table header row that changes (tables match by position and header text). A base row that is removed, moved to another table, or has a changed row ID. A new row with a filled answer cell. A change to a cell that is not an answer cell, or to any cell of a frozen row (a row with an answer at the base). A fill of only some answer cells of an open row. |
 
 The batch file rules cover the text batch files (`**Batch:** <n>`). Audio batch files (`A<n>`) have their own rules ([Audio rules](#audio-rules)). The repair of a duplicate is not done yet, so any change of a `**Batch:**` line or of a row ID is an error. PR #54 already puts the one-time edit of batch 2 on `main`. The validator has no exception for it. Every compare trims each cell and collapses runs of spaces, so a change of format alone is not an error.
+
+In change rules 9 and 10, a row is answered only if it is answered at the base. The rows that an ID names include the rows in your folder, so a new open row in a group keeps the group open. So merge the answer first. Then close the question in a later pull request.
+
+One new batch or `pending-*` ID can replace several unanswered batch IDs of the same record. The validator does not match each old ID to a new one.
 
 You can always remove a spec or `pending-*` question ID. A change of `questions` is a content change.
 

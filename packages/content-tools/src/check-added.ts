@@ -7,6 +7,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { aksharas } from '@othertongue/lang-te/text';
 import type { BatchRow, BatchSet } from './batches.ts';
+import { rowKey } from './check-questions.ts';
 import type { VersionedFile } from './check-states.ts';
 import type { Corpus, Evidence, Form, KinRule, Verification } from './records.ts';
 import type { Report } from './report.ts';
@@ -111,7 +112,7 @@ function checkCitedRow(
 /**
  * Run the rules on the items that one record adds. `base` is undefined for a new file, so every
  * item of a new file is added. `batches` holds the batch files of the base. `closed` holds the
- * rows of the questions that this change closes.
+ * keys (`rowKey`) of the rows of the questions that this change closes.
  */
 export function checkAdded(
   { file, rec }: VersionedFile,
@@ -132,10 +133,10 @@ export function checkAdded(
     const fail = (field: string, problem: string) =>
       report.error(file, rec.id, `verification.evidence[${i}].${field}`, problem);
     if (item.revision !== rec.revision) fail('revision', wrongRevision(item.revision));
-    if (item.covers.length === 0 && !closed.has(item.item)) {
+    if (item.covers.length === 0 && !closed.has(rowKey(item.batch, item.item))) {
       fail(
         'covers',
-        `new evidence: covers is empty, so the item must close a question: remove from questions an ID that names row ${item.item} (change rule 9)`,
+        `new evidence: covers is empty, which is allowed only if the item closes a question in this change, and no question with row ${item.item} closes here (change rule 9: the change removes an ID that names the row, and every row of the ID is answered at the base; a new record closes none)`,
       );
     }
     const valid = new Set(item.covers.flatMap((aspect) => targetsFor(aspect, rec)));

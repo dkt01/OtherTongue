@@ -26,6 +26,9 @@ export interface BatchSet {
   files: Map<string, BatchFile>;
 }
 
+/** A batch row ID in the `B<n>-` form, and a batch question ID. Group 1 is the batch number. */
+export const BATCH_ID = /^B([0-9]+)-[0-9]{2,3}[a-z]?$/;
+
 const NOT_AN_ANSWER = new Set(['', 'not sure', 'unknown', 'skipped', '?', '-']);
 
 /** Rule 4: trim, lower case, drop one trailing `.`, and it must not be empty or a non-answer. */
@@ -57,7 +60,7 @@ export function rowIdFits(id: string, batch: string | null): boolean {
     // The short form is only for the two batches written before the ADR (rule 2).
     return (batch === '1' || batch === '2') && /^[A-Z][0-9]{1,2}[a-z]?$/.test(id);
   }
-  return /^[A-Z][0-9]{1,2}[a-z]?$/.test(id) || /^B[0-9]+-[0-9]{2,3}[a-z]?$/.test(id);
+  return /^[A-Z][0-9]{1,2}[a-z]?$/.test(id) || BATCH_ID.test(id);
 }
 
 /** Parse one batch file. Pure, so it is easy to test. */

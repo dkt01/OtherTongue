@@ -159,6 +159,20 @@ describe('spec and pending question IDs (head check)', () => {
     assertOneError(headErrors('spec-rom-R999'), /does not appear/);
   });
 
+  test('a part before a hyphen is not a whole word', () => {
+    // The spec has K-2 and no K.
+    assertOneError(withSpecs('spec-kin-K'), /"K" does not appear in docs\/specs\/kinship\.md/);
+  });
+
+  test('a spec document that cannot be read stops the run and names the file', () => {
+    const tree = validTree();
+    ask(tree, 'spec-rom-R13');
+    assert.throws(
+      () => validateContent({ root: reusedTree(tree), schemaDir, specsDir: tempFolder() }),
+      /cannot read the spec document .*romanization\.md/,
+    );
+  });
+
   test('a pending ID needs only its schema pattern', () => {
     assert.deepEqual(headErrors('pending-anything'), []);
   });
@@ -211,7 +225,7 @@ describe('closing a question (change rule 9)', () => {
   test('a group with one unanswered case cannot close', () => {
     assertOneError(
       run(['B3-01'], half, (head) => change(head, [], [item('B3-01a')])),
-      /"B3-01" cannot close: not answered: B3-01b/,
+      /"B3-01" cannot close: not answered at the base: B3-01b;/,
     );
   });
 
@@ -222,6 +236,35 @@ describe('closing a question (change rule 9)', () => {
         /"B3-01" cannot close: add an evidence item/,
       );
     }
+  });
+
+  test('the last answer and the close of its question are not in one change', () => {
+    const lines = run(['B3-01'], half, (head) => {
+      batch(head, answered);
+      change(head, [], [item('B3-01a')]);
+    });
+    assertOneError(
+      lines,
+      /"B3-01" cannot close: not answered at the base: B3-01b; merge the answer/,
+    );
+  });
+
+  test('a new open row in the same change keeps the group open', () => {
+    const lines = run(['B3-01'], answered, (head) => {
+      batch(head, { ...answered, 'B3-01c': '' });
+      change(head, [], [item('B3-01a')]);
+    });
+    assertOneError(lines, /"B3-01" cannot close: not answered at the base: B3-01c/);
+  });
+
+  test('evidence cites a row by its batch file and row ID', () => {
+    const lines = run(['B3-01'], answered, (head) =>
+      change(head, [], [item('B3-01a', { batch: '2026-12-06-batch2' })]),
+    );
+    assert.ok(
+      lines.some((l) => /"B3-01" cannot close: add an evidence item/.test(l)),
+      lines.join('\n'),
+    );
   });
 
   test('the removal of a spec ID or a pending ID is always allowed', () => {
@@ -246,8 +289,15 @@ describe('replacing a question (change rule 10)', () => {
     assert.deepEqual(replace(['B9-01'], ['pending-bava']), []);
   });
 
+  test('one new ID can replace more than one unanswered ID', () => {
+    assert.deepEqual(replace(['B3-01', 'B3-02'], ['pending-bava']), []);
+  });
+
   test('a removal with no replacement is an error', () => {
-    assertOneError(replace(['B3-02'], []), /"B3-02" cannot close: not answered: B3-02/);
+    assertOneError(
+      replace(['B3-02'], []),
+      /"B3-02" cannot close: not answered at the base: B3-02;/,
+    );
     assertOneError(replace(['B9-01'], []), /"B9-01" names no batch row/);
   });
 
@@ -278,7 +328,10 @@ describe('an evidence item with an empty covers', () => {
       (head) => change(head, [], [item('B3-01'), empty('B3-02')]),
       before(['B3-01'], rows),
     );
-    assertOneError(result.errorLines, /evidence\[1\]\.covers: .*must close a question/);
+    assertOneError(
+      result.errorLines,
+      /evidence\[1\]\.covers: .*no question with row B3-02 closes here/,
+    );
   });
 
   test('it is an error in a new record', () => {

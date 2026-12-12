@@ -5,13 +5,12 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { splitRow } from './batches.ts';
+import { BATCH_ID, splitRow } from './batches.ts';
 import type { BatchRow, BatchSet } from './batches.ts';
 import type { VersionedFile } from './check-states.ts';
-import type { Corpus, Evidence } from './records.ts';
+import type { Corpus } from './records.ts';
 import type { Report } from './report.ts';
 
-const BATCH_ID = /^B([0-9]+)-[0-9]{2,3}[a-z]?$/;
 const SPEC_ID = /^spec-(rom|kin|kbd)-(.+)$/;
 const SPEC_FILES: Record<string, string> = {
   rom: 'romanization.md',
@@ -21,17 +20,21 @@ const SPEC_FILES: Record<string, string> = {
 
 const isBatchId = (id: string): boolean => BATCH_ID.test(id);
 
+/** The key of one row: its batch file and row ID, as an evidence item cites it. */
+export const rowKey = (batch: string, item: string): string => `${batch}/${item}`;
+
 /**
  * The rows that a batch question ID names: the row with that ID, and for an ID with no letter also
- * every row with that ID plus one letter.
+ * every row with that ID plus one letter. `batch` is the name of the batch file of the row.
  */
-export function namedRows(id: string, batches: BatchSet): BatchRow[] {
+export function namedRows(id: string, batches: BatchSet): (BatchRow & { batch: string })[] {
   const group = /[0-9]$/.test(id);
-  const out: BatchRow[] = [];
+  const out: (BatchRow & { batch: string })[] = [];
   for (const file of batches.files.values()) {
     for (const row of file.rows.values()) {
       const rest = row.id.slice(id.length);
-      if (row.id === id || (group && row.id.startsWith(id) && /^[a-z]$/.test(rest))) out.push(row);
+      if (row.id === id || (group && row.id.startsWith(id) && /^[a-z]$/.test(rest)))
+        out.push({ ...row, batch: file.name });
     }
   }
   return out;
@@ -51,9 +54,12 @@ export function plannedIds(kinshipSpec: string): Set<string> {
   return ids;
 }
 
-/** True if `text` holds `part` as a whole word, so that `R1` is not found in `R13`. */
+/**
+ * True if `text` holds `part` as a whole word, so that `R1` is not found in `R13`. A `-` is a part
+ * of a word, so that `K` is not found in `K-2`.
+ */
 function hasWord(text: string, part: string): boolean {
-  return new RegExp(`(?<![A-Za-z0-9])${part}(?![A-Za-z0-9])`).test(text);
+  return new RegExp(`(?<![A-Za-z0-9-])${part}(?![A-Za-z0-9-])`).test(text);
 }
 
 /** The head check of each question ID. `specsDir` is the folder of the spec documents. */
@@ -62,10 +68,12 @@ export function checkQuestions(corpus: Corpus, specsDir: string, report: Report)
   const spec = (name: string): string => {
     let text = texts.get(name);
     if (text === undefined) {
+      const path = join(specsDir, name);
       try {
-        text = readFileSync(join(specsDir, name), 'utf8');
-      } catch {
-        text = ''; // Then no ID is found in it, and each one is an error.
+        text = readFileSync(path, 'utf8');
+      } catch (cause) {
+        // Not an error of the content: the tool cannot do the check (exit code 2).
+        throw new Error(`cannot read the spec document ${path}`, { cause });
       }
       texts.set(name, text);
     }
@@ -118,13 +126,18 @@ export function checkQuestions(corpus: Corpus, specsDir: string, report: Report)
  * Change rules 9 and 10: each batch question ID that a change removes from `questions` is closed
  * (every row of it is answered, and evidence of the record cites one) or replaced by a new batch
  * or `pending-*` ID (the old ID names no row, or a row that is not answered). The removal of a spec
- * or `pending-*` ID is always allowed. Returns the row IDs of the closed questions: only they can
- * have new evidence with an empty `covers`.
+ * or `pending-*` ID is always allowed. Returns the keys (`rowKey`) of the rows of the closed
+ * questions: only they can have new evidence with an empty `covers`.
+ *
+ * The rows that an ID names are those of `batches` (the head), so that a new open row keeps its
+ * group open. A row is answered only if `baseBatches` has it answered: an answer and the close of
+ * its question are never in one change.
  */
 export function checkQuestionChanges(
   { file, rec }: VersionedFile,
   base: Record<string, unknown>,
   batches: BatchSet,
+  baseBatches: BatchSet,
   report: Report,
 ): Set<string> {
   const { questions = [], verification } = rec as VersionedFile['rec'] & { questions?: string[] };
@@ -132,15 +145,19 @@ export function checkQuestionChanges(
   const replacements = questions.filter(
     (id) => !before.includes(id) && (isBatchId(id) || id.startsWith('pending-')),
   );
-  const cited = new Set((verification.evidence as Evidence[]).map((e) => e.item));
+  const cited = new Set(verification.evidence.map((e) => rowKey(e.batch, e.item)));
   const closed = new Set<string>();
 
   for (const id of new Set(before)) {
     if (!isBatchId(id) || questions.includes(id)) continue;
     const rows = namedRows(id, batches);
-    const answered = rows.length > 0 && rows.every((row) => row.answered);
-    if (answered && rows.some((row) => cited.has(row.id))) {
-      for (const row of rows) closed.add(row.id);
+    const open = rows.filter(
+      (row) => !baseBatches.files.get(row.batch)?.rows.get(row.id)?.answered,
+    );
+    const answered = rows.length > 0 && open.length === 0;
+    const keys = rows.map((row) => rowKey(row.batch, row.id));
+    if (answered && keys.some((key) => cited.has(key))) {
+      for (const key of keys) closed.add(key);
       continue;
     }
     if (!answered && replacements.length > 0) continue;
@@ -149,8 +166,8 @@ export function checkQuestionChanges(
     if (rows.length === 0) {
       problem = `"${id}" names no batch row, so it cannot close; replace it with a batch question ID or a pending-* ID (change rule 10)`;
     } else if (!answered) {
-      const open = rows.filter((row) => !row.answered).map((row) => row.id);
-      problem = `"${id}" cannot close: not answered: ${open.join(', ')}; keep it, or replace it with a batch question ID or a pending-* ID (change rules 9 and 10)`;
+      const ids = open.map((row) => row.id).join(', ');
+      problem = `"${id}" cannot close: not answered at the base: ${ids}; merge the answer first and close the question in a later change, or keep it, or replace it with a batch question ID or a pending-* ID (change rules 9 and 10)`;
     } else {
       problem = `"${id}" cannot close: add an evidence item for one of its rows (${rows.map((row) => row.id).join(', ')}); an answered question cannot be replaced (change rules 9 and 10)`;
     }

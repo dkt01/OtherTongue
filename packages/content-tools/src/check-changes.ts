@@ -194,8 +194,13 @@ export function checkChanges(
     checkAppendOnly(loaded, migrated.record, report);
     checkShippedState(loaded, migrated.record, shipped, report);
     checkStates(loaded, migrated.record, corpus, shipped, report);
-    // The head rows: a question closes on the answers as they are after the change.
-    const closed = checkQuestionChanges(loaded, migrated.record, corpus.batches, report);
+    const closed = checkQuestionChanges(
+      loaded,
+      migrated.record,
+      corpus.batches,
+      base.batches,
+      report,
+    );
     checkAdded(loaded, migrated.record, base.batches, corpus, closed, report);
   }
 }
