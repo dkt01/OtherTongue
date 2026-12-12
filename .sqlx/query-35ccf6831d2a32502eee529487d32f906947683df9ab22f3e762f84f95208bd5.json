@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO reviewer_profiles (role_id) VALUES ('ns-2')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "35ccf6831d2a32502eee529487d32f906947683df9ab22f3e762f84f95208bd5"
+}

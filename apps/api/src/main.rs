@@ -6,7 +6,7 @@ use othertongue_api::auth::cookie::CookieConfig;
 use othertongue_api::auth::invite::ValidDays;
 use othertongue_api::auth::rate_limits::{Clock, RateLimits};
 use othertongue_api::cli::{self, Command};
-use othertongue_api::config::{CommandConfig, Config};
+use othertongue_api::config::{CommandConfig, Config, reviewer_contact_email_from_env};
 use othertongue_api::db;
 use othertongue_api::mail::Mailer;
 use othertongue_api::state::AppState;
@@ -25,6 +25,12 @@ async fn main() -> ExitCode {
     let result = match command {
         Command::Serve => serve().await,
         Command::InviteCreate { days } => create_invite(days).await,
+        Command::ReviewerGrant {
+            username,
+            role_id,
+            rebind,
+        } => grant_reviewer(&username, &role_id, rebind).await,
+        Command::ReviewerRevoke { username } => revoke_reviewer(&username).await,
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -43,6 +49,33 @@ async fn create_invite(days: ValidDays) -> Result<(), Box<dyn std::error::Error>
     let pool = db::connect(&config.database_url).await?;
     cli::create_invite(&pool, days, &mut std::io::stdout()).await?;
     pool.close().await;
+    Ok(())
+}
+
+/// Run `reviewer grant`. The message and the log go to standard error.
+async fn grant_reviewer(
+    username: &str,
+    role_id: &str,
+    rebind: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let config = CommandConfig::from_env()?;
+    let contact = reviewer_contact_email_from_env()?;
+    init_logs(config.json_logs, std::io::stderr);
+    let pool = db::connect(&config.database_url).await?;
+    let message = cli::grant_reviewer(&pool, contact.as_ref(), username, role_id, rebind).await?;
+    pool.close().await;
+    eprintln!("{message}");
+    Ok(())
+}
+
+/// Run `reviewer revoke`.
+async fn revoke_reviewer(username: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let config = CommandConfig::from_env()?;
+    init_logs(config.json_logs, std::io::stderr);
+    let pool = db::connect(&config.database_url).await?;
+    let message = cli::revoke_reviewer(&pool, username).await?;
+    pool.close().await;
+    eprintln!("{message}");
     Ok(())
 }
 
@@ -95,6 +128,12 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     if config.lacks_trusted_proxy() {
         tracing::warn!(
             "OT_TRUSTED_PROXY is not set. Behind a reverse proxy, all users then have the address of the proxy and share its rate limits"
+        );
+    }
+
+    if config.reviewer_contact_email.is_none() {
+        tracing::warn!(
+            "OT_REVIEWER_CONTACT_EMAIL is not set. The review portal shows no contact address, and reviewer grant refuses to run"
         );
     }
 

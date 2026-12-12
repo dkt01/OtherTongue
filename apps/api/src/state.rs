@@ -37,7 +37,7 @@ pub struct AppState {
     /// The origin of the app (`OT_PUBLIC_ORIGIN`). A state-changing request
     /// must come from it. With `None`, the API refuses each one.
     pub public_origin: Option<Arc<str>>,
-    /// Counters of the rate limits of the sign-in routes.
+    /// Counters of the rate limits of the sign-in and review routes.
     pub limits: Limiter,
     /// The address of the proxy whose `X-Forwarded-For` the API reads
     /// (`OT_TRUSTED_PROXY`).

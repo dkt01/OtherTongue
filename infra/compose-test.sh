@@ -22,7 +22,7 @@ export OT_PUBLIC_ORIGIN=https://app.example.test
 unset OT_SMTP_HOST OT_SMTP_PORT OT_SMTP_TLS OT_SMTP_ALLOW_PLAINTEXT OT_SMTP_USER \
   OT_SMTP_PASSWORD_SECRET_PATH OT_MAIL_FROM OT_MAIL_REPLY_TO
 # The minimum app build also starts unset.
-unset OT_MIN_APP_BUILD
+unset OT_MIN_APP_BUILD OT_REVIEWER_CONTACT_EMAIL
 # The real value is the address of the front proxy stand-in, which does not exist yet.
 export OT_FRONT_PROXY_RANGE=192.0.2.1/32
 app_password=test-only-app

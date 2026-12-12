@@ -4,6 +4,11 @@
 //! Without a valid session the request gets `401 unauthenticated`, and the
 //! handler does not run. A test lists the public routes: each other route must
 //! take this extractor (deny by default).
+//!
+//! A route that needs a role takes [`RequireRole`] in place of [`CurrentUser`]:
+//! a signed-in user without the role gets `403 forbidden`.
+
+use std::marker::PhantomData;
 
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
@@ -92,6 +97,43 @@ impl FromRequestParts<AppState> for CurrentUser {
             roles,
             deletion_notice: row.deletion_notice,
             session_id_hash: id_hash,
+        })
+    }
+}
+
+/// A role that a route can require.
+pub trait RequiredRole: Send {
+    /// The role.
+    const ROLE: Role;
+}
+
+/// The marker of [`Role::Reviewer`].
+pub struct Reviewer;
+
+impl RequiredRole for Reviewer {
+    const ROLE: Role = Role::Reviewer;
+}
+
+/// The signed-in user of a request, who has the role of `R`. The role comes
+/// from the database on each request, so a revoke has effect on the next one.
+#[derive(Debug, Clone)]
+pub struct RequireRole<R> {
+    /// The account behind the session.
+    pub user: CurrentUser,
+    role: PhantomData<R>,
+}
+
+impl<R: RequiredRole> FromRequestParts<AppState> for RequireRole<R> {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, ApiError> {
+        let user = CurrentUser::from_request_parts(parts, state).await?;
+        if !user.roles.contains(&R::ROLE) {
+            return Err(ApiError::Forbidden);
+        }
+        Ok(Self {
+            user,
+            role: PhantomData,
         })
     }
 }

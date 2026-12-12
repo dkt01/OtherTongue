@@ -346,7 +346,7 @@ Request: `{"terms_version": string}`.
 1. The API reads `OT_REVIEWER_CONTACT_EMAIL` at start. It is optional. A set value must pass the rules of auth spec section 3.3: ASCII, at most 254 bytes, and it parses as `lettre::Address`. A wrong value stops the start, and the error names the variable. A blank value counts as not set.
 2. If it is not set, the API logs a `warn` at start, and the queue returns `contact_email: null`. `reviewer grant` refuses to run without it (section 9.2). So a reviewer cannot start with no contact address.
 3. The address is not a secret. It is not in the release (human answer in bead OtherTongue-fx8t.11). The web app shows it on the Part 2 page of the notice.
-4. [configuration.md, Planned settings](../configuration.md#planned-settings) lists it now. Bead OtherTongue-fx8t.17 moves it into the API table and adds it to `.env.example`.
+4. [configuration.md, API](../configuration.md#api) lists it, and `.env.example` and the Compose stack pass it.
 
 ### 2.8 `PUT /api/v1/review/comments/{client_comment_id}`
 
@@ -1023,4 +1023,4 @@ The ADR wins over older bead text (ADR-0016, "Follow-up"). `pm` updates these be
 - [specs/auth.md](auth.md): conventions, rate limits, the security log, the admin command pattern
 - [docs/review-email.md](../review-email.md): the email path and `review:parse`
 - [docs/legal/reviewer-notice.md](../legal/reviewer-notice.md): notice, terms version, retention promises
-- [configuration.md, Planned settings](../configuration.md#planned-settings): `OT_REVIEWER_CONTACT_EMAIL`
+- [configuration.md, API](../configuration.md#api): `OT_REVIEWER_CONTACT_EMAIL`

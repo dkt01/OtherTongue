@@ -79,6 +79,13 @@ pub enum ApiError {
     /// tell whether the account exists.
     #[error("invalid credentials")]
     InvalidCredentials,
+    /// The signed-in user does not have the role of the route.
+    #[error("forbidden")]
+    Forbidden,
+    /// The terms version is not the current one
+    /// (`docs/specs/review-portal.md` section 2.6).
+    #[error("invalid terms version")]
+    InvalidTermsVersion,
     /// A rate limit or a quota is reached. The client keeps its data and
     /// waits `retry_after` seconds.
     #[error("rate limited")]
@@ -139,6 +146,10 @@ impl ApiError {
             Self::InvalidEmail => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_email"),
             Self::Unauthenticated => (StatusCode::UNAUTHORIZED, "unauthenticated"),
             Self::InvalidCredentials => (StatusCode::UNAUTHORIZED, "invalid_credentials"),
+            Self::Forbidden => (StatusCode::FORBIDDEN, "forbidden"),
+            Self::InvalidTermsVersion => {
+                (StatusCode::UNPROCESSABLE_ENTITY, "invalid_terms_version")
+            }
             Self::RateLimited { .. } => (StatusCode::TOO_MANY_REQUESTS, "rate_limited"),
             Self::StepUpFailed => (StatusCode::FORBIDDEN, "step_up_failed"),
             Self::InvalidRecovery => (StatusCode::BAD_REQUEST, "invalid_recovery"),
@@ -283,6 +294,8 @@ mod tests {
             (ApiError::InvalidEmail, 422, "invalid_email"),
             (ApiError::Unauthenticated, 401, "unauthenticated"),
             (ApiError::InvalidCredentials, 401, "invalid_credentials"),
+            (ApiError::Forbidden, 403, "forbidden"),
+            (ApiError::InvalidTermsVersion, 422, "invalid_terms_version"),
             (
                 ApiError::RateLimited {
                     limit: "test",

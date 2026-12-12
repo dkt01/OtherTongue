@@ -387,6 +387,16 @@ export type StoredEvent = {
 };
 
 /**
+ * Request body of `POST /api/v1/review/terms`.
+ */
+export type TermsRequest = {
+    /**
+     * The version of the terms text that the app showed.
+     */
+    terms_version: string;
+};
+
+/**
  * Request body of `POST /api/v1/auth/email/verify`. It holds a secret, so it
  * has no `Debug`.
  */
@@ -944,6 +954,59 @@ export type SignupResponses = {
 };
 
 export type SignupResponse2 = SignupResponses[keyof SignupResponses];
+
+export type AcceptTermsData = {
+    body: TermsRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/review/terms';
+};
+
+export type AcceptTermsErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read
+     */
+    400: ErrorBody;
+    /**
+     * `unauthenticated`: no valid session
+     */
+    401: ErrorBody;
+    /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `forbidden`: the user does not have the `reviewer` role
+     */
+    403: ErrorBody;
+    /**
+     * `payload_too_large`: the body is larger than 16 KiB
+     */
+    413: ErrorBody;
+    /**
+     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     */
+    415: ErrorBody;
+    /**
+     * `invalid_terms_version`: not the current version. Or `invalid_body`
+     */
+    422: ErrorBody;
+    /**
+     * `rate_limited`: a rate limit is reached. Try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+};
+
+export type AcceptTermsError = AcceptTermsErrors[keyof AcceptTermsErrors];
+
+export type AcceptTermsResponses = {
+    /**
+     * The acceptance is stored
+     */
+    204: void;
+};
+
+export type AcceptTermsResponse = AcceptTermsResponses[keyof AcceptTermsResponses];
 
 export type PullEventsData = {
     body?: never;

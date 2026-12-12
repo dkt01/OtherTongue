@@ -735,6 +735,28 @@ A code expires after 14 days. To choose another time, add `--days <1 to 90>` at 
 
 The command also writes one log line with `invite_created`. It shows in your terminal, not in the container log. The event also goes to the security log in the database ([sign-in spec](specs/auth.md) section 9). If the command prints server log lines and no code, the API image is older than this command: deploy a newer [release](#make-a-release).
 
+### Give and remove the reviewer role
+
+A native speaker reviews content with an account that has the role `reviewer` ([review portal spec](specs/review-portal.md#92-reviewers-bead-othertongue-fx8t17)). No web page gives the role: you give it on the Docker host. The person signs up first, with an [invite code](#make-an-invite-code).
+
+1. Set [`OT_REVIEWER_CONTACT_EMAIL`](configuration.md#api) in `infra/.env` or in the Portainer stack environment. It is the address that reviewers write to. Then start the stack again. `reviewer grant` refuses to run without it.
+2. Find the name of the API container, as for an [invite code](#make-an-invite-code).
+3. Give the role. Use the username of the account and a role ID, for example `ns-1`. The role ID is public: it goes into the content files. Do not use a name of the person. It has lowercase letters and digits in parts joined by `-`, starts with a letter and has at most 32 characters.
+
+   ```sh
+   docker exec <api container> /usr/local/bin/othertongue-api reviewer grant <username> <role ID>
+   ```
+
+4. To remove the role, run this command. It has effect on the next request of the person. The account keeps its role ID, so a later `grant` with the same role ID gives the role again.
+
+   ```sh
+   docker exec <api container> /usr/local/bin/othertongue-api reviewer revoke <username>
+   ```
+
+A role ID belongs to one account, and an account has one role ID. No other person ever gets the role ID, also after the account is deleted. There is one exception. If the same person has a new account because the old one was deleted, add `--rebind` to the `grant` command. First check that it is the same person ([ADR-0016](adr/0016-native-speaker-review-portal.md) section 3, rule 3).
+
+Exit code 0 means success, also when nothing had to change. 1 means an error, and the message says why. 2 means a wrong argument. Each change writes one log line, `reviewer_granted`, `reviewer_rebound` or `reviewer_revoked`, which shows in your terminal. The event also goes to the security log in the database ([sign-in spec](specs/auth.md#9-security-log)). The security log holds the account ID, not the role ID.
+
 ## Minimum app build
 
 `OT_MIN_APP_BUILD` is the oldest app build that the API accepts ([ADR-0015](adr/0015-api-versioning.md) section 4). A request from a lower build gets `400 update_required`, and the app will show "Update needed" (bead OtherTongue-uei.70). If the variable is not set, the API accepts every build. Raise it only to force users off a build that you cannot support. The format and the check are in [configuration.md](configuration.md#api) and [App build check](building.md#app-build-check).

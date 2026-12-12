@@ -13,6 +13,7 @@ pub mod error;
 pub mod extract;
 pub mod mail;
 mod origin;
+pub mod review;
 mod routes;
 pub mod state;
 pub mod sync;
@@ -209,6 +210,7 @@ pub(crate) mod tests {
                 "/api/v1/auth/reset/request",
                 "/api/v1/auth/session",
                 "/api/v1/auth/signup",
+                "/api/v1/review/terms",
                 "/api/v1/sync/events"
             ]
         );

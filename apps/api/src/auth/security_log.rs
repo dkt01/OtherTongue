@@ -87,6 +87,12 @@ pub enum Event {
     },
     /// The admin command made an invite code.
     InviteCreated,
+    /// The admin command gave an account the reviewer role.
+    ReviewerGranted,
+    /// The admin command gave a free role ID to a new account.
+    ReviewerRebound,
+    /// The admin command removed the reviewer role.
+    ReviewerRevoked,
 }
 
 impl Event {
@@ -104,6 +110,9 @@ impl Event {
             Self::PasswordReset => "password_reset",
             Self::RateLimited { .. } => "rate_limited",
             Self::InviteCreated => "invite_created",
+            Self::ReviewerGranted => "reviewer_granted",
+            Self::ReviewerRebound => "reviewer_rebound",
+            Self::ReviewerRevoked => "reviewer_revoked",
         }
     }
 
@@ -221,7 +230,10 @@ mod tests {
             Event::EmailVerified => Event::PasswordReset,
             Event::PasswordReset => Event::RateLimited { limit: "per_ip" },
             Event::RateLimited { .. } => Event::InviteCreated,
-            Event::InviteCreated => return None,
+            Event::InviteCreated => Event::ReviewerGranted,
+            Event::ReviewerGranted => Event::ReviewerRebound,
+            Event::ReviewerRebound => Event::ReviewerRevoked,
+            Event::ReviewerRevoked => return None,
         })
     }
 
