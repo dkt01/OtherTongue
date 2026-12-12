@@ -27,6 +27,7 @@ interface Parsed {
   tables: Table[];
 }
 
+/** Not `parseBatch`: this parser keeps the tables and the header lines, which the compare needs. */
 function parse(text: string): Parsed {
   const lines = text.split(/\r?\n/);
   const first = lines.findIndex((l) => l.trimStart().startsWith('|'));
@@ -61,6 +62,146 @@ function parse(text: string): Parsed {
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((c, i) => c === b[i]);
 const isEmpty = (c: string | undefined) => (c ?? '') === '';
+/** Pad a row to the header length, so a trailing empty cell left out of an open row is the same. */
+const pad = (row: string[], length: number) =>
+  row.length >= length ? row : [...row, ...Array<string>(length - row.length).fill('')];
+const isAudio = (batch: string | null) => /^A[0-9]+$/.test(batch ?? '');
+
+type Fail = (field: string, problem: string) => void;
+
+/** Rule 1: the `**Batch:**` and `**Reviewer:**` lines of the base do not change. */
+function checkLines(b: Parsed, h: Parsed, fail: Fail): void {
+  for (const label of FROZEN_LINES) {
+    const was = b.lines.get(label);
+    if (was !== undefined && h.lines.get(label) !== was) {
+      fail(
+        label.toLowerCase(),
+        `the **${label}:** line of a batch file of the base does not change (batch file rule 1)`,
+      );
+    }
+  }
+  if (h.tables.length < b.tables.length)
+    fail('', 'a table of a batch file of the base is removed (batch file rule 5)');
+}
+
+/** Rule 5 for a row that is in the same table at the base. */
+function checkOldRow(id: string, was: string[], row: string[], cols: number[], fail: Fail): void {
+  const field = `row ${id}`;
+  if (was.length !== row.length) {
+    fail(field, `the number of cells of row ${id} changes (batch file rule 5)`);
+    return;
+  }
+  if (cols.some((c) => !isEmpty(was[c]))) {
+    const c = was.findIndex((cell, i) => cell !== row[i]);
+    if (c !== -1) {
+      fail(
+        field,
+        `row ${id} has an answer in the base, so it is frozen; cell ${c + 1} changes (batch file rule 5)`,
+      );
+    }
+    return;
+  }
+  const other = was.findIndex((cell, i) => !cols.includes(i) && cell !== row[i]);
+  if (other !== -1) {
+    fail(
+      field,
+      `cell ${other + 1} of row ${id} is not an answer cell and does not change (batch file rule 5)`,
+    );
+  }
+  const filled = cols.filter((c) => !isEmpty(row[c])).length;
+  if (filled !== 0 && filled !== cols.length) {
+    fail(
+      field,
+      `a PR that fills the answer cells of row ${id} fills every answer cell of it (batch file rule 5)`,
+    );
+  }
+}
+
+/** Rules 2 and 5 for a row that is not in the same table at the base. */
+function checkNewRow(
+  id: string,
+  row: string[],
+  table: Table,
+  movedFromBase: boolean,
+  baseIds: Set<string>,
+  fail: Fail,
+): void {
+  const field = `row ${id}`;
+  if (movedFromBase) {
+    fail(field, `row ${id} of the base is now in another table (batch file rule 5)`);
+    return;
+  }
+  if (isEmpty(id) || baseIds.has(id)) return;
+  if (SHORT_ID.test(id)) {
+    fail(field, `a new row uses the B<n>- form, not the short form ${id} (batch file rule 2)`);
+  }
+  if (!table.answerCols.every((c) => isEmpty(row[c]))) {
+    fail(field, `a new row has an answer; its answer cells must be empty (batch file rule 5)`);
+  }
+}
+
+/** Rules 2 and 5 for one table of the head against the table at the same place at the base. */
+function checkTable(
+  n: number,
+  table: Table,
+  old: Table | undefined,
+  known: Set<string>,
+  baseIds: Set<string>,
+  fail: Fail,
+): void {
+  if (old && !same(old.header, table.header)) {
+    fail(
+      `table ${n + 1}`,
+      `the header row of a table of the base does not change: "${old.header.join(' | ')}" is now "${table.header.join(' | ')}" (batch file rule 5)`,
+    );
+    return;
+  }
+  if (table.answerCols.length === 0) return; // not a question table
+  const rowsOf = (t: Table | undefined) => {
+    const rows = new Map<string, string[]>();
+    for (const r of t?.rows ?? []) rows.set(r[0] ?? '', pad(r, t?.header.length ?? 0));
+    return rows;
+  };
+  const oldRows = rowsOf(old);
+  oldRows.delete('');
+  const newRows = rowsOf(table);
+  for (const id of oldRows.keys()) {
+    if (!newRows.has(id)) {
+      fail(
+        `row ${id}`,
+        `row ${id} of the base is removed from table ${n + 1}, or its row ID changes (batch file rule 5)`,
+      );
+    }
+  }
+  for (const [id, row] of newRows) {
+    const was = oldRows.get(id);
+    if (was && old) checkOldRow(id, was, row, old.answerCols, fail);
+    else checkNewRow(id, row, table, known.has(id), baseIds, fail);
+  }
+}
+
+/** The IDs of the rows of the question tables of a file of the base. */
+function knownIds(b: Parsed | undefined): Set<string> {
+  const known = new Set<string>();
+  for (const t of b?.tables ?? [])
+    if (t.answerCols.length > 0)
+      for (const r of t.rows) if (!isEmpty(r[0])) known.add(r[0] as string);
+  return known;
+}
+
+function compareFile(
+  report: Report,
+  name: string,
+  rel: string,
+  b: Parsed | undefined,
+  h: Parsed,
+  baseIds: Set<string>,
+): void {
+  const fail: Fail = (field, problem) => report.error(rel, name, field, problem);
+  if (b) checkLines(b, h, fail);
+  const known = knownIds(b);
+  h.tables.forEach((table, n) => checkTable(n, table, b?.tables[n], known, baseIds, fail));
+}
 
 export function checkBatchFiles(
   root: string,
@@ -70,99 +211,8 @@ export function checkBatchFiles(
 ): void {
   const baseIds = new Set<string>();
   for (const f of base.batches.files.values()) for (const id of f.rows.keys()) baseIds.add(id);
-  const isAudio = (batch: string | null) => /^A[0-9]+$/.test(batch ?? '');
-
-  const compare = (name: string, rel: string, b: Parsed | undefined, h: Parsed) => {
-    const fail = (field: string, problem: string) => report.error(rel, name, field, problem);
-    if (b) {
-      for (const label of FROZEN_LINES) {
-        const was = b.lines.get(label);
-        if (was !== undefined && h.lines.get(label) !== was) {
-          fail(
-            label.toLowerCase(),
-            `the **${label}:** line of a batch file of the base does not change (batch file rule 1)`,
-          );
-        }
-      }
-      if (h.tables.length < b.tables.length)
-        fail('', 'a table of a batch file of the base is removed (batch file rule 5)');
-    }
-    const baseTables = b?.tables ?? [];
-    const known = new Set<string>();
-    for (const t of baseTables) for (const r of t.rows) known.add(r[0] ?? '');
-    h.tables.forEach((table, n) => {
-      const old = baseTables[n];
-      if (old && !same(old.header, table.header)) {
-        fail(
-          `table ${n + 1}`,
-          `the header row of a table of the base does not change: "${old.header.join(' | ')}" is now "${table.header.join(' | ')}" (batch file rule 5)`,
-        );
-        return;
-      }
-      if (table.answerCols.length === 0) return; // not a question table
-      const oldRows = new Map<string, string[]>();
-      for (const r of old?.rows ?? []) if (!isEmpty(r[0])) oldRows.set(r[0] as string, r);
-      const newRows = new Map<string, string[]>();
-      for (const r of table.rows) newRows.set(r[0] ?? '', r);
-      for (const id of oldRows.keys()) {
-        if (!newRows.has(id)) {
-          fail(
-            `row ${id}`,
-            `row ${id} of the base is removed from table ${n + 1}, or its row ID changes (batch file rule 5)`,
-          );
-        }
-      }
-      for (const [id, row] of newRows) {
-        const was = oldRows.get(id);
-        if (!was) {
-          if (known.has(id)) {
-            fail(`row ${id}`, `row ${id} of the base is now in another table (batch file rule 5)`);
-          } else if (!isEmpty(id) && !baseIds.has(id)) {
-            if (SHORT_ID.test(id)) {
-              fail(
-                `row ${id}`,
-                `a new row uses the B<n>- form, not the short form ${id} (batch file rule 2)`,
-              );
-            }
-            if (!table.answerCols.every((c) => isEmpty(row[c]))) {
-              fail(`row ${id}`, `a new row has empty answer cells (batch file rule 5)`);
-            }
-          }
-          continue;
-        }
-        if (was.length !== row.length) {
-          fail(`row ${id}`, `the number of cells of row ${id} changes (batch file rule 5)`);
-          continue;
-        }
-        const cols = old!.answerCols;
-        const frozen = cols.some((c) => !isEmpty(was[c]));
-        if (frozen) {
-          const c = was.findIndex((cell, i) => cell !== row[i]);
-          if (c !== -1) {
-            fail(
-              `row ${id}`,
-              `row ${id} has an answer in the base, so it is frozen; cell ${c + 1} changes (batch file rule 5)`,
-            );
-          }
-          continue;
-        }
-        const other = was.findIndex((cell, i) => !cols.includes(i) && cell !== row[i]);
-        if (other !== -1) {
-          fail(
-            `row ${id}`,
-            `cell ${other + 1} of row ${id} is not an answer cell and does not change (batch file rule 5)`,
-          );
-        }
-        const filled = cols.filter((c) => !isEmpty(row[c])).length;
-        if (filled !== 0 && filled !== cols.length) {
-          fail(
-            `row ${id}`,
-            `a PR that fills the answer cells of row ${id} fills every answer cell of it (batch file rule 5)`,
-          );
-        }
-      }
-    });
-  };
+  const compare = (name: string, rel: string, b: Parsed | undefined, h: Parsed) =>
+    compareFile(report, name, rel, b, h, baseIds);
 
   for (const [name, text] of base.batchTexts) {
     const baseFile = base.batches.files.get(name);

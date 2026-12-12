@@ -71,7 +71,7 @@ describe('batch file change rules against the base', () => {
     const add = (answer: string) =>
       swap(B2, /(\| B2-01a \|)/, `| B2-30 | Sit | Q | ${answer} |\n$1`);
     passes(add(''));
-    fails(add('yes'), /new row has empty answer cells.*rule 5/);
+    fails(add('yes'), /new row has an answer; its answer cells must be empty.*rule 5/);
   });
 
   test('rule 5: filling an open row fills every answer cell, and nothing else', () => {
@@ -93,4 +93,61 @@ describe('batch file change rules against the base', () => {
 
   test('rule 5: a frozen row has no changed cell', () =>
     fails(swap(B1, /^(\| A1 \|.*\|) correct \|$/m, '$1 wrong |'), /A1.*frozen.*rule 5/));
+
+  test('rule 5: a table of the base is not removed', () => {
+    const two = (base: Tree) =>
+      base.set(B2, `${text(base, B2)}\n| # | Q | Your A |\n|---|---|---|\n| B2-40 | q | |\n`);
+    const cut = (head: Tree) =>
+      head.set(B2, text(head, B2).replace(/\n\| # \| Q \| Your A \|[\s\S]*$/, '\n'));
+    fails(cut, /table of a batch file of the base is removed.*rule 5/, two);
+  });
+
+  test('rule 5: a row of the base is not moved to another table', () => {
+    const two = (base: Tree) =>
+      base.set(
+        B2,
+        `${text(base, B2)}\n| # | Q | Your A |\n|---|---|---|\n| B2-40 | q | |\n\n| # | Q | Your A |\n|---|---|---|\n| B2-41 | q | |\n`,
+      );
+    const move = (head: Tree) =>
+      head.set(
+        B2,
+        text(head, B2)
+          .replace('| B2-41 | q | |', '| B2-40 | q | |')
+          .replace('| B2-40 | q | |\n\n', '| B2-41 | q | |\n\n'),
+      );
+    fails(move, /B2-4[01].*another table|B2-4[01].*removed from table/, two);
+  });
+
+  test('rule 5: the number of cells of a row does not change', () =>
+    fails(swap(B2, /^(\| B2-01a \|.*\|) \|$/m, '$1 | extra |'), /number of cells of row B2-01a/));
+
+  test('rule 5: an open row that lacks its last empty cell can be filled', () => {
+    const short = (base: Tree) =>
+      base.set(B2, text(base, B2).replace(/^(\| B2-01a \|.*\|) \|$/m, '$1'));
+    passes(swap(B2, /^(\| B2-01a \|.*\|)$/m, '$1 both |'), short);
+  });
+
+  test('rule 5: a new batch file has open rows only', () => {
+    const file = (answer: string) => (head: Tree) =>
+      head.set(
+        'review/2026-12-09-batch3.md',
+        `**Batch:** 3\n**Reviewer:** ns-1\n\n| # | Question | Your answer |\n|---|---|---|\n| B3-01 | q | ${answer} |\n`,
+      );
+    passes(file(''));
+    fails(file('yes'), /new row has an answer.*rule 5/);
+  });
+
+  test('an audio batch file of the base is skipped', () => {
+    const audio = (batch: string, row: string) =>
+      `**Batch:** ${batch}\n**Reviewer:** ns-1\n\n| Row | Your verdict |\n|---|---|\n${row}\n`;
+    const file = 'review/2026-12-10-audio.md';
+    const { errorLines } = compare(
+      (head) => head.set(file, audio('A8', '')),
+      (base) => base.set(file, audio('A9', '| A9-001 | approve |')),
+    );
+    assert.deepEqual(
+      errorLines.filter((l) => /batch file rule [125]\)/.test(l)),
+      [],
+    );
+  });
 });

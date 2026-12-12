@@ -437,9 +437,9 @@ Output and exit codes:
 | Shipped IDs (section 2, retired items rule 9) | A removed entry of `shipped-ids.json`, or a changed `first_pack`. A missing file at the base counts as empty. |
 | Batch file header lines (section 10, batch file rule 1) | A `**Batch:**` or `**Reviewer:**` line of a text batch file at the base that changes. A base file with no such line can add it once. Other header text, such as `**Date:**`, can change. |
 | Batch file row IDs (batch file rule 2) | A new row (not at the base) with the short ID form `^[A-Z][0-9]{1,2}[a-z]?$`. A new row uses the `B<n>-` form. |
-| Batch file tables and rows (batch file rule 5) | A deleted batch file. A removed table. A table header row that changes (tables match by position and header text). A base row that is removed, moved to another table, or has a changed row ID. A new row with a filled answer cell. A change to a cell that is not an answer cell, or to any cell of a frozen row (a row with an answer at the base). A fill of only some answer cells of an open row. |
+| Batch file tables, rows and files (batch file rule 5) | A deleted batch file. A removed table. A table header row that changes (tables match by position and header text). A base row that is removed, moved to another table, or has a changed row ID. A new row with a filled answer cell. A change to a cell that is not an answer cell, or to any cell of a frozen row (a row with an answer at the base). A fill of only some answer cells of an open row. |
 
-The batch file rules cover the text batch files (`**Batch:** <n>`). Audio batch files (`A<n>`) have their own rules ([Audio rules](#audio-rules)). The repair of a duplicate is not done yet, so any change of a `**Batch:**` line or of a row ID is an error. The one-time edit of batch 2 (the `#` column and row `B2-20`) is already on `main` (PR #54), so the validator has no exception for it. Every compare trims each cell and collapses runs of spaces, so a change of format alone is not an error.
+The batch file rules cover the text batch files (`**Batch:** <n>`). Audio batch files (`A<n>`) have their own rules ([Audio rules](#audio-rules)). The repair of a duplicate is not done yet, so any change of a `**Batch:**` line or of a row ID is an error. PR #54 already puts the one-time edit of batch 2 on `main`. The validator has no exception for it. Every compare trims each cell and collapses runs of spaces, so a change of format alone is not an error.
 
 A content change is any change of the parsed JSON, with these exceptions:
 
@@ -546,7 +546,7 @@ Notes:
 
 - The rest of check 9:
   - Question ID kinds, and closing and replacing a question (bead OtherTongue-i3w.57).
-  - Repair of a duplicate and the audio open-row fill (bead OtherTongue-i3w.58). Until then, a changed `**Batch:**` line or row ID is an error.
+  - Repair of a duplicate and the audio open-row fill (bead OtherTongue-i3w.58). Until then, a changed **Batch:** line or row ID in a text batch file is an error.
   - The verification report and the list of items that are ready for `native-verified` (bead OtherTongue-i3w.59).
   - The git-history warning and the re-promotion history (bead OtherTongue-i3w.60).
 - The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
