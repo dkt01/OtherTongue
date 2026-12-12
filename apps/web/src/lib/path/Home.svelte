@@ -237,8 +237,23 @@
   </div>
 {/snippet}
 
+<!-- After the heading, so that a screen reader that starts there reads it. -->
+{#snippet notice()}
+  {#if auth.deletionNotice}
+    <!-- After each sign-in of an account with no verified email (ADR-0004 section 9). -->
+    <div class="notice">
+      <p>
+        <strong>Your account has no verified email address.</strong> We delete an account after 18 months
+        with no sign-in. With a verified email address, we warn you first.
+      </p>
+      <button type="button" class="button" onclick={closeNotice}>Not now</button>
+    </div>
+  {/if}
+{/snippet}
+
 {#snippet pageHeading()}
   <h1 tabindex="-1" data-focus="heading">{heading}</h1>
+  {@render notice()}
   {#if script}
     <p>Letters and reading. You do not need the speaking lessons first.</p>
   {/if}
@@ -330,19 +345,10 @@
     <UpdateNotice onlater={() => void focus('heading', 'lesson-heading')} />
   {/if}
   <main id="content" tabindex="-1" data-focus="content">
-    {#if auth.deletionNotice}
-      <!-- After each sign-in of an account with no verified email (ADR-0004 section 9). -->
-      <div class="notice">
-        <p>
-          <strong>Your account has no verified email address.</strong> We delete an account after 18 months
-          with no sign-in. With a verified email address, we warn you first.
-        </p>
-        <button type="button" class="button" onclick={closeNotice}>Not now</button>
-      </div>
-    {/if}
     {#if phase !== 'ready'}
       <div class="page">
         <h1 tabindex="-1" data-focus="heading">{heading}</h1>
+        {@render notice()}
         <p role="status">{phase === 'loading' ? announcement : ''}</p>
         {#if phase === 'loading'}
           <div aria-hidden="true">
@@ -378,6 +384,7 @@
           Back to list
         </button>
         {@render card(selected!, 1)}
+        {@render notice()}
       </div>
     {:else if wide}
       <div class="panes">

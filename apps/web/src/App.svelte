@@ -25,6 +25,8 @@
   let route = $state.raw(parseHomePath(location.pathname));
   /** The page before goes away with the focused control, so the new one must take the focus. */
   let returned = $state(false);
+  /** The username that the sign-in form starts with, from the sign-up form. */
+  let prefill = $state('');
 
   /** The form that shows in place of the page, or `null`. With no user, every path shows one. */
   const authForm = $derived.by(() => {
@@ -46,8 +48,9 @@
   const FROM_LIST = 'otFromList';
 
   /** To a page that is not a home page or a lesson. */
-  function go(to: string) {
+  function go(to: string, username = '') {
     returned = true;
+    prefill = username;
     history.pushState(null, '', to);
     path = to;
     lessonId = null;
@@ -66,12 +69,15 @@
     returned = true;
   }
 
-  /** After a sign-in or a sign-up. A path to a page stays, for example a lesson. */
+  /**
+   * After a sign-in or a sign-up. A path to a page stays, for example a lesson. The effect above
+   * leaves the sign-in and sign-up paths.
+   */
   function signedIn() {
     returned = true;
+    prefill = '';
     lessonId = lessonInPath();
-    if (path === SIGN_IN_PATH || path === SIGN_UP_PATH) goHome();
-    else route = parseHomePath(path);
+    route = parseHomePath(location.pathname);
   }
 
   function navigate(to: HomeRoute) {
@@ -149,9 +155,14 @@
 {:else if authForm === 'signUp'}
   <SignUp focusOnShow={returned} onnavigate={go} ondone={signedIn} />
 {:else if authForm === 'signIn'}
-  <SignIn focusOnShow={returned} onnavigate={go} ondone={signedIn} />
+  <SignIn {prefill} focusOnShow={returned} onnavigate={go} ondone={signedIn} />
 {:else if path === SETTINGS_PATH}
-  <SettingsScreen focusOnShow={returned} onnavigate={go} ontab={openTab} />
+  <SettingsScreen
+    focusOnShow={returned}
+    onnavigate={go}
+    ontab={openTab}
+    onsignout={() => (returned = true)}
+  />
 {:else if lessonId}
   <!-- The player, the engine and the Telugu answer rules load only for a lesson. -->
   {#key lessonId}

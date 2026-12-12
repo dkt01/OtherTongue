@@ -8,14 +8,19 @@ export interface FormError {
   /** The field to mark. `null`: the failure is of the whole form. */
   field: Field | null;
   text: string;
+  /** Offer a sign-in with this username: the account can be the learner's own. */
+  signInAs?: string;
 }
 
 const FIELD_ERRORS: Record<string, [Field, string]> = {
   invalid_invite: ['invite_code', 'This invite code does not work. Ask for a new one.'],
-  username_taken: ['username', 'That username is taken. Choose another.'],
+  username_taken: [
+    'username',
+    'That username is taken. Choose another. If you just made this account, sign in.',
+  ],
   invalid_username: [
     'username',
-    'Use 3 to 32 letters or numbers, all from one alphabet. You can also use _ - and . between ' +
+    'Use 3 to 32 letters or numbers, all from one alphabet. You can also use _, - and . between ' +
       'them. Some names are reserved. If the app does not accept your name, choose another.',
   ],
   weak_password: ['password', 'Use 12 characters or more, and do not use a common password.'],
@@ -31,9 +36,21 @@ export function waitText(seconds: number): string {
   return `${count} ${unit}${count === 1 ? '' : 's'}`;
 }
 
-export function formError(failure: Failure, screen: Screen, online: boolean): FormError {
+/**
+ * A sign-up whose answer got lost gives `username_taken` on the next try (ADR-0004 section 9,
+ * docs/specs/auth.md section 5.2). So that failure, and a new account with no session, offer a
+ * sign-in with `username`.
+ */
+export function formError(
+  failure: Failure,
+  screen: Screen,
+  online: boolean,
+  username = '',
+): FormError {
+  const offer = failure.code === 'username_taken' || failure.code === 'sign_in_needed';
+  const signInAs = screen === 'signUp' && offer ? username.trim() : undefined;
   const field = FIELD_ERRORS[failure.code];
-  if (field) return { field: field[0], text: field[1] };
+  if (field) return { field: field[0], text: field[1], signInAs };
   const text = (() => {
     switch (failure.code) {
       case 'invalid_credentials':
@@ -56,5 +73,5 @@ export function formError(failure: Failure, screen: Screen, online: boolean): Fo
         return 'Something went wrong. Try again in a moment.';
     }
   })();
-  return { field: null, text };
+  return { field: null, text, signInAs };
 }

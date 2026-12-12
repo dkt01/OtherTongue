@@ -22,6 +22,21 @@ describe('formError', () => {
     expect(error.text).toMatch(/^[A-Z].*\.$/);
   });
 
+  // The answer of a sign-up can get lost. The next try then finds the name taken, by the learner.
+  it.each(['username_taken', 'sign_in_needed'])(
+    'offers a sign-in with the name after %s at sign-up only',
+    (code) => {
+      expect(formError({ code }, 'signUp', true, ' Asha ').signInAs).toBe('Asha');
+      expect(formError({ code }, 'signIn', true, 'Asha').signInAs).toBeUndefined();
+    },
+  );
+
+  it('tells that the taken name can be the learner’s own', () => {
+    const error = formError({ code: 'username_taken' }, 'signUp', true, 'Asha');
+    expect(error.text).toContain('If you just made this account, sign in.');
+    expect(formError({ code: 'busy' }, 'signUp', true, 'Asha').signInAs).toBeUndefined();
+  });
+
   it('says how long to wait', () => {
     expect(formError({ code: 'rate_limited', retryAfter: 30 }, 'signIn', true).text).toBe(
       'Too many tries. Wait 30 seconds, then try again.',

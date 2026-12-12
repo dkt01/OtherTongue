@@ -5,6 +5,7 @@
 <script lang="ts">
   import type { HTMLInputAttributes } from 'svelte/elements';
   import Icon from '../player/Icon.svelte';
+  import { teluguLang } from '../telugu';
 
   let {
     id,
@@ -25,7 +26,7 @@
     [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined,
   );
   /** A name can be in Telugu. */
-  const telugu = $derived(input.type !== 'password' && /\p{Script=Telugu}/u.test(value));
+  const lang = $derived(input.type === 'password' ? undefined : teluguLang(value));
 </script>
 
 <div class="field" class:bad={error}>
@@ -34,7 +35,7 @@
     {...input}
     {id}
     name={id}
-    lang={telugu ? 'te' : undefined}
+    {lang}
     {value}
     oninput={(event) => (value = event.currentTarget.value)}
     aria-invalid={error ? 'true' : undefined}

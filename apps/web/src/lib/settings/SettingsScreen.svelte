@@ -3,7 +3,7 @@
   group comes with the bead that builds it.
 -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import '../auth/auth.css';
   import { getAuth } from '../auth/auth.svelte';
   import { signOutQuestion, syncBlock } from '../auth/sign-out-text';
@@ -16,15 +16,19 @@
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
   import { updateNeeded } from '../pwa/update-needed.svelte';
+  import { teluguLang } from '../telugu';
 
   let {
     focusOnShow,
     onnavigate,
     ontab,
+    onsignout,
   }: {
     focusOnShow: boolean;
     onnavigate: (path: string) => void;
     ontab: (tab: Tab) => void;
+    /** Before a sign-out: the sign-in page takes the place of this one and must take the focus. */
+    onsignout: () => void;
   } = $props();
 
   const auth = getAuth();
@@ -34,13 +38,21 @@
   let busy = $state(false);
   let failed = $state(false);
   let heading: HTMLElement;
+  let signOutButton: HTMLButtonElement;
 
   const name = $derived(auth.user?.username ?? '');
 
   onMount(() => {
     document.title = 'Settings - Other Tongue';
     if (focusOnShow) heading.focus();
-    const relayout = () => (wide = media.matches);
+    // The tabs move on the page, so the focused one is a new element: focus it again.
+    const relayout = async () => {
+      const key = (document.activeElement as HTMLElement | null)?.dataset.focus;
+      wide = media.matches;
+      if (!key) return;
+      await tick();
+      document.querySelector<HTMLElement>(`[data-focus="${CSS.escape(key)}"]`)?.focus();
+    };
     media.addEventListener('change', relayout);
     return () => media.removeEventListener('change', relayout);
   });
@@ -49,9 +61,14 @@
     question = null;
     busy = true;
     failed = false;
+    onsignout();
     // On success, this page goes away.
     failed = !(await auth.signOut());
     busy = false;
+    if (!failed) return;
+    // The dialog is gone, with the focus that it had.
+    await tick();
+    signOutButton.focus();
   }
 
   async function askSignOut() {
@@ -95,11 +112,7 @@
           <span class="grow">
             <!-- The space is in the expression: the compiler trims one at a block edge. -->
             <strong>
-              Signed in{name ? ' as ' : ''}<span
-                lang={/\p{Script=Telugu}/u.test(name) ? 'te' : undefined}
-              >
-                {name}
-              </span>
+              Signed in{name ? ' as ' : ''}<span lang={teluguLang(name)}>{name}</span>
             </strong>
           </span>
         </div>
@@ -124,6 +137,7 @@
             <span class="hint">Removes your data from this device.</span>
           </span>
           <button
+            bind:this={signOutButton}
             type="button"
             class="button"
             aria-disabled={busy ? 'true' : undefined}

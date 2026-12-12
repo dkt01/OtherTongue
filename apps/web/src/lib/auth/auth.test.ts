@@ -3,9 +3,9 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SessionInfo } from '../api/client';
 import { openUserDb, userDbName } from '../events/db';
-import { getEventLog, setEventLogUser } from '../events/log';
+import { getEventLog, OPEN_TIMEOUT_MS, setEventLogUser } from '../events/log';
 import { failed, type AuthApi, type Result } from './api';
-import { createAuth } from './auth.svelte';
+import { createAuth, RETRY_MS } from './auth.svelte';
 import { readDevice, writeDevice } from './device';
 import { userData } from './user-data';
 
@@ -53,6 +53,7 @@ async function stored(userId: string) {
 }
 
 afterEach(async () => {
+  vi.useRealTimers();
   await setEventLogUser(null);
   for (const { name } of await indexedDB.databases()) indexedDB.deleteDatabase(name!);
   vi.restoreAllMocks();
@@ -98,11 +99,23 @@ describe('sign in and sign up', () => {
     const { auth, announce } = setup({ login: async () => ok(ASHA) });
     await auth.start();
     expect(await auth.signIn('Asha', 'pw')).toEqual(done);
-    expect(await readDevice()).toEqual({ userId: ASHA.user_id, pendingLogout: false });
+    expect(await readDevice()).toEqual({
+      userId: ASHA.user_id,
+      pendingLogout: false,
+      cleanUps: [],
+    });
     expect(auth.deletionNotice).toBe(true);
     auth.dismissNotice();
     expect(auth.deletionNotice).toBe(false);
-    expect(announce).toHaveBeenCalledOnce();
+    expect(announce).toHaveBeenCalledExactlyOnceWith('user');
+  });
+
+  // Other tabs load again only when the user of the device changes.
+  it('tells the other tabs of a new session when the user is the same', async () => {
+    const { auth, announce } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    await auth.signIn('Asha', 'pw');
+    expect(announce.mock.calls).toEqual([['user'], ['session']]);
   });
 
   it('stays signed out when the sign-in fails', async () => {
@@ -122,6 +135,54 @@ describe('sign in and sign up', () => {
     const with_ = setup({ signup: async () => done, session: async () => ok(ASHA) });
     expect(await with_.auth.signUp(body)).toEqual(done);
     expect(with_.auth.user?.username).toBe('Asha');
+  });
+
+  it('drops an earlier sign-out after a sign-up with no session', async () => {
+    await writeDevice({ pendingLogout: true });
+    const { auth, api } = setup({ signup: async () => done });
+    await auth.signUp({ invite_code: 'x', username: 'Asha', password: 'pw' });
+    // The server answered the sign-up with a new session cookie. A late sign-out would end it.
+    expect((await readDevice()).pendingLogout).toBe(false);
+    expect(api.logout).toHaveBeenCalledOnce();
+  });
+
+  it('sends no sign-out while a sign-in runs', async () => {
+    let answer: (result: Result<SessionInfo>) => void = () => {};
+    const login = vi.fn(() => new Promise<Result<SessionInfo>>((resolve) => (answer = resolve)));
+    const { auth, api } = setup({ login });
+    const signingIn = auth.signIn('Asha', 'pw');
+    await vi.waitFor(() => expect(login).toHaveBeenCalled());
+    await writeDevice({ pendingLogout: true });
+    await auth.flushLogout();
+    expect(api.logout).not.toHaveBeenCalled();
+    answer(ok(ASHA));
+    await signingIn;
+    expect((await readDevice()).pendingLogout).toBe(false);
+  });
+
+  it('tries to clear the earlier user again at the next start', async () => {
+    const login = vi.fn().mockResolvedValueOnce(ok(ASHA)).mockResolvedValue(ok(RAVI));
+    const { auth } = setup({ login });
+    await auth.signIn('Asha', 'pw');
+    const fail = vi.spyOn(userData, 'keepOnlyUnsent').mockRejectedValue(new Error('blocked'));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await auth.signIn('రవి', 'pw')).toEqual(done);
+    expect((await readDevice()).cleanUps).toEqual([{ userId: ASHA.user_id, keepUnsent: true }]);
+
+    fail.mockRestore();
+    await setEventLogUser(null);
+    await setup().auth.start();
+    await vi.waitFor(async () => expect((await readDevice()).cleanUps).toEqual([]));
+    expect(await userDbs()).toEqual([userDbName(RAVI.user_id)]);
+  });
+
+  it('does not clear a user who signed in again', async () => {
+    const login = vi.fn().mockResolvedValueOnce(ok(ASHA)).mockResolvedValue(ok(ASHA));
+    const { auth } = setup({ login });
+    await writeDevice({ cleanUp: { userId: ASHA.user_id, keepUnsent: false } });
+    await auth.signIn('Asha', 'pw');
+    expect((await readDevice()).cleanUps).toEqual([]);
+    expect(await userDbs()).toEqual([userDbName(ASHA.user_id)]);
   });
 
   it('deletes the earlier user with an empty outbox', async () => {
@@ -170,7 +231,7 @@ describe('sign out', () => {
     expect(await userDbs()).toEqual([]);
     expect(() => getEventLog()).toThrow();
     await vi.waitFor(async () =>
-      expect(await readDevice()).toEqual({ userId: null, pendingLogout: false }),
+      expect(await readDevice()).toEqual({ userId: null, pendingLogout: false, cleanUps: [] }),
     );
     expect(api.logout).toHaveBeenCalledOnce();
   });
@@ -193,14 +254,65 @@ describe('sign out', () => {
     expect((await readDevice()).pendingLogout).toBe(false);
   });
 
-  it('keeps the user signed in when the data cannot be deleted', async () => {
-    const { auth, api } = setup({ login: async () => ok(ASHA) });
+  it('signs out when the data cannot be deleted, and deletes it at the next start', async () => {
+    const { auth } = setup({ login: async () => ok(ASHA) });
     await auth.signIn('Asha', 'pw');
-    vi.spyOn(userData, 'removeUser').mockRejectedValue(new Error('blocked'));
+    const fail = vi.spyOn(userData, 'removeUser').mockRejectedValue(new Error('blocked'));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await auth.signOut()).toBe(true);
+    // Never a signed-in state with no data.
+    expect(auth.status).toBe('signedOut');
+    expect((await readDevice()).userId).toBeNull();
+
+    fail.mockRestore();
+    await setup().auth.start();
+    await vi.waitFor(async () => expect(await userDbs()).toEqual([]));
+  });
+
+  it('does not wait for ever for the delete', async () => {
+    const { auth } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    const hang = vi.spyOn(userData, 'removeUser').mockReturnValue(new Promise(() => undefined));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const signingOut = auth.signOut();
+    await vi.waitFor(() => expect(hang).toHaveBeenCalled());
+    await vi.advanceTimersByTimeAsync(OPEN_TIMEOUT_MS);
+    expect(await signingOut).toBe(true);
+    expect(auth.status).toBe('signedOut');
+  });
+
+  it('keeps the user signed in when the sign-out cannot be saved', async () => {
+    const write = vi.fn(writeDevice);
+    const auth = createAuth({
+      api: { ...setup().api, login: async () => ok(ASHA) },
+      device: { read: readDevice, write },
+      users: userData,
+      announce: () => undefined,
+    });
+    await auth.signIn('Asha', 'pw');
+    await getEventLog().appendEvent(started);
+    write.mockRejectedValue(new Error('full'));
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     expect(await auth.signOut()).toBe(false);
     expect(auth.status).toBe('signedIn');
-    expect(api.logout).not.toHaveBeenCalled();
+    expect((await stored(ASHA.user_id)).events).toHaveLength(1);
     expect((await getEventLog().appendEvent(started)).userId).toBe(ASHA.user_id);
+  });
+
+  it('tries the sign-out again while the app is open', async () => {
+    const logout = vi.fn(async (): Promise<Result<true>> => failed('network'));
+    const { auth } = setup({ login: async () => ok(ASHA), logout });
+    await auth.signIn('Asha', 'pw');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await auth.signOut();
+    await auth.flushLogout();
+    const tries = logout.mock.calls.length;
+
+    logout.mockResolvedValue(done);
+    // The wait doubles after each failure.
+    await vi.advanceTimersByTimeAsync(RETRY_MS * 2 ** tries);
+    await vi.waitFor(async () => expect((await readDevice()).pendingLogout).toBe(false));
+    expect(logout).toHaveBeenCalledTimes(tries + 1);
   });
 });

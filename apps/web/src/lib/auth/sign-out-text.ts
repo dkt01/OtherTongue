@@ -14,13 +14,18 @@ export function syncBlock(state: {
   return state.online ? 'none' : 'offline';
 }
 
-const KEEP: Record<SyncBlock, string> = {
-  offline:
-    'To keep them, press Cancel and connect to the internet. Sign out later, after they sync.',
-  none: 'To keep them, press Cancel. Sign out later, after they sync.',
-  signIn: 'To keep them, press Cancel, connect to the internet and sign in again.',
-  update: 'To keep them, press Cancel, connect to the internet and load the new version.',
-};
+/** How to keep the changes. `one`: there is one change. */
+function keep(block: SyncBlock, one: boolean): string {
+  const press = `To keep ${one ? 'it' : 'them'}, press Cancel`;
+  const later = `Sign out later, after ${one ? 'it syncs' : 'they sync'}.`;
+  const texts: Record<SyncBlock, string> = {
+    offline: `${press} and connect to the internet. ${later}`,
+    none: `${press}. ${later}`,
+    signIn: `${press}, connect to the internet and sign in again.`,
+    update: `${press}, connect to the internet and load the new version.`,
+  };
+  return texts[block];
+}
 
 /** `count` is `null` when the app cannot read the outbox. */
 export function signOutQuestion(count: number | null, block: SyncBlock) {
@@ -28,7 +33,7 @@ export function signOutQuestion(count: number | null, block: SyncBlock) {
     return {
       title: 'Sign out and lose changes?',
       lose: 'We could not check for changes that are not synced. If you sign out now, you lose them.',
-      keep: KEEP[block],
+      keep: keep(block, false),
       confirm: 'Sign out and lose them',
     };
   }
@@ -37,9 +42,7 @@ export function signOutQuestion(count: number | null, block: SyncBlock) {
   return {
     title: `Sign out and lose ${changes}?`,
     lose: `${changes} on this device ${one ? 'is' : 'are'} not synced yet. If you sign out now, you lose ${one ? 'it' : 'them'}.`,
-    keep: one
-      ? KEEP[block].replace('keep them', 'keep it').replace('they sync', 'it syncs')
-      : KEEP[block],
+    keep: keep(block, one),
     confirm: one ? 'Sign out and lose it' : 'Sign out and lose them',
   };
 }

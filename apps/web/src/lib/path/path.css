@@ -256,13 +256,12 @@
   cursor: progress;
 }
 
-/* A message about the account, above the page. */
+/* A message about the account, under the page title. */
 .path .notice {
   border: 2px solid var(--line);
   border-radius: var(--radius);
   padding: 0.5rem 0.75rem;
-  width: min(100% - 2rem, 38rem);
-  margin: 0.625rem auto 0;
+  margin: 0.625rem 0;
 }
 
 /* --- Layout --------------------------------------------------------------------------------- */

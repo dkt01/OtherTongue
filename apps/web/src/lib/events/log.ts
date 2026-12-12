@@ -16,7 +16,7 @@ export type NewEvent = EventInput & {
 export function withTimeout<T>(work: Promise<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(
-      () => reject(new Error(`event log: no answer in ${OPEN_TIMEOUT_MS} ms`)),
+      () => reject(new Error(`storage: no answer in ${OPEN_TIMEOUT_MS} ms`)),
       OPEN_TIMEOUT_MS,
     );
     work.then(resolve, reject).finally(() => clearTimeout(timer));
@@ -108,7 +108,7 @@ export function createEventLog(userId: string) {
 
   /**
    * Closes the database after a running open and `persist()` call end, so it can wait
-   * as long as they do. The app never calls it; tests use it as a restart.
+   * as long as they do. The app calls it when the user changes (`setEventLogUser`).
    */
   async function close(): Promise<void> {
     await persisting;

@@ -15,7 +15,7 @@
     ondone,
   }: {
     focusOnShow: boolean;
-    onnavigate: (path: string) => void;
+    onnavigate: (path: string, username?: string) => void;
     ondone: () => void;
   } = $props();
 
@@ -25,17 +25,21 @@
   let password = $state('');
   let email = $state('');
 
-  async function submit(): Promise<FormError | null> {
-    if (!code.trim()) return { field: 'invite_code', text: 'Enter your invite code.' };
-    if (!username.trim()) return { field: 'username', text: 'Enter a username.' };
-    if (!password) return { field: 'password', text: 'Enter a password.' };
+  async function submit(): Promise<FormError[] | null> {
+    const empty: FormError[] = [];
+    if (!code.trim()) empty.push({ field: 'invite_code', text: 'Enter your invite code.' });
+    if (!username.trim()) empty.push({ field: 'username', text: 'Enter a username.' });
+    if (!password) empty.push({ field: 'password', text: 'Enter a password.' });
+    if (empty.length) return empty;
     const result = await auth.signUp({
       invite_code: code,
       username,
       password,
       email: email.trim() || null,
     });
-    if (!result.ok) return formError(result.failure, 'signUp', navigator.onLine);
+    if (!result.ok) {
+      return [formError(result.failure, 'signUp', navigator.onLine, username)];
+    }
     ondone();
     return null;
   }
@@ -43,8 +47,14 @@
 
 <AuthLayout title="Create your account" {focusOnShow}>
   <p>You need an invite code. Other Tongue is invite-only for now.</p>
-  <AuthForm screen="signUp" action="Create account" busyText="Creating your account…" {submit}>
-    {#snippet fields(failure)}
+  <AuthForm
+    screen="signUp"
+    action="Create account"
+    busyText="Creating your account…"
+    {submit}
+    onsignin={(name) => onnavigate(SIGN_IN_PATH, name)}
+  >
+    {#snippet fields(errorFor)}
       <Field
         id="invite_code"
         label="Invite code"
@@ -52,8 +62,9 @@
         autocapitalize="none"
         spellcheck="false"
         hint="From the person who invited you."
+        required
         bind:value={code}
-        error={failure?.field === 'invite_code' ? failure.text : undefined}
+        error={errorFor('invite_code')}
       />
       <Field
         id="username"
@@ -61,15 +72,16 @@
         autocomplete="username"
         autocapitalize="none"
         spellcheck="false"
-        hint="3 to 32 letters or numbers, all from one alphabet. You can also use _ - and . between them."
+        hint="3 to 32 letters or numbers, all from one alphabet. You can also use _, - and . between them."
+        required
         bind:value={username}
-        error={failure?.field === 'username' ? failure.text : undefined}
+        error={errorFor('username')}
       />
       <PasswordField
         autocomplete="new-password"
         hint="At least 12 characters. A short sentence works well."
         bind:value={password}
-        error={failure?.field === 'password' ? failure.text : undefined}
+        error={errorFor('password')}
       />
       <Field
         id="email"
@@ -78,12 +90,12 @@
         autocomplete="email"
         hint="A verified email address lets you reset your password. You can add it later."
         bind:value={email}
-        error={failure?.field === 'email' ? failure.text : undefined}
+        error={errorFor('email')}
       />
     {/snippet}
   </AuthForm>
   <p>
-    Have an account?
+    Do you have an account?
     <a class="button link" href={SIGN_IN_PATH} onclick={plainClick(() => onnavigate(SIGN_IN_PATH))}>
       Sign in
     </a>

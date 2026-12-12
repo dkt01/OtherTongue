@@ -3,6 +3,7 @@
   bead OtherTongue-uei.45.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { plainClick } from '../path/plain-click';
   import { SETTINGS_PATH, SIGN_UP_PATH } from '../path/routes';
   import { getAuth } from './auth.svelte';
@@ -13,10 +14,13 @@
   import PasswordField from './PasswordField.svelte';
 
   let {
+    prefill = '',
     focusOnShow,
     onnavigate,
     ondone,
   }: {
+    /** The username of an account that the learner just made. */
+    prefill?: string;
     focusOnShow: boolean;
     onnavigate: (path: string) => void;
     /** The learner is signed in. */
@@ -26,14 +30,16 @@
   const auth = getAuth();
   /** A signed-in person is here after the session ended. */
   const again = auth.status === 'signedIn';
-  let username = $state(auth.user?.username ?? '');
+  let username = $state(auth.user?.username ?? untrack(() => prefill));
   let password = $state('');
 
-  async function submit(): Promise<FormError | null> {
-    if (!username.trim()) return { field: 'username', text: 'Enter your username.' };
-    if (!password) return { field: 'password', text: 'Enter your password.' };
+  async function submit(): Promise<FormError[] | null> {
+    const empty: FormError[] = [];
+    if (!username.trim()) empty.push({ field: 'username', text: 'Enter your username.' });
+    if (!password) empty.push({ field: 'password', text: 'Enter your password.' });
+    if (empty.length) return empty;
     const result = await auth.signIn(username, password);
-    if (!result.ok) return formError(result.failure, 'signIn', navigator.onLine);
+    if (!result.ok) return [formError(result.failure, 'signIn', navigator.onLine)];
     ondone();
     return null;
   }
@@ -41,20 +47,21 @@
 
 <AuthLayout title="Sign in" {focusOnShow}>
   <AuthForm screen="signIn" action="Sign in" busyText="Signing in…" {submit}>
-    {#snippet fields(failure)}
+    {#snippet fields(errorFor)}
       <Field
         id="username"
         label="Username"
         autocomplete="username"
         autocapitalize="none"
         spellcheck="false"
+        required
         bind:value={username}
-        error={failure?.field === 'username' ? failure.text : undefined}
+        error={errorFor('username')}
       />
       <PasswordField
         autocomplete="current-password"
         bind:value={password}
-        error={failure?.field === 'password' ? failure.text : undefined}
+        error={errorFor('password')}
       />
     {/snippet}
   </AuthForm>
@@ -68,7 +75,7 @@
         Back to Settings
       </a>
     {:else}
-      Have an invite code?
+      Do you have an invite code?
       <a
         class="button link"
         href={SIGN_UP_PATH}

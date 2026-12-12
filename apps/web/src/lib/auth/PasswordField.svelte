@@ -22,6 +22,7 @@
   label="Password"
   type={shown ? 'text' : 'password'}
   {autocomplete}
+  required
   autocapitalize="none"
   spellcheck="false"
   bind:value
