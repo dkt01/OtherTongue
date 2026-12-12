@@ -1,0 +1,181 @@
+// "Colors" in Settings (design/OtherTongue-uei.42, "Color choice"): System, Light or Dark.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { h1, openHome } from './lib/course';
+import { waitForServiceWorker } from './lib/service-worker';
+
+/** `--bg` of each theme (src/app.css). */
+const PAGE = { light: 'rgb(255, 255, 255)', dark: 'rgb(17, 24, 39)' } as const;
+
+const group = (page: Page) => page.getByRole('group', { name: 'Colors' });
+const radio = (page: Page, name: 'System' | 'Light' | 'Dark') =>
+  group(page).getByRole('radio', { name, exact: true });
+
+async function openSettings(page: Page) {
+  await openHome(page);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(h1(page)).toHaveText('Settings');
+}
+
+async function expectColors(page: Page, theme: 'light' | 'dark') {
+  await expect(page.locator('html')).toHaveCSS('background-color', PAGE[theme]);
+}
+
+const browserColors = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map(
+      (meta) => meta.content,
+    ),
+  );
+
+/** The setting in `ot-settings`, so that a reload does not overtake the write. */
+const stored = (page: Page) =>
+  page.evaluate(async () => {
+    const open = indexedDB.open('ot-settings');
+    await new Promise((resolve) => (open.onsuccess = resolve));
+    const read = open.result.transaction('kv').objectStore('kv').get('setting:theme');
+    await new Promise((resolve) => (read.onsuccess = resolve));
+    open.result.close();
+    return (read.result as { value?: string } | undefined)?.value;
+  });
+
+test('"System" is the default and follows the device, also while the app is open', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await openSettings(page);
+  await expect(radio(page, 'System')).toBeChecked();
+  await expect(group(page)).toHaveAccessibleDescription(
+    'System follows your device. Saved on this device.',
+  );
+  await expectColors(page, 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expectColors(page, 'light');
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light dark');
+});
+
+for (const [name, choice, device] of [
+  ['Light', 'light', 'dark'],
+  ['Dark', 'dark', 'light'],
+] as const) {
+  test(`"${name}" on a ${device} device applies at once and stays after a reload`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: device });
+    await openSettings(page);
+    await expectColors(page, device);
+
+    await radio(page, name).check();
+    await expectColors(page, choice);
+    await expect(radio(page, name)).toBeFocused();
+    await expect(page.locator('html')).toHaveCSS('color-scheme', choice);
+    const color = choice === 'light' ? '#ffffff' : '#111827';
+    expect(await browserColors(page)).toEqual([color, color]);
+    await expect.poll(() => stored(page)).toBe(choice);
+
+    await page.reload();
+    await expect(radio(page, name)).toBeChecked();
+    await expectColors(page, choice);
+
+    // Back to "System": the colors of the device again, and they stay.
+    await radio(page, 'System').check();
+    await expectColors(page, device);
+    expect(await browserColors(page)).toEqual(['#ffffff', '#111827']);
+    await expect.poll(() => stored(page)).toBe('system');
+    await page.reload();
+    await expect(radio(page, 'System')).toBeChecked();
+    await expectColors(page, device);
+  });
+}
+
+test('the keyboard alone changes the choice', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await openSettings(page);
+  await page.getByRole('button', { name: 'Sign out', exact: true }).focus();
+  // One tab stop for the group, at the checked radio button.
+  await page.keyboard.press('Tab');
+  await expect(radio(page, 'System')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(radio(page, 'Light')).toBeChecked();
+  await page.keyboard.press('ArrowRight');
+  await expect(radio(page, 'Dark')).toBeChecked();
+  await expect(radio(page, 'Dark')).toBeFocused();
+  await expectColors(page, 'dark');
+  await page.keyboard.press('ArrowLeft');
+  await expect(radio(page, 'Light')).toBeChecked();
+  await expectColors(page, 'light');
+});
+
+// With the code of the app blocked, only public/theme.js can set the colors: what it shows is
+// what the first paint shows.
+test('the chosen colors are there before the app code runs', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    baseURL,
+    colorScheme: 'light',
+    serviceWorkers: 'block',
+    storageState: {
+      cookies: [],
+      origins: [{ origin: baseURL!, localStorage: [{ name: 'otTheme', value: 'dark' }] }],
+    },
+  });
+  const page = await context.newPage();
+  let blocked = 0;
+  await page.route('**/assets/*.js', (route) => {
+    blocked += 1;
+    return route.abort();
+  });
+  await page.goto('/');
+  await expectColors(page, 'dark');
+  await expect(page.locator('#app')).toBeEmpty();
+  expect(blocked).toBeGreaterThan(0);
+  await context.close();
+});
+
+test('with no network, the choice stays after a reload, also on the sign-in page', async ({
+  page,
+  context,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await openSettings(page);
+  await waitForServiceWorker(page);
+  await context.setOffline(true);
+  await radio(page, 'Dark').check();
+  await expect.poll(() => stored(page)).toBe('dark');
+  await page.reload();
+  await expect(radio(page, 'Dark')).toBeChecked();
+  await expectColors(page, 'dark');
+
+  // The choice is of the device, not of the user: it stays after sign-out.
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(h1(page)).toHaveText('Sign in');
+  await expectColors(page, 'dark');
+});
+
+// The choice against the device, so that a style that only reads the device fails the scan.
+for (const [name, device] of [
+  ['Light', 'dark'],
+  ['Dark', 'light'],
+] as const) {
+  test(`Settings has no axe violations with "${name}" on a ${device} device`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: device });
+    await openSettings(page);
+    await radio(page, name).check();
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(results.violations).toEqual([]);
+    expect(results.passes.map((p) => p.id)).toContain('color-contrast');
+  });
+}
+
+test('at 320 px with 200% text, the choices fit and are 44 px targets', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openSettings(page);
+  await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  for (const label of await group(page).locator('label').all()) {
+    const box = (await label.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+});

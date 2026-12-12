@@ -1,6 +1,6 @@
 <!--
-  Settings (design/OtherTongue-uei.42, screens 11 and 13). It has the account only: each other
-  group comes with the bead that builds it.
+  Settings (design/OtherTongue-uei.42, screens 11 and 13). It has the account and the colors:
+  each other group or setting comes with the bead that builds it.
 -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
@@ -17,6 +17,7 @@
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
   import { updateNeeded } from '../pwa/update-needed.svelte';
   import { teluguLang } from '../telugu';
+  import ColorsChoice from './ColorsChoice.svelte';
 
   let {
     focusOnShow,
@@ -147,6 +148,10 @@
           </button>
         </div>
         <p role="alert">{failed ? 'We could not sign you out. Try again.' : ''}</p>
+      </section>
+      <section class="group" aria-labelledby="device-title">
+        <h2 id="device-title">This device</h2>
+        <ColorsChoice />
       </section>
     </div>
   </main>

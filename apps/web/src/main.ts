@@ -5,6 +5,7 @@ import { getAuth } from './lib/auth/auth.svelte';
 import { getEventLog } from './lib/events/log';
 import { packsReady, updatePack } from './lib/packs/startup';
 import { appUpdate } from './lib/pwa/update.svelte';
+import { getThemeChoice } from './lib/settings/theme.svelte';
 
 const target = document.getElementById('app');
 if (!target) throw new Error('Missing #app element');
@@ -19,6 +20,8 @@ void auth.start(
 );
 // A sign-out that the server did not get, and a session that the app did not check yet.
 window.addEventListener('online', () => void (auth.user ? auth.refresh() : auth.flushLogout()));
+// public/theme.js showed the colors of its copy. The stored setting wins.
+void getThemeChoice().load();
 // The app shell works offline. A failed update leaves the installed pack active.
 void updatePack();
 // The service worker. The dev server has none.

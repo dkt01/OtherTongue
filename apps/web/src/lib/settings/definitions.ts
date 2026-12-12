@@ -19,6 +19,10 @@ const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean';
 export const KEYBOARD_MODES = ['auto', 'system'] as const;
 export type KeyboardMode = (typeof KEYBOARD_MODES)[number];
 
+/** The colors of the app. "system" follows the device. */
+export const THEMES = ['system', 'light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
+
 /** The learner's answer to "Did you hear Telugu?" for one voice (ADR-0006 D9, rule 3). */
 export interface VoiceCheck {
   voiceURI: string;
@@ -35,6 +39,11 @@ const isVoiceCheck = (v: unknown): v is VoiceCheck | null => {
 };
 
 export const settingDefs = {
+  /** "Colors" in Settings. public/theme.js keeps a copy for the first paint (theme.svelte.ts). */
+  theme: {
+    default: 'system',
+    isValid: (v: unknown): v is Theme => THEMES.includes(v as Theme),
+  } satisfies SettingDef<Theme>,
   /** Telugu keyboard: show the on-screen panel (auto) or leave it to the device (system). */
   keyboardMode: {
     default: 'auto',
