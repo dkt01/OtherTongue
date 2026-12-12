@@ -10,13 +10,13 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use axum::http::{HeaderValue, StatusCode, header};
-use common::{Reply, login, request, send, session_cookie, set_cookie, state};
+use common::{
+    PASSWORD, Reply, assert_error, codes_of, login, request, send, session_cookie, set_cookie,
+    state, wait_for_a_lock_wait,
+};
 use lettre::Message;
 use othertongue_api::auth::invite::{self, ValidDays};
-use othertongue_api::auth::password::{HashQueue, NewPassword};
-use othertongue_api::auth::role;
-use othertongue_api::auth::username::Username;
-use othertongue_api::auth::users;
+use othertongue_api::auth::password::HashQueue;
 use othertongue_api::config::{MailConfig, SmtpTls};
 use othertongue_api::mail::{Budgets, Mail, Mailer, RetryPolicy, SendFuture, Transport};
 use othertongue_api::state::AppState;
@@ -24,7 +24,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-const PASSWORD: &str = "correct horse battery";
 const NEW_PASSWORD: &str = "staple battery horse 7";
 const EMAIL: &str = "/api/v1/auth/email";
 const VERIFY: &str = "/api/v1/auth/email/verify";
@@ -264,16 +263,7 @@ async fn post(state: &AppState, path: &str, body: Value, cookie: Option<&str>) -
 
 /// An account with `PASSWORD`, and with `email` as its verified address.
 async fn add_user(pool: &PgPool, name: &str, email: Option<&str>) -> Uuid {
-    let hash = HashQueue::default()
-        .hash(NewPassword::parse(PASSWORD).unwrap())
-        .await
-        .unwrap();
-    let mut tx = pool.begin().await.unwrap();
-    let id = users::create(&mut tx, &Username::parse(name).unwrap(), &hash)
-        .await
-        .unwrap();
-    role::add_sign_up_role(&mut tx, id).await.unwrap();
-    tx.commit().await.unwrap();
+    let id = common::add_user(pool, name).await;
     if let Some(email) = email {
         sqlx::query("UPDATE users SET email = $2, email_verified_at = now() WHERE id = $1")
             .bind(id)
@@ -283,19 +273,6 @@ async fn add_user(pool: &PgPool, name: &str, email: Option<&str>) -> Uuid {
             .unwrap();
     }
     id
-}
-
-fn error(reply: &Reply) -> &str {
-    reply.body["error"].as_str().unwrap_or("<no error>")
-}
-
-fn assert_error(reply: &Reply, status: StatusCode, code: &str) {
-    assert_eq!(
-        (reply.status, error(reply)),
-        (status, code),
-        "{}",
-        reply.body
-    );
 }
 
 fn user_id(reply: &Reply) -> Uuid {
@@ -927,24 +904,6 @@ async fn of_two_confirms_with_one_token_only_one_succeeds(pool: PgPool) {
 
 // A password reset that runs while another request is in progress.
 
-/// Wait until a statement of this database waits for a row lock.
-async fn wait_for_a_lock_wait(pool: &PgPool) {
-    for _ in 0..3000 {
-        let waiting: i64 = sqlx::query_scalar(
-            "SELECT count(*) FROM pg_stat_activity
-             WHERE datname = current_database() AND wait_event_type = 'Lock'",
-        )
-        .fetch_one(pool)
-        .await
-        .unwrap();
-        if waiting > 0 {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-    panic!("no statement waits for a lock");
-}
-
 #[sqlx::test]
 async fn a_sign_in_with_the_old_password_during_a_reset_starts_no_session(pool: PgPool) {
     let user = add_user(&pool, "ravi", None).await;
@@ -1004,12 +963,7 @@ async fn new_codes(h: &Harness, cookie: &str) -> Vec<String> {
     let body = json!({ "current_password": PASSWORD });
     let reply = h.post(CODES, body, Some(cookie)).await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
-    reply.body["recovery_codes"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|code| code.as_str().unwrap().to_owned())
-        .collect()
+    codes_of(&reply.body)
 }
 
 #[sqlx::test]

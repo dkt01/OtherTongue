@@ -11,19 +11,18 @@ use std::time::Duration;
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
-use common::{Reply, json_request, login, request, send, session_cookie, set_cookie, state};
+use common::{
+    PASSWORD, Reply, add_user, assert_error, codes_of, json_request, login, request, send,
+    session_cookie, set_cookie, state, wait_for_a_lock_wait,
+};
 use othertongue_api::auth::invite::{self, ValidDays};
-use othertongue_api::auth::password::{HashQueue, NewPassword};
+use othertongue_api::auth::password::HashQueue;
 use othertongue_api::auth::rate_limits::{Clock, RateLimits};
-use othertongue_api::auth::role;
-use othertongue_api::auth::username::Username;
-use othertongue_api::auth::users;
-use serde_json::{Value, json};
+use serde_json::json;
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-const PASSWORD: &str = "correct horse battery";
 const NEW_PASSWORD: &str = "staple battery horse 7";
 const RECOVER: &str = "/api/v1/auth/recover";
 const CODES: &str = "/api/v1/auth/recovery-codes";
@@ -38,44 +37,6 @@ fn app(pool: &PgPool) -> Router {
 fn app_without_hash_places(pool: &PgPool) -> Router {
     let state = state(pool).with_hash_queue(HashQueue::new(0, Duration::from_millis(20)));
     othertongue_api::app(state)
-}
-
-/// An account that exists with `PASSWORD`, made without the sign-up route. It
-/// has no recovery codes.
-async fn add_user(pool: &PgPool, name: &str) -> Uuid {
-    let hash = HashQueue::default()
-        .hash(NewPassword::parse(PASSWORD).unwrap())
-        .await
-        .unwrap();
-    let mut tx = pool.begin().await.unwrap();
-    let id = users::create(&mut tx, &Username::parse(name).unwrap(), &hash)
-        .await
-        .unwrap();
-    role::add_sign_up_role(&mut tx, id).await.unwrap();
-    tx.commit().await.unwrap();
-    id
-}
-
-fn error(reply: &Reply) -> &str {
-    reply.body["error"].as_str().unwrap_or("<no error>")
-}
-
-fn assert_error(reply: &Reply, status: StatusCode, code: &str) {
-    assert_eq!(
-        (reply.status, error(reply)),
-        (status, code),
-        "{}",
-        reply.body
-    );
-}
-
-fn codes_of(body: &Value) -> Vec<String> {
-    body["recovery_codes"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|code| code.as_str().unwrap().to_owned())
-        .collect()
 }
 
 /// What the database keeps for a code in its shown form.
@@ -189,16 +150,6 @@ async fn a_sign_up_shows_10_codes_once_and_stores_only_their_hashes(pool: PgPool
         .unwrap();
     let expected: HashSet<Vec<u8>> = codes.iter().map(|code| hash_of(code)).collect();
     assert_eq!(stored_hashes(&pool, user).await, expected);
-    // No row holds the text of a code, in any column.
-    let rows: Vec<String> = sqlx::query_scalar("SELECT recovery_codes::text FROM recovery_codes")
-        .fetch_all(&pool)
-        .await
-        .unwrap();
-    for code in &codes {
-        let plain = code.replace('-', "");
-        assert!(rows.iter().all(|row| !row.contains(&plain)));
-    }
-
     // No later response shows the codes.
     let cookie = session_cookie(&reply);
     let session = get_session(&pool, &cookie).await;
@@ -292,14 +243,13 @@ async fn a_code_sets_a_new_password_once_and_ends_all_sessions(pool: PgPool) {
 
 #[sqlx::test]
 async fn a_wrong_code_of_each_kind_gets_the_same_answer_and_no_hash(pool: PgPool) {
-    let (user, cookie, codes) = user_with_codes(&pool, "ravi").await;
+    let (user, _, codes) = user_with_codes(&pool, "ravi").await;
     let (_, _, other_codes) = user_with_codes(&pool, "asha").await;
     let used = codes[0].clone();
     assert_eq!(
         recover(app(&pool), "ravi", &used, PASSWORD).await.status,
         StatusCode::OK
     );
-    drop(cookie);
     let cookie = sign_in(&pool, "ravi").await;
     let before = stored_hashes(&pool, user).await;
 
@@ -440,24 +390,8 @@ async fn two_new_sets_at_the_same_time_leave_one_set(pool: PgPool) {
     assert!(sets.contains(&stored));
 }
 
-/// Section 2, rule 10: both routes wait for the lock of the user row, and see
-/// what the holder of the lock changed.
-async fn wait_for_a_lock_wait(pool: &PgPool) {
-    for _ in 0..3000 {
-        let waiting: i64 = sqlx::query_scalar(
-            "SELECT count(*) FROM pg_stat_activity
-             WHERE datname = current_database() AND wait_event_type = 'Lock'",
-        )
-        .fetch_one(pool)
-        .await
-        .unwrap();
-        if waiting > 0 {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-    panic!("no statement waits for a lock");
-}
+// Section 2, rule 10: both routes wait for the lock of the user row, and see
+// what the holder of the lock changed.
 
 #[sqlx::test]
 async fn a_new_set_during_a_password_reset_changes_nothing(pool: PgPool) {

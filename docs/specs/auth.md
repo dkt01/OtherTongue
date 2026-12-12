@@ -298,10 +298,14 @@ Return `200` with `SessionInfo`. This route changes no state, except `last_seen_
 
 1. Rate limit (section 6).
 2. Check `new_password` (3.2). A failure gives `422 weak_password` and uses no code. This step makes no database call.
-3. Check the code: read the user ID by canonical username (for an unknown user, use the nil UUID), then `SELECT 1 FROM recovery_codes WHERE user_id = $1 AND code_hash = $2`. No row gives `400 invalid_recovery`. An unknown user, a wrong code, a used code and a code of a wrong format get the same answer. This step costs no argon2 work.
+3. Check the code: read the user ID by canonical username (for an unknown user, use the nil UUID), then `SELECT user_id FROM recovery_codes WHERE user_id = $1 AND code_hash = $2`. No row gives `400 invalid_recovery`. An unknown user, a wrong code, a used code and a code of a wrong format get the same answer. This step costs no argon2 work.
 4. Hash `new_password` in the hash queue. A `503 busy` here uses no code.
-5. In one transaction: lock the user row (section 2, rule 10). Then `DELETE FROM recovery_codes WHERE user_id = $1 AND code_hash = $2 RETURNING code_hash`. No row (a parallel request used the code) gives `400 invalid_recovery`.
-6. On success, in the same transaction: set the new `password_hash` and `last_sign_in_at`; set `pending_email` to null; delete all sessions, known devices and email tokens (`verify` and `reset`) of the user; insert one new session (`auth_method` `recovery_code`) and one known device.
+5. In one transaction: lock the user row (section 2, rule 10). Then `DELETE FROM recovery_codes WHERE user_id = $1 AND code_hash = $2 RETURNING user_id`. No row (a parallel request used the code) gives `400 invalid_recovery`.
+6. On success, do these changes in the same transaction:
+   - Set the new `password_hash` and `last_sign_in_at`.
+   - Set `pending_email` to null.
+   - Delete all sessions, known devices and email tokens (`verify` and `reset`) of the user.
+   - Insert one new session (`auth_method` `recovery_code`) and one known device.
 7. Send the security notice `RecoveryCodeUsed` if the user has a verified email.
 8. Return `200` with the cookies and `SessionInfo`.
 
@@ -602,7 +606,7 @@ Differences from ADR-0004:
 9. `POST /api/v1/auth/password` and `POST /api/v1/auth/logout-all` are not in Alpha 1 (question S1).
 10. A reserved name also blocks its look-alikes with digits (section 3.1, rule 8, check 2). ADR-0004 section 1 names the skeleton check only.
 11. A fourth role, `reviewer`, for the native speaker review portal (epic OtherTongue-fx8t). ADR-0004 section 7 lists three roles. It is in the enum from the start, because a later value needs a new API prefix (ADR-0015 section 2, rule 2).
-12. An addition to ADR-0004 section 3, row "Reset confirm": a reset confirm also deletes all open verification and reset tokens of the user and sets `pending_email` to null (section 5.10, step 6). Recover does the same (section 5.6, step 6), because it is also a password reset. Without this, a person who had the old password could still move the address to their own with an open verification link.
+12. An addition to ADR-0004 section 3, row "Reset confirm": a reset confirm also deletes all open verification and reset tokens of the user. It also sets `pending_email` to null (section 5.10, step 6). Recover does the same (section 5.6, step 6), because it is also a password reset. Without this, a person with the old password could use an open verification link to change the address.
 
 Questions for the human. On 2026-12-10, the human answered all three with the default (bead OtherTongue-uei.74): "I agree with the recommendations for S1, S2, and S3 and accept the auth spec".
 

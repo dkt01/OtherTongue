@@ -10,7 +10,7 @@ use std::time::Duration;
 use axum::Router;
 use axum::body::Body;
 use axum::http::{HeaderValue, Request, StatusCode, header};
-use common::{BUILD, ORIGIN, Reply, json_request, send, set_cookie, state};
+use common::{BUILD, ORIGIN, Reply, error, json_request, send, set_cookie, state};
 use othertongue_api::auth::invite::{self, InviteCode, ValidDays};
 use othertongue_api::auth::password::HashQueue;
 use serde_json::{Value, json};
@@ -60,10 +60,6 @@ async fn invite_is_used(pool: &PgPool) -> bool {
         .fetch_one(pool)
         .await
         .unwrap()
-}
-
-fn error(reply: &Reply) -> &str {
-    reply.body["error"].as_str().unwrap_or("<no error>")
 }
 
 #[sqlx::test]

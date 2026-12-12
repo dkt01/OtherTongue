@@ -4,12 +4,17 @@ pub mod mailpit;
 
 use std::io::Write;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
 use lettre::Message;
+use othertongue_api::auth::password::{HashQueue, NewPassword};
+use othertongue_api::auth::role;
+use othertongue_api::auth::username::Username;
+use othertongue_api::auth::users;
 use othertongue_api::config::{MailConfig, SmtpTls};
 use othertongue_api::mail::{Budgets, Mailer, RetryPolicy, SendFuture, Transport};
 use othertongue_api::state::AppState;
@@ -17,6 +22,7 @@ use serde_json::Value;
 use sqlx::PgPool;
 use tower::ServiceExt;
 use tracing_subscriber::fmt::MakeWriter;
+use uuid::Uuid;
 
 /// Every `/api/v1/` request needs the `OT-App-Build` header (ADR-0015
 /// section 4).
@@ -33,6 +39,27 @@ pub const ORIGIN: &str = "https://app.example.test";
 #[allow(dead_code)]
 pub fn state(pool: &PgPool) -> AppState {
     AppState::new(pool.clone()).with_public_origin(ORIGIN)
+}
+
+/// The password of the accounts that [`add_user`] makes.
+#[allow(dead_code)]
+pub const PASSWORD: &str = "correct horse battery";
+
+/// An account that exists with [`PASSWORD`] and the sign-up role, made without
+/// the sign-up route. It has no recovery codes.
+#[allow(dead_code)]
+pub async fn add_user(pool: &PgPool, name: &str) -> Uuid {
+    let hash = HashQueue::default()
+        .hash(NewPassword::parse(PASSWORD).unwrap())
+        .await
+        .unwrap();
+    let mut tx = pool.begin().await.unwrap();
+    let id = users::create(&mut tx, &Username::parse(name).unwrap(), &hash)
+        .await
+        .unwrap();
+    role::add_sign_up_role(&mut tx, id).await.unwrap();
+    tx.commit().await.unwrap();
+    id
 }
 
 /// A transport that drops each message.
@@ -156,6 +183,53 @@ pub async fn login(app: Router, name: &str, password: &str, cookie: Option<&str>
 #[allow(dead_code)]
 pub fn session_cookie(reply: &Reply) -> String {
     set_cookie(reply, "__Host-ot_session").unwrap().0
+}
+
+/// The error code of an answer.
+#[allow(dead_code)]
+pub fn error(reply: &Reply) -> &str {
+    reply.body["error"].as_str().unwrap_or("<no error>")
+}
+
+/// Assert the status and the error code of an answer.
+#[allow(dead_code)]
+pub fn assert_error(reply: &Reply, status: StatusCode, code: &str) {
+    assert_eq!(
+        (reply.status, error(reply)),
+        (status, code),
+        "{}",
+        reply.body
+    );
+}
+
+/// The recovery codes of an answer.
+#[allow(dead_code)]
+pub fn codes_of(body: &Value) -> Vec<String> {
+    body["recovery_codes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|code| code.as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// Wait until a statement of this database waits for a row lock.
+#[allow(dead_code)]
+pub async fn wait_for_a_lock_wait(pool: &PgPool) {
+    for _ in 0..3000 {
+        let waiting: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM pg_stat_activity
+             WHERE datname = current_database() AND wait_event_type = 'Lock'",
+        )
+        .fetch_one(pool)
+        .await
+        .unwrap();
+        if waiting > 0 {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("no statement waits for a lock");
 }
 
 /// A writer that keeps what the log layer prints.

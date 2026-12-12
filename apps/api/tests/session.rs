@@ -9,18 +9,15 @@ use std::time::{Duration, Instant};
 
 use axum::Router;
 use axum::http::{HeaderValue, StatusCode, header};
-use common::{Reply, login, request, send, session_cookie, set_cookie, state};
+use common::{
+    PASSWORD, Reply, add_user, error, login, request, send, session_cookie, set_cookie, state,
+};
 use othertongue_api::auth::cookie::CookieConfig;
-use othertongue_api::auth::password::{HashQueue, NewPassword};
+use othertongue_api::auth::password::HashQueue;
 use othertongue_api::auth::rate_limits::{Clock, RateLimits};
-use othertongue_api::auth::role;
-use othertongue_api::auth::username::Username;
-use othertongue_api::auth::users;
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use uuid::Uuid;
 
-const PASSWORD: &str = "correct horse battery";
 const LOGIN: &str = "/api/v1/auth/login";
 const LOGOUT: &str = "/api/v1/auth/logout";
 const SESSION: &str = "/api/v1/auth/session";
@@ -31,30 +28,11 @@ fn app(pool: &PgPool) -> Router {
     othertongue_api::app(state(pool))
 }
 
-/// An account that exists with `PASSWORD`, made without the sign-up route.
-async fn add_user(pool: &PgPool, name: &str) -> Uuid {
-    let hash = HashQueue::default()
-        .hash(NewPassword::parse(PASSWORD).unwrap())
-        .await
-        .unwrap();
-    let mut tx = pool.begin().await.unwrap();
-    let id = users::create(&mut tx, &Username::parse(name).unwrap(), &hash)
-        .await
-        .unwrap();
-    role::add_sign_up_role(&mut tx, id).await.unwrap();
-    tx.commit().await.unwrap();
-    id
-}
-
 /// The `Cookie` header value for the cookies that `reply` sets.
 fn cookie_header(reply: &Reply) -> String {
     let session = set_cookie(reply, SESSION_COOKIE).unwrap().0;
     let device = set_cookie(reply, DEVICE_COOKIE).unwrap().0;
     format!("{session}; {device}")
-}
-
-fn error(reply: &Reply) -> &str {
-    reply.body["error"].as_str().unwrap_or("<no error>")
 }
 
 async fn session_count(pool: &PgPool) -> i64 {

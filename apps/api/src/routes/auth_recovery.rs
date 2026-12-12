@@ -11,13 +11,11 @@ use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
-use super::auth::{Cookies, RATE_LIMITED_DESCRIPTION, SessionInfo, set_cookies};
+use super::auth::{Cookies, PasswordReset, RATE_LIMITED_DESCRIPTION, SessionInfo, reset_password};
 use crate::auth::current_user::CurrentUser;
-use crate::auth::email_token;
 use crate::auth::password::NewPassword;
 use crate::auth::rate_limits::Route;
 use crate::auth::recovery::{self, RecoveryCode};
-use crate::auth::role::Role;
 use crate::auth::security_log::{self, Event, record_refusal};
 use crate::auth::session::{self, AuthMethod};
 use crate::auth::step_up;
@@ -43,7 +41,8 @@ pub(super) fn router() -> OpenApiRouter<AppState> {
 pub(crate) struct RecoverRequest {
     /// The name, in any case and Unicode form.
     username: String,
-    /// One recovery code. Spaces, `-` and lowercase are accepted.
+    /// One recovery code: 16 characters from `A` to `Z` and `2` to `7`, shown
+    /// as 4 groups of 4 joined by `-`. Spaces, `-` and lowercase are accepted.
     code: String,
     /// 12 to 128 characters, not in a list of breached passwords.
     new_password: String,
@@ -130,20 +129,20 @@ pub(crate) async fn recover(
     if !recovery::take(&mut tx, user_id, &code).await? {
         return Err(ApiError::InvalidRecovery);
     }
-    users::set_password_hash(&mut tx, user_id, &hash).await?;
-    session::delete_all(&mut tx, user_id).await?;
-    // Also the mailed links and the pending address: a person who had the old
-    // password must not be able to move the address after the reset.
-    email_token::delete_all(&mut tx, user_id).await?;
-    users::clear_pending_email(&mut tx, user_id).await?;
-    let request_cookies = state.cookies.read(&headers);
-    let started =
-        session::start(&mut tx, user_id, AuthMethod::RecoveryCode, &request_cookies).await?;
-    let (username, roles) = users::name_and_roles(&mut tx, user_id).await?;
-    let roles = Role::parse_all(&roles)?;
-    let recovery_codes_left = recovery::unused_count(&mut *tx, user_id).await?;
+    // The reset keeps the verified address.
     let email = users::addresses(&mut tx, user_id).await?.email;
-    let cookies = set_cookies(&state, &started)?;
+    let (cookies, session) = reset_password(
+        &mut tx,
+        &state,
+        &headers,
+        PasswordReset {
+            user_id,
+            hash: &hash,
+            method: AuthMethod::RecoveryCode,
+            deletion_notice: email.is_none(),
+        },
+    )
+    .await?;
     security_log::commit_with_event(tx, Event::RecoveryCodeUsed, Some(user_id)).await?;
 
     // Step 7.
@@ -151,17 +150,7 @@ pub(crate) async fn recover(
         let notice = Mail::SecurityNotice(NoticeKind::RecoveryCodeUsed);
         state.mail.send_after_commit(user_id, email, notice);
     }
-    Ok((
-        StatusCode::OK,
-        cookies,
-        Json(SessionInfo {
-            user_id,
-            username,
-            roles,
-            recovery_codes_left,
-            deletion_notice: email.is_none(),
-        }),
-    ))
+    Ok((StatusCode::OK, cookies, Json(session)))
 }
 
 /// Request body of `POST /api/v1/auth/recovery-codes`. It holds a secret, so

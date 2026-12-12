@@ -9,12 +9,14 @@ use axum::{
     response::AppendHeaders,
 };
 use serde::{Deserialize, Serialize};
+use sqlx::PgConnection;
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
 use crate::auth::current_user::CurrentUser;
 use crate::auth::email::Email;
+use crate::auth::email_token;
 use crate::auth::invite::{self, InviteCode};
 use crate::auth::password::{NewPassword, Verdict};
 use crate::auth::rate_limits::Route;
@@ -255,6 +257,49 @@ pub(super) fn set_cookies(state: &AppState, started: &Started) -> Result<Cookies
         (header::SET_COOKIE, state.cookies.session(&started.session)?),
         (header::SET_COOKIE, state.cookies.device(&started.device)?),
     ]))
+}
+
+/// What [`reset_password`] changes.
+pub(super) struct PasswordReset<'a> {
+    pub(super) user_id: Uuid,
+    /// The hash of the new password.
+    pub(super) hash: &'a str,
+    /// How the user proved who they are.
+    pub(super) method: AuthMethod,
+    /// `true` when the account has no verified email address.
+    pub(super) deletion_notice: bool,
+}
+
+/// The changes of a password reset, by a mailed link or a recovery code
+/// (`docs/specs/auth.md` sections 5.6 and 5.10, step 6). The caller holds the
+/// lock of the user row in the transaction of `conn`, and commits it.
+///
+/// Sets the password, ends all sessions and known devices, ends the mailed
+/// links, drops the pending address and starts one new session.
+pub(super) async fn reset_password(
+    conn: &mut PgConnection,
+    state: &AppState,
+    headers: &HeaderMap,
+    reset: PasswordReset<'_>,
+) -> Result<(Cookies, SessionInfo), ApiError> {
+    let user_id = reset.user_id;
+    users::set_password_hash(conn, user_id, reset.hash).await?;
+    session::delete_all(conn, user_id).await?;
+    // Also the mailed links and the pending address: a person who had the old
+    // password must not be able to move the address after the reset.
+    email_token::delete_all(conn, user_id).await?;
+    users::clear_pending_email(conn, user_id).await?;
+    let request_cookies = state.cookies.read(headers);
+    let started = session::start(conn, user_id, reset.method, &request_cookies).await?;
+    let (username, roles) = users::name_and_roles(conn, user_id).await?;
+    let session = SessionInfo {
+        user_id,
+        username,
+        roles: Role::parse_all(&roles)?,
+        recovery_codes_left: recovery::unused_count(conn, user_id).await?,
+        deletion_notice: reset.deletion_notice,
+    };
+    Ok((set_cookies(state, &started)?, session))
 }
 
 /// Request body of `POST /api/v1/auth/login`. It holds a secret, so it has no

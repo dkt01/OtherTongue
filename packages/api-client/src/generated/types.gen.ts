@@ -158,7 +158,8 @@ export type PushResponse = {
  */
 export type RecoverRequest = {
     /**
-     * One recovery code. Spaces, `-` and lowercase are accepted.
+     * One recovery code: 16 characters from `A` to `Z` and `2` to `7`, shown
+     * as 4 groups of 4 joined by `-`. Spaces, `-` and lowercase are accepted.
      */
     code: string;
     /**

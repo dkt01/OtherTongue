@@ -19,6 +19,7 @@ const SESSION = {
   user_id: E2E_USER.userId,
   username: E2E_USER.username,
   roles: ['student'],
+  recovery_codes_left: 10,
   deletion_notice: false,
 };
 
