@@ -95,10 +95,21 @@ test('a new version shows the notice, and only "Reload" loads it', async ({ page
   expect(await sameDocument(page)).toBe(true);
   expect(await isNewVersion(page)).toBe(false);
 
+  // The page reloads, so a log in sessionStorage keeps what the status region said.
+  await page.evaluate(() => {
+    const region = document.querySelector('[role="status"]')!;
+    new MutationObserver(() => {
+      const log = JSON.parse(sessionStorage.getItem('status-log') ?? '[]') as string[];
+      sessionStorage.setItem('status-log', JSON.stringify([...log, region.textContent]));
+    }).observe(region, { childList: true, subtree: true, characterData: true });
+  });
   await reload(page).click();
   await expect.poll(() => isNewVersion(page).catch(() => false)).toBe(true);
   await expect(h1(page)).toBeVisible();
   await expect(notice(page)).toHaveCount(0);
+  // The tap changed the status text to "Reloading…" (a change in a status region is announced).
+  const log = await page.evaluate(() => sessionStorage.getItem('status-log') ?? '[]');
+  expect(JSON.parse(log)).toContain('Reloading…');
 });
 
 test('"Reload" right after the app starts loads the new version, with no settle', async ({
@@ -112,6 +123,7 @@ test('"Reload" right after the app starts loads the new version, with no settle'
   await page.reload();
   await expect(reload(page)).toBeVisible();
   // No settle here. The fallback (3 s) loads the page if the worker does not activate at once.
+  // This test does not force the stall, so it may not reach the fallback; the unit tests do.
   const start = Date.now();
   await reload(page).click();
   await expect.poll(() => isNewVersion(page).catch(() => false), { timeout: 8000 }).toBe(true);

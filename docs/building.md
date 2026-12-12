@@ -324,7 +324,7 @@ A new version waits until the user taps "Reload" (`registerType: 'prompt'`, [ADR
 |---|---|
 | The browser installs a new worker, or one was waiting before the start | The notice "Update ready" shows on the home screen, under the masthead. It does not take focus. Nothing reloads. |
 | A lesson is open | No notice. It shows when the learner leaves the lesson. |
-| "Reload" | The waiting worker takes over (`SKIP_WAITING`). The page loads again after the worker is active. The button dims (`aria-busy`) while it waits. If the worker is not active after 3 seconds, the page loads anyway (`RELOAD_FALLBACK_MS`). The request stays with the worker, so it activates after the load or at the next start. If it still waits, the notice shows again. |
+| "Reload" | The waiting worker takes over (`SKIP_WAITING`). The page loads again after the worker is active. The status text changes to "Reloading…" while it waits (the button does not dim, so its contrast stays). If the worker is not active after 3 seconds, the page loads anyway (`RELOAD_FALLBACK_MS`). The request stays with the worker, so it activates after the load or at the next start. If it still waits, the notice shows again. |
 | "Later" | The notice stays hidden until the next app start. The focus goes to the page heading. A new load of the page shows the notice again. |
 | Two tabs are open, and one taps "Reload" | The other tab keeps its page and its lesson. It shows the notice when the learner is not in a lesson. Its "Reload" loads the page at once. |
 | The app is open for a long time | It asks for a new `sw.js` when it comes back to the front, and each hour. With no network, the check does nothing. |

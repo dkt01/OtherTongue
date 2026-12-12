@@ -165,6 +165,8 @@ describe('"Reload"', () => {
     update.reload();
     worker.become('redundant');
     expect(reloadPage).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(10 * RELOAD_FALLBACK_MS);
+    expect(reloadPage).toHaveBeenCalledOnce();
   });
 
   it('loads the page at once if another tab applied the new version', async () => {

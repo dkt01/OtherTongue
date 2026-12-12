@@ -250,9 +250,9 @@
   margin: 0;
 }
 
-/* After the tap: the button looks dim, keeps its text and its focus ring. */
+/* After the tap: no dimming (it would break the contrast of the text and the focus ring). The
+   status text says "Reloading…"; the button only shows a busy cursor. */
 .path .update-actions .button.pending {
-  opacity: 0.6;
   cursor: progress;
 }
 

@@ -6,6 +6,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import Icon from '../player/Icon.svelte';
+  import { noticeText } from './notice-text';
   import { appUpdate } from './update.svelte';
 
   /** `onlater`: the buttons go away, so the page moves the focus to its heading. */
@@ -15,6 +16,7 @@
   let mounted = $state(false);
   onMount(() => void tick().then(() => (mounted = true)));
   const shown = $derived(mounted && appUpdate.visible);
+  const text = $derived(noticeText(appUpdate.reloading));
 
   function later() {
     appUpdate.later();
@@ -24,12 +26,14 @@
 
 <div class:update={shown}>
   {#if shown}<Icon name="update" />{/if}
-  <!-- Only the sentence is in the status region, not the buttons. -->
+  <!-- Only the sentence is in the status region, not the buttons. After the tap it says "Reloading…". -->
   <p role="status">
-    {#if shown}<strong>Update ready.</strong> Reload to use the new version. Your progress is saved.{/if}
+    {#if shown}
+      {#if text.lead}<strong>{text.lead}</strong>{/if}{text.rest}
+    {/if}
   </p>
   {#if shown}
-    <div class="update-actions" aria-busy={appUpdate.reloading}>
+    <div class="update-actions">
       <button
         type="button"
         class="button primary"
