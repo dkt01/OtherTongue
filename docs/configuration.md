@@ -129,6 +129,7 @@ The Compose file also passes these variables to the API. Their rows are in [API]
 
 - `OT_PUBLIC_ORIGIN` (in [API](#api)). The API and the stack require it, also when mail is off.
 - `OT_SMTP_HOST`, `OT_SMTP_PORT`, `OT_SMTP_TLS`, `OT_SMTP_ALLOW_PLAINTEXT`, `OT_SMTP_USER`, `OT_MAIL_FROM` and `OT_MAIL_REPLY_TO`. They are optional. Mail is off without `OT_SMTP_HOST`.
+- `OT_MIN_APP_BUILD` (in [API](#api)). It is optional. The API gets it only when it is set. Do not set an empty value: the API does not start with an empty value. See [Minimum app build](deploy.md#minimum-app-build).
 
 The Compose file sets these variables of the services itself, so do not set them in the stack environment:
 
@@ -136,8 +137,6 @@ The Compose file sets these variables of the services itself, so do not set them
 - API: `OT_SMTP_PASSWORD_FILE=/run/secrets/smtp_password`, only when `OT_SMTP_PASSWORD_SECRET_PATH` is set.
 - API: `OT_TRUSTED_PROXY`, the fixed address of Caddy (`172.30.80.2` by default). The API does not read it yet. Bead OtherTongue-uei.39 adds the API support for it ([sign-in spec](specs/auth.md) section 6.1).
 - PostgreSQL: `POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password`.
-
-The stack passes no `OT_MIN_APP_BUILD` to the API, so the API accepts every app build.
 
 The Caddyfile has one setting, `OT_FRONT_PROXY_RANGE`. The Compose file passes it to Caddy.
 

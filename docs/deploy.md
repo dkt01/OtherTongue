@@ -117,7 +117,7 @@ The digest is part of the version only if both are true: the command succeeds, a
 
 ### Roll back to an earlier version
 
-1. If `OT_MIN_APP_BUILD` is set, first [lower it](#lower-the-minimum-before-you-roll-back). Do this before step 3. Until bead OtherTongue-ncqe merges, skip this step: the stack does not pass the variable.
+1. If `OT_MIN_APP_BUILD` is set, first [lower it](#lower-the-minimum-before-you-roll-back). Do this before step 3.
 2. Find the image tag and digest of the earlier version in your deploy notes, or in the summary of its release run. A digest from another place needs the [check above](#check-a-digest-from-another-place).
 3. Set the image variable and the digest variable to those values. An older API does not start if the database has a newer migration: first do [Roll back to an older API](building.md#roll-back-to-an-older-api).
 4. Run `docker compose --env-file infra/.env -f infra/compose.yaml up -d`, or update the stack in Portainer.
@@ -724,7 +724,9 @@ The command also writes one log line with `invite_created`. It shows in your ter
 
 `OT_MIN_APP_BUILD` is the oldest app build that the API accepts ([ADR-0015](adr/0015-api-versioning.md) section 4). A request from a lower build gets `400 update_required`, and the app will show "Update needed" (bead OtherTongue-uei.70). If the variable is not set, the API accepts every build. Raise it only to force users off a build that you cannot support. The format and the check are in [configuration.md](configuration.md#api) and [App build check](building.md#app-build-check).
 
-The [Compose stack](#compose-stack) does not pass this variable to the API yet. A value in `infra/.env` has no effect. Bead OtherTongue-ncqe adds the variable to the stack. Do not follow the Raise and Lower steps below until that bead merges.
+The [Compose stack](#compose-stack) passes this variable to the API only when `infra/.env` or the Portainer stack environment has it. To remove the minimum, delete the line. Do not leave `OT_MIN_APP_BUILD=` with no value: the API does not start with an empty value.
+
+Use an `infra/compose.yaml` from a release that has this variable. An older Compose file ignores the value without an error. Check the file before you use the steps below: it has the line `OT_MIN_APP_BUILD:` under the `api` service.
 
 Do not raise the minimum before the app has the "Update needed" screen (bead OtherTongue-uei.70). Without it, users see a failed request and no reason.
 
@@ -740,7 +742,7 @@ Each release has its build number as the line `App build: <number>` in its GitHu
 2. [Deploy](#compose-stack) that release. Run `docker compose --env-file infra/.env -f infra/compose.yaml ps` (or look in Portainer) and check that the Caddy image has the digest of the release. Then check that the web app loads.
 3. Only then set `OT_MIN_APP_BUILD` in `infra/.env` or in the Portainer stack environment. Set it to the oldest build that you still support. It must not be higher than the build number of the release that you deployed. Users who have not loaded the new version yet see "Update needed".
 4. Restart the API: `docker compose --env-file infra/.env -f infra/compose.yaml up -d`, or update the stack in Portainer. The API reads the variable only at start. If the value is not valid, the API does not start, and its log names the variable. To recover, fix or remove the value and run the same command again.
-5. Check that the web app loads and works. Users on a lower build now get "Update needed".
+5. Check that the `api` container has `OT_MIN_APP_BUILD` with your value: open the container in Portainer and look at its environment variables, or run `docker inspect` on it. Then check that the web app loads and works. Users on a lower build now get "Update needed".
 
 ### Lower the minimum before you roll back
 

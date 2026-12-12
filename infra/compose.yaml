@@ -47,6 +47,9 @@ services:
       OT_SMTP_PASSWORD_FILE: ${OT_SMTP_PASSWORD_SECRET_PATH:+/run/secrets/smtp_password}
       OT_MAIL_FROM: ${OT_MAIL_FROM:-}
       OT_MAIL_REPLY_TO: ${OT_MAIL_REPLY_TO:-}
+      # No value on purpose: Compose passes the variable only when the stack environment has it.
+      # Do not write ${OT_MIN_APP_BUILD:-}: an empty value stops the API (docs/deploy.md).
+      OT_MIN_APP_BUILD:
     secrets:
       - database_url
       - smtp_password
