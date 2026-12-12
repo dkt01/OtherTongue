@@ -56,7 +56,7 @@ Quick start:
 - Start a database first ([building.md, "Database"](building.md#database)). The API and `cargo test` need it.
 - Set `OT_DATABASE_URL_FILE` and `OT_PUBLIC_ORIGIN=http://localhost:5173` ([building.md, "Database"](building.md#database)). The API does not start without them.
 - `cargo run -p othertongue-api` starts the API on <http://127.0.0.1:8080>.
-- `npm run dev:web` starts the web app on <http://localhost:5173>. It sends `/api` to the API.
+- `npm run dev:web` starts the web app on <http://localhost:5173>. It sends `/api` to the API. Open it at that address, not at `127.0.0.1`: the API refuses a change from another origin than `OT_PUBLIC_ORIGIN` (`403 bad_origin`).
 - `pre-commit run --all-files` runs the fast checks. CI runs more checks.
 
 Never commit real setting values. Git ignores `.env` and `.env.*` files. The example files are `.env.example` and `infra/.env.example`. They hold placeholder values only ([configuration.md](configuration.md#example-files)).

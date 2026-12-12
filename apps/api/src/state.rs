@@ -1,5 +1,7 @@
 //! Shared application state.
 
+use std::sync::Arc;
+
 use sqlx::PgPool;
 
 use crate::auth::cookie::CookieConfig;
@@ -24,10 +26,14 @@ pub struct AppState {
     /// Names and attributes of the session cookies. They follow the scheme of
     /// `OT_PUBLIC_ORIGIN`. The default is the production form.
     pub cookies: CookieConfig,
+    /// The origin of the app (`OT_PUBLIC_ORIGIN`). A state-changing request
+    /// must come from it. With `None`, the API refuses each one.
+    pub public_origin: Option<Arc<str>>,
 }
 
 impl AppState {
-    /// State for a server that uses `db`, with mail off and no minimum app build.
+    /// State for a server that uses `db`, with mail off, no minimum app build
+    /// and no public origin.
     pub fn new(db: PgPool) -> Self {
         Self {
             version: env!("CARGO_PKG_VERSION"),
@@ -36,6 +42,7 @@ impl AppState {
             min_app_build: None,
             hash_queue: HashQueue::default(),
             cookies: CookieConfig::default(),
+            public_origin: None,
         }
     }
 
@@ -43,6 +50,16 @@ impl AppState {
     #[must_use]
     pub fn with_mail(self, mail: Mailer) -> Self {
         Self { mail, ..self }
+    }
+
+    /// The same state with `origin` as the origin of the app, in its ASCII
+    /// serialization (as `config` reads it).
+    #[must_use]
+    pub fn with_public_origin(self, origin: impl Into<Arc<str>>) -> Self {
+        Self {
+            public_origin: Some(origin.into()),
+            ..self
+        }
     }
 
     /// The same state with `min_app_build` as the oldest accepted app build.
