@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { ports } from './e2e/lib/ports';
+import { previewServer } from './e2e/lib/preview';
 
 const { app: PORT, api: API_PORT, voiceCheck: VOICE_CHECK_PORT } = ports;
 const chromium = { ...devices['Desktop Chrome'] };
@@ -14,7 +15,12 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: `http://localhost:${PORT}` },
   projects: [
-    { name: 'chromium', use: chromium, testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts'] },
+    {
+      name: 'chromium',
+      use: chromium,
+      // e2e/api/ needs the real API (playwright.api.config.ts).
+      testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts', '**/e2e/api/**'],
+    },
     // The focus rules of the home screen also run in Firefox.
     {
       name: 'firefox',
@@ -42,13 +48,8 @@ export default defineConfig({
       url: `http://127.0.0.1:${API_PORT}`,
       reuseExistingServer: false,
     },
-    {
-      command: `npx vite build --mode e2e --outDir dist-e2e && npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
-      url: `http://localhost:${PORT}`,
-      reuseExistingServer: false,
-      // The preview server forwards /api to the stub, not to a real API.
-      env: { OT_API_URL: `http://127.0.0.1:${API_PORT}` },
-    },
+    // The preview server forwards /api to the stub, not to a real API.
+    previewServer(PORT, `http://127.0.0.1:${API_PORT}`),
     // The device voice check page (voice-check/), a separate static site.
     {
       command: `npm run build:voice-check && npx vite preview --config voice-check/vite.config.ts --port ${VOICE_CHECK_PORT} --strictPort`,

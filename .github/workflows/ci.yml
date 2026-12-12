@@ -374,12 +374,41 @@ jobs:
     needs: release-check
     if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    # For the tests against the real API (npm run test:e2e:api).
+    services:
+      postgres:
+        # Pin by tag and digest. Update by hand (docs/dependencies.md).
+        image: postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+        env:
+          POSTGRES_PASSWORD: ci-only # throwaway database on the runner, not a secret
+        ports: ['5432:5432']
+        # -h 127.0.0.1: during first start, the image listens on a socket only.
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      mailpit:
+        # Pin by tag and digest. Update by hand (docs/dependencies.md).
+        image: axllent/mailpit:v1.29@sha256:757f22b56c1da03570afdb3d259effe5091018008a81bbedc8158cee7e16fdbc
+        ports: ['1025:1025', '8025:8025']
+        options: >-
+          --health-cmd "/mailpit readyz"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:ci-only@localhost:5432/postgres
+      OT_TEST_SMTP_HOST: 127.0.0.1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0 # the app build number counts the commits (docs/building.md)
+      # rust-toolchain.toml pins the version; rustup installs it on first use.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -391,6 +420,8 @@ jobs:
       - run: npx playwright install --with-deps chromium firefox
       # Offline case, axe scan and time-to-interactive budget (docs/building.md).
       - run: npm run test:e2e
+      # It builds the API, so it runs after the tests that measure time.
+      - run: npm run test:e2e:api
 
   secrets:
     name: Secret scan (gitleaks)

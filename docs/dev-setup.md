@@ -71,6 +71,8 @@ npx playwright install chromium firefox
 
 On Linux, add `--with-deps` to install the system libraries too.
 
+`npm run test:e2e:api` also needs PostgreSQL, Mailpit and Rust ([building.md, "Tests against the real API"](building.md#tests-against-the-real-api)).
+
 ## 5. Optional: Playwright browser for research agents
 
 The `corpus-collector` and `linguist` agents can read web pages in a browser when a plain fetch is blocked. See `.claude/skills/fetch-source/SKILL.md`. The browser comes from the Playwright MCP server. It is not in the repo. Add it to your own Claude Code config:
