@@ -6,7 +6,9 @@
   "type": "module",
   "exports": {
     "./text": "./src/text.ts",
-    "./akshara": "./src/akshara.ts"
+    "./akshara": "./src/akshara.ts",
+    "./kinpath": "./src/kinpath.ts",
+    "./kinship": "./src/kinship.ts"
   },
   "scripts": {
     "check": "tsc -p . && tsc -p tsconfig.test.json",

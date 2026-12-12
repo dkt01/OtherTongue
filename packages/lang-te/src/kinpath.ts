@@ -44,6 +44,42 @@ export function parsePath(path: string): ParseResult {
   return { ok: true, steps };
 }
 
+/** Section 2.4: the pairs that reduce, and the result. `null` is the ego. */
+const REDUCTIONS: ReadonlyMap<string, 'M' | 'F' | null> = new Map([
+  ['F.W', 'M'],
+  ['M.H', 'F'],
+  ['W.H', null],
+  ['H.W', null],
+]);
+
+/** Apply the reductions of section 2.4 until none applies. An empty result is the ego. */
+export function normalizeSteps(steps: readonly Step[]): Step[] {
+  const out: Step[] = [];
+  for (const step of steps) {
+    let next: Step | null = step;
+    while (next !== null) {
+      const prev: Step | undefined = out.at(-1);
+      const to: Atom | null | undefined = prev && REDUCTIONS.get(`${prev.atom}.${next.atom}`);
+      if (to === undefined) {
+        out.push(next);
+        break;
+      }
+      out.pop();
+      next = to === null ? null : { atom: to, age: null, raw: to };
+    }
+  }
+  return out;
+}
+
+/** The first `M.S` or `F.D` in the path (section 2.3 rule 3), or `null`. */
+export function egoPair(steps: readonly Step[]): string | null {
+  for (let i = 0; i + 1 < steps.length; i++) {
+    const pair = `${(steps[i] as Step).atom}.${(steps[i + 1] as Step).atom}`;
+    if (pair === 'M.S' || pair === 'F.D') return pair;
+  }
+  return null;
+}
+
 /** Problems of a parsed path that need no speaker (section 2.3 rule 3 and section 2.4). */
 export function normalFormProblems(steps: Step[]): string[] {
   const out: string[] = [];
@@ -53,14 +89,9 @@ export function normalFormProblems(steps: Step[]): string[] {
     if (pair === 'M.S' || pair === 'F.D') {
       out.push(`"${pair}" is not allowed: write B or Z (it can also mean the ego)`);
     }
-    const reduces: Record<string, string> = {
-      'F.W': 'M',
-      'M.H': 'F',
-      'W.H': 'the ego',
-      'H.W': 'the ego',
-    };
-    if (pair in reduces && Object.hasOwn(reduces, pair)) {
-      out.push(`"${pair}" is not in normal form: it reduces to ${reduces[pair]}`);
+    const to = REDUCTIONS.get(pair);
+    if (to !== undefined) {
+      out.push(`"${pair}" is not in normal form: it reduces to ${to ?? 'the ego'}`);
     }
   }
   return out;

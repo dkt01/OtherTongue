@@ -1,5 +1,10 @@
-import { hasProvisionalPrefix, normalFormProblems, parsePath, sexProblems } from './kinpath.ts';
-import type { Step } from './kinpath.ts';
+import {
+  hasProvisionalPrefix,
+  normalFormProblems,
+  parsePath,
+  sexProblems,
+} from '@othertongue/lang-te/kinpath';
+import type { Step } from '@othertongue/lang-te/kinpath';
 import type { Corpus, KinRule } from './records.ts';
 import type { Report } from './report.ts';
 

@@ -8,7 +8,7 @@ import {
   normalFormProblems,
   parsePath,
   sexProblems,
-} from '../src/kinpath.ts';
+} from '@othertongue/lang-te/kinpath';
 import { findQuoteKey, hostDenied, regionNoteProblem } from '../src/check-sources.ts';
 import { repoRoot, validTree, writeTree } from './helpers.ts';
 
