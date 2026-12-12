@@ -7,6 +7,16 @@ description: Read the real text of a web source when the normal fetch is blocked
 
 The human approved this strategy on 2026-12-05 and the Playwright step on 2026-12-05. Read the real page before you cite it. Try the steps in order. Stop at the first step that gives the real text. Use only the steps your tools allow, and list the URLs that failed.
 
+## Step 0: robots.txt (before any fallback)
+
+Follows `docs/adr/0007-content-licence-and-source-use.md` section 4 item 5 (human decision 2026-12-09, bead OtherTongue-d55).
+
+Read `https://<host>/robots.txt` once per host with the plain curl identity of step 3. Do this before step 3 or any later step for that host. If it cannot be read, treat the site as not blocking, but do not use a fallback that bypasses a block that you can see.
+
+- **The site blocks AI crawlers** (a `Disallow` for the page, for `*` or for an AI agent such as GPTBot, ClaudeBot, anthropic-ai, CCBot or Google-Extended). You may read one archived page (step 2, Wayback) to check one fact. Copy no text. Do not use curl, Playwright or Chrome on the live site. If there is no archived page, go to step 5.
+- **The site returns 403 but does not block AI crawlers.** Use the steps below as usual, including the fallbacks.
+- **Omniglot.** Do not fetch it and do not add a citation to it. Existing Omniglot citations stay.
+
 ## Steps
 
 1. **Standard fetch.** Use the WebFetch tool. If you do not have it, go to step 2.
@@ -22,9 +32,9 @@ The human approved this strategy on 2026-12-05 and the Playwright step on 2026-1
    curl -fsSL -m 30 --max-filesize 20000000 -A 'research-fetch/1.0 (automated reader, low volume)' -o "$out" '<url>'
    ```
    A non-2xx status is a failed step. Do not read the saved error page as content. Do not save files in the repo. A temp folder outside the repo is allowed. To read HTML, strip the tags with a short Python script run with `python -I`. For a PDF, read the file with the Read tool (`pages` option), or use `pdftotext` if it is installed.
-   After step 3 fails for a live site (403 or no connection), try its Wayback copy. Build the snapshot URL as `https://web.archive.org/web/<timestamp>id_/<original-url>`. This worked for Omniglot, MSU, OPUS, AI4Bharat and DTIC.
+   After step 3 fails for a live site (403 or no connection), try its Wayback copy. Build the snapshot URL as `https://web.archive.org/web/<timestamp>id_/<original-url>`. This worked for MSU, OPUS, AI4Bharat and DTIC. Do this only after step 0 allows the site.
 4. **A real browser.** Use the first one that your tools allow.
-   - **Playwright MCP** (`mcp__playwright__browser_navigate`, `browser_snapshot`, `browser_wait_for`, `browser_close`). It runs a separate browser, not the human's Chrome. Set it up as in `docs/dev-setup.md` (pinned version, in-memory profile, local addresses blocked). Tested 2026-12-05: these pages blocked curl and loaded in it: Leipzig Corpora, state.gov, MSU Basic Telugu, Britannica, Omniglot, the Peace Corps site, BYU ScholarsArchive. Read the page with `browser_snapshot`. Wait at most 20 seconds with `browser_wait_for` on a word from the page. If a check page is still showing, this step has failed. Do not click, solve or work around a check page. Close the browser when you finish.
+   - **Playwright MCP** (`mcp__playwright__browser_navigate`, `browser_snapshot`, `browser_wait_for`, `browser_close`). It runs a separate browser, not the human's Chrome. Set it up as in `docs/dev-setup.md` (pinned version, in-memory profile, local addresses blocked). Tested 2026-12-05: these pages blocked curl and loaded in it: Leipzig Corpora, state.gov, MSU Basic Telugu, Britannica, the Peace Corps site, BYU ScholarsArchive. Read the page with `browser_snapshot`. Wait at most 20 seconds with `browser_wait_for` on a word from the page. If a check page is still showing, this step has failed. Do not click, solve or work around a check page. Close the browser when you finish.
    - **Claude in Chrome** (`tabs_context_mcp`, `tabs_create_mcp`, `navigate`, `get_page_text`). It runs in the human's own browser, with the human's cookies and sign-ins. Only the main session may use it. Ask the human first. Open public pages only. Never open a page that needs a sign-in or a paywall. Close the tabs you open.
 5. **Skip.** If nothing works, keep the label "search summary only" on that source. Do not guess what the page says.
 
@@ -35,7 +45,7 @@ A step has failed when it returns a bot check, a login wall, a CAPTCHA, an error
 - Open only the public http(s) page you cite. Never open localhost, private network addresses or `file://`.
 - Never fake a browser user-agent or other headers.
 - Never solve or bypass a CAPTCHA, bot check, paywall or login. Never use cookies or tokens that are not the agent's own. The human's Chrome sign-ins are not the agent's own.
-- Respect robots.txt and the site terms. Check robots.txt before you fetch many pages from one site.
+- Respect robots.txt and the site terms. Do step 0 before the first fetch from a host.
 - Make at most one attempt per step for each URL. Do not retry inside a step. Wait at least 5 seconds between requests to the same host. If a host blocks step 3 for one URL, skip step 3 for its other URLs.
 - Never put the user's name, email address, project name or repository URL in a request.
 - Copyright. By default, store no verbatim text from a fetched page in the repo. Check the facts, then write them in your own words. This follows `docs/adr/0007-content-licence-and-source-use.md` (section 2) when that ADR is accepted. Record no personal data of private individuals. Do not copy dictionary or textbook entries. Do not commit downloaded files.

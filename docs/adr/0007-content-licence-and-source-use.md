@@ -136,7 +136,10 @@ Do not copy text, and do not record personal data, from these sources:
 2. **Personal data of private individuals.** Do not record names, handles, profile URLs, photos, phone numbers or locations. For a post by a private individual, keep only the platform, the month and the search terms. Do not quote the post (section 2).
 3. **Content by or about children.** Do not use posts by people who appear to be under 18, or posts about a named child.
 4. **Pirate or unlicensed copies.** Unofficial subtitle sites, leaked scripts, torrent sites, and lyrics sites without a licence. You may cite a film or a song by title. Check a line against an official release (for example the studio's own channel).
-5. **Sites that forbid copying or automated access.** Respect `robots.txt` and the site terms. Read single pages only. Do not bulk-download or scrape a site.
+5. **Sites that forbid copying or automated access.** Respect `robots.txt` and the site terms. Read single pages only. Do not bulk-download or scrape a site. Amended 2026-12-09 (Q10), three rules:
+   - **a. Site that blocks AI crawlers in `robots.txt`.** An agent may read a single archived page (for example a Wayback copy) to check a fact. It must not copy text. It must not fetch the live site with curl, a browser or any other fallback. The human accepts the legal risk of this.
+   - **b. Omniglot.** Keep the existing citations of Omniglot. Add no new Omniglot fetches and no new Omniglot citations.
+   - **c. Site that returns 403 but does not block AI crawlers in `robots.txt`.** The fallbacks of the `fetch-source` skill stay allowed. The skill must read `robots.txt` before any fallback.
 6. **Copyrighted dictionaries, grammars and textbooks.** Do not copy their entries, definitions, example sentences, romanization tables or word lists. You may use them to check a fact (for example that a word exists or its meaning). Then write the entry in your own words.
 7. **Data with NC or ND terms.** Do not import content under CC BY-NC, CC BY-ND, CC BY-NC-SA or any "research only" terms. These conflict with CC BY-SA 4.0 and with commercial forks. (Meta MMS was dropped for this reason.)
 8. **Machine translation and unreviewed AI text from other sites.** These are not evidence of real use.
@@ -262,6 +265,7 @@ All questions are answered. The human can now accept this ADR, or send it back.
 | Q7 | Who is the licensor? (a) Each contributor licenses their own contribution; attribution names "the Other Tongue contributors". (b) Assignment to the owner or a contributor licence agreement. | (a) | **(a).** |
 | Q8 | If the speaker reviews in the app, the server links reviews to an account (personal data under the privacy policy). Content packs carry only `ns-1`. Acceptable? | Yes, with packs that carry only `ns-1`. | "This is acceptable." |
 | Q9 | Brown's dictionary: 1852 first edition (Internet Archive, Public Domain Mark) only, or the 1903 edition after a check? DSAL's 1903 copy is CC BY-NC-ND 2.0 and is excluded. | 1852 only, unless the 1903 check passes. | **Use the 1903 edition only if it is definitively proven public domain. Otherwise use the 1852 edition.** Default: 1852 until the proof in section 4 passes. |
+| Q10 | May agents read sites that block AI crawlers in `robots.txt`, through an archive or curl? (Bead OtherTongue-d55.) | Do not read them. | **No to the recommendation (2026-12-09, chat).** An agent may read a single archived page to check a fact. It copies no text. The human accepts the legal risk. Omniglot: keep existing citations, add none. A 403 site that does not block AI crawlers keeps the `fetch-source` fallbacks. See section 4 item 5. |
 
 ## Sources checked
 
