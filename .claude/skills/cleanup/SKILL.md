@@ -92,7 +92,7 @@ First do "Find rogue processes". A rogue process can hold a folder that you want
 
 A test run or a server can continue after its session ends. It then uses CPU and holds files. Search all processes, not only the worktrees in the report: the worktree of a rogue process can be gone already.
 
-1. List the processes that name a folder under the factory root. On Windows, use PowerShell:
+1. List the processes that name a folder under the factory root. On Windows, run this command, and the child command of step 2, in PowerShell. Do not use Git Bash: it expands `$_` and `$PID`.
 
    ```powershell
    Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match 'OtherTongue-wt[\\/]' } | Select-Object ProcessId, ParentProcessId, Name, CreationDate, @{n='CpuSeconds';e={[int](($_.KernelModeTime + $_.UserModeTime) / 1e7)}}, CommandLine | Format-List
@@ -100,25 +100,34 @@ A test run or a server can continue after its session ends. It then uses CPU and
 
    On Linux and macOS, run `ps -eo pid,ppid,lstart,time,args` and keep the lines that contain `OtherTongue-wt/`.
 
-   The list does not show a process whose command line names no folder under the factory root.
+   The list misses a process whose command line names no folder under the factory root. Examples are a process that uses only relative paths, and a process that only has its working directory there.
+
+   The command excludes only its own PowerShell process. The list can contain a parent of that process, for example your session. To find your parents, start at `$PID` (Linux and macOS: `$$`) and follow `ParentProcessId` (`ppid`) upward.
 
 2. A process is rogue only if all of these are true:
-   - The folder name after `OtherTongue-wt` identifies its bead, and that bead is closed. For a stack folder, check 1 below applies.
-   - No live session uses the folder or the bead (check 5 below).
-   - It is not your own process or one of its parents.
+   - The folder name after `OtherTongue-wt` identifies its bead, and that bead is closed. For a folder `stack-<bottom-id>`, each bead of the stack is closed and no layer has an open PR.
+   - No live session uses the folder or belongs to the bead (check 5 of "Check each worktree"). Step 3 tells how to match a session to a bead.
+   - It is not your own process or one of your parents.
 
-   A child of a rogue process is also rogue, even if its command line does not name the folder. Step 1 does not list such a child. To find it, run this for each rogue PID, and again for each child that you find:
+   A child of a rogue process can have a command line that names no folder. Such a child has the bead of its parent. Apply the three conditions to it. Step 1 does not list it. To find it, run this for each rogue PID, and again for each child that you find:
 
    ```powershell
    Get-CimInstance Win32_Process -Filter 'ParentProcessId=<pid>' | Select-Object ProcessId, ParentProcessId, Name, CreationDate, @{n='CpuSeconds';e={[int](($_.KernelModeTime + $_.UserModeTime) / 1e7)}}, CommandLine | Format-List
    ```
 
    On Linux and macOS, use the `ppid` column of the full `ps` output. A process that started before its listed parent is not a child, because the PID was used again.
-3. Ask the human once, with all rogue processes in one question. For each one, give the PID, the bead, the command, the start time and the CPU seconds. Name each `done` session of those beads (`claude agents --json --all`, and the session ids in the bead notes). If you cannot ask, stop nothing and report them.
-4. After a yes, run `claude stop <session-id>` for each named session. A stopped session can leave its processes, so run step 1 again. Also run the child command of step 2 again. A PID can be used again, so stop only a process that you named to the human and that still has the same PID and `CreationDate`. Use `Stop-Process -Id <pid>` (Linux and macOS: `kill <pid>`).
+3. Ask the human once, with all rogue processes in one question. For each one, give the PID, the bead, the command, the start time and the CPU seconds. Also name each `done` session of those beads. Find the sessions with `claude agents --json --all`. A session belongs to a bead if one of these is true:
+   - Its `name` contains the bead id, with or without `OtherTongue-`.
+   - The bead notes contain its `id` or `sessionId`.
+   - Its `cwd` is in the folder of the bead.
+
+   A session that a bead started often has its `cwd` in the primary checkout. So do not use `cwd` alone. If you cannot ask, stop nothing and report the processes.
+4. After a yes, run `claude stop <id>` for each named session. A stopped session can leave its processes. So run step 1 and the child command of step 2 again. A PID can be used again. Stop a process only if you named it to the human, and its PID and start time are the same as before. The start time is `CreationDate` (Linux and macOS: `lstart`). Use `Stop-Process -Id <pid>` (Linux and macOS: `kill <pid>`).
 5. Run step 1 again. Report each process that stays.
 
-With arguments, do this only for the beads of the arguments. A process of an open bead, or of an unknown folder, is not rogue: report it if it started more than 1 hour ago.
+A process of an open bead, or of an unknown folder, is report-only: never offer to stop it. This is on purpose, also when no session is live, because the work can continue later. A folder is unknown if its name identifies no bead. Report these processes in each run, with or without arguments.
+
+With arguments, ask to stop only the rogue processes of the beads of the arguments. Report each other rogue process.
 
 ### Check each worktree
 
