@@ -142,7 +142,7 @@ The check runs before authentication and before the API reads the body. A path w
 
 ## API client
 
-`packages/api-client` (`@othertongue/api-client`) generates the TypeScript client from the OpenAPI document ([ADR-0001](adr/0001-technology-stack.md)). The generator is `@hey-api/openapi-ts`. The web app imports the routes from `apps/web/src/lib/api/client.ts`. That file gives the client `guardedFetch` from `apps/web/src/lib/pwa/update-needed.svelte.ts` as its `fetch` option, so that a refused build stops (["Update needed"](#update-needed)). Do not import the client from another file, and do not write API types by hand.
+`packages/api-client` (`@othertongue/api-client`) generates the TypeScript client from the OpenAPI document ([ADR-0001](adr/0001-technology-stack.md)). The generator is `@hey-api/openapi-ts`. The web app imports the routes from `apps/web/src/lib/api/client.ts`. That file gives the client `guardedFetch` from `apps/web/src/lib/pwa/update-needed.svelte.ts` as its `fetch` option, so that a refused build stops (["Update needed"](#update-needed)). Do not import the client from another file, and do not write API types by hand. `npm run lint` fails on such an import in `apps/web`.
 
 The client sends the `OT-App-Build` header on every request. `packages/api-client/src/runtime-config.ts` sets it, and `openapi-ts.config.ts` makes the generated client call it. The value is `__APP_BUILD__`, the [build number](#build-number) that the Vite config of the web app defines. A bundler that does not define it gets an error when it loads the client. Do not set the header anywhere else.
 
@@ -151,7 +151,7 @@ The client sends the `OT-App-Build` header on every request. `packages/api-clien
 | `openapi.json` | Copy of `GET /api/openapi.json`, byte for byte. Commit it. |
 | `src/generated/` | The generated client. Commit it. Do not edit it. |
 
-The output is in Git, so that the web app builds with no API and no database. After a change to a route or to a request or response type, start the API. Then run these commands and commit the result:
+Git contains the output. Thus the web app build needs no API and no database. If you change a route, a request type or a response type, start the API. Then run these commands and commit the result:
 
 ```bash
 curl --fail http://127.0.0.1:8080/api/openapi.json -o packages/api-client/openapi.json
@@ -159,7 +159,9 @@ npm run generate -w packages/api-client
 npm run check:generated -w packages/api-client
 ```
 
-CI generates the client in the `Rust (fmt, clippy, test)` job. The job fails if the result differs from the committed files. CI keeps `openapi.json` and `src/generated/` for 7 days in the artifact `api-client`. So you can also copy the files from the artifact of a failed run.
+CI generates the client in the `Rust (fmt, clippy, test)` job. The job fails if the result differs from the committed files. Before this check, the job saves `openapi.json` and `src/generated/` in the artifact `api-client`. CI keeps the artifact for 7 days, or for 30 days in a [release run](#release-runs). If only this check fails, you can copy the files from the artifact and commit them.
+
+Dependabot changes the version of the generator, but it does not generate the client again. Then the check fails. To correct this, run `npm run generate -w packages/api-client` on the branch and commit the result. This command reads the committed `openapi.json`, so it needs no API.
 
 To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with `routes!` in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together. Put its path under `/api/v1/`. A route test fails for any other path, except `/api/health` and `/api/openapi.json`. The [app build check](#app-build-check) then applies with no more code. List its `400` response in the annotation, or a test fails:
 
@@ -196,8 +198,8 @@ the installed workspace dependencies.
 | `cargo clippy --all-targets --locked -- -D warnings` | Rust lints. Any warning fails. |
 | `cargo test --locked` | Rust tests. The database tests need `DATABASE_URL` ([Database](#database)). The Mailpit tests need `OT_TEST_SMTP_HOST` ([Mail tests](#mail-tests)). Without it they skip, outside CI. |
 | `cargo sqlx prepare --check --workspace -- --all-targets` | Checks that `.sqlx/` matches the queries and the schema. Needs `sqlx-cli` and a database with the migrations ([Database](#database)). |
-| `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
-| `npm run lint` | ESLint. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |
+| `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. It skips `packages/api-client/openapi.json` and `packages/api-client/src/generated/`. |
+| `npm run lint` | ESLint. It stops an import of the [API client](#api-client) in `apps/web` outside `src/lib/api/client.ts`. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
 | `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater, certificate job and database backup tests (`npm run test:infra`), the configuration check (`npm run test:config`), the release script tests (`npm run test:release`) and the factory script tests (`npm run test:scripts`). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Also tests the certificate job (`infra/acme/renew-cert.sh`) and the [database backup scripts](deploy.md#database-backups) (`infra/backup/`) with a fake `docker` command. The backup tests use fake dates for the retention rule and the 183-day limit. Needs `sh`, `curl` and `openssl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test, and the tests of file modes and links, are skipped on Windows. |
@@ -371,7 +373,7 @@ A device that has a build from before this change has no notice. On that device,
 
 ### Update needed
 
-When the server refuses the build (`400 {"error": "update_required"}`, [ADR-0015](adr/0015-api-versioning.md) sections 4 and 5), the app stops sync. It keeps the outbox and local data and does not sign the user out. The [API client](#api-client) uses `guardedFetch` (`apps/web/src/lib/pwa/update-needed.svelte.ts`) as its `fetch`. The sync loop (bead OtherTongue-uei.47) must use the same client. Pack downloads do not use it. After one refusal `guardedFetch` sends no more requests until the page loads again, and it throws `UpdateNeededError`. A sync or auth client must treat that error as "stop", not as a network failure to retry. It holds only an in-memory flag, so a build that starts again gets a new refusal and the flag comes back.
+When the server refuses the build (`400 {"error": "update_required"}`, [ADR-0015](adr/0015-api-versioning.md) sections 4 and 5), the app stops sync. It keeps the outbox and local data and does not sign the user out. The [API client](#api-client) uses `guardedFetch` (`apps/web/src/lib/pwa/update-needed.svelte.ts`) as its `fetch`. The sync loop (bead OtherTongue-uei.47) must use the same client. Pack downloads do not use it. After one refusal `guardedFetch` sends no more requests until the page loads again, and it throws `UpdateNeededError`. The API client does not throw this error to its caller. It returns the error in `result.error`, with no `result.response`. A sync or auth caller must treat that error as "stop", not as a network failure to retry. It holds only an in-memory flag, so a build that starts again gets a new refusal and the flag comes back.
 
 The home screen shows the notice "Update needed" in place of "Update ready" (`UpdateNeededNotice.svelte`). It has no "Later" button. The words and the button depend on what the app finds when it asks for a new version (`update-needed-text.ts`, `checkNow` in `update.svelte.ts`):
 
@@ -808,7 +810,7 @@ The script stops if a source file does not match its SHA-256. It writes the subs
 
 pre-commit runs the fast checks. CI runs the full checks for code and dependencies. File hygiene checks run only in pre-commit. A pass in pre-commit does not mean CI will pass.
 
-The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the original native-speaker response in `content/review/2026-12-05-seed-batch.md` to preserve their bytes. It also skips upstream font license files. Other hygiene checks still apply to these files.
+The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the original native-speaker response in `content/review/2026-12-05-seed-batch.md` to preserve their bytes. It also skips upstream font license files. It skips `packages/api-client/openapi.json`, because that file has the exact bytes that the API sends. Other hygiene checks still apply to these files.
 
 | Check | pre-commit | CI job |
 |---|---|---|
@@ -816,7 +818,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Secret scan (gitleaks) | Yes (staged changes only, also with `--all-files`) | `Secret scan (gitleaks)` (full history) |
 | `cargo fmt`, `cargo clippy` | Yes (when `.rs` files change) | `Rust (fmt, clippy, test)` |
 | `cargo test` | No | `Rust (fmt, clippy, test)` |
-| Migrations apply and revert, `cargo sqlx prepare --check`, API start, OpenAPI document, TypeScript client generation and type check | No | `Rust (fmt, clippy, test)` (with a PostgreSQL service) |
+| Migrations apply and revert, `cargo sqlx prepare --check`, API start, OpenAPI document, TypeScript client generation, type check and comparison with the committed client | No | `Rust (fmt, clippy, test)` (with a PostgreSQL service) |
 | Mail tests against Mailpit | No | `Rust (fmt, clippy, test)` (with a Mailpit service) |
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
