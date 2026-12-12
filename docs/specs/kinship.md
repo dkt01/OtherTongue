@@ -110,10 +110,12 @@ The tables use the batch 1 answers. The source column gives the item. "seed" mea
 | `yZ` | చెల్లి celli | seed |
 | `eB` | అన్నయ్య annayya, అన్న anna | A9, C4 |
 | `yB` | తమ్ముడు tammuḍu | seed |
-| `F.F`, `M.F` | తాతయ్య tātayya, తాత tāta | C5 |
+| `F.F`, `M.F` | తాతయ్య tātayya, తాత tāta | C5 (`F.F`), seed (`M.F`, B2-09a) |
 | `M.M` | అమ్మమ్మ ammamma | seed |
 | `F.M` | నానమ్మ nānamma | seed |
 | `S` | కొడుకు koḍuku | A1 |
+| `S.W` | కోడలు kōḍalu | D13 |
+| `D.H` | అల్లుడు alluḍu | D12 |
 | `D` | కూతురు kūturu | seed |
 | `S.D`, `D.D` | మనవరాలు manavarālu, మనమరాలు manamarālu | D17 |
 | `S.S`, `D.S` | మనవడు manavaḍu | A3 |

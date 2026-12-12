@@ -20,7 +20,7 @@
       "note": "Seed English: \"Grandfather\". Seed Telugu: తాతయ్య. Seed romanization: Thathayya."
     }
   ],
-  "note": "Batch 1 C5 says తాత is also used. It is not in the seed, so it has no entry yet (bead i3w.18 or the next batch).",
+  "note": "Batch 1 C5 says తాత is also used (te-tata).",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -28,5 +28,6 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2,
+  "synonyms": ["te-tata"]
 }

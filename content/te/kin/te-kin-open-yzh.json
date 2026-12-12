@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-open-yzh",
+  "language": "te",
+  "paths": ["yZ.H"],
+  "speaker": "any",
+  "rel_age_to_speaker": "any",
+  "terms": [],
+  "candidates": ["te-bava", "te-bavamaridi"],
+  "basis": "open",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Sister's husband",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": ["B2-02"],
+  "note": "The seed gloss of బావా is \"Sister's husband\" with no age. D8 gave only the older sister. Open (B2-02).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

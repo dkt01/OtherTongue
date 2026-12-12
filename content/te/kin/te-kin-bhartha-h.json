@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-bhartha-h",
+  "language": "te",
+  "paths": ["H"],
+  "speaker": "female",
+  "rel_age_to_speaker": "any",
+  "terms": [
+    {
+      "id": "te-bhartha",
+      "use": "reference"
+    },
+    {
+      "id": "te-mogudu",
+      "use": "reference"
+    }
+  ],
+  "basis": "seed",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Husband",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": ["B2-11"],
+  "note": "C2: భర్త is more formal. Nothing confirms the order of the two terms. Seed spelling మెుగుడు; the usual spelling is మొగుడు. The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

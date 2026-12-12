@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-alludu-female-bs",
+  "language": "te",
+  "paths": ["B.S"],
+  "speaker": "female",
+  "rel_age_to_speaker": "any",
+  "terms": [
+    {
+      "id": "te-alludu",
+      "use": "both"
+    }
+  ],
+  "basis": "agent-inferred",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Son-in-law",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": ["B2-04"],
+  "note": "P6a: proposal. D12 is ambiguous: its first sentence (\"Son-in-law\") was marked correct, and the item's second sentence may also cover the brother's son. The answer did not say which. The seed gloss \"Brother's son\" fits a woman speaker. Not confirmed as a path (B2-04). The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
