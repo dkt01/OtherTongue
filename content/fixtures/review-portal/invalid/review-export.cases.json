@@ -1,0 +1,117 @@
+{
+  "description": "Invalid review-export files (docs/specs/review-portal.md section 11.3, rule 2). Each case applies its changes to a copy of review-export.example.json, in order. A change sets the value at the JSON Pointer \"pointer\" (an array index equal to the length adds an entry), or removes it when \"remove\" is true. The schema must refuse the result, with an error of the keyword \"keyword\" at the JSON Pointer \"error_path\".",
+  "cases": [
+    {
+      "name": "user-id",
+      "about": "A user ID in an answer",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/0/user_id",
+          "value": "6d1f0a52-3b7e-4c11-9a0e-1f2b3c4d5e6f"
+        }
+      ],
+      "keyword": "additionalProperties",
+      "error_path": "/sets/0/answers/0"
+    },
+    {
+      "name": "email",
+      "about": "An email address in a comment",
+      "changes": [
+        {
+          "pointer": "/sets/0/comments/0/email",
+          "value": "reviewer@example.net"
+        }
+      ],
+      "keyword": "additionalProperties",
+      "error_path": "/sets/0/comments/0"
+    },
+    {
+      "name": "answer-time",
+      "about": "The time of an answer",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/0/created_at",
+          "value": "2026-12-12T18:00:00Z"
+        }
+      ],
+      "keyword": "additionalProperties",
+      "error_path": "/sets/0/answers/0"
+    },
+    {
+      "name": "empty-set",
+      "about": "A set with no answer and no comment",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers",
+          "value": []
+        },
+        {
+          "pointer": "/sets/0/comments",
+          "value": []
+        }
+      ],
+      "keyword": "anyOf",
+      "error_path": "/sets/0"
+    },
+    {
+      "name": "reviewer-pattern",
+      "about": "A reviewer that is not a role ID",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/0/reviewer",
+          "value": "NS 1"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/sets/0/answers/0/reviewer"
+    },
+    {
+      "name": "not-sure-cell",
+      "about": "A not_sure answer whose cell is not \"not sure\"",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/2/cell",
+          "value": "maybe"
+        }
+      ],
+      "keyword": "const",
+      "error_path": "/sets/0/answers/2/cell"
+    },
+    {
+      "name": "other-without-prefix",
+      "about": "An other answer whose cell has no \"other: \" prefix",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/1/cell",
+          "value": "both, thathayya and tatayya"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/sets/0/answers/1/cell"
+    },
+    {
+      "name": "cell-too-long",
+      "about": "A cell of 1,008 characters (cap 1,007)",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/1/cell",
+          "value": "other: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "keyword": "maxLength",
+      "error_path": "/sets/0/answers/1/cell"
+    },
+    {
+      "name": "control-in-comment",
+      "about": "U+0007 in a comment",
+      "changes": [
+        {
+          "pointer": "/sets/0/comments/0/text",
+          "value": "Please ask\u0007 me again."
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/sets/0/comments/0/text"
+    }
+  ]
+}

@@ -193,7 +193,7 @@ The table has no user ID, no answer text and no comment text (ADR-0016 section 8
 | `GET /api/v1/review/queue` | none | `200 ReviewQueue` | `401 unauthenticated` | fx8t.19 |
 | `GET /api/v1/review/assignments/{assignment_id}/items` | none | `200 ReviewItems` | `401`, `400 invalid_path`, `404 not_found` | fx8t.19 |
 | `PUT /api/v1/review/answers/{client_answer_id}` | `AnswerBody` | `201` or `200`, `AnswerSaved` | `401`, `400 invalid_path`, `403 terms_required`, `404 not_found`, `409 idempotency_conflict`, `409 set_closed`, `409 item_exported`, `422 invalid_choice`, `422 invalid_text`, `429 rate_limited` | fx8t.20 |
-| `PUT /api/v1/review/comments/{client_comment_id}` | `CommentBody` | `201` or `200`, `CommentSaved` | `401`, `400 invalid_path`, `403 terms_required`, `404 not_found`, `409 idempotency_conflict`, `409 set_closed`, `409 item_not_exported`, `422 invalid_text`, `429 rate_limited` | fx8t.20 |
+| `PUT /api/v1/review/comments/{client_comment_id}` | `CommentBody` | `201` or `200`, `CommentSaved` | `401`, `400 invalid_path`, `403 terms_required`, `404 not_found`, `409 idempotency_conflict`, `409 set_closed`, `409 item_not_exported`, `409 comment_limit`, `422 invalid_text`, `429 rate_limited` | fx8t.20 |
 | `POST /api/v1/review/terms` | `{"terms_version": string}` | `204` | `401`, `422 invalid_terms_version`, `429 rate_limited` | fx8t.17 |
 
 Every route can return `400 update_required`. Each `PUT` and `POST` can also return `403 bad_origin`, `415 unsupported_media_type`, `400 invalid_json` and `422 invalid_body`.
@@ -256,7 +256,7 @@ The route gives the items of one assignment in `position` order, all in one resp
       "category": "romanization",
       "heading": "Part A. Spelling in English letters",
       "instructions": [{ "kind": "h", "level": 2, "text": "Part A. Spelling in English letters" }],
-      "question": [{ "header": "Question", "text": "Do people type తాతయ్య as thathayya?" }],
+      "question": [{ "header": "Question", "text": "Do people type తాతయ్య as *thathayya*?" }],
       "choices": ["yes", "no"],
       "reason": "Two seed lists spell this word in two ways.",
       "context": [
@@ -297,6 +297,7 @@ The route gives the items of one assignment in `position` order, all in one resp
 
 ```json
 {
+  "assignment_id": "6d1f0a52-3b7e-4c11-9a0e-1f2b3c4d5e6f",
   "item_id": "0c9a8b7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d",
   "kind": "choice",
   "choice": "no",
@@ -307,7 +308,8 @@ The route gives the items of one assignment in `position` order, all in one resp
 
 | Field | Rule |
 |---|---|
-| `item_id` | An item of an assignment of the user |
+| `assignment_id` | The assignment of the items route that showed the card. It must be an assignment of the session user. So an answer that the client made for one user never goes into the data of another user who signed in later, for example in another tab. |
+| `item_id` | An item of the set of that assignment |
 | `kind` | `AnswerKind`: `choice`, `other`, `text`, `not_sure`, `skipped` |
 | `choice` | Required for `choice`. Not allowed for the other kinds. |
 | `text` | Required for `other` and `text`. Optional for `choice` (step 7 allows it for `no` only). Not allowed for `not_sure` and `skipped`. |
@@ -319,8 +321,8 @@ Handler steps, after the checks of section 2.1, rule 2:
 
 1. If the user has no acceptance of the current terms version, return `403 terms_required`.
 2. Apply the text rules of section 7 to `choice` and `text`. A failure gives `422 invalid_text`.
-3. Begin a transaction. Find the item and the assignment of the user that holds it. Lock that assignment row (`FOR UPDATE`). If there is no such item, return `404 not_found`.
-4. **Replay.** Read the row of `(user_id, client_answer_id)`. If it exists and its `item_id`, `kind`, `choice`, `text` and `replaces` equal the request after step 2, return `200 AnswerSaved`. If it exists with another value, return `409 idempotency_conflict`. This step comes before steps 5 and 6. So a retry of an answer that the server stored before the export or the close gets `200` (section 12.1, point 5).
+3. Begin a transaction. Lock the assignment row of `assignment_id` and the session user (`FOR UPDATE`). If there is no such row, or `item_id` is not an item of its set, return `404 not_found`.
+4. **Replay.** Read the row of `(user_id, client_answer_id)`. If it exists and its `assignment_id`, `item_id`, `kind`, `choice`, `text` and `replaces` equal the request after step 2, return `200 AnswerSaved`. If it exists with another value, return `409 idempotency_conflict`. This step comes before steps 5 and 6. So a retry of an answer that the server stored before the export or the close gets `200` (section 12.1, point 5).
 5. If the set has a `closed_at`, return `409 set_closed`.
 6. If the pair has an exported mark, return `409 item_exported`.
 7. **Choice check.** The failures of this step give `422 invalid_choice`.
@@ -348,12 +350,13 @@ Request: `{"terms_version": string}`.
 
 ### 2.8 `PUT /api/v1/review/comments/{client_comment_id}`
 
-`CommentBody`: `{"item_id": string, "text": string}`. `CommentSaved`: `{"client_comment_id": string, "item_id": string}`.
+`CommentBody`: `{"assignment_id": string, "item_id": string, "text": string}`, with the field rules of section 2.5. `CommentSaved`: `{"client_comment_id": string, "item_id": string}`.
 
-The route does steps 1 to 5 of section 2.5, with the key `client_comment_id`. The replay compares `item_id` and `text`. Then:
+The route does steps 1 to 5 of section 2.5, with the key `client_comment_id`. The replay compares `assignment_id`, `item_id` and `text`. Then:
 
 1. If the pair has no exported mark, return `409 item_not_exported`.
-2. Insert the row with `created_at = clock_timestamp()`. Commit. Return `201 CommentSaved`.
+2. If the pair already has 20 comment rows, return `409 comment_limit`. The lock of section 2.5, step 3 makes the count exact. A comment is a rare fix after export, so 20 is far above real use. The limit keeps the export of one pair small.
+3. Insert the row with `created_at = clock_timestamp()`. Commit. Return `201 CommentSaved`.
 
 A comment that commits after a claim waits for the next export (ADR-0016 section 4, rule 8).
 
@@ -379,6 +382,7 @@ A comment that commits after a claim waits for the next export (ADR-0016 section
 | `set_closed` | 409 | The set is closed | fx8t.20 |
 | `item_exported` | 409 | The pair has an exported mark | fx8t.20 |
 | `item_not_exported` | 409 | A comment on a pair with no exported mark | fx8t.20 |
+| `comment_limit` | 409 | The pair has 20 comments (section 2.8) | fx8t.20 |
 | `invalid_choice` | 422 | Section 2.5, step 7 | fx8t.20 |
 | `invalid_text` | 422 | Section 7 | fx8t.20 |
 
@@ -461,7 +465,7 @@ The tool exits with code 2 and writes nothing in these cases:
 
 ### 3.6 Checks of `review load` beyond the schema
 
-The API code checks the rules of the schema. Section 11.3, rules 2 and 3 give the tests that keep the two the same: the valid and invalid fixtures. The command also checks:
+The API code checks the rules of the schema. Section 11.3, rules 2 and 3 give the tests that keep the two the same: the examples and the invalid cases. The command also checks:
 
 1. Positions are 1 to n, row IDs are unique, and each `group` is its row ID without the letter.
 2. A `B<n>-` row ID has `n` equal to `batch_number`. A short row ID is allowed only when `batch_number` is 1 or 2 (batch file rule 2).
@@ -484,7 +488,7 @@ Schema: [review-export.json](../../content/schema/review/v1/review-export.json).
 | `answers[]` | For each pair with claimed answers, the latest one (highest `seq`), in item `position` order, then in `reviewer` order: `row_id`, `reviewer` (the `role_id` of the assignment), `kind`, `cell`, `fork` |
 | `comments[]` | Each claimed comment, in item `position` order, then in `seq` order: `row_id`, `reviewer`, `text` |
 
-The arrays have no `maxItems`: the claim takes every unclaimed row, and the schema must not refuse a real export. `answers[]` has at most 500 entries for each assignment of the set. Comments have no count limit, only the rate limit of section 2.9. `cell` has at most 1,007 characters: the prefix `other: ` and a text of 1,000 (section 7, rule 2). `cell` and the comment `text` have no character that section 7, rule 3 refuses.
+The arrays have no `maxItems`: the claim takes every unclaimed row, and the schema must not refuse a real export. `answers[]` has at most 500 entries for each assignment of the set. `comments[]` has at most 20 entries for each pair (section 2.8). `cell` has at most 1,007 characters: the prefix `other: ` and a text of 1,000 (section 7, rule 2). `cell` and the comment `text` have no character that section 7, rule 3 refuses.
 
 1. **People.** Every object of the schema has `additionalProperties: false`, and a role ID is the only field for a person. So a file with a user ID, a username, an email address, an IP address or a session detail fails the schema. The apply tool checks the schema first and refuses such a file (bead OtherTongue-fx8t.16).
 2. **Corrections.** There is no correction answer (ADR-0016 section 4, rule 6). A comment is the only change after export. It is in `comments[]`, never in `answers[]`. The apply tool lists each comment and never writes it into a cell (rule P8).
@@ -535,7 +539,7 @@ The "may cover" list is rule P2. The layout is design option B (bead OtherTongue
 | `alt-word`, `open-question` | A text field, Not sure, Skip |
 
 1. A row with a `reason` shows it under the question cells as "Why we ask".
-2. The context must not show the current value as a hint. A card hides the context field that a part asks about until every such part of the card has an answer: `romanizations` for `romanization` and `main-spelling`, `script` for `script`, `meanings_en` for `meaning`, and `register` for `register`. So a spelling card, with the `romanization` and `main-spelling` rows of one group, shows the romanizations after its `main-spelling` part has an answer (design README, "What the reviewer needs").
+2. The context must not show the current value as a hint. A card hides the context field that a part asks about until every such part of the card has an answer: `romanizations` for `romanization` and `main-spelling`, `script` and `example` for `script`, `meanings_en` and `example` for `meaning`, and `register` for `register`. The `example` shows a spelling in Telugu script and an English meaning, so it is hidden for these two categories too. So a spelling card, with the `romanization` and `main-spelling` rows of one group, shows the romanizations after its `main-spelling` part has an answer (design README, "What the reviewer needs").
 3. The rows of one group show as parts of one card (ADR-0016 section 4, rule 3). Each part sends its own answer.
 4. A row of an old-style table shows its instructions and its question cells, and no context (ADR-0016 section 11). A portal row shows its heading.
 5. The set `intro` shows at the start of each visit to an assignment, in a panel that the reviewer can close.
@@ -550,10 +554,11 @@ The rules are ADR-0016 section 6. They apply to `choice`, to `text` and to the c
 3. Refuse these characters:
    - the controls U+0000 to U+001F and U+007F to U+009F (ADR-0016 section 6).
    - the bidi controls U+202A to U+202E and U+2066 to U+2069 (ADR-0016 section 6).
-   - the invisible U+00AD (soft hyphen), U+200B (zero width space) and U+FEFF (byte order mark).
+   - the bidi marks U+061C, U+200E and U+200F.
+   - the invisible U+00AD (soft hyphen), U+200B (zero width space), U+2060 to U+2064 (word joiner and invisible operators), U+FEFF (byte order mark), and the tag characters U+E0000 to U+E007F.
    - the line and paragraph separators U+2028 and U+2029.
 
-   Allow U+200C (ZWNJ) and U+200D (ZWJ) inside a text.
+   Allow U+200C (ZWNJ) and U+200D (ZWJ) anywhere in a text, also at its end: they are not white space, so rule 1 does not trim them. Telugu needs no character of the list above.
 4. Refuse a text that fails the valid-answer test of batch file rule 4. Before the test, remove each ZWNJ and ZWJ from a copy of the text. A text fails when the copy is one of these, in any case, with or without one trailing `.`:
    - empty, so a text of ZWNJ and ZWJ only fails.
    - `?` or `-`.
@@ -574,6 +579,8 @@ Test cases (bead OtherTongue-fx8t.20):
 | `text` with ZWNJ in a Telugu word | `201` |
 | `text` with ZWJ in a Telugu word | `201` |
 | `text` with U+200B, U+FEFF, U+00AD or U+2028 | `422 invalid_text` |
+| `text` with U+200F, U+2060 or U+E0041 | `422 invalid_text` |
+| `text` that ends with ZWNJ after a Telugu letter | `201`. The stored text keeps the ZWNJ. |
 | `text` of ZWNJ and ZWJ only | `422 invalid_text` |
 | `other` with `"  Not sure. "` | `422 invalid_text` |
 | `other` with `"?"` or `"-"` | `422 invalid_text` |
@@ -589,44 +596,50 @@ Test cases (bead OtherTongue-fx8t.20):
 
 ADR-0016 section 7 and the human's scope answer of 2026-12-11 fix these points. Architect-frontend owns this section in the build beads.
 
-1. **Route.** A lazy route `/review` in `apps/web`. Same session cookie, sign-in screens, Telugu font, generated API client and release. A second budget in `scripts/check-bundle-size.mjs`: the review chunk at most 25 KiB gzip. The service worker precache leaves out the review chunk (a `globIgnores` entry in `apps/web/src/lib/pwa/workbox.ts`). So a learner never downloads it, and the browser loads it from the network when `/review` opens.
+1. **Route.** A lazy route `/review` in `apps/web`. Same session cookie, sign-in screens, Telugu font, generated API client and release. The build names the review chunk `review-<hash>.js`: a `chunkFileNames` rule in `apps/web/vite.config.ts` gives this name to the chunk of the `/review` route module and to no other chunk. A second budget in `scripts/check-bundle-size.mjs` finds the chunk by this name: at most 25 KiB gzip. The script fails when no file or more than one file has the name. The service worker precache leaves out the chunk with the `globIgnores` entry `**/review-*.js` in `apps/web/src/lib/pwa/workbox.ts`. So a learner never downloads it, and the browser loads it from the network when `/review` opens.
 2. **Guard.** Signed out: sign-in, then back to `/review`. No `reviewer` role: a short "not a reviewer" page. `terms.accepted` is false in the queue: the notice of the reviewer notice, Part 1, with the agree tap. The tap sends `POST /api/v1/review/terms` with the version of the shown text.
 3. **Contact.** The Part 2 page shows `contact_email` from the queue. If it is null, the page shows no address.
 4. **Online only.** No review database on the device (no `ot-review-<userId>`), no outbox, no prefetch of items, no Cache Storage entry. The service worker keeps `/api/` on `NetworkOnly`. Unsent answers and comments live in one in-memory store, a module of the review chunk. Nothing else holds them.
    - Each entry holds its UUIDv7 key, its body and the user ID of the session that made it.
    - The send loop sends an entry only while the session user is the user of the entry.
-   - When the client sees another user ID in `GET /api/v1/auth/session` (a sign-in as another account), it clears the store before the first request of that user. A sign-out clears it too (rule 13).
+   - When the client sees another user ID in `GET /api/v1/auth/session` (a sign-in as another account), it clears the store before the first request of that user. If the store held an entry, the client then shows a notice with the number of answers and comments that were not sent. A sign-out clears it too (rule 13). The server refuses an entry of another user in any case, because the body names the assignment (section 2.5).
    - The store goes when the page closes.
-5. **Answer states.** Sending. Sent (the server confirmed it). Not sent, with Retry (the same key and the same body). An offline banner when the browser is offline. A prompt before the page closes with an unsent answer. There is no "Saved on phone" state and no "N waiting" count.
+5. **Answer states.** Sending. Sent (the server confirmed it). Not sent, with Retry, while the entry stays in the store: Retry sends the same key and the same body. Not sent, with no Retry, when the entry left the store after an error (rule 9). An offline banner when the browser is offline. A prompt before the page closes while the store holds an entry. There is no "Saved on phone" state and no "N waiting" count.
 6. **`replaces` and the send order.** The client sends the answers of one pair one at a time, in the order of the taps. Each answer sends as `replaces` the `client_answer_id` of the answer before it:
    - The first answer of a visit sends the key of the answer that the card showed from the items route, or null.
-   - If the reviewer changes an answer that is Sending or Not sent, the new answer gets a new key and waits. The client first gets a response for the earlier answer (Retry sends the earlier one first, with its key and body).
-   - If the earlier answer gets `201` or `200`, the new answer sends the key of the earlier answer as `replaces`.
-   - If the earlier answer gets an error of rule 9 that stored nothing, the client drops it. The new answer sends the `replaces` value of the earlier answer.
+   - If the reviewer changes an answer that is Sending or Not sent with Retry, the new answer gets a new key and waits in the store. The card shows the waiting answer with the state of the earlier answer. Retry sends the earlier answer first, with its key and body, then the waiting answer.
+   - An answer that the client has not sent yet (a waiting answer, or a held answer of rule 7) leaves the store when the reviewer makes a newer answer of the pair. The newer answer takes its `replaces` value. So the store holds at most one unsent answer for each pair, behind at most one sent one.
+   - If the earlier answer gets `201` or `200`, the waiting answer sends the key of the earlier answer as `replaces`.
+   - If the earlier answer leaves the store after an error (rule 9), the waiting answer sends the `replaces` value of the earlier answer.
    - The card shows one state for the pair: the state of the newest answer.
 
    So a first send that reached the server, whose response was lost, never makes the next answer `forked`.
-7. **Undo of Not sure and Skip.** A Not sure or Skip tap makes an answer in the store, but the client does not send it while its Undo shows. Undo deletes it, and nothing goes to the server. The client sends it when the Undo goes: at the next action of the reviewer (another item, another answer, a change of assignment), or when the page becomes hidden. Until then, the close prompt and the sign-out dialog count it as unsent. No answer kind returns a pair to `not_answered`, so Undo of a sent answer is not possible. "My answers" changes a sent answer instead.
-8. **Check before the send.** The client applies section 7, rules 1 to 4 to each text before it makes an answer or a comment. A text that fails shows the reason at its field, and the send button stays off. A choice comes from the `choices` of the item. So `422` is a fault of the client or a change of the rules.
-9. **On errors.** An entry with an error that stored nothing leaves the store, except where a rule below says otherwise.
-   - `401`: sign in again. The store keeps the entry while the page stays open (rule 4).
+7. **Undo of Not sure and Skip.** A Not sure or Skip tap makes a held answer in the store: the client does not send it while its Undo shows. Undo deletes it, and nothing goes to the server. The next answer of the pair then sends the `replaces` value that the deleted answer had. A newer answer of the pair also deletes it (rule 6). Otherwise the client sends it when the Undo goes: at the next action of the reviewer on another pair or another assignment, or when the page becomes hidden. Until then, the close prompt and the sign-out dialog count it as unsent. No answer kind returns a pair to `not_answered`, so Undo of a sent answer is not possible. "My answers" changes a sent answer instead.
+8. **Check before the send.** The client applies section 7, rules 1 to 4 to each text before it makes an answer or a comment. A text that fails shows the reason at its field, and the send button stays off. A choice comes from the `choices` of the item. So a `422` comes only from a fault of the client or a change of the rules. Rule 9 says what the client does then.
+9. **On errors.** The entry stays in the store, with the state Not sent with Retry, in these cases only:
+   - No response (a network failure or a timeout), or a `5xx` status.
+   - `401`: sign in again. Rule 4 clears the store if another user signs in.
    - `403 terms_required`: show the notice again (the terms version changed). After the agree tap, send the same key and body.
-   - `403 forbidden`: the role was revoked. Show the "not a reviewer" page. Clear the store.
-   - `403 bad_origin`, `400 invalid_path`, `400 invalid_json`, `413`, `415`, `422 invalid_body`: a client fault. Show "Not sent" with no Retry, and log the code (no text) to the console.
-   - `404 not_found`: the item or the assignment is not there for this user. Read the queue again, and show that the answer was not sent.
+   - `429`: send again after `Retry-After`.
+   - `400 update_required`: stop the send loop (ADR-0015 section 5). The "Update needed" message also gives the number of unsent answers and comments. It says that the update loses them, because the store is in memory (rule 4).
+
+   After every other error, the entry leaves the store, and the card shows Not sent with no Retry. The client also does this:
+   - `403 forbidden`: the role was revoked. Clear the store. Show the "not a reviewer" page.
+   - `403 bad_origin`, `400 invalid_path`, `400 invalid_json`, `413`, `415`, `422 invalid_body`: a client fault. Log the code (no text) to the console.
+   - `404 not_found`: the item or the assignment is not there for the session user, for example after a sign-in as another user in another tab. Read the session and the queue again.
    - `409 item_exported`: show the item as read-only with the comment field.
    - `409 item_not_exported`: read the items again.
+   - `409 comment_limit`: show that the item takes no more comments.
    - `409 set_closed`: show that the set is closed.
-   - `409 idempotency_conflict`: a client fault. Show "Not sent" and read the items again.
+   - `409 idempotency_conflict`: a client fault. Read the items again.
    - `422 invalid_text`: keep the text in its field with the reason, so the reviewer can change it. A change makes a new answer with a new key.
-   - `422 invalid_choice`: read the items again. Show "Not sent".
-   - `429`: keep the entry, and wait for `Retry-After`.
-   - `400 update_required`: keep the entry. The update flow of ADR-0015 section 5.
-   - `"latest": false` in `AnswerSaved`: read the items again.
+   - `422 invalid_choice`: read the items again.
+
+   `"latest": false` in `AnswerSaved` is a success: the entry leaves the store, and the client reads the items again.
 10. **Text.** Every server text is shown as text (no `{@html}`). In a block or a question cell, a `**` pair becomes bold and a `*` pair becomes italic, made with text nodes only.
 11. **Language marks.** The client marks each run of Telugu script (U+0C00 to U+0C7F, with ZWNJ and ZWJ) in a `span lang="te"`, also inside an English sentence. The context fields `script` and `example.script`, and each Telugu choice, have `lang="te"`. Romanizations have `lang="te-Latn"`. English text has no `lang="te"`. Telugu has a line height of 1.8.
 12. **Choices.** A radio group. No choice selected at the start. Random order on each show. The current value is a choice, not a default. No "approve all".
-13. **Sign-out with unsent answers.** This answers the note of 2026-12-11 on bead OtherTongue-fx8t.8 (skeptic finding 2), for the online-only client. If an answer or a comment is Sending or Not sent, sign-out first tries to send each one once. If one is still not sent, a dialog shows the count and two buttons: stay, or sign out and lose the answers. Sign-out goes on only after the second button, and it clears the store. Bead OtherTongue-fx8t.23 writes the dialog text.
+13. **Sign-out with unsent answers.** This answers the note of 2026-12-11 on bead OtherTongue-fx8t.8 (skeptic finding 2), for the online-only client. If the store holds an answer or a comment, sign-out first tries to send each one once, in the order of rule 6. If one is still not sent, a dialog shows the count and two buttons: stay, or sign out and lose the answers. Sign-out goes on only after the second button, and it clears the store. Bead OtherTongue-fx8t.23 writes the dialog text.
 14. **Screens.** The screens of design option B, without the "Saved on phone" state and the offline queue:
     - the notice, the queue and the item cards of section 6.
     - Not sure and Skip with Undo (rule 7), and the answer states.
@@ -639,9 +652,12 @@ Test cases of the send loop (bead OtherTongue-fx8t.23), with a stub API:
 |---|---|
 | Answer A is stored, but its response is lost. The reviewer changes it to B, then taps Retry. | The client sends A again (same key, `200`), then B with `replaces` = the key of A. B is not `forked`. |
 | Answer A gets `422 invalid_choice`. The reviewer had changed it to B. | A leaves the store. B sends the `replaces` value of A. |
-| Skip, then Undo | No request |
+| Skip, then Undo, then the choice `yes` | One request with `kind` `choice`. Its `replaces` is the value that the Skip had. |
+| Skip, then Not sure on the same item | One request with `kind` `not_sure`. Its `replaces` is the value that the Skip had. |
 | Skip, then the next item | One request with `kind` `skipped` |
-| A `401`, then a sign-in as another user | The store is empty. No request carries an entry of the first user. |
+| A network failure, then a `503`, then Retry with a `201` | The entry stays as Not sent with Retry after each failure. Retry sends the same key and body. |
+| A `401`, then a sign-in as another user | The store is empty, and the notice of rule 4 shows the count. No request carries an entry of the first user. |
+| Another tab signs in as another user. Then the entry sends. | `404`. The entry leaves the store. The client reads the session and clears the store. |
 | A text of ZWNJ only in Other | No request. The field shows the reason. |
 
 ## 9. Admin commands
@@ -717,7 +733,7 @@ othertongue-api review export void <export ID>
 othertongue-api review export applied <export ID> --date <YYYY-MM-DD>
 ```
 
-The `umask 077` makes the export file readable by its owner only, because it holds answer text.
+The `umask 077` makes a new export file readable by its owner only, because it holds answer text. It does not change the mode of an existing file, so use a new file name for each export.
 
 **`review export create`** works in one transaction:
 
@@ -960,9 +976,9 @@ Hard rule 9 in [factory.md](../factory.md):
 
 ### 11.3 How the tools and the API tests use the JSON Schemas
 
-1. The tools (beads fx8t.15 and fx8t.16) load the two files with Ajv (draft 2020-12) and the options `strict: true, strictRequired: false`, as `packages/content-tools/src/schemas.ts` does for content. Strict mode alone does not compile the schemas. The export schema takes its shared definitions from the set schema (`$ref` to `review-set.json`), so a validator loads both files. Ajv is already a dependency of `packages/content-tools`.
-2. **Fixtures.** [content/fixtures/review-portal/](../../content/fixtures/review-portal/) has the two valid examples and the folder `invalid/`. Each file in `invalid/` breaks one rule, and its name says which. The test `packages/content-tools/test/review-schemas.test.ts` checks that each example passes and that each invalid file fails. A new rule of a schema gets a new invalid file.
-3. The API tests (beads fx8t.18 and fx8t.21) load the same files. They need a JSON Schema validator for Rust as a dev-dependency, for example the `jsonschema` crate. The bead checks its licence with `cargo deny`. The test of fx8t.18 checks that each example file of [content/fixtures/review-portal/](../../content/fixtures/review-portal/) passes the schema, and that `review load` takes the set example. It also checks that `review load` refuses each `invalid/review-set.*.json` file. So the Rust checks and the schema agree on each fixture. The test of fx8t.21 checks each export that it makes against the export schema. The API binary does not read the schema files: the image has `apps/api` only.
+1. The tools (beads fx8t.15 and fx8t.16) load the two files with Ajv (draft 2020-12) and the options `allErrors: true, strict: true, strictRequired: false` of `newAjv()` in `packages/content-tools/src/schemas.ts`, which the content checks use too. Strict mode alone does not compile the schemas. The export schema takes its shared definitions from the set schema (`$ref` to `review-set.json`), so a validator loads both files. Ajv is already a dependency of `packages/content-tools`.
+2. **Fixtures.** [content/fixtures/review-portal/](../../content/fixtures/review-portal/) has the two valid examples and the folder `invalid/` with one cases file for each schema: `review-set.cases.json` and `review-export.cases.json`. A case has a `name`, the `changes` that it makes to a copy of the example (a JSON Pointer with a new value, or with `remove: true`), and the expected error: the schema `keyword` and the `error_path` (a JSON Pointer). The test `packages/content-tools/test/review-schemas.test.ts` checks that each example passes, and that each case fails with an error of its keyword at its path. So a case cannot fail for another reason after a schema change. A new rule of a schema gets a new case.
+3. The API tests (beads fx8t.18 and fx8t.21) load the same files. They need a JSON Schema validator for Rust as a dev-dependency, for example the `jsonschema` crate. The bead checks its licence with `cargo deny`. The test of fx8t.18 checks that each example file of [content/fixtures/review-portal/](../../content/fixtures/review-portal/) passes the schema, and that `review load` takes the set example. It reads `invalid/review-set.cases.json`, applies each case to the set example, and checks that the schema and `review load` both refuse the result. So the Rust checks and the schema agree on each case. The Ajv test of rule 2 pins the keyword and the path; the Rust test does not compare them, because each validator reports the errors under `oneOf` and `if` in its own way. The test of fx8t.21 checks each export that it makes against the export schema. The API binary does not read the schema files: the image has `apps/api` only.
 4. A change to a schema file changes the API code and the tools in the same PR. A breaking change makes `version` 2, with new files in `content/schema/review/v2/`.
 5. The content checks skip the folders `content/schema/` and `content/fixtures/` (ADR-0008 section 1, rule 5). So `npm run content:validate` does not read these files.
 
@@ -995,10 +1011,10 @@ The ADR wins over older bead text (ADR-0016, "Follow-up"). `pm` updates these be
 | fx8t.19 | Progress with an estimate | Counts only. The client makes the estimate (section 2.3). |
 | fx8t.20 | A new answer after export is a correction | `409 item_exported`. A comment has its own route (section 2.8). |
 | fx8t.21 | `review export get` and a stored body | No `get` and no body. `review export applied` (section 9.4). |
-| fx8t.24 | Fetch the next 20 items into the store. The answer goes to the outbox. | All items of an assignment in one response, held in memory only. The answer goes to the in-memory send loop (section 8, rules 4 and 6). |
 | fx8t.23 | Dexie store, outbox, sign-out deletes the store | Online only, with an in-memory retry. Sign-out with unsent answers asks first (section 8, rule 13). |
-| fx8t.29 | Audit lines for export, get and void | No `get`. The audit events of section 9.1. |
+| fx8t.24 | Fetch the next 20 items into the store. The answer goes to the outbox. | All items of an assignment in one response, held in memory only. The answer goes to the in-memory send loop (section 8, rules 4 and 6). |
 | fx8t.26 | "Saved on phone", "N waiting", "send a correction" | Sending, Sent, Not sent with Retry. A comment after export (section 8). |
+| fx8t.29 | Audit lines for export, get and void | No `get`. The audit events of section 9.1. |
 
 ## Links
 
