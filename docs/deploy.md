@@ -142,6 +142,7 @@ Then run these commands from the repository root:
 docker build -f apps/api/Dockerfile -t othertongue-api .
 docker run --rm --network "$API_NETWORK" --read-only --cap-drop ALL --security-opt no-new-privileges \
   -e OT_DATABASE_URL_FILE=/run/secrets/database-url \
+  -e OT_PUBLIC_ORIGIN=http://127.0.0.1:8080 \
   -v "$HOST_DATABASE_URL_FILE:/run/secrets/database-url:ro" \
   -p 127.0.0.1:8080:8080 othertongue-api
 ```
