@@ -25,7 +25,7 @@ cd OtherTongue
 npm install
 pre-commit install
 npm run doctor                  # checks that your tools are ready
-cargo run -p othertongue-api    # API on http://127.0.0.1:8080 (needs PostgreSQL and settings, see below)
+cargo run -p othertongue-api    # API on http://127.0.0.1:8080 (needs PostgreSQL, OT_DATABASE_URL_FILE and OT_PUBLIC_ORIGIN)
 npm run dev:web                 # web app on http://localhost:5173 (in a second terminal)
 ```
 
