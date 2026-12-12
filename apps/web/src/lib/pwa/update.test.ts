@@ -340,8 +340,7 @@ describe('checking now (for "Update needed")', () => {
       container.registration.find();
     });
     const answer = update.checkNow();
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(0);
     container.registration.finishInstall();
     expect(await answer).toBe('ready');
     expect(update.ready).toBe(true);
@@ -354,8 +353,7 @@ describe('checking now (for "Update needed")', () => {
       container.registration.find();
     });
     const answer = update.checkNow();
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(0);
     container.registration.installing!.become('redundant');
     expect(await answer).toBe('unreachable');
   });
@@ -377,5 +375,30 @@ describe('checking now (for "Update needed")', () => {
     expect(await update.checkNow()).toBe('ready');
     update.reload();
     expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
+  it('waits for a registration that resolves late when a worker controls the page', async () => {
+    const container = installed();
+    let resolve: (r: FakeRegistration) => void = () => {};
+    container.register.mockImplementation(
+      () => new Promise<FakeRegistration>((r) => (resolve = r)),
+    );
+    const update = createAppUpdate({
+      container: container as unknown as ServiceWorkerContainer,
+      reloadPage,
+    });
+    void update.start(whenReady);
+    const answer = update.checkNow();
+    resolve(container.registration);
+    expect(await answer).toBe('none');
+    expect(container.registration.update).toHaveBeenCalled();
+  });
+
+  it('answers "unreachable" when the registration fails and a worker controls the page', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const container = installed();
+    container.register.mockRejectedValue(new Error('blocked'));
+    const update = await start(container);
+    expect(await update.checkNow()).toBe('unreachable');
   });
 });

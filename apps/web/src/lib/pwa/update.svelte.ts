@@ -30,6 +30,8 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
   let ready = $state(false);
   let dismissed = $state(false);
   let registration: ServiceWorkerRegistration | undefined;
+  /** The pending registration of `start`. It never rejects. */
+  let registering: Promise<void> | undefined;
   let onready: () => void = () => {};
   let started = false;
   let reloading = $state(false);
@@ -88,12 +90,15 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
         if (controlled) found();
         controlled = true;
       });
-      try {
-        registration = await container.register('/sw.js', { scope: '/' });
-      } catch (error) {
-        console.warn('update: cannot register the service worker', error);
-        return;
-      }
+      registering = container.register('/sw.js', { scope: '/' }).then(
+        (found) => {
+          registration = found;
+        },
+        (error) => {
+          console.warn('update: cannot register the service worker', error);
+        },
+      );
+      await registering;
       // A browser that blocks service workers can answer with nothing.
       const current = registration;
       if (!current) return;
@@ -117,9 +122,12 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
      */
     async checkNow(): Promise<CheckResult> {
       if (ready) return 'ready';
-      // No registration (no service worker, or it is not registered yet): a plain page load is
-      // the best the app can do, and it gets the new build from the network. `reload` does it.
-      if (!registration) return 'ready';
+      // No service worker controls the page: a plain page load gets the new build from the
+      // network. `reload` does it.
+      if (!container || !container.controller) return 'ready';
+      // A worker controls the page, but the registration is not there yet. Wait for it.
+      await registering;
+      if (!registration) return 'unreachable';
       try {
         await registration.update();
       } catch {
@@ -128,13 +136,17 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
       const worker = registration.installing;
       if (worker && worker.state === 'installing') {
         const timedOut = await new Promise<boolean>((resolve) => {
-          const timer = setTimeout(() => resolve(true), INSTALL_WAIT_MS);
-          worker.addEventListener('statechange', function done() {
+          const done = () => {
             if (worker.state === 'installing') return;
             worker.removeEventListener('statechange', done);
             clearTimeout(timer);
             resolve(false);
-          });
+          };
+          const timer = setTimeout(() => {
+            worker.removeEventListener('statechange', done);
+            resolve(true);
+          }, INSTALL_WAIT_MS);
+          worker.addEventListener('statechange', done);
         });
         // An install that fails ends as "redundant". Then the new version is not there to load.
         if (timedOut || (worker.state as ServiceWorkerState) === 'redundant') return 'unreachable';

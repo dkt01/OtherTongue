@@ -113,10 +113,10 @@ describe('the words', () => {
       return `${lead}${rest}`;
     };
     expect(say('ready')).toBe(
-      'Update needed. This version of the app is too old to sync. Your progress stays on this device. Load the new version to sync again.',
+      'Update needed. This version of the app is too old to sync. Your progress stays on this device. Load new version to sync again.',
     );
-    expect(say('none')).toContain('Close and open the app later, or check again later.');
-    expect(say('unreachable')).toContain('Connect to the internet');
+    expect(say('none')).toContain('Close and open the app later, then check again.');
+    expect(say('unreachable')).toContain('Check your connection, then check again.');
     expect(say('reloading')).toBe('Reloading…');
   });
 
@@ -220,7 +220,7 @@ describe('the notice', () => {
     expect(button.hasAttribute('aria-disabled')).toBe(false);
   });
 
-  it('loads the page when the check finds no service worker', async () => {
+  it('loads the page when "Load new version" is pressed after the check answers "ready"', async () => {
     const reload = vi.spyOn(appUpdate, 'reload').mockImplementation(() => {});
     const shown = await show('ready');
     await vi.waitFor(() =>

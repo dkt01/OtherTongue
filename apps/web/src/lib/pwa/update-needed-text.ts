@@ -21,10 +21,10 @@ export const LEAD = 'Update needed.';
 const BASE = ' This version of the app is too old to sync. Your progress stays on this device.';
 
 const REST: Record<UpdateSituation, string> = {
-  ready: `${BASE} Load the new version to sync again.`,
+  ready: `${BASE} Load new version to sync again.`,
   checking: `${BASE} Checking for a new version…`,
-  none: `${BASE} No newer version is ready yet. Close and open the app later, or check again later.`,
-  unreachable: `${BASE} We could not check for a new version. Connect to the internet, then check again.`,
+  none: `${BASE} No newer version is ready yet. Close and open the app later, then check again.`,
+  unreachable: `${BASE} We could not get the new version. Check your connection, then check again.`,
   reloading: 'Reloading…',
 };
 
