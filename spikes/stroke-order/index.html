@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stroke-order player spike (hqh.1.3)</title>
+<style>
+  @font-face {
+    font-family: "Noto Sans Telugu";
+    src: url(/apps/web/public/fonts/noto-sans-telugu/NotoSansTelugu-wght-subset.2a725e16.woff2) format("woff2");
+    font-display: block;
+  }
+  :root { color-scheme: light dark; --bg:#fafafa; --fg:#111; --guide:#d4d4d8; --ink:#b3261e; --done:#555; --num:#1d4ed8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#18181b; --fg:#f4f4f5; --guide:#3f3f46; --ink:#ff8a80; --done:#bbb; --num:#93c5fd; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width: 960px; margin: 0 auto; padding: 12px; }
+  h1 { font-size: 1rem; margin: 0 0 4px; }
+  p.note { font-size: .8rem; margin: 0 0 12px; opacity: .8; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  figure { margin: 0; border: 1px solid var(--guide); border-radius: 8px; padding: 8px; }
+  figcaption { font-size: .85rem; display: flex; justify-content: space-between; gap: 8px; }
+  svg { width: 100%; height: auto; display: block; }
+  text.guide { font-family: "Noto Sans Telugu"; font-size: 1000px; fill: var(--guide); }
+  path.stroke { fill: none; stroke: var(--ink); stroke-width: 34; stroke-linecap: round; stroke-linejoin: round; }
+  path.stroke.static { stroke: var(--done); }
+  circle.start { fill: var(--num); }
+  text.num { font: 700 44px system-ui, sans-serif; fill: var(--bg); text-anchor: middle; dominant-baseline: central; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+  button { min-width: 44px; min-height: 44px; font: inherit; padding: 0 12px; }
+  fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 8px; align-items: center; }
+  .status { font-size: .8rem; font-family: ui-monospace, monospace; white-space: pre-wrap; }
+  .ok { color: #15803d; } .bad { color: #b91c1c; }
+  @media (prefers-color-scheme: dark) { .ok { color: #4ade80; } .bad { color: #f87171; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Stroke-order player spike (throwaway, bead hqh.1.3)</h1>
+  <p class="note">Strokes are an unverified agent draft. A native speaker has not checked the order. Guide letter: pinned Noto Sans Telugu. No library.</p>
+  <div class="controls">
+    <button type="button" id="play">Play</button>
+    <button type="button" id="pause" disabled>Pause</button>
+    <button type="button" id="stop" disabled>Stop</button>
+    <button type="button" id="prev">Previous stroke</button>
+    <button type="button" id="next">Next stroke</button>
+    <fieldset>
+      <legend class="visually-hidden">Speed</legend>
+      <label><input type="radio" name="speed" value="0.5"> Slow</label>
+      <label><input type="radio" name="speed" value="1" checked> Normal</label>
+    </fieldset>
+  </div>
+  <p id="live" role="status" aria-live="polite" class="status"></p>
+  <div class="grid" id="letters"></div>
+  <h2 style="font-size:.9rem">Font check</h2>
+  <p id="fontcheck" class="status">checking…</p>
+</main>
+<script type="module">
+  const NS = 'http://www.w3.org/2000/svg';
+  const { ASC, DESC, measure, glyphMask } = await import('./measure.js');
+  const PEN = 1400;            // pen speed, font units per second at Normal speed
+  const GAP = 250;             // pause between strokes, ms
+  const data = await (await fetch('./strokes.json')).json();
+  await document.fonts.load('1000px "Noto Sans Telugu"', 'బ');
+  await document.fonts.ready;
+
+  const box = document.getElementById('letters');
+  const live = document.getElementById('live');
+  const views = data.letters.map((l) => {
+    const fig = document.createElement('figure');
+    const svg = document.createElementNS(NS, 'svg');
+    // Font-unit frame: x from the glyph origin, y down from the baseline, -ascender to +descender.
+    // Ink can pass the advance (the tick of bha reaches x=794, advance 750), so x covers the union
+    // of the advance and the ink box, plus a margin for the stroke width.
+    const M = 40;
+    const x0 = Math.min(0, l.ink[0]) - M;
+    const x1 = Math.max(l.advance, l.ink[2]) + M;
+    svg.setAttribute('viewBox', `${x0} ${-ASC} ${x1 - x0} ${ASC + DESC}`);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', `How to write the letter, ${l.strokes.length} strokes`);
+    const guide = document.createElementNS(NS, 'text');
+    guide.setAttribute('class', 'guide');
+    guide.setAttribute('x', '0');
+    guide.setAttribute('y', '0'); // baseline
+    guide.setAttribute('lang', 'te');
+    guide.textContent = l.script;
+    svg.append(guide);
+    const paths = l.strokes.map((d) => {
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', d);
+      p.setAttribute('class', 'stroke');
+      svg.append(p);
+      return p;
+    });
+    const marks = paths.map((p, i) => {
+      const pt = p.getPointAtLength(0);
+      const g = document.createElementNS(NS, 'g');
+      g.innerHTML = `<circle class="start" cx="${pt.x}" cy="${pt.y}" r="34"/><text class="num" x="${pt.x}" y="${pt.y}">${i + 1}</text>`;
+      g.style.display = 'none';
+      svg.append(g);
+      return g;
+    });
+    const cap = document.createElement('figcaption');
+    cap.innerHTML = `<span lang="te" style="font-family:'Noto Sans Telugu'">${l.script}</span><span>${l.id} · ${l.strokes.length} ${l.strokes.length === 1 ? 'stroke' : 'strokes'}</span>`;
+    fig.append(svg, cap);
+    box.append(fig);
+    return { l, paths, marks };
+  });
+
+  // ---- animation: stroke-dashoffset with the Web Animations API ----
+  let anims = [];
+  let step = -1; // for step-through: index of the last stroke shown
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const speed = () => Number(document.querySelector('input[name=speed]:checked').value);
+  const $ = (id) => document.getElementById(id);
+
+  function hideAll() {
+    for (const v of views) {
+      v.paths.forEach((p) => { p.getAnimations().forEach((a) => a.cancel()); p.style.opacity = '0'; p.classList.remove('static'); });
+      v.marks.forEach((m) => (m.style.display = 'none'));
+    }
+  }
+
+  function play() {
+    if (reduce.matches) { showStep(0); return; }
+    hideAll();
+    anims = [];
+    let longest = 0;
+    for (const v of views) {
+      let t = 0;
+      v.paths.forEach((p, i) => {
+        const len = p.getTotalLength();
+        const dur = (len / PEN) * 1000 / speed();
+        p.style.strokeDasharray = `${len} ${len}`;
+        p.style.opacity = '';
+        const a = p.animate(
+          [
+            { offset: 0, strokeDashoffset: len, opacity: 0 },
+            { offset: 0.001, opacity: 1 },
+            { offset: 1, strokeDashoffset: 0, opacity: 1 },
+          ],
+          { duration: dur, delay: t, fill: 'both', easing: 'linear' },
+        );
+        // The prototype plays 3 letters at once, so this live region is not a model for the
+        // real player, which plays one letter (accessibility consult: "Stroke n of m" only).
+        a.onfinish = () => (live.textContent = `${v.l.id}: stroke ${i + 1} of ${v.paths.length}`);
+        anims.push(a);
+        t += dur + GAP;
+      });
+      longest = Math.max(longest, t);
+    }
+    $('pause').disabled = false; $('stop').disabled = false; $('pause').textContent = 'Pause';
+    $('play').textContent = 'Replay';
+    return longest;
+  }
+  function pause() {
+    const open = anims.filter((a) => a.playState !== 'finished');
+    const paused = open.some((a) => a.playState === 'paused');
+    open.forEach((a) => (paused ? a.play() : a.pause()));
+    $('pause').textContent = paused ? 'Pause' : 'Resume';
+  }
+  function stop() {
+    anims.forEach((a) => a.finish());
+    $('pause').disabled = true; $('stop').disabled = true;
+  }
+  // Step-through (also the reduced-motion view): static strokes with numbered start points.
+  function showStep(n) {
+    hideAll();
+    const max = Math.max(...views.map((v) => v.paths.length)) - 1;
+    step = Math.min(Math.max(n, 0), max);
+    for (const v of views) {
+      v.paths.forEach((p, i) => {
+        p.style.strokeDasharray = '';
+        p.style.opacity = i <= step ? '1' : '0';
+        p.classList.toggle('static', i < step);
+        v.marks[i].style.display = i <= step ? '' : 'none';
+      });
+    }
+    live.textContent = `Stroke ${step + 1}`;
+  }
+  $('play').onclick = play;
+  $('pause').onclick = pause;
+  $('stop').onclick = stop;
+  $('next').onclick = () => showStep(step + 1);
+  $('prev').onclick = () => showStep(step - 1);
+  if (reduce.matches) showStep(0); else showStep(Number.MAX_SAFE_INTEGER);
+
+  // ---- font drift check: compare the recorded metrics with the font that the browser loaded ----
+  // Advance: measureText width. Ink box: draw the letter at 1000 px (1 px = 1 font unit) and scan the pixels.
+  // (measureText's actualBoundingBox values were 4 to 13 units off in Chromium, so they are not used.)
+  const lines = [];
+  let allOk = true;
+  for (const l of data.letters) {
+    const got = measure(l.script);
+    const ok = Math.abs(got.advance - l.advance) <= 1 && got.ink.every((v, i) => Math.abs(v - l.ink[i]) <= 1);
+    allOk &&= ok;
+    lines.push(`${l.id}: advance ${got.advance} (record ${l.advance}), ink [${got.ink}] (record [${l.ink}]) ${ok ? 'OK' : 'MISMATCH'}`);
+  }
+  const fc = $('fontcheck');
+  fc.textContent = lines.join('\n');
+  fc.className = 'status ' + (allOk ? 'ok' : 'bad');
+
+  // ---- alignment check: how far is each stroke from the middle of the guide? ----
+  // A check only: it measures, it never moves a point. For a sample every 4 units along a stroke,
+  // walk from the sample along the normal to both sides until the pixel is outside the glyph
+  // (distances a and b). The offset from the middle is |a - b| / 2. Samples within 40 units of a
+  // stroke end are skipped (a cut end has no "middle"). A sample where one side runs 120 units or
+  // more is at a join or a crossing, where the band is not one stroke wide: it is counted, not measured.
+  function alignment() {
+    const out = [];
+    for (const v of views) {
+      const l = v.l;
+      const inside = glyphMask(l.script).inkAt;
+      const offs = [];
+      let outside = 0, joins = 0;
+      for (const p of v.paths) {
+        const len = p.getTotalLength();
+        for (let s = 40; s <= len - 40; s += 4) {
+          const q = p.getPointAtLength(s), q0 = p.getPointAtLength(s - 2), q1 = p.getPointAtLength(s + 2);
+          const tx = q1.x - q0.x, ty = q1.y - q0.y, n = Math.hypot(tx, ty) || 1;
+          const nx = -ty / n, ny = tx / n;
+          if (!inside(q.x, q.y)) { outside++; continue; }
+          let a = 0, b = 0;
+          while (a < 200 && inside(q.x + nx * a, q.y + ny * a)) a++;
+          while (b < 200 && inside(q.x - nx * b, q.y - ny * b)) b++;
+          if (a >= 120 || b >= 120) { joins++; continue; }
+          offs.push(Math.abs(a - b) / 2);
+        }
+      }
+      offs.sort((x, y) => x - y);
+      const pct = (f) => offs[Math.min(offs.length - 1, Math.floor(offs.length * f))];
+      out.push({ id: l.id, samples: offs.length + outside + joins, atJoins: joins, outside, median: pct(0.5), p90: pct(0.9), max: offs.at(-1) });
+    }
+    return out;
+  }
+
+  // Hooks for perf.mjs
+  window.__spike = { play, showStep, hideAll, alignment, fontOk: allOk, fontLines: lines };
+  document.body.dataset.ready = '1';
+</script>
+<style>.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}</style>
+</body>
+</html>
