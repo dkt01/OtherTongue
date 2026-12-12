@@ -29,7 +29,7 @@ interface Row {
 }
 
 const fixture = json<{
-  terms: { id: string; telugu: string; in_seed: boolean }[];
+  terms: { id: string; telugu: string; seed_telugu: string | null; in_seed: boolean }[];
   rows: Row[];
   not_applicable: { term: string; speaker: Speaker }[];
   queries: {
@@ -43,6 +43,12 @@ const fixture = json<{
 const rules = folder<KinRule & { candidates?: string[] }>('te/kin/');
 const lexemes = folder<{ id: string; script: string; superseded_by?: string }>('te/lexemes/');
 
+/**
+ * These lexemes keep the seed spelling until the speaker answers (B2-16a for బావ, and
+ * pending-mogudu-spelling). For them only, the join also takes `seed_telugu` (spec section 5).
+ */
+const SEED_SPELLING_JOIN = new Set(['kin.bava', 'kin.mogudu']);
+
 /** The join of ADR-0008 section 7: fixture `telugu` equals lexeme `script`, among kin lexemes. */
 const kinLexemeIds = new Set(
   rules.flatMap((r) => [...r.terms.map((t) => t.id), ...(r.candidates ?? [])]),
@@ -52,7 +58,11 @@ const lexemeIds = new Map(
     term.id,
     lexemes
       .filter((l) => l.superseded_by === undefined && kinLexemeIds.has(l.id))
-      .filter((l) => l.script === term.telugu)
+      .filter(
+        (l) =>
+          l.script === term.telugu ||
+          (SEED_SPELLING_JOIN.has(term.id) && l.script === term.seed_telugu),
+      )
       .map((l) => l.id),
   ]),
 );

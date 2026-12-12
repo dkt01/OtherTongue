@@ -197,6 +197,8 @@ The field `basis` has these values.
 
 Every row has `cites` or the basis `agent-inferred`. No row is `native-verified`. Only the native speaker's answer can set that state.
 
+The resolver test (`packages/lang-te/test/kinship.test.ts`) joins a fixture term to a lexeme when `telugu` equals the lexeme `script` (ADR-0008 section 7). Two lexemes keep the seed spelling until the speaker answers: బావా (B2-16a) and మెుగుడు (`pending-mogudu-spelling`). For `kin.bava` and `kin.mogudu` only, the join also accepts `seed_telugu`.
+
 The `queries` section checks the lookup rules in section 6 with paths that are not rows: a prefixed path against an unprefixed rule, normalization, invalid paths and a query with no age. The resolver test must run every query.
 
 Coverage rule: for each seed term and each speaker gender, the fixture has a row, an open row that lists the term in `candidates`, or a `not_applicable` entry. A test must check this rule.
