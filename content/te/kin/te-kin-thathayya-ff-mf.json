@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-thathayya-ff-mf",
+  "language": "te",
+  "paths": ["F.F", "M.F"],
+  "speaker": "any",
+  "rel_age_to_speaker": "any",
+  "terms": [
+    {
+      "id": "te-thathayya",
+      "use": "both"
+    },
+    {
+      "id": "te-tata",
+      "use": "both"
+    }
+  ],
+  "basis": "native-answer",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Grandfather",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": ["B2-09"],
+  "note": "C5: తాతయ్య is the speaker's preference, both తాతయ్య and తాత are common. One word for both sides is assumed (B2-09a). The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "C5",
+        "reviewer": "ns-1",
+        "covers": ["kin-term"],
+        "targets": ["F.F", "M.F"],
+        "revision": 1
+      }
+    ],
+    "reopened": []
+  },
+  "revision": 1
+}

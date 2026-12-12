@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-manavaralu",
+  "language": "te",
+  "script": "మనవరాలు",
+  "romanization_iso15919": "manavarālu",
+  "romanization_casual": ["manavaralu"],
+  "gloss_en": ["granddaughter"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [],
+  "note": "Not in the seed list, which has మనమరాలు (te-manamaralu). Batch 1 D17: both are used. Batch 2 B2-10b asks which is more common. Register is the default, not from the speaker. Added by bead i3w.18.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1,
+  "questions": ["B2-10"]
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-bava-cross-m-older",
+  "language": "te",
+  "paths": ["M.B.S", "F.Z.S"],
+  "speaker": "any",
+  "rel_age_to_speaker": "older",
+  "terms": [
+    {
+      "id": "te-bava",
+      "use": "both"
+    }
+  ],
+  "basis": "native-answer",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Sister's husband",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": ["B2-03", "B2-13", "B2-16"],
+  "note": "The cousin's age compares with the ego (B2-13). The woman's case is not asked (B2-03b). The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D8",
+        "reviewer": "ns-1",
+        "covers": ["kin-term"],
+        "targets": ["M.B.S", "F.Z.S"],
+        "revision": 1
+      }
+    ],
+    "reopened": []
+  },
+  "revision": 1
+}

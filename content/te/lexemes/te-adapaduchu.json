@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-adapaduchu",
+  "language": "te",
+  "script": "ఆడపడుచు",
+  "romanization_iso15919": "āḍapaḍucu",
+  "romanization_casual": ["adapaduchu", "aadapaduchu"],
+  "gloss_en": ["husband's sister (younger)"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [],
+  "note": "Not in the seed list. Batch 1 D16: for a woman, the husband's younger sister (answer \"correct\"). Batch 2 B2-12 asks if it covers any sister of the husband. Register is the default, not from the speaker. Added by bead i3w.18.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1,
+  "questions": ["B2-12"]
+}

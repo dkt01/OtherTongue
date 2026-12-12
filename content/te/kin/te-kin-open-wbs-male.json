@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-open-wbs-male",
+  "language": "te",
+  "paths": ["W.B.S"],
+  "speaker": "male",
+  "rel_age_to_speaker": "any",
+  "terms": [],
+  "candidates": ["te-alludu"],
+  "basis": "open",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Son-in-law",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": ["B2-14"],
+  "note": "Seed gloss \"Brother-in-law's son\" of అల్లుడు. The path is a guess to be asked in B2-14.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

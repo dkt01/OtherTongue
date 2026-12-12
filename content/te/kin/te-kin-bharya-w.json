@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-bharya-w",
+  "language": "te",
+  "paths": ["W"],
+  "speaker": "male",
+  "rel_age_to_speaker": "any",
+  "terms": [
+    {
+      "id": "te-bharya",
+      "use": "reference"
+    }
+  ],
+  "basis": "seed",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Wife",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": [],
+  "note": "Seed term for a wife. Use is set to reference, because people do not address a spouse by this term (not asked). The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

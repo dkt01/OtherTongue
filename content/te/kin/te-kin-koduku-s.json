@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-koduku-s",
+  "language": "te",
+  "paths": ["S"],
+  "speaker": "any",
+  "rel_age_to_speaker": "any",
+  "terms": [
+    {
+      "id": "te-koduku",
+      "use": "both"
+    }
+  ],
+  "basis": "seed",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Son",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": [],
+  "note": "Seed spelling కోడుకు; A1 confirmed కొడుకు. The lexeme text is fixed in bead i3w.4. The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

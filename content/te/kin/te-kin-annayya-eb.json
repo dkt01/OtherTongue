@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-annayya-eb",
+  "language": "te",
+  "paths": ["eB"],
+  "speaker": "any",
+  "rel_age_to_speaker": "any",
+  "terms": [
+    {
+      "id": "te-annayya",
+      "use": "both"
+    },
+    {
+      "id": "te-anna",
+      "use": "both"
+    }
+  ],
+  "basis": "native-answer",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Brother (older)",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": ["B2-08"],
+  "note": "C4: అన్నయ్య is the speaker's preference, both are common. A9 confirmed the spelling అన్నయ్య. Speaker \"any\" is from the seed (B2-08). The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "C4",
+        "reviewer": "ns-1",
+        "covers": ["kin-term"],
+        "targets": ["eB"],
+        "revision": 1
+      }
+    ],
+    "reopened": []
+  },
+  "revision": 1
+}

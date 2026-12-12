@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-kodalu-female-bd",
+  "language": "te",
+  "paths": ["B.D"],
+  "speaker": "female",
+  "rel_age_to_speaker": "any",
+  "terms": [
+    {
+      "id": "te-kodalu",
+      "use": "both"
+    }
+  ],
+  "basis": "native-answer",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Daughter-in-law",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": [],
+  "note": "P6: D13 asked this case with a question mark and the speaker answered only \"correct\". Seed spelling కోడులు; the usual spelling is కోడలు. The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D13",
+        "reviewer": "ns-1",
+        "covers": ["kin-term", "kin-path"],
+        "targets": ["B.D"],
+        "revision": 1
+      }
+    ],
+    "reopened": []
+  },
+  "revision": 1
+}

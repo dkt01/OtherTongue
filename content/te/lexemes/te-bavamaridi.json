@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-bavamaridi",
+  "language": "te",
+  "script": "బావమరిది",
+  "romanization_iso15919": "bāvamaridi",
+  "romanization_casual": ["bavamaridi"],
+  "gloss_en": ["wife's younger brother"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [],
+  "note": "Not in the seed list. Batch 1 D11: for a man, the wife's younger brother; \"still used\". Batch 2 B2-02 asks about other meanings. Register is the default, not from the speaker. Added by bead i3w.18.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1,
+  "questions": ["B2-02"]
+}

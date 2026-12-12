@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-kuthuru-female-zd",
+  "language": "te",
+  "paths": ["Z.D"],
+  "speaker": "female",
+  "rel_age_to_speaker": "any",
+  "terms": [
+    {
+      "id": "te-kuthuru",
+      "use": "both"
+    }
+  ],
+  "basis": "agent-inferred",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Daughter",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": ["B2-05"],
+  "note": "P6a: proposal by analogy with D14 (B2-05). The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-tata",
+  "language": "te",
+  "script": "తాత",
+  "romanization_iso15919": "tāta",
+  "romanization_casual": ["tata", "thatha"],
+  "gloss_en": ["grandfather"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "tags": ["family"],
+  "sources": [],
+  "note": "Not in the seed list. Batch 1 C5: తాత is used as well as తాతయ్య; the speaker prefers తాతయ్య. Register is the default, not from the speaker. Added by bead i3w.18; te-thathayya has no synonym link to it yet.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1,
+  "questions": ["B2-09"]
+}

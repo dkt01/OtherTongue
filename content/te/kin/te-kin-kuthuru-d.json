@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-kuthuru-d",
+  "language": "te",
+  "paths": ["D"],
+  "speaker": "any",
+  "rel_age_to_speaker": "any",
+  "terms": [
+    {
+      "id": "te-kuthuru",
+      "use": "both"
+    }
+  ],
+  "basis": "seed",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Daughter",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": ["B2-08"],
+  "note": "The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}
