@@ -3,6 +3,7 @@
 mod auth;
 mod health;
 mod openapi;
+mod sync;
 
 use utoipa::OpenApi;
 use utoipa_axum::{router::OpenApiRouter, routes};
@@ -63,6 +64,7 @@ pub(crate) fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(health::health))
         .routes(routes!(openapi::openapi_json))
         .merge(auth::router())
+        .merge(sync::router())
 }
 
 #[cfg(test)]
@@ -163,7 +165,7 @@ mod tests {
         assert_eq!(without_update_required(&document), Vec::<String>::new());
     }
 
-    /// No `/api/v1` route exists yet, so this checks the rule on test routes.
+    /// The rule on test routes that break it.
     #[test]
     fn the_update_required_rule_finds_a_missing_response() {
         #[utoipa::path(

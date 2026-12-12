@@ -7,6 +7,7 @@ use sqlx::PgPool;
 use crate::auth::cookie::CookieConfig;
 use crate::auth::password::HashQueue;
 use crate::mail::Mailer;
+use crate::sync::{EventType, SyncState};
 
 /// State that every handler can read with `State<AppState>`.
 ///
@@ -26,6 +27,8 @@ pub struct AppState {
     /// Names and attributes of the session cookies. They follow the scheme of
     /// `OT_PUBLIC_ORIGIN`. The default is the production form.
     pub cookies: CookieConfig,
+    /// Accepted event types and request counters of the sync routes.
+    pub sync: SyncState,
     /// The origin of the app (`OT_PUBLIC_ORIGIN`). A state-changing request
     /// must come from it. With `None`, the API refuses each one.
     pub public_origin: Option<Arc<str>>,
@@ -42,6 +45,7 @@ impl AppState {
             min_app_build: None,
             hash_queue: HashQueue::default(),
             cookies: CookieConfig::default(),
+            sync: SyncState::default(),
             public_origin: None,
         }
     }
@@ -79,6 +83,13 @@ impl AppState {
 }
 
 impl AppState {
+    /// The same state with `event_types` as the event types that sync accepts.
+    #[must_use]
+    pub fn with_event_types(mut self, event_types: &'static [EventType]) -> Self {
+        self.sync.event_types = event_types;
+        self
+    }
+
     /// The same state with `cookies` as the cookie form.
     #[must_use]
     pub fn with_cookies(self, cookies: CookieConfig) -> Self {

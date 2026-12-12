@@ -51,6 +51,117 @@ export type LogoutRequest = {
 };
 
 /**
+ * An event as the app sends it. Other fields are refused.
+ */
+export type NewEvent = {
+    /**
+     * A UUID for each install, lowercase with hyphens.
+     */
+    deviceId: string;
+    /**
+     * UUIDv7, lowercase with hyphens. The idempotency key.
+     */
+    id: string;
+    /**
+     * The client time as `YYYY-MM-DDTHH:MM:SS.sssZ`.
+     */
+    occurredAt: string;
+    /**
+     * The payload of this `(type, v)`: IDs, numbers and enum values only.
+     */
+    payload: {
+        [key: string]: unknown;
+    };
+    /**
+     * The server ignores it and gives its own value.
+     */
+    serverSeq?: number | null;
+    /**
+     * The event type.
+     */
+    type: string;
+    /**
+     * The user of the session.
+     */
+    userId: string;
+    /**
+     * The payload version, 1 or more.
+     */
+    v: number;
+};
+
+/**
+ * One page of the log of a user.
+ */
+export type PullResponse = {
+    /**
+     * Send this as `after` in the next pull. It is the `serverSeq` of the last
+     * event, or the `after` of the request if there is none.
+     */
+    cursor: number;
+    /**
+     * Events after the cursor of the request, in `serverSeq` order.
+     */
+    events: Array<StoredEvent>;
+    /**
+     * `true` if more events are ready now.
+     */
+    hasMore: boolean;
+};
+
+/**
+ * Request body of `POST /api/v1/sync/events`.
+ */
+export type PushRequest = {
+    /**
+     * At most 100 events, each at most 4 KiB as compact JSON.
+     */
+    events: Array<NewEvent>;
+};
+
+/**
+ * What the server did with each event of a push.
+ */
+export type PushResponse = {
+    /**
+     * IDs that the server stored now.
+     */
+    accepted: Array<string>;
+    /**
+     * IDs that the server had already, with the same content.
+     */
+    duplicates: Array<string>;
+    /**
+     * Events that the server did not store.
+     */
+    rejected: Array<Rejected>;
+};
+
+/**
+ * Why the server did not store an event. ADR-0015 section 2, rule 2: this list
+ * is complete for `/api/v1`. A new value needs `/api/v2`.
+ *
+ * Retryable: `unknown_type_or_version` and `wrong_user`. The app keeps the event
+ * in its outbox and sends it again. The other reasons are permanent: the app
+ * removes the event from its outbox.
+ */
+export type RejectReason = 'id_conflict' | 'invalid_event' | 'invalid_payload' | 'too_large' | 'unknown_type_or_version' | 'wrong_user';
+
+/**
+ * One event that the server did not store.
+ */
+export type Rejected = {
+    /**
+     * The `id` of the event, as sent.
+     */
+    id: string;
+    /**
+     * Why the server did not store it.
+     */
+    reason: RejectReason;
+};
+
+/**
  * A role of an account. Each value is a row of the `roles` table.
  *
  * The API can send this enum in a response, so a new value after the first
@@ -113,6 +224,48 @@ export type SignupResponse = {
     session: SessionInfo;
 };
 
+/**
+ * A stored event, in the shape that the app sent, with its sequence number.
+ */
+export type StoredEvent = {
+    /**
+     * The install that made the event.
+     */
+    deviceId: string;
+    /**
+     * UUIDv7.
+     */
+    id: string;
+    /**
+     * The client time as `YYYY-MM-DDTHH:MM:SS.sssZ`, at most 5 minutes after
+     * the server got the event and at least the account creation time minus 1
+     * day.
+     */
+    occurredAt: string;
+    /**
+     * The payload of this `(type, v)`.
+     */
+    payload: {
+        [key: string]: unknown;
+    };
+    /**
+     * The number of the event in the log of this user. It only grows.
+     */
+    serverSeq: number;
+    /**
+     * The event type.
+     */
+    type: string;
+    /**
+     * The user of the session.
+     */
+    userId: string;
+    /**
+     * The payload version.
+     */
+    v: number;
+};
+
 export type HealthData = {
     body?: never;
     path?: never;
@@ -164,6 +317,10 @@ export type LoginErrors = {
      */
     401: ErrorBody;
     /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app
+     */
+    403: ErrorBody;
+    /**
      * `payload_too_large`: the body is larger than 16 KiB
      */
     413: ErrorBody;
@@ -212,6 +369,10 @@ export type LogoutErrors = {
      * `unauthenticated`: no valid session
      */
     401: ErrorBody;
+    /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app
+     */
+    403: ErrorBody;
     /**
      * `payload_too_large`: the body is larger than 16 KiB
      */
@@ -287,7 +448,7 @@ export type SignupErrors = {
      */
     400: ErrorBody;
     /**
-     * `invalid_invite`: the invite code is wrong, used or expired
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `invalid_invite`: the invite code is wrong, used or expired
      */
     403: ErrorBody;
     /**
@@ -326,3 +487,103 @@ export type SignupResponses = {
 };
 
 export type SignupResponse2 = SignupResponses[keyof SignupResponses];
+
+export type PullEventsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The `cursor` of the last pull. 0, the default, starts from the first
+         * event.
+         */
+        after?: number;
+        /**
+         * Most events in the page, 1 or more. The default and the maximum are 500.
+         */
+        limit?: number;
+    };
+    url: '/api/v1/sync/events';
+};
+
+export type PullEventsErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_query`: `after` or `limit` is not a number in range
+     */
+    400: ErrorBody;
+    /**
+     * `unauthenticated`: no valid session
+     */
+    401: ErrorBody;
+    /**
+     * `rate_limited`: try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+};
+
+export type PullEventsError = PullEventsErrors[keyof PullEventsErrors];
+
+export type PullEventsResponses = {
+    /**
+     * One page of the log of the user
+     */
+    200: PullResponse;
+};
+
+export type PullEventsResponse = PullEventsResponses[keyof PullEventsResponses];
+
+export type PushEventsData = {
+    body: PushRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sync/events';
+};
+
+export type PushEventsErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read
+     */
+    400: ErrorBody;
+    /**
+     * `unauthenticated`: no valid session
+     */
+    401: ErrorBody;
+    /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app
+     */
+    403: ErrorBody;
+    /**
+     * `payload_too_large`: more than 100 events, or a body larger than 512 KiB
+     */
+    413: ErrorBody;
+    /**
+     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     */
+    415: ErrorBody;
+    /**
+     * `invalid_body`: no `events` array, another field beside it, or an event with no text `id`
+     */
+    422: ErrorBody;
+    /**
+     * `rate_limited`: the request rate or the event quota is reached, or another push of this user runs. Keep the events and try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+};
+
+export type PushEventsError = PushEventsErrors[keyof PushEventsErrors];
+
+export type PushEventsResponses = {
+    /**
+     * The server processed each event
+     */
+    200: PushResponse;
+};
+
+export type PushEventsResponse = PushEventsResponses[keyof PushEventsResponses];

@@ -79,6 +79,10 @@ pub enum ApiError {
     /// tell whether the account exists.
     #[error("invalid credentials")]
     InvalidCredentials,
+    /// A rate limit or a quota is reached. The client keeps its data and
+    /// waits `retry_after` seconds.
+    #[error("rate limited")]
+    RateLimited { retry_after: u64 },
     /// The hash queue is full (`docs/specs/auth.md` section 6.3).
     #[error("busy")]
     Busy,
@@ -120,6 +124,7 @@ impl ApiError {
             Self::InvalidEmail => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_email"),
             Self::Unauthenticated => (StatusCode::UNAUTHORIZED, "unauthenticated"),
             Self::InvalidCredentials => (StatusCode::UNAUTHORIZED, "invalid_credentials"),
+            Self::RateLimited { .. } => (StatusCode::TOO_MANY_REQUESTS, "rate_limited"),
             Self::Busy => (StatusCode::SERVICE_UNAVAILABLE, "busy"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
@@ -140,6 +145,11 @@ impl IntoResponse for ApiError {
                 .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
         }
         // The client waits before it sends the work again.
+        if let Self::RateLimited { retry_after } = self {
+            response
+                .headers_mut()
+                .insert(header::RETRY_AFTER, HeaderValue::from(retry_after));
+        }
         if matches!(self, Self::Busy) {
             response.headers_mut().insert(
                 header::RETRY_AFTER,
@@ -255,6 +265,11 @@ mod tests {
             (ApiError::InvalidEmail, 422, "invalid_email"),
             (ApiError::Unauthenticated, 401, "unauthenticated"),
             (ApiError::InvalidCredentials, 401, "invalid_credentials"),
+            (
+                ApiError::RateLimited { retry_after: 9 },
+                429,
+                "rate_limited",
+            ),
             (ApiError::Busy, 503, "busy"),
             (ApiError::Internal("boom".into()), 500, "internal"),
         ];
@@ -271,6 +286,12 @@ mod tests {
         assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
         let response = ApiError::NotFound.into_response();
         assert!(!response.headers().contains_key(header::CACHE_CONTROL));
+    }
+
+    #[test]
+    fn a_rate_limit_says_when_to_try_again() {
+        let response = ApiError::RateLimited { retry_after: 9 }.into_response();
+        assert_eq!(response.headers()[header::RETRY_AFTER], "9");
     }
 
     #[test]
