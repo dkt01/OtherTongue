@@ -19,6 +19,17 @@ export interface Speaking {
   stop(): void;
 }
 
+/**
+ * The utterances that are speaking. Chromium can garbage-collect an utterance that no script
+ * refers to, and then it never sends the end event. Each one stays here until it finishes.
+ */
+const speaking = new Set<SpeechSynthesisUtterance>();
+
+/** How many utterances the page holds now. For tests. */
+export function heldCount(): number {
+  return speaking.size;
+}
+
 export function speak(synth: SpeechSynthesis, voice: SpeechSynthesisVoice, text: string): Speaking {
   // The last guard: Telugu text must never go to a voice of another language.
   if (!isTeluguVoice(voice)) throw new Error(`Not a Telugu voice: ${voice.lang}`);
@@ -36,6 +47,7 @@ export function speak(synth: SpeechSynthesis, voice: SpeechSynthesisVoice, text:
   const finish = (outcome: string) => {
     if (finished) return;
     finished = true;
+    speaking.delete(utterance);
     clearTimeout(timer);
     resolve(outcome);
   };
@@ -62,6 +74,7 @@ export function speak(synth: SpeechSynthesis, voice: SpeechSynthesisVoice, text:
   utterance.onerror = (event) => finish(`error: ${event.error || 'unknown'}`);
 
   limit(START_TIMEOUT_MS, OUTCOME.noResponse);
+  speaking.add(utterance);
   try {
     synth.speak(utterance);
   } catch (error) {
