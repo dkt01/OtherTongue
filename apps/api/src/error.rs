@@ -87,6 +87,13 @@ pub enum ApiError {
         limit: &'static str,
         retry_after: u64,
     },
+    /// The current password on a step-up route is wrong
+    /// (`docs/specs/auth.md` section 5.6).
+    #[error("step-up failed")]
+    StepUpFailed,
+    /// The email token is wrong, used or expired, or has a wrong format.
+    #[error("invalid token")]
+    InvalidToken,
     /// The hash queue is full (`docs/specs/auth.md` section 6.3).
     #[error("busy")]
     Busy,
@@ -129,6 +136,8 @@ impl ApiError {
             Self::Unauthenticated => (StatusCode::UNAUTHORIZED, "unauthenticated"),
             Self::InvalidCredentials => (StatusCode::UNAUTHORIZED, "invalid_credentials"),
             Self::RateLimited { .. } => (StatusCode::TOO_MANY_REQUESTS, "rate_limited"),
+            Self::StepUpFailed => (StatusCode::FORBIDDEN, "step_up_failed"),
+            Self::InvalidToken => (StatusCode::BAD_REQUEST, "invalid_token"),
             Self::Busy => (StatusCode::SERVICE_UNAVAILABLE, "busy"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
@@ -277,6 +286,8 @@ mod tests {
                 429,
                 "rate_limited",
             ),
+            (ApiError::StepUpFailed, 403, "step_up_failed"),
+            (ApiError::InvalidToken, 400, "invalid_token"),
             (ApiError::Busy, 503, "busy"),
             (ApiError::Internal("boom".into()), 500, "internal"),
         ];

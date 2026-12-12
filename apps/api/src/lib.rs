@@ -181,8 +181,12 @@ pub(crate) mod tests {
             [
                 "/api/health",
                 "/api/openapi.json",
+                "/api/v1/auth/email",
+                "/api/v1/auth/email/verify",
                 "/api/v1/auth/login",
                 "/api/v1/auth/logout",
+                "/api/v1/auth/reset/confirm",
+                "/api/v1/auth/reset/request",
                 "/api/v1/auth/session",
                 "/api/v1/auth/signup",
                 "/api/v1/sync/events"

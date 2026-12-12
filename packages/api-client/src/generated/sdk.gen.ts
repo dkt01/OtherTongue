@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, SignupData, SignupErrors, SignupResponses } from './types.gen';
+import type { ConfirmResetData, ConfirmResetErrors, ConfirmResetResponses, CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, RequestResetData, RequestResetErrors, RequestResetResponses, SetEmailData, SetEmailErrors, SetEmailResponses, SignupData, SignupErrors, SignupResponses, VerifyEmailData, VerifyEmailErrors, VerifyEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -27,6 +27,46 @@ export const health = <ThrowOnError extends boolean = false>(options?: Options<H
  * `GET /api/openapi.json`. Public: it needs no sign-in and gives no user data.
  */
 export const openapiJson = <ThrowOnError extends boolean = false>(options?: Options<OpenapiJsonData, ThrowOnError>): RequestResult<OpenapiJsonResponses, unknown, ThrowOnError> => (options?.client ?? client).get<OpenapiJsonResponses, unknown, ThrowOnError>({ url: '/api/openapi.json', ...options });
+
+/**
+ * Add or change the email address.
+ *
+ * Also sends the verification mail again. The new address waits as pending.
+ * An old verified address stays valid until the new one is verified. Each
+ * open verification and reset link of the account stops working.
+ *
+ * The answer is the same when another account has the address. Then that
+ * account gets a notice, and no link is sent.
+ */
+export const setEmail = <ThrowOnError extends boolean = false>(options: Options<SetEmailData, ThrowOnError>): RequestResult<SetEmailResponses, SetEmailErrors, ThrowOnError> => (options.client ?? client).post<SetEmailResponses, SetEmailErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-ot_session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/auth/email',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Verify an email address with the token of the mailed link.
+ *
+ * No session is needed, because the user can open the link on another device.
+ * A token works once and for 30 minutes. It is spent only when the address is
+ * verified. When the old verified address differs, it gets a notice.
+ */
+export const verifyEmail = <ThrowOnError extends boolean = false>(options: Options<VerifyEmailData, ThrowOnError>): RequestResult<VerifyEmailResponses, VerifyEmailErrors, ThrowOnError> => (options.client ?? client).post<VerifyEmailResponses, VerifyEmailErrors, ThrowOnError>({
+    url: '/api/v1/auth/email/verify',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Sign in with a username and a password.
@@ -67,6 +107,39 @@ export const logout = <ThrowOnError extends boolean = false>(options: Options<Lo
 });
 
 /**
+ * Set a new password with the token of a reset link.
+ *
+ * A token works once and for 30 minutes. The reset ends all sessions and
+ * forgets all known devices of the account, and starts a new session. The
+ * verified address gets a notice. A weak password or a full hash queue does
+ * not spend the token.
+ */
+export const confirmReset = <ThrowOnError extends boolean = false>(options: Options<ConfirmResetData, ThrowOnError>): RequestResult<ConfirmResetResponses, ConfirmResetErrors, ThrowOnError> => (options.client ?? client).post<ConfirmResetResponses, ConfirmResetErrors, ThrowOnError>({
+    url: '/api/v1/auth/reset/confirm',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ask for a password reset link by email.
+ *
+ * Send `username` or `email`, not both. The answer does not show whether the
+ * account exists: a background task looks for the account and mails the link
+ * to its verified address.
+ */
+export const requestReset = <ThrowOnError extends boolean = false>(options: Options<RequestResetData, ThrowOnError>): RequestResult<RequestResetResponses, RequestResetErrors, ThrowOnError> => (options.client ?? client).post<RequestResetResponses, RequestResetErrors, ThrowOnError>({
+    url: '/api/v1/auth/reset/request',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * The account of the current session.
  *
  * Changes no state, except that it renews `last_seen_at` of a session that
@@ -87,6 +160,10 @@ export const currentSession = <ThrowOnError extends boolean = false>(options?: O
  *
  * No session is needed for this route. The response starts a session: it sets
  * the session cookie and the known-device cookie.
+ *
+ * With an `email` and mail on, the API mails a verification link after the
+ * sign-up. When another account has the address, that account gets a notice
+ * instead. The answer is the same.
  *
  * The sign-up uses the invite in the same transaction that makes the account
  * and the session. A failed sign-up leaves the invite unused. Of two sign-ups

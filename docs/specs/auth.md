@@ -337,10 +337,10 @@ Request: `{"token": string}`. No session is needed, because the user can open th
 2. In one transaction: `DELETE FROM email_tokens WHERE token_hash = $1 AND purpose = 'verify' AND expires_at > now() RETURNING user_id, email`. No row gives `400 invalid_token`.
 3. Lock the user row. If `pending_email` is not the token `email`, roll back and return `400 invalid_token`.
 4. Set `email` to the address, `email_verified_at` to `now()` and `pending_email` to null. A unique violation on `email` (another account verified it first) rolls back and gives `400 invalid_token`.
-
-The token is spent only when step 4 succeeds. After a rollback in step 3 or 4, the token stays until it expires.
 5. After the commit, if the old `email` was set and differs, send the notice `AddressChanged` to the old address.
 6. Return `204`.
+
+The token is spent only when step 4 succeeds. After a rollback in step 3 or 4, the token stays until it expires.
 
 ### 5.10 Password reset by email
 

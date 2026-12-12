@@ -6,6 +6,7 @@ use sqlx::PgPool;
 
 use crate::auth::cookie::CookieConfig;
 use crate::auth::password::HashQueue;
+use crate::auth::reset::ResetTasks;
 use crate::mail::Mailer;
 use crate::sync::{EventType, SyncState};
 
@@ -20,6 +21,8 @@ pub struct AppState {
     pub db: PgPool,
     /// Outgoing mail. A handle that refuses to send when SMTP is not set.
     pub mail: Mailer,
+    /// Background tasks of the password reset requests.
+    pub reset_tasks: ResetTasks,
     /// Oldest app build that the API accepts. `None` accepts every build.
     pub min_app_build: Option<u64>,
     /// Queue for argon2 hashes, shared by all requests.
@@ -42,6 +45,7 @@ impl AppState {
             version: env!("CARGO_PKG_VERSION"),
             db,
             mail: Mailer::disabled(),
+            reset_tasks: ResetTasks::default(),
             min_app_build: None,
             hash_queue: HashQueue::default(),
             cookies: CookieConfig::default(),

@@ -29,12 +29,15 @@ pub const IDLE_DAYS: i32 = 30;
 pub enum AuthMethod {
     /// A password: sign-up and sign-in.
     Password,
+    /// A reset link from an email.
+    EmailReset,
 }
 
 impl AuthMethod {
     fn name(self) -> &'static str {
         match self {
             Self::Password => "password",
+            Self::EmailReset => "email_reset",
         }
     }
 }
@@ -113,6 +116,27 @@ pub async fn delete(pool: &PgPool, id_hash: &[u8]) -> Result<(), sqlx::Error> {
     Ok(())
 }
 
+/// Whether the session with this token hash still has its row. A transaction
+/// that locked the account asks this, so a password reset that ran after the
+/// session check of the request stops the change.
+pub async fn exists(conn: &mut PgConnection, id_hash: &[u8]) -> Result<bool, sqlx::Error> {
+    let row = sqlx::query!("SELECT user_id FROM sessions WHERE id_hash = $1", id_hash)
+        .fetch_optional(conn)
+        .await?;
+    Ok(row.is_some())
+}
+
+/// End every session and forget every known device of an account.
+pub async fn delete_all(conn: &mut PgConnection, user_id: Uuid) -> Result<(), sqlx::Error> {
+    sqlx::query!("DELETE FROM sessions WHERE user_id = $1", user_id)
+        .execute(&mut *conn)
+        .await?;
+    sqlx::query!("DELETE FROM known_devices WHERE user_id = $1", user_id)
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
+}
+
 /// What the cleanup removed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Removed {
@@ -120,13 +144,14 @@ pub struct Removed {
     pub sessions: u64,
     /// Known devices not used for 30 days.
     pub known_devices: u64,
+    /// Expired email tokens.
+    pub email_tokens: u64,
     /// Security events older than 90 days.
     pub security_events: u64,
 }
 
-/// Delete what `docs/specs/auth.md` section 4.5 lists, except the email
-/// tokens (another bead adds that statement). Each statement uses the
-/// database clock.
+/// Delete what `docs/specs/auth.md` section 4.5 lists. Each statement uses
+/// the database clock.
 pub async fn cleanup(pool: &PgPool) -> Result<Removed, sqlx::Error> {
     let sessions = sqlx::query!(
         "DELETE FROM sessions
@@ -143,6 +168,10 @@ pub async fn cleanup(pool: &PgPool) -> Result<Removed, sqlx::Error> {
     .execute(pool)
     .await?
     .rows_affected();
+    let email_tokens = sqlx::query!("DELETE FROM email_tokens WHERE expires_at <= now()")
+        .execute(pool)
+        .await?
+        .rows_affected();
     let security_events = sqlx::query!(
         "DELETE FROM security_events WHERE created_at <= now() - make_interval(days => $1)",
         security_log::KEPT_DAYS
@@ -153,6 +182,7 @@ pub async fn cleanup(pool: &PgPool) -> Result<Removed, sqlx::Error> {
     Ok(Removed {
         sessions,
         known_devices,
+        email_tokens,
         security_events,
     })
 }
@@ -176,6 +206,7 @@ fn spawn_cleanup_with(pool: PgPool, after_run: impl Fn() + Send + 'static) -> Jo
                 Ok(removed) => tracing::info!(
                     sessions = removed.sessions,
                     known_devices = removed.known_devices,
+                    email_tokens = removed.email_tokens,
                     security_events = removed.security_events,
                     "cleanup done"
                 ),
@@ -323,6 +354,7 @@ mod tests {
             Removed {
                 sessions: 2,
                 known_devices: 1,
+                email_tokens: 0,
                 security_events: 0
             }
         );
@@ -335,9 +367,31 @@ mod tests {
             Removed {
                 sessions: 0,
                 known_devices: 0,
+                email_tokens: 0,
                 security_events: 0
             }
         );
+    }
+
+    #[sqlx::test]
+    async fn the_cleanup_removes_expired_email_tokens(pool: PgPool) {
+        let user = add(&pool, "ravi").await.unwrap();
+        sqlx::query!(
+            "INSERT INTO email_tokens (token_hash, user_id, purpose, email, expires_at)
+             VALUES (sha256('old'), $1, 'reset', 'ravi@example.test', now()),
+                    (sha256('new'), $1, 'verify', 'ravi@example.test', now() + interval '1 minute')",
+            user
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        assert_eq!(cleanup(&pool).await.unwrap().email_tokens, 1);
+        let kept: Vec<String> = sqlx::query_scalar!("SELECT purpose FROM email_tokens")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+        assert_eq!(kept, ["verify"]);
     }
 
     #[sqlx::test]

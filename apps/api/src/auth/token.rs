@@ -1,4 +1,4 @@
-//! Random secret tokens for sessions and known devices
+//! Random secret tokens for sessions, known devices and mailed links
 //! (`docs/specs/auth.md` section 3.4).
 //!
 //! A token has 256 random bits and is sent as base64url text without padding
@@ -15,8 +15,8 @@ const TOKEN_CHARS: usize = 43;
 /// database.
 const MAX_INPUT_BYTES: usize = 128;
 
-/// A session token or a known-device token. It is a secret, so `Debug` hides
-/// it.
+/// A session token, a known-device token or an email token. It is a secret, so
+/// `Debug` hides it.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Token(String);
 
@@ -34,7 +34,7 @@ impl Token {
         Ok(Self(BASE64URL_NOPAD.encode(&bytes)))
     }
 
-    /// Read a token from a cookie. The form must be exact. `None` means a
+    /// Read a token from a cookie or a request body. The form must be exact. `None` means a
     /// wrong token: it needs no database call.
     pub fn parse(input: &str) -> Option<Self> {
         if input.len() > MAX_INPUT_BYTES || input.len() != TOKEN_CHARS {
@@ -46,7 +46,7 @@ impl Token {
             .then(|| Self(input.to_owned()))
     }
 
-    /// The text for the cookie. Never log it.
+    /// The text for the cookie or the link. Never log it.
     pub fn expose(&self) -> &str {
         &self.0
     }
