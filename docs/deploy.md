@@ -117,7 +117,7 @@ The digest is part of the version only if both are true: the command succeeds, a
 
 ### Roll back to an earlier version
 
-1. If `OT_MIN_APP_BUILD` is set, first [lower it](#lower-the-minimum-before-a-roll-back). Do this before step 3.
+1. If `OT_MIN_APP_BUILD` is set, first [lower it](#lower-the-minimum-before-you-roll-back). Do this before step 3.
 2. Find the image tag and digest of the earlier version in your deploy notes, or in the summary of its release run. A digest from another place needs the [check above](#check-a-digest-from-another-place).
 3. Set the image variable and the digest variable to those values. An older API does not start if the database has a newer migration: first do [Roll back to an older API](building.md#roll-back-to-an-older-api).
 4. Run `docker compose --env-file infra/.env -f infra/compose.yaml up -d`, or update the stack in Portainer.
@@ -721,28 +721,30 @@ The command also writes one log line with `invite_created`. It shows in your ter
 
 `OT_MIN_APP_BUILD` is the oldest app build that the API accepts ([ADR-0015](adr/0015-api-versioning.md) section 4). A request from a lower build gets `400 update_required`, and the app shows "Update needed". If the variable is not set, the API accepts every build. Raise it only to force users off a build that you cannot support. The format and the check are in [configuration.md](configuration.md#api) and [App build check](building.md#app-build-check).
 
-The [Compose stack](#compose-stack) does not pass this variable to the API yet. Do not set it until the stack passes it, and the stack section says how.
+The [Compose stack](#compose-stack) does not pass this variable to the API yet. A value in `infra/.env` has no effect. Bead OtherTongue-ncqe adds the variable to the stack. Do not follow the Raise and Lower steps below until that bead merges.
+
+Do not raise the minimum before the app has the "Update needed" screen (bead OtherTongue-uei.70). Without it, users see a failed request and no reason.
 
 The minimum must never be higher than the build number of the web app that is deployed. If it is, every user gets "Update needed" and no build exists that they can update to.
 
 ### Read the build number of a release
 
-Each release records its build number as the line `App build: <number>` in its GitHub release notes ([Make a release](#steps), step 10). The run summary of the release run has the same number. To get it by hand, run `git rev-list --count <tag>` in a full clone ([Build number](building.md#build-number)). The number of the web app that runs now is the number of the release whose Caddy image you deployed.
+Each release records its build number as the line `App build: <number>` in its GitHub release notes. A person adds this line ([Make a release](#steps), step 10). The release notes line is the authority. The run summary of the release run has the same number. If the line is missing, run `git rev-list --count <tag>` in a full clone ([Build number](building.md#build-number)). A tag that was moved gives a wrong number. The number of the web app that runs now is the number of the release whose Caddy image you deployed.
 
 ### Raise the minimum
 
 1. [Make a release](#make-a-release) that has the new web app. Write down its build number from the release notes.
-2. [Deploy](#compose-stack) that release. Wait until the web app serves the new build.
-3. Only then set `OT_MIN_APP_BUILD` to a number that is not higher than that build number.
-4. Restart the API: `docker compose --env-file infra/.env -f infra/compose.yaml up -d`, or update the stack in Portainer. The API reads the variable only at start. If the value is not valid, the API does not start, and its log names the variable.
+2. [Deploy](#compose-stack) that release. Check that the running Caddy container image digest is the digest of the release (use `docker compose ps` or Portainer), and that the web app loads.
+3. Only then set `OT_MIN_APP_BUILD` in `infra/.env` or in the Portainer stack environment. Choose the first build that you still support. This is not always the newest build. Users who have not loaded the new version yet see "Update needed".
+4. Restart the API: `docker compose --env-file infra/.env -f infra/compose.yaml up -d`, or update the stack in Portainer. The API reads the variable only at start. If the value is not valid, the API does not start, and its log names the variable. To recover, fix or remove the value and run the same command again.
 5. Check that the web app loads and works. Users on a lower build now get "Update needed".
 
-### Lower the minimum before a roll back
+### Lower the minimum before you roll back
 
 1. Find the build number of the older release ([above](#read-the-build-number-of-a-release)).
 2. Lower `OT_MIN_APP_BUILD` to a number that is not higher than that build number, or remove the variable.
 3. Restart the API as in step 4 of [Raise the minimum](#raise-the-minimum).
-4. Then [roll back](#roll-back-to-an-earlier-version) to the older release. If you roll back first, the older web app sends a build number that is lower than the minimum, and every request fails.
+4. Then [roll back](#roll-back-to-an-earlier-version) to the older release. If you roll back first, the older web app sends a build number that is lower than the minimum, and every API request fails with `update_required`.
 
 ## Database backups
 
