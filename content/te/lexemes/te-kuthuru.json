@@ -5,9 +5,44 @@
   "language": "te",
   "script": "కూతురు",
   "romanization_iso15919": "kūturu",
-  "romanization_casual": ["kuthuru", "kuturu"],
+  "romanization_casual": ["kuthuru", "kuturu", "koothuru", "kooturu"],
   "gloss_en": ["daughter"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-kuthuru-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "కూతుళ్ళు",
+      "romanization_iso15919": "kūtuḷḷu",
+      "romanization_casual": ["kuthullu", "kutullu", "koothullu", "kootullu"],
+      "accepted_spellings": ["కూతుళ్లు"]
+    },
+    {
+      "id": "te-kuthuru-plural-rlu",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "కూతుర్లు",
+      "romanization_iso15919": "kūturlu",
+      "romanization_casual": ["kuthurlu", "kuturlu", "koothurlu", "kooturlu"],
+      "register": "colloquial"
+    },
+    {
+      "id": "te-kuthuru-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "కూతురి",
+      "romanization_iso15919": "kūturi",
+      "romanization_casual": ["kuthuri", "kuturi", "koothuri", "kooturi"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +53,12 @@
       "locator": "Relationships.md, row Daughter",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Daughter\". Seed Telugu: కూతురు. Seed romanization: Kuthuru."
+    },
+    {
+      "source": "te-src-wikt-kuturu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives daughter and the plural కూతుళ్ళు."
     }
   ],
   "verification": {
@@ -25,7 +66,28 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": [
+          "te-kuthuru",
+          "te-kuthuru-plural",
+          "te-kuthuru-plural-rlu",
+          "te-kuthuru-oblique"
+        ],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-kuthuru-plural", "te-kuthuru-plural-rlu", "te-kuthuru-oblique"],
+        "revision": 2
+      },
+      {
+        "aspect": "register",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2,
+  "questions": ["pending-kin-plural-kuthuru", "pending-kin-call-no-form"]
 }

@@ -5,9 +5,83 @@
   "language": "te",
   "script": "తాతయ్య",
   "romanization_iso15919": "tātayya",
-  "romanization_casual": ["thathayya", "tatayya"],
+  "romanization_casual": [
+    "thathayya",
+    "tatayya",
+    "thatayya",
+    "taatayya",
+    "thaatayya",
+    "thaathayya",
+    "thathaya",
+    "tataya",
+    "thataya",
+    "taataya",
+    "thaataya",
+    "thaathaya"
+  ],
   "gloss_en": ["grandfather"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-thathayya-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "తాతయ్యలు",
+      "romanization_iso15919": "tātayyalu",
+      "romanization_casual": [
+        "thathayyalu",
+        "tatayyalu",
+        "thatayyalu",
+        "taatayyalu",
+        "thaatayyalu",
+        "thaathayyalu",
+        "thathayalu",
+        "tatayalu",
+        "thatayalu",
+        "taatayalu",
+        "thaatayalu",
+        "thaathayalu"
+      ]
+    },
+    {
+      "id": "te-thathayya-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "తాతయ్యా",
+      "romanization_iso15919": "tātayyā",
+      "romanization_casual": [
+        "thathayyaa",
+        "tatayyaa",
+        "thatayyaa",
+        "taatayyaa",
+        "thaatayyaa",
+        "thaathayyaa",
+        "thathayaa",
+        "tatayaa",
+        "thatayaa",
+        "taatayaa",
+        "thaatayaa",
+        "thaathayaa",
+        "thathayya",
+        "tatayya",
+        "thatayya",
+        "taatayya",
+        "thaatayya",
+        "thaathayya",
+        "thathaya",
+        "tataya",
+        "thataya",
+        "taataya",
+        "thaataya",
+        "thaathaya"
+      ]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +92,12 @@
       "locator": "Relationships.md, row Grandfather",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Grandfather\". Seed Telugu: తాతయ్య. Seed romanization: Thathayya."
+    },
+    {
+      "source": "te-src-tewikt-tatayya",
+      "locator": "Meaning and plural sections",
+      "supports": ["existence", "meaning"],
+      "note": "Gives grandfather on the mother's side or the father's side, and also తాత."
     }
   ],
   "note": "Batch 1 C5: తాతయ్య and తాత (te-tata) are both common; the speaker prefers తాతయ్య. The answer does not say if the mother's father and the father's father have the same word (B2-09).",
@@ -34,9 +114,20 @@
         "revision": 3
       }
     ],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-thathayya", "te-thathayya-plural", "te-thathayya-vocative"],
+        "revision": 4
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-thathayya-plural", "te-thathayya-vocative"],
+        "revision": 4
+      }
+    ]
   },
-  "revision": 3,
+  "revision": 4,
   "synonyms": ["te-tata"],
   "questions": ["B2-09"]
 }

@@ -5,7 +5,7 @@
   "language": "te",
   "script": "కోడలు",
   "romanization_iso15919": "kōḍalu",
-  "romanization_casual": ["kodalu"],
+  "romanization_casual": ["kodalu", "koodalu"],
   "search_spellings": ["కోడులు"],
   "gloss_en": [
     "daughter-in-law",
@@ -13,6 +13,30 @@
     "brother's daughter (woman speaking)"
   ],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-kodalu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "కోడళ్ళు",
+      "romanization_iso15919": "kōḍaḷḷu",
+      "romanization_casual": ["kodallu", "koodallu"],
+      "accepted_spellings": ["కోడళ్లు"]
+    },
+    {
+      "id": "te-kodalu-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "కోడలి",
+      "romanization_iso15919": "kōḍali",
+      "romanization_casual": ["kodali", "koodali"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -23,6 +47,12 @@
       "locator": "Relationships.md, row Daughter-in-law",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Daughter-in-law\". Seed Telugu: కోడులు. Seed romanization: Kodalu."
+    },
+    {
+      "source": "te-src-wikt-kodalu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives daughter-in-law and the plural కోడళ్ళు."
     }
   ],
   "note": "Batch 1 A2: the speaker confirmed కోడలు. The seed script కోడులు was a typo. It is search only. Batch 1 D13 confirmed the two niece meanings; the row asked the woman's case with a question mark and the answer was only \"correct\". Batch 2 B2-05d asks again.",
@@ -54,9 +84,19 @@
       {
         "aspect": "meaning",
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-kodalu", "te-kodalu-plural", "te-kodalu-oblique"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-kodalu-plural", "te-kodalu-oblique"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2,
-  "questions": ["B2-05d"]
+  "revision": 3,
+  "questions": ["B2-05d", "pending-kin-call-no-form"]
 }

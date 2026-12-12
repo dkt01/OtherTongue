@@ -11,6 +11,29 @@
     "older female cousin (daughter of a father's brother or a mother's sister)"
   ],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-akka-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "అక్కలు",
+      "romanization_iso15919": "akkalu",
+      "romanization_casual": ["akkalu"]
+    },
+    {
+      "id": "te-akka-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "అక్కా",
+      "romanization_iso15919": "akkā",
+      "romanization_casual": ["akkaa", "akka"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -21,6 +44,12 @@
       "locator": "Relationships.md, row Sister (older)",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Sister (older)\". Seed Telugu: అక్క. Seed romanization: Akka."
+    },
+    {
+      "source": "te-src-wikt-akka",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives elder sister and the plural అక్కలు."
     }
   ],
   "verification": {
@@ -40,8 +69,19 @@
       {
         "aspect": "meaning",
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-akka-plural", "te-akka-vocative"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-akka-plural", "te-akka-vocative"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3,
+  "questions": ["pending-kin-address-nonrelative"]
 }

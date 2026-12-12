@@ -8,6 +8,39 @@
   "romanization_casual": ["pinni"],
   "gloss_en": ["mother's younger sister", "father's younger brother's wife"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-pinni-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పిన్నులు",
+      "romanization_iso15919": "pinnulu",
+      "romanization_casual": ["pinnulu"]
+    },
+    {
+      "id": "te-pinni-plural-ilu",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పిన్నిలు",
+      "romanization_iso15919": "pinnilu",
+      "romanization_casual": ["pinnilu"]
+    },
+    {
+      "id": "te-pinni-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "పిన్నీ",
+      "romanization_iso15919": "pinnī",
+      "romanization_casual": ["pinnee", "pinnii", "pinni"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +51,12 @@
       "locator": "Relationships.md, row Mother's sister (younger)",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Mother's sister (younger)/ Father's sister-in-law (younger)\". Seed Telugu: పిన్ని. Seed romanization: Pinni."
+    },
+    {
+      "source": "te-src-wikt-pinni",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives mother's younger sister and the plural పిన్నులు."
     }
   ],
   "note": "Batch 1 D6 confirmed the meanings.",
@@ -34,7 +73,19 @@
         "revision": 2
       }
     ],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-pinni-plural", "te-pinni-plural-ilu", "te-pinni-vocative"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-pinni-plural", "te-pinni-plural-ilu", "te-pinni-vocative"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 2
+  "revision": 3,
+  "questions": ["pending-kin-plural-pinni", "pending-kin-call-long"]
 }

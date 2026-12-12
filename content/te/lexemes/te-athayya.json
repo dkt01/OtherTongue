@@ -5,9 +5,52 @@
   "language": "te",
   "script": "అత్తయ్య",
   "romanization_iso15919": "attayya",
-  "romanization_casual": ["athayya", "attayya"],
+  "romanization_casual": ["athayya", "attayya", "atthayya", "aththayya", "athaya", "attaya"],
   "gloss_en": ["paternal aunt (father's sister)", "mother-in-law", "mother's brother's wife"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-athayya-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "అత్తయ్యలు",
+      "romanization_iso15919": "attayyalu",
+      "romanization_casual": [
+        "athayyalu",
+        "attayyalu",
+        "atthayyalu",
+        "aththayyalu",
+        "athayalu",
+        "attayalu"
+      ]
+    },
+    {
+      "id": "te-athayya-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "అత్తయ్యా",
+      "romanization_iso15919": "attayyā",
+      "romanization_casual": [
+        "athayyaa",
+        "attayyaa",
+        "atthayyaa",
+        "aththayyaa",
+        "athayaa",
+        "attayaa",
+        "athayya",
+        "attayya",
+        "atthayya",
+        "aththayya",
+        "athaya",
+        "attaya"
+      ]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +61,12 @@
       "locator": "Relationships.md, row Mother's sister-in-law",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Mother's sister-in-law/ Mother-in-law/ Father's sister\". Seed Telugu: అత్తయ్య. Seed romanization: Athayya."
+    },
+    {
+      "source": "te-src-tewikt-attayya",
+      "locator": "Meaning and plural sections",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives father's sister, wife's mother and husband's mother, and the plural అత్తయ్యలు."
     }
   ],
   "note": "Batch 1 D2 confirmed the three meanings; the kin rules hold the exact paths. C6: the speaker does not add గారు to this word, but some people do for in-laws. Seed romanization \"Athayya\" has one t; the script has doubled త్త.",
@@ -34,7 +83,18 @@
         "revision": 2
       }
     ],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-athayya", "te-athayya-plural", "te-athayya-vocative"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-athayya-plural", "te-athayya-vocative"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 2
+  "revision": 3
 }

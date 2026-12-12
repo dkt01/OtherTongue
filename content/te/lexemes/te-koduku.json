@@ -9,6 +9,18 @@
   "search_spellings": ["కోడుకు"],
   "gloss_en": ["son", "brother's son (man speaking)"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-koduku-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "కొడుకులు",
+      "romanization_iso15919": "koḍukulu",
+      "romanization_casual": ["kodukulu"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -19,6 +31,12 @@
       "locator": "Relationships.md, row Son",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Son\". Seed Telugu: కోడుకు. Seed romanization: Koduku."
+    },
+    {
+      "source": "te-src-wikt-koduku",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives son and the plural కొడుకులు."
     }
   ],
   "note": "Batch 1 A1: the speaker confirmed కొడుకు. The seed script కోడుకు was a typo. It is search only. Batch 1 D14: a man calls his brother's son కొడుకు.",
@@ -50,8 +68,19 @@
       {
         "aspect": "meaning",
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-koduku-plural"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-koduku-plural"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3,
+  "questions": ["pending-kin-call-no-form", "pending-kin-retroflex-dh"]
 }

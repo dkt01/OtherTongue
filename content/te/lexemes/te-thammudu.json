@@ -11,6 +11,48 @@
     "younger male cousin (son of a father's brother or a mother's sister)"
   ],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-thammudu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "తమ్ముళ్ళు",
+      "romanization_iso15919": "tammuḷḷu",
+      "romanization_casual": ["thammullu", "tammullu"],
+      "accepted_spellings": ["తమ్ముళ్లు"]
+    },
+    {
+      "id": "te-thammudu-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "తమ్ముడి",
+      "romanization_iso15919": "tammuḍi",
+      "romanization_casual": ["thammudi", "tammudi"]
+    },
+    {
+      "id": "te-thammudu-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "తమ్ముడూ",
+      "romanization_iso15919": "tammuḍū",
+      "romanization_casual": [
+        "thammudoo",
+        "thammuduu",
+        "thammudu",
+        "tammudoo",
+        "tammuduu",
+        "tammudu"
+      ]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -21,6 +63,18 @@
       "locator": "Relationships.md, row Brother (younger)",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Brother (younger)\". Seed Telugu: తమ్ముడు. Seed romanization: Thammudu."
+    },
+    {
+      "source": "te-src-wikt-tammudu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives younger brother. Its plural is తమ్ములు."
+    },
+    {
+      "source": "te-src-tewikt-tammudu",
+      "locator": "Meaning and plural sections",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives younger brother and the plurals తమ్ములు and తమ్ముళ్లు."
     }
   ],
   "verification": {
@@ -40,8 +94,19 @@
       {
         "aspect": "meaning",
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-thammudu-plural", "te-thammudu-oblique", "te-thammudu-vocative"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-thammudu-plural", "te-thammudu-oblique", "te-thammudu-vocative"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3,
+  "questions": ["pending-kin-call-long"]
 }

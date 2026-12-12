@@ -8,6 +8,29 @@
   "romanization_casual": ["amma"],
   "gloss_en": ["mother"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-amma-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "అమ్మలు",
+      "romanization_iso15919": "ammalu",
+      "romanization_casual": ["ammalu"]
+    },
+    {
+      "id": "te-amma-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "అమ్మా",
+      "romanization_iso15919": "ammā",
+      "romanization_casual": ["ammaa", "amma"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +41,12 @@
       "locator": "Relationships.md, row Mother",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Mother\". Seed Telugu: అమ్మ. Seed romanization: Amma."
+    },
+    {
+      "source": "te-src-wikt-amma",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives mother and the plural అమ్మలు. Also gives lady and woman."
     }
   ],
   "verification": {
@@ -25,7 +54,19 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-amma-plural", "te-amma-vocative"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-amma-plural", "te-amma-vocative"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2,
+  "questions": ["pending-kin-address-nonrelative"]
 }

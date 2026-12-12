@@ -5,9 +5,32 @@
   "language": "te",
   "script": "నాన్న",
   "romanization_iso15919": "nānna",
-  "romanization_casual": ["nanna"],
+  "romanization_casual": ["nanna", "naanna"],
   "gloss_en": ["father"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-nanna-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "నాన్నలు",
+      "romanization_iso15919": "nānnalu",
+      "romanization_casual": ["nannalu", "naannalu"]
+    },
+    {
+      "id": "te-nanna-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "నాన్నా",
+      "romanization_iso15919": "nānnā",
+      "romanization_casual": ["nannaa", "naannaa", "nanna", "naanna"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +41,12 @@
       "locator": "Relationships.md, row Father",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Father\". Seed Telugu: నాన్న. Seed romanization: Nanna."
+    },
+    {
+      "source": "te-src-wikt-nanna",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives father and the plural నాన్నలు."
     }
   ],
   "verification": {
@@ -25,7 +54,18 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-nanna", "te-nanna-plural", "te-nanna-vocative"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-nanna-plural", "te-nanna-vocative"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

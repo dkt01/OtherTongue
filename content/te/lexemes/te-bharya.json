@@ -5,9 +5,21 @@
   "language": "te",
   "script": "భార్య",
   "romanization_iso15919": "bhārya",
-  "romanization_casual": ["bharya"],
+  "romanization_casual": ["bharya", "bhaarya", "barya", "baarya"],
   "gloss_en": ["wife"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-bharya-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "భార్యలు",
+      "romanization_iso15919": "bhāryalu",
+      "romanization_casual": ["bharyalu", "bhaaryalu", "baryalu", "baaryalu"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +30,12 @@
       "locator": "Relationships.md, row Wife",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Wife\". Seed Telugu: భార్య. Seed romanization: Bharya."
+    },
+    {
+      "source": "te-src-wikt-bharya",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives wife and the plural భార్యలు."
     }
   ],
   "verification": {
@@ -25,7 +43,19 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-bharya", "te-bharya-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-bharya-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2,
+  "questions": ["pending-kin-call-no-form", "pending-kin-bh-b"]
 }

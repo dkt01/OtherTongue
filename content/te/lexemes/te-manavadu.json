@@ -5,10 +5,34 @@
   "language": "te",
   "script": "మనవడు",
   "romanization_iso15919": "manavaḍu",
-  "romanization_casual": ["manavadu"],
+  "romanization_casual": ["manavadu", "manawadu"],
   "search_spellings": ["మనవడ"],
   "gloss_en": ["grandson"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-manavadu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "మనవళ్ళు",
+      "romanization_iso15919": "manavaḷḷu",
+      "romanization_casual": ["manavallu", "manawallu"],
+      "accepted_spellings": ["మనవళ్లు"]
+    },
+    {
+      "id": "te-manavadu-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "మనవడి",
+      "romanization_iso15919": "manavaḍi",
+      "romanization_casual": ["manavadi", "manawadi"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -39,8 +63,19 @@
       {
         "aspect": "script",
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-manavadu", "te-manavadu-plural", "te-manavadu-oblique"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-manavadu-plural", "te-manavadu-oblique"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3,
+  "questions": ["pending-kin-call-no-form"]
 }

@@ -5,9 +5,59 @@
   "language": "te",
   "script": "పెద్దనాన్న",
   "romanization_iso15919": "peddanānna",
-  "romanization_casual": ["peddananna", "pedhanana"],
+  "romanization_casual": [
+    "peddananna",
+    "pedhanana",
+    "peddanaanna",
+    "peddanana",
+    "pedhananna",
+    "pedhanaanna"
+  ],
   "gloss_en": ["father's older brother", "mother's older sister's husband"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-peddananna-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పెద్దనాన్నలు",
+      "romanization_iso15919": "peddanānnalu",
+      "romanization_casual": [
+        "peddanannalu",
+        "pedhananalu",
+        "peddanaannalu",
+        "peddananalu",
+        "pedhanannalu",
+        "pedhanaannalu"
+      ]
+    },
+    {
+      "id": "te-peddananna-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "పెద్దనాన్నా",
+      "romanization_iso15919": "peddanānnā",
+      "romanization_casual": [
+        "peddanannaa",
+        "pedhananaa",
+        "peddanaannaa",
+        "peddananaa",
+        "pedhanannaa",
+        "pedhanaannaa",
+        "peddananna",
+        "pedhanana",
+        "peddanaanna",
+        "peddanana",
+        "pedhananna",
+        "pedhanaanna"
+      ]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -35,7 +85,18 @@
         "revision": 2
       }
     ],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-peddananna", "te-peddananna-plural", "te-peddananna-vocative"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-peddananna-plural", "te-peddananna-vocative"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 2
+  "revision": 3
 }

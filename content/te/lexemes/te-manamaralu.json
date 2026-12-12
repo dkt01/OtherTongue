@@ -5,9 +5,33 @@
   "language": "te",
   "script": "మనమరాలు",
   "romanization_iso15919": "manamarālu",
-  "romanization_casual": ["manamaralu"],
+  "romanization_casual": ["manamaralu", "manamaraalu"],
   "gloss_en": ["granddaughter"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-manamaralu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "మనమరాళ్ళు",
+      "romanization_iso15919": "manamarāḷḷu",
+      "romanization_casual": ["manamarallu", "manamaraallu"],
+      "accepted_spellings": ["మనమరాళ్లు"]
+    },
+    {
+      "id": "te-manamaralu-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "మనమరాలి",
+      "romanization_iso15919": "manamarāli",
+      "romanization_casual": ["manamarali", "manamaraali"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -20,7 +44,7 @@
       "note": "Seed English: \"Granddaughter\". Seed Telugu: మనమరాలు. Seed romanization: Manamaralu."
     }
   ],
-  "questions": ["B2-10b"],
+  "questions": ["B2-10b", "pending-kin-call-no-form"],
   "note": "Batch 1 D17: the speaker says both మనమరాలు and మనవరాలు (te-manavaralu) are used. Batch 2 B2-10b asks which is more common.",
   "verification": {
     "state": "draft",
@@ -35,8 +59,19 @@
         "revision": 3
       }
     ],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-manamaralu", "te-manamaralu-plural", "te-manamaralu-oblique"],
+        "revision": 4
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-manamaralu-plural", "te-manamaralu-oblique"],
+        "revision": 4
+      }
+    ]
   },
-  "revision": 3,
+  "revision": 4,
   "synonyms": ["te-manavaralu"]
 }

@@ -5,12 +5,24 @@
   "language": "te",
   "script": "మరిది",
   "romanization_iso15919": "maridi",
-  "romanization_casual": ["maridi"],
+  "romanization_casual": ["maridi", "maridhi"],
   "gloss_en": [
     "husband's younger brother (woman speaking)",
     "younger male cousin (son of mamayya or athayya; woman speaking)"
   ],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-maridi-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "మరుదులు",
+      "romanization_iso15919": "marudulu",
+      "romanization_casual": ["marudulu", "marudhulu"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -21,9 +33,21 @@
       "locator": "Relationships.md, row Husband's brother's wife (younger)",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Husband's brother's wife (younger)/ Mammayya's son (younger)\". Seed Telugu: మరిది. Seed romanization: Maridi."
+    },
+    {
+      "source": "te-src-tewikt-maridi",
+      "locator": "Meaning and plural sections",
+      "supports": ["existence", "meaning"],
+      "note": "Gives husband's younger brother. Also gives younger sister's husband and a spouse's brother, which the record does not list (batch 2 row B2-02)."
     }
   ],
-  "questions": ["B2-01a", "B2-01f", "B2-01g"],
+  "questions": [
+    "B2-01a",
+    "B2-01f",
+    "B2-01g",
+    "pending-kin-plural-maridi",
+    "pending-kin-call-no-form"
+  ],
   "note": "Batch 1 D10 confirmed the two meanings. The seed meaning \"Husband's brother's wife (younger)\" is wrong per D10 and is not in gloss_en.",
   "verification": {
     "state": "draft",
@@ -42,8 +66,18 @@
       {
         "aspect": "meaning",
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-maridi", "te-maridi-plural"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-maridi-plural"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

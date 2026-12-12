@@ -11,6 +11,29 @@
     "older male cousin (son of a father's brother or a mother's sister)"
   ],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-anna-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "అన్నలు",
+      "romanization_iso15919": "annalu",
+      "romanization_casual": ["annalu"]
+    },
+    {
+      "id": "te-anna-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "అన్నా",
+      "romanization_iso15919": "annā",
+      "romanization_casual": ["annaa", "anna"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -22,6 +45,12 @@
       "locator": "Relationships.md, row Brother (older)",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Brother (older)\". Seed Telugu: అన్న. Seed romanization: Anna."
+    },
+    {
+      "source": "te-src-wikt-anna",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives elder brother and the plural అన్నలు."
     }
   ],
   "note": "Second word of the seed row Brother (older). Batch 1 C4: both words are common; the speaker prefers అన్నయ్య. D15: parallel cousins use the sibling words.",
@@ -49,8 +78,19 @@
       {
         "aspect": "meaning",
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-anna-plural", "te-anna-vocative"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-anna-plural", "te-anna-vocative"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3,
+  "questions": ["pending-kin-address-nonrelative"]
 }

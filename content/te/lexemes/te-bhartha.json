@@ -5,9 +5,21 @@
   "language": "te",
   "script": "భర్త",
   "romanization_iso15919": "bharta",
-  "romanization_casual": ["bhartha", "bharta"],
+  "romanization_casual": ["bhartha", "bharta", "bartha", "barta"],
   "gloss_en": ["husband"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-bhartha-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "భర్తలు",
+      "romanization_iso15919": "bhartalu",
+      "romanization_casual": ["bharthalu", "bhartalu", "barthalu", "bartalu"]
+    }
+  ],
   "register": "formal",
   "regions": [],
   "region_notes": null,
@@ -19,9 +31,15 @@
       "locator": "Relationships.md, row Husband",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Husband\". Seed Telugu: భర్త. Seed romanization: Bhartha."
+    },
+    {
+      "source": "te-src-wikt-bharta",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives husband and the plural భర్తలు."
     }
   ],
-  "questions": ["B2-11"],
+  "questions": ["B2-11", "pending-kin-call-no-form", "pending-kin-bh-b"],
   "note": "Two lexemes for the seed row (భర్త and మెుగుడు), linked by synonyms. Batch 1 C2: భర్త is more formal. Batch 2 B2-11 asks if people say it in speech.",
   "verification": {
     "state": "draft",
@@ -40,8 +58,18 @@
       {
         "aspect": "register",
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-bhartha", "te-bhartha-plural"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-bhartha-plural"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

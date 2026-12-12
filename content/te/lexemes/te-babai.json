@@ -5,9 +5,31 @@
   "language": "te",
   "script": "బాబాయ్",
   "romanization_iso15919": "bābāy",
-  "romanization_casual": ["babai"],
+  "romanization_casual": ["babai", "baabai", "babay", "baabay", "babayi", "baabayi"],
   "gloss_en": ["father's younger brother", "mother's younger sister's husband"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-babai-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "బాబాయిలు",
+      "romanization_iso15919": "bābāyilu",
+      "romanization_casual": ["babailu", "baabailu", "babayilu", "baabayilu"]
+    },
+    {
+      "id": "te-babai-plural-ulu",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "బాబాయులు",
+      "romanization_iso15919": "bābāyulu",
+      "romanization_casual": ["babayulu", "baabayulu"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +40,12 @@
       "locator": "Relationships.md, row Father's brother (younger)",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Father's brother (younger)/ Mother's brother-in-law (younger)\". Seed Telugu: బాబాయ్. Seed romanization: Babai."
+    },
+    {
+      "source": "te-src-wikt-babayi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Entry for the spelling బాబాయి: father's younger brother and mother's younger sister's husband, plural బాబాయులు."
     }
   ],
   "note": "Batch 1 D5 confirmed the meanings.",
@@ -34,7 +62,19 @@
         "revision": 2
       }
     ],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-babai", "te-babai-plural", "te-babai-plural-ulu"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-babai-plural", "te-babai-plural-ulu"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 2
+  "revision": 3,
+  "questions": ["pending-kin-plural-babai", "pending-kin-call-long"]
 }
