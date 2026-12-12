@@ -216,6 +216,46 @@
   stroke-linejoin: round;
 }
 
+/* --- "Update ready" ------------------------------------------------------------------------- */
+
+/* A strip under the masthead. With no new version, only the empty status region is there. */
+.path .update {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 16px;
+  border-bottom: 2px solid var(--accent);
+  background: var(--selected);
+}
+
+.path.wide .update {
+  padding: 8px 24px;
+}
+
+/* The sentence takes the free space. On a narrow screen, the buttons go under it. */
+.path .update p {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+.path .update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.path .update-actions .button.primary {
+  width: auto;
+  margin: 0;
+}
+
+/* After the tap: no dimming (it would break the contrast of the text and the focus ring). The
+   status text says "Reloading…"; the button only shows a busy cursor. */
+.path .update-actions .button.pending {
+  cursor: progress;
+}
+
 /* --- Layout --------------------------------------------------------------------------------- */
 
 .path .page {

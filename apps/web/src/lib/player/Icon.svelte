@@ -12,6 +12,7 @@
     half: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 4v16M15.5 5.5v13',
     review: 'M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4',
     stop: 'M7 7h10v10H7z',
+    update: 'M12 3v12M7 10l5 5 5-5M5 21h14',
   };
 
   let { name }: { name: keyof typeof PATHS } = $props();

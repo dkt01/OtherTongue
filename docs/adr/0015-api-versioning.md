@@ -14,7 +14,7 @@ The API has two routes now: `GET /api/health` and `GET /api/openapi.json`. Befor
 
 These are the forces:
 
-1. The app is an installed PWA. An installed app can run an old build for days or weeks. The service worker updates only when the app loads again (`registerType: 'autoUpdate'`).
+1. An installed PWA can run an old build for weeks, because a new service worker waits for "Reload" ([ADR-0002](0002-offline-storage-and-sync.md)).
 2. The app keeps user data offline in an outbox (ADR-0002). An old build must not lose that data when the server changes.
 3. The TypeScript client `@othertongue/api-client` is generated from the OpenAPI document that utoipa makes ([docs/building.md](../building.md)). Each app build bundles its own copy of the client.
 4. The server runs on one host (ADR-0005). Each old version that the server keeps is old code and old SQL to maintain.
@@ -84,7 +84,7 @@ Rules:
 ### 5. App behaviour on `update_required`
 
 1. The app stops sync. It keeps the outbox and all local data. It does not sign the user out.
-2. The app shows "Update needed". The message offers to load the new build (the service worker update).
+2. The app shows "Update needed". The message offers to load the new build (the service worker update). This is not the "Update ready" notice, which shows when a new build waits.
 3. The app does not retry the request until a new build runs.
 4. The app treats `update_required` the same on every path, also on auth paths.
 

@@ -10,8 +10,10 @@ export default defineConfig({
   plugins: [
     svelte(),
     VitePWA({
-      // Until the app has an update prompt, update silently on next load.
-      registerType: 'autoUpdate',
+      // A new version waits until the user taps "Reload" (ADR-0002). The app registers the
+      // service worker itself: src/lib/pwa/update.svelte.ts.
+      registerType: 'prompt',
+      injectRegister: false,
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Other Tongue',
