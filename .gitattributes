@@ -8,3 +8,6 @@
 *.woff2 binary
 *.ogg binary
 *.opus binary
+# Written by `npm run generate` (docs/building.md, "API client"). GitHub folds them in a diff.
+packages/api-client/openapi.json linguist-generated
+packages/api-client/src/generated/** linguist-generated

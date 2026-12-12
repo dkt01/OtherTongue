@@ -34,9 +34,6 @@ Thumbs.db
 # Native speaker rating exports (personal data; keep out of git)
 tts-ratings-*
 
-# API client: the OpenAPI copy and the generated code (docs/building.md, "API client")
-packages/api-client/openapi.json
-packages/api-client/src/generated/
 
 # Content packs built from content/ (npm run content:pack)
 apps/web/public/packs/
