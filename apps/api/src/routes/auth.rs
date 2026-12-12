@@ -1,22 +1,25 @@
-//! Sign-up and sign-in routes (`docs/specs/auth.md` section 5).
+//! Sign-up, sign-in, sign-out and session routes (`docs/specs/auth.md`
+//! section 5).
 
 use axum::{
     Json,
     extract::{DefaultBodyLimit, State},
-    http::{HeaderValue, StatusCode, header},
+    http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header},
     middleware,
-    response::Response,
+    response::{AppendHeaders, Response},
 };
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
+use crate::auth::current_user::CurrentUser;
 use crate::auth::email::Email;
 use crate::auth::invite::{self, InviteCode};
-use crate::auth::password::NewPassword;
+use crate::auth::password::{NewPassword, Verdict};
 use crate::auth::role::{self, Role};
-use crate::auth::username::Username;
+use crate::auth::session::{self, AuthMethod, Started};
+use crate::auth::username::{self, Username};
 use crate::auth::users;
 use crate::error::{ApiError, ErrorBody};
 use crate::extract::ApiJson;
@@ -31,6 +34,9 @@ const BODY_LIMIT: usize = 16 * 1024;
 pub(super) fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(signup))
+        .routes(routes!(login))
+        .routes(routes!(logout))
+        .routes(routes!(current_session))
         // The layer closest to the handler overrides the default limit.
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
         .layer(middleware::map_response(no_store))
@@ -76,20 +82,19 @@ pub(crate) struct SessionInfo {
 /// Response body of `POST /api/v1/auth/signup`.
 #[derive(Debug, Serialize, ToSchema)]
 pub(crate) struct SignupResponse {
-    /// The new account. It is not a session yet.
+    /// The new account, as the new session sees it.
     session: SessionInfo,
 }
 
 /// Sign up with an invite code.
 ///
-/// No session is needed for this route. The response sets no cookie, so no session
-/// exists yet. Do not treat the user as signed in until the sign-in route is
-/// available.
+/// No session is needed for this route. The response starts a session: it sets
+/// the session cookie and the known-device cookie.
 ///
-/// The sign-up uses the invite in the same transaction that makes the account.
-/// A failed sign-up leaves the invite unused. Of two sign-ups with one invite
-/// code, only one succeeds. A repeat of a finished sign-up with the same
-/// username gets `409 username_taken`. With another username, it gets
+/// The sign-up uses the invite in the same transaction that makes the account
+/// and the session. A failed sign-up leaves the invite unused. Of two sign-ups
+/// with one invite code, only one succeeds. A repeat of a finished sign-up with
+/// the same username gets `409 username_taken`. With another username, it gets
 /// `403 invalid_invite`.
 #[utoipa::path(
     post,
@@ -97,7 +102,12 @@ pub(crate) struct SignupResponse {
     tag = "auth",
     request_body = SignupRequest,
     responses(
-        (status = CREATED, description = "The account exists. No cookie is set.", body = SignupResponse),
+        (
+            status = CREATED,
+            description = "The account exists and a session started. Sets the session cookie and the known-device cookie.",
+            body = SignupResponse,
+            headers(("Set-Cookie" = String, description = "The session cookie and the known-device cookie, as 2 headers"))
+        ),
         (
             status = BAD_REQUEST,
             description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
@@ -124,8 +134,9 @@ pub(crate) struct SignupResponse {
 )]
 pub(crate) async fn signup(
     State(state): State<AppState>,
+    headers: HeaderMap,
     ApiJson(request): ApiJson<SignupRequest>,
-) -> Result<(StatusCode, Json<SignupResponse>), ApiError> {
+) -> Result<(StatusCode, Cookies, Json<SignupResponse>), ApiError> {
     // Step 2: the input rules. They make no database call and no hash.
     let username = Username::parse(&request.username).map_err(|_| ApiError::InvalidUsername)?;
     let password = NewPassword::parse(&request.password)?;
@@ -164,11 +175,21 @@ pub(crate) async fn signup(
     if let Some(email) = &email {
         users::set_pending_email(&mut tx, user_id, email).await?;
     }
+    // Step 5.6. A session cookie that the request has is ended (rotation).
+    let started = session::start(
+        &mut tx,
+        user_id,
+        AuthMethod::Password,
+        &state.cookies.read(&headers),
+    )
+    .await?;
+    let cookies = set_cookies(&state, &started)?;
     tx.commit().await?;
 
     tracing::info!(target: "security", event = "sign_up", %user_id);
     Ok((
         StatusCode::CREATED,
+        cookies,
         Json(SignupResponse {
             session: SessionInfo {
                 user_id,
@@ -179,4 +200,195 @@ pub(crate) async fn signup(
             },
         }),
     ))
+}
+
+/// The `Set-Cookie` headers of a route that starts a session.
+type Cookies = AppendHeaders<[(HeaderName, HeaderValue); 2]>;
+
+/// Both cookies of a new session (`docs/specs/auth.md` section 7.1).
+fn set_cookies(state: &AppState, started: &Started) -> Result<Cookies, ApiError> {
+    Ok(AppendHeaders([
+        (header::SET_COOKIE, state.cookies.session(&started.session)?),
+        (header::SET_COOKIE, state.cookies.device(&started.device)?),
+    ]))
+}
+
+/// Request body of `POST /api/v1/auth/login`. It holds a secret, so it has no
+/// `Debug`.
+#[derive(Deserialize, ToSchema)]
+pub(crate) struct LoginRequest {
+    /// The name, in any case and Unicode form.
+    username: String,
+    /// The current password.
+    password: String,
+}
+
+/// Sign in with a username and a password.
+///
+/// An unknown user and a wrong password get the same answer, with the same
+/// body and headers, and take the same time (one argon2 verification each).
+/// The response starts a session: it sets the session cookie and the
+/// known-device cookie. A session cookie that the request already has is
+/// ended.
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/login",
+    tag = "auth",
+    request_body = LoginRequest,
+    responses(
+        (
+            status = OK,
+            description = "A session started. Sets the session cookie and the known-device cookie.",
+            body = SessionInfo,
+            headers(("Set-Cookie" = String, description = "The session cookie and the known-device cookie, as 2 headers"))
+        ),
+        (
+            status = BAD_REQUEST,
+            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
+                Or `invalid_json`: the body is not JSON",
+            body = ErrorBody
+        ),
+        (status = UNAUTHORIZED, description = "`invalid_credentials`: the user is unknown or the password is wrong", body = ErrorBody),
+        (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
+        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`", body = ErrorBody),
+        (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
+        (
+            status = SERVICE_UNAVAILABLE,
+            description = "`busy`: the password hash queue is full. Try again after `Retry-After` seconds",
+            body = ErrorBody,
+            headers(("Retry-After" = u64, description = "Seconds to wait before the next try"))
+        ),
+    ),
+)]
+pub(crate) async fn login(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    ApiJson(request): ApiJson<LoginRequest>,
+) -> Result<(StatusCode, Cookies, Json<SessionInfo>), ApiError> {
+    // Step 2. A name that has no canonical form matches no account.
+    let account = match username::canonical(&request.username) {
+        Some(canonical) => {
+            let mut conn = state.db.acquire().await?;
+            users::find_for_login(&mut conn, &canonical).await?
+        }
+        None => None,
+    };
+
+    // Step 3. Exactly one verification in each case: against the stored hash,
+    // or against the dummy hash for an unknown user or one with no password.
+    let stored = account.as_ref().and_then(|a| a.password_hash.as_deref());
+    let known = account.as_ref().map(|a| a.id);
+    let verdict = state.hash_queue.verify(&request.password, stored).await?;
+
+    // Step 4. One answer for both failures.
+    let (Verdict::Right { rehash }, Some(account)) = (verdict, account) else {
+        match known {
+            Some(user_id) => {
+                tracing::info!(target: "security", event = "sign_in_failed", %user_id);
+            }
+            None => tracing::info!(target: "security", event = "sign_in_failed"),
+        }
+        return Err(ApiError::InvalidCredentials);
+    };
+    let user_id = account.id;
+
+    // Step 5.
+    let request_cookies = state.cookies.read(&headers);
+    let mut tx = state.db.begin().await?;
+    let roles = Role::parse_all(&account.roles)?;
+    let started = session::start(&mut tx, user_id, AuthMethod::Password, &request_cookies).await?;
+    if let (Some(new), Some(old)) = (&rehash, &account.password_hash) {
+        users::replace_password_hash(&mut tx, user_id, old, new).await?;
+    }
+    let cookies = set_cookies(&state, &started)?;
+    tx.commit().await?;
+
+    tracing::info!(target: "security", event = "sign_in", %user_id);
+    Ok((
+        StatusCode::OK,
+        cookies,
+        Json(SessionInfo {
+            user_id,
+            username: account.username_display,
+            roles,
+            deletion_notice: account.deletion_notice,
+        }),
+    ))
+}
+
+/// Request body of `POST /api/v1/auth/logout`: an empty object.
+#[derive(Deserialize, ToSchema)]
+pub(crate) struct LogoutRequest {}
+
+/// Sign out.
+///
+/// Deletes the session and clears the session cookie. The known-device cookie
+/// stays. A client that gets `401` signs out locally all the same.
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/logout",
+    tag = "auth",
+    request_body = LogoutRequest,
+    security(("session_cookie" = [])),
+    responses(
+        (
+            status = NO_CONTENT,
+            description = "The session is gone. Clears the session cookie.",
+            headers(("Set-Cookie" = String, description = "The session cookie, cleared"))
+        ),
+        (
+            status = BAD_REQUEST,
+            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
+                Or `invalid_json`: the body is not JSON",
+            body = ErrorBody
+        ),
+        (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
+        (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
+        (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`", body = ErrorBody),
+        (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
+    ),
+)]
+pub(crate) async fn logout(
+    State(state): State<AppState>,
+    // The session check comes first: axum reads a body extractor last.
+    user: CurrentUser,
+    ApiJson(_): ApiJson<LogoutRequest>,
+) -> Result<(StatusCode, AppendHeaders<[(HeaderName, HeaderValue); 1]>), ApiError> {
+    session::delete(&state.db, &user.session_id_hash).await?;
+    tracing::info!(target: "security", event = "sign_out", user_id = %user.user_id);
+    Ok((
+        StatusCode::NO_CONTENT,
+        AppendHeaders([(header::SET_COOKIE, state.cookies.clear_session()?)]),
+    ))
+}
+
+/// The account of the current session.
+///
+/// Changes no state, except that it renews `last_seen_at` of a session that
+/// was not seen for an hour.
+#[utoipa::path(
+    get,
+    path = "/api/v1/auth/session",
+    tag = "auth",
+    security(("session_cookie" = [])),
+    responses(
+        (status = OK, description = "The account of the session", body = SessionInfo),
+        (
+            status = BAD_REQUEST,
+            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old",
+            body = ErrorBody
+        ),
+        (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
+        (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
+    ),
+)]
+pub(crate) async fn current_session(user: CurrentUser) -> Json<SessionInfo> {
+    Json(SessionInfo {
+        user_id: user.user_id,
+        username: user.username,
+        roles: user.roles,
+        deletion_notice: user.deletion_notice,
+    })
 }

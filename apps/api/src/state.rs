@@ -2,6 +2,7 @@
 
 use sqlx::PgPool;
 
+use crate::auth::cookie::CookieConfig;
 use crate::auth::password::HashQueue;
 use crate::mail::Mailer;
 
@@ -20,6 +21,9 @@ pub struct AppState {
     pub min_app_build: Option<u64>,
     /// Queue for argon2 hashes, shared by all requests.
     pub hash_queue: HashQueue,
+    /// Names and attributes of the session cookies. They follow the scheme of
+    /// `OT_PUBLIC_ORIGIN`. The default is the production form.
+    pub cookies: CookieConfig,
 }
 
 impl AppState {
@@ -31,6 +35,7 @@ impl AppState {
             mail: Mailer::disabled(),
             min_app_build: None,
             hash_queue: HashQueue::default(),
+            cookies: CookieConfig::default(),
         }
     }
 
@@ -53,5 +58,13 @@ impl AppState {
     #[must_use]
     pub fn with_hash_queue(self, hash_queue: HashQueue) -> Self {
         Self { hash_queue, ..self }
+    }
+}
+
+impl AppState {
+    /// The same state with `cookies` as the cookie form.
+    #[must_use]
+    pub fn with_cookies(self, cookies: CookieConfig) -> Self {
+        Self { cookies, ..self }
     }
 }

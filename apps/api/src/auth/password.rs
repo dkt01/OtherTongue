@@ -5,10 +5,11 @@
 //! makes its argon2id hash. Nothing here logs or prints a password.
 
 use std::collections::HashSet;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
-use argon2::password_hash::{PasswordHasher, phc::PasswordHash};
+use argon2::password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash};
 use argon2::{Algorithm, Argon2, Params, Version};
 use tokio::sync::Semaphore;
 use unicode_normalization::UnicodeNormalization;
@@ -34,6 +35,38 @@ const PERMITS: usize = 2;
 const WAIT: Duration = Duration::from_secs(2);
 /// `Retry-After` of `503 busy`, in seconds.
 pub const RETRY_AFTER_SECONDS: u64 = 5;
+
+/// Start of each hash that has the current parameters (`docs/specs/auth.md`
+/// section 3.2, rule 7).
+const CURRENT_PREFIX: &str = "$argon2id$v=19$m=19456,t=2,p=1$";
+
+/// A hash of a random password that nobody knows, made once. A sign-in for an
+/// unknown user verifies against it, so it costs the same as a known user
+/// (`docs/specs/auth.md` section 5.3, step 3). `None` when it could not be made.
+static DUMMY_HASH: LazyLock<Option<String>> = LazyLock::new(|| {
+    let mut random = [0; 16];
+    getrandom::fill(&mut random).ok()?;
+    let secret = NewPassword(data_encoding::BASE32_NOPAD.encode(&random));
+    hash_now(&secret).ok()
+});
+
+/// Make the dummy hash now, at start, so that no request pays for it.
+///
+/// Without the dummy hash an unknown user would get an error instead of
+/// `invalid_credentials`, which tells a name that exists. So the caller must
+/// not start the server when this fails.
+pub fn warm_up() -> Result<(), DummyHashError> {
+    if DUMMY_HASH.is_some() {
+        Ok(())
+    } else {
+        Err(DummyHashError)
+    }
+}
+
+/// The dummy password hash could not be made.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("cannot make the dummy password hash")]
+pub struct DummyHashError;
 
 /// The breached-password list, included at build time. See
 /// `apps/api/data/README.md` for its source and licence.
@@ -97,6 +130,19 @@ pub enum HashError {
     Failed(String),
 }
 
+/// The result of [`HashQueue::verify`].
+#[derive(Debug, PartialEq, Eq)]
+pub enum Verdict {
+    /// The password is wrong, or the account does not exist.
+    Wrong,
+    /// The password is right.
+    Right {
+        /// A new hash, when the stored one has other parameters than the
+        /// current ones. The caller stores it.
+        rehash: Option<String>,
+    },
+}
+
 /// The queue for argon2 work: each hash runs in `spawn_blocking`, and a
 /// semaphore limits how many run at once (`docs/specs/auth.md` section 6.3).
 ///
@@ -105,6 +151,8 @@ pub enum HashError {
 pub struct HashQueue {
     permits: Arc<Semaphore>,
     wait: Duration,
+    /// Verifications that ran, for the test of `docs/specs/auth.md` section 5.3.
+    verifications: Arc<AtomicU64>,
 }
 
 impl Default for HashQueue {
@@ -119,16 +167,52 @@ impl HashQueue {
         Self {
             permits: Arc::new(Semaphore::new(permits)),
             wait,
+            verifications: Arc::new(AtomicU64::new(0)),
         }
+    }
+
+    /// How many argon2 verifications ran in this queue (and its clones).
+    pub fn verifications(&self) -> u64 {
+        self.verifications.load(Ordering::Relaxed)
+    }
+
+    async fn permit(&self) -> Result<tokio::sync::OwnedSemaphorePermit, HashError> {
+        tokio::time::timeout(self.wait, self.permits.clone().acquire_owned())
+            .await
+            .map_err(|_| HashError::Busy)?
+            .map_err(|_| HashError::Failed("the queue is closed".into()))
+    }
+
+    /// Check a current password against the stored hash of an account.
+    ///
+    /// With `stored` as `None` (an unknown account, or one with no password)
+    /// or a stored hash that cannot be read, it verifies against the dummy
+    /// hash and gives [`Verdict::Wrong`]. So each call that reaches the hash
+    /// runs exactly one argon2 verification (`docs/specs/auth.md` section 5.3).
+    ///
+    /// An input of more than 1,024 bytes is wrong and reaches no hash
+    /// (section 3.2, rule 6). The input gets no length or list check.
+    pub async fn verify(&self, input: &str, stored: Option<&str>) -> Result<Verdict, HashError> {
+        if input.len() > MAX_INPUT_BYTES {
+            return Ok(Verdict::Wrong);
+        }
+        let password = NewPassword(input.nfkc().collect());
+        let stored = stored.map(str::to_owned);
+        let permit = self.permit().await?;
+        let counter = Arc::clone(&self.verifications);
+        let work = tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            counter.fetch_add(1, Ordering::Relaxed);
+            verify_now(&password, stored.as_deref())
+        });
+        work.await
+            .map_err(|_| HashError::Failed("the task did not finish".into()))?
     }
 
     /// Hash a password with argon2id and the parameters of ADR-0004 section 2.
     /// The result is a PHC string.
     pub async fn hash(&self, password: NewPassword) -> Result<String, HashError> {
-        let permit = tokio::time::timeout(self.wait, self.permits.clone().acquire_owned())
-            .await
-            .map_err(|_| HashError::Busy)?
-            .map_err(|_| HashError::Failed("the queue is closed".into()))?;
+        let permit = self.permit().await?;
         let work = tokio::task::spawn_blocking(move || {
             // The permit lives as long as the work, also if the request is dropped.
             let _permit = permit;
@@ -137,6 +221,29 @@ impl HashQueue {
         work.await
             .map_err(|_| HashError::Failed("the task did not finish".into()))?
     }
+}
+
+fn verify_now(password: &NewPassword, stored: Option<&str>) -> Result<Verdict, HashError> {
+    let real = stored.and_then(|hash| PasswordHash::new(hash).ok());
+    let is_real = real.is_some();
+    let target = match real {
+        Some(hash) => hash,
+        None => DUMMY_HASH
+            .as_deref()
+            .and_then(|hash| PasswordHash::new(hash).ok())
+            .ok_or_else(|| HashError::Failed("no dummy hash".into()))?,
+    };
+    let right = Argon2::default()
+        .verify_password(password.0.as_bytes(), &target)
+        .is_ok();
+    if !(right && is_real) {
+        return Ok(Verdict::Wrong);
+    }
+    let rehash = match stored {
+        Some(hash) if !hash.starts_with(CURRENT_PREFIX) => Some(hash_now(password)?),
+        _ => None,
+    };
+    Ok(Verdict::Right { rehash })
 }
 
 fn hash_now(password: &NewPassword) -> Result<String, HashError> {

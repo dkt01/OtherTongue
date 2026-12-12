@@ -27,9 +27,32 @@ use crate::state::AppState;
             error code `update_required`. See \
             [ADR-0015](https://github.com/dkt01/OtherTongue/blob/main/docs/adr/0015-api-versioning.md)."
     ),
-    components(schemas(Role))
+    components(schemas(Role)),
+    modifiers(&SessionCookie)
 )]
 struct ApiDoc;
+
+/// The security scheme of the session cookie, for the routes that need a
+/// signed-in user.
+struct SessionCookie;
+
+impl utoipa::Modify for SessionCookie {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
+        openapi
+            .components
+            .get_or_insert_with(Default::default)
+            .add_security_scheme(
+                "session_cookie",
+                // The name in production. Local development drops the prefix.
+                SecurityScheme::ApiKey(ApiKey::Cookie(ApiKeyValue::with_description(
+                    "__Host-ot_session",
+                    "The session cookie that sign-up and sign-in set. The browser sends it. \
+                 With `http` on localhost the name is `ot_session`.",
+                ))),
+            );
+    }
+}
 
 /// All routes of the API, with their full paths. The state is not set yet.
 ///
@@ -47,7 +70,10 @@ mod tests {
     use super::*;
     use crate::app_build::UPDATE_REQUIRED_DESCRIPTION;
     use crate::error::ErrorBody;
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
     use serde_json::Value;
+    use tower::ServiceExt;
 
     /// Routes that need no `OT-App-Build` header (ADR-0015 section 1, rule 2).
     const UNVERSIONED: [&str; 2] = ["/api/health", "/api/openapi.json"];
@@ -171,6 +197,94 @@ mod tests {
         assert_eq!(
             without_update_required(&document),
             ["get /api/v1/unlisted", "get /api/v1/without-body"]
+        );
+    }
+
+    /// Routes that need no session (`docs/specs/auth.md` section 7.2). Each
+    /// other route must take `CurrentUser`. Add a route here only when it
+    /// must work for a user who is not signed in.
+    const PUBLIC: [&str; 8] = [
+        "get /api/health",
+        "get /api/openapi.json",
+        "post /api/v1/auth/signup",
+        "post /api/v1/auth/login",
+        "post /api/v1/auth/recover",
+        "post /api/v1/auth/email/verify",
+        "post /api/v1/auth/reset/request",
+        "post /api/v1/auth/reset/confirm",
+    ];
+
+    /// The operations that are not public and that answer a request without a
+    /// session with something else than `401 unauthenticated`.
+    async fn without_current_user(router: OpenApiRouter<AppState>) -> Vec<String> {
+        let (router, document) = router.split_for_parts();
+        let document = json(&document);
+        let app = crate::finish(router, crate::tests::state());
+        let mut found = Vec::new();
+        for (name, _) in operations(&document) {
+            if PUBLIC.contains(&name.as_str()) {
+                continue;
+            }
+            let (method, path) = name.split_once(' ').unwrap();
+            let mut request = Request::builder()
+                .method(method.to_uppercase().as_str())
+                .uri(path);
+            if path.starts_with("/api/v1/") {
+                request = request.header("OT-App-Build", "5000");
+            }
+            let request = request
+                .header("content-type", "application/json")
+                .body(Body::from("{}"))
+                .unwrap();
+            let response = app.clone().oneshot(request).await.unwrap();
+            let status = response.status();
+            let bytes = http_body_util::BodyExt::collect(response.into_body())
+                .await
+                .unwrap()
+                .to_bytes();
+            let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or_default();
+            if status != StatusCode::UNAUTHORIZED || body["error"] != "unauthenticated" {
+                found.push(name);
+            }
+        }
+        found
+    }
+
+    /// Deny by default: each route that is not on the list of public routes
+    /// takes `CurrentUser`, so a request without a session gets `401`.
+    #[tokio::test]
+    async fn each_route_that_is_not_public_needs_a_session() {
+        assert_eq!(without_current_user(router()).await, Vec::<String>::new());
+        // The routes of the document are the ones that this test checked.
+        let document = json(&router().split_for_parts().1);
+        let names: Vec<String> = operations(&document).into_iter().map(|(n, _)| n).collect();
+        for expected in [
+            "post /api/v1/auth/logout",
+            "get /api/v1/auth/session",
+            "post /api/v1/auth/login",
+        ] {
+            assert!(names.iter().any(|n| n == expected), "{expected}");
+        }
+    }
+
+    #[tokio::test]
+    async fn the_public_route_test_finds_a_route_without_current_user() {
+        #[utoipa::path(get, path = "/api/v1/open-by-mistake", responses((status = OK, description = "Done")))]
+        async fn open_by_mistake() -> &'static str {
+            "data"
+        }
+
+        #[utoipa::path(get, path = "/api/v1/closed", responses((status = OK, description = "Done")))]
+        async fn closed(_user: crate::auth::current_user::CurrentUser) -> &'static str {
+            "data"
+        }
+
+        let router = OpenApiRouter::<AppState>::new()
+            .routes(routes!(open_by_mistake))
+            .routes(routes!(closed));
+        assert_eq!(
+            without_current_user(router).await,
+            ["get /api/v1/open-by-mistake"]
         );
     }
 }

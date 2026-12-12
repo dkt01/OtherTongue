@@ -159,7 +159,14 @@ pub(crate) mod tests {
         let paths: Vec<&String> = document["paths"].as_object().unwrap().keys().collect();
         assert_eq!(
             paths,
-            ["/api/health", "/api/openapi.json", "/api/v1/auth/signup"]
+            [
+                "/api/health",
+                "/api/openapi.json",
+                "/api/v1/auth/login",
+                "/api/v1/auth/logout",
+                "/api/v1/auth/session",
+                "/api/v1/auth/signup"
+            ]
         );
     }
 

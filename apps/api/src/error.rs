@@ -68,6 +68,13 @@ pub enum ApiError {
     /// The email address breaks a rule of `docs/specs/auth.md` section 3.3.
     #[error("invalid email")]
     InvalidEmail,
+    /// The request has no valid session (`docs/specs/auth.md` section 7.2).
+    #[error("unauthenticated")]
+    Unauthenticated,
+    /// Wrong username or password. One answer for both, so a client cannot
+    /// tell whether the account exists.
+    #[error("invalid credentials")]
+    InvalidCredentials,
     /// The hash queue is full (`docs/specs/auth.md` section 6.3).
     #[error("busy")]
     Busy,
@@ -106,6 +113,8 @@ impl ApiError {
             Self::InvalidUsername => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_username"),
             Self::WeakPassword => (StatusCode::UNPROCESSABLE_ENTITY, "weak_password"),
             Self::InvalidEmail => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_email"),
+            Self::Unauthenticated => (StatusCode::UNAUTHORIZED, "unauthenticated"),
+            Self::InvalidCredentials => (StatusCode::UNAUTHORIZED, "invalid_credentials"),
             Self::Busy => (StatusCode::SERVICE_UNAVAILABLE, "busy"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
@@ -238,6 +247,8 @@ mod tests {
             (ApiError::InvalidUsername, 422, "invalid_username"),
             (ApiError::WeakPassword, 422, "weak_password"),
             (ApiError::InvalidEmail, 422, "invalid_email"),
+            (ApiError::Unauthenticated, 401, "unauthenticated"),
+            (ApiError::InvalidCredentials, 401, "invalid_credentials"),
             (ApiError::Busy, 503, "busy"),
             (ApiError::Internal("boom".into()), 500, "internal"),
         ];
