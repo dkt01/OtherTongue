@@ -16,6 +16,13 @@ use crate::error::ApiError;
 /// How often the cleanup task runs (section 4.5).
 const CLEANUP_EVERY: Duration = Duration::from_secs(60 * 60);
 
+/// A session ends this many days after it starts, however it is used
+/// (section 4.2). The session cookie lives as long.
+pub const ABSOLUTE_DAYS: i32 = 90;
+/// A session or a known device that was idle this many days is removed
+/// (sections 4.2 and 4.5). The device cookie lives as long.
+pub const IDLE_DAYS: i32 = 30;
+
 /// How the user proved who they are. The values of the `auth_method` column.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AuthMethod {
@@ -43,7 +50,7 @@ pub struct Started {
 /// Start a session for `user_id` in the transaction of `conn`
 /// (`docs/specs/auth.md` section 7.1).
 ///
-/// 1. With `rotate`, delete the session of the request cookie, if there is one.
+/// 1. Delete the session of the request cookie, if there is one (rotation).
 /// 2. Insert a new session.
 /// 3. Delete the known device of the request cookie if it is of the same user,
 ///    and insert a new one.
@@ -53,21 +60,21 @@ pub async fn start(
     user_id: Uuid,
     method: AuthMethod,
     request: &RequestCookies,
-    rotate: bool,
 ) -> Result<Started, ApiError> {
     let session = Token::generate().map_err(|err| ApiError::Internal(Box::new(err)))?;
     let device = Token::generate().map_err(|err| ApiError::Internal(Box::new(err)))?;
 
-    if let (true, Some(old)) = (rotate, &request.session) {
+    if let Some(old) = &request.session {
         sqlx::query!("DELETE FROM sessions WHERE id_hash = $1", old.hash())
             .execute(&mut *conn)
             .await?;
     }
     sqlx::query!(
         "INSERT INTO sessions (id_hash, user_id, expires_at, auth_method)
-         VALUES ($1, $2, now() + interval '90 days', $3)",
+         VALUES ($1, $2, now() + make_interval(days => $3), $4)",
         session.hash(),
         user_id,
+        ABSOLUTE_DAYS,
         method.name(),
     )
     .execute(&mut *conn)
@@ -120,13 +127,15 @@ pub struct Removed {
 pub async fn cleanup(pool: &PgPool) -> Result<Removed, sqlx::Error> {
     let sessions = sqlx::query!(
         "DELETE FROM sessions
-         WHERE expires_at <= now() OR last_seen_at <= now() - interval '30 days'"
+         WHERE expires_at <= now() OR last_seen_at <= now() - make_interval(days => $1)",
+        IDLE_DAYS
     )
     .execute(pool)
     .await?
     .rows_affected();
     let known_devices = sqlx::query!(
-        "DELETE FROM known_devices WHERE last_sign_in_at <= now() - interval '30 days'"
+        "DELETE FROM known_devices WHERE last_sign_in_at <= now() - make_interval(days => $1)",
+        IDLE_DAYS
     )
     .execute(pool)
     .await?
@@ -140,6 +149,12 @@ pub async fn cleanup(pool: &PgPool) -> Result<Removed, sqlx::Error> {
 /// Run [`cleanup`] now and then each hour, until the runtime stops. A failure
 /// goes to the log at `error`, and the task tries again at the next hour.
 pub fn spawn_cleanup(pool: PgPool) -> JoinHandle<()> {
+    spawn_cleanup_with(pool, || {})
+}
+
+/// [`spawn_cleanup`], and `after_run` is called after each run. A test uses it
+/// to wait for a run without a sleep.
+fn spawn_cleanup_with(pool: PgPool, after_run: impl Fn() + Send + 'static) -> JoinHandle<()> {
     tokio::spawn(async move {
         let mut every = tokio::time::interval(CLEANUP_EVERY);
         every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -154,6 +169,7 @@ pub fn spawn_cleanup(pool: PgPool) -> JoinHandle<()> {
                 ),
                 Err(err) => tracing::error!(%err, "cleanup failed"),
             }
+            after_run();
         }
     })
 }
@@ -179,7 +195,7 @@ mod tests {
 
     async fn start_for(pool: &PgPool, user: Uuid, request: &RequestCookies) -> Started {
         let mut tx = pool.begin().await.unwrap();
-        let started = start(&mut tx, user, AuthMethod::Password, request, true)
+        let started = start(&mut tx, user, AuthMethod::Password, request)
             .await
             .unwrap();
         tx.commit().await.unwrap();
@@ -318,16 +334,14 @@ mod tests {
             .execute(&pool)
             .await
             .unwrap();
-        let task = spawn_cleanup(pool.clone());
-        let mut left = 1;
-        for _ in 0..100 {
-            left = sessions(&pool).await;
-            if left == 0 {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(50)).await;
-        }
+        // `notify_one` keeps a permit, so a run that ends first is not missed.
+        let done = std::sync::Arc::new(tokio::sync::Notify::new());
+        let signal = done.clone();
+        let task = spawn_cleanup_with(pool.clone(), move || signal.notify_one());
+        tokio::time::timeout(Duration::from_secs(30), done.notified())
+            .await
+            .unwrap();
         task.abort();
-        assert_eq!(left, 0);
+        assert_eq!(sessions(&pool).await, 0);
     }
 }

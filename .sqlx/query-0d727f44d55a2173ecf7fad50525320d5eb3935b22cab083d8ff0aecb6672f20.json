@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.user_id,\n                      u.username_display,\n                      (u.email IS NULL) AS \"deletion_notice!\",\n                      (s.expires_at <= now()\n                       OR s.last_seen_at <= now() - interval '30 days') AS \"expired!\",\n                      (s.last_seen_at <= now() - interval '1 hour') AS \"stale!\",\n                      COALESCE(array_agg(r.role ORDER BY r.role) FILTER (WHERE r.role IS NOT NULL),\n                               ARRAY[]::text[]) AS \"roles!\"\n               FROM sessions s\n               JOIN users u ON u.id = s.user_id\n               LEFT JOIN user_roles r ON r.user_id = u.id\n               WHERE s.id_hash = $1\n               GROUP BY s.id_hash, u.id",
+  "query": "SELECT s.user_id,\n                      u.username_display,\n                      (u.email IS NULL) AS \"deletion_notice!\",\n                      (s.expires_at <= now()\n                       OR s.last_seen_at <= now() - make_interval(days => $2)) AS \"expired!\",\n                      (s.last_seen_at <= now() - interval '1 hour') AS \"stale!\",\n                      COALESCE(array_agg(r.role ORDER BY r.role) FILTER (WHERE r.role IS NOT NULL),\n                               ARRAY[]::text[]) AS \"roles!\"\n               FROM sessions s\n               JOIN users u ON u.id = s.user_id\n               LEFT JOIN user_roles r ON r.user_id = u.id\n               WHERE s.id_hash = $1\n               GROUP BY s.id_hash, u.id",
   "describe": {
     "columns": [
       {
@@ -52,7 +52,8 @@
     ],
     "parameters": {
       "Left": [
-        "Bytea"
+        "Bytea",
+        "Int4"
       ]
     },
     "nullable": [
@@ -64,5 +65,5 @@
       null
     ]
   },
-  "hash": "c29d65a8f132d1db0474018ea7739afaa9dc1f9b1c923f567b4e07ff3ae510f6"
+  "hash": "0d727f44d55a2173ecf7fad50525320d5eb3935b22cab083d8ff0aecb6672f20"
 }

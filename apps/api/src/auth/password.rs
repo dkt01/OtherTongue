@@ -51,11 +51,22 @@ static DUMMY_HASH: LazyLock<Option<String>> = LazyLock::new(|| {
 });
 
 /// Make the dummy hash now, at start, so that no request pays for it.
-pub fn warm_up() {
-    if DUMMY_HASH.is_none() {
-        tracing::error!("cannot make the dummy password hash");
+///
+/// Without the dummy hash an unknown user would get an error instead of
+/// `invalid_credentials`, which tells a name that exists. So the caller must
+/// not start the server when this fails.
+pub fn warm_up() -> Result<(), DummyHashError> {
+    if DUMMY_HASH.is_some() {
+        Ok(())
+    } else {
+        Err(DummyHashError)
     }
 }
+
+/// The dummy password hash could not be made.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("cannot make the dummy password hash")]
+pub struct DummyHashError;
 
 /// The breached-password list, included at build time. See
 /// `apps/api/data/README.md` for its source and licence.

@@ -177,13 +177,30 @@ async fn local_development_uses_plain_cookie_names_without_secure(pool: PgPool) 
     assert!(device.contains("SameSite=Strict") && !device.contains("Secure"));
     assert!(set_cookie(&reply, SESSION_COOKIE).is_none());
     // The plain name is read here.
-    assert_eq!(get_session(local, Some(&pair)).await.status, StatusCode::OK);
-    // The production name is not.
-    let prefixed = pair.replace("ot_session", SESSION_COOKIE);
     assert_eq!(
-        get_session(app(&pool), Some(&prefixed)).await.status,
+        get_session(local.clone(), Some(&pair)).await.status,
         StatusCode::OK
     );
+    // The production name is not read here.
+    let prefixed = pair.replace("ot_session", SESSION_COOKIE);
+    let reply = get_session(local, Some(&prefixed)).await;
+    assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(error(&reply), "unauthenticated");
+}
+
+#[sqlx::test]
+async fn production_reads_the_prefixed_cookie_and_not_the_plain_one(pool: PgPool) {
+    add_user(&pool, "ravi").await;
+    let reply = login(app(&pool), "ravi", PASSWORD, None).await;
+    let pair = session_cookie(&reply);
+    assert_eq!(
+        get_session(app(&pool), Some(&pair)).await.status,
+        StatusCode::OK
+    );
+    let plain = pair.replace(SESSION_COOKIE, "ot_session");
+    let reply = get_session(app(&pool), Some(&plain)).await;
+    assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(error(&reply), "unauthenticated");
 }
 
 #[sqlx::test]
@@ -261,7 +278,7 @@ async fn an_unknown_user_and_a_wrong_password_take_the_same_time(pool: PgPool) {
     let queue = HashQueue::default();
     let app = othertongue_api::app(AppState::new(pool.clone()).with_hash_queue(queue.clone()));
     // The first request pays for set-up (the dummy hash, the first connection).
-    othertongue_api::auth::password::warm_up();
+    othertongue_api::auth::password::warm_up().unwrap();
     login(app.clone(), "ravi", "warm up", None).await;
 
     let mut unknown = Vec::new();
@@ -667,6 +684,37 @@ async fn the_session_of_a_sign_up_works_and_can_end(pool: PgPool) {
         login(app(&pool), "ravi", PASSWORD, None).await.status,
         StatusCode::OK
     );
+}
+
+#[sqlx::test]
+async fn a_sign_up_with_a_session_cookie_ends_that_session(pool: PgPool) {
+    use othertongue_api::auth::invite::{self, ValidDays};
+    add_user(&pool, "asha").await;
+    let old = login(app(&pool), "asha", PASSWORD, None).await;
+    let old_cookies = cookie_header(&old);
+    assert_eq!(session_count(&pool).await, 1);
+    let code = invite::create(&pool, ValidDays::default())
+        .await
+        .unwrap()
+        .code;
+    let body = json!({ "invite_code": code.shown(), "username": "Ravi", "password": PASSWORD });
+    let reply = send(
+        app(&pool),
+        request(
+            "POST",
+            "/api/v1/auth/signup",
+            Some(&body),
+            Some(&old_cookies),
+        ),
+    )
+    .await;
+    assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.body);
+    // The old session is gone and only the new one is left.
+    assert_eq!(session_count(&pool).await, 1);
+    let stale = get_session(app(&pool), Some(&old_cookies)).await;
+    assert_eq!(stale.status, StatusCode::UNAUTHORIZED);
+    let fresh = get_session(app(&pool), Some(&cookie_header(&reply))).await;
+    assert_eq!(fresh.status, StatusCode::OK);
 }
 
 #[sqlx::test]

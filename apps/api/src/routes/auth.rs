@@ -175,13 +175,12 @@ pub(crate) async fn signup(
     if let Some(email) = &email {
         users::set_pending_email(&mut tx, user_id, email).await?;
     }
-    // Step 5.6. A new account has no old session, so nothing rotates.
+    // Step 5.6. A session cookie that the request has is ended (rotation).
     let started = session::start(
         &mut tx,
         user_id,
         AuthMethod::Password,
         &state.cookies.read(&headers),
-        false,
     )
     .await?;
     let cookies = set_cookies(&state, &started)?;
@@ -212,18 +211,6 @@ fn set_cookies(state: &AppState, started: &Started) -> Result<Cookies, ApiError>
         (header::SET_COOKIE, state.cookies.session(&started.session)?),
         (header::SET_COOKIE, state.cookies.device(&started.device)?),
     ]))
-}
-
-/// The roles of a row. An unknown name cannot be in the table
-/// (`user_roles.role` references `roles`), so it is a server fault.
-fn parse_roles(names: &[String]) -> Result<Vec<Role>, ApiError> {
-    names
-        .iter()
-        .map(|name| {
-            Role::from_name(name)
-                .ok_or_else(|| ApiError::Internal(format!("unknown role {name:?}").into()))
-        })
-        .collect()
 }
 
 /// Request body of `POST /api/v1/auth/login`. It holds a secret, so it has no
@@ -291,11 +278,17 @@ pub(crate) async fn login(
     // Step 3. Exactly one verification in each case: against the stored hash,
     // or against the dummy hash for an unknown user or one with no password.
     let stored = account.as_ref().and_then(|a| a.password_hash.as_deref());
+    let known = account.as_ref().map(|a| a.id);
     let verdict = state.hash_queue.verify(&request.password, stored).await?;
 
     // Step 4. One answer for both failures.
     let (Verdict::Right { rehash }, Some(account)) = (verdict, account) else {
-        tracing::info!(target: "security", event = "sign_in_failed");
+        match known {
+            Some(user_id) => {
+                tracing::info!(target: "security", event = "sign_in_failed", %user_id);
+            }
+            None => tracing::info!(target: "security", event = "sign_in_failed"),
+        }
         return Err(ApiError::InvalidCredentials);
     };
     let user_id = account.id;
@@ -303,14 +296,8 @@ pub(crate) async fn login(
     // Step 5.
     let request_cookies = state.cookies.read(&headers);
     let mut tx = state.db.begin().await?;
-    let started = session::start(
-        &mut tx,
-        user_id,
-        AuthMethod::Password,
-        &request_cookies,
-        true,
-    )
-    .await?;
+    let roles = Role::parse_all(&account.roles)?;
+    let started = session::start(&mut tx, user_id, AuthMethod::Password, &request_cookies).await?;
     if let (Some(new), Some(old)) = (&rehash, &account.password_hash) {
         users::replace_password_hash(&mut tx, user_id, old, new).await?;
     }
@@ -324,7 +311,7 @@ pub(crate) async fn login(
         Json(SessionInfo {
             user_id,
             username: account.username_display,
-            roles: parse_roles(&account.roles)?,
+            roles,
             deletion_notice: account.deletion_notice,
         }),
     ))

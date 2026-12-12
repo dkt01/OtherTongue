@@ -77,6 +77,19 @@ async fn no_secret_reaches_the_log(pool: PgPool) {
     assert_eq!(logout.status, StatusCode::NO_CONTENT);
 
     let log = capture.take();
+    // The failure of a known account names it; the failure of an unknown name
+    // names nobody.
+    let failed: Vec<&str> = log
+        .lines()
+        .filter(|line| line.contains("sign_in_failed"))
+        .collect();
+    assert_eq!(failed.len(), 2, "{log}");
+    assert!(
+        failed[0].contains(&format!("user_id={id}")),
+        "{}",
+        failed[0]
+    );
+    assert!(!failed[1].contains("user_id"), "{}", failed[1]);
     let events: Vec<&str> = log
         .lines()
         .filter(|line| line.contains("security"))

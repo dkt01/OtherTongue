@@ -5,6 +5,8 @@ use sqlx::PgConnection;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+use crate::error::ApiError;
+
 /// A role of an account. Each value is a row of the `roles` table.
 ///
 /// The API can send this enum in a response, so a new value after the first
@@ -32,14 +34,24 @@ impl Role {
             Self::Reviewer => "reviewer",
         }
     }
-}
 
-impl Role {
     /// The role with this name in the `roles` table, if there is one.
     pub fn from_name(name: &str) -> Option<Self> {
         [Self::Student, Self::Teacher, Self::Admin, Self::Reviewer]
             .into_iter()
             .find(|role| role.name() == name)
+    }
+
+    /// The roles of the names in a row. An unknown name cannot be in the table
+    /// (`user_roles.role` references `roles`), so it is a server fault.
+    pub fn parse_all(names: &[String]) -> Result<Vec<Self>, ApiError> {
+        names
+            .iter()
+            .map(|name| {
+                Self::from_name(name)
+                    .ok_or_else(|| ApiError::Internal(format!("unknown role {name:?}").into()))
+            })
+            .collect()
     }
 }
 

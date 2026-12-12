@@ -10,11 +10,13 @@ use axum::http::request::Parts;
 use uuid::Uuid;
 
 use crate::auth::role::Role;
+use crate::auth::session;
 use crate::error::ApiError;
 use crate::state::AppState;
 
-/// The account behind a valid session.
-#[derive(Debug, Clone)]
+/// The account behind a valid session. `Debug` hides the name and the session
+/// key.
+#[derive(Clone)]
 pub struct CurrentUser {
     /// ID of the account.
     pub user_id: Uuid,
@@ -26,6 +28,15 @@ pub struct CurrentUser {
     pub deletion_notice: bool,
     /// SHA-256 of the session token: the key of the session row.
     pub(crate) session_id_hash: Vec<u8>,
+}
+
+impl std::fmt::Debug for CurrentUser {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CurrentUser")
+            .field("user_id", &self.user_id)
+            .field("roles", &self.roles)
+            .finish_non_exhaustive()
+    }
 }
 
 impl FromRequestParts<AppState> for CurrentUser {
@@ -44,7 +55,7 @@ impl FromRequestParts<AppState> for CurrentUser {
                       u.username_display,
                       (u.email IS NULL) AS "deletion_notice!",
                       (s.expires_at <= now()
-                       OR s.last_seen_at <= now() - interval '30 days') AS "expired!",
+                       OR s.last_seen_at <= now() - make_interval(days => $2)) AS "expired!",
                       (s.last_seen_at <= now() - interval '1 hour') AS "stale!",
                       COALESCE(array_agg(r.role ORDER BY r.role) FILTER (WHERE r.role IS NOT NULL),
                                ARRAY[]::text[]) AS "roles!"
@@ -54,6 +65,7 @@ impl FromRequestParts<AppState> for CurrentUser {
                WHERE s.id_hash = $1
                GROUP BY s.id_hash, u.id"#,
             id_hash,
+            session::IDLE_DAYS,
         )
         .fetch_optional(&state.db)
         .await?
@@ -73,14 +85,7 @@ impl FromRequestParts<AppState> for CurrentUser {
             .execute(&state.db)
             .await?;
         }
-        let roles = row
-            .roles
-            .iter()
-            .map(|name| {
-                Role::from_name(name)
-                    .ok_or_else(|| ApiError::Internal(format!("unknown role {name:?}").into()))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
+        let roles = Role::parse_all(&row.roles)?;
         Ok(Self {
             user_id: row.user_id,
             username: row.username_display,

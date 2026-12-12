@@ -3,13 +3,14 @@
 
 use axum::http::{HeaderMap, HeaderValue, header};
 
+use crate::auth::session::{ABSOLUTE_DAYS, IDLE_DAYS};
 use crate::auth::token::Token;
 use crate::error::ApiError;
 
-/// Session cookie lifetime: 90 days, the absolute limit of a session.
-const SESSION_MAX_AGE: u64 = 90 * 24 * 60 * 60;
-/// Known-device cookie lifetime: 30 days.
-const DEVICE_MAX_AGE: u64 = 30 * 24 * 60 * 60;
+/// Session cookie lifetime: the absolute limit of a session.
+const SESSION_MAX_AGE: u64 = ABSOLUTE_DAYS as u64 * 24 * 60 * 60;
+/// Known-device cookie lifetime.
+const DEVICE_MAX_AGE: u64 = IDLE_DAYS as u64 * 24 * 60 * 60;
 
 /// How the cookies are named and marked. It follows the scheme of
 /// `OT_PUBLIC_ORIGIN`.

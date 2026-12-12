@@ -93,8 +93,11 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
 
     let listener = tokio::net::TcpListener::bind(config.addr).await?;
     tracing::info!(addr = %config.addr, "listening");
-    // Make the dummy password hash now, so no sign-in pays for it.
-    othertongue_api::auth::password::warm_up();
+    // Make the dummy password hash now, so no sign-in pays for it. Without it
+    // a sign-in for an unknown name would fail in a way that shows the name
+    // is unknown, so the server does not start.
+    othertongue_api::auth::password::warm_up()
+        .inspect_err(|err| tracing::error!(%err, "password hashing not ready"))?;
     othertongue_api::auth::session::spawn_cleanup(pool.clone());
     let state = AppState::new(pool)
         .with_cookies(CookieConfig::from_origin(&config.public_origin))

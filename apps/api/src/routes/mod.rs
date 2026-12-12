@@ -237,7 +237,13 @@ mod tests {
                 .body(Body::from("{}"))
                 .unwrap();
             let response = app.clone().oneshot(request).await.unwrap();
-            if response.status() != StatusCode::UNAUTHORIZED {
+            let status = response.status();
+            let bytes = http_body_util::BodyExt::collect(response.into_body())
+                .await
+                .unwrap()
+                .to_bytes();
+            let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or_default();
+            if status != StatusCode::UNAUTHORIZED || body["error"] != "unauthenticated" {
                 found.push(name);
             }
         }
