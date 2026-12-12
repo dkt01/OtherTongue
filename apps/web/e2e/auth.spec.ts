@@ -97,7 +97,7 @@ test.describe('with nobody signed in', () => {
     await signInButton(page).click();
     const notice = page.getByText('Your account has no verified email address.');
     await expect(notice).toBeVisible();
-    // One step: the home screen draws a new heading when the course is loaded.
+    // Read both in one evaluate call. The home screen draws a new heading when the course loads.
     const after = await page.evaluate(
       () =>
         !!(

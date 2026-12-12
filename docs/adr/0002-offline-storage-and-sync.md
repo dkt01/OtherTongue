@@ -65,6 +65,10 @@ Use these Dexie databases:
 
 Amended 2026-12-06 (uei.11). The human approved this in chat on 2026-12-06. The amendment adds the `ot-settings` row, adds sentences to sign-out rule 5, rewords the `ot-user-<userId>` row and rule 2, and changes the table lead-in from "Use two kinds of Dexie database:" to "Use these Dexie databases:".
 
+The app also keeps one value outside Dexie: the `localStorage` key `otTheme`. It is a copy of the color choice in `ot-settings`, so that the first paint has the chosen colors. It holds only `light` or `dark` (the choice "System" removes it), so it holds no personal data. It survives sign-out.
+
+Amended 2026-12-12 (gi70). The human approved this in chat on 2026-12-12. The amendment adds the `otTheme` paragraph above.
+
 Rules:
 
 1. The `device` table in `ot-content` holds `currentUserId`: the user who last signed in on this device. The app sets it at sign-in.
