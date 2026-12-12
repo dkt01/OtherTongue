@@ -304,3 +304,60 @@ describe('with no service worker', () => {
     expect(warn).toHaveBeenCalledOnce();
   });
 });
+
+describe('checking now (for "Update needed")', () => {
+  it('answers "ready" at once when a new version waits', async () => {
+    const container = installed();
+    container.registration.waiting = new FakeWorker('installed');
+    const update = await start(container);
+    container.registration.update.mockClear();
+    expect(await update.checkNow()).toBe('ready');
+    expect(container.registration.update).not.toHaveBeenCalled();
+  });
+
+  it('answers "none" when the check finds nothing newer', async () => {
+    const update = await start(installed());
+    expect(await update.checkNow()).toBe('none');
+    expect(update.ready).toBe(false);
+  });
+
+  it('answers "unreachable" when the check fails, for example offline', async () => {
+    const container = installed();
+    const update = await start(container);
+    container.registration.update.mockRejectedValue(new TypeError('Failed to fetch'));
+    expect(await update.checkNow()).toBe('unreachable');
+  });
+
+  it('waits for a new version to install, then answers "ready"', async () => {
+    const container = installed();
+    const update = await start(container);
+    container.registration.update.mockImplementation(async () => {
+      container.registration.find();
+    });
+    const answer = update.checkNow();
+    await Promise.resolve();
+    await Promise.resolve();
+    container.registration.finishInstall();
+    expect(await answer).toBe('ready');
+    expect(update.ready).toBe(true);
+  });
+
+  it('answers "none" when the new version fails to install', async () => {
+    const container = installed();
+    const update = await start(container);
+    container.registration.update.mockImplementation(async () => {
+      container.registration.find();
+    });
+    const answer = update.checkNow();
+    await Promise.resolve();
+    await Promise.resolve();
+    container.registration.installing!.become('redundant');
+    expect(await answer).toBe('none');
+  });
+
+  it('answers "none" with no service worker', async () => {
+    const update = createAppUpdate({ container: undefined, reloadPage });
+    await update.start(whenReady);
+    expect(await update.checkNow()).toBe('none');
+  });
+});

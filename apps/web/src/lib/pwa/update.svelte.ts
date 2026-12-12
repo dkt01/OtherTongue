@@ -13,6 +13,9 @@ export const CHECK_EVERY_MS = 60 * 60 * 1000;
 /** After "Reload", the page loads again after this time, even if the worker did not activate. */
 export const RELOAD_FALLBACK_MS = 3000;
 
+/** What "check now" found. `unreachable`: the check failed, for example with no network. */
+export type CheckResult = 'ready' | 'none' | 'unreachable';
+
 export interface UpdateEnvironment {
   /** `navigator.serviceWorker`. A browser or a page with no service worker has none. */
   container: ServiceWorkerContainer | undefined;
@@ -96,6 +99,39 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
       lookForWaiting();
       document.addEventListener('visibilitychange', check);
       setInterval(check, CHECK_EVERY_MS);
+    },
+
+    /** True when a new version waits, also after "Later". */
+    get ready() {
+      return ready;
+    },
+
+    /**
+     * Asks for a new version now, for "Update needed" (update-needed.svelte.ts). It does not need
+     * the tab to be visible. It answers after a new version has installed, or after it is clear
+     * that none will.
+     */
+    async checkNow(): Promise<CheckResult> {
+      if (ready) return 'ready';
+      // No service worker means no new version to load from here.
+      if (!registration) return 'none';
+      try {
+        await registration.update();
+      } catch {
+        return 'unreachable';
+      }
+      const worker = registration.installing;
+      if (worker && worker.state === 'installing') {
+        await new Promise<void>((resolve) =>
+          worker.addEventListener('statechange', function done() {
+            if (worker.state === 'installing') return;
+            worker.removeEventListener('statechange', done);
+            resolve();
+          }),
+        );
+      }
+      lookForWaiting();
+      return ready ? 'ready' : 'none';
     },
 
     /** True from the tap on "Reload" until the page loads again. */

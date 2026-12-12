@@ -141,7 +141,7 @@ The check runs before authentication and before the API reads the body. A path w
 
 ## API client
 
-`packages/api-client` (`@othertongue/api-client`) generates the TypeScript client from the OpenAPI document ([ADR-0001](adr/0001-technology-stack.md)). The generator is `@hey-api/openapi-ts`. The app does not import the client yet.
+`packages/api-client` (`@othertongue/api-client`) generates the TypeScript client from the OpenAPI document ([ADR-0001](adr/0001-technology-stack.md)). The generator is `@hey-api/openapi-ts`. The app does not import the client yet. When it does, the client must use `guardedFetch` from `apps/web/src/lib/pwa/update-needed.svelte.ts` as its `fetch` option, so that a refused build stops sync (["Update needed"](#update-needed)).
 
 The client sends the `OT-App-Build` header on every request. `packages/api-client/src/runtime-config.ts` sets it, and `openapi-ts.config.ts` makes the generated client call it. The value is `__APP_BUILD__`, the [build number](#build-number) that the Vite config of the web app defines. A bundler that does not define it gets an error when it loads the client. Do not set the header anywhere else.
 
@@ -328,6 +328,19 @@ A new version waits until the user taps "Reload" (`registerType: 'prompt'`, [ADR
 | "Later" | The notice stays hidden until the next app start. The focus goes to the page heading. A new load of the page shows the notice again. |
 | Two tabs are open, and one taps "Reload" | The other tab keeps its page and its lesson. It shows the notice when the learner is not in a lesson. Its "Reload" loads the page at once. |
 | The app is open for a long time | It asks for a new `sw.js` when it comes back to the front, and each hour. With no network, the check does nothing. |
+
+### Update needed
+
+When the server refuses the build (`400 {"error": "update_required"}`, [ADR-0015](adr/0015-api-versioning.md) sections 4 and 5), the app stops sync, keeps the outbox and all local data, and does not sign the user out. All requests to the server go through `guardedFetch` (`apps/web/src/lib/pwa/update-needed.svelte.ts`). After one refusal it sends no more requests until the page loads again, and it throws `UpdateNeededError`. A sync or auth client must treat that error as "stop", not as a network failure to retry. It holds only an in-memory flag, so a build that starts again gets a new refusal and the flag comes back.
+
+The home screen shows the notice "Update needed" in place of "Update ready" (`UpdateNeededNotice.svelte`). It has no "Later" button. The words and the button depend on what the app finds when it asks for a new version (`update-needed-text.ts`, `checkNow` in `update.svelte.ts`):
+
+| Case | Button |
+|---|---|
+| A new version waits | "Load new version" (the same worker update as "Reload") |
+| The check runs | None. The text says "Checking for a new version…" |
+| No newer version exists | "Check again". The text says that no newer version is ready yet. |
+| The check fails, for example offline | "Check again". The text asks the user to connect to the internet. The check runs again when the device comes back online. |
 
 The new worker deletes the old precache files, and the server does not keep them. So the app loads the code of a lesson as soon as it sees a new version. This code is in `apps/web/src/lib/player/LessonPlayer.svelte` and `apps/web/src/lib/path/load.ts`. A tab that another tab updated can then still open a lesson. To add another lazy chunk, list it in `apps/web/src/main.ts`.
 
