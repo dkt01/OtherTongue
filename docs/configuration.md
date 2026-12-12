@@ -76,6 +76,14 @@ The mail limits are not settings. See [Mail limits and operations](building.md#m
 | `OT_MAIL_FROM` | Sender of every mail: an address, or `Name <address>`. The relay must accept this sender. | none (required with `OT_SMTP_HOST`) | `Other Tongue <noreply@mail.example.net>` | No |
 | `OT_MAIL_REPLY_TO` | Address for the `Reply-To` header. | none | `help@example.net` | No |
 
+## Planned settings
+
+A spec names these settings, but no code reads them yet. Do not set them: the API ignores them. The build bead moves each one into the table of its part and adds it to the example file. Until then, the first column of this table is the build bead, not the name: `scripts/check-config-docs.mjs` refuses a normal row for a setting that no code reads.
+
+| Build bead | Setting | Part | Meaning | Default | Example | Secret |
+|---|---|---|---|---|---|---|
+| OtherTongue-fx8t.17 | `OT_REVIEWER_CONTACT_EMAIL` | API | The contact address that the review portal shows to reviewers on the "How we keep your data" page of the [reviewer notice](legal/reviewer-notice.md). It is a server setting, not part of the release. A set value must be a valid ASCII address of at most 254 bytes, else the API does not start. A blank value counts as not set. If it is not set, the API logs a warning at start, the portal shows no address, and `reviewer grant` refuses to run ([review portal spec](specs/review-portal.md#27-the-reviewer-contact-address)). | none | `reviews@example.net` | No |
+
 ## Web app and landing site
 
 The production builds of the web app and the landing site read no environment variables. The pack mode of the web build is a command argument, not a variable ([Pack mode and release check](building.md#pack-mode-and-release-check)).
