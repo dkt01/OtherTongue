@@ -8,7 +8,7 @@
   "romanization_casual": ["bhartha", "bharta"],
   "gloss_en": ["husband"],
   "part_of_speech": "noun",
-  "register": "neutral",
+  "register": "formal",
   "regions": [],
   "region_notes": null,
   "synonyms": ["te-mogudu"],
@@ -22,13 +22,26 @@
     }
   ],
   "questions": ["B2-11"],
-  "note": "Seed row has two words (భర్త and మెుగుడు). Two lexemes linked by synonyms. Register is the default, not from the seed. Batch 1 C2 says \"భర్త is more formal\"; bead i3w.4 applies it. Batch 2 B2-11 asks more.",
+  "note": "Two lexemes for the seed row (భర్త and మెుగుడు), linked by synonyms. Batch 1 C2: భర్త is more formal. Batch 2 B2-11 asks if people say it in speech.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "C2",
+        "reviewer": "ns-1",
+        "covers": ["register"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "register",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

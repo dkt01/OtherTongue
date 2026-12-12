@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-okati",
+  "language": "te",
+  "script": "ఒకటి",
+  "romanization_iso15919": "okaṭi",
+  "romanization_casual": ["okati"],
+  "gloss_en": ["one"],
+  "part_of_speech": "numeral",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "synonyms": ["te-okkati"],
+  "tags": ["numbers"],
+  "sources": [],
+  "note": "Not in the seed list, which has ఒక్కటి (te-okkati). Batch 1 C1: the two differ only by personal preference or pronunciation. Register is the default, not from the speaker.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "C1",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 1
+      }
+    ],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -6,7 +6,12 @@
   "script": "బావా",
   "romanization_iso15919": "bāvā",
   "romanization_casual": ["bava"],
-  "gloss_en": ["sister's husband", "husband's brother (older)"],
+  "gloss_en": [
+    "older sister's husband",
+    "older male cousin (son of mamayya or athayya)",
+    "wife's older brother (man speaking)",
+    "husband's older brother (woman speaking)"
+  ],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
@@ -31,13 +36,33 @@
     "B2-03b",
     "B2-03c"
   ],
-  "note": "Seed script బావా has a long final vowel. The word బావ and the call form బావా may be mixed up (batch 1 A7: the speaker says బావా is correct; batch 2 B2-16a asks again). The seed gloss also has \"Mammayya's brother (older)\", probably a slip for the son of మామయ్య or అత్తయ్య; not copied into gloss_en. Batch 1 D8 gives the speaker's meanings (always the wife's older brother for a man); bead i3w.4 applies them. Batch 2 B2-03 asks what a woman calls these relatives.",
+  "note": "Batch 1 A7: the speaker says బావా is correct, so the script stays. The word can be బావ and బావా the call form; batch 2 B2-16a asks again. Batch 1 D8 confirmed the meanings (for a man, always the wife's older brother). The seed gloss \"Mammayya's brother (older)\" is read as the older son of మామయ్య or అత్తయ్య. Batch 2 B2-03 asks what a woman calls these relatives.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "A7",
+        "reviewer": "ns-1",
+        "covers": ["script"],
+        "revision": 2
+      },
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D8",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

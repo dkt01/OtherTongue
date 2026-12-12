@@ -20,13 +20,21 @@
       "note": "Seed English: \"Mother's brother/ Father's brother-in-law/ Father-in- law\". Seed Telugu: మామయ్య. Seed romanization: Mamayya."
     }
   ],
-  "note": "Several kin paths. The kin rules (bead i3w.18) hold the exact paths. Reading of the seed gloss; D1 confirms.",
+  "note": "Batch 1 D1 confirmed the three meanings; the kin rules hold the exact paths. C6: the speaker does not add గారు to this word, but some people do for in-laws.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D1",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

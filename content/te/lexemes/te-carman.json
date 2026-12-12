@@ -21,13 +21,22 @@
       "note": "Copied as received. Seed spelling: Carman."
     }
   ],
-  "note": "Batch 1 A8 was answered: the seed romanization Carman is a typo, the speaker's spelling is Charmam. Bead i3w.4 applies it.",
+  "note": "Batch 1 A8: the speaker confirmed Charmam. The seed spelling Carman was a typo. It is search only.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "A8",
+        "reviewer": "ns-1",
+        "covers": ["romanization"],
+        "targets": ["te-carman"],
+        "revision": 2
+      }
+    ],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

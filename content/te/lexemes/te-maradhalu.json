@@ -7,9 +7,9 @@
   "romanization_iso15919": "maradalu",
   "romanization_casual": ["maradhalu", "maradalu"],
   "gloss_en": [
-    "sister-in-law (younger)",
-    "brother's wife (younger)",
-    "mamayya's daughter (younger, man speaking)"
+    "younger female cousin (daughter of mamayya or athayya; man speaking)",
+    "wife's younger sister (man speaking)",
+    "younger brother's wife (man speaking)"
   ],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -25,13 +25,26 @@
     }
   ],
   "questions": ["B2-07", "B2-01a", "B2-01d", "B2-01e"],
-  "note": "Seed gloss copied as received, except that the spelling mammayya is corrected to mamayya; the seed said \"A guy's mammayya's daughter\", so the speaker limit (man speaking) is kept in the gloss. Batch 1 D9 asks about the younger brother's wife and the answer is \"correct\" without detail; bead i3w.4 applies it. Batch 2 B2-07 asks what a woman calls her younger brother's wife.",
+  "note": "Batch 1 D9 confirmed the meanings for a man, including the younger brother's wife (the row asked it with a question mark; the answer was \"correct\"). Batch 2 B2-07 asks what a woman calls her younger brother's wife.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D9",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

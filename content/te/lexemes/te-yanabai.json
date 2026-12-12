@@ -25,13 +25,21 @@
     }
   ],
   "questions": ["pending-te-yanabai-rom"],
-  "note": "The script starts with ఎ (e), but the seed romanization starts with \"Ya\". Script has భ (bh); the seed romanization has b. Batch 1 A12 (answered): the speaker agreed with ఎనభై.",
+  "note": "The script starts with ఎ (e), but the seed romanization starts with \"Ya\". Script has భ (bh); the seed romanization has b. Batch 1 A12: the speaker confirmed ఎనభై. The casual spelling was not asked.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "A12",
+        "reviewer": "ns-1",
+        "covers": ["script"],
+        "revision": 2
+      }
+    ],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

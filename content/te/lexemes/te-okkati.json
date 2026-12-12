@@ -12,7 +12,7 @@
   "regions": [],
   "region_notes": null,
   "examples": [],
-  "synonyms": [],
+  "synonyms": ["te-okati"],
   "audio": [],
   "tts_text": null,
   "tags": ["numbers"],
@@ -25,13 +25,21 @@
     }
   ],
   "questions": [],
-  "note": "Batch 1 C1 (answered): ఒకటి is also used. Add ఒకటి when batch answers are applied (bead i3w.4).",
+  "note": "Batch 1 C1: ఒక్కటి and ఒకటి (te-okati) differ only by personal preference or pronunciation.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "C1",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

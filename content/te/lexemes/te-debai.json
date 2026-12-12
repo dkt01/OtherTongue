@@ -3,9 +3,10 @@
   "type": "lexeme",
   "id": "te-debai",
   "language": "te",
-  "script": "డెభై",
-  "romanization_iso15919": "ḍebhai",
-  "romanization_casual": ["debai"],
+  "script": "డెబ్బై",
+  "romanization_iso15919": "ḍebbai",
+  "romanization_casual": ["debbai", "debai"],
+  "search_spellings": ["డెభై"],
   "gloss_en": ["seventy"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -25,13 +26,31 @@
     }
   ],
   "questions": [],
-  "note": "Batch 1 A12 (answered): the speaker agreed with డెబ్బై. The seed spelling డెభై is kept as received. Bead i3w.4 applies the answer.",
+  "note": "Batch 1 A12: the speaker confirmed డెబ్బై. The seed script డెభై was a typo. It is search only. The casual list follows romanization spec section 6, row 40. Batch 3 confirms the main casual spelling.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "A12",
+        "reviewer": "ns-1",
+        "covers": ["script"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-debai"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

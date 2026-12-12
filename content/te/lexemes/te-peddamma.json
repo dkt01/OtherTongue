@@ -20,13 +20,21 @@
       "note": "Seed English: \"Father's sister-in-law/ Mother's sister (older)\". Seed Telugu: పెద్దమ్మ. Seed romanization: Pedhamma."
     }
   ],
-  "note": "Reading of the seed gloss; D4 confirms.",
+  "note": "Batch 1 D4 confirmed the meanings.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D4",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
