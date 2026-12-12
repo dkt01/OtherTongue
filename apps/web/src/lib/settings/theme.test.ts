@@ -109,7 +109,7 @@ describe('the color choice', () => {
     expectPage(choice);
   });
 
-  it('starts from the copy, and the stored setting wins over it', async () => {
+  it('starts from the copy, then shows the setting of the database, here the default', async () => {
     localStorage.setItem('otTheme', 'dark');
     start();
     const { s } = store();

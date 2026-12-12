@@ -45,8 +45,8 @@
 
 /*
  * The dark colors, twice: for a device that is dark, unless the learner chose "Light" in
- * Settings, and for the choice "Dark" (public/theme.js sets `data-theme`). app-css.test.ts checks
- * that both lists are the same.
+ * Settings, and for the choice "Dark" (public/theme.js sets `data-theme`). lib/settings/theme.test.ts
+ * checks that both lists are the same.
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
