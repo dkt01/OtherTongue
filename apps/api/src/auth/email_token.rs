@@ -2,9 +2,9 @@
 //!
 //! The database keeps the SHA-256 hash of each token, never the token.
 //!
-//! A transaction that uses a token locks the row of its user first
-//! ([`lock_owner`]). Each other change of the tokens of an account also locks
-//! that row first, so the transactions cannot wait for each other.
+//! Lock order (`docs/specs/auth.md` section 2, rule 10): the row of the user
+//! first ([`lock_owner`] for a transaction that uses a token), then the
+//! tokens and the sessions.
 
 use sqlx::{PgConnection, PgExecutor};
 use uuid::Uuid;
@@ -131,5 +131,13 @@ pub async fn delete(
     )
     .execute(conn)
     .await?;
+    Ok(())
+}
+
+/// Delete each open token of an account, of both purposes.
+pub async fn delete_all(conn: &mut PgConnection, user_id: Uuid) -> Result<(), sqlx::Error> {
+    sqlx::query!("DELETE FROM email_tokens WHERE user_id = $1", user_id)
+        .execute(conn)
+        .await?;
     Ok(())
 }

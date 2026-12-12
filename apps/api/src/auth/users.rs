@@ -138,6 +138,28 @@ pub async fn set_pending_email(
     Ok(())
 }
 
+/// Forget the address that waits for verification.
+pub async fn clear_pending_email(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "UPDATE users SET pending_email = NULL WHERE id = $1",
+        user_id
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Lock the row of an account for this transaction.
+pub async fn lock(conn: &mut PgConnection, user_id: Uuid) -> Result<(), sqlx::Error> {
+    sqlx::query!("SELECT id FROM users WHERE id = $1 FOR UPDATE", user_id)
+        .fetch_optional(conn)
+        .await?;
+    Ok(())
+}
+
 /// Lock the row of an account for this transaction and read its password hash.
 /// A change that depends on the current password compares this hash, so a
 /// password reset that ran meanwhile stops it.
@@ -285,6 +307,10 @@ pub async fn lock_verified_by_email(
 }
 
 /// The name and the roles of an account.
+///
+/// [`find_for_login`] and the session check of `auth::session` join the roles
+/// in the same way. They are separate because each query is checked as fixed
+/// SQL and reads different columns.
 pub async fn name_and_roles(
     conn: &mut PgConnection,
     user_id: Uuid,

@@ -56,20 +56,11 @@ impl Pending {
                 let mail = Mail::Verification {
                     token: token.expose(),
                 };
-                send_after_commit(mailer, self.user_id, to, mail);
+                mailer.send_after_commit(self.user_id, to, mail);
             }
             Action::TellOwner(owner) => {
-                send_after_commit(mailer, *owner, to, Mail::AddressInUse);
+                mailer.send_after_commit(*owner, to, Mail::AddressInUse);
             }
         }
-    }
-}
-
-/// Send a mail about a change that is already stored. A refusal or a failure
-/// of the mail module does not change the answer of the request.
-pub fn send_after_commit(mailer: &Mailer, user_id: Uuid, to: &str, mail: Mail<'_>) {
-    // The error names no address and no token.
-    if let Err(err) = mailer.send(user_id, to, mail) {
-        tracing::error!(%user_id, %err, "cannot send a mail");
     }
 }

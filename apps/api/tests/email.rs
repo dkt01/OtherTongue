@@ -802,6 +802,31 @@ async fn a_reset_sets_the_password_and_ends_all_sessions(pool: PgPool) {
     );
 }
 
+/// A person who had the old password cannot move the address after the reset.
+#[sqlx::test]
+async fn a_reset_ends_the_open_verify_link_and_the_pending_address(pool: PgPool) {
+    let user = add_user(&pool, "ravi", Some("ravi@example.test")).await;
+    let h = Harness::new(&pool);
+    let cookie = h.cookie("ravi").await;
+    let reply = h.set_email(&cookie, "other@example.test").await;
+    assert_eq!(reply.status, StatusCode::ACCEPTED, "{}", reply.body);
+    let verify = h.mail().await.token();
+    let reset = h.reset_token("ravi").await;
+
+    assert_eq!(h.confirm(&reset, NEW_PASSWORD).await.status, StatusCode::OK);
+
+    assert_error(
+        &h.verify(&verify).await,
+        StatusCode::BAD_REQUEST,
+        "invalid_token",
+    );
+    assert_eq!(
+        h.addresses(user).await,
+        (Some("ravi@example.test".to_owned()), None)
+    );
+    assert_eq!(h.count("email_tokens").await, 0);
+}
+
 #[sqlx::test]
 async fn a_weak_password_or_a_full_queue_does_not_spend_the_token(pool: PgPool) {
     add_user(&pool, "ravi", Some("ravi@example.test")).await;

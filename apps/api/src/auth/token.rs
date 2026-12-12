@@ -34,8 +34,8 @@ impl Token {
         Ok(Self(BASE64URL_NOPAD.encode(&bytes)))
     }
 
-    /// Read a token from a cookie or a request body. The form must be exact. `None` means a
-    /// wrong token: it needs no database call.
+    /// Read a token from a cookie or a request body. The form must be exact.
+    /// `None` means a wrong token: it needs no database call.
     pub fn parse(input: &str) -> Option<Self> {
         if input.len() > MAX_INPUT_BYTES || input.len() != TOKEN_CHARS {
             return None;

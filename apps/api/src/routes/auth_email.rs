@@ -99,13 +99,12 @@ pub(crate) async fn set_email(
     let mut tx = state.db.begin().await?;
     // The lock comes before the changes of the tokens. A password reset that
     // ran after the session check has ended the session: then stop.
-    users::lock_password_hash(&mut tx, user.user_id).await?;
+    users::lock(&mut tx, user.user_id).await?;
     if !session::exists(&mut tx, &user.session_id_hash).await? {
         return Err(ApiError::Unauthenticated);
     }
     users::set_pending_email(&mut tx, user.user_id, &email).await?;
-    email_token::delete(&mut tx, user.user_id, Purpose::Verify).await?;
-    email_token::delete(&mut tx, user.user_id, Purpose::Reset).await?;
+    email_token::delete_all(&mut tx, user.user_id).await?;
     let pending_mail = verification::prepare(&mut tx, user.user_id, email).await?;
     security_log::commit_with_event(tx, Event::EmailChangeRequested, Some(user.user_id)).await?;
     pending_mail.send(&state.mail);
@@ -172,7 +171,7 @@ pub(crate) async fn verify_email(
 
     if let Some(old) = before.email.filter(|old| *old != target.email) {
         let notice = Mail::SecurityNotice(NoticeKind::AddressChanged);
-        verification::send_after_commit(&state.mail, target.user_id, &old, notice);
+        state.mail.send_after_commit(target.user_id, &old, notice);
     }
     Ok(StatusCode::NO_CONTENT)
 }
@@ -244,9 +243,10 @@ pub(crate) struct ResetConfirmRequest {
 /// Set a new password with the token of a reset link.
 ///
 /// A token works once and for 30 minutes. The reset ends all sessions and
-/// forgets all known devices of the account, and starts a new session. The
-/// verified address gets a notice. A weak password or a full hash queue does
-/// not spend the token.
+/// forgets all known devices of the account, and starts a new session. It
+/// ends each open verification and reset link and drops an address that is not
+/// verified yet. The verified address gets a notice. A weak password or a full
+/// hash queue does not spend the token.
 #[utoipa::path(
     post,
     path = "/api/v1/auth/reset/confirm",
@@ -309,7 +309,10 @@ pub(crate) async fn confirm_reset(
     }
     users::set_password_hash(&mut tx, user_id, &hash).await?;
     session::delete_all(&mut tx, user_id).await?;
-    email_token::delete(&mut tx, user_id, Purpose::Reset).await?;
+    // Also the verify links and the pending address: a person who had the old
+    // password must not be able to move the address after the reset.
+    email_token::delete_all(&mut tx, user_id).await?;
+    users::clear_pending_email(&mut tx, user_id).await?;
     let request_cookies = state.cookies.read(&headers);
     let started =
         session::start(&mut tx, user_id, AuthMethod::EmailReset, &request_cookies).await?;
@@ -320,7 +323,7 @@ pub(crate) async fn confirm_reset(
 
     // Step 7.
     let notice = Mail::SecurityNotice(NoticeKind::PasswordReset);
-    verification::send_after_commit(&state.mail, user_id, &target.email, notice);
+    state.mail.send_after_commit(user_id, &target.email, notice);
     Ok((
         StatusCode::OK,
         cookies,

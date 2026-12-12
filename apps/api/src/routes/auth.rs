@@ -300,6 +300,11 @@ pub(crate) async fn login(
     // A password reset can run while this request verifies the old password.
     // The lock makes the reset wait, or shows that it changed the hash: then
     // the old password must not start a session.
+    //
+    // A parallel sign-in that stores a new hash for old parameters (step 5)
+    // also changes it. Then this request gets `401` for a right password, and
+    // the next try works. It can happen only until the account has its new
+    // hash, so there is no second verification here.
     if users::lock_password_hash(&mut tx, user_id).await? != account.password_hash {
         drop(tx);
         security_log::record(&state.db, Event::SignInFailed, known).await;

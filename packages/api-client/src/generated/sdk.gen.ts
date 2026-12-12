@@ -110,9 +110,10 @@ export const logout = <ThrowOnError extends boolean = false>(options: Options<Lo
  * Set a new password with the token of a reset link.
  *
  * A token works once and for 30 minutes. The reset ends all sessions and
- * forgets all known devices of the account, and starts a new session. The
- * verified address gets a notice. A weak password or a full hash queue does
- * not spend the token.
+ * forgets all known devices of the account, and starts a new session. It
+ * ends each open verification and reset link and drops an address that is not
+ * verified yet. The verified address gets a notice. A weak password or a full
+ * hash queue does not spend the token.
  */
 export const confirmReset = <ThrowOnError extends boolean = false>(options: Options<ConfirmResetData, ThrowOnError>): RequestResult<ConfirmResetResponses, ConfirmResetErrors, ThrowOnError> => (options.client ?? client).post<ConfirmResetResponses, ConfirmResetErrors, ThrowOnError>({
     url: '/api/v1/auth/reset/confirm',

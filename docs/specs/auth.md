@@ -24,8 +24,8 @@ This spec gives the sign-in contract for Alpha 1: tables, routes, bodies, status
 3. **Order of checks.** Each request goes through these checks in this order:
    1. `update_required`.
    2. The `Origin` check (section 5.11).
-   3. The body (`Content-Type` and JSON).
-   4. The session.
+   3. The session, on a route that needs one.
+   4. The body (`Content-Type`, size and JSON).
    5. The rate limit (section 6).
    6. The handler logic. The handler uses the hash queue (section 6.3) where its steps say so.
 4. **Bodies.** Each request body and each response body is a JSON object. Field names are `snake_case`, as in ADR-0004 section 10. Each `POST` route takes a JSON body with `Content-Type: application/json`, also when it has no fields (`{}`). The API ignores unknown request fields. Clients ignore unknown response fields (ADR-0015 section 2).
@@ -34,6 +34,7 @@ This spec gives the sign-in contract for Alpha 1: tables, routes, bodies, status
 7. **Cache.** Each `/api/v1/auth/` response has `Cache-Control: no-store` (ADR-0004 section 3, row "Caching"). Section 5.11 extends this to all of `/api/`.
 8. **Logs.** Log user IDs only. Never log a username, an email address, a password, a token, an invite code, a recovery code or a cookie value (ADR-0004 section 4, row "Logs"). The request span already logs the path only ([`apps/api/src/lib.rs`](../../apps/api/src/lib.rs)).
 9. **Times.** Time columns are `timestamptz`. The database clock (`now()`) sets them.
+10. **Lock order.** A transaction that changes the email tokens of an account, or starts or ends sessions because of its password or its address, first locks the user row (`FOR UPDATE`). Then it changes the tokens and the sessions. So two such transactions for one account run one after the other, and the second one sees what the first one changed. A single statement that only deletes rows (sign-out, the expiry of a session, the cleanup of section 4.5) does not need the lock.
 
 ## 3. Input rules
 
@@ -268,7 +269,7 @@ Request: `{"username": string, "password": string}`.
 2. Read the user by canonical username.
 3. Verify the password in the hash queue. For an unknown user, or a user with no `password_hash`, verify against a dummy hash. The API makes the dummy hash once at start, with the parameters of section 3.2. So each case runs exactly one argon2 verification.
 4. A wrong password or an unknown user gives `401 invalid_credentials`, with the same body and headers. Record a failure (section 6.2).
-5. On success, in one transaction: delete the session of the request cookie, if there is one (rotation, ADR-0004 section 4); insert the new session and known device (section 7); set `last_sign_in_at`. If the stored hash has old parameters, store a new hash.
+5. On success, in one transaction: lock the user row and read the password hash again (section 2, rule 10). If it is not the hash of step 3, roll back and answer as in step 4: a password reset ran in between. A parallel sign-in that stored a new hash for old parameters has the same effect, and the next try works. Then delete the session of the request cookie, if there is one (rotation, ADR-0004 section 4); insert the new session and known device (section 7); set `last_sign_in_at`. If the stored hash has old parameters, store a new hash.
 6. Return `200` with the cookies and `SessionInfo`.
 
 **Timing test (bead OtherTongue-uei.37).** ADR-0004 gives no number, so this spec gives the bound. The test runs 20 sign-ins with an unknown user and 20 with a wrong password for a known user, in alternation. The two medians differ by less than 25% of the larger median. The test also checks that each case calls the verify function exactly once.
@@ -299,7 +300,7 @@ Return `200` with `SessionInfo`. This route changes no state, except `last_seen_
 2. Check `new_password` (3.2). A failure gives `422 weak_password` and uses no code. This step makes no database call.
 3. Check the code: read the user ID by canonical username (for an unknown user, use the nil UUID), then `SELECT 1 FROM recovery_codes WHERE user_id = $1 AND code_hash = $2`. No row gives `400 invalid_recovery`. An unknown user, a wrong code, a used code and a code of a wrong format get the same answer. This step costs no argon2 work.
 4. Hash `new_password` in the hash queue. A `503 busy` here uses no code.
-5. In one transaction: `DELETE FROM recovery_codes WHERE user_id = $1 AND code_hash = $2 RETURNING code_hash`. No row (a parallel request used the code) gives `400 invalid_recovery`.
+5. In one transaction: lock the user row (section 2, rule 10). Then `DELETE FROM recovery_codes WHERE user_id = $1 AND code_hash = $2 RETURNING code_hash`. No row (a parallel request used the code) gives `400 invalid_recovery`.
 6. On success, in the same transaction: set the new `password_hash` and `last_sign_in_at`; delete all sessions and known devices of the user; insert one new session (`auth_method` `recovery_code`) and one known device.
 7. Send the security notice `RecoveryCodeUsed` if the user has a verified email.
 8. Return `200` with the cookies and `SessionInfo`.
@@ -324,7 +325,7 @@ Request: `{"email": string, "current_password": string}`. This route adds or cha
 2. Check the email (3.3).
 3. If SMTP is off, return `503 email_unavailable`. This check comes before the hash, so it costs no argon2 work.
 4. Verify `current_password` as in section 5.6, step 2.
-5. In one transaction: set `pending_email`; delete all `verify` and `reset` tokens of the user (ADR-0004 section 3, row "Address change"); then apply section 5.7, rules 1 and 2.
+5. In one transaction: lock the user row (section 2, rule 10). If the session is gone, because a password reset ran after step 1, return `401 unauthenticated`. Then set `pending_email`; delete all `verify` and `reset` tokens of the user (ADR-0004 section 3, row "Address change"); then apply section 5.7, rules 1 and 2.
 6. Return `202`. The answer is the same when another account has the address.
 
 The old verified address stays in `email` and stays valid for reset until the new address is verified.
@@ -334,8 +335,8 @@ The old verified address stays in `email` and stays valid for reset until the ne
 Request: `{"token": string}`. No session is needed, because the user can open the link on another device.
 
 1. Rate limit (section 6).
-2. In one transaction: `DELETE FROM email_tokens WHERE token_hash = $1 AND purpose = 'verify' AND expires_at > now() RETURNING user_id, email`. No row gives `400 invalid_token`.
-3. Lock the user row. If `pending_email` is not the token `email`, roll back and return `400 invalid_token`.
+2. In one transaction: lock the user row of the open token (section 2, rule 10). Then `DELETE FROM email_tokens WHERE token_hash = $1 AND purpose = 'verify' AND expires_at > now() RETURNING user_id, email`. No open token at either statement gives `400 invalid_token`.
+3. If `pending_email` is not the token `email`, roll back and return `400 invalid_token`.
 4. Set `email` to the address, `email_verified_at` to `now()` and `pending_email` to null. A unique violation on `email` (another account verified it first) rolls back and gives `400 invalid_token`.
 5. After the commit, if the old `email` was set and differs, send the notice `AddressChanged` to the old address.
 6. Return `204`.
@@ -348,9 +349,9 @@ The token is spent only when step 4 succeeds. After a rollback in step 3 or 4, t
 
 1. If SMTP is off, return `503 email_unavailable`. This answer does not depend on the account.
 2. Rate limit (section 6), keyed on the canonical username or the lowercase address. If the canonical form fails, the key is the trimmed lowercase input.
-3. Return `202` at once. A background task does steps 4 and 5, so the response time does not show if the account exists (ADR-0004 section 3, row "Reset request response").
+3. Return `202` at once. A background task does steps 4 and 5, so the response time does not show if the account exists (ADR-0004 section 3, row "Reset request response"). At most 64 of these tasks wait or run, and at most 2 of them run at the same time, so they cannot take the whole database pool. A request over 64 is dropped: it still gets `202`, no mail follows, and the API logs a warning.
 4. Find the account by canonical username, or by verified `email`. A pending address never matches. If no account matches, or the account has no verified `email`, stop.
-5. In one transaction, delete the open `reset` tokens of the user and insert a new one with `email` = the verified address. Then send the `Reset` mail to that address.
+5. In one transaction: lock the user row (section 2, rule 10), delete the open `reset` tokens of the user and insert a new one with `email` = the verified address. Then hand the `Reset` mail for that address to the mail module. Commit only if the module takes the mail. So a refused mail (a limit of the mail module) keeps the old link. If the commit fails after the mail is in the queue, the link in that mail does not work, and the user asks again.
 
 A malformed `email` value also gets `202`, because no account can match it.
 
@@ -360,12 +361,12 @@ A malformed `email` value also gets `202`, because no account can match it.
 2. Check `new_password` (3.2). A failure gives `422 weak_password` and uses no token. This step makes no database call.
 3. Check the token: `SELECT user_id, email FROM email_tokens WHERE token_hash = $1 AND purpose = 'reset' AND expires_at > now()`. No row, or a token `email` that is not the current verified `email` of the user, gives `400 invalid_token`. This step costs no argon2 work.
 4. Hash `new_password` in the hash queue. A `503 busy` here uses no token.
-5. In one transaction: `DELETE FROM email_tokens WHERE token_hash = $1 AND purpose = 'reset' AND expires_at > now() RETURNING user_id, email`. Lock the user row and check the token `email` again. No row or a different address gives `400 invalid_token`.
-6. In the same transaction: set the new `password_hash` and `last_sign_in_at`; delete all sessions, known devices and `reset` tokens of the user; insert one new session (`auth_method` `email_reset`) and one known device.
+5. In one transaction: lock the user row of the open token (section 2, rule 10). Then `DELETE FROM email_tokens WHERE token_hash = $1 AND purpose = 'reset' AND expires_at > now() RETURNING user_id, email`, and check the token `email` again. No open token or a different address gives `400 invalid_token`.
+6. In the same transaction: set the new `password_hash` and `last_sign_in_at`; set `pending_email` to null; delete all sessions, known devices and email tokens (`verify` and `reset`) of the user; insert one new session (`auth_method` `email_reset`) and one known device.
 7. Send the security notice `PasswordReset` to the verified address.
 8. Return `200` with the cookies and `SessionInfo`.
 
-The page `/reset-password` reads the token from the URL fragment. It removes the fragment with `history.replaceState`, then sends the token in this JSON `POST` (ADR-0004 section 3, row "Token in the link"). The page `/verify-email` does the same for section 5.9.
+Bead OtherTongue-uei.45 builds the web page `/reset-password`, and bead OtherTongue-uei.73 builds the web page `/verify-email`. The page `/reset-password` reads the token from the URL fragment. It removes the fragment with `history.replaceState`, then sends the token in this JSON `POST` (ADR-0004 section 3, row "Token in the link"). The page `/verify-email` does the same for section 5.9.
 
 ### 5.11 `Origin` check and headers (bead OtherTongue-uei.38)
 
@@ -579,6 +580,7 @@ uei.35 ── fx8t.6 ── uei.37
 | Recover with a wrong code | `400 invalid_recovery`; no hash | uei.40 |
 | Reset confirm with a weak new password | `422`; the token still works | uei.41 |
 | A reset token after an address change | `400 invalid_token` | uei.41 |
+| A verification token from before a password reset | `400 invalid_token`; `pending_email` is null | uei.41 |
 | Two accounts verify the same address | The second gets `400 invalid_token` | uei.41 |
 | `reset/request` with both fields | `422 invalid_body` | uei.41 |
 | A known-device cookie of another user at the cap | Refused | uei.39 |
@@ -598,6 +600,7 @@ Differences from ADR-0004:
 9. `POST /api/v1/auth/password` and `POST /api/v1/auth/logout-all` are not in Alpha 1 (question S1).
 10. A reserved name also blocks its look-alikes with digits (section 3.1, rule 8, check 2). ADR-0004 section 1 names the skeleton check only.
 11. A fourth role, `reviewer`, for the native speaker review portal (epic OtherTongue-fx8t). ADR-0004 section 7 lists three roles. It is in the enum from the start, because a later value needs a new API prefix (ADR-0015 section 2, rule 2).
+12. An addition to ADR-0004 section 3, row "Reset confirm": a reset confirm also deletes all open verification and reset tokens of the user and sets `pending_email` to null (section 5.10, step 6). Without this, a person who had the old password could still move the address to their own with an open verification link.
 
 Questions for the human. On 2026-12-10, the human answered all three with the default (bead OtherTongue-uei.74): "I agree with the recommendations for S1, S2, and S3 and accept the auth spec".
 
