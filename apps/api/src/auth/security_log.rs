@@ -6,12 +6,51 @@
 //!
 //! An event holds a user ID and nothing else about a person: no name, address,
 //! secret, IP address or user agent.
+//!
+//! A refusal of a rate limit costs little, so its rows are limited here (see
+//! [`Event::RateLimited`]). A caller records each refusal and filters nothing.
+
+use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use sqlx::{PgExecutor, PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 /// The cleanup deletes an event this many days after it happened (section 4.5).
 pub const KEPT_DAYS: i32 = 90;
+
+/// At most one `rate_limited` row for each limit and user in this time.
+const REFUSAL_ROW_EVERY: Duration = Duration::from_secs(60);
+/// The most pairs of limit and user that the module remembers.
+const MAX_REFUSAL_KEYS: usize = 256;
+
+/// The `rate_limited` rows of the last minute, in this process.
+static REFUSALS: LazyLock<Mutex<Refusals>> = LazyLock::new(Mutex::default);
+
+/// When each pair of limit name and user last got a row.
+#[derive(Default)]
+struct Refusals(HashMap<(&'static str, Option<Uuid>), Instant>);
+
+impl Refusals {
+    /// True when the pair gets a row now. When the memory is full of pairs of
+    /// the last minute, a new pair gets none: the rows stay limited.
+    fn admit(&mut self, limit: &'static str, user_id: Option<Uuid>, now: Instant) -> bool {
+        let recent = |at: &Instant| now.saturating_duration_since(*at) < REFUSAL_ROW_EVERY;
+        let key = (limit, user_id);
+        if self.0.get(&key).is_some_and(recent) {
+            return false;
+        }
+        if self.0.len() >= MAX_REFUSAL_KEYS && !self.0.contains_key(&key) {
+            self.0.retain(|_, at| recent(at));
+            if self.0.len() >= MAX_REFUSAL_KEYS {
+                return false;
+            }
+        }
+        self.0.insert(key, now);
+        true
+    }
+}
 
 /// What happened: the names of section 9. The `CHECK` of the table has the
 /// same list.
@@ -37,7 +76,8 @@ pub enum Event {
     EmailVerified,
     /// A reset link set a new password.
     PasswordReset,
-    /// A rate limit refused a request.
+    /// A rate limit refused a request. Each one has a log line, but at most
+    /// one row for each limit and user in a minute is stored.
     RateLimited {
         /// The name of the limit, never its key.
         limit: &'static str,
@@ -77,7 +117,7 @@ impl Event {
 /// the answer to the request stays the same.
 pub async fn record(pool: &PgPool, event: Event, user_id: Option<Uuid>) {
     log(event, user_id);
-    if let Err(err) = insert(pool, event, user_id).await {
+    if let Err(err) = store(pool, event, user_id).await {
         tracing::error!(%err, event = event.name(), "cannot store a security event");
     }
 }
@@ -85,12 +125,12 @@ pub async fn record(pool: &PgPool, event: Event, user_id: Option<Uuid>) {
 /// Record an event in the transaction of the change that it reports, then
 /// commit. The change and the row are stored together or not at all. The log
 /// line follows the commit, so a change that was rolled back has no line.
-pub async fn commit(
+pub async fn commit_with_event(
     mut tx: Transaction<'_, Postgres>,
     event: Event,
     user_id: Option<Uuid>,
 ) -> Result<(), sqlx::Error> {
-    insert(&mut *tx, event, user_id).await?;
+    store(&mut *tx, event, user_id).await?;
     tx.commit().await?;
     log(event, user_id);
     Ok(())
@@ -104,6 +144,24 @@ fn log(event: Event, user_id: Option<Uuid>) {
         user_id = user_id.map(tracing::field::display),
         limit = event.limit(),
     );
+}
+
+/// Insert the row of an event, unless it is a refusal over the row limit.
+/// Then the database is not used.
+async fn store(
+    db: impl PgExecutor<'_>,
+    event: Event,
+    user_id: Option<Uuid>,
+) -> Result<(), sqlx::Error> {
+    if let Event::RateLimited { limit } = event
+        && !REFUSALS
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .admit(limit, user_id, Instant::now())
+    {
+        return Ok(());
+    }
+    insert(db, event, user_id).await
 }
 
 async fn insert(
@@ -124,29 +182,71 @@ async fn insert(
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
 
     use super::*;
     use crate::auth::users::tests::add;
 
-    const ALL: [Event; 12] = [
-        Event::SignUp,
-        Event::SignIn,
-        Event::SignInFailed,
-        Event::SignOut,
-        Event::RecoveryCodeUsed,
-        Event::RecoveryCodesRenewed,
-        Event::StepUpFailed,
-        Event::EmailChangeRequested,
-        Event::EmailVerified,
-        Event::PasswordReset,
-        Event::RateLimited { limit: "per_ip" },
-        Event::InviteCreated,
-    ];
+    /// The event after `event` in the list of section 9. The `match` has no
+    /// wildcard, so a new variant does not compile until it has a place here.
+    fn after(event: Event) -> Option<Event> {
+        Some(match event {
+            Event::SignUp => Event::SignIn,
+            Event::SignIn => Event::SignInFailed,
+            Event::SignInFailed => Event::SignOut,
+            Event::SignOut => Event::RecoveryCodeUsed,
+            Event::RecoveryCodeUsed => Event::RecoveryCodesRenewed,
+            Event::RecoveryCodesRenewed => Event::StepUpFailed,
+            Event::StepUpFailed => Event::EmailChangeRequested,
+            Event::EmailChangeRequested => Event::EmailVerified,
+            Event::EmailVerified => Event::PasswordReset,
+            Event::PasswordReset => Event::RateLimited { limit: "per_ip" },
+            Event::RateLimited { .. } => Event::InviteCreated,
+            Event::InviteCreated => return None,
+        })
+    }
+
+    fn all() -> Vec<Event> {
+        std::iter::successors(Some(Event::SignUp), |event| after(*event)).collect()
+    }
+
+    #[test]
+    fn a_pair_of_limit_and_user_gets_one_row_each_minute() {
+        let mut refusals = Refusals::default();
+        let start = Instant::now();
+        let ravi = Some(Uuid::from_u128(1));
+        let asha = Some(Uuid::from_u128(2));
+        assert!(refusals.admit("per_account", ravi, start));
+        let late = start + Duration::from_secs(59);
+        assert!(!refusals.admit("per_account", ravi, late));
+        // Another user, no user and another limit each have their own minute.
+        assert!(refusals.admit("per_account", asha, late));
+        assert!(refusals.admit("per_account", None, late));
+        assert!(refusals.admit("per_ip", ravi, late));
+        assert!(refusals.admit("per_account", ravi, start + REFUSAL_ROW_EVERY));
+    }
+
+    #[test]
+    fn the_memory_of_refusals_is_bounded() {
+        let mut refusals = Refusals::default();
+        let start = Instant::now();
+        let user = |n: usize| Some(Uuid::from_u128(n as u128));
+        for n in 0..MAX_REFUSAL_KEYS {
+            assert!(refusals.admit("per_account", user(n), start));
+        }
+        let one_more = user(MAX_REFUSAL_KEYS);
+        assert!(!refusals.admit("per_account", one_more, start));
+        assert!(!refusals.admit("per_account", user(0), start));
+        assert_eq!(refusals.0.len(), MAX_REFUSAL_KEYS);
+        // A minute later the old pairs make room.
+        let later = start + REFUSAL_ROW_EVERY;
+        assert!(refusals.admit("per_account", one_more, later));
+        assert_eq!(refusals.0.len(), 1);
+    }
 
     #[sqlx::test]
     async fn the_table_takes_each_event_of_the_spec(pool: PgPool) {
-        for event in ALL {
+        for event in all() {
             insert(&pool, event, None).await.unwrap();
         }
         let rows = sqlx::query!("SELECT event, limit_name FROM security_events ORDER BY id")
@@ -157,7 +257,7 @@ mod tests {
             .iter()
             .map(|row| (row.event.as_str(), row.limit_name.as_deref()))
             .collect();
-        let expected: Vec<_> = ALL.iter().map(|e| (e.name(), e.limit())).collect();
+        let expected: Vec<_> = all().iter().map(|e| (e.name(), e.limit())).collect();
         assert_eq!(stored, expected);
     }
 
@@ -209,7 +309,11 @@ mod tests {
         // No such user, so the insert of the event fails.
         let other = Uuid::from_u128(1);
         assert_ne!(user, other);
-        assert!(commit(tx, Event::SignUp, Some(other)).await.is_err());
+        assert!(
+            commit_with_event(tx, Event::SignUp, Some(other))
+                .await
+                .is_err()
+        );
         let users = sqlx::query_scalar!(r#"SELECT count(*) AS "n!" FROM users"#)
             .fetch_one(&pool)
             .await
@@ -217,12 +321,13 @@ mod tests {
         assert_eq!(users, 0);
     }
 
-    /// Source files under `dir` that name the `security` log target.
-    fn with_the_target(dir: &Path, found: &mut Vec<String>) {
+    /// Source files under `dir` that name the `security` log target, as paths
+    /// relative to `src`.
+    fn with_the_target(src: &Path, dir: &Path, found: &mut Vec<PathBuf>) {
         for entry in std::fs::read_dir(dir).unwrap() {
             let path = entry.unwrap().path();
             if path.is_dir() {
-                with_the_target(&path, found);
+                with_the_target(src, &path, found);
             } else if path.extension().is_some_and(|ext| ext == "rs") {
                 // Without white space, so a line break does not hide it.
                 let text: String = std::fs::read_to_string(&path)
@@ -230,7 +335,7 @@ mod tests {
                     .split_whitespace()
                     .collect();
                 if text.contains("target:\"security\"") {
-                    found.push(path.file_name().unwrap().to_string_lossy().into_owned());
+                    found.push(path.strip_prefix(src).unwrap().to_owned());
                 }
             }
         }
@@ -238,14 +343,12 @@ mod tests {
 
     #[test]
     fn only_this_module_logs_to_the_security_target() {
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let mut found = Vec::new();
-        with_the_target(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
-            &mut found,
-        );
+        with_the_target(&src, &src, &mut found);
         assert_eq!(
             found,
-            ["security_log.rs"],
+            [Path::new("auth").join("security_log.rs")],
             "record a security event with auth::security_log, not with a log line of its own"
         );
     }

@@ -15,8 +15,7 @@ This spec gives the sign-in contract for Alpha 1: tables, routes, bodies, status
 | `GET /api/v1/auth/session` | "Sign out on all devices" (`POST /api/v1/auth/logout-all`): question S1 |
 | Recovery codes: a set at sign-up, a new set on request, use of a code to set a new password | Account deletion, inactive-account deletion and the `410 account_deleted` response (bead OtherTongue-uei.26) |
 | An optional email address, its verification, and password reset by email | An admin action log (bead OtherTongue-8ul.1, Phase 5) |
-| Rate limits, the hash queue, the `Origin` check, `Cache-Control: no-store` | A role grant or removal. Sign-up gives `student` and no other role. |
-| The `security_events` table and its log lines (section 9) | |
+| Rate limits, the hash queue, the `Origin` check, `Cache-Control: no-store`, the security log (section 9) | A role grant or removal. Sign-up gives `student` and no other role. |
 
 ## 2. Conventions
 
@@ -172,7 +171,7 @@ One background task runs at API start and then each hour (bead OtherTongue-uei.3
 - email tokens with `expires_at <= now()` (bead OtherTongue-uei.41 adds this statement);
 - security events with `created_at <= now() - interval '90 days'` (bead OtherTongue-uei.17). The security log is kept 90 days ([reviewer notice](../legal/reviewer-notice.md), open point 6).
 
-It keeps invites, so `used_by` stays. A failure goes to the log at `error`. The task tries again at the next hour.
+It keeps invites, because sign-up reads `used_by` to answer a repeat (section 5.2, step 3). A failure goes to the log at `error`. The task tries again at the next hour.
 
 ### 4.6 `security_events` (bead OtherTongue-uei.17)
 
@@ -184,7 +183,7 @@ It keeps invites, so `used_by` stays. A failure goes to the log at `error`. The 
 | `limit_name` | `text` | The name of the limit that refused a request. `CHECK ((limit_name IS NOT NULL) = (event = 'rate_limited'))` |
 | `created_at` | `timestamptz not null` | Default `now()`. Index. |
 
-Deletion of a user keeps its rows and sets their `user_id` to null. So the record of what happened stays until section 4.5 deletes it, with no link to a person. The table holds no username, email address, password, token, invite code, recovery code, cookie value, IP address or user agent (section 2, rule 8, and ADR-0004 section 4). A bead that adds an event name adds a migration that extends the `CHECK`.
+Deletion of a user keeps its rows and sets their `user_id` to null. So the record of what happened stays until section 4.5 deletes it, with no link to a person. The table holds no username, email address, password or token. It holds no invite code, recovery code or cookie value. It holds no IP address or user agent (section 2, rule 8, and ADR-0004 section 4). A bead that adds an event name adds a migration that extends the `CHECK`.
 
 ## 5. Routes
 
@@ -477,13 +476,19 @@ Each new code is a variant of `ApiError`. The unit test of `error.rs` lists it.
 
 ## 9. Security log
 
-Each event below is one row of `security_events` (section 4.6) and one `info` log line. The line has `target: "security"`, the field `event` and, when known, `user_id`. It has no other field, except `limit` on `rate_limited`. The row holds the same values. Its column for `limit` is `limit_name`.
+Each event below is one row of `security_events` (section 4.6) and one `info` log line. Rule 4 limits the rows of `rate_limited`. The line has `target: "security"`, the field `event` and, when known, `user_id`. It has no other field, except `limit` on `rate_limited`. The row holds the same values. Its column for `limit` is `limit_name`.
 
 The module [`apps/api/src/auth/security_log.rs`](../../apps/api/src/auth/security_log.rs) writes both. No other code logs to the target `security`, and a test checks this. Each API bead records the events of its own routes with this module.
 
 1. An event of a change that the database stores in a transaction goes in the same transaction: `sign_up`, `sign_in` and `invite_created`. If the row cannot be stored, the change does not happen. The log line follows the commit.
 2. `sign_in_failed` and `sign_out` are stored after the request did its work. If the row cannot be stored, the answer does not change. The API logs the failure at `error`, and the line with `target: "security"` is still there.
 3. A bead that adds a route picks rule 1 or rule 2 for each of its events.
+4. `rate_limited` follows rule 2, but not each refusal gets a row. A refusal costs little work, so one client could fill the disk with rows.
+   - The module stores at most one row for each pair of limit name and `user_id` in 60 seconds. All refusals of a limit with no `user_id` share one pair.
+   - It remembers at most 256 pairs. When all 256 got a row in the last 60 seconds, a new pair gets no row.
+   - A refusal with no row makes no database write. Each refusal still writes its log line.
+   - The memory is in one API process, and a restart clears it.
+   - A route passes each refusal to the module and filters nothing.
 
 | `event` | When |
 |---|---|
@@ -494,7 +499,7 @@ The module [`apps/api/src/auth/security_log.rs`](../../apps/api/src/auth/securit
 | `step_up_failed` | A wrong `current_password` |
 | `email_change_requested` / `email_verified` | Sections 5.8 and 5.9 |
 | `password_reset` | Section 5.10, reset confirm |
-| `rate_limited` | Each refusal of section 6.2. The field `limit` has the limit name. The line has no key. |
+| `rate_limited` | Each refusal of section 6.2 (rows: rule 4). The field `limit` has the limit name. The line has no key. |
 | `invite_created` | The command of section 10 makes an invite code. The line has no `user_id` and no code. |
 
 ## 10. Admin command: make an invite code (bead OtherTongue-uei.35)
@@ -533,7 +538,7 @@ uei.35 ── fx8t.6 ── uei.37
 | OtherTongue-uei.36 | Sign-up without the session, email verification and recovery codes (`SessionInfo` without `recovery_codes_left`); password rules; breached list; hash queue; the auth router with its body limit and `Cache-Control`; new error codes | 2, 3.2, 3.3, 3.5, 5.0, 5.1, 5.2, 6.3, 8 |
 | OtherTongue-uei.37 | Migration of 4.2; cookies; the session at sign-up (5.2, step 5.6); login; logout; session route; `CurrentUser`; the public-route test; the cleanup task; `OT_PUBLIC_ORIGIN` required | 3.4, 4.2, 4.5, 5.3, 5.4, 5.5, 7, 9 |
 | OtherTongue-uei.38 | `Origin` check; `Cache-Control` on all `/api/`; the Caddy header split | 5.11 |
-| OtherTongue-uei.39 | Client IP and `OT_TRUSTED_PROXY`; all limits; the limit tests | 6, 9 (`rate_limited`) |
+| OtherTongue-uei.39 | Client IP and `OT_TRUSTED_PROXY`; all limits; the limit tests. Each refusal goes to the security log module, which limits the rows (section 9, rule 4). | 6, 9 (`rate_limited`) |
 | OtherTongue-uei.40 | Migration of 4.3; codes at sign-up; recover; new set; `recovery_codes_left` | 4.3, 5.1, 5.6 |
 | OtherTongue-uei.41 | Migration of 4.4; verification at sign-up; email route; verify; reset request and confirm | 4.4, 4.5, 5.7, 5.8, 5.9, 5.10 |
 | OtherTongue-uei.44 | Sign-up, sign-in and sign-out screens; session state | 5.1, 5.2, 5.3, 5.4, 5.5, 6.5 (rule 4), 8 |

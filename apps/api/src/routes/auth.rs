@@ -185,7 +185,7 @@ pub(crate) async fn signup(
     )
     .await?;
     let cookies = set_cookies(&state, &started)?;
-    security_log::commit(tx, Event::SignUp, Some(user_id)).await?;
+    security_log::commit_with_event(tx, Event::SignUp, Some(user_id)).await?;
 
     Ok((
         StatusCode::CREATED,
@@ -297,7 +297,7 @@ pub(crate) async fn login(
         users::replace_password_hash(&mut tx, user_id, old, new).await?;
     }
     let cookies = set_cookies(&state, &started)?;
-    security_log::commit(tx, Event::SignIn, Some(user_id)).await?;
+    security_log::commit_with_event(tx, Event::SignIn, Some(user_id)).await?;
 
     Ok((
         StatusCode::OK,

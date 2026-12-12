@@ -716,7 +716,7 @@ Sign-up needs an invite code ([sign-in spec](specs/auth.md) section 10). Each co
 
 A code expires after 14 days. To choose another time, add `--days <1 to 90>` at the end of the command. The database keeps only a hash of the code, so no command can show it again. If you lose a code, make a new one.
 
-The command also writes one log line with `invite_created`. It shows in your terminal, not in the container log. The command also writes this event to the security log in the database ([sign-in spec](specs/auth.md) section 9). If the command prints server log lines and no code, the API image is older than this command: deploy a newer [release](#make-a-release).
+The command also writes one log line with `invite_created`. It shows in your terminal, not in the container log. The event also goes to the security log in the database ([sign-in spec](specs/auth.md) section 9). If the command prints server log lines and no code, the API image is older than this command: deploy a newer [release](#make-a-release).
 
 ## Minimum app build
 

@@ -8,7 +8,7 @@ mod common;
 
 use axum::Router;
 use axum::http::StatusCode;
-use common::{Reply, json_request, request, send, set_cookie};
+use common::{Reply, json_request, login, request, send, session_cookie, set_cookie};
 use othertongue_api::auth::invite::{self, ValidDays};
 use othertongue_api::state::AppState;
 use serde_json::json;
@@ -56,12 +56,6 @@ async fn sign_up(app: &Router, code: &str, username: &str) -> Reply {
     send(app.clone(), json_request(&body)).await
 }
 
-async fn log_in(app: &Router, username: &str, password: &str) -> Reply {
-    let body = json!({ "username": username, "password": password });
-    let request = request("POST", "/api/v1/auth/login", Some(&body), None);
-    send(app.clone(), request).await
-}
-
 async fn log_out(app: &Router, cookie: &str) -> Reply {
     let request = request(
         "POST",
@@ -82,10 +76,6 @@ fn user_id(reply: &Reply, path: &str) -> Uuid {
         .unwrap()
 }
 
-fn session_cookie(reply: &Reply) -> String {
-    set_cookie(reply, "__Host-ot_session").unwrap().0
-}
-
 /// Make each insert into `security_events` fail.
 async fn break_the_log(pool: &PgPool) {
     sqlx::query("DROP TABLE security_events")
@@ -104,11 +94,11 @@ async fn each_request_writes_one_row_without_a_name_or_a_secret(pool: PgPool) {
     let id = user_id(&signed_up, "/session/user_id");
     assert_eq!(events(&pool).await, [("sign_up".into(), Some(id))]);
 
-    let wrong = log_in(&app, USERNAME, "marker-wrong-1234").await;
+    let wrong = login(app.clone(), USERNAME, "marker-wrong-1234", None).await;
     assert_eq!(wrong.status, StatusCode::UNAUTHORIZED);
-    let unknown = log_in(&app, "marker-nobody-81bc", PASSWORD).await;
+    let unknown = login(app.clone(), "marker-nobody-81bc", PASSWORD, None).await;
     assert_eq!(unknown.status, StatusCode::UNAUTHORIZED);
-    let right = log_in(&app, USERNAME, PASSWORD).await;
+    let right = login(app.clone(), USERNAME, PASSWORD, None).await;
     assert_eq!(right.status, StatusCode::OK);
     let out = log_out(&app, &session_cookie(&right)).await;
     assert_eq!(out.status, StatusCode::NO_CONTENT);
@@ -183,17 +173,17 @@ async fn a_failed_insert_stops_a_sign_in_and_changes_no_other_answer(pool: PgPoo
     let code = invite_code(&pool).await;
     let signed_up = sign_up(&app, &code, USERNAME).await;
     let cookie = session_cookie(&signed_up);
-    let before = log_in(&app, "marker-nobody-81bc", PASSWORD).await;
+    let before = login(app.clone(), "marker-nobody-81bc", PASSWORD, None).await;
     break_the_log(&pool).await;
 
     // Sign-in stores the session and the event together.
-    let right = log_in(&app, USERNAME, PASSWORD).await;
+    let right = login(app.clone(), USERNAME, PASSWORD, None).await;
     assert_eq!(right.status, StatusCode::INTERNAL_SERVER_ERROR);
     assert!(set_cookie(&right, "__Host-ot_session").is_none());
     assert_eq!(count(&pool, "sessions").await, 1);
 
     for name in [USERNAME, "marker-nobody-81bc"] {
-        let failed = log_in(&app, name, "marker-wrong-1234").await;
+        let failed = login(app.clone(), name, "marker-wrong-1234", None).await;
         assert_eq!(failed.status, before.status, "{name}");
         assert_eq!(failed.body, before.body, "{name}");
     }

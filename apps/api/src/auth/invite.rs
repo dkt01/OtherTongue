@@ -136,7 +136,7 @@ pub async fn create(pool: &PgPool, days: ValidDays) -> Result<NewInvite, CreateI
     .fetch_one(&mut *tx)
     .await
     .map_err(store_error)?;
-    security_log::commit(tx, Event::InviteCreated, None)
+    security_log::commit_with_event(tx, Event::InviteCreated, None)
         .await
         .map_err(store_error)?;
     Ok(NewInvite { code, expires_at })
