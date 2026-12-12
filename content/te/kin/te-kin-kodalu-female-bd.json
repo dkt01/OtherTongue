@@ -20,8 +20,8 @@
       "supports": ["existence"]
     }
   ],
-  "questions": [],
-  "note": "P6: D13 asked this case with a question mark and the speaker answered only \"correct\". Seed spelling కోడులు; the usual spelling is కోడలు. The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "questions": ["B2-05"],
+  "note": "P6: D13 asked this case with a question mark and the speaker answered only \"correct\". Seed spelling కోడులు; the usual spelling is కోడలు. The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16). B2-05d asks if this is the word for a niece.",
   "verification": {
     "state": "draft",
     "reviewer": null,

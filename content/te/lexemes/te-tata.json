@@ -13,7 +13,7 @@
   "region_notes": null,
   "tags": ["family"],
   "sources": [],
-  "note": "Not in the seed list. Batch 1 C5: తాత is used as well as తాతయ్య; the speaker prefers తాతయ్య. Register is the default, not from the speaker. Added by bead i3w.18; te-thathayya has no synonym link to it yet.",
+  "note": "Not in the seed list. Batch 1 C5: తాత is used as well as తాతయ్య; the speaker prefers తాతయ్య. Register is the default, not from the speaker.",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -22,5 +22,6 @@
     "reopened": []
   },
   "revision": 1,
-  "questions": ["B2-09"]
+  "questions": ["B2-09"],
+  "synonyms": ["te-thathayya"]
 }

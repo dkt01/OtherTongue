@@ -3,7 +3,7 @@
   "type": "kin-rule",
   "id": "te-kin-thathayya-ff-mf",
   "language": "te",
-  "paths": ["F.F", "M.F"],
+  "paths": ["F.F"],
   "speaker": "any",
   "rel_age_to_speaker": "any",
   "terms": [
@@ -25,7 +25,7 @@
     }
   ],
   "questions": ["B2-09"],
-  "note": "C5: తాతయ్య is the speaker's preference, both తాతయ్య and తాత are common. One word for both sides is assumed (B2-09a). The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "note": "C5: తాతయ్య is the speaker's preference, both తాతయ్య and తాత are common. C5 asked about the mother's father too, but the answer did not say whether the word is the same for both sides, so this rule covers F.F only; M.F is a separate rule (B2-09a). The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -36,7 +36,7 @@
         "item": "C5",
         "reviewer": "ns-1",
         "covers": ["kin-term"],
-        "targets": ["F.F", "M.F"],
+        "targets": ["F.F"],
         "revision": 1
       }
     ],

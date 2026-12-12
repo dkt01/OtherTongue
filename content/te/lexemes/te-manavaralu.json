@@ -13,7 +13,7 @@
   "region_notes": null,
   "tags": ["family"],
   "sources": [],
-  "note": "Not in the seed list, which has మనమరాలు (te-manamaralu). Batch 1 D17: both are used. Batch 2 B2-10b asks which is more common. Register is the default, not from the speaker. Added by bead i3w.18.",
+  "note": "Not in the seed list, which has మనమరాలు (te-manamaralu). Batch 1 D17: both are used. Batch 2 B2-10b asks which is more common. Register is the default, not from the speaker.",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -22,5 +22,6 @@
     "reopened": []
   },
   "revision": 1,
-  "questions": ["B2-10"]
+  "questions": ["B2-10"],
+  "synonyms": ["te-manamaralu"]
 }
