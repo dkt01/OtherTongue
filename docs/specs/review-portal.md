@@ -97,7 +97,7 @@ To be completed by architect-frontend with the build beads. These points are fix
 
 ## 9. Admin commands
 
-To be completed: the arguments, the output and the exit codes (as auth spec section 10, rule 4). Also the audit event of each command, its place, and the steps for [deploy.md](../deploy.md). The command list is ADR-0016 section 8. Fixed: audit events hold no answer or comment text. `review purge` deletes each event 90 days after its time. The human has not yet confirmed these 90 days (ADR-0016 section 8, rule 1, and "Questions for the human"). `review export void` and `review export applied` refuse an export ID with no export record.
+To be completed: the arguments, the output and the exit codes (as auth spec section 10, rule 4). Also the audit event of each command, its place, and the steps for [deploy.md](../deploy.md). The command list is ADR-0016 section 8. Fixed: audit events hold no answer or comment text. `review purge` deletes each event 90 days after its time. The human confirmed these 90 days (ADR-0016 section 8, rule 1). `review export void` and `review export applied` refuse an export ID with no export record.
 
 ## 10. Retention
 
@@ -131,8 +131,7 @@ To be completed: a table that maps each section to a bead, as in auth spec secti
 2. The table shape that keeps a role ID after account deletion, and `reviewer grant --rebind`.
 3. Whether an applied date can be corrected, and how.
 4. The JSON shape of the question cells and the context for each category.
-5. The shorter reviewer session, if the human wants it (ADR-0016, "Questions for the human").
-6. The order of the idempotency replay and the `409 item_exported` check. A retry of an answer that the server stored before the export gets `200`.
+5. The order of the idempotency replay and the `409 item_exported` check. A retry of an answer that the server stored before the export gets `200`.
 
 ## Links
 

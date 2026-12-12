@@ -64,7 +64,7 @@ The review portal is a lazy `/review` route in the PWA. It is a front end over t
 3. **Role IDs.** A role ID matches the pattern of ADR-0008 section 11, rule 1. One account has at most one role ID. ADR-0008 section 11, rule 5 says that a role ID is never used for another person. So the API never gives a role ID to another account, also after the first account is deleted. There is one exception. `reviewer grant --rebind` gives the role ID to a new account of the same person, for example after the person deleted the old account. The admin checks that it is the same person before the command. The spec gives the table shape that keeps this.
 4. **Every route checks the role.** Each review route takes `RequireRole<Reviewer>`. A user with no `reviewer` role gets `403 forbidden`. A test calls each review route as a signed-in user with no `reviewer` role and expects `403 forbidden`. The deny-by-default test lists no review route as public (ADR-0004 section 7, row "Checks", and auth spec section 7.2). The API reads roles from the database on each request (ADR-0004 section 7, row "Freshness"). So a revoke has effect on the next request.
 5. **Object checks.** A reviewer reads and writes only the assignments, answers and comments of that reviewer. Any other assignment, item, answer or comment gives `404 not_found`, never `403`. So a reviewer cannot learn that another object exists.
-6. **Session.** Option A (bead OtherTongue-fx8t.1) gives a reviewer the learner limits: 30 days idle, 90 days at most (ADR-0004 section 4). The security consult suggested a shorter limit for reviewers (SHOULD). The human did not decide on it. V1 as proposed does not take the shorter limit. It is an open question for the human (see "Questions for the human"). The admin has no web session in v1. So the shorter admin limit of ADR-0004 has no route to protect yet.
+6. **Session.** Option A (bead OtherTongue-fx8t.1) gives a reviewer the learner limits: 30 days idle, 90 days at most (ADR-0004 section 4). The security consult suggested a shorter limit for reviewers (SHOULD). The human decided to keep the learner limits in v1 (2026-12-12). The admin has no web session in v1. So the shorter admin limit of ADR-0004 has no route to protect yet.
 7. **Roles in the session.** `GET /api/v1/auth/session` returns `reviewer` in `roles` (auth spec section 5.1). The client shows `/review` only to a user with that role.
 
 ### 4. Data model
@@ -142,7 +142,7 @@ All commands are subcommands of the API binary, as `invite create` (auth spec se
    - the user ID of the reviewer account (the `users` key), for a grant or a revoke only.
    - the row count and the UTC time.
 
-   An event holds no answer text and no comment text. `review purge` deletes each event 90 days after its time. The author chose these 90 days ("Questions for the human", question 2). A command has no signed-in user, so the event has no admin user ID. A grant or revoke is a role change in the security log (ADR-0004 section 4, row "Security log", and auth spec section 9). The security log has no column for an export ID or a count. So the spec decides where the export and purge events go.
+   An event holds no answer text and no comment text. `review purge` deletes each event 90 days after its time. The human confirmed these 90 days (2026-12-12). A command has no signed-in user, so the event has no admin user ID. A grant or revoke is a role change in the security log (ADR-0004 section 4, row "Security log", and auth spec section 9). The security log has no column for an export ID or a count. So the spec decides where the export and purge events go.
 2. **No export rate limit.** The security consult asked for an export rate limit (SHOULD). It is for an HTTP export route. V1 has no such route, because the export needs shell access to the host. The admin page of bead OtherTongue-fx8t.37 must add a rate limit if it comes.
 
 ### 9. Export
@@ -170,7 +170,7 @@ All commands are subcommands of the API binary, as `invite create` (auth spec se
    3. Run `review export create`. The new export holds the answers and comments of the other reviewers only.
    4. If the human applied a voided file and did not push it, the human discards that change and applies the new file.
 
-   Answers merged into `main` stay there (rule 6). Text in a pushed branch or a closed PR can stay readable on GitHub, under the licence. The admin does not promise to remove it.
+   Answers merged into `main` stay there (rule 6). Text in a pushed branch or a closed PR can stay readable on GitHub. The admin does not promise to remove it.
 5. The portal has no device ID of its own and no analytics. Logs hold user IDs, never answer text. The proxy log is kept at most 14 days (ADR-0013).
 6. Answers in a batch file on `main` are public and stay (reviewer notice, "The licence cannot be taken back").
 7. **Copy and stop future use.** The reviewer notice gives the reviewer these two rights. The admin does them by hand, within 30 days:
@@ -212,11 +212,6 @@ A table with two or more answer columns cannot go into a set. On 2026-12-12 no t
     - The notice must name the exported marks (pair and export ID, no answer text). They are kept after purge and deleted with the account (section 4, rule 7).
     - The 90-day rule for replaced answer versions (section 10, rule 1).
     - The row "Security log" names the audit events of the admin commands (section 8, rule 1).
-
-## Questions for the human
-
-1. **Shorter reviewer session.** The security consult suggested a session limit for reviewers that is shorter than the learner limits (SHOULD). V1 as proposed uses the learner limits (section 3, rule 6). Do you want a shorter limit? If yes, bead OtherTongue-fx8t.8 adds it to the spec.
-2. **Keep time of audit events.** The author chose 90 days for the audit events of the admin commands (section 8, rule 1). No human chose it. Is 90 days right?
 
 ## Revisit when
 
