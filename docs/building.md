@@ -467,6 +467,7 @@ Cross-entry checks (they run on the files that passed the checks on each file):
 - Kin rules: path grammar, normal form, sex of W and H steps, prefix against `rel_age_to_speaker`, duplicate meaning, `basis` rules, vocative forms, and unique scripts of kin-term lexemes (H11).
 - Verification: states, role kinds, and evidence. Each evidence row must exist in the batch files of the `review` folder, be answered, and match the reviewer. Coverage with `reopened` and the batch file header lines and row IDs are checked too.
 - Sources and regions: author, `url` and deny list, region claims and `region_notes`.
+- Question IDs: each item in `questions` is a batch, spec or `pending-*` ID. See [Question IDs](#question-ids).
 - Lessons: the track, unit, lesson, note and script item checks. [specs/lessons.md](specs/lessons.md) section 6 lists each error and warning. The akshara rules are in `@othertongue/lang-te/akshara`.
 
 Output and exit codes:
@@ -485,6 +486,17 @@ Output and exit codes:
   - A `shipped-ids.json` at the base that is not valid.
   - An unexpected failure of the tool.
 
+#### Question IDs
+
+The syntax tells the kind of an ID ([ADR-0008](adr/0008-content-schema.md) section 3). These checks run with and without a base.
+
+| Kind | What is an error |
+|---|---|
+| Batch, for example `B2-01` | A batch file with that number exists, and the ID names none of its rows. An ID with no letter (`B2-01`) names the row with that ID and each row with that ID and one letter. An ID with a letter (`B2-01a`) names that row only. |
+| Batch, with no batch file for the number | The ID is not in the planned-question table. The table is [specs/kinship.md](specs/kinship.md) section 9, and the validator reads it from the heading `## 9.`. An ID in the table gives a warning. |
+| Spec: `spec-rom-`, `spec-kin-`, `spec-kbd-` | The part after the prefix is not a whole word in `romanization.md`, `kinship.md` or `keyboard.md` of `docs/specs/`. So `R1` does not match `R13`. A part that is a batch question ID is also an error. |
+| Pending: `pending-*` | None. The schema pattern is the only check. |
+
 #### Rules against a base commit
 
 `--base <git ref>` reads the records, the batch files of the `review` folder and `shipped-ids.json` of the content folder at that commit with `git`. Then it compares the content in your folder with them. To check your branch, run `git fetch origin`, then `npm run content:validate -- --base origin/main`. Rebase on `origin/main` first. If you do not, newer changes on `main` can show as errors.
@@ -501,6 +513,9 @@ Output and exit codes:
 | Demotion (change rule 5) | A `native-verified` item that gets a `reopened` item and keeps its state. A new `reviewer` or `promoted_by` while the state stays `native-verified`. |
 | Promotion (change rule 8) | A new file in `native-verified`. A promotion that changes more than `state`, `reviewer` and `promoted_by` in `verification`. |
 | Shipped items (change rule 7) | A shipped item that is `draft`. See [Shipped and retired items](#shipped-and-retired-items). |
+| Closing a question (change rule 9) | A batch question ID leaves `questions`, and it is not replaced. One of its rows is not answered, or no `evidence` item of the record cites one of its rows. |
+| Replacing a question (change rule 10) | A batch question ID leaves `questions` for a new batch or `pending-*` ID in the same record, and each of its rows is answered. Then only closing it is allowed. |
+| Empty `covers` (section 10, evidence item) | A new evidence item with an empty `covers`, unless its row belongs to a question that the same change closes. |
 | Frozen items (section 2, retired items rule 6, and change rule 12) | Any change to a superseded record or form, except a new `superseded_by` value. |
 | Retired forms (section 2, retired items rule 5) | A lexeme gets `superseded_by`, and one of its shipped forms does not. |
 | Shipped IDs (section 2, retired items rule 9) | A removed entry of `shipped-ids.json`, or a changed `first_pack`. A missing file at the base counts as empty. |
@@ -509,6 +524,8 @@ Output and exit codes:
 | Batch file tables, rows and files (batch file rule 5) | A deleted batch file. A removed table. A table header row that changes (tables match by position and header text). A base row that is removed, moved to another table, or has a changed row ID. A new row with a filled answer cell. A change to a cell that is not an answer cell, or to any cell of a frozen row (a row with an answer at the base). A fill of only some answer cells of an open row. |
 
 The batch file rules cover the text batch files (`**Batch:** <n>`). Audio batch files (`A<n>`) have their own rules ([Audio rules](#audio-rules)). The repair of a duplicate is not done yet, so any change of a `**Batch:**` line or of a row ID is an error. PR #54 already puts the one-time edit of batch 2 on `main`. The validator has no exception for it. Every compare trims each cell and collapses runs of spaces, so a change of format alone is not an error.
+
+You can always remove a spec or `pending-*` question ID. A change of `questions` is a content change.
 
 A content change is any change of the parsed JSON, with these exceptions:
 
@@ -614,7 +631,6 @@ Notes:
 #### Not done yet
 
 - The rest of check 9:
-  - Question ID kinds, and closing and replacing a question (bead OtherTongue-i3w.57).
   - Repair of a duplicate and the audio open-row fill (bead OtherTongue-i3w.58). Until then, a changed `**Batch:**` line or row ID in a text batch file is an error.
   - The verification report and the list of items that are ready for `native-verified` (bead OtherTongue-i3w.59).
   - The git-history warning and the re-promotion history (bead OtherTongue-i3w.60).
@@ -889,7 +905,7 @@ If a push run has no usable base, find the last commit on `main` that passed the
 
 Each push to `main` has its own concurrency group, so a later push does not cancel or replace an earlier run. On a pull request, a new run cancels the older run for the same ref. A release run has a group named by its tag.
 
-The pre-commit hook `content-validate` runs without `--base`. It checks the whole tree, but it skips `content/seed/` and `content/plans/`. It also runs when a file with an audio extension changes outside `spikes/` (rule 4.8.7 of the [audio rules](#audio-rules)).
+The pre-commit hook `content-validate` runs without `--base`. It checks the whole tree, but it skips `content/seed/` and `content/plans/`. It also runs when a file with an audio extension changes outside `spikes/` (rule 4.8.7 of the [audio rules](#audio-rules)). It also runs when `romanization.md`, `kinship.md` or `keyboard.md` of `docs/specs/` changes, because [question IDs](#question-ids) name them.
 
 Do not rename a job unless you also change the branch ruleset.
 

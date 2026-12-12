@@ -1,8 +1,8 @@
 /**
  * The rules for the `evidence` and `reopened` items that a change adds (ADR-0008 section 14,
- * check 9): change rule 6, the evidence target rule of section 10, kin rule 7 of section 7 and
- * the warning of batch file rule 6. They run only on added items, so an item of the base stays
- * valid when the record or the batch file changes later.
+ * check 9): change rule 6, the evidence target rule of section 10, the rule for an empty `covers`
+ * (section 10), kin rule 7 of section 7 and the warning of batch file rule 6. They run only on
+ * added items, so an item of the base stays valid when the record or the batch file changes later.
  */
 import { isDeepStrictEqual } from 'node:util';
 import { aksharas } from '@othertongue/lang-te/text';
@@ -110,13 +110,15 @@ function checkCitedRow(
 
 /**
  * Run the rules on the items that one record adds. `base` is undefined for a new file, so every
- * item of a new file is added. `batches` holds the batch files of the base.
+ * item of a new file is added. `batches` holds the batch files of the base. `closed` holds the
+ * rows of the questions that this change closes.
  */
 export function checkAdded(
   { file, rec }: VersionedFile,
   base: Json | undefined,
   batches: BatchSet,
   corpus: Corpus,
+  closed: Set<string>,
   report: Report,
 ): void {
   const old = (base?.verification ?? {}) as Partial<Verification>;
@@ -130,6 +132,12 @@ export function checkAdded(
     const fail = (field: string, problem: string) =>
       report.error(file, rec.id, `verification.evidence[${i}].${field}`, problem);
     if (item.revision !== rec.revision) fail('revision', wrongRevision(item.revision));
+    if (item.covers.length === 0 && !closed.has(item.item)) {
+      fail(
+        'covers',
+        `new evidence: covers is empty, so the item must close a question: remove from questions an ID that names row ${item.item} (change rule 9)`,
+      );
+    }
     const valid = new Set(item.covers.flatMap((aspect) => targetsFor(aspect, rec)));
     for (const target of item.targets ?? []) {
       if (valid.has(target)) continue;
