@@ -23,7 +23,10 @@ export const USAGE =
  * list for any other path, so a mistyped route would give an image with the wrong name.
  */
 const APP_ROUTE =
-  /^\/(?:(?:(?:lessons|script)(?:\/[a-z0-9-]{1,64})?|lesson\/[a-z0-9-]{1,64})\/?)?$/;
+  /^\/(?:(?:(?:lessons|script)(?:\/[a-z0-9-]{1,64})?|lesson\/[a-z0-9-]{1,64})\/?|sign-in|sign-up|settings)?$/;
+
+/** These pages show to a person who is not signed in. */
+export const isSignedOutRoute = (route: string) => route === '/sign-in' || route === '/sign-up';
 
 /**
  * `script` and `/script` are the same route, and `home` is `/`. Git Bash on Windows changes an
@@ -34,8 +37,8 @@ export function normalizeRoute(input: string): string {
   const route = input.startsWith('/') ? input : `/${input}`;
   if (!APP_ROUTE.test(route)) {
     throw new Error(
-      `Not a route of the app: ${input}. Use home, lessons, lessons/<id>, script, script/<id> or ` +
-        'lesson/<id>. In Git Bash, do not start it with "/".',
+      `Not a route of the app: ${input}. Use home, lessons, lessons/<id>, script, script/<id>, ` +
+        'lesson/<id>, sign-in, sign-up or settings. In Git Bash, do not start it with "/".',
     );
   }
   return route;

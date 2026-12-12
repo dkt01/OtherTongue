@@ -10,10 +10,9 @@ use std::time::Duration;
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
-use common::{BUILD, Reply, request, send};
+use common::{BUILD, ORIGIN, Reply, request, send, state};
 use othertongue_api::auth::cookie::RequestCookies;
 use othertongue_api::auth::session::{self, AuthMethod};
-use othertongue_api::state::AppState;
 use othertongue_api::sync::EventType;
 use serde_json::{Map, Value, json};
 use sqlx::{PgPool, Postgres, Transaction};
@@ -41,7 +40,7 @@ const TYPES: &[EventType] = &[EventType {
 
 /// One server process: clones of the router share the rate counters.
 fn app(pool: &PgPool) -> Router {
-    othertongue_api::app(AppState::new(pool.clone()).with_event_types(TYPES))
+    othertongue_api::app(state(pool).with_event_types(TYPES))
 }
 
 /// An account with a session.
@@ -306,7 +305,7 @@ async fn a_repeated_push_gets_duplicates_and_stores_nothing(pool: PgPool) {
 async fn a_duplicate_is_acknowledged_without_its_schema(pool: PgPool) {
     let ravi = user(&pool, "ravi").await;
     push(&app(&pool), &ravi, &[event(&ravi, 1)]).await;
-    let without_types = othertongue_api::app(AppState::new(pool.clone()));
+    let without_types = othertongue_api::app(state(&pool));
     let reply = push(&without_types, &ravi, &[event(&ravi, 1)]).await;
     assert_pushed(&reply, &[], &[1], &[]);
 }
@@ -401,7 +400,7 @@ async fn a_bad_event_is_rejected_and_the_others_are_stored(pool: PgPool) {
 /// The server of this bead knows no type, so the app keeps each event.
 #[sqlx::test]
 async fn without_event_types_each_event_is_retryable(pool: PgPool) {
-    let app = othertongue_api::app(AppState::new(pool.clone()));
+    let app = othertongue_api::app(state(&pool));
     let ravi = user(&pool, "ravi").await;
     let lesson = with(
         with(event(&ravi, 1), "type", json!("lesson.started")),
@@ -484,6 +483,7 @@ async fn a_bad_request_stores_nothing(pool: PgPool) {
             .method("POST")
             .uri(SYNC)
             .header("OT-App-Build", BUILD)
+            .header(header::ORIGIN, ORIGIN)
             .header(header::COOKIE, &ravi.cookie)
             .header(header::CONTENT_TYPE, content_type)
             .body(Body::from(body))

@@ -22,6 +22,7 @@ The `SessionStart` entry in `settings.json` (`bd prime`) belongs to beads, not t
 - It checks the command string of `bash -c`, `sh -c` (also `-lc`), `eval`, `iex`, `Invoke-Expression` and `cmd /c` with the same rules. It blocks a command with more than 5 such levels.
 - It checks `Start-Process` of `gh`, `gh-stack`, `gs` or `git`, with its argument list.
 - It follows `cd <dir>`, `git -C <dir>`, and `git checkout` or `git switch` inside one command. It checks the branch of the repository that the command acts on. This matters for builder agents that work in worktrees.
+- It reads the branch name of a new repository that has no commit yet (an unborn branch), so a commit in a temporary repository on a branch other than `main` or `master` is allowed.
 
 ## Limits
 

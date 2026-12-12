@@ -5,7 +5,6 @@ use axum::{
     Json,
     extract::{DefaultBodyLimit, State},
     http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header},
-    middleware,
     response::AppendHeaders,
 };
 use serde::{Deserialize, Serialize};
@@ -13,7 +12,6 @@ use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
-use super::no_store;
 use crate::auth::current_user::CurrentUser;
 use crate::auth::email::Email;
 use crate::auth::invite::{self, InviteCode};
@@ -24,6 +22,7 @@ use crate::auth::username::{self, Username};
 use crate::auth::users;
 use crate::error::{ApiError, ErrorBody};
 use crate::extract::ApiJson;
+use crate::origin::BAD_ORIGIN_DESCRIPTION;
 use crate::state::AppState;
 
 /// Largest body of a route under `/api/v1/auth/` (`docs/specs/auth.md`
@@ -31,7 +30,7 @@ use crate::state::AppState;
 const BODY_LIMIT: usize = 16 * 1024;
 
 /// The routes of `docs/specs/auth.md`, each with the body limit of the auth
-/// routes and `Cache-Control: no-store` on each response (section 2, rule 7).
+/// routes.
 pub(super) fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(signup))
@@ -40,7 +39,6 @@ pub(super) fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(current_session))
         // The layer closest to the handler overrides the default limit.
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
-        .layer(middleware::map_response(no_store))
 }
 
 /// Request body of `POST /api/v1/auth/signup`. It holds secrets, so it has no
@@ -106,7 +104,7 @@ pub(crate) struct SignupResponse {
                 Or `invalid_json`: the body is not JSON",
             body = ErrorBody
         ),
-        (status = FORBIDDEN, description = "`invalid_invite`: the invite code is wrong, used or expired", body = ErrorBody),
+        (status = FORBIDDEN, description = "`bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `invalid_invite`: the invite code is wrong, used or expired", body = ErrorBody),
         (status = CONFLICT, description = "`username_taken`: another account has this name or a name that looks like it. A repeat with the same invite code and name also gets this", body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
@@ -241,6 +239,7 @@ pub(crate) struct LoginRequest {
             body = ErrorBody
         ),
         (status = UNAUTHORIZED, description = "`invalid_credentials`: the user is unknown or the password is wrong", body = ErrorBody),
+        (status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION, body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`", body = ErrorBody),
@@ -336,6 +335,7 @@ pub(crate) struct LogoutRequest {}
             body = ErrorBody
         ),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
+        (status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION, body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`", body = ErrorBody),

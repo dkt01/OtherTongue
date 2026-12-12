@@ -105,7 +105,7 @@ export OT_TEST_SMTP_HOST=127.0.0.1   # for cargo test
 
 Without `OT_TEST_SMTP_HOST`, the Mailpit tests print `SKIPPED` and pass on your machine. When `CI` is set, they fail instead. The port variables are in [configuration.md](configuration.md#development-and-tests).
 
-CI runs Mailpit as a service container of the `rust` job. All other mail tests (limits, retries, logs) use a fake transport and need nothing.
+CI runs Mailpit as a service container of the `rust` job and the `e2e` job. All other mail tests (limits, retries, logs) use a fake transport and need nothing.
 
 ## Build number
 
@@ -142,16 +142,16 @@ The check runs before authentication and before the API reads the body. A path w
 
 ## API client
 
-`packages/api-client` (`@othertongue/api-client`) generates the TypeScript client from the OpenAPI document ([ADR-0001](adr/0001-technology-stack.md)). The generator is `@hey-api/openapi-ts`. The app does not import the client yet. When it does, the client must use `guardedFetch` from `apps/web/src/lib/pwa/update-needed.svelte.ts` as its `fetch` option, so that a refused build stops sync (["Update needed"](#update-needed)).
+`packages/api-client` (`@othertongue/api-client`) generates the TypeScript client from the OpenAPI document ([ADR-0001](adr/0001-technology-stack.md)). The generator is `@hey-api/openapi-ts`. The web app imports the routes from `apps/web/src/lib/api/client.ts`. That file gives the client `guardedFetch` from `apps/web/src/lib/pwa/update-needed.svelte.ts` as its `fetch` option, so that a refused build stops (["Update needed"](#update-needed)). Do not import the client from another file, and do not write API types by hand. `npm run lint` fails on such an import in `apps/web`.
 
 The client sends the `OT-App-Build` header on every request. `packages/api-client/src/runtime-config.ts` sets it, and `openapi-ts.config.ts` makes the generated client call it. The value is `__APP_BUILD__`, the [build number](#build-number) that the Vite config of the web app defines. A bundler that does not define it gets an error when it loads the client. Do not set the header anywhere else.
 
 | Path in `packages/api-client/` | Contents |
 |---|---|
-| `openapi.json` | Copy of `GET /api/openapi.json`. Git ignores it. |
-| `src/generated/` | The generated client. Git ignores it. Do not edit it. |
+| `openapi.json` | Copy of `GET /api/openapi.json`, byte for byte. Commit it. |
+| `src/generated/` | The generated client. Commit it. Do not edit it. |
 
-To generate the client, start the API. Then run these commands:
+Git contains the output. Thus the web app build needs no API and no database. If you change a route, a request type or a response type, start the API. Then run these commands and commit the result:
 
 ```bash
 curl --fail http://127.0.0.1:8080/api/openapi.json -o packages/api-client/openapi.json
@@ -159,7 +159,9 @@ npm run generate -w packages/api-client
 npm run check:generated -w packages/api-client
 ```
 
-CI generates the client in the `Rust (fmt, clippy, test)` job. CI keeps `openapi.json` and `src/generated/` for 7 days in the artifact `api-client`.
+CI generates the client in the `Rust (fmt, clippy, test)` job. The job fails if the result differs from the committed files. Before this check, the job saves `openapi.json` and `src/generated/` in the artifact `api-client`. CI keeps the artifact for 7 days, or for 30 days in a [release run](#release-runs). If only this check fails, you can copy the files from the artifact and commit them.
+
+Dependabot changes the version of the generator, but it does not generate the client again. Then the check fails if the output changes. To correct this, run `npm run generate -w packages/api-client` on the branch and commit the result. This command reads the committed `openapi.json`, so it needs no API.
 
 To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with `routes!` in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together. Put its path under `/api/v1/`. A route test fails for any other path, except `/api/health` and `/api/openapi.json`. The [app build check](#app-build-check) then applies with no more code. List its `400` response in the annotation, or a test fails:
 
@@ -201,8 +203,8 @@ the installed workspace dependencies.
 | `cargo clippy --all-targets --locked -- -D warnings` | Rust lints. Any warning fails. |
 | `cargo test --locked` | Rust tests. The database tests need `DATABASE_URL` ([Database](#database)). The Mailpit tests need `OT_TEST_SMTP_HOST` ([Mail tests](#mail-tests)). Without it they skip, outside CI. |
 | `cargo sqlx prepare --check --workspace -- --all-targets` | Checks that `.sqlx/` matches the queries and the schema. Needs `sqlx-cli` and a database with the migrations ([Database](#database)). |
-| `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. |
-| `npm run lint` | ESLint. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |
+| `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. It skips `packages/api-client/openapi.json` and `packages/api-client/src/generated/`. |
+| `npm run lint` | ESLint. It stops an import of the [API client](#api-client) in `apps/web` outside `src/lib/api/client.ts`. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
 | `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater, certificate job and database backup tests (`npm run test:infra`), the configuration check (`npm run test:config`), the release script tests (`npm run test:release`) and the factory script tests (`npm run test:scripts`). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Also tests the certificate job (`infra/acme/renew-cert.sh`) and the [database backup scripts](deploy.md#database-backups) (`infra/backup/`) with a fake `docker` command. The backup tests use fake dates for the retention rule and the 183-day limit. Needs `sh`, `curl` and `openssl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test, and the tests of file modes and links, are skipped on Windows. |
@@ -211,14 +213,15 @@ the installed workspace dependencies.
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
 | `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, and the [apt source script](#ubuntu-apt-source-in-ci) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
-| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests and the account screen tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end (Playwright, axe, TTI)`. See [Tests against the real API](#tests-against-the-real-api). |
 | `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
 | `docker build -f apps/api/Dockerfile -t othertongue-api .` | Builds the API image from the repository root. CI builds and tests it on pull requests and pushes to `main` for both Linux amd64 and arm64. Only a release publishes it. See [API image](deploy.md#api-image). |
 | `npm run build -w apps/web` then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-caddy .` | Builds the PWA and its content packs, then the Caddy image. CI tests it on pull requests and pushes to `main`. Only a release publishes it. See [Caddy image](deploy.md#caddy-image). |
-| `npm run build -w apps/web`, then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t ot-compose-caddy-test:local .`, then `sh infra/compose-test.sh` | Tests Compose configuration and runs the stack with disposable networks, secrets and volumes. It also builds the API image. It checks `/api/health` through Caddy, that no service has a host port, the networks of each service, the mail settings with mail off and on, the database role, and the client address that reaches the API. If that tag is already in use, build the Caddy image with another tag and set `CADDY_TEST_IMAGE` to that tag. Needs Docker and a POSIX shell. CI runs it in `Caddy image (amd64)`. |
+| `npm run build -w apps/web`, then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t ot-compose-caddy-test:local .`, then `sh infra/compose-test.sh` | Tests Compose configuration and runs the stack with disposable networks, secrets and volumes. It also builds the API image. It checks `/api/health` through Caddy, the response headers and the `Origin` check through Caddy, that no service has a host port, the networks of each service, the mail settings with mail off and on, the database role, and the client address that reaches the API. If that tag is already in use, build the Caddy image with another tag and set `CADDY_TEST_IMAGE` to that tag. Needs Docker and a POSIX shell. CI runs it in `Caddy image (amd64)`. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
@@ -235,11 +238,12 @@ Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test fil
 
 ### End-to-end tests
 
-The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log on `window.otEventLog`, so that a test can add events. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. The lesson tests have no hook for lessons: they serve a test pack, and the app installs it. A normal build contains none of these hooks. The app has no hook for sound: the tests replace `speechSynthesis` with a pretend voice (`e2e/lib/speech.ts`), because the test browser has no Telugu voice.
+The tests use a production build in the Vite mode `e2e`, so the service worker is real. In this mode only, `apps/web/src/main.ts` puts the event log of the signed-in user on `window.otEventLog`, so that a test can add events. With no user, or before the app read who is signed in, it throws. So after a load, a test waits for the page heading before it uses the log. It also puts `window.otFullRebuild` there, which the fold-time guard calls. The `window.otPacks` hook lets tests inspect installed content packs. The lesson tests have no hook for lessons: they serve a test pack, and the app installs it. A normal build contains none of these hooks. The app has no hook for sound: the tests replace `speechSynthesis` with a pretend voice (`e2e/lib/speech.ts`), because the test browser has no Telugu voice.
 
 | File in `apps/web/e2e/` | What it checks |
 |---|---|
 | `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
+| `auth.spec.ts` | The sign-in, sign-up and Settings screens with a pretend API. It checks that a lesson address shows sign-in first, and it checks `autocomplete` values, `lang="te"`, keyboard-only use, focus moves, the error messages and no network. It checks reflow at 320 px with 200% text, forced colors, the sign-out question for unsynced events and axe in both themes. It runs in Chromium and in Firefox. Firefox skips the forced colors test and the Settings axe test. |
 | `path.spec.ts` | The home screen, on a phone and a wide viewport, with a test course from the real pack installer (`e2e/lib/course.ts`): the next lesson from progress, also with no network; the script path and its letter tiles; the helper switches; due reviews, also with a voice list that never arrives; the loading, empty, error and no "Next" states; axe in both themes; and reflow with large text. |
 | `path-focus.spec.ts` | The focus rules and keyboard-only use of the home screen ([design](../design/OtherTongue-6l7.32/README.md#focus-order-for-builders)), on both layouts. It runs in Chromium and in Firefox (Playwright project `firefox`). |
 | `style.spec.ts` | The [overall style and navigation](../design/OtherTongue-uei.42/README.md). On both layouts, it checks the masthead and "Skip to content". In forced colors, only the current tab and the chosen lesson row show a bar. Also in forced colors, a line separates the 2 lesson panes, and the progress bar has a border. The viewport allows pinch zoom. At 320 px with 200% text, a long word and a long phrase stay inside their box. Wide words in the home word list stay on one line. The reading version with 3 words does not scroll sideways. At 320 px, a long word of the reading version stays inside its box. A word that is too long for 20 px text scrolls inside its box. The large word grows again when the window gets wider. |
@@ -258,7 +262,9 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests, also after the fold-time guard. |
 | `voice-check.spec.ts` | The [device voice check page](../apps/web/voice-check/README.md), with a pretend `speechSynthesis`: the voice list; speech with a Telugu voice only, and none without one; the report; installed and with no network; no request while in use; keyboard; and axe in both themes. |
 
-Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` files. The other files in `e2e/lib/` are helpers.
+The app shows sign-in to a person who is not signed in, and the stub API has no sign-in. So each test starts with a signed-in user: `playwright.config.ts` puts it in `localStorage` (`e2e/lib/signed-in.ts`), and only the `e2e` build reads it. A test of a signed-out screen uses `SIGNED_OUT` from that file.
+
+Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` files. The other files in `e2e/lib/` are helpers. The specs in `e2e/api/` use the [real API](#tests-against-the-real-api).
 
 `fold-time.spec.ts` runs in its own Playwright project, `fold-time`, after the other tests, so that other tests do not take CPU time from it. To run only it, run `npm run test:e2e -w apps/web -- --project=fold-time --no-deps`.
 
@@ -266,7 +272,7 @@ To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti -
 
 #### Run in two worktrees at the same time
 
-By default, the tests use 3 ports in a row, 4174 to 4176. A second run on the same ports stops with `... is already used`. To run two at the same time, set `OT_E2E_PORT` to another first port. It must be at least 3 away from the first port of each other run.
+By default, the tests use 3 ports in a row, 4174 to 4176. The tests against the real API use the first 2. A second run on the same ports stops with `... is already used`. To run two at the same time, set `OT_E2E_PORT` to another first port. It must be at least 3 away from the first port of each other run.
 
 In a POSIX shell, this command uses ports 5200 to 5202:
 
@@ -290,6 +296,42 @@ The TTI budget and the fold-time guard measure time, so another run on the same 
 npm run test:e2e -w apps/web -- --project=tti --no-deps         # TTI budget
 npm run test:e2e -w apps/web -- --project=fold-time --no-deps   # fold-time guard
 ```
+
+#### Tests against the real API
+
+`npm run test:e2e` uses a stub API. `npm run test:e2e:api` runs the tests in `apps/web/e2e/api/` against the real API, with `apps/web/playwright.api.config.ts`. These tests need:
+
+- PostgreSQL ([Database](#database)). The role of `DATABASE_URL` needs `CREATEDB`.
+- Mailpit on your machine ([Mail tests](#mail-tests)). The API sends its mail there.
+- Cargo, and the Playwright browsers ([dev-setup.md](dev-setup.md)).
+
+Set the 2 variables, then run the tests:
+
+```bash
+export DATABASE_URL="postgres://postgres:dev-only@127.0.0.1:5432/postgres"
+export OT_TEST_SMTP_HOST=127.0.0.1
+npm run test:e2e:api
+```
+
+[configuration.md](configuration.md#development-and-tests) lists the variables for other Mailpit ports.
+
+A run does these things:
+
+1. It builds the API and the test data program `apps/api/examples/e2e_fixture.rs`, with the query data in `.sqlx/`. The first build takes some minutes.
+2. It drops and makes the database `ot_e2e_<API port>` (`ot_e2e_4175` by default) on the server of `DATABASE_URL`. The database stays after the run, so you can look at it. `DATABASE_URL` itself gets no change.
+3. It starts a new API process, so the [rate limit](specs/auth.md#65-tests-under-the-limits) counters are empty. No `OT_` variable of your shell reaches it.
+4. It serves the web build, which sends `/api` to this API. So the browser uses one origin, and `OT_PUBLIC_ORIGIN` is that origin.
+
+It uses the first 2 ports of the [port block](#run-in-two-worktrees-at-the-same-time). Do not run it at the same time as `npm run test:e2e` in the same worktree.
+
+`auth.spec.ts` there runs sign-up, sign-in, sign-out, a start with no network and an ended session. `harness.spec.ts` checks the helpers.
+
+Rules for a test:
+
+- Import `test` from `e2e/lib/real-api.ts`. A test then fails when the API answers `429`. Do not retry after a `429`.
+- Make test data with the helpers of that file: `makeUser`, `signIn` (a session with no sign-in request), `makeInviteCode`, `apiFetch` and `waitForMail`. Each test uses its own new username.
+- Call the sign-up and sign-in routes only in the tests of those routes. Bead OtherTongue-uei.39 adds the [rate limits](specs/auth.md#62-limits). All tests come from one address. So each auth route that needs no session accepts only 10 requests a minute from all tests together. One run can make only 5 accounts by sign-up.
+- TypeScript does not compute a canonical username, a skeleton or a password hash. The test data program uses the code of the API for them.
 
 ### Ubuntu apt source in CI
 
@@ -341,7 +383,14 @@ A device that has a build from before this change has no notice. On that device,
 
 ### Update needed
 
-When the server refuses the build (`400 {"error": "update_required"}`, [ADR-0015](adr/0015-api-versioning.md) sections 4 and 5), the app stops sync. It keeps the outbox and local data and does not sign the user out. The API client does not use `guardedFetch` (`apps/web/src/lib/pwa/update-needed.svelte.ts`) yet, so until it does, a refusal does not stop sync. The client bead (OtherTongue-jm9) and the sync loop (OtherTongue-uei.47) must use it as `fetch` and treat `UpdateNeededError` as "stop". Pack downloads do not use it. After one refusal `guardedFetch` sends no more requests until the page loads again, and it throws `UpdateNeededError`. A sync or auth client must treat that error as "stop", not as a network failure to retry. It holds only an in-memory flag, so a build that starts again gets a new refusal and the flag comes back.
+When the server refuses the build (`400 {"error": "update_required"}`, [ADR-0015](adr/0015-api-versioning.md) sections 4 and 5), the app stops sync. It keeps the outbox and local data and does not sign the user out. The [API client](#api-client) uses `guardedFetch` (`apps/web/src/lib/pwa/update-needed.svelte.ts`) as its `fetch`. The sync loop (bead OtherTongue-uei.47) must use the same client. Pack downloads do not use it. After one refusal `guardedFetch` sends no more requests until the page loads again, and it throws `UpdateNeededError`. A route of the API client does not throw. What it returns depends on the call:
+
+| Call | `result.error` | `result.response` |
+|---|---|---|
+| The first refused call | The body `{"error": "update_required"}` | The `400` response |
+| Each later call | An `UpdateNeededError` | None |
+
+A sync or auth caller must treat both results as "stop", not as a network failure to retry. `updateNeeded.active` is true after both. It holds only an in-memory flag, so a build that starts again gets a new refusal and the flag comes back.
 
 The home screen shows the notice "Update needed" in place of "Update ready" (`UpdateNeededNotice.svelte`). It has no "Later" button. The words and the button depend on what the app finds when it asks for a new version (`update-needed-text.ts`, `checkNow` in `update.svelte.ts`):
 
@@ -355,7 +404,7 @@ The home screen shows the notice "Update needed" in place of "Update ready" (`Up
 
 The test `apps/web/e2e/update.spec.ts` makes a second build with the Vite API and swaps what a small server serves. The helper `apps/web/e2e/lib/releases.ts` builds the second release in a temporary folder, so the test needs no other setup. Handle `versionchange` in each new Dexie schema version. Old and new tabs now run side by side (bead OtherTongue-r1ok).
 
-The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`.
+The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`. The preview server has another origin (port 4173 by default). So the API refuses a change from it, for example sign-in (`403 bad_origin`). To sign in there, start the API with `OT_PUBLIC_ORIGIN=http://localhost:4173`.
 
 ### TTI budget
 
@@ -714,10 +763,10 @@ For each route, the command makes 4 images in `scratchpad/<id>/shots/`. They sho
 
 | Rule | Detail |
 |---|---|
-| Routes | `home` (which is `/`), `lessons`, `lessons/<id>`, `script`, `script/<id>` or `lesson/<id>`. `<id>` is a lesson of the test course, for example `te-lesson-1`. After `script/`, it must be a script lesson. The command fails for any other route. It takes at most 3 routes. In Git Bash on Windows, do not start a route with `/`: the shell changes it into a Windows path. |
+| Routes | `home` (which is `/`), `lessons`, `lessons/<id>`, `script`, `script/<id>`, `lesson/<id>`, `sign-in`, `sign-up` or `settings`. `<id>` is a lesson of the test course, for example `te-lesson-1`. After `script/`, it must be a script lesson. The command fails for any other route. It takes at most 3 routes. In Git Bash on Windows, do not start a route with `/`: the shell changes it into a Windows path. |
 | Data | Only synthetic data: the test course of `apps/web/e2e/lib/course.ts`, a pretend voice and the API stub. The images come from localhost, and the command blocks all other servers. |
 | Servers | The app (port 4174) and the API stub (port 4175) of `npm run test:e2e`. The command does not start the voice check page. Do not run both commands at the same time. |
-| Screens | The command captures the screen that an address opens, and that screen must show the Romanization button. It cannot capture a screen that needs a click or a special state, such as a quiz step or an error screen. To capture one, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr). |
+| Screens | The command captures the screen that an address opens. A lesson or home screen must show the Romanization button, `settings` the "Sign out" button, and `sign-in` and `sign-up` the Username field. The sign-in and sign-up images have nobody signed in. The other images have the test user. It cannot capture a screen that needs a click or a special state, such as a quiz step or an error screen. To capture one, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr). |
 
 To put the images in a pull request, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr).
 
@@ -778,7 +827,7 @@ The script stops if a source file does not match its SHA-256. It writes the subs
 
 pre-commit runs the fast checks. CI runs the full checks for code and dependencies. File hygiene checks run only in pre-commit. A pass in pre-commit does not mean CI will pass.
 
-The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the original native-speaker response in `content/review/2026-12-05-seed-batch.md` to preserve their bytes. It also skips upstream font license files. Other hygiene checks still apply to these files.
+The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the original native-speaker response in `content/review/2026-12-05-seed-batch.md` to preserve their bytes. It also skips upstream font license files. It skips `packages/api-client/openapi.json`, because that file has the exact bytes that the API sends. Other hygiene checks still apply to these files.
 
 | Check | pre-commit | CI job |
 |---|---|---|
@@ -786,12 +835,13 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Secret scan (gitleaks) | Yes (staged changes only, also with `--all-files`) | `Secret scan (gitleaks)` (full history) |
 | `cargo fmt`, `cargo clippy` | Yes (when `.rs` files change) | `Rust (fmt, clippy, test)` |
 | `cargo test` | No | `Rust (fmt, clippy, test)` |
-| Migrations apply and revert, `cargo sqlx prepare --check`, API start, OpenAPI document, TypeScript client generation and type check | No | `Rust (fmt, clippy, test)` (with a PostgreSQL service) |
+| Migrations apply and revert, `cargo sqlx prepare --check`, API start, OpenAPI document, TypeScript client generation, type check and comparison with the committed client | No | `Rust (fmt, clippy, test)` (with a PostgreSQL service) |
 | Mail tests against Mailpit | No | `Rust (fmt, clippy, test)` (with a Mailpit service) |
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |
-| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen focus tests in Chromium and Firefox, fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
+| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen and account screen tests in Chromium and Firefox, fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
+| End-to-end tests against the real API (`npm run test:e2e:api`) | No | `End-to-end (Playwright, axe, TTI)` (with PostgreSQL and Mailpit services) |
 | API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`) (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)` |
 | Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities | No | `Caddy image (amd64)` |
 | Compose configuration and stack smoke test | No | `Caddy image (amd64)` |

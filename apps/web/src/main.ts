@@ -1,6 +1,7 @@
 import { mount } from 'svelte';
 import App from './App.svelte';
 import './app.css';
+import { getAuth } from './lib/auth/auth.svelte';
 import { getEventLog } from './lib/events/log';
 import { packsReady, updatePack } from './lib/packs/startup';
 import { appUpdate } from './lib/pwa/update.svelte';
@@ -8,8 +9,16 @@ import { appUpdate } from './lib/pwa/update.svelte';
 const target = document.getElementById('app');
 if (!target) throw new Error('Missing #app element');
 
-// Rebuild progress from the event log at app start (ADR-0002). Dexie loads on demand.
-const eventLog = getEventLog();
+// Who is signed in (ADR-0002). It makes the event log of that user, which rebuilds progress from
+// the events. Dexie loads on demand.
+const auth = getAuth();
+void auth.start(
+  import.meta.env.MODE === 'e2e'
+    ? async () => (await import('./lib/auth/e2e-user')).seedE2eUser()
+    : undefined,
+);
+// A sign-out that the server did not get, and a session that the app did not check yet.
+window.addEventListener('online', () => void (auth.user ? auth.refresh() : auth.flushLogout()));
 // The app shell works offline. A failed update leaves the installed pack active.
 void updatePack();
 // The service worker. The dev server has none.
@@ -30,7 +39,8 @@ if (import.meta.env.PROD) {
 // Only `vite build --mode e2e` keeps this line.
 if (import.meta.env.MODE === 'e2e') {
   window.otPacks = () => packsReady();
-  window.otEventLog = eventLog;
+  // The log of the signed-in user, so a test sees what the app uses. It throws with no user.
+  Object.defineProperty(window, 'otEventLog', { get: getEventLog, configurable: true });
   // The full rebuild of docs/specs/progress.md section 7, for the CI time guard.
   // Async so that the fold and the scheduler load on demand: the call site awaits the import and
   // then times only the fold, not the module load.

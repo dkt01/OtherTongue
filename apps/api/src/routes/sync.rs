@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use axum::{Json, extract::State, middleware};
+use axum::{Json, extract::State};
 use serde::{
     Deserialize, Deserializer,
     de::{IgnoredAny, SeqAccess, Visitor},
@@ -12,21 +12,19 @@ use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
-use super::no_store;
 use crate::auth::current_user::CurrentUser;
 use crate::error::{ApiError, ErrorBody};
 use crate::extract::{ApiJson, ApiQuery};
+use crate::origin::BAD_ORIGIN_DESCRIPTION;
 use crate::state::AppState;
 use crate::sync::limits::{BUSY_RETRY_AFTER, Direction, refused};
 use crate::sync::store::{self, PullResponse, PushResponse};
 use crate::sync::{MAX_PAGE_EVENTS, MAX_PUSH_EVENTS, NewEvent};
 
-/// The sync routes, with `Cache-Control: no-store`: the answers hold the
-/// progress of a user (ADR-0002, "Service worker caching").
+/// The sync routes. The app sets `Cache-Control: no-store` on each response
+/// under `/api/`, so the progress of a user is not cached.
 pub(super) fn router() -> OpenApiRouter<AppState> {
-    OpenApiRouter::new()
-        .routes(routes!(push_events, pull_events))
-        .layer(middleware::map_response(no_store))
+    OpenApiRouter::new().routes(routes!(push_events, pull_events))
 }
 
 /// Count the request against the limit of the user.
@@ -113,6 +111,7 @@ pub(crate) struct PullQuery {
             body = ErrorBody
         ),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
+        (status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION, body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: more than 100 events, or a body larger than 512 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`: no `events` array, another field beside it, or an event with no text `id`", body = ErrorBody),

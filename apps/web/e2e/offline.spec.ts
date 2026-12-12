@@ -95,6 +95,8 @@ test('an update copies an unchanged clip from the old cache', async ({ page }) =
   const installed = () =>
     page.evaluate(async () => (await window.otPacks!()).readActivePack('te-core'));
   await expect.poll(installed).toEqual([{ id: 'te-lex-amma', text: WORD }]);
+  // The update of the latest load can still run. It must end before the fixture route goes.
+  await page.waitForLoadState('networkidle');
 
   await page.unroute('**/packs/te-core/**');
   await serveTestPack(page, 2);

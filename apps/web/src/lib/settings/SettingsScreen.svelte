@@ -1,0 +1,158 @@
+<!--
+  Settings (design/OtherTongue-uei.42, screens 11 and 13). It has the account only: each other
+  group comes with the bead that builds it.
+-->
+<script lang="ts">
+  import { onMount, tick } from 'svelte';
+  import '../auth/auth.css';
+  import { getAuth } from '../auth/auth.svelte';
+  import { signOutQuestion, syncBlock } from '../auth/sign-out-text';
+  import SignOutDialog from '../auth/SignOutDialog.svelte';
+  import Masthead from '../path/Masthead.svelte';
+  import '../path/path.css';
+  import { plainClick } from '../path/plain-click';
+  import { SIGN_IN_PATH, type Tab } from '../path/routes';
+  import Tabs from '../path/Tabs.svelte';
+  import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
+  import UpdateNotice from '../pwa/UpdateNotice.svelte';
+  import { updateNeeded } from '../pwa/update-needed.svelte';
+  import { teluguLang } from '../telugu';
+
+  let {
+    focusOnShow,
+    onnavigate,
+    ontab,
+    onsignout,
+  }: {
+    focusOnShow: boolean;
+    onnavigate: (path: string) => void;
+    ontab: (tab: Tab) => void;
+    /** Before a sign-out: the sign-in page takes the place of this one and must take the focus. */
+    onsignout: () => void;
+  } = $props();
+
+  const auth = getAuth();
+  const media = window.matchMedia('(min-width: 48rem)');
+  let wide = $state(media.matches);
+  let question = $state.raw<ReturnType<typeof signOutQuestion> | null>(null);
+  let busy = $state(false);
+  let failed = $state(false);
+  let heading: HTMLElement;
+  let signOutButton: HTMLButtonElement;
+
+  const name = $derived(auth.user?.username ?? '');
+
+  onMount(() => {
+    document.title = 'Settings - Other Tongue';
+    if (focusOnShow) heading.focus();
+    // The tabs move on the page, so the focused one is a new element: focus it again.
+    const relayout = async () => {
+      const key = (document.activeElement as HTMLElement | null)?.dataset.focus;
+      wide = media.matches;
+      if (!key) return;
+      await tick();
+      document.querySelector<HTMLElement>(`[data-focus="${CSS.escape(key)}"]`)?.focus();
+    };
+    media.addEventListener('change', relayout);
+    return () => media.removeEventListener('change', relayout);
+  });
+
+  async function signOut() {
+    question = null;
+    busy = true;
+    failed = false;
+    onsignout();
+    // On success, this page goes away.
+    failed = !(await auth.signOut());
+    busy = false;
+    if (!failed) return;
+    // The dialog is gone, with the focus that it had.
+    await tick();
+    signOutButton.focus();
+  }
+
+  async function askSignOut() {
+    if (busy) return;
+    busy = true;
+    const count = await auth.unsynced();
+    busy = false;
+    if (count === 0) return signOut();
+    question = signOutQuestion(
+      count,
+      syncBlock({
+        online: navigator.onLine,
+        expired: auth.expired,
+        updateNeeded: updateNeeded.active,
+      }),
+    );
+  }
+</script>
+
+<div class="path" class:wide>
+  <a
+    class="button skip"
+    href="#content"
+    onclick={plainClick(() => document.getElementById('content')?.focus())}
+  >
+    Skip to content
+  </a>
+  <Masthead current onsettings={() => heading.focus()} />
+  {#if wide}<Tabs tab={null} onpick={ontab} />{/if}
+  {#if updateNeeded.active}
+    <UpdateNeededNotice />
+  {:else}
+    <UpdateNotice onlater={() => heading.focus()} />
+  {/if}
+  <main id="content" tabindex="-1">
+    <div class="page">
+      <h1 tabindex="-1" bind:this={heading}>Settings</h1>
+      <section class="group" aria-labelledby="account-title">
+        <h2 id="account-title">Account</h2>
+        <div class="setting">
+          <span class="grow">
+            <!-- The space is in the expression: the compiler trims one at a block edge. -->
+            <strong>
+              Signed in{name ? ' as ' : ''}<span lang={teluguLang(name)}>{name}</span>
+            </strong>
+          </span>
+        </div>
+        {#if auth.expired}
+          <div class="setting">
+            <span class="grow">
+              <strong>Your session ended</strong>
+              <span class="hint">Sign in again. Your changes stay on this device.</span>
+            </span>
+            <a
+              class="button"
+              href={SIGN_IN_PATH}
+              onclick={plainClick(() => onnavigate(SIGN_IN_PATH))}
+            >
+              Sign in again
+            </a>
+          </div>
+        {/if}
+        <div class="setting">
+          <span class="grow">
+            <strong>Sign out</strong>
+            <span class="hint">Removes your data from this device.</span>
+          </span>
+          <button
+            bind:this={signOutButton}
+            type="button"
+            class="button"
+            aria-disabled={busy ? 'true' : undefined}
+            onclick={askSignOut}
+          >
+            Sign out
+          </button>
+        </div>
+        <p role="alert">{failed ? 'We could not sign you out. Try again.' : ''}</p>
+      </section>
+    </div>
+  </main>
+  {#if !wide}<Tabs tab={null} onpick={ontab} />{/if}
+  {#if question}
+    <!-- The dialog returns the focus to "Sign out" when it closes. -->
+    <SignOutDialog {question} oncancel={() => (question = null)} onconfirm={signOut} />
+  {/if}
+</div>

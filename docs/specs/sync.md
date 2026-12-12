@@ -82,6 +82,7 @@ These errors store nothing. The app keeps its outbox.
 | `400 invalid_json`, `400 bad_request` | The body is not JSON, or the server cannot read it. |
 | `400 invalid_query` | `after` or `limit` is not a whole number of 0 or more, or `limit` is 0. Also: `after` is larger than 9223372036854775807, or `limit` is larger than 4294967295. |
 | `401 unauthenticated` | There is no valid session. |
+| `403 bad_origin` | A push does not have the `Origin` of the app ([auth.md](auth.md) section 5.11). |
 | `413 payload_too_large` | The push has more than 100 events, or the body is larger than 512 KiB. |
 | `415 unsupported_media_type` | The `Content-Type` is not `application/json`. |
 | `422 invalid_body` | There is no `events` array, or the body has another field. Or an event is not an object with a text `id`. |

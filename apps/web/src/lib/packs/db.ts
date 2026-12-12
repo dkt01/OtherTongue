@@ -1,5 +1,6 @@
 import type { Dexie, Table } from 'dexie';
 import { loadDexie } from '../db/dexie';
+import type { KvRow } from '../db/kv';
 
 export interface Asset {
   path: string;
@@ -37,6 +38,8 @@ export type ContentDb = Dexie & {
   packs: Table<PackRow, [string, number]>;
   packItems: Table<ItemRow, [string, number, string]>;
   activePacks: Table<ActiveRow, string>;
+  /** State of the device, not of one user: the current user (ADR-0002, "Local databases"). */
+  device: Table<KvRow, string>;
 };
 
 export async function openContentDb(name = 'ot-content'): Promise<ContentDb> {
@@ -47,6 +50,7 @@ export async function openContentDb(name = 'ot-content'): Promise<ContentDb> {
     packItems: '[packId+version+itemId], [packId+version]',
     activePacks: 'packId',
   });
+  db.version(2).stores({ device: 'key' });
   await db.open();
   return db;
 }

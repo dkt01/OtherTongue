@@ -2,7 +2,14 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as dexieModule from '../db/dexie';
 import { openUserDb } from './db';
-import { createEventLog, getEventLog, OPEN_TIMEOUT_MS, type EventLog, type NewEvent } from './log';
+import {
+  createEventLog,
+  getEventLog,
+  OPEN_TIMEOUT_MS,
+  setEventLogUser,
+  type EventLog,
+  type NewEvent,
+} from './log';
 import { PERSIST_KEY, type PersistRecord } from './persist';
 
 let counter = 0;
@@ -194,11 +201,20 @@ describe('progress at start', () => {
     expect((await fresh().log.progress()).lessons).toEqual({});
   });
 
-  it('uses one app-wide log for the local profile', async () => {
+  it('has one app-wide log, for the signed-in user only', async () => {
+    expect(() => getEventLog()).toThrow('no user is signed in');
+
+    await setEventLogUser('user-a');
     const shared = getEventLog();
     logs.push(shared);
     expect(getEventLog()).toBe(shared);
-    expect((await shared.appendEvent(started)).userId).toBe('local');
+    expect((await shared.appendEvent(started)).userId).toBe('user-a');
+
+    await setEventLogUser('user-a');
+    expect(getEventLog()).toBe(shared);
+
+    await setEventLogUser(null);
+    expect(() => getEventLog()).toThrow('no user is signed in');
   });
 });
 
