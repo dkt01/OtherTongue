@@ -356,10 +356,12 @@ All read on 2026-12-11.
 
 ## 12. Questions for the human (bead OtherTongue-hqh.1.4)
 
+Human answers (2026-12-11): 1 option 1, 2 agree, 3 agree, 4 agree, 5 agree (bead OtherTongue-hqh.1.4 notes).
+
 1. **Source.** Your answer C on bead hqh.1.4 (2026-12-11) was: use the LipiTk dataset only to work out the order, if order alone may ship. This spike finds that it may not ship without written permission from the rights holder. Choose one:
    - Option 1: drop the dataset. An agent drafts the order from cited primers. Where no primer shows the order, the native speaker's check is the source. The native speaker decides in all cases (recommended).
    - Option 2: option 1 as the plan, and also ask HP Inc. and HPE for a licence (section 2.4). Nobody downloads the data before a signed licence arrives. A licence that allows only non-commercial use is not enough. Use the data only if the licence arrives before the first records are drawn.
-   - Option 3: keep answer C as written (use the dataset only to work out the order, if order alone may ship). This spike finds that the condition is not met, so the dataset is not used until a licence arrives. Drawing waits for the licence.
+   - Option 3: keep answer C as written: use the LipiTk dataset only to work out the order, if order alone may ship. This spike finds that this condition is not met (section 2.3).
 2. **Method.** Draw new centerline paths by hand, with the Noto glyph only as a visual guide. Do not make paths from the font outline. Record the method in the ADR (section 3). Agree?
 3. **Who draws.** An agent drafts the paths with draw.html, and the native speaker corrects the order on a static numbered sheet. Agree?
 4. **Licence.** CC BY-SA 4.0 for the stroke records, with a "stroke data" row in `content/NOTICE.md`. CC0 is the other choice, and it is a policy change (ADR-0007 section 1). Agree?
