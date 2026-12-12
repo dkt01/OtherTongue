@@ -24,8 +24,8 @@ To be completed: the DDL of each table, its down step, its indexes and its forei
 - `review_assignments`: a set and a reviewer. A set can have more than one (ADR-0016 section 4, rule 9).
 - `review_answers`: append-only (ADR-0016 section 4, rules 4 and 5). It has `language_id`, the idempotency key (unique with the user), the answer kind, the choice and the text. It also has the export ID (null until claimed) and the insert order.
 - `review_comments`: append-only, with `language_id`, the key, the text and the export ID (ADR-0016 section 4, rule 6).
-- Exported marks: one row for each pair (assignment, item) that an export claimed, with the export ID. No answer text. Purge keeps them. A void removes them (ADR-0016 section 4, rule 7).
-- `review_exports`: the export ID, the SHA-256 of the printed JSON, the row count, the time, the state, the applied date. No body (ADR-0016 section 9, rule 3).
+- Exported marks: one row for each pair (assignment, item) that an export claimed, with the export ID. No answer text. Purge keeps them. A void removes them. Account deletion deletes them with the assignments (ADR-0016 section 4, rule 7). The export ID stays in a mark after purge deletes its export record.
+- `review_exports`: the export record. The export ID, the SHA-256 of the printed JSON, the row count, the time, the state, the applied date. No body (ADR-0016 section 9, rule 3). Purge deletes it with the rows of the export, and deletes a voided record at its next run.
 
 ## 2. Routes, types and error codes
 
@@ -97,11 +97,18 @@ To be completed by architect-frontend with the build beads. These points are fix
 
 ## 9. Admin commands
 
-To be completed: the arguments, the output and the exit codes (as auth spec section 10, rule 4). Also the audit event of each command, its place, and the steps for [deploy.md](../deploy.md). The command list is ADR-0016 section 8.
+To be completed: the arguments, the output and the exit codes (as auth spec section 10, rule 4). Also the audit event of each command, its place, and the steps for [deploy.md](../deploy.md). The command list is ADR-0016 section 8. Fixed: audit events hold no answer or comment text and are kept 90 days (ADR-0016 section 8, rule 1). `review export void` and `review export applied` refuse an export ID with no export record.
 
 ## 10. Retention
 
-To be completed: the SQL of `review purge` and its `--dry-run` output. The rules are ADR-0016 section 10. Also the rows of a closed set (items, assignments) and of a voided export. The query that finds the unapplied exports that hold answers or comments of one user (ADR-0016 section 10, rule 4).
+To be completed: the SQL of `review purge` and its `--dry-run` output. The rules are ADR-0016 section 10. Also the rows of a closed set (items, assignments) and of a voided export. The query that finds the unapplied exports that hold answers or comments of one user (ADR-0016 section 10, rule 4). The read-only queries for the notice right "Copy" (ADR-0016 section 10, rule 7).
+
+Fixed (ADR-0016 section 10, rules 1 and 3):
+
+- Purge deletes the rows of an export and its export record together. It keeps the exported marks.
+- Purge deletes the older answer versions of a pair with its archived answer.
+- Purge deletes an unexported answer row 90 days after the next newer row of the same pair replaced it. The insert time of each answer row gives the date.
+- Account deletion deletes the answers, comments, assignments, exported marks and terms acceptances of the user.
 
 ## 11. Build order and bead map
 
@@ -114,7 +121,7 @@ To be completed: a table that maps each section to a bead, as in auth spec secti
 | OtherTongue-fx8t.17 | Add `reviewer grant --rebind` (ADR-0016 section 3, rule 3). |
 | OtherTongue-fx8t.18 | A set can have more than one assignment. Add `review assign`. Each batch file is loaded once. |
 | OtherTongue-fx8t.20 | After export, an answer gets `409 item_exported`. A comment has its own route. No correction answer. The answer write, the comment write and the export claim lock the assignment row (ADR-0016 section 4, rule 8). |
-| OtherTongue-fx8t.21 | No `review export get`. No stored body. Add `review export applied`, the exported marks and the purge rules. Void refuses an export after a purge. `review set close` is in v1 (the accepted decision record lists it). |
+| OtherTongue-fx8t.21 | No `review export get`. No stored body. Add `review export applied`, the exported marks and the purge rules. Purge deletes the export record and replaced versions after 90 days. Void and applied refuse a purged export. `review set close` is in v1 (the accepted decision record lists it). |
 | OtherTongue-fx8t.23 | No device store and no outbox. Only an in-memory retry. |
 | OtherTongue-fx8t.26 | The answer states of section 8, rule 4. |
 
