@@ -204,15 +204,15 @@
   // A check only: it measures, it never moves a point. For a sample every 4 units along a stroke,
   // walk from the sample along the normal to both sides until the pixel is outside the glyph
   // (distances a and b). The offset from the middle is |a - b| / 2. Samples within 40 units of a
-  // stroke end are skipped (a cut end or a join has no "middle"). Crossings and joins still give
-  // some large values, so the report uses the median and the 90th percentile.
+  // stroke end are skipped (a cut end has no "middle"). A sample where one side runs 120 units or
+  // more is at a join or a crossing, where the band is not one stroke wide: it is counted, not measured.
   function alignment() {
     const out = [];
     for (const v of views) {
       const l = v.l;
       const inside = glyphMask(l.script).inkAt;
       const offs = [];
-      let outside = 0;
+      let outside = 0, joins = 0;
       for (const p of v.paths) {
         const len = p.getTotalLength();
         for (let s = 40; s <= len - 40; s += 4) {
@@ -223,12 +223,13 @@
           let a = 0, b = 0;
           while (a < 200 && inside(q.x + nx * a, q.y + ny * a)) a++;
           while (b < 200 && inside(q.x - nx * b, q.y - ny * b)) b++;
+          if (a >= 120 || b >= 120) { joins++; continue; }
           offs.push(Math.abs(a - b) / 2);
         }
       }
       offs.sort((x, y) => x - y);
       const pct = (f) => offs[Math.min(offs.length - 1, Math.floor(offs.length * f))];
-      out.push({ id: l.id, samples: offs.length + outside, outside, median: pct(0.5), p90: pct(0.9), max: offs.at(-1) });
+      out.push({ id: l.id, samples: offs.length + outside + joins, atJoins: joins, outside, median: pct(0.5), p90: pct(0.9), max: offs.at(-1) });
     }
     return out;
   }
