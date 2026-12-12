@@ -352,6 +352,27 @@ test('real git: Windows backslash paths in double quotes; unreadable dirs fall b
   assert.equal(run('guard-git.mjs', bash('cd $NO_SUCH_VAR && git push', onMain), null), 2);
 });
 
+test('real git: a new repository with no commit uses its own unborn branch (745x)', () => {
+  const fwd = (p) => p.replace(/\\/g, '/');
+  const unborn = (name) => {
+    const dir = join(tmp, `unborn-${name.replace(/\//g, '-')}`);
+    execFileSync('git', ['init', '-q', '-b', name, dir], { stdio: 'ignore' });
+    return dir;
+  };
+  const scratch = unborn('scratch');
+  const bead = unborn('bead/x');
+  const main = unborn('main');
+  // The session is on main, the repository of the command is not.
+  assert.equal(run('guard-git.mjs', bash('git commit -m x', scratch), null), 0);
+  assert.equal(run('guard-git.mjs', bash('git commit -m x', bead), null), 0);
+  assert.equal(run('guard-git.mjs', bash(`git -C "${fwd(scratch)}" commit -m x`, onMain), null), 0);
+  assert.equal(run('guard-git.mjs', bash(`cd "${fwd(bead)}" && git commit -m x`, onMain), null), 0);
+  assert.equal(run('guard-git.mjs', bash(`cd "${fwd(scratch)}" && git push`, onMain), null), 0);
+  // An unborn main is still protected.
+  assert.equal(run('guard-git.mjs', bash('git commit -m x', main), null), 2);
+  assert.equal(run('guard-git.mjs', bash(`git -C "${fwd(main)}" commit -m x`, onBead), null), 2);
+});
+
 test('round 3: checkout variants and redirects', () => {
   assert.equal(git('bead/x', 'git checkout main a.txt && git commit -m x'), 0);
   assert.equal(git('bead/x', 'git checkout -t origin/main && git commit -m x'), 2);
