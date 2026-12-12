@@ -6,6 +6,7 @@ pub mod email;
 pub mod email_token;
 pub mod invite;
 pub mod password;
+pub mod rate_limits;
 pub mod reset;
 pub mod role;
 pub mod security_log;

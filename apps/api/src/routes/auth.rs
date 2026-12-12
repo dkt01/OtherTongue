@@ -16,12 +16,14 @@ use crate::auth::current_user::CurrentUser;
 use crate::auth::email::Email;
 use crate::auth::invite::{self, InviteCode};
 use crate::auth::password::{NewPassword, Verdict};
+use crate::auth::rate_limits::Route;
 use crate::auth::role::{self, Role};
-use crate::auth::security_log::{self, Event};
+use crate::auth::security_log::{self, Event, record_refusal};
 use crate::auth::session::{self, AuthMethod, Started};
 use crate::auth::username::{self, Username};
 use crate::auth::users;
 use crate::auth::verification;
+use crate::client_ip::ClientIp;
 use crate::error::{ApiError, ErrorBody};
 use crate::extract::ApiJson;
 use crate::origin::BAD_ORIGIN_DESCRIPTION;
@@ -30,6 +32,10 @@ use crate::state::AppState;
 /// Largest body of a route under `/api/v1/auth/` (`docs/specs/auth.md`
 /// section 2, rule 6).
 const BODY_LIMIT: usize = 16 * 1024;
+
+/// The `429` of a route with a rate limit (`docs/specs/auth.md` section 6.2).
+pub(super) const RATE_LIMITED_DESCRIPTION: &str =
+    "`rate_limited`: a rate limit is reached. Try again after `Retry-After` seconds";
 
 /// The routes of `docs/specs/auth.md`, each with the body limit of the auth
 /// routes.
@@ -94,6 +100,9 @@ pub(crate) struct SignupResponse {
 /// with one invite code, only one succeeds. A repeat of a finished sign-up with
 /// the same username gets `409 username_taken`. With another username, it gets
 /// `403 invalid_invite`.
+///
+/// One client address can send 10 requests each minute and make 5 accounts
+/// each day. All clients together can make 20 accounts each hour.
 #[utoipa::path(
     post,
     path = "/api/v1/auth/signup",
@@ -121,6 +130,12 @@ pub(crate) struct SignupResponse {
             description = "`invalid_username`, `weak_password`, `invalid_email` or `invalid_body`",
             body = ErrorBody
         ),
+        (
+            status = TOO_MANY_REQUESTS,
+            description = RATE_LIMITED_DESCRIPTION,
+            body = ErrorBody,
+            headers(("Retry-After" = u64, description = "Seconds to wait before the next try"))
+        ),
         (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
         (
             status = SERVICE_UNAVAILABLE,
@@ -132,9 +147,15 @@ pub(crate) struct SignupResponse {
 )]
 pub(crate) async fn signup(
     State(state): State<AppState>,
+    ip: ClientIp,
     headers: HeaderMap,
     ApiJson(request): ApiJson<SignupRequest>,
 ) -> Result<(StatusCode, Cookies, Json<SignupResponse>), ApiError> {
+    // Step 1: the limits. The place of the new account counts only when the
+    // account is made.
+    record_refusal(&state.db, None, state.limits.request(Route::SignUp, ip)).await?;
+    let place = record_refusal(&state.db, None, state.limits.sign_up(ip)).await?;
+
     // Step 2: the input rules. They make no database call and no hash.
     let username = Username::parse(&request.username).map_err(|_| ApiError::InvalidUsername)?;
     let password = NewPassword::parse(&request.password)?;
@@ -188,6 +209,7 @@ pub(crate) async fn signup(
     .await?;
     let cookies = set_cookies(&state, &started)?;
     security_log::commit_with_event(tx, Event::SignUp, Some(user_id)).await?;
+    place.made();
     if let Some(pending_mail) = pending_mail {
         pending_mail.send(&state.mail);
     }
@@ -235,6 +257,15 @@ pub(crate) struct LoginRequest {
 /// The response starts a session: it sets the session cookie and the
 /// known-device cookie. A session cookie that the request already has is
 /// ended.
+///
+/// One client address can send 10 requests each minute.
+///
+/// After 5 failures of one name from one address in 15 minutes, the API refuses
+/// that pair for 1 second. Each further failure doubles the time, up to 15
+/// minutes.
+///
+/// After 100 failures of one name in one hour, the API refuses that name for
+/// the rest of the hour. A known device of the account is not refused.
 #[utoipa::path(
     post,
     path = "/api/v1/auth/login",
@@ -258,6 +289,12 @@ pub(crate) struct LoginRequest {
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`", body = ErrorBody),
+        (
+            status = TOO_MANY_REQUESTS,
+            description = RATE_LIMITED_DESCRIPTION,
+            body = ErrorBody,
+            headers(("Retry-After" = u64, description = "Seconds to wait before the next try"))
+        ),
         (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
         (
             status = SERVICE_UNAVAILABLE,
@@ -269,11 +306,25 @@ pub(crate) struct LoginRequest {
 )]
 pub(crate) async fn login(
     State(state): State<AppState>,
+    ip: ClientIp,
     headers: HeaderMap,
     ApiJson(request): ApiJson<LoginRequest>,
 ) -> Result<(StatusCode, Cookies, Json<SessionInfo>), ApiError> {
-    // Step 2. A name that has no canonical form matches no account.
-    let account = match username::canonical(&request.username) {
+    // Step 1: the limits, before any password hash. The limit of the client
+    // comes first: its refusal reads nothing from the database.
+    record_refusal(&state.db, None, state.limits.request(Route::Login, ip)).await?;
+    let request_cookies = state.cookies.read(&headers);
+    let canonical = username::canonical(&request.username);
+    let known_device = match (&request_cookies.device, &canonical) {
+        (Some(token), Some(name)) => session::is_known_device(&state.db, token, name).await?,
+        _ => false,
+    };
+    let limit_name = username::limit_key(&request.username);
+    let attempt = state.limits.sign_in(&limit_name, ip, known_device);
+    let attempt = record_refusal(&state.db, None, attempt).await?;
+
+    // Step 2.
+    let account = match canonical {
         Some(canonical) => {
             let mut conn = state.db.acquire().await?;
             users::find_for_login(&mut conn, &canonical).await?
@@ -287,26 +338,28 @@ pub(crate) async fn login(
     let known = account.as_ref().map(|a| a.id);
     let verdict = state.hash_queue.verify(&request.password, stored).await?;
 
-    // Step 4. One answer for both failures.
+    // Step 4. One answer for both failures. The failure counts at once, before
+    // any other wait.
     let (Verdict::Right { rehash }, Some(account)) = (verdict, account) else {
+        attempt.failed();
         security_log::record(&state.db, Event::SignInFailed, known).await;
         return Err(ApiError::InvalidCredentials);
     };
     let user_id = account.id;
 
     // Step 5.
-    let request_cookies = state.cookies.read(&headers);
     let mut tx = state.db.begin().await?;
     // A password reset can run while this request verifies the old password.
     // The lock makes the reset wait, or shows that it changed the hash: then
     // the old password must not start a session.
     //
     // A parallel sign-in that stores a new hash for old parameters (step 5)
-    // also changes it. Then this request gets `401` for a right password, and
+    // also changes it. Then this request gets `401` for a correct password, and
     // the next try works. It can happen only until the account has its new
     // hash, so there is no second verification here.
     if users::lock_password_hash(&mut tx, user_id).await? != account.password_hash {
         drop(tx);
+        attempt.failed();
         security_log::record(&state.db, Event::SignInFailed, known).await;
         return Err(ApiError::InvalidCredentials);
     }
@@ -317,6 +370,7 @@ pub(crate) async fn login(
     }
     let cookies = set_cookies(&state, &started)?;
     security_log::commit_with_event(tx, Event::SignIn, Some(user_id)).await?;
+    attempt.succeeded();
 
     Ok((
         StatusCode::OK,

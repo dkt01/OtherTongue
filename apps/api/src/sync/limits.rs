@@ -6,13 +6,14 @@
 //! request counts for 60 seconds after it is accepted. A request that the rate
 //! limit refuses counts nothing.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use uuid::Uuid;
 
 use crate::error::ApiError;
+use crate::window::Window;
 
 /// Events that one user can store each day (ADR-0002 question Q8). The day is
 /// the last 24 hours.
@@ -57,7 +58,7 @@ impl Direction {
 
 #[derive(Debug, Default)]
 struct Counters {
-    requests: HashMap<(Uuid, Direction), VecDeque<Instant>>,
+    requests: HashMap<(Uuid, Direction), Window>,
     calls: u64,
 }
 
@@ -71,25 +72,17 @@ impl RateLimiter {
     pub fn admit(&self, now: Instant, user: Uuid, direction: Direction) -> Result<(), u64> {
         // A panic cannot leave the counters half changed, so poison is not a fault.
         let mut counters = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let old = |at: &Instant| now.saturating_duration_since(*at) >= WINDOW;
         counters.calls += 1;
         if counters.calls.is_multiple_of(GC_EVERY) {
             counters
                 .requests
-                .retain(|_, times| times.back().is_some_and(|at| !old(at)));
+                .retain(|_, window| window.count(now, WINDOW) > 0);
         }
-        let times = counters.requests.entry((user, direction)).or_default();
-        while times.front().is_some_and(old) {
-            times.pop_front();
+        let window = counters.requests.entry((user, direction)).or_default();
+        if let Some(seconds) = window.wait(now, WINDOW, direction.per_minute()) {
+            return Err(seconds);
         }
-        if times.len() >= direction.per_minute()
-            && let Some(oldest) = times.front()
-        {
-            let wait = WINDOW.saturating_sub(now.saturating_duration_since(*oldest));
-            let seconds = wait.as_secs() + u64::from(wait.subsec_nanos() > 0);
-            return Err(seconds.max(1));
-        }
-        times.push_back(now);
+        window.push(now);
         Ok(())
     }
 }

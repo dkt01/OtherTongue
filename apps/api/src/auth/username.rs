@@ -128,6 +128,13 @@ pub fn canonical(input: &str) -> Option<String> {
     Some(CaseMapper::new().fold_string(&normalized).nfkc().collect())
 }
 
+/// The key of a rate limit for a username from input: the canonical form. A
+/// name with no canonical form matches no account. It is keyed as typed,
+/// trimmed and lowercase. It holds personal data: do not log it.
+pub fn limit_key(input: &str) -> String {
+    canonical(input).unwrap_or_else(|| input.trim().to_lowercase())
+}
+
 fn skeleton(text: &str) -> String {
     unicode_security::skeleton(text).collect()
 }

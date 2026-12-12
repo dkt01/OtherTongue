@@ -12,6 +12,7 @@ use axum::http::{HeaderValue, StatusCode, header};
 use common::{Reply, login, request, send, session_cookie, set_cookie, state};
 use othertongue_api::auth::cookie::CookieConfig;
 use othertongue_api::auth::password::{HashQueue, NewPassword};
+use othertongue_api::auth::rate_limits::{Clock, RateLimits};
 use othertongue_api::auth::role;
 use othertongue_api::auth::username::Username;
 use othertongue_api::auth::users;
@@ -273,7 +274,14 @@ async fn a_full_hash_queue_gives_503_busy_and_no_session(pool: PgPool) {
 async fn an_unknown_user_and_a_wrong_password_take_the_same_time(pool: PgPool) {
     add_user(&pool, "ravi").await;
     let queue = HashQueue::default();
-    let app = othertongue_api::app(state(&pool).with_hash_queue(queue.clone()));
+    // Limits that let the 41 requests of this test pass (section 6.5, rule 3).
+    let mut limits = RateLimits::alpha1();
+    limits.per_ip.max = 100;
+    limits.sign_in_delay.free = 100;
+    let state = state(&pool)
+        .with_rate_limits(limits, Clock::system())
+        .with_hash_queue(queue.clone());
+    let app = othertongue_api::app(state);
     // The first request pays for set-up (the dummy hash, the first connection).
     othertongue_api::auth::password::warm_up().unwrap();
     login(app.clone(), "ravi", "warm up", None).await;
@@ -763,7 +771,7 @@ async fn the_openapi_document_describes_the_session_routes(pool: PgPool) {
     assert_eq!(
         statuses(LOGIN, "post"),
         [
-            "200", "400", "401", "403", "413", "415", "422", "500", "503"
+            "200", "400", "401", "403", "413", "415", "422", "429", "500", "503"
         ]
     );
     assert_eq!(

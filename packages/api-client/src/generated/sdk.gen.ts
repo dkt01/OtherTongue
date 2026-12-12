@@ -37,6 +37,11 @@ export const openapiJson = <ThrowOnError extends boolean = false>(options?: Opti
  *
  * The answer is the same when another account has the address. Then that
  * account gets a notice, and no link is sent.
+ *
+ * One client address can send 10 requests each minute.
+ *
+ * After 5 wrong current passwords in 15 minutes, the API refuses the user for
+ * 1 second. Each further wrong password doubles the time, up to 15 minutes.
  */
 export const setEmail = <ThrowOnError extends boolean = false>(options: Options<SetEmailData, ThrowOnError>): RequestResult<SetEmailResponses, SetEmailErrors, ThrowOnError> => (options.client ?? client).post<SetEmailResponses, SetEmailErrors, ThrowOnError>({
     security: [{
@@ -58,6 +63,8 @@ export const setEmail = <ThrowOnError extends boolean = false>(options: Options<
  * No session is needed, because the user can open the link on another device.
  * A token works once and for 30 minutes. It is spent only when the address is
  * verified. When the old verified address differs, it gets a notice.
+ *
+ * One client address can send 10 requests each minute.
  */
 export const verifyEmail = <ThrowOnError extends boolean = false>(options: Options<VerifyEmailData, ThrowOnError>): RequestResult<VerifyEmailResponses, VerifyEmailErrors, ThrowOnError> => (options.client ?? client).post<VerifyEmailResponses, VerifyEmailErrors, ThrowOnError>({
     url: '/api/v1/auth/email/verify',
@@ -76,6 +83,15 @@ export const verifyEmail = <ThrowOnError extends boolean = false>(options: Optio
  * The response starts a session: it sets the session cookie and the
  * known-device cookie. A session cookie that the request already has is
  * ended.
+ *
+ * One client address can send 10 requests each minute.
+ *
+ * After 5 failures of one name from one address in 15 minutes, the API refuses
+ * that pair for 1 second. Each further failure doubles the time, up to 15
+ * minutes.
+ *
+ * After 100 failures of one name in one hour, the API refuses that name for
+ * the rest of the hour. A known device of the account is not refused.
  */
 export const login = <ThrowOnError extends boolean = false>(options: Options<LoginData, ThrowOnError>): RequestResult<LoginResponses, LoginErrors, ThrowOnError> => (options.client ?? client).post<LoginResponses, LoginErrors, ThrowOnError>({
     url: '/api/v1/auth/login',
@@ -114,6 +130,8 @@ export const logout = <ThrowOnError extends boolean = false>(options: Options<Lo
  * ends each open verification and reset link and drops an address that is not
  * verified yet. The verified address gets a notice. A weak password or a full
  * hash queue does not spend the token.
+ *
+ * One client address can send 10 requests each minute.
  */
 export const confirmReset = <ThrowOnError extends boolean = false>(options: Options<ConfirmResetData, ThrowOnError>): RequestResult<ConfirmResetResponses, ConfirmResetErrors, ThrowOnError> => (options.client ?? client).post<ConfirmResetResponses, ConfirmResetErrors, ThrowOnError>({
     url: '/api/v1/auth/reset/confirm',
@@ -130,6 +148,9 @@ export const confirmReset = <ThrowOnError extends boolean = false>(options: Opti
  * Send `username` or `email`, not both. The answer does not show whether the
  * account exists: a background task looks for the account and mails the link
  * to its verified address.
+ *
+ * One client address can send 10 requests each minute. One username or
+ * address gets 3 requests each hour, whether or not an account has it.
  */
 export const requestReset = <ThrowOnError extends boolean = false>(options: Options<RequestResetData, ThrowOnError>): RequestResult<RequestResetResponses, RequestResetErrors, ThrowOnError> => (options.client ?? client).post<RequestResetResponses, RequestResetErrors, ThrowOnError>({
     url: '/api/v1/auth/reset/request',
@@ -171,6 +192,9 @@ export const currentSession = <ThrowOnError extends boolean = false>(options?: O
  * with one invite code, only one succeeds. A repeat of a finished sign-up with
  * the same username gets `409 username_taken`. With another username, it gets
  * `403 invalid_invite`.
+ *
+ * One client address can send 10 requests each minute and make 5 accounts
+ * each day. All clients together can make 20 accounts each hour.
  */
 export const signup = <ThrowOnError extends boolean = false>(options: Options<SignupData, ThrowOnError>): RequestResult<SignupResponses, SignupErrors, ThrowOnError> => (options.client ?? client).post<SignupResponses, SignupErrors, ThrowOnError>({
     url: '/api/v1/auth/signup',

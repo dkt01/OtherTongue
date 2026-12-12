@@ -299,6 +299,38 @@ mod tests {
         );
     }
 
+    /// Each auth operation with a rate limit documents the refusal and its
+    /// header (`docs/specs/auth.md` section 6.2). Sign-out has no limit.
+    #[test]
+    fn every_limited_auth_operation_lists_429_with_retry_after() {
+        let document = json(&router().split_for_parts().1);
+        let mut limited = 0;
+        for (name, operation) in operations(&document) {
+            if !name.starts_with("post /api/v1/auth/") {
+                continue;
+            }
+            let response = &operation["responses"]["429"];
+            if name == "post /api/v1/auth/logout" {
+                assert!(response.is_null(), "{name}");
+                continue;
+            }
+            limited += 1;
+            assert!(
+                response["description"]
+                    .as_str()
+                    .is_some_and(|text| text.contains("`rate_limited`")),
+                "{name}"
+            );
+            assert!(response["headers"]["Retry-After"].is_object(), "{name}");
+            assert_eq!(
+                response["content"]["application/json"]["schema"]["$ref"],
+                "#/components/schemas/ErrorBody",
+                "{name}"
+            );
+        }
+        assert_eq!(limited, 6);
+    }
+
     /// Routes that need no session (`docs/specs/auth.md` section 7.2). Each
     /// other route must take `CurrentUser`. Add a route here only when it
     /// must work for a user who is not signed in.

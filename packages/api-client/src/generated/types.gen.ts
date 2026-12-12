@@ -390,6 +390,10 @@ export type SetEmailErrors = {
      */
     422: ErrorBody;
     /**
+     * `rate_limited`: a rate limit is reached. Try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
+    /**
      * `internal`
      */
     500: ErrorBody;
@@ -436,6 +440,10 @@ export type VerifyEmailErrors = {
      * `invalid_body`
      */
     422: ErrorBody;
+    /**
+     * `rate_limited`: a rate limit is reached. Try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
     /**
      * `internal`
      */
@@ -485,6 +493,10 @@ export type LoginErrors = {
      * `invalid_body`
      */
     422: ErrorBody;
+    /**
+     * `rate_limited`: a rate limit is reached. Try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
     /**
      * `internal`
      */
@@ -584,6 +596,10 @@ export type ConfirmResetErrors = {
      */
     422: ErrorBody;
     /**
+     * `rate_limited`: a rate limit is reached. Try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
+    /**
      * `internal`
      */
     500: ErrorBody;
@@ -632,6 +648,10 @@ export type RequestResetErrors = {
      * `invalid_body`: also when the body has both fields or neither
      */
     422: ErrorBody;
+    /**
+     * `rate_limited`: a rate limit is reached. Try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
     /**
      * `internal`
      */
@@ -716,6 +736,10 @@ export type SignupErrors = {
      * `invalid_username`, `weak_password`, `invalid_email` or `invalid_body`
      */
     422: ErrorBody;
+    /**
+     * `rate_limited`: a rate limit is reached. Try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
     /**
      * `internal`
      */
