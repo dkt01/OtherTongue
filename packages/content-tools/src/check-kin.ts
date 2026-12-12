@@ -1,4 +1,5 @@
 import {
+  foldLeadingPrefix,
   hasProvisionalPrefix,
   normalFormProblems,
   parsePath,
@@ -36,20 +37,15 @@ export function checkKin(corpus: Corpus, r: Report): void {
       for (const p of sexProblems(steps, rec.speaker)) r.error(file, id, field, `"${path}": ${p}`);
 
       const first = steps[0] as Step;
-      if (steps.length === 1 && first.age === 'e' && rec.rel_age_to_speaker === 'younger') {
+      const folded = foldLeadingPrefix(steps, rec.rel_age_to_speaker);
+      if (folded === null) {
+        // Only a one-step prefix can contradict, so the prefix means the other age.
+        const implied = rec.rel_age_to_speaker === 'younger' ? 'older' : 'younger';
         r.error(
           file,
           id,
           'rel_age_to_speaker',
-          `"${path}" (older) contradicts rel_age_to_speaker "younger"`,
-        );
-      }
-      if (steps.length === 1 && first.age === 'y' && rec.rel_age_to_speaker === 'older') {
-        r.error(
-          file,
-          id,
-          'rel_age_to_speaker',
-          `"${path}" (younger) contradicts rel_age_to_speaker "older"`,
+          `"${path}" (${implied}) contradicts rel_age_to_speaker "${rec.rel_age_to_speaker}"`,
         );
       }
       if (hasProvisionalPrefix(steps)) {
@@ -65,14 +61,11 @@ export function checkKin(corpus: Corpus, r: Report): void {
         }
       }
 
-      if (live) {
+      // A contradicting rule has no meaning to compare.
+      if (live && folded !== null) {
         // Rule 8: a leading prefix on a one-step path becomes the age condition.
-        let key = path;
-        let ages: readonly string[] = AGES[rec.rel_age_to_speaker];
-        if (steps.length === 1 && first.age !== null) {
-          key = first.atom;
-          ages = ages.filter((a) => a === (first.age === 'e' ? 'older' : 'younger'));
-        }
+        const key = steps.length === 1 ? first.atom : path;
+        const ages = AGES[folded.relAge];
         seen.push({ rule: rec, file, path: key, speakers: SPEAKERS[rec.speaker], ages });
       }
     });

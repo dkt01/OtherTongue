@@ -94,7 +94,7 @@ A rule has a path list, a condition set and a term list.
 | relative gender | from the last atom | `B`, `F`, `S`, `H` are male. `Z`, `M`, `D`, `W` are female. The path has it. |
 | side | from the path | `M.…` is the maternal side. `F.…` is the paternal side. Marriage steps (`W`, `H`) mark an in-law. |
 
-The condition `rel_age_to_speaker` compares the last person with the ego. A leading `eB`, `yB`, `eZ` or `yZ` compares the person with the ego as well. The two are the same thing. The resolver rewrites the leading prefix into this condition, so a query `B` with `rel_age_to_speaker` = `older` matches `eB`. All other ages come from the prefixes, and they compare with the previous person on the path.
+The condition `rel_age_to_speaker` compares the last person with the ego. A leading `eB`, `yB`, `eZ` or `yZ` compares the person with the ego as well. The two are the same thing. On a one-step path, the resolver rewrites the prefix into this condition, so a query `B` with `rel_age_to_speaker` = `older` matches `eB`. All other ages come from the prefixes, and they compare with the previous person on the path.
 
 ## 4. Base terms and derivation rules
 
@@ -197,7 +197,7 @@ The field `basis` has these values.
 
 Every row has `cites` or the basis `agent-inferred`. No row is `native-verified`. Only the native speaker's answer can set that state.
 
-The resolver test (`packages/lang-te/test/kinship.test.ts`) joins a fixture term to a lexeme when `telugu` equals the lexeme `script` (ADR-0008 section 7). Two lexemes keep the seed spelling until the speaker answers: బావా (B2-16a) and మెుగుడు (`pending-mogudu-spelling`). For `kin.bava` and `kin.mogudu` only, the join also accepts `seed_telugu`.
+The resolver test (`packages/lang-te/test/kinship.test.ts`) joins a fixture term to a lexeme when `telugu` equals the lexeme `script` (ADR-0008 section 7). Two lexemes keep the seed spelling until the speaker answers: బావా (B2-16a) and మెుగుడు (`pending-mogudu-spelling`). For `kin.bava` and `kin.mogudu` only, the join also accepts `seed_telugu`. This is a temporary exception to ADR-0008 section 7. Bead OtherTongue-elgt removes it.
 
 The `queries` section checks the lookup rules in section 6 with paths that are not rows: a prefixed path against an unprefixed rule, normalization, invalid paths and a query with no age. The resolver test must run every query.
 
@@ -207,17 +207,26 @@ Coverage rule: for each seed term and each speaker gender, the fixture has a row
 
 The family tree needs two lookups.
 
-**Path to term.** `terms_for(path, speaker_gender, rel_age?)` returns an ordered list of terms.
+The resolver is in the package export `@othertongue/lang-te/kinship`. The path grammar is in `@othertongue/lang-te/kinpath`. This code does not depend on Telugu. It is in `lang-te` for now.
 
-1. Parse the path with the grammar in section 2.2. Reject an invalid path.
-2. Normalize the path (section 2.4).
-3. Find the rules whose `speaker` is the speaker gender or `any`.
-4. Match a rule path against the path. A `B` or `Z` without a prefix in the rule matches `eB`, `yB`, `eZ` and `yZ`.
-5. Keep the rules whose `rel_age_to_speaker` is `any` or equal to `rel_age`. If the rule needs `rel_age` and the caller gives none, return all matches, each with its age condition.
-6. If two rules match, the rule with more prefixed steps wins.
-7. If no rule matches, return an empty list. The tree shows the node with no term.
+**Path to term.** `termsFor(rules, path, speaker, relAge?)` takes the kin rule records, a path, the speaker gender (`male` or `female`) and, optionally, the relative age (`older` or `younger`). It returns `{ ok: true, matches }` or `{ ok: false, error: { code, message } }`. Each match has `rulePath`, `relAge`, `terms[]` (ordered; each has a lexeme ID and a `use`), `basis` and `ruleId`.
 
-**Term to paths.** `paths_for(term, speaker_gender)` returns every path of the term, with its conditions. The reverse index is built from the same rules. The term page and the quiz use it. The quiz can ask "who is మామయ్య?" and accept any listed path.
+1. Parse the path with the grammar in section 2.2. A path that is not in the grammar gives the error `malformed-path`.
+2. Check each `W` and `H` step (section 2.3 rules 1 and 2). A wrong step gives the error `invalid-for-speaker`.
+3. Normalize the path (section 2.4). If `M.S` or `F.D` is in the result, give the error `invalid-for-speaker`. If the result is the ego, give the error `no-rule`. The message says that the path is the ego.
+4. On a one-step path, move the prefix into the age condition (section 3). Do this for the query and for each rule path. If the query prefix contradicts `relAge`, give the error `contradicting-rel-age`.
+5. Use the rules whose `speaker` is the speaker gender or `any`. Do not use a superseded rule.
+6. Match a rule path against the query path. A `B` or `Z` without a prefix, in the rule or in the query, matches both ages.
+7. Keep a match if the age condition of its rule path (after step 4) is `any`, or equals the age of the query, or the query has no age. Each match shows its own age condition. A rule with the basis `open` gives an empty term list.
+8. Remove each match that another match wins over. Match A wins over match B only if all of these are true:
+   - A has more prefixed steps than B. Count only the steps that also have a prefix in the query.
+   - At each step where the query has no prefix, A has no prefix, or A has the same prefix as B.
+   - If the query has no age, the age condition of A is `any`, or equals the age condition of B.
+9. If no match is left, give the error `no-rule`. The tree shows the node with no term.
+
+If more than one match is left, the resolver returns all of them. A rule with a path that is not in the grammar, or with an age condition that contradicts its prefix, is bad data. The resolver throws an error.
+
+**Term to paths.** `pathsFor(rules, termId, speaker)` returns every path of a term. `termId` is a lexeme ID. Each path has its age condition, its basis and its rule ID. An unknown term gives an empty list. A term that is only a candidate of an open rule also gives an empty list. The reverse index is built from the same rules. The term page and the quiz use it. The quiz can ask "who is మామయ్య?" and accept any listed path.
 
 **Tree.** A node is a path. The edges are the steps. The tree starts at the ego and shows paths up to four steps. The tree shows the speaker gender as a switch, so a learner sees `W.eZ` for a man and `H.eZ` for a woman. An open row shows a "not known yet" mark. The ux-designer decides the layout.
 

@@ -6,8 +6,9 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { parsePath, sexProblems } from '../src/kinpath.ts';
 import { pathsFor, termsFor } from '../src/kinship.ts';
-import type { KinRule, RelAge, Speaker } from '../src/kinship.ts';
+import type { KinRule, RelAge, Speaker, TermsResult } from '../src/kinship.ts';
 
 const content = new URL('../../../content/', import.meta.url);
 const json = <T>(url: URL): T => JSON.parse(readFileSync(url, 'utf8')) as T;
@@ -44,7 +45,7 @@ const rules = folder<KinRule & { candidates?: string[] }>('te/kin/');
 const lexemes = folder<{ id: string; script: string; superseded_by?: string }>('te/lexemes/');
 
 /**
- * These lexemes keep the seed spelling until the speaker answers (B2-16a for బావ, and
+ * These lexemes keep the seed spelling until the speaker answers (B2-16a for బావా, and
  * pending-mogudu-spelling). For them only, the join also takes `seed_telugu` (spec section 5).
  */
 const SEED_SPELLING_JOIN = new Set(['kin.bava', 'kin.mogudu']);
@@ -77,6 +78,12 @@ const applies = (row: Row, speaker: Speaker) => row.speaker === 'any' || row.spe
 /** A one-step `eB` or `yZ` states the age itself (spec section 3). */
 const ageOf = (path: string, row: Row): RelAge | 'any' =>
   /^e[BZ]$/.test(path) ? 'older' : /^y[BZ]$/.test(path) ? 'younger' : row.rel_age_to_speaker;
+
+/** The matches of a lookup that must succeed. A failure shows the error. */
+const matchesOf = (result: TermsResult) => {
+  if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`);
+  return result.matches;
+};
 
 const rowPaths = [...new Set(fixture.rows.flatMap((r) => r.paths))];
 
@@ -115,28 +122,27 @@ describe('path to term: every fixture row path, for both speakers', () => {
     const result = termsFor(rules, path, speaker, relAge);
 
     if (expected.length === 0) {
-      const wrongSpeaker = path.startsWith(speaker === 'male' ? 'H' : 'W');
+      const parsed = parsePath(path);
+      const wrongSpeaker = parsed.ok && sexProblems(parsed.steps, speaker).length > 0;
       expect(result).toMatchObject({
         ok: false,
         error: { code: wrongSpeaker ? 'invalid-for-speaker' : 'no-rule' },
       });
       return;
     }
-    expect(result.ok && result.matches.map((m) => m.terms.map((t) => t.id))).toEqual(
-      expected.map((m) => m.terms),
-    );
     expect(
-      result.ok &&
-        result.matches.map((m) => ({
-          rulePath: m.rulePath,
-          relAge: m.relAge,
-          open: m.basis === 'open',
-        })),
-    ).toEqual(expected.map(({ rulePath, relAge, open }) => ({ rulePath, relAge, open })));
+      matchesOf(result).map((m) => ({
+        rulePath: m.rulePath,
+        relAge: m.relAge,
+        open: m.basis === 'open',
+        terms: m.terms.map((t) => t.id),
+      })),
+    ).toEqual(expected);
   });
 
   it('covers both an open row and a filled row', () => {
     expect(fixture.rows.some((r) => r.basis === 'open' && r.paths.length > 0)).toBe(true);
+    expect(fixture.rows.some((r) => r.basis !== 'open' && r.terms.length > 0)).toBe(true);
     for (const row of fixture.rows.filter((r) => r.basis === 'open')) expect(row.terms).toEqual([]);
   });
 });
@@ -150,8 +156,7 @@ describe('fixture queries', () => {
       return;
     }
     expect(
-      result.ok &&
-        result.matches.map((m) => ({ rulePath: m.rulePath, terms: m.terms.map((t) => t.id) })),
+      matchesOf(result).map((m) => ({ rulePath: m.rulePath, terms: m.terms.map((t) => t.id) })),
     ).toEqual(query.expect.map((e) => ({ rulePath: e.rule_path, terms: e.terms.map(lexemeId) })));
   });
 });
@@ -196,7 +201,7 @@ describe('coverage rule (spec section 5) and not_applicable', () => {
   });
 });
 
-describe('errors on the content rules', () => {
+describe('errors and normalization with the content rules', () => {
   const code = (path: string, speaker: Speaker, relAge?: RelAge) => {
     const result = termsFor(rules, path, speaker, relAge);
     return result.ok ? 'ok' : result.error.code;
@@ -237,16 +242,21 @@ describe('errors on the content rules', () => {
     });
   });
 
-  it('normalizes to the ego, which has no term', () => {
-    expect(code('W.H', 'male')).toBe('no-rule');
-    expect(code('H.W', 'female')).toBe('no-rule');
+  it.each([
+    ['W.H', 'male'],
+    ['H.W', 'female'],
+  ] as const)('%s reduces to the ego, which has no term', (path, speaker) => {
+    expect(termsFor(rules, path, speaker)).toEqual({
+      ok: false,
+      error: {
+        code: 'no-rule',
+        message: `"${path}": this path is the ego, and the ego has no kin term`,
+      },
+    });
   });
 
   it('normalizes before the lookup', () => {
-    const terms = (path: string) => {
-      const result = termsFor(rules, path, 'male');
-      return result.ok && result.matches.map((m) => m.rulePath);
-    };
+    const terms = (path: string) => matchesOf(termsFor(rules, path, 'male')).map((m) => m.rulePath);
     expect(terms('M.H')).toEqual(['F']);
     expect(terms('F.W.H')).toEqual(['F']);
     expect(terms('W.H.M')).toEqual(['M']);
@@ -309,6 +319,7 @@ describe('rule precedence (synthetic rules)', () => {
   });
 
   it('reads a one-step rule prefix as the age condition', () => {
+    // Invalid content on purpose (ADR-0008 section 7 rule 8): `B` any age overlaps `eB`.
     const set = [rule('any-age', 'B'), rule('elder', 'eB')];
     expect(ids(set, 'eB')).toEqual(['any-age', 'elder']);
     const olderOnly = rule('b-older', 'B', { rel_age_to_speaker: 'older' });
@@ -328,7 +339,7 @@ describe('rule precedence (synthetic rules)', () => {
       candidates: ['term-open', 'term-other'],
     };
     const result = termsFor([open], 'M', 'male');
-    expect(result.ok && result.matches.map((m) => m.terms)).toEqual([[]]);
+    expect(matchesOf(result).map((m) => m.terms)).toEqual([[]]);
     expect(pathsFor([open], 'term-open', 'male')).toEqual([]);
   });
 
@@ -338,5 +349,11 @@ describe('rule precedence (synthetic rules)', () => {
 
   it('throws on a rule path that is not in the grammar', () => {
     expect(() => termsFor([rule('bad', 'M.X')], 'M', 'male')).toThrow(/bad/);
+  });
+
+  it('throws on a rule age that contradicts its prefix', () => {
+    const set = [rule('bad', 'eB', { rel_age_to_speaker: 'younger' })];
+    expect(() => termsFor(set, 'M', 'male')).toThrow(/bad.*contradicts/);
+    expect(() => pathsFor(set, 'term-bad', 'male')).toThrow(/bad.*contradicts/);
   });
 });

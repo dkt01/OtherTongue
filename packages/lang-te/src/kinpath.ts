@@ -71,11 +71,31 @@ export function normalizeSteps(steps: readonly Step[]): Step[] {
   return out;
 }
 
+const PREFIX_AGE = { e: 'older', y: 'younger' } as const;
+
+/**
+ * Section 3: on a one-step path, the prefix and the age condition are the same thing. Move the
+ * prefix into the condition. `null` means that the two contradict.
+ */
+export function foldLeadingPrefix(
+  steps: Step[],
+  relAge: 'older' | 'younger' | 'any',
+): { steps: Step[]; relAge: 'older' | 'younger' | 'any' } | null {
+  const [first] = steps;
+  if (steps.length !== 1 || !first || first.age === null) return { steps, relAge };
+  const implied = PREFIX_AGE[first.age];
+  if (relAge !== 'any' && relAge !== implied) return null;
+  return { steps: [{ ...first, age: null }], relAge: implied };
+}
+
+/** Section 2.3 rule 3: these two can also mean the ego. */
+const isEgoPair = (pair: string) => pair === 'M.S' || pair === 'F.D';
+
 /** The first `M.S` or `F.D` in the path (section 2.3 rule 3), or `null`. */
 export function egoPair(steps: readonly Step[]): string | null {
   for (let i = 0; i + 1 < steps.length; i++) {
     const pair = `${(steps[i] as Step).atom}.${(steps[i + 1] as Step).atom}`;
-    if (pair === 'M.S' || pair === 'F.D') return pair;
+    if (isEgoPair(pair)) return pair;
   }
   return null;
 }
@@ -86,7 +106,7 @@ export function normalFormProblems(steps: Step[]): string[] {
   const names = steps.map((s) => s.atom);
   for (let i = 0; i + 1 < names.length; i++) {
     const pair = `${names[i]}.${names[i + 1]}`;
-    if (pair === 'M.S' || pair === 'F.D') {
+    if (isEgoPair(pair)) {
       out.push(`"${pair}" is not allowed: write B or Z (it can also mean the ego)`);
     }
     const to = REDUCTIONS.get(pair);
