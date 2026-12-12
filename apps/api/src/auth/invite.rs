@@ -7,6 +7,8 @@ use sha2::{Digest, Sha256};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
+use crate::auth::security_log::{self, Event};
+
 /// Random bytes in a code (128 bits).
 const CODE_BYTES: usize = 16;
 /// Characters of a code: [`CODE_BYTES`] in base32 without padding.
@@ -105,7 +107,7 @@ pub struct NewInvite {
 pub enum CreateInviteError {
     /// The migrations have not run on this database.
     #[error(
-        "the database has no invites table. Start the API once, so that it applies the migrations. Then run this command again."
+        "the database has no table for invites or for the security log. Start the API once, so that it applies the migrations. Then run this command again."
     )]
     NoTable,
     /// The operating system gave no random bytes.
@@ -116,9 +118,11 @@ pub enum CreateInviteError {
     Database(#[source] sqlx::Error),
 }
 
-/// Make a code and store its hash.
+/// Make a code, store its hash and record `invite_created`, in one
+/// transaction.
 pub async fn create(pool: &PgPool, days: ValidDays) -> Result<NewInvite, CreateInviteError> {
     let code = InviteCode::generate().map_err(CreateInviteError::Random)?;
+    let mut tx = pool.begin().await.map_err(CreateInviteError::Database)?;
     // Hours, not days: a day has 23 or 25 hours when the time zone of the
     // database session changes to or from summer time.
     let expires_at = sqlx::query_scalar!(
@@ -129,17 +133,23 @@ pub async fn create(pool: &PgPool, days: ValidDays) -> Result<NewInvite, CreateI
         code.hash(),
         i32::from(days.0) * 24,
     )
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await
-    .map_err(|err| {
-        let sql_state = err.as_database_error().and_then(|db| db.code());
-        if sql_state.as_deref() == Some(UNDEFINED_TABLE) {
-            CreateInviteError::NoTable
-        } else {
-            CreateInviteError::Database(err)
-        }
-    })?;
+    .map_err(store_error)?;
+    security_log::commit_with_event(tx, Event::InviteCreated, None)
+        .await
+        .map_err(store_error)?;
     Ok(NewInvite { code, expires_at })
+}
+
+/// Tell a database without the migrations from another failure.
+fn store_error(err: sqlx::Error) -> CreateInviteError {
+    let sql_state = err.as_database_error().and_then(|db| db.code());
+    if sql_state.as_deref() == Some(UNDEFINED_TABLE) {
+        CreateInviteError::NoTable
+    } else {
+        CreateInviteError::Database(err)
+    }
 }
 
 /// True when the code exists, is not used and has not expired.

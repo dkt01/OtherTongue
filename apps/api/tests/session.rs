@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use axum::Router;
 use axum::http::{HeaderValue, StatusCode, header};
-use common::{Reply, request, send, set_cookie, state};
+use common::{Reply, login, request, send, session_cookie, set_cookie, state};
 use othertongue_api::auth::cookie::CookieConfig;
 use othertongue_api::auth::password::{HashQueue, NewPassword};
 use othertongue_api::auth::role;
@@ -45,20 +45,11 @@ async fn add_user(pool: &PgPool, name: &str) -> Uuid {
     id
 }
 
-async fn login(app: Router, name: &str, password: &str, cookie: Option<&str>) -> Reply {
-    let body = json!({ "username": name, "password": password });
-    send(app, request("POST", LOGIN, Some(&body), cookie)).await
-}
-
 /// The `Cookie` header value for the cookies that `reply` sets.
 fn cookie_header(reply: &Reply) -> String {
     let session = set_cookie(reply, SESSION_COOKIE).unwrap().0;
     let device = set_cookie(reply, DEVICE_COOKIE).unwrap().0;
     format!("{session}; {device}")
-}
-
-fn session_cookie(reply: &Reply) -> String {
-    set_cookie(reply, SESSION_COOKIE).unwrap().0
 }
 
 fn error(reply: &Reply) -> &str {

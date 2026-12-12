@@ -13,6 +13,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
 use crate::auth::current_user::CurrentUser;
+use crate::auth::security_log::{self, Event};
 use crate::error::{ApiError, ErrorBody};
 use crate::extract::{ApiJson, ApiQuery};
 use crate::origin::BAD_ORIGIN_DESCRIPTION;
@@ -33,7 +34,21 @@ fn admit(state: &AppState, user_id: Uuid, direction: Direction) -> Result<(), Ap
         .sync
         .rate
         .admit(Instant::now(), user_id, direction)
-        .map_err(|retry_after| refused(direction.name(), user_id, retry_after))
+        .map_err(|retry_after| refused(direction.name(), retry_after))
+}
+
+/// Write each refusal of a limit to the security log (`docs/specs/auth.md`
+/// section 9), after the database work of the request has ended.
+async fn record_refusal<T>(
+    state: &AppState,
+    user_id: Uuid,
+    result: Result<T, ApiError>,
+) -> Result<T, ApiError> {
+    if let Err(ApiError::RateLimited { limit, .. }) = &result {
+        let event = Event::RateLimited { limit };
+        security_log::record(&state.db, event, Some(user_id)).await;
+    }
+    result
 }
 
 /// Request body of `POST /api/v1/sync/events`.
@@ -130,8 +145,17 @@ pub(crate) async fn push_events(
     user: CurrentUser,
     body: Result<ApiJson<PushRequest>, ApiError>,
 ) -> Result<Json<PushResponse>, ApiError> {
+    let result = push(&state, &user, body).await;
+    record_refusal(&state, user.user_id, result).await
+}
+
+async fn push(
+    state: &AppState,
+    user: &CurrentUser,
+    body: Result<ApiJson<PushRequest>, ApiError>,
+) -> Result<Json<PushResponse>, ApiError> {
     // Before the body checks, so a bad request counts too.
-    admit(&state, user.user_id, Direction::Push)?;
+    admit(state, user.user_id, Direction::Push)?;
     let ApiJson(request) = body?;
     if request.events.len() > MAX_PUSH_EVENTS {
         return Err(ApiError::PayloadTooLarge);
@@ -142,7 +166,7 @@ pub(crate) async fn push_events(
         .sync
         .slots
         .take(user.user_id)
-        .ok_or_else(|| refused("sync_concurrent", user.user_id, BUSY_RETRY_AFTER))?;
+        .ok_or_else(|| refused("sync_concurrent", BUSY_RETRY_AFTER))?;
     let response = store::push(
         &state.db,
         user.user_id,
@@ -185,7 +209,16 @@ pub(crate) async fn pull_events(
     user: CurrentUser,
     query: Result<ApiQuery<PullQuery>, ApiError>,
 ) -> Result<Json<PullResponse>, ApiError> {
-    admit(&state, user.user_id, Direction::Pull)?;
+    let result = pull(&state, &user, query).await;
+    record_refusal(&state, user.user_id, result).await
+}
+
+async fn pull(
+    state: &AppState,
+    user: &CurrentUser,
+    query: Result<ApiQuery<PullQuery>, ApiError>,
+) -> Result<Json<PullResponse>, ApiError> {
+    admit(state, user.user_id, Direction::Pull)?;
     let ApiQuery(query) = query?;
     let after = i64::try_from(query.after.unwrap_or(0)).map_err(|_| ApiError::InvalidQuery)?;
     let limit = match query.limit {

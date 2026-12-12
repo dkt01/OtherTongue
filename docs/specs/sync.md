@@ -116,7 +116,7 @@ One push at a time:
 - The check comes before the database work. So the pushes of one user use at most one database connection for the storage step, and other users are not blocked.
 - Each API process checks its own pushes. Between two processes, the lock of section 6 makes the pushes run one after the other. A push that waits more than 2 seconds for the lock gets `429` with `Retry-After: 1`.
 
-Each refusal logs `rate_limited` with the `limit` of the table and the user ID.
+Each refusal goes to the security log as `rate_limited` with the `limit` of the table and the user ID ([auth.md](auth.md) section 9).
 
 The values are in `apps/api/src/sync/limits.rs`. The lock wait is in `apps/api/src/sync/store.rs`. To change one, change the code and deploy.
 

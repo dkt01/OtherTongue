@@ -10,6 +10,7 @@ use tokio::task::JoinHandle;
 use uuid::Uuid;
 
 use crate::auth::cookie::RequestCookies;
+use crate::auth::security_log;
 use crate::auth::token::Token;
 use crate::error::ApiError;
 
@@ -119,10 +120,12 @@ pub struct Removed {
     pub sessions: u64,
     /// Known devices not used for 30 days.
     pub known_devices: u64,
+    /// Security events older than 90 days.
+    pub security_events: u64,
 }
 
 /// Delete what `docs/specs/auth.md` section 4.5 lists, except the email
-/// tokens (another bead adds that statement). Both statements use the
+/// tokens (another bead adds that statement). Each statement uses the
 /// database clock.
 pub async fn cleanup(pool: &PgPool) -> Result<Removed, sqlx::Error> {
     let sessions = sqlx::query!(
@@ -140,9 +143,17 @@ pub async fn cleanup(pool: &PgPool) -> Result<Removed, sqlx::Error> {
     .execute(pool)
     .await?
     .rows_affected();
+    let security_events = sqlx::query!(
+        "DELETE FROM security_events WHERE created_at <= now() - make_interval(days => $1)",
+        security_log::KEPT_DAYS
+    )
+    .execute(pool)
+    .await?
+    .rows_affected();
     Ok(Removed {
         sessions,
         known_devices,
+        security_events,
     })
 }
 
@@ -165,6 +176,7 @@ fn spawn_cleanup_with(pool: PgPool, after_run: impl Fn() + Send + 'static) -> Jo
                 Ok(removed) => tracing::info!(
                     sessions = removed.sessions,
                     known_devices = removed.known_devices,
+                    security_events = removed.security_events,
                     "cleanup done"
                 ),
                 Err(err) => tracing::error!(%err, "cleanup failed"),
@@ -310,7 +322,8 @@ mod tests {
             removed,
             Removed {
                 sessions: 2,
-                known_devices: 1
+                known_devices: 1,
+                security_events: 0
             }
         );
         assert_eq!(sessions(&pool).await, 2);
@@ -321,9 +334,29 @@ mod tests {
             removed,
             Removed {
                 sessions: 0,
-                known_devices: 0
+                known_devices: 0,
+                security_events: 0
             }
         );
+    }
+
+    #[sqlx::test]
+    async fn the_cleanup_removes_security_events_after_90_days(pool: PgPool) {
+        sqlx::query!(
+            "INSERT INTO security_events (event, created_at)
+             VALUES ('sign_in_failed', now() - interval '90 days'),
+                    ('sign_out', now() - interval '89 days')"
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        assert_eq!(cleanup(&pool).await.unwrap().security_events, 1);
+        let kept: Vec<String> = sqlx::query_scalar!("SELECT event FROM security_events")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+        assert_eq!(kept, ["sign_out"]);
     }
 
     #[sqlx::test]

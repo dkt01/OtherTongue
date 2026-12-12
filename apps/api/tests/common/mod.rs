@@ -107,6 +107,23 @@ pub fn set_cookie(reply: &Reply, name: &str) -> Option<(String, String)> {
         })
 }
 
+/// `POST /api/v1/auth/login`, with `cookie` as the `Cookie` header.
+#[allow(dead_code)]
+pub async fn login(app: Router, name: &str, password: &str, cookie: Option<&str>) -> Reply {
+    let body = serde_json::json!({ "username": name, "password": password });
+    send(
+        app,
+        request("POST", "/api/v1/auth/login", Some(&body), cookie),
+    )
+    .await
+}
+
+/// The `name=value` pair of the session cookie that `reply` sets.
+#[allow(dead_code)]
+pub fn session_cookie(reply: &Reply) -> String {
+    set_cookie(reply, "__Host-ot_session").unwrap().0
+}
+
 /// A writer that keeps what the log layer prints.
 #[allow(dead_code)]
 #[derive(Clone, Default)]

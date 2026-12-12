@@ -68,7 +68,6 @@ pub async fn create_invite(
     out: &mut impl Write,
 ) -> Result<(), InviteCommandError> {
     let invite = invite::create(pool, days).await?;
-    tracing::info!(target: "security", event = "invite_created");
     writeln!(out, "Invite code: {}", invite.code.shown())?;
     writeln!(out, "Expires: {}", invite.expires_at)?;
     out.flush()?;

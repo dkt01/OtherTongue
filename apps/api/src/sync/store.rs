@@ -140,7 +140,7 @@ async fn lock_user(conn: &mut PgConnection, user_id: Uuid) -> Result<i64, ApiErr
     .map_err(|error| {
         let code = error.as_database_error().and_then(|e| e.code());
         if code.as_deref() == Some(LOCK_NOT_AVAILABLE) {
-            refused("sync_lock", user_id, BUSY_RETRY_AFTER)
+            refused("sync_lock", BUSY_RETRY_AFTER)
         } else {
             error.into()
         }
@@ -318,7 +318,7 @@ async fn check_quota(conn: &mut PgConnection, user_id: Uuid) -> Result<(), ApiEr
     )
     .fetch_one(conn)
     .await?;
-    Err(refused("sync_quota", user_id, seconds.unsigned_abs()))
+    Err(refused("sync_quota", seconds.unsigned_abs()))
 }
 
 /// The events of `user_id` after `after`, at most `limit` of them.

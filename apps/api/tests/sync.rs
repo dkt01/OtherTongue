@@ -685,6 +685,17 @@ async fn a_push_that_waits_too_long_for_the_lock_is_told_to_try_again(pool: PgPo
     assert_eq!(retry_after(&reply), 1);
     tx.rollback().await.unwrap();
     assert_eq!(stored(&pool, &ravi).await, (0, 0));
+    let row: (String, Option<String>, Option<Uuid>) =
+        sqlx::query_as("SELECT event, limit_name, user_id FROM security_events")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let expected = (
+        "rate_limited".into(),
+        Some("sync_lock".into()),
+        Some(ravi.id),
+    );
+    assert_eq!(row, expected);
     assert_pushed(&push(&app, &ravi, &events).await, &[1], &[], &[]);
 }
 

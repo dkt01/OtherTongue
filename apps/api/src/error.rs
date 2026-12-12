@@ -82,7 +82,11 @@ pub enum ApiError {
     /// A rate limit or a quota is reached. The client keeps its data and
     /// waits `retry_after` seconds.
     #[error("rate limited")]
-    RateLimited { retry_after: u64 },
+    RateLimited {
+        /// The name of the limit, for the security log. The client does not get it.
+        limit: &'static str,
+        retry_after: u64,
+    },
     /// The hash queue is full (`docs/specs/auth.md` section 6.3).
     #[error("busy")]
     Busy,
@@ -145,7 +149,7 @@ impl IntoResponse for ApiError {
                 .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
         }
         // The client waits before it sends the work again.
-        if let Self::RateLimited { retry_after } = self {
+        if let Self::RateLimited { retry_after, .. } = self {
             response
                 .headers_mut()
                 .insert(header::RETRY_AFTER, HeaderValue::from(retry_after));
@@ -266,7 +270,10 @@ mod tests {
             (ApiError::Unauthenticated, 401, "unauthenticated"),
             (ApiError::InvalidCredentials, 401, "invalid_credentials"),
             (
-                ApiError::RateLimited { retry_after: 9 },
+                ApiError::RateLimited {
+                    limit: "test",
+                    retry_after: 9,
+                },
                 429,
                 "rate_limited",
             ),
@@ -290,7 +297,11 @@ mod tests {
 
     #[test]
     fn a_rate_limit_says_when_to_try_again() {
-        let response = ApiError::RateLimited { retry_after: 9 }.into_response();
+        let response = ApiError::RateLimited {
+            limit: "test",
+            retry_after: 9,
+        }
+        .into_response();
         assert_eq!(response.headers()[header::RETRY_AFTER], "9");
     }
 

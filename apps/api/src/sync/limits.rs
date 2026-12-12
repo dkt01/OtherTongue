@@ -131,10 +131,10 @@ impl Drop for PushSlot {
     }
 }
 
-/// Log a refused request and give its `429` error.
-pub fn refused(limit: &'static str, user_id: Uuid, retry_after: u64) -> ApiError {
-    tracing::info!(target: "security", event = "rate_limited", limit, %user_id);
-    ApiError::RateLimited { retry_after }
+/// The `429` error of a refused request. The route records it in the security
+/// log, after the database work of the request has ended.
+pub fn refused(limit: &'static str, retry_after: u64) -> ApiError {
+    ApiError::RateLimited { limit, retry_after }
 }
 
 #[cfg(test)]

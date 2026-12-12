@@ -17,6 +17,7 @@ use crate::auth::email::Email;
 use crate::auth::invite::{self, InviteCode};
 use crate::auth::password::{NewPassword, Verdict};
 use crate::auth::role::{self, Role};
+use crate::auth::security_log::{self, Event};
 use crate::auth::session::{self, AuthMethod, Started};
 use crate::auth::username::{self, Username};
 use crate::auth::users;
@@ -174,9 +175,8 @@ pub(crate) async fn signup(
     )
     .await?;
     let cookies = set_cookies(&state, &started)?;
-    tx.commit().await?;
+    security_log::commit_with_event(tx, Event::SignUp, Some(user_id)).await?;
 
-    tracing::info!(target: "security", event = "sign_up", %user_id);
     Ok((
         StatusCode::CREATED,
         cookies,
@@ -274,12 +274,7 @@ pub(crate) async fn login(
 
     // Step 4. One answer for both failures.
     let (Verdict::Right { rehash }, Some(account)) = (verdict, account) else {
-        match known {
-            Some(user_id) => {
-                tracing::info!(target: "security", event = "sign_in_failed", %user_id);
-            }
-            None => tracing::info!(target: "security", event = "sign_in_failed"),
-        }
+        security_log::record(&state.db, Event::SignInFailed, known).await;
         return Err(ApiError::InvalidCredentials);
     };
     let user_id = account.id;
@@ -293,9 +288,8 @@ pub(crate) async fn login(
         users::replace_password_hash(&mut tx, user_id, old, new).await?;
     }
     let cookies = set_cookies(&state, &started)?;
-    tx.commit().await?;
+    security_log::commit_with_event(tx, Event::SignIn, Some(user_id)).await?;
 
-    tracing::info!(target: "security", event = "sign_in", %user_id);
     Ok((
         StatusCode::OK,
         cookies,
@@ -349,7 +343,7 @@ pub(crate) async fn logout(
     ApiJson(_): ApiJson<LogoutRequest>,
 ) -> Result<(StatusCode, AppendHeaders<[(HeaderName, HeaderValue); 1]>), ApiError> {
     session::delete(&state.db, &user.session_id_hash).await?;
-    tracing::info!(target: "security", event = "sign_out", user_id = %user.user_id);
+    security_log::record(&state.db, Event::SignOut, Some(user.user_id)).await;
     Ok((
         StatusCode::NO_CONTENT,
         AppendHeaders([(header::SET_COOKIE, state.cookies.clear_session()?)]),
