@@ -481,7 +481,11 @@ The human answered all of these in chat on 2026-12-06. All are closed. H1 and H3
 
 ### For the speaker (OtherTongue-i3w.31 to i3w.33)
 
-S7, S9 and S10 ask for word lists and forms. They are candidates to move off the i3w.31 sheet to the content beads (section 17 gives the time estimate).
+The review sheet is [content/review/2026-12-11-curriculum-outline.md](../content/review/2026-12-11-curriculum-outline.md) (batch 31, 13 questions). The required rows take about 20 minutes. Rows B31-02, B31-03 and B31-05 are "if you have time", and all rows take up to 30 minutes (section 17). S7, S9 and S10 ask for word lists and forms. They are not on the sheet. They go to the content beads. B31-01 to B31-03 are new. They ask about the order of the units, the topics and the Applied units. The other rows map to this section:
+
+| Sheet row | B31-04 | B31-05 | B31-06 | B31-07 | B31-08 | B31-09 | B31-10 | B31-11 | B31-12 | B31-13 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Question here | S1 | S2 | S3 | S4 | S5 | S6 | S8 | S12 | S13 | S14 |
 
 | # | Question | Current value | Our proposal | Answer |
 |---|---|---|---|---|
@@ -1074,7 +1078,7 @@ Earlier drafts had H10, H13 and H14. They are withdrawn, and the numbers are not
 
 ### For the speaker: review sheet of OtherTongue-i3w.31
 
-These three questions go to the review sheet. Together with S1 to S10 of section 9 they make 13 questions. Estimated time for the speaker: S1 to S6, S8 and S12 to S14 take about 17 minutes in total. S7 (5 to 8 word pairs), S9 (a verb table) and S10 (nine list questions) are word lists and forms, and they add about 20 minutes. They are candidates to move to the content beads of units 5, 15 and the core list. With them moved, the sheet has 10 questions and is within 20 minutes. If they stay, the sheet is too long.
+These three questions go to the review sheet. Together with S1 to S6 and S8 of section 9 they make 10 questions. The sheet has 13 questions: these 10, and 3 new questions about order and topics (B31-01 to B31-03). The required rows take about 20 minutes. Rows B31-02, B31-03 and B31-05 are "if you have time", and all rows take up to 30 minutes. S7 (5 to 8 word pairs), S9 (a verb table) and S10 (nine list questions) are word lists and forms, and they add about 20 minutes. They moved to the content beads of units 5, 15 and the core list.
 
 | # | Question | Current value | Our proposal | Answer |
 |---|---|---|---|---|

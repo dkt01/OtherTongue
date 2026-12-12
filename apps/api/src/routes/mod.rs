@@ -3,6 +3,7 @@
 mod auth;
 mod health;
 mod openapi;
+mod sync;
 
 use utoipa::OpenApi;
 use utoipa_axum::{router::OpenApiRouter, routes};
@@ -63,6 +64,7 @@ pub(crate) fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(health::health))
         .routes(routes!(openapi::openapi_json))
         .merge(auth::router())
+        .merge(sync::router())
 }
 
 #[cfg(test)]
@@ -70,6 +72,7 @@ mod tests {
     use super::*;
     use crate::app_build::UPDATE_REQUIRED_DESCRIPTION;
     use crate::error::ErrorBody;
+    use crate::origin::BAD_ORIGIN_DESCRIPTION;
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
     use serde_json::Value;
@@ -162,7 +165,7 @@ mod tests {
         assert_eq!(without_update_required(&document), Vec::<String>::new());
     }
 
-    /// No `/api/v1` route exists yet, so this checks the rule on test routes.
+    /// The rule on test routes that break it.
     #[test]
     fn the_update_required_rule_finds_a_missing_response() {
         #[utoipa::path(
@@ -200,6 +203,101 @@ mod tests {
         );
     }
 
+    /// The `Origin` check covers `/api/v1/` only, so no other operation may
+    /// change state.
+    #[test]
+    fn every_unversioned_operation_is_a_read() {
+        let document = json(&router().split_for_parts().1);
+        for (name, _) in operations(&document) {
+            let reads = name.starts_with("get ") || name.starts_with("head ");
+            assert!(
+                reads || name.contains(" /api/v1/"),
+                "{name}: put it under /api/v1/, so the `Origin` check covers it"
+            );
+        }
+    }
+
+    /// `/api/v1` operations that can change state and whose `403` response
+    /// does not name `bad_origin` or does not have an `ErrorBody`.
+    fn without_bad_origin(document: &Value) -> Vec<String> {
+        operations(document)
+            .into_iter()
+            .filter(|(name, operation)| {
+                let response = &operation["responses"]["403"];
+                let named = response["description"]
+                    .as_str()
+                    .is_some_and(|text| text.contains("`bad_origin`"));
+                let error_body = response["content"]["application/json"]["schema"]["$ref"]
+                    == "#/components/schemas/ErrorBody";
+                let reads = name.starts_with("get ") || name.starts_with("head ");
+                !reads && name.contains(" /api/v1/") && !(named && error_body)
+            })
+            .map(|(name, _)| name)
+            .collect()
+    }
+
+    #[test]
+    fn every_state_changing_operation_lists_bad_origin() {
+        let document = json(&router().split_for_parts().1);
+        assert_eq!(without_bad_origin(&document), Vec::<String>::new());
+    }
+
+    #[test]
+    fn the_bad_origin_rule_finds_a_missing_response() {
+        #[utoipa::path(
+            post,
+            path = "/api/v1/listed",
+            responses((status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION, body = ErrorBody)),
+        )]
+        async fn listed() {}
+
+        #[utoipa::path(
+            post,
+            path = "/api/v1/unlisted",
+            responses((status = OK, description = "Done")),
+        )]
+        async fn unlisted() {}
+
+        #[utoipa::path(
+            put,
+            path = "/api/v1/other-code",
+            responses((status = FORBIDDEN, description = "`invalid_invite`", body = ErrorBody)),
+        )]
+        async fn other_code() {}
+
+        #[utoipa::path(
+            delete,
+            path = "/api/v1/without-body",
+            responses((status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION)),
+        )]
+        async fn without_body() {}
+
+        #[utoipa::path(
+            get,
+            path = "/api/v1/read",
+            responses((status = OK, description = "Done")),
+        )]
+        async fn read() {}
+
+        let router = OpenApiRouter::<AppState>::new()
+            .routes(routes!(listed))
+            .routes(routes!(unlisted))
+            .routes(routes!(other_code))
+            .routes(routes!(without_body))
+            .routes(routes!(read));
+        let document = json(&router.split_for_parts().1);
+        let mut found = without_bad_origin(&document);
+        found.sort();
+        assert_eq!(
+            found,
+            [
+                "delete /api/v1/without-body",
+                "post /api/v1/unlisted",
+                "put /api/v1/other-code"
+            ]
+        );
+    }
+
     /// Routes that need no session (`docs/specs/auth.md` section 7.2). Each
     /// other route must take `CurrentUser`. Add a route here only when it
     /// must work for a user who is not signed in.
@@ -230,7 +328,9 @@ mod tests {
                 .method(method.to_uppercase().as_str())
                 .uri(path);
             if path.starts_with("/api/v1/") {
-                request = request.header("OT-App-Build", "5000");
+                request = request
+                    .header("OT-App-Build", "5000")
+                    .header("origin", crate::tests::ORIGIN);
             }
             let request = request
                 .header("content-type", "application/json")

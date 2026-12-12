@@ -1,10 +1,22 @@
 <!--
   The masthead of every page with navigation (design/OtherTongue-uei.42, option C). The design
-  also puts dictionary search and "Settings", with the sync state, here. Each one comes with the
-  bead that builds its page: the app shows no control for a feature that it does not have.
+  also puts dictionary search and the sync state here. Each one comes with the bead that builds
+  it: the app shows no control for a feature that it does not have.
 -->
-<!-- The empty script gives the component its types. -->
 <script lang="ts">
+  import Icon from '../player/Icon.svelte';
+  import { plainClick } from './plain-click';
+  import { SETTINGS_PATH } from './routes';
+
+  let {
+    onsettings,
+    current = false,
+  }: {
+    /** With none, there is no Settings link: nobody is signed in. */
+    onsettings?: () => void;
+    /** True on the Settings page. */
+    current?: boolean;
+  } = $props();
 </script>
 
 <header class="masthead">
@@ -14,4 +26,15 @@
     </svg>
     Other Tongue
   </span>
+  {#if onsettings}
+    <a
+      class="button account"
+      data-focus="settings"
+      href={SETTINGS_PATH}
+      aria-current={current ? 'page' : undefined}
+      onclick={plainClick(onsettings)}
+    >
+      <Icon name="user" />Settings
+    </a>
+  {/if}
 </header>

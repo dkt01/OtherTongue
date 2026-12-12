@@ -5,8 +5,7 @@ use axum::{
     Json,
     extract::{DefaultBodyLimit, State},
     http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header},
-    middleware,
-    response::{AppendHeaders, Response},
+    response::AppendHeaders,
 };
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -18,19 +17,21 @@ use crate::auth::email::Email;
 use crate::auth::invite::{self, InviteCode};
 use crate::auth::password::{NewPassword, Verdict};
 use crate::auth::role::{self, Role};
+use crate::auth::security_log::{self, Event};
 use crate::auth::session::{self, AuthMethod, Started};
 use crate::auth::username::{self, Username};
 use crate::auth::users;
 use crate::error::{ApiError, ErrorBody};
 use crate::extract::ApiJson;
+use crate::origin::BAD_ORIGIN_DESCRIPTION;
 use crate::state::AppState;
 
 /// Largest body of a route under `/api/v1/auth/` (`docs/specs/auth.md`
 /// section 2, rule 6).
 const BODY_LIMIT: usize = 16 * 1024;
 
-/// The routes of `docs/specs/auth.md`, each with the body limit and
-/// `Cache-Control: no-store` of the auth routes.
+/// The routes of `docs/specs/auth.md`, each with the body limit of the auth
+/// routes.
 pub(super) fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(signup))
@@ -39,16 +40,6 @@ pub(super) fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(current_session))
         // The layer closest to the handler overrides the default limit.
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
-        .layer(middleware::map_response(no_store))
-}
-
-/// `Cache-Control: no-store` on each response, also an error (section 2,
-/// rule 7).
-async fn no_store(mut response: Response) -> Response {
-    response
-        .headers_mut()
-        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    response
 }
 
 /// Request body of `POST /api/v1/auth/signup`. It holds secrets, so it has no
@@ -114,7 +105,7 @@ pub(crate) struct SignupResponse {
                 Or `invalid_json`: the body is not JSON",
             body = ErrorBody
         ),
-        (status = FORBIDDEN, description = "`invalid_invite`: the invite code is wrong, used or expired", body = ErrorBody),
+        (status = FORBIDDEN, description = "`bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `invalid_invite`: the invite code is wrong, used or expired", body = ErrorBody),
         (status = CONFLICT, description = "`username_taken`: another account has this name or a name that looks like it. A repeat with the same invite code and name also gets this", body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
@@ -184,9 +175,8 @@ pub(crate) async fn signup(
     )
     .await?;
     let cookies = set_cookies(&state, &started)?;
-    tx.commit().await?;
+    security_log::commit_with_event(tx, Event::SignUp, Some(user_id)).await?;
 
-    tracing::info!(target: "security", event = "sign_up", %user_id);
     Ok((
         StatusCode::CREATED,
         cookies,
@@ -249,6 +239,7 @@ pub(crate) struct LoginRequest {
             body = ErrorBody
         ),
         (status = UNAUTHORIZED, description = "`invalid_credentials`: the user is unknown or the password is wrong", body = ErrorBody),
+        (status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION, body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`", body = ErrorBody),
@@ -283,12 +274,7 @@ pub(crate) async fn login(
 
     // Step 4. One answer for both failures.
     let (Verdict::Right { rehash }, Some(account)) = (verdict, account) else {
-        match known {
-            Some(user_id) => {
-                tracing::info!(target: "security", event = "sign_in_failed", %user_id);
-            }
-            None => tracing::info!(target: "security", event = "sign_in_failed"),
-        }
+        security_log::record(&state.db, Event::SignInFailed, known).await;
         return Err(ApiError::InvalidCredentials);
     };
     let user_id = account.id;
@@ -302,9 +288,8 @@ pub(crate) async fn login(
         users::replace_password_hash(&mut tx, user_id, old, new).await?;
     }
     let cookies = set_cookies(&state, &started)?;
-    tx.commit().await?;
+    security_log::commit_with_event(tx, Event::SignIn, Some(user_id)).await?;
 
-    tracing::info!(target: "security", event = "sign_in", %user_id);
     Ok((
         StatusCode::OK,
         cookies,
@@ -344,6 +329,7 @@ pub(crate) struct LogoutRequest {}
             body = ErrorBody
         ),
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
+        (status = FORBIDDEN, description = BAD_ORIGIN_DESCRIPTION, body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`", body = ErrorBody),
@@ -357,7 +343,7 @@ pub(crate) async fn logout(
     ApiJson(_): ApiJson<LogoutRequest>,
 ) -> Result<(StatusCode, AppendHeaders<[(HeaderName, HeaderValue); 1]>), ApiError> {
     session::delete(&state.db, &user.session_id_hash).await?;
-    tracing::info!(target: "security", event = "sign_out", user_id = %user.user_id);
+    security_log::record(&state.db, Event::SignOut, Some(user.user_id)).await;
     Ok((
         StatusCode::NO_CONTENT,
         AppendHeaders([(header::SET_COOKIE, state.cookies.clear_session()?)]),

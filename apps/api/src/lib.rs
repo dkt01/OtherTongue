@@ -11,16 +11,18 @@ pub mod db;
 pub mod error;
 pub mod extract;
 pub mod mail;
+mod origin;
 mod routes;
 pub mod state;
+pub mod sync;
 
 use std::any::Any;
 
 use axum::{
     Router,
     extract::{DefaultBodyLimit, Request},
-    http::header,
-    middleware,
+    http::{HeaderValue, header},
+    middleware::{self, Next},
     response::{IntoResponse, Response},
 };
 use tower_http::{catch_panic::CatchPanicLayer, trace::TraceLayer};
@@ -41,23 +43,22 @@ pub fn app(state: AppState) -> Router {
 fn finish(router: Router<AppState>, state: AppState) -> Router {
     router
         .fallback(|| async { ApiError::NotFound })
-        // `no-store` also here, because a wrong method on an auth route does not
-        // reach the layer of that router (`docs/specs/auth.md` section 2, rule 7).
-        .method_not_allowed_fallback(|| async {
-            (
-                [(header::CACHE_CONTROL, "no-store")],
-                ApiError::MethodNotAllowed,
-            )
-        })
+        .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
-        // A later layer is outside an earlier one, so it runs first. Add other
-        // request checks (such as the `Origin` check) here, above the next two
-        // layers. Then they run after the app build check, and a panic or a log
-        // line in them is handled like one in a handler.
-        //
+        // A later layer is outside an earlier one, so it runs first. The panic
+        // and trace layers are outside the `Origin` check, so a panic or a log
+        // line in it is handled like one in a handler. Add other request checks
+        // here for the same reason.
+        .layer(middleware::from_fn_with_state(
+            state.public_origin.clone(),
+            origin::require_same_origin,
+        ))
         // Inside the trace layer, so the log of a panic has the request span.
         .layer(CatchPanicLayer::custom(panic_response))
         .layer(TraceLayer::new_for_http().make_span_with(path_only_span))
+        // Outside the panic layer, so a `500` gets the header too. The app
+        // build refusal does not reach it and sets the header itself.
+        .layer(middleware::from_fn(no_store_under_api))
         // The app build check is the last layer, so it runs before
         // authentication, the `Origin` check and body parsing (ADR-0015
         // section 4, rule 6). It is outside the trace layer on purpose: no
@@ -68,6 +69,20 @@ fn finish(router: Router<AppState>, state: AppState) -> Router {
             app_build::require_current_build,
         ))
         .with_state(state)
+}
+
+/// `Cache-Control: no-store` on each response under `/api/`, also an error
+/// (`docs/specs/auth.md` section 5.11, rule 2). It replaces a value of the
+/// handler, so the response has one. Caddy adds the security headers (rule 3).
+async fn no_store_under_api(request: Request, next: Next) -> Response {
+    let under_api = request.uri().path().starts_with("/api/");
+    let mut response = next.run(request).await;
+    if under_api {
+        response
+            .headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    response
 }
 
 /// Replace the default panic hook, which writes the panic message to stderr.
@@ -107,9 +122,13 @@ pub(crate) mod tests {
     use http_body_util::BodyExt;
     use tower::ServiceExt;
 
+    /// The origin of the app in tests.
+    pub(crate) const ORIGIN: &str = "https://app.example.test";
+
     /// State with a pool that never connects, for routes that do not use the database.
     pub(crate) fn state() -> AppState {
         AppState::new(sqlx::PgPool::connect_lazy("postgres://localhost/unused").unwrap())
+            .with_public_origin(ORIGIN)
     }
 
     async fn send(state: AppState, method: Method, path: &str) -> Response {
@@ -165,7 +184,8 @@ pub(crate) mod tests {
                 "/api/v1/auth/login",
                 "/api/v1/auth/logout",
                 "/api/v1/auth/session",
-                "/api/v1/auth/signup"
+                "/api/v1/auth/signup",
+                "/api/v1/sync/events"
             ]
         );
     }

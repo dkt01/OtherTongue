@@ -13,6 +13,9 @@
     review: 'M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4',
     stop: 'M7 7h10v10H7z',
     update: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+    user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21a8 8 0 0 1 16 0',
+    offline: 'M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1 3.5 3.5 0 0 1 0 7zM4 3l16 18',
+    alert: 'M12 4 2.5 20h19zM12 10v4.5M12 17.4v.1',
   };
 
   let { name }: { name: keyof typeof PATHS } = $props();

@@ -9,6 +9,7 @@ import type { Lesson } from '../../src/lib/lesson/types';
 import type { LoadedLesson, PlayerRecord } from '../../src/lib/player/types';
 import { lesson, records } from '../../src/test/lesson-fixtures';
 import { fakeSpeech, type SpeechMode } from './speech';
+import { E2E_USER_DB } from './signed-in';
 
 const MEANINGS: Record<string, string> = {
   'te-amma': 'mother',
@@ -244,7 +245,7 @@ export async function goToStep(page: Page, number: number) {
 export async function storedEvents(page: Page) {
   const rows = await readStore<{ id: string; type: string; payload: Record<string, string> }[]>(
     page,
-    'ot-user-local',
+    E2E_USER_DB,
     'events',
   );
   // UUIDv7 IDs sort in the order of the appends.
