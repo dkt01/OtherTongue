@@ -21,9 +21,9 @@ export const LEAD = 'Update needed.';
 const BASE = ' This version of the app is too old to sync. Your progress stays on this device.';
 
 const REST: Record<UpdateSituation, string> = {
-  ready: `${BASE} Load the new version, then try again.`,
+  ready: `${BASE} Load the new version to sync again.`,
   checking: `${BASE} Checking for a new version…`,
-  none: `${BASE} No newer version is ready yet. Try again later.`,
+  none: `${BASE} No newer version is ready yet. Close and open the app later, or check again later.`,
   unreachable: `${BASE} We could not check for a new version. Connect to the internet, then check again.`,
   reloading: 'Reloading…',
 };
@@ -34,16 +34,16 @@ export const updateNeededText = (situation: UpdateSituation): { lead: string; re
   rest: REST[situation],
 });
 
-/** The label of the button, or null when there is no button to press. */
-export const updateNeededButton = (situation: UpdateSituation): string | null => {
+/** The label of the button. While the app checks, the button stays (aria-disabled), so focus stays. */
+export const updateNeededButton = (situation: UpdateSituation): string => {
   switch (situation) {
     case 'ready':
     case 'reloading':
       return 'Load new version';
+    case 'checking':
+      return 'Checking…';
     case 'none':
     case 'unreachable':
       return 'Check again';
-    case 'checking':
-      return null;
   }
 };

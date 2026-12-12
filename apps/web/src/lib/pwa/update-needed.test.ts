@@ -1,7 +1,7 @@
 // "Update needed" (ADR-0015 section 5): the refusal check, the stop of sync, and the notice.
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { appUpdate } from './update.svelte';
+import { appUpdate, type CheckResult } from './update.svelte';
 import {
   createUpdateNeeded,
   guardedFetch,
@@ -95,7 +95,7 @@ describe('the guarded fetch', () => {
     expect(state.active).toBe(false);
   });
 
-  it('keeps local data and the session: it touches no storage', async () => {
+  it('leaves localStorage alone (it keeps the session and the outbox in place)', async () => {
     localStorage.setItem('session', 'kept');
     const state = createUpdateNeeded();
     await state.guard(vi.fn(async () => refusal()))('/x');
@@ -113,9 +113,9 @@ describe('the words', () => {
       return `${lead}${rest}`;
     };
     expect(say('ready')).toBe(
-      'Update needed. This version of the app is too old to sync. Your progress stays on this device. Load the new version, then try again.',
+      'Update needed. This version of the app is too old to sync. Your progress stays on this device. Load the new version to sync again.',
     );
-    expect(say('none')).toContain('No newer version is ready yet. Try again later.');
+    expect(say('none')).toContain('Close and open the app later, or check again later.');
     expect(say('unreachable')).toContain('Connect to the internet');
     expect(say('reloading')).toBe('Reloading…');
   });
@@ -125,11 +125,11 @@ describe('the words', () => {
     expect(new Set(texts).size).toBe(situations.length);
   });
 
-  it('give a button for each case except "checking"', () => {
+  it('give a button for each case, also while checking', () => {
     expect(updateNeededButton('ready')).toBe('Load new version');
     expect(updateNeededButton('none')).toBe('Check again');
     expect(updateNeededButton('unreachable')).toBe('Check again');
-    expect(updateNeededButton('checking')).toBeNull();
+    expect(updateNeededButton('checking')).toBe('Checking…');
   });
 });
 
@@ -137,10 +137,12 @@ describe('the notice', () => {
   let cleanup = () => {};
   afterEach(() => {
     cleanup();
-    vi.unstubAllGlobals();
+    cleanup = () => {};
+    updateNeeded.reset();
+    vi.restoreAllMocks();
   });
 
-  async function show() {
+  function mountNotice() {
     const target = document.body.appendChild(document.createElement('div'));
     const app = mount(UpdateNeededNotice, { target });
     cleanup = () => {
@@ -148,45 +150,83 @@ describe('the notice', () => {
       target.remove();
     };
     flushSync();
+    return target;
+  }
+
+  /** Turns "Update needed" on with a real refusal, and mounts the notice with `checkNow` fixed. */
+  async function show(answer: CheckResult | Promise<CheckResult>) {
+    vi.spyOn(appUpdate, 'checkNow').mockImplementation(() => Promise.resolve(answer));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => refusal()),
+    );
+    try {
+      await guardedFetch('/api/v1/events');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(updateNeeded.active).toBe(true);
+    const target = mountNotice();
     // The status region gets its text one tick after the mount.
     await vi.waitFor(() => expect(target.querySelector('p')?.textContent).not.toBe(''));
     return target;
   }
 
-  it('shows nothing before a refusal, and the words after one', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => refusal()),
-    );
-    const target = document.body.appendChild(document.createElement('div'));
-    const app = mount(UpdateNeededNotice, { target });
-    flushSync();
+  it('shows nothing before a refusal', async () => {
+    const target = mountNotice();
     await Promise.resolve();
+    expect(updateNeeded.active).toBe(false);
     expect(target.querySelector('p')?.textContent).toBe('');
     expect(target.querySelector('button')).toBeNull();
-    void unmount(app);
-    target.remove();
+  });
 
-    await guardedFetch('/api/v1/events');
-    expect(updateNeeded.active).toBe(true);
-    const shown = await show();
-    // This test page has no service worker, so there is no newer version to load.
+  it('shows the words and a button after a refusal, with no "Later"', async () => {
+    const shown = await show('none');
     await vi.waitFor(() =>
       expect(shown.querySelector('p')?.textContent).toContain('No newer version is ready yet'),
     );
     expect(shown.querySelector('p')?.getAttribute('role')).toBe('status');
-    const button = shown.querySelector('button')!;
-    expect(button.textContent?.trim()).toBe('Check again');
+    expect(shown.querySelector('button')!.textContent?.trim()).toBe('Check again');
     expect(shown.textContent).not.toContain('Later');
   });
 
   it('offers "Load new version" when a new version waits', async () => {
     vi.spyOn(appUpdate, 'ready', 'get').mockReturnValue(true);
     const reload = vi.spyOn(appUpdate, 'reload').mockImplementation(() => {});
-    const shown = await show();
+    const shown = await show('ready');
     const button = shown.querySelector('button')!;
     expect(button.textContent?.trim()).toBe('Load new version');
     button.click();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the focused button in the page while it checks, and ignores presses', async () => {
+    let finish: (value: CheckResult) => void = () => {};
+    const shown = await show(new Promise<CheckResult>((resolve) => (finish = resolve)));
+    const button = shown.querySelector('button')!;
+    expect(button.textContent?.trim()).toBe('Checking…');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.hasAttribute('disabled')).toBe(false);
+    button.focus();
+    button.click();
+    flushSync();
+    expect(appUpdate.checkNow).toHaveBeenCalledOnce();
+    expect(button.isConnected).toBe(true);
+    expect(document.activeElement).toBe(button);
+    finish('none');
+    await vi.waitFor(() => expect(button.textContent?.trim()).toBe('Check again'));
+    expect(button.isConnected).toBe(true);
+    expect(document.activeElement).toBe(button);
+    expect(button.hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('loads the page when the check finds no service worker', async () => {
+    const reload = vi.spyOn(appUpdate, 'reload').mockImplementation(() => {});
+    const shown = await show('ready');
+    await vi.waitFor(() =>
+      expect(shown.querySelector('button')!.textContent?.trim()).toBe('Load new version'),
+    );
+    shown.querySelector('button')!.click();
     expect(reload).toHaveBeenCalledOnce();
   });
 });

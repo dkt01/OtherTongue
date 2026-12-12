@@ -13,7 +13,11 @@ export const CHECK_EVERY_MS = 60 * 60 * 1000;
 /** After "Reload", the page loads again after this time, even if the worker did not activate. */
 export const RELOAD_FALLBACK_MS = 3000;
 
-/** What "check now" found. `unreachable`: the check failed, for example with no network. */
+/** "Check now" waits this long for a new worker to install. */
+export const INSTALL_WAIT_MS = 30_000;
+
+/** What "check now" found. `unreachable`: the check failed, for example with no network.
+ * `ready` with no service worker: a page load is the way to the new build. */
 export type CheckResult = 'ready' | 'none' | 'unreachable';
 
 export interface UpdateEnvironment {
@@ -113,8 +117,9 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
      */
     async checkNow(): Promise<CheckResult> {
       if (ready) return 'ready';
-      // No service worker means no new version to load from here.
-      if (!registration) return 'none';
+      // No registration (no service worker, or it is not registered yet): a plain page load is
+      // the best the app can do, and it gets the new build from the network. `reload` does it.
+      if (!registration) return 'ready';
       try {
         await registration.update();
       } catch {
@@ -122,13 +127,17 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
       }
       const worker = registration.installing;
       if (worker && worker.state === 'installing') {
-        await new Promise<void>((resolve) =>
+        const timedOut = await new Promise<boolean>((resolve) => {
+          const timer = setTimeout(() => resolve(true), INSTALL_WAIT_MS);
           worker.addEventListener('statechange', function done() {
             if (worker.state === 'installing') return;
             worker.removeEventListener('statechange', done);
-            resolve();
-          }),
-        );
+            clearTimeout(timer);
+            resolve(false);
+          });
+        });
+        // An install that fails ends as "redundant". Then the new version is not there to load.
+        if (timedOut || (worker.state as ServiceWorkerState) === 'redundant') return 'unreachable';
       }
       lookForWaiting();
       return ready ? 'ready' : 'none';

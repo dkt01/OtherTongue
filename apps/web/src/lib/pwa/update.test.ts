@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CHECK_EVERY_MS, createAppUpdate, RELOAD_FALLBACK_MS } from './update.svelte';
+import {
+  CHECK_EVERY_MS,
+  createAppUpdate,
+  INSTALL_WAIT_MS,
+  RELOAD_FALLBACK_MS,
+} from './update.svelte';
 
 class FakeWorker extends EventTarget {
   messages: unknown[] = [];
@@ -342,7 +347,7 @@ describe('checking now (for "Update needed")', () => {
     expect(update.ready).toBe(true);
   });
 
-  it('answers "none" when the new version fails to install', async () => {
+  it('answers "unreachable" when the new version fails to install', async () => {
     const container = installed();
     const update = await start(container);
     container.registration.update.mockImplementation(async () => {
@@ -352,12 +357,25 @@ describe('checking now (for "Update needed")', () => {
     await Promise.resolve();
     await Promise.resolve();
     container.registration.installing!.become('redundant');
-    expect(await answer).toBe('none');
+    expect(await answer).toBe('unreachable');
   });
 
-  it('answers "none" with no service worker', async () => {
+  it('answers "unreachable" when the install takes too long', async () => {
+    const container = installed();
+    const update = await start(container);
+    container.registration.update.mockImplementation(async () => {
+      container.registration.find();
+    });
+    const answer = update.checkNow();
+    await vi.advanceTimersByTimeAsync(INSTALL_WAIT_MS + 1);
+    expect(await answer).toBe('unreachable');
+  });
+
+  it('answers "ready" with no service worker, and "reload" then loads the page', async () => {
     const update = createAppUpdate({ container: undefined, reloadPage });
     await update.start(whenReady);
-    expect(await update.checkNow()).toBe('none');
+    expect(await update.checkNow()).toBe('ready');
+    update.reload();
+    expect(reloadPage).toHaveBeenCalledOnce();
   });
 });

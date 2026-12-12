@@ -3,7 +3,8 @@
   server refused this build as too old. It replaces the "Update ready" notice while it shows, so
   the learner sees one notice and one button. It has no "Later": the app cannot sync until a new
   build runs. It does not take the focus. The words change with what the app knows about a new
-  version, so each case says what to do (update-needed-text.ts).
+  version, so each case says what to do (update-needed-text.ts). While the app checks, the button stays with
+  aria-disabled (never `disabled`), so the focus does not fall to the page.
 -->
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
@@ -20,16 +21,14 @@
   let result = $state<CheckResult | null>(null);
 
   const shown = $derived(mounted && updateNeeded.active);
-  const situation = $derived<UpdateSituation>(
-    appUpdate.reloading
-      ? 'reloading'
-      : appUpdate.ready
-        ? 'ready'
-        : checking
-          ? 'checking'
-          : // Before the first check ends, the app is looking.
-            (result ?? 'checking'),
-  );
+  function pick(): UpdateSituation {
+    if (appUpdate.reloading) return 'reloading';
+    if (appUpdate.ready) return 'ready';
+    if (checking) return 'checking';
+    // Before the first check ends, the app is looking.
+    return result ?? 'checking';
+  }
+  const situation = $derived(pick());
   const text = $derived(updateNeededText(situation));
   const label = $derived(updateNeededButton(situation));
 
@@ -50,6 +49,8 @@
   });
 
   function press() {
+    // The button stays in the page while the app checks, so the focus stays. It ignores presses.
+    if (situation === 'checking' || situation === 'reloading') return;
     if (situation === 'ready') appUpdate.reload();
     else void check();
   }
@@ -64,12 +65,13 @@
       {#if text.lead}<strong>{text.lead}</strong>{/if}{text.rest}
     {/if}
   </p>
-  {#if shown && label}
+  {#if shown}
     <div class="update-actions">
       <button
         type="button"
         class="button primary"
         class:pending={appUpdate.reloading}
+        aria-disabled={situation === 'checking' || situation === 'reloading' ? 'true' : undefined}
         onclick={press}
       >
         {label}

@@ -59,6 +59,10 @@ export function createUpdateNeeded() {
       return active;
     },
     guard,
+    /** Turns the flag off. Only tests call it: the app clears the flag by loading the page. */
+    reset() {
+      active = false;
+    },
   };
 }
 

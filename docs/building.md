@@ -329,22 +329,23 @@ A new version waits until the user taps "Reload" (`registerType: 'prompt'`, [ADR
 | Two tabs are open, and one taps "Reload" | The other tab keeps its page and its lesson. It shows the notice when the learner is not in a lesson. Its "Reload" loads the page at once. |
 | The app is open for a long time | It asks for a new `sw.js` when it comes back to the front, and each hour. With no network, the check does nothing. |
 
+The new worker deletes the old precache files, and the server does not keep them. So the app loads the code of a lesson as soon as it sees a new version. This code is in `apps/web/src/lib/player/LessonPlayer.svelte` and `apps/web/src/lib/path/load.ts`. A tab that another tab updated can then still open a lesson. To add another lazy chunk, list it in `apps/web/src/main.ts`.
+
+A device that has a build from before this change has no notice. Its new worker waits until all tabs of the app close. Settings has no update button yet. Design uei.42 plans one under "About".
+
 ### Update needed
 
-When the server refuses the build (`400 {"error": "update_required"}`, [ADR-0015](adr/0015-api-versioning.md) sections 4 and 5), the app stops sync, keeps the outbox and all local data, and does not sign the user out. All requests to the server go through `guardedFetch` (`apps/web/src/lib/pwa/update-needed.svelte.ts`). After one refusal it sends no more requests until the page loads again, and it throws `UpdateNeededError`. A sync or auth client must treat that error as "stop", not as a network failure to retry. It holds only an in-memory flag, so a build that starts again gets a new refusal and the flag comes back.
+When the server refuses the build (`400 {"error": "update_required"}`, [ADR-0015](adr/0015-api-versioning.md) sections 4 and 5), the app stops sync. It keeps the outbox and local data and does not sign the user out. All API requests go through `guardedFetch` (`apps/web/src/lib/pwa/update-needed.svelte.ts`). Pack downloads do not. After one refusal `guardedFetch` sends no more requests until the page loads again, and it throws `UpdateNeededError`. A sync or auth client must treat that error as "stop", not as a network failure to retry. It holds only an in-memory flag, so a build that starts again gets a new refusal and the flag comes back.
 
 The home screen shows the notice "Update needed" in place of "Update ready" (`UpdateNeededNotice.svelte`). It has no "Later" button. The words and the button depend on what the app finds when it asks for a new version (`update-needed-text.ts`, `checkNow` in `update.svelte.ts`):
 
 | Case | Button |
 |---|---|
 | A new version waits | "Load new version" (the same worker update as "Reload") |
-| The check runs | None. The text says "Checking for a new version…" |
-| No newer version exists | "Check again". The text says that no newer version is ready yet. |
-| The check fails, for example offline | "Check again". The text asks the user to connect to the internet. The check runs again when the device comes back online. |
-
-The new worker deletes the old precache files, and the server does not keep them. So the app loads the code of a lesson as soon as it sees a new version. This code is in `apps/web/src/lib/player/LessonPlayer.svelte` and `apps/web/src/lib/path/load.ts`. A tab that another tab updated can then still open a lesson. To add another lazy chunk, list it in `apps/web/src/main.ts`.
-
-A device that has a build from before this change has no notice. Its new worker waits until all tabs of the app close. Settings has no update button yet. Design uei.42 plans one under "About".
+| While the check runs | "Checking…". The button stays in the page with `aria-disabled="true"`, so the focus stays, and it ignores presses. |
+| No newer version exists | "Check again". The text says that no newer version is ready yet, and that closing and opening the app later or checking later may help. |
+| No service worker is registered | "Load new version". It loads the page again, which gets the new build from the network. |
+| The check fails, for example offline | "Check again". The text asks the user to connect to the internet. The check runs again when the device comes back online. A new worker that fails to install, or takes more than 30 seconds (`INSTALL_WAIT_MS`), counts as a failed check. |
 
 The test `apps/web/e2e/update.spec.ts` makes a second build with the Vite API and swaps what a small server serves. The helper `apps/web/e2e/lib/releases.ts` builds the second release in a temporary folder, so the test needs no other setup. Handle `versionchange` in each new Dexie schema version. Old and new tabs now run side by side (bead OtherTongue-r1ok).
 
