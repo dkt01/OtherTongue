@@ -14,8 +14,9 @@ This spec gives the sign-in contract for Alpha 1: tables, routes, bodies, status
 | Sign-in, sign-out and server-side sessions in cookies | Password change with the current password (`POST /api/v1/auth/password`): question S1 |
 | `GET /api/v1/auth/session` | "Sign out on all devices" (`POST /api/v1/auth/logout-all`): question S1 |
 | Recovery codes: a set at sign-up, a new set on request, use of a code to set a new password | Account deletion, inactive-account deletion and the `410 account_deleted` response (bead OtherTongue-uei.26) |
-| An optional email address, its verification, and password reset by email | The `security_events` table (bead OtherTongue-uei.17). Section 9 gives the interim log lines. |
+| An optional email address, its verification, and password reset by email | An admin action log (bead OtherTongue-8ul.1, Phase 5) |
 | Rate limits, the hash queue, the `Origin` check, `Cache-Control: no-store` | A role grant or removal. Sign-up gives `student` and no other role. |
+| The `security_events` table and its log lines (section 9) | |
 
 ## 2. Conventions
 
@@ -168,9 +169,22 @@ One background task runs at API start and then each hour (bead OtherTongue-uei.3
 
 - sessions with `expires_at <= now()` or `last_seen_at <= now() - interval '30 days'`;
 - known devices with `last_sign_in_at <= now() - interval '30 days'`;
-- email tokens with `expires_at <= now()` (bead OtherTongue-uei.41 adds this statement).
+- email tokens with `expires_at <= now()` (bead OtherTongue-uei.41 adds this statement);
+- security events with `created_at <= now() - interval '90 days'` (bead OtherTongue-uei.17). The security log is kept 90 days ([reviewer notice](../legal/reviewer-notice.md), open point 6).
 
-It keeps invites, so `used_by` stays for the security log. A failure goes to the log at `error`. The task tries again at the next hour.
+It keeps invites, so `used_by` stays. A failure goes to the log at `error`. The task tries again at the next hour.
+
+### 4.6 `security_events` (bead OtherTongue-uei.17)
+
+| Column | Type | Rule |
+|---|---|---|
+| `id` | `bigint` | Primary key. Identity. |
+| `user_id` | `uuid` | `references users(id) on delete set null`. Index. Null when no user is known. |
+| `event` | `text not null` | `CHECK` with the names of section 9, also of the routes that are not built yet |
+| `limit_name` | `text` | The name of the limit that refused a request. `CHECK ((limit_name IS NOT NULL) = (event = 'rate_limited'))` |
+| `created_at` | `timestamptz not null` | Default `now()`. Index. |
+
+Deletion of a user keeps its rows and sets their `user_id` to null. So the record of what happened stays until section 4.5 deletes it, with no link to a person. The table holds no username, email address, password, token, invite code, recovery code, cookie value, IP address or user agent (section 2, rule 8, and ADR-0004 section 4). A bead that adds an event name adds a migration that extends the `CHECK`.
 
 ## 5. Routes
 
@@ -461,9 +475,15 @@ The extractor `CurrentUser` (bead OtherTongue-uei.37) reads the session cookie. 
 
 Each new code is a variant of `ApiError`. The unit test of `error.rs` lists it.
 
-## 9. Security log lines (until bead OtherTongue-uei.17)
+## 9. Security log
 
-Each route logs one `info` line for each event below. The line has `target: "security"`, the field `event` and, when known, `user_id`. It has no other field, except `limit` on `rate_limited`. Each API bead adds the lines of its own routes. Bead OtherTongue-uei.17 later writes the same events to its table.
+Each event below is one row of `security_events` (section 4.6) and one `info` log line. The line has `target: "security"`, the field `event` and, when known, `user_id`. It has no other field, except `limit` on `rate_limited`. The row holds the same values. Its column for `limit` is `limit_name`.
+
+The module [`apps/api/src/auth/security_log.rs`](../../apps/api/src/auth/security_log.rs) writes both. No other code logs to the target `security`, and a test checks this. Each API bead records the events of its own routes with this module.
+
+1. An event of a change that the database stores in a transaction goes in the same transaction: `sign_up`, `sign_in` and `invite_created`. If the row cannot be stored, the change does not happen. The log line follows the commit.
+2. `sign_in_failed` and `sign_out` are stored after the request did its work. If the row cannot be stored, the answer does not change. The API logs the failure at `error`, and the line with `target: "security"` is still there.
+3. A bead that adds a route picks rule 1 or rule 2 for each of its events.
 
 | `event` | When |
 |---|---|
@@ -484,8 +504,8 @@ othertongue-api invite create [--days <1 to 90>]
 ```
 
 1. The default is 14 days (ADR-0004 section 7, row "Invite creation").
-2. The command reads `OT_DATABASE_URL_FILE` as the server does. For its log, it also reads `OT_LOG_FORMAT` and `RUST_LOG`. It reads no other setting. It does not run migrations. If the `invites` table does not exist, it exits with an error that tells the operator to start the API once.
-3. It inserts the hash and prints the code (in groups of 4) and the expiry time in UTC to standard output. It prints the code only once. It does not log the code. It logs `invite_created` (section 9) to standard error. So with `docker exec`, the line shows in the terminal of the operator, not in the container log.
+2. The command reads `OT_DATABASE_URL_FILE` as the server does. For its log, it also reads `OT_LOG_FORMAT` and `RUST_LOG`. It reads no other setting. It does not run migrations. If the `invites` table or the `security_events` table does not exist, it exits with an error that tells the operator to start the API once.
+3. It inserts the hash and the `invite_created` row (section 9) in one transaction. Then it prints the code (in groups of 4) and the expiry time in UTC to standard output. It prints the code only once. It does not log the code. It logs `invite_created` (section 9) to standard error. So with `docker exec`, the line shows in the terminal of the operator, not in the container log.
 4. Exit code 0 on success, 1 on an error, 2 on a wrong argument (with a usage line).
 5. With no argument, the binary starts the server as now.
 6. In the container: `docker exec <api container> /usr/local/bin/othertongue-api invite create`. The image has no shell. [deploy.md, Make an invite code](../deploy.md#make-an-invite-code) gives the steps. Bead OtherTongue-uei.59 adds them to the numbered deployment steps.
@@ -508,6 +528,7 @@ uei.35 ── fx8t.6 ── uei.37
 | Bead | Builds | Sections |
 |---|---|---|
 | OtherTongue-uei.35 | Migration of 4.1; the username module; the `username_taken` error; the invite command and its log line | 3.1, 3.4 (invite code), 4.1, 8 (`username_taken`), 9 (`invite_created`), 10 |
+| OtherTongue-uei.17 | Migration of 4.6; the security log module; the rows of the events that exist; the 90-day deletion | 4.5, 4.6, 9, 10 |
 | OtherTongue-fx8t.6 | The `reviewer` role: its migration, the `Role` enum in the OpenAPI document, and the function that gives the `student` role at sign-up | 4.1, 5.1, 5.2 (step 5.2) |
 | OtherTongue-uei.36 | Sign-up without the session, email verification and recovery codes (`SessionInfo` without `recovery_codes_left`); password rules; breached list; hash queue; the auth router with its body limit and `Cache-Control`; new error codes | 2, 3.2, 3.3, 3.5, 5.0, 5.1, 5.2, 6.3, 8 |
 | OtherTongue-uei.37 | Migration of 4.2; cookies; the session at sign-up (5.2, step 5.6); login; logout; session route; `CurrentUser`; the public-route test; the cleanup task; `OT_PUBLIC_ORIGIN` required | 3.4, 4.2, 4.5, 5.3, 5.4, 5.5, 7, 9 |
@@ -526,6 +547,7 @@ uei.35 ── fx8t.6 ── uei.37
 | Bead | Doc | Change |
 |---|---|---|
 | OtherTongue-uei.35 | [deploy.md](../deploy.md), [configuration.md](../configuration.md) | How the owner makes an invite code; the settings that the command reads (section 10). |
+| OtherTongue-uei.17 | [deploy.md](../deploy.md) | The invite command also writes the security log (section 10). |
 | OtherTongue-uei.37 | [configuration.md](../configuration.md) | Move `OT_PUBLIC_ORIGIN` from "Mail" to "API" and mark it required (section 7.1). |
 | OtherTongue-uei.38 | [deploy.md](../deploy.md) | In the list of what Caddy does: the API sets `Cache-Control: no-store` on `/api/`, and Caddy sets `Referrer-Policy: no-referrer` on `/reset-password` and `/verify-email` (section 5.11). |
 | OtherTongue-uei.39 | [configuration.md](../configuration.md) | Add `OT_TRUSTED_PROXY` and the start warning of section 6.1, rule 1. |
