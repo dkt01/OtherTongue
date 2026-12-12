@@ -15,10 +15,10 @@ use crate::auth::current_user::CurrentUser;
 use crate::auth::email::Email;
 use crate::auth::email_token::{self, Purpose};
 use crate::auth::password::NewPassword;
-use crate::auth::rate_limits::{Route, record_refusal};
+use crate::auth::rate_limits::Route;
 use crate::auth::reset::{self, Identifier};
 use crate::auth::role::Role;
-use crate::auth::security_log::{self, Event};
+use crate::auth::security_log::{self, Event, record_refusal};
 use crate::auth::session::{self, AuthMethod};
 use crate::auth::step_up;
 use crate::auth::token::Token;
@@ -59,9 +59,10 @@ pub(crate) struct EmailRequest {
 /// The answer is the same when another account has the address. Then that
 /// account gets a notice, and no link is sent.
 ///
-/// One client address can send 10 requests each minute. After 5 wrong current
-/// passwords in 15 minutes, the API refuses the user for 1 second, and each
-/// further one doubles the time, up to 15 minutes.
+/// One client address can send 10 requests each minute.
+///
+/// After 5 wrong current passwords in 15 minutes, the API refuses the user for
+/// 1 second. Each further wrong password doubles the time, up to 15 minutes.
 #[utoipa::path(
     post,
     path = "/api/v1/auth/email",

@@ -8,7 +8,7 @@
 
 mod common;
 
-use common::{Capture, login, request, send, session_cookie, state};
+use common::{Capture, login, mail, request, send, session_cookie, state};
 use othertongue_api::auth::password::{HashQueue, NewPassword};
 use othertongue_api::auth::rate_limits::{Clock, RateLimits};
 use othertongue_api::auth::username::Username;
@@ -34,7 +34,10 @@ async fn a_refusal_writes_one_row_a_minute_and_a_line_without_the_key(pool: PgPo
     let mut limits = RateLimits::alpha1();
     limits.sign_in_delay.free = 1;
     limits.step_up_delay.free = 1;
-    let app = othertongue_api::app(state(&pool).with_rate_limits(limits, Clock::manual()));
+    let state = state(&pool)
+        .with_mail(mail())
+        .with_rate_limits(limits, Clock::manual());
+    let app = othertongue_api::app(state);
     let cookie = session_cookie(&login(app.clone(), "ravikumar", PASSWORD, None).await);
 
     let capture = Capture::default();
@@ -63,14 +66,18 @@ async fn a_refusal_writes_one_row_a_minute_and_a_line_without_the_key(pool: PgPo
 
     // A refusal with a session names the user.
     let body = json!({ "email": "r@example.test", "current_password": "wrong password" });
-    for expected in [503, 503] {
+    for expected in [403, 429] {
         let reply = send(
             app.clone(),
             request("POST", "/api/v1/auth/email", Some(&body), Some(&cookie)),
         )
         .await;
-        // Mail is off, so the password is not checked here.
-        assert_eq!(reply.status.as_u16(), expected);
+        assert_eq!(reply.status.as_u16(), expected, "{}", reply.body);
+    }
+    let lines = capture.take();
+    assert!(lines.contains(r#"limit="step_up_delay""#), "{lines}");
+    for secret in ["r@example.test", "wrong password"] {
+        assert!(!lines.contains(secret), "{secret}: {lines}");
     }
 
     let rows: Vec<(Option<Uuid>, String)> = sqlx::query_as(
@@ -79,6 +86,11 @@ async fn a_refusal_writes_one_row_a_minute_and_a_line_without_the_key(pool: PgPo
     .fetch_all(&pool)
     .await
     .unwrap();
-    assert_eq!(rows, [(None, "sign_in_delay".to_owned())]);
-    assert_ne!(user_id, Uuid::nil());
+    assert_eq!(
+        rows,
+        [
+            (None, "sign_in_delay".to_owned()),
+            (Some(user_id), "step_up_delay".to_owned()),
+        ]
+    );
 }

@@ -4,8 +4,8 @@
 use uuid::Uuid;
 
 use crate::auth::password::Verdict;
-use crate::auth::rate_limits::{self, Route, record_refusal};
-use crate::auth::security_log::{self, Event};
+use crate::auth::rate_limits::{Route, StepUpAttempt};
+use crate::auth::security_log::{self, Event, record_refusal};
 use crate::auth::users;
 use crate::client_ip::ClientIp;
 use crate::error::ApiError;
@@ -17,7 +17,7 @@ use crate::state::AppState;
 #[derive(Debug)]
 pub struct StepUp {
     user_id: Uuid,
-    attempt: rate_limits::StepUp,
+    attempt: StepUpAttempt,
 }
 
 /// Apply the limit of the client for `route`, then the delay of the user

@@ -10,15 +10,14 @@
 //! counts nothing.
 
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::hash::Hash;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use sha2::{Digest, Sha256};
-use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::auth::security_log::{self, Event};
 use crate::client_ip::ClientIp;
 use crate::error::ApiError;
 use crate::window::{Window, whole_seconds};
@@ -75,7 +74,8 @@ pub struct RateLimits {
     pub reset_request: Rate,
     /// Wrong current passwords of one user.
     pub step_up_delay: Delay,
-    /// New sets of recovery codes of one user.
+    /// New sets of recovery codes of one user. Bead OtherTongue-uei.40 adds
+    /// the route that counts them.
     pub recovery_sets: Rate,
     /// Failed sign-ins of all clients before an alert. It refuses nothing.
     pub sign_in_alert: Rate,
@@ -145,9 +145,11 @@ pub enum Route {
     SignUp,
     /// `POST /api/v1/auth/login`.
     Login,
-    /// `POST /api/v1/auth/recover`.
+    /// `POST /api/v1/auth/recover`. Bead OtherTongue-uei.40 adds the route
+    /// and calls this limit.
     Recover,
-    /// `POST /api/v1/auth/recovery-codes`.
+    /// `POST /api/v1/auth/recovery-codes`. Bead OtherTongue-uei.40 adds the
+    /// route and calls this limit.
     RecoveryCodes,
     /// `POST /api/v1/auth/email`.
     Email,
@@ -177,26 +179,6 @@ impl From<Refused> for ApiError {
     }
 }
 
-/// Write a refusal to the security log, which limits the rows (section 9,
-/// rule 4), and give its `429` error. `user_id` is known only when the request
-/// has a session: a refusal does not look for an account.
-pub async fn record_refusal<T>(
-    pool: &PgPool,
-    user_id: Option<Uuid>,
-    result: Result<T, Refused>,
-) -> Result<T, ApiError> {
-    match result {
-        Ok(value) => Ok(value),
-        Err(refused) => {
-            let event = Event::RateLimited {
-                limit: refused.limit,
-            };
-            security_log::record(pool, event, user_id).await;
-            Err(refused.into())
-        }
-    }
-}
-
 /// The key of a value from input: its hash.
 type NameKey = [u8; 32];
 
@@ -207,7 +189,9 @@ fn name_key(name: &str) -> NameKey {
 /// Places that are used or reserved.
 #[derive(Debug, Default)]
 struct Quota {
+    /// Places that count: one for each failure, account or set.
     used: Window,
+    /// Places that running requests reserve.
     pending: usize,
 }
 
@@ -241,10 +225,13 @@ impl Quota {
 /// the entry ends: no failure for a window, and no refusal.
 #[derive(Debug, Default)]
 struct Backoff {
+    /// The newest failures of the window, at most `free` of them.
     failures: Window,
-    /// The time of the last refusal, once the failures reached `free`.
+    /// How long the last refusal is. `None` until the failures reach `free`.
     delay: Option<Duration>,
+    /// When the last refusal ends.
     until: Option<Instant>,
+    /// Attempts that are running.
     pending: usize,
 }
 
@@ -283,6 +270,17 @@ impl Backoff {
         self.until = None;
     }
 
+    /// End one running attempt. True when nothing is left in the entry.
+    fn settle(&mut self, now: Instant, delay: Delay, outcome: Outcome) -> bool {
+        self.pending = self.pending.saturating_sub(1);
+        match outcome {
+            Outcome::Failed => self.fail(now, delay),
+            Outcome::Succeeded => self.clear(),
+            Outcome::Dropped => {}
+        }
+        self.ended(now, delay)
+    }
+
     fn ended(&mut self, now: Instant, delay: Delay) -> bool {
         self.pending == 0
             && self.failures.count(now, delay.window) == 0
@@ -292,15 +290,20 @@ impl Backoff {
 
 #[derive(Debug, Default)]
 struct State {
+    /// The requests of each client to each route.
     per_ip: HashMap<(ClientIp, Route), Window>,
+    /// The sign-in delay of each name and client.
     sign_in: HashMap<(NameKey, ClientIp), Backoff>,
+    /// The cap of each name.
     account: HashMap<NameKey, Quota>,
     sign_up_per_ip: HashMap<ClientIp, Quota>,
     sign_up_global: Quota,
     reset_request: HashMap<NameKey, Window>,
     step_up: HashMap<Uuid, Backoff>,
     recovery_sets: HashMap<Uuid, Quota>,
+    /// The failed sign-ins of all clients, for the alert.
     failed_sign_ins: Window,
+    /// The time of the last alert of each kind.
     sign_in_alerted: Option<Instant>,
     sign_up_alerted: Option<Instant>,
     swept: Option<Instant>,
@@ -329,6 +332,20 @@ impl State {
         drop_ended(&mut self.recovery_sets, |q| {
             q.ended(now, limits.recovery_sets)
         });
+    }
+}
+
+/// Change the entry of `key`, if it has one. Remove it when `update` says that
+/// nothing is left in it.
+fn update_entry<K: Eq + Hash, V>(
+    map: &mut HashMap<K, V>,
+    key: K,
+    update: impl FnOnce(&mut V) -> bool,
+) {
+    if let Entry::Occupied(mut entry) = map.entry(key)
+        && update(entry.get_mut())
+    {
+        entry.remove();
     }
 }
 
@@ -428,7 +445,12 @@ impl Limiter {
     /// Start a sign-in for `name` from `ip`, before the password is verified.
     /// `known_device` is true when the request has a known-device cookie of
     /// that account: the cap does not refuse it and does not count it.
-    pub fn sign_in(&self, name: &str, ip: ClientIp, known_device: bool) -> Result<SignIn, Refused> {
+    pub fn sign_in(
+        &self,
+        name: &str,
+        ip: ClientIp,
+        known_device: bool,
+    ) -> Result<SignInAttempt, Refused> {
         let limits = self.0.limits;
         let name = name_key(name);
         let (mut state, now) = self.lock();
@@ -453,7 +475,7 @@ impl Limiter {
         if !known_device {
             state.account.entry(name).or_default().pending += 1;
         }
-        Ok(SignIn {
+        Ok(SignInAttempt {
             limiter: self.clone(),
             name,
             ip,
@@ -475,7 +497,13 @@ impl Limiter {
             .sign_up_global
             .wait(now, limits.sign_up_global)
             .map(refused("sign_up_global"));
-        if global.is_some() && alert_due(&mut state.sign_up_alerted, now) {
+        // The alert is for accounts that exist. A running request holds a
+        // place, but it can still make no account.
+        let made = state
+            .sign_up_global
+            .used
+            .count(now, limits.sign_up_global.window);
+        if made >= limits.sign_up_global.max && alert_due(&mut state.sign_up_alerted, now) {
             tracing::error!("the global sign-up limit is reached; sign-ups are refused");
         }
         if let Some(refusal) = longer(per_ip, global) {
@@ -491,7 +519,7 @@ impl Limiter {
     }
 
     /// Start a check of the current password of `user_id`.
-    pub fn step_up(&self, user_id: Uuid) -> Result<StepUp, Refused> {
+    pub fn step_up(&self, user_id: Uuid) -> Result<StepUpAttempt, Refused> {
         let delay = self.0.limits.step_up_delay;
         let (mut state, now) = self.lock();
         let backoff = state.step_up.entry(user_id).or_default();
@@ -499,14 +527,15 @@ impl Limiter {
             return Err(refused("step_up_delay")(wait));
         }
         backoff.pending += 1;
-        Ok(StepUp {
+        Ok(StepUpAttempt {
             limiter: self.clone(),
             user_id,
             settled: false,
         })
     }
 
-    /// Reserve one of the new sets of recovery codes of `user_id`.
+    /// Reserve one of the new sets of recovery codes of `user_id`. Bead
+    /// OtherTongue-uei.40 calls this.
     pub fn recovery_set(&self, user_id: Uuid) -> Result<RecoverySet, Refused> {
         let rate = self.0.limits.recovery_sets;
         let (mut state, now) = self.lock();
@@ -522,22 +551,18 @@ impl Limiter {
         })
     }
 
-    fn settle_sign_in(&self, attempt: &SignIn, outcome: Outcome) {
+    fn settle_sign_in(&self, attempt: &SignInAttempt, outcome: Outcome) {
         let limits = self.0.limits;
         let (mut guard, now) = self.lock();
         let state = &mut *guard;
-        if let Some(backoff) = state.sign_in.get_mut(&(attempt.name, attempt.ip)) {
-            backoff.pending = backoff.pending.saturating_sub(1);
-            match outcome {
-                Outcome::Failed => backoff.fail(now, limits.sign_in_delay),
-                Outcome::Succeeded => backoff.clear(),
-                Outcome::Dropped => {}
-            }
-        }
-        if attempt.counts_toward_cap
-            && let Some(quota) = state.account.get_mut(&attempt.name)
-        {
-            quota.settle(now, outcome == Outcome::Failed);
+        update_entry(&mut state.sign_in, (attempt.name, attempt.ip), |backoff| {
+            backoff.settle(now, limits.sign_in_delay, outcome)
+        });
+        if attempt.counts_toward_cap {
+            update_entry(&mut state.account, attempt.name, |quota| {
+                quota.settle(now, outcome == Outcome::Failed);
+                quota.ended(now, limits.account_cap)
+            });
         }
         if outcome == Outcome::Failed {
             let alert = limits.sign_in_alert;
@@ -548,7 +573,10 @@ impl Limiter {
             if failures.count(now, alert.window) > alert.max
                 && alert_due(&mut state.sign_in_alerted, now)
             {
-                tracing::error!(limit = alert.max, "many failed sign-ins in the last hour");
+                tracing::error!(
+                    threshold = alert.max,
+                    "many failed sign-ins in the last hour"
+                );
             }
         }
     }
@@ -556,14 +584,9 @@ impl Limiter {
     fn settle_step_up(&self, user_id: Uuid, outcome: Outcome) {
         let delay = self.0.limits.step_up_delay;
         let (mut state, now) = self.lock();
-        if let Some(backoff) = state.step_up.get_mut(&user_id) {
-            backoff.pending = backoff.pending.saturating_sub(1);
-            match outcome {
-                Outcome::Failed => backoff.fail(now, delay),
-                Outcome::Succeeded => backoff.clear(),
-                Outcome::Dropped => {}
-            }
-        }
+        update_entry(&mut state.step_up, user_id, |backoff| {
+            backoff.settle(now, delay, outcome)
+        });
     }
 }
 
@@ -581,7 +604,7 @@ enum Outcome {
 /// judged.
 #[must_use]
 #[derive(Debug)]
-pub struct SignIn {
+pub struct SignInAttempt {
     limiter: Limiter,
     name: NameKey,
     ip: ClientIp,
@@ -589,7 +612,7 @@ pub struct SignIn {
     settled: bool,
 }
 
-impl SignIn {
+impl SignInAttempt {
     /// The name or the password is wrong.
     pub fn failed(mut self) {
         self.settled = true;
@@ -603,7 +626,7 @@ impl SignIn {
     }
 }
 
-impl Drop for SignIn {
+impl Drop for SignInAttempt {
     fn drop(&mut self) {
         if !self.settled {
             self.limiter.settle_sign_in(self, Outcome::Dropped);
@@ -628,10 +651,12 @@ impl SignUp {
     }
 
     fn settle(&self, made: bool) {
+        let rate = self.limiter.0.limits.sign_up_per_ip;
         let (mut state, now) = self.limiter.lock();
-        if let Some(quota) = state.sign_up_per_ip.get_mut(&self.ip) {
+        update_entry(&mut state.sign_up_per_ip, self.ip, |quota| {
             quota.settle(now, made);
-        }
+            quota.ended(now, rate)
+        });
         state.sign_up_global.settle(now, made);
     }
 }
@@ -647,20 +672,20 @@ impl Drop for SignUp {
 /// A check of the current password that the delay let through.
 #[must_use]
 #[derive(Debug)]
-pub struct StepUp {
+pub struct StepUpAttempt {
     limiter: Limiter,
     user_id: Uuid,
     settled: bool,
 }
 
-impl StepUp {
+impl StepUpAttempt {
     /// The current password is wrong.
     pub fn failed(mut self) {
         self.settled = true;
         self.limiter.settle_step_up(self.user_id, Outcome::Failed);
     }
 
-    /// The current password is right. It clears the delay of the user.
+    /// The current password is correct. It clears the delay of the user.
     pub fn succeeded(mut self) {
         self.settled = true;
         self.limiter
@@ -668,7 +693,7 @@ impl StepUp {
     }
 }
 
-impl Drop for StepUp {
+impl Drop for StepUpAttempt {
     fn drop(&mut self) {
         if !self.settled {
             self.limiter.settle_step_up(self.user_id, Outcome::Dropped);
@@ -676,7 +701,8 @@ impl Drop for StepUp {
     }
 }
 
-/// A reserved new set of recovery codes. Drop it when no set was made.
+/// A reserved new set of recovery codes. Drop it when no set was made. Bead
+/// OtherTongue-uei.40 makes the sets.
 #[must_use]
 #[derive(Debug)]
 pub struct RecoverySet {
@@ -693,10 +719,12 @@ impl RecoverySet {
     }
 
     fn settle(&self, made: bool) {
+        let rate = self.limiter.0.limits.recovery_sets;
         let (mut state, now) = self.limiter.lock();
-        if let Some(quota) = state.recovery_sets.get_mut(&self.user_id) {
+        update_entry(&mut state.recovery_sets, self.user_id, |quota| {
             quota.settle(now, made);
-        }
+            quota.ended(now, rate)
+        });
     }
 }
 

@@ -7,23 +7,19 @@
 mod common;
 
 use std::net::{IpAddr, SocketAddr};
-use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
 use axum::body::Body;
 use axum::extract::ConnectInfo;
 use axum::http::{HeaderValue, Request, StatusCode, header};
-use common::{Reply, request, send, session_cookie, set_cookie, state};
-use lettre::Message;
+use common::{Reply, mail, request, send, session_cookie, set_cookie, state};
 use othertongue_api::auth::invite::{self, ValidDays};
 use othertongue_api::auth::password::{HashQueue, NewPassword};
 use othertongue_api::auth::rate_limits::{Clock, Rate, RateLimits};
 use othertongue_api::auth::role;
 use othertongue_api::auth::username::Username;
 use othertongue_api::auth::users;
-use othertongue_api::config::{MailConfig, SmtpTls};
-use othertongue_api::mail::{Budgets, Mailer, RetryPolicy, SendFuture, Transport};
 use othertongue_api::state::AppState;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -39,33 +35,6 @@ const REQUEST: &str = "/api/v1/auth/reset/request";
 const CONFIRM: &str = "/api/v1/auth/reset/confirm";
 /// The address of the proxy in the tests that have one.
 const PROXY: &str = "10.0.0.2";
-
-/// A transport that drops each message.
-struct NoTransport;
-
-impl Transport for NoTransport {
-    fn send<'a>(&'a self, _message: &'a Message) -> SendFuture<'a> {
-        Box::pin(async { Ok(()) })
-    }
-}
-
-fn mail() -> Mailer {
-    let config = MailConfig {
-        host: "smtp.example.test".into(),
-        port: 25,
-        tls: SmtpTls::None,
-        credentials: None,
-        from: "Other Tongue <noreply@mail.example.test>".parse().unwrap(),
-        reply_to: None,
-        public_origin: common::ORIGIN.into(),
-    };
-    Mailer::with_transport(
-        Arc::new(NoTransport),
-        &config,
-        Budgets::default(),
-        RetryPolicy::default(),
-    )
-}
 
 /// One server process with the limits `limits` on a test clock.
 struct Server {

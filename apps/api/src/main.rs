@@ -94,7 +94,7 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
 
     if config.lacks_trusted_proxy() {
         tracing::warn!(
-            "OT_TRUSTED_PROXY is not set: behind a reverse proxy, every user has its address and shares the rate limits"
+            "OT_TRUSTED_PROXY is not set. Behind a reverse proxy, all users then have the address of the proxy and share its rate limits"
         );
     }
 

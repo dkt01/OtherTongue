@@ -16,9 +16,9 @@ use crate::auth::current_user::CurrentUser;
 use crate::auth::email::Email;
 use crate::auth::invite::{self, InviteCode};
 use crate::auth::password::{NewPassword, Verdict};
-use crate::auth::rate_limits::{Route, record_refusal};
+use crate::auth::rate_limits::Route;
 use crate::auth::role::{self, Role};
-use crate::auth::security_log::{self, Event};
+use crate::auth::security_log::{self, Event, record_refusal};
 use crate::auth::session::{self, AuthMethod, Started};
 use crate::auth::username::{self, Username};
 use crate::auth::users;
@@ -258,11 +258,14 @@ pub(crate) struct LoginRequest {
 /// known-device cookie. A session cookie that the request already has is
 /// ended.
 ///
-/// One client address can send 10 requests each minute. After 5 failures of
-/// one name from one address in 15 minutes, the API refuses that pair for 1
-/// second, and each further failure doubles the time, up to 15 minutes. After
-/// 100 failures of one name in one hour, the API refuses that name for the
-/// rest of the hour, except from a known device of the account.
+/// One client address can send 10 requests each minute.
+///
+/// After 5 failures of one name from one address in 15 minutes, the API refuses
+/// that pair for 1 second. Each further failure doubles the time, up to 15
+/// minutes.
+///
+/// After 100 failures of one name in one hour, the API refuses that name for
+/// the rest of the hour. A known device of the account is not refused.
 #[utoipa::path(
     post,
     path = "/api/v1/auth/login",
@@ -316,10 +319,7 @@ pub(crate) async fn login(
         (Some(token), Some(name)) => session::is_known_device(&state.db, token, name).await?,
         _ => false,
     };
-    // A name with no canonical form matches no account. It is limited as typed.
-    let limit_name = canonical
-        .clone()
-        .unwrap_or_else(|| request.username.trim().to_lowercase());
+    let limit_name = username::limit_key(&request.username);
     let attempt = state.limits.sign_in(&limit_name, ip, known_device);
     let attempt = record_refusal(&state.db, None, attempt).await?;
 
@@ -354,7 +354,7 @@ pub(crate) async fn login(
     // the old password must not start a session.
     //
     // A parallel sign-in that stores a new hash for old parameters (step 5)
-    // also changes it. Then this request gets `401` for a right password, and
+    // also changes it. Then this request gets `401` for a correct password, and
     // the next try works. It can happen only until the account has its new
     // hash, so there is no second verification here.
     if users::lock_password_hash(&mut tx, user_id).await? != account.password_hash {

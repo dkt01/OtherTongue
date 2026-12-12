@@ -300,7 +300,7 @@ fn wrong_current_passwords_get_the_doubling_delay() {
         limiter.step_up(user(1)).unwrap().failed();
         assert!(limiter.step_up(user(1)).is_ok());
     }
-    // A right password clears the count.
+    // A correct password clears the count.
     limiter.step_up(user(1)).unwrap().succeeded();
     for _ in 0..4 {
         limiter.step_up(user(1)).unwrap().failed();
@@ -393,14 +393,14 @@ fn entries_that_ended_are_removed_every_10_minutes() {
     fail_sign_in(&limiter, "ravi", ip(1));
     limiter.step_up(user(1)).unwrap().failed();
     limiter.sign_up(ip(1)).unwrap().made();
-    drop(limiter.recovery_set(user(1)).unwrap());
+    limiter.recovery_set(user(1)).unwrap().made();
 
     // Ten minutes: the minute window and the empty entry are over.
     clock.advance(SWEEP_EVERY);
     {
         let (state, _) = limiter.lock();
         assert!(state.per_ip.is_empty());
-        assert!(state.recovery_sets.is_empty());
+        assert_eq!(state.recovery_sets.len(), 1);
         assert_eq!(state.sign_in.len(), 1);
         assert_eq!(state.account.len(), 1);
     }
@@ -412,6 +412,31 @@ fn entries_that_ended_are_removed_every_10_minutes() {
     assert!(state.sign_up_per_ip.is_empty());
     assert!(state.reset_request.is_empty());
     assert!(state.step_up.is_empty());
+    assert!(state.recovery_sets.is_empty());
+}
+
+/// A request that counts nothing leaves no entry until the next sweep.
+#[test]
+fn a_dropped_request_leaves_no_entry() {
+    let (limiter, _clock) = server();
+    drop(limiter.sign_in("ravi", ip(1), false).unwrap());
+    drop(limiter.sign_up(ip(1)).unwrap());
+    drop(limiter.step_up(user(1)).unwrap());
+    drop(limiter.recovery_set(user(1)).unwrap());
+    {
+        let (state, _) = limiter.lock();
+        assert!(state.sign_in.is_empty());
+        assert!(state.account.is_empty());
+        assert!(state.sign_up_per_ip.is_empty());
+        assert!(state.step_up.is_empty());
+        assert!(state.recovery_sets.is_empty());
+    }
+    // An entry that holds a failure stays.
+    fail_sign_in(&limiter, "ravi", ip(1));
+    drop(limiter.sign_in("ravi", ip(1), false).unwrap());
+    let (state, _) = limiter.lock();
+    assert_eq!(state.sign_in.len(), 1);
+    assert_eq!(state.account.len(), 1);
 }
 
 /// A refusal makes no entry, so a refused flood does not grow the memory.

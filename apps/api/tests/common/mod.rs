@@ -9,6 +9,9 @@ use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
+use lettre::Message;
+use othertongue_api::config::{MailConfig, SmtpTls};
+use othertongue_api::mail::{Budgets, Mailer, RetryPolicy, SendFuture, Transport};
 use othertongue_api::state::AppState;
 use serde_json::Value;
 use sqlx::PgPool;
@@ -30,6 +33,35 @@ pub const ORIGIN: &str = "https://app.example.test";
 #[allow(dead_code)]
 pub fn state(pool: &PgPool) -> AppState {
     AppState::new(pool.clone()).with_public_origin(ORIGIN)
+}
+
+/// A transport that drops each message.
+struct NoTransport;
+
+impl Transport for NoTransport {
+    fn send<'a>(&'a self, _message: &'a Message) -> SendFuture<'a> {
+        Box::pin(async { Ok(()) })
+    }
+}
+
+/// A mailer that is on and sends nothing.
+#[allow(dead_code)]
+pub fn mail() -> Mailer {
+    let config = MailConfig {
+        host: "smtp.example.test".into(),
+        port: 25,
+        tls: SmtpTls::None,
+        credentials: None,
+        from: "Other Tongue <noreply@mail.example.test>".parse().unwrap(),
+        reply_to: None,
+        public_origin: ORIGIN.into(),
+    };
+    Mailer::with_transport(
+        Arc::new(NoTransport),
+        &config,
+        Budgets::default(),
+        RetryPolicy::default(),
+    )
 }
 
 /// A response, read in full.

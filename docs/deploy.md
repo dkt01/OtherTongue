@@ -569,14 +569,27 @@ If the certificate key is lost, get a new certificate; do not restore an old key
 
 #### Client address
 
-The API limits sign-in attempts by client address, so the real address must pass both proxies ([ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) section 3):
+The API limits requests by client address, so the real address must pass both proxies ([ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) section 3):
 
 1. The front proxy appends the client address to `X-Forwarded-For`.
 2. Caddy reads that header only when the request comes from `OT_FRONT_PROXY_RANGE`. It takes the first address from the right that is not in that range.
 3. Caddy sends the API an `X-Forwarded-For` header with that one address. It removes the `Forwarded` and `X-Real-IP` headers.
 4. The API trusts the header only from the fixed address of Caddy on the `edge` network, `OT_TRUSTED_PROXY`. The Compose file sets both addresses.
 
-The API counts its [rate limits](specs/auth.md#62-limits) by this address. No setting changes a limit or turns it off. The counters are in memory, so a restart of the API clears them. A user who reaches a limit gets `429` and can try again after the time in `Retry-After`. Each refusal writes a `rate_limited` line in the [security log](specs/auth.md#9-security-log).
+Some [rate limits](specs/auth.md#62-limits) of the API count by this address. No setting changes a limit or turns it off. The counters are in memory, so a restart of the API clears them. A request over a limit gets `429`. The `Retry-After` header gives the seconds to wait. Each refusal writes a `rate_limited` line in the [security log](specs/auth.md#9-security-log).
+
+To check that the API sees the real client address, do these steps within one minute:
+
+1. From one computer, run this command 11 times. Replace `<app host>`. If `OT_MIN_APP_BUILD` is higher than 999999, use a higher `OT-App-Build` value.
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST 'https://<app host>/api/v1/auth/email/verify' \
+     -H 'Origin: https://<app host>' -H 'OT-App-Build: 999999' \
+     -H 'Content-Type: application/json' -d '{"token":"x"}'
+   ```
+
+2. The first 10 answers are `400`. The 11th answer is `429`.
+3. Run the command once on a computer in another network. The answer must be `400`. The answer `429` means that the API sees one address for both computers.
 
 If the proxy uses the host network and you publish port 8081 on `127.0.0.1` (the fallback above), Caddy cannot tell the proxy from other processes on the host. Ask the human before you use `/api` in that case.
 
@@ -636,7 +649,7 @@ The hop network is external: only the front proxy and Caddy may join it. Create 
 5. Copy `infra/.env.example` to `infra/.env` for the Compose CLI, or enter its values in the Portainer stack environment. Replace the image placeholders with the verified tags and digests. Set the file paths, the network name, the front proxy range and `OT_PUBLIC_ORIGIN`, for example `https://app.othertongue.net`. The stack does not start without it, so add it to `infra/.env` before you start an existing stack again. To send mail, also [turn on mail](#turn-on-mail). The variables are listed in [configuration.md](configuration.md#compose-stack).
 6. Run `docker compose --env-file infra/.env -f infra/compose.yaml config --quiet`.
 7. Start the stack in Portainer or run `docker compose --env-file infra/.env -f infra/compose.yaml up -d`. At the first start, PostgreSQL makes the role `othertongue` and a database of the same name that this role owns. The role is not a superuser. Then the API starts and applies the migrations.
-8. Check the logs of the API (`database ready`, then `listening`) and of the updater. Check the app through the front proxy over HTTPS. `https://<app host>/api/health` must answer `"status":"ok"`. Set up the proxy and certificate before users access the app. A wrong `OT_FRONT_PROXY_RANGE` gives no error. So when your API version includes bead OtherTongue-uei.39, check that the API sees the address of your device, not the address of the front proxy ([Client address](#client-address)).
+8. Check the logs of the API (`database ready`, then `listening`) and of the updater. Check the app through the front proxy over HTTPS. `https://<app host>/api/health` must answer `"status":"ok"`. Set up the proxy and certificate before users access the app. A wrong `OT_FRONT_PROXY_RANGE` gives no error. So check that the API sees the real client address, not the address of the front proxy ([Client address](#client-address)).
 
 All services rotate their logs and prohibit new privileges. `caddy`, `api` and `updater` also drop all capabilities and have a read-only root file system. `postgres` does not: its entrypoint starts as root to set the owner of the data, then runs the server as the `postgres` user. The Caddy data volume contains no ACME account key. The stack does not configure the front proxy or its certificate.
 

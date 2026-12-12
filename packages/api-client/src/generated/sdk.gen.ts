@@ -38,9 +38,10 @@ export const openapiJson = <ThrowOnError extends boolean = false>(options?: Opti
  * The answer is the same when another account has the address. Then that
  * account gets a notice, and no link is sent.
  *
- * One client address can send 10 requests each minute. After 5 wrong current
- * passwords in 15 minutes, the API refuses the user for 1 second, and each
- * further one doubles the time, up to 15 minutes.
+ * One client address can send 10 requests each minute.
+ *
+ * After 5 wrong current passwords in 15 minutes, the API refuses the user for
+ * 1 second. Each further wrong password doubles the time, up to 15 minutes.
  */
 export const setEmail = <ThrowOnError extends boolean = false>(options: Options<SetEmailData, ThrowOnError>): RequestResult<SetEmailResponses, SetEmailErrors, ThrowOnError> => (options.client ?? client).post<SetEmailResponses, SetEmailErrors, ThrowOnError>({
     security: [{
@@ -83,11 +84,14 @@ export const verifyEmail = <ThrowOnError extends boolean = false>(options: Optio
  * known-device cookie. A session cookie that the request already has is
  * ended.
  *
- * One client address can send 10 requests each minute. After 5 failures of
- * one name from one address in 15 minutes, the API refuses that pair for 1
- * second, and each further failure doubles the time, up to 15 minutes. After
- * 100 failures of one name in one hour, the API refuses that name for the
- * rest of the hour, except from a known device of the account.
+ * One client address can send 10 requests each minute.
+ *
+ * After 5 failures of one name from one address in 15 minutes, the API refuses
+ * that pair for 1 second. Each further failure doubles the time, up to 15
+ * minutes.
+ *
+ * After 100 failures of one name in one hour, the API refuses that name for
+ * the rest of the hour. A known device of the account is not refused.
  */
 export const login = <ThrowOnError extends boolean = false>(options: Options<LoginData, ThrowOnError>): RequestResult<LoginResponses, LoginErrors, ThrowOnError> => (options.client ?? client).post<LoginResponses, LoginErrors, ThrowOnError>({
     url: '/api/v1/auth/login',
