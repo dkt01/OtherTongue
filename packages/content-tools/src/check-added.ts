@@ -1,12 +1,13 @@
 /**
  * The rules for the `evidence` and `reopened` items that a change adds (ADR-0008 section 14,
- * check 9): change rule 6, the evidence target rule of section 10, kin rule 7 of section 7 and
- * the warning of batch file rule 6. They run only on added items, so an item of the base stays
- * valid when the record or the batch file changes later.
+ * check 9): change rule 6, the evidence target rule of section 10, the rule for an empty `covers`
+ * (section 10), kin rule 7 of section 7 and the warning of batch file rule 6. They run only on
+ * added items, so an item of the base stays valid when the record or the batch file changes later.
  */
 import { isDeepStrictEqual } from 'node:util';
 import { aksharas } from '@othertongue/lang-te/text';
 import type { BatchRow, BatchSet } from './batches.ts';
+import { rowKey } from './check-questions.ts';
 import type { VersionedFile } from './check-states.ts';
 import type { Corpus, Evidence, Form, KinRule, Verification } from './records.ts';
 import type { Report } from './report.ts';
@@ -110,13 +111,15 @@ function checkCitedRow(
 
 /**
  * Run the rules on the items that one record adds. `base` is undefined for a new file, so every
- * item of a new file is added. `batches` holds the batch files of the base.
+ * item of a new file is added. `batches` holds the batch files of the base. `closed` holds the
+ * keys (`rowKey`) of the rows of the questions that this change closes.
  */
 export function checkAdded(
   { file, rec }: VersionedFile,
   base: Json | undefined,
   batches: BatchSet,
   corpus: Corpus,
+  closed: Set<string>,
   report: Report,
 ): void {
   const old = (base?.verification ?? {}) as Partial<Verification>;
@@ -130,6 +133,12 @@ export function checkAdded(
     const fail = (field: string, problem: string) =>
       report.error(file, rec.id, `verification.evidence[${i}].${field}`, problem);
     if (item.revision !== rec.revision) fail('revision', wrongRevision(item.revision));
+    if (item.covers.length === 0 && !closed.has(rowKey(item.batch, item.item))) {
+      fail(
+        'covers',
+        `new evidence: covers is empty, which is allowed only if the item closes a question in this change, and no question with row ${item.item} closes here (change rule 9: the change removes an ID that names the row, and every row of the ID is answered at the base; a new record closes none)`,
+      );
+    }
     const valid = new Set(item.covers.flatMap((aspect) => targetsFor(aspect, rec)));
     for (const target of item.targets ?? []) {
       if (valid.has(target)) continue;

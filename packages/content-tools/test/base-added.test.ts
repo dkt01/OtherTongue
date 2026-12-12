@@ -210,7 +210,11 @@ describe('the targets of new evidence (section 10)', () => {
   test('a target is valid if it fits one aspect in covers', () => {
     assert.deepEqual(run(FILES.kannu, ['script', 'forms', 'romanization'], ['te-kannu']), []);
     assertOneError(run(FILES.kannu, ['script'], ['te-kannu']), bad('te-kannu'));
-    assertOneError(run(FILES.kannu, [], ['te-kannu']), bad('te-kannu'));
+    // An empty covers allows no target. It also gets its own error, because it closes no question.
+    const [covers, target, ...rest] = run(FILES.kannu, [], ['te-kannu']);
+    assert.deepEqual(rest, []);
+    assert.match(covers ?? '', /covers is empty/);
+    assert.match(target ?? '', bad('te-kannu'));
   });
 
   test('a kin aspect takes a path of the rule', () => {
@@ -285,7 +289,7 @@ describe('kin paths in new items (kin rule 7)', () => {
 describe('a row that does not name the record gives a warning (batch file rule 6)', () => {
   /** The warnings when `file` cites a new answered row with this question text. */
   const warnings = (question: string, file: string, setup: (base: Tree) => void = () => {}) => {
-    const result = compare(cite(file, { covers: [] }), (base) => {
+    const result = compare(cite(file), (base) => {
       setup(base);
       batch(base, [['B3-01', question]]);
     });
