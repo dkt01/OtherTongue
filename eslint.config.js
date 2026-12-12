@@ -36,6 +36,25 @@ export default tseslint.config(
     },
   },
   {
+    // Only one file sets up the API client, so that every request goes through guardedFetch
+    // (docs/building.md, "API client").
+    files: ['apps/web/**/*.{ts,js,mjs,svelte}'],
+    ignores: ['apps/web/src/lib/api/client.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^@othertongue/api-client(/|$)|api-client/src/',
+              message: 'Import the API client from apps/web/src/lib/api/client.ts.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // The keyboard engine must not import Telugu code (keyboard spec section 3.1, rule 2).
     // It can import only files in its own folder, so it can move to its own package later.
     files: ['packages/lang-te/src/engine/**/*.ts'],

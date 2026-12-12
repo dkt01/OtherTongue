@@ -5,7 +5,8 @@
   "license": "BSD-3-Clause",
   "type": "module",
   "exports": {
-    ".": "./src/generated/index.ts"
+    ".": "./src/generated/index.ts",
+    "./client": "./src/generated/client.gen.ts"
   },
   "scripts": {
     "generate": "openapi-ts",

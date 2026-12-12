@@ -317,6 +317,7 @@ jobs:
         run: |
           npm run generate -w packages/api-client
           npm run check:generated -w packages/api-client
+      # Saves the files before the comparison, so a failed comparison still leaves them in the artifact.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: api-client
@@ -325,6 +326,14 @@ jobs:
             packages/api-client/src/generated/
           if-no-files-found: error
           retention-days: ${{ github.event_name == 'release' && 30 || 7 }}
+      # The web app builds from the committed client (docs/building.md, "API client").
+      - name: The committed API client matches the API
+        run: |
+          git add --intent-to-add packages/api-client
+          if ! git diff --exit-code -- packages/api-client; then
+            echo '::error::The committed API client differs from the API. See "API client" in docs/building.md.'
+            exit 1
+          fi
 
   rust-deps:
     name: Rust dependencies (cargo-deny)

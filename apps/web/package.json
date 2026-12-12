@@ -17,6 +17,7 @@
     "screenshots": "node e2e/shots/run.ts"
   },
   "dependencies": {
+    "@othertongue/api-client": "*",
     "@othertongue/lang-te": "*",
     "dexie": "^4.4.7"
   },

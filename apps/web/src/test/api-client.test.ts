@@ -1,6 +1,7 @@
 // @vitest-environment node
 // Generates the API client from a small document, with the options of the real client, and
-// looks at the request that it sends. The real document needs a running API.
+// looks at the request that it sends. The committed client changes with the API, so the test
+// uses its own document. src/lib/api/client.test.ts tests the client of the app.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
