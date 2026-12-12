@@ -38,7 +38,7 @@ export default tseslint.config(
   {
     // Only one file sets up the API client, so that every request goes through guardedFetch
     // (docs/building.md, "API client").
-    files: ['apps/web/**/*.{ts,svelte}'],
+    files: ['apps/web/**/*.{ts,js,mjs,svelte}'],
     ignores: ['apps/web/src/lib/api/client.ts'],
     rules: {
       'no-restricted-imports': [

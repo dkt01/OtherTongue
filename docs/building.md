@@ -161,7 +161,7 @@ npm run check:generated -w packages/api-client
 
 CI generates the client in the `Rust (fmt, clippy, test)` job. The job fails if the result differs from the committed files. Before this check, the job saves `openapi.json` and `src/generated/` in the artifact `api-client`. CI keeps the artifact for 7 days, or for 30 days in a [release run](#release-runs). If only this check fails, you can copy the files from the artifact and commit them.
 
-Dependabot changes the version of the generator, but it does not generate the client again. Then the check fails. To correct this, run `npm run generate -w packages/api-client` on the branch and commit the result. This command reads the committed `openapi.json`, so it needs no API.
+Dependabot changes the version of the generator, but it does not generate the client again. Then the check fails if the output changes. To correct this, run `npm run generate -w packages/api-client` on the branch and commit the result. This command reads the committed `openapi.json`, so it needs no API.
 
 To add an endpoint, annotate the handler with `#[utoipa::path]` and register it with `routes!` in `apps/api/src/routes/mod.rs`. Then the route and the OpenAPI document stay together. Put its path under `/api/v1/`. A route test fails for any other path, except `/api/health` and `/api/openapi.json`. The [app build check](#app-build-check) then applies with no more code. List its `400` response in the annotation, or a test fails:
 
@@ -373,7 +373,14 @@ A device that has a build from before this change has no notice. On that device,
 
 ### Update needed
 
-When the server refuses the build (`400 {"error": "update_required"}`, [ADR-0015](adr/0015-api-versioning.md) sections 4 and 5), the app stops sync. It keeps the outbox and local data and does not sign the user out. The [API client](#api-client) uses `guardedFetch` (`apps/web/src/lib/pwa/update-needed.svelte.ts`) as its `fetch`. The sync loop (bead OtherTongue-uei.47) must use the same client. Pack downloads do not use it. After one refusal `guardedFetch` sends no more requests until the page loads again, and it throws `UpdateNeededError`. The API client does not throw this error to its caller. It returns the error in `result.error`, with no `result.response`. A sync or auth caller must treat that error as "stop", not as a network failure to retry. It holds only an in-memory flag, so a build that starts again gets a new refusal and the flag comes back.
+When the server refuses the build (`400 {"error": "update_required"}`, [ADR-0015](adr/0015-api-versioning.md) sections 4 and 5), the app stops sync. It keeps the outbox and local data and does not sign the user out. The [API client](#api-client) uses `guardedFetch` (`apps/web/src/lib/pwa/update-needed.svelte.ts`) as its `fetch`. The sync loop (bead OtherTongue-uei.47) must use the same client. Pack downloads do not use it. After one refusal `guardedFetch` sends no more requests until the page loads again, and it throws `UpdateNeededError`. A route of the API client does not throw. What it returns depends on the call:
+
+| Call | `result.error` | `result.response` |
+|---|---|---|
+| The first refused call | The body `{"error": "update_required"}` | The `400` response |
+| Each later call | An `UpdateNeededError` | None |
+
+A sync or auth caller must treat both results as "stop", not as a network failure to retry. `updateNeeded.active` is true after both. It holds only an in-memory flag, so a build that starts again gets a new refusal and the flag comes back.
 
 The home screen shows the notice "Update needed" in place of "Update ready" (`UpdateNeededNotice.svelte`). It has no "Later" button. The words and the button depend on what the app finds when it asks for a new version (`update-needed-text.ts`, `checkNow` in `update.svelte.ts`):
 
