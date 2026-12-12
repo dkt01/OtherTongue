@@ -68,8 +68,13 @@
         "commit": { "$ref": "#/$defs/commit" }
       }
     },
-    "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
-    "shortText": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "safeText": {
+      "description": "No character that section 7, rule 3 of the spec refuses: C0 and C1 controls, bidi controls, U+00AD, U+200B, U+2028, U+2029 and U+FEFF.",
+      "type": "string",
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u00ad\\u200b\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069\\ufeff]*$"
+    },
+    "text": { "$ref": "#/$defs/safeText", "type": "string", "minLength": 1, "maxLength": 2000 },
+    "shortText": { "$ref": "#/$defs/safeText", "type": "string", "minLength": 1, "maxLength": 300 },
     "block": {
       "type": "object",
       "additionalProperties": false,
@@ -118,29 +123,37 @@
       }
     },
     "choice": {
-      "description": "ADR-0008 Amendment 2, rule P3: no '|', and no 'other:' or 'no:' at the start (any case).",
+      "description": "ADR-0008 Amendment 2, rule P3: no '|', and no 'other:' or 'no:' at the start (any case). Section 3.5, rule 7: no Markdown mark ('*', '`', '[').",
+      "$ref": "#/$defs/safeText",
       "type": "string",
       "minLength": 1,
       "maxLength": 300,
-      "pattern": "^(?![Oo][Tt][Hh][Ee][Rr]:)(?![Nn][Oo]:)[^|]+$"
+      "pattern": "^(?![Oo][Tt][Hh][Ee][Rr]:)(?![Nn][Oo]:)[^|*`\\[]+$"
     },
     "register": {
-      "enum": ["colloquial", "neutral", "formal", "literary", "old-fashioned", "slang", "vulgar"]
+      "description": "The register values of ADR-0008 without vulgar, which v1 refuses (section 3.5, rule 8).",
+      "enum": ["colloquial", "neutral", "formal", "literary", "old-fashioned", "slang"]
     },
     "contextRecord": {
-      "description": "Display-only context from one record that names the row in its questions (section 3.3). covers never rests on it.",
+      "description": "Display-only context from one lexeme or example record that names the row in its questions (section 3.3). covers never rests on it.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["script", "romanizations", "gloss_en", "register", "example"],
+      "required": ["type", "script", "romanizations", "meanings_en", "register", "example"],
       "properties": {
+        "type": { "enum": ["lexeme", "example"] },
         "script": { "$ref": "#/$defs/shortText" },
         "romanizations": {
           "type": "array",
+          "maxItems": 50,
+          "items": { "$ref": "#/$defs/shortText" }
+        },
+        "meanings_en": {
+          "type": "array",
+          "minItems": 1,
           "maxItems": 10,
           "items": { "$ref": "#/$defs/shortText" }
         },
-        "gloss_en": { "oneOf": [{ "$ref": "#/$defs/shortText" }, { "type": "null" }] },
-        "register": { "oneOf": [{ "$ref": "#/$defs/register" }, { "type": "null" }] },
+        "register": { "$ref": "#/$defs/register" },
         "example": {
           "oneOf": [
             {
@@ -154,6 +167,13 @@
             },
             { "type": "null" }
           ]
+        }
+      },
+      "if": { "properties": { "type": { "const": "example" } } },
+      "then": {
+        "properties": {
+          "meanings_en": { "type": "array", "maxItems": 1 },
+          "example": { "type": "null" }
         }
       }
     },
@@ -177,7 +197,7 @@
         "group": { "$ref": "#/$defs/groupId" },
         "position": { "type": "integer", "minimum": 1, "maximum": 500 },
         "category": { "$ref": "#/$defs/category" },
-        "heading": { "type": "string", "maxLength": 300 },
+        "heading": { "$ref": "#/$defs/safeText", "type": "string", "maxLength": 300 },
         "instructions": { "$ref": "#/$defs/blocks" },
         "question": {
           "type": "array",

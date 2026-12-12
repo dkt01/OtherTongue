@@ -34,7 +34,7 @@ This spec gives the contract of the portal: tables, routes, bodies, error codes,
 | `user_id` | `uuid` | `UNIQUE`. `REFERENCES users (id) ON DELETE SET NULL`. Null after account deletion. |
 | `created_at` | `timestamptz NOT NULL` | Default `now()` |
 
-`UNIQUE (user_id)` gives one role ID for each account. Account deletion sets `user_id` to null and keeps `role_id`. Only `reviewer grant --rebind` sets `user_id` on a row whose `user_id` is null (section 9.2). This answers stub open point 2. Vulgar opt-in is not in v1 (bead OtherTongue-fx8t.35 adds a column).
+`UNIQUE (user_id)` gives one role ID for each account. Account deletion sets `user_id` to null and keeps `role_id`. Only `reviewer grant --rebind` sets `user_id` on a row whose `user_id` is null (section 9.2). See section 12.1, point 2. Vulgar opt-in is not in v1 (bead OtherTongue-fx8t.35 adds a column).
 
 `reviewer_terms_acceptances` is append-only (ADR-0016 section 4, rule 11).
 
@@ -91,7 +91,7 @@ This spec gives the contract of the portal: tables, routes, bodies, error codes,
 |---|---|---|
 | `id` | `uuid` | Primary key. Default `gen_random_uuid()`. |
 | `set_id` | `uuid NOT NULL` | `REFERENCES review_sets (id)` |
-| `user_id` | `uuid NOT NULL` | `REFERENCES users (id) ON DELETE CASCADE`. Index. |
+| `user_id` | `uuid NOT NULL` | `REFERENCES users (id) ON DELETE CASCADE`. Index. Also `UNIQUE (id, user_id)` for the composite keys of section 1.4. |
 | `role_id` | `text NOT NULL` | `REFERENCES reviewer_profiles (role_id)`. `UNIQUE (set_id, role_id)`. |
 | `created_at` | `timestamptz NOT NULL` | Default `now()` |
 
@@ -106,7 +106,7 @@ The commands take `user_id` from the profile of `role_id` (section 9.3). Account
 | `seq` | `bigint` | Primary key. Identity. The server insert order. |
 | `user_id` | `uuid NOT NULL` | `REFERENCES users (id) ON DELETE CASCADE`. `UNIQUE (user_id, client_answer_id)`. |
 | `client_answer_id` | `uuid NOT NULL` | The idempotency key (UUIDv7) |
-| `assignment_id` | `uuid NOT NULL` | `REFERENCES review_assignments (id) ON DELETE CASCADE` |
+| `assignment_id` | `uuid NOT NULL` | `FOREIGN KEY (assignment_id, user_id) REFERENCES review_assignments (id, user_id) ON DELETE CASCADE`. So a row always belongs to the user of its assignment. |
 | `item_id` | `uuid NOT NULL` | `FOREIGN KEY (item_id, language_id) REFERENCES review_items (id, language_id)` |
 | `language_id` | `text NOT NULL` | Section 1.1, rule 3 |
 | `kind` | `text NOT NULL` | `CHECK (kind IN ('choice', 'other', 'text', 'not_sure', 'skipped'))` |
@@ -148,7 +148,7 @@ Primary key `(assignment_id, item_id)`. A pair has at most one mark, because an 
 
 ### 1.6 `review_audit_events` (bead OtherTongue-fx8t.18)
 
-This answers stub open point 1. The events of `review load`, `review assign`, `review set close`, the export commands and `review purge` go in this table. A grant, a rebind and a revoke are role changes, so they go in `security_events` (section 9.1).
+See section 12.1, point 1. The events of `review load`, `review assign`, `review set close`, the export commands and `review purge` go in this table. A grant, a rebind and a revoke are role changes, so they go in `security_events` (section 9.1).
 
 - **Chosen:** a new table. The events need an export ID, a batch number, a role ID and a count, and `security_events` has no column for them.
 - **Not chosen:** 4 new nullable columns in `security_events`, with a `CHECK` for each event. It mixes sign-in events and content events in one table, and it changes a table of the auth spec.
@@ -171,7 +171,13 @@ The table has no user ID, no answer text and no comment text (ADR-0016 section 8
 ### 2.1 Conventions
 
 1. **Paths.** Every route is under `/api/v1/review/` (ADR-0015 section 1).
-2. **Order of checks.** As auth spec section 2, rule 3: `update_required`, the `Origin` check (on `PUT` and `POST`), the session and the role, the body, the rate limit, then the handler. Each route section gives the handler steps.
+2. **Order of checks.** The order is that of auth spec section 2, rule 3:
+   1. `update_required`.
+   2. The `Origin` check, on `PUT` and `POST`.
+   3. The session, then the role.
+   4. The body.
+   5. The rate limit.
+   6. The handler. Each route section gives its steps.
 3. **Role.** Each route takes `RequireRole<Reviewer>`. A signed-in user with no `reviewer` role gets `403 forbidden`. No review route is in the public list of the deny-by-default test (auth spec section 7.2). A second test calls each review route as a signed-in user with the `student` role only, and expects `403 forbidden` (ADR-0016 section 3, rule 4).
 4. **Objects.** An assignment, item, answer or comment of another user gives `404 not_found`, never `403` (ADR-0016 section 3, rule 5).
 5. **Bodies.** JSON objects with `snake_case` fields. The API ignores unknown request fields (auth spec section 2, rule 4). The body limit is 16 KiB (`413 payload_too_large`).
@@ -237,6 +243,8 @@ The route gives the items of one assignment in `position` order, all in one resp
 {
   "assignment_id": "6d1f0a52-3b7e-4c11-9a0e-1f2b3c4d5e6f",
   "batch_number": "900",
+  "title": "Native speaker review — batch 900 (synthetic example)",
+  "language": "te",
   "intro": [{ "kind": "p", "text": "**How to answer:** pick one choice, or tap Not sure or Skip." }],
   "closed": false,
   "items": [
@@ -248,14 +256,15 @@ The route gives the items of one assignment in `position` order, all in one resp
       "category": "romanization",
       "heading": "Part A. Spelling in English letters",
       "instructions": [{ "kind": "h", "level": 2, "text": "Part A. Spelling in English letters" }],
-      "question": [{ "header": "Question", "text": "Do people type అమ్మ as amma?" }],
+      "question": [{ "header": "Question", "text": "Do people type తాతయ్య as thathayya?" }],
       "choices": ["yes", "no"],
       "reason": "Two seed lists spell this word in two ways.",
       "context": [
         {
-          "script": "అమ్మ",
-          "romanizations": ["amma"],
-          "gloss_en": "mother",
+          "type": "lexeme",
+          "script": "తాతయ్య",
+          "romanizations": ["thathayya", "tatayya"],
+          "meanings_en": ["grandfather"],
           "register": "neutral",
           "example": null
         }
@@ -280,7 +289,7 @@ The route gives the items of one assignment in `position` order, all in one resp
 | `answer` | The latest own answer of the pair (highest `seq`), or null. It is also null when purge deleted the answers of an exported pair. |
 | `comments` | Own comments of the pair, in `seq` order: `{"client_comment_id", "text", "exported": boolean}` |
 
-The other item fields are the set fields of section 3.2. The route uses four queries: the items, the latest answers (`DISTINCT ON (item_id) ... ORDER BY item_id, seq DESC`), the marks and the comments.
+`title` and `language` are the set fields. The other item fields are the set fields of section 3.2. The route uses four queries: the items, the latest answers (`DISTINCT ON (item_id) ... ORDER BY item_id, seq DESC`), the marks and the comments.
 
 ### 2.5 `PUT /api/v1/review/answers/{client_answer_id}`
 
@@ -291,7 +300,7 @@ The other item fields are the set fields of section 3.2. The route uses four que
   "item_id": "0c9a8b7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d",
   "kind": "choice",
   "choice": "no",
-  "text": "we type amma only",
+  "text": "we type tatayya only",
   "replaces": "01937a4e-1c2d-7e3f-8a4b-5c6d7e8f9a0b"
 }
 ```
@@ -311,7 +320,7 @@ Handler steps, after the checks of section 2.1, rule 2:
 1. If the user has no acceptance of the current terms version, return `403 terms_required`.
 2. Apply the text rules of section 7 to `choice` and `text`. A failure gives `422 invalid_text`.
 3. Begin a transaction. Find the item and the assignment of the user that holds it. Lock that assignment row (`FOR UPDATE`). If there is no such item, return `404 not_found`.
-4. **Replay.** Read the row of `(user_id, client_answer_id)`. If it exists and its `item_id`, `kind`, `choice`, `text` and `replaces` equal the request after step 2, return `200 AnswerSaved`. If it exists with another value, return `409 idempotency_conflict`. This step comes before steps 5 and 6. So a retry of an answer that the server stored before the export or the close gets `200` (stub open point 5).
+4. **Replay.** Read the row of `(user_id, client_answer_id)`. If it exists and its `item_id`, `kind`, `choice`, `text` and `replaces` equal the request after step 2, return `200 AnswerSaved`. If it exists with another value, return `409 idempotency_conflict`. This step comes before steps 5 and 6. So a retry of an answer that the server stored before the export or the close gets `200` (section 12.1, point 5).
 5. If the set has a `closed_at`, return `409 set_closed`.
 6. If the pair has an exported mark, return `409 item_exported`.
 7. **Choice check.** The failures of this step give `422 invalid_choice`.
@@ -354,7 +363,7 @@ A comment that commits after a claim waits for the next export (ADR-0016 section
 |---|---|---|---|
 | Review writes | User ID | 120 requests in each window of 60 seconds, with the window type of the per-IP limit of auth spec section 6.2 | answers, comments, terms |
 
-1. Each request counts: a replay and a refused request count too. Above the limit: `429 rate_limited` with `Retry-After`.
+1. Each request that reaches the rate limit check counts. A replay counts, and so does a request that the handler refuses. A request that an earlier check of section 2.1, rule 2 refuses does not count. Above the limit: `429 rate_limited` with `Retry-After`.
 2. Each refusal goes to the security log module with the limit name `review_writes` (auth spec section 9, rule 4).
 3. `RateLimits::alpha1()` gets the value. The unit test of auth spec section 6.5, rule 2 checks it.
 4. The `GET` routes have no limit of their own. They need a reviewer session.
@@ -373,7 +382,7 @@ A comment that commits after a claim waits for the next export (ADR-0016 section
 | `invalid_choice` | 422 | Section 2.5, step 7 | fx8t.20 |
 | `invalid_text` | 422 | Section 7 | fx8t.20 |
 
-Each code is a variant of `ApiError`. The unit test of `error.rs` lists it. The codes `not_found`, `invalid_path`, `invalid_body`, `rate_limited` and `unauthenticated` exist already.
+Each code is a variant of `ApiError`. The unit test of `error.rs` lists it. These codes of the review routes exist already: `update_required`, `bad_origin`, `unauthenticated`, `not_found`, `invalid_path`, `invalid_json`, `invalid_body`, `unsupported_media_type`, `payload_too_large` and `rate_limited`.
 
 ## 3. Review set JSON
 
@@ -381,7 +390,7 @@ Each code is a variant of `ApiError`. The unit test of `error.rs` lists it. The 
 
 Schema: [review-set.json](../../content/schema/review/v1/review-set.json). Example: [review-set.example.json](../../content/fixtures/review-portal/review-set.example.json). `npm run review:set -- <batch file>` writes it to `review-email-out/<batch>-set.json`. Git ignores that folder. `review load` reads it from standard input.
 
-1. The output is deterministic: one commit gives the same bytes each time. The file has no time of its making. So `review load` can compare SHA-256 values (section 9.3).
+1. The output is deterministic: the same batch file and the same records give the same bytes. The file has no time of its making, and `source.commit` is the last commit that changed the batch file, not `HEAD`. So an unrelated commit does not change the bytes, and `review load` can compare SHA-256 values (section 9.3). A change to a record that gives context does change the bytes. `review load` then refuses the new file, and the loaded set stays.
 2. UTF-8, no byte order mark, LF line ends, an indent of two spaces, one final LF. Telugu is literal, not `\u` escapes.
 3. All text is NFC. It has no character that section 7, rule 3 refuses.
 
@@ -394,7 +403,7 @@ Schema: [review-set.json](../../content/schema/review/v1/review-set.json). Examp
 | `batch` | The file name without `.md` |
 | `batch_number` | The `**Batch:**` line |
 | `reviewer` | The `**Reviewer:**` line |
-| `source` | `path`, `sha256` (of the file bytes at `commit`) and `commit` (the full SHA of `HEAD`) |
+| `source` | `path`, `sha256` (of the file bytes at `commit`) and `commit` (the full SHA of the last commit that changed the file: `git log -1 --format=%H -- <file>`) |
 | `title` | The `#` heading |
 | `intro` | The prose before the first `##` heading, as blocks |
 | `items[].row_id`, `items[].group` | The row ID, and the row ID without its letter suffix |
@@ -403,27 +412,30 @@ Schema: [review-set.json](../../content/schema/review/v1/review-set.json). Examp
 | `items[].heading` | The nearest heading above the table |
 | `items[].instructions` | The headings above the row, each with the prose right under it. This is the `chain` of `parseBatch` in `packages/content-tools/src/review/batch.ts`. |
 | `items[].question` | Each question cell as `{"header", "text"}`, in column order. It does not hold the row ID, the `Category` cell, the `Choices` cell, the `Why we ask` cell or the answer cell. An empty cell is left out. |
-| `items[].choices` | The `Choices` cell, split at `;`. Each choice is trimmed, and its runs of spaces are collapsed. Empty for `alt-word`, `open-question` and an old-style row. |
+| `items[].choices` | The `Choices` cell, split at `;`. Each choice is trimmed, and its runs of spaces are collapsed. Nothing else changes: section 3.5, rule 7 refuses a choice with a Markdown mark or text that is not NFC. Empty for `alt-word`, `open-question` and an old-style row. |
 | `items[].reason` | The cell under the header `Why we ask`, or null |
 | `items[].context` | Section 3.3. Null for an old-style row. |
 
-A **block** is `{"kind": "h", "level": <2 to 6>, "text"}`, `{"kind": "p", "text"}` or `{"kind": "li", "text"}`. Text keeps `**bold**` marks. The tool removes the other Markdown marks: italics marks and code marks go, and a link becomes its text. The client shows a `**` pair as bold (section 8, rule 8).
+A **block** is `{"kind": "h", "level": <2 to 6>, "text"}`, `{"kind": "p", "text"}` or `{"kind": "li", "text"}`. The text of a block and of a question cell keeps `**bold**` and `*italic*` marks, because batch files use italics for "our guess". The tool removes code marks, and a link becomes its text. The client shows a `**` pair as bold and a `*` pair as italic (section 8, rule 10). `parseBatch` now turns bold into CAPS and drops italics for the email. Bead OtherTongue-fx8t.15 adds an option that keeps the two marks for `review:set`. The email output does not change.
 
 The `Why we ask` column is a question column of a portal table. Rule P1 allows such columns. Bead OtherTongue-fx8t.13 adds it to the batch guide. Its cell is frozen like the other question cells (rule P6), and the apply tool compares it with them.
 
 ### 3.3 Context
 
-The context of a row comes from each record whose `questions` holds the row ID or its group ID (ADR-0008 section 3). At most 5 records, in record ID order. For each record:
+The context of a row comes from each `lexeme` and `example` record whose `questions` holds the row ID or its group ID (ADR-0008 section 3). A `kin-rule` or `note` record gives no context: it has no script and no romanization, and its question cells already say what the row asks. At most 5 records, in record ID order. For each record:
 
-| Field | Source |
-|---|---|
-| `script` | `script` |
-| `romanizations` | `romanization_casual`, in order |
-| `gloss_en` | `gloss_en`, or null |
-| `register` | `register`, or null |
-| `example` | The first record of `examples`: `{"script", "translation_en"}`, or null |
+| Field | `lexeme` | `example` |
+|---|---|---|
+| `type` | `lexeme` | `example` |
+| `script` | `script` | `script` |
+| `romanizations` | `romanization_casual`, in order. Not the `forms`. | `romanization_casual`, in order |
+| `meanings_en` | `gloss_en` (a list) | `[translation_en]` |
+| `register` | `register` | `register` |
+| `example` | The first record of `examples`: `{"script", "translation_en"}`, or null | null |
 
-The context is display-only. The card marks it as context. `covers` never rests on it (ADR-0016 section 2, and rule P3). If no record names the row, `context` is null.
+1. The context is display-only. The card marks it as context. `covers` never rests on it (ADR-0016 section 2, and rule P3). If no record gives context, `context` is null.
+2. The schema caps are above the data of 2026-12-12: at most 50 romanizations (the data has 12 at most) and 10 meanings (4 at most). `review:set` refuses a record above a cap (section 3.5). It never cuts a list.
+3. The card hides the context field that the row asks about (section 6, rule 2).
 
 ### 3.4 Position
 
@@ -441,13 +453,15 @@ The tool exits with code 2 and writes nothing in these cases:
 3. A row has the category `audio` or `vulgar`.
 4. A table has two or more answer columns (ADR-0016 section 11).
 5. The batch file has no open row.
-6. The set fails the schema.
+6. The set fails the schema. This includes a context record above a cap of section 3.3, rule 2.
+7. A choice has a Markdown mark (`*`, `` ` ``, `[`) or a `|`, or its text is not NFC. The tool names the row. It never rewrites a choice.
+8. A context record has the register `vulgar`. Vulgar words are not in v1 (ADR-0016 section 1).
 
 `review:set` warns, and still writes the set, when the current value of a record is not one of the choices of its row (rule P3). A row with no `Choices` column is an open question, not a refusal (ADR-0016 section 11).
 
 ### 3.6 Checks of `review load` beyond the schema
 
-The API code checks the rules of the schema. Section 11.3 gives the test that keeps the two the same. The command also checks:
+The API code checks the rules of the schema. Section 11.3, rules 2 and 3 give the tests that keep the two the same: the valid and invalid fixtures. The command also checks:
 
 1. Positions are 1 to n, row IDs are unique, and each `group` is its row ID without the letter.
 2. A `B<n>-` row ID has `n` equal to `batch_number`. A short row ID is allowed only when `batch_number` is 1 or 2 (batch file rule 2).
@@ -467,8 +481,10 @@ Schema: [review-export.json](../../content/schema/review/v1/review-export.json).
 | `export_id` | The key of the `review_exports` row |
 | `created_at` | The UTC time of the claim, in whole seconds |
 | `sets[]` | Each set with a claimed answer or comment, ordered by `batch_number` as a number. `batch`, `batch_number`, `language` and `source` come from the set. |
-| `answers[]` | For each pair with claimed answers, the latest one (highest `seq`), in item `position` order: `row_id`, `reviewer` (the `role_id` of the assignment), `kind`, `cell`, `fork` |
+| `answers[]` | For each pair with claimed answers, the latest one (highest `seq`), in item `position` order, then in `reviewer` order: `row_id`, `reviewer` (the `role_id` of the assignment), `kind`, `cell`, `fork` |
 | `comments[]` | Each claimed comment, in item `position` order, then in `seq` order: `row_id`, `reviewer`, `text` |
+
+The arrays have no `maxItems`: the claim takes every unclaimed row, and the schema must not refuse a real export. `answers[]` has at most 500 entries for each assignment of the set. Comments have no count limit, only the rate limit of section 2.9. `cell` has at most 1,007 characters: the prefix `other: ` and a text of 1,000 (section 7, rule 2). `cell` and the comment `text` have no character that section 7, rule 3 refuses.
 
 1. **People.** Every object of the schema has `additionalProperties: false`, and a role ID is the only field for a person. So a file with a user ID, a username, an email address, an IP address or a session detail fails the schema. The apply tool checks the schema first and refuses such a file (bead OtherTongue-fx8t.16).
 2. **Corrections.** There is no correction answer (ADR-0016 section 4, rule 6). A comment is the only change after export. It is in `comments[]`, never in `answers[]`. The apply tool lists each comment and never writes it into a cell (rule P8).
@@ -499,8 +515,8 @@ The rule is ADR-0008 Amendment 2, rule P5. This table maps each answer kind to i
 |---|---|---|---|---|
 | `choice` | `choice` | The choice, as in the `Choices` cell | `"choice": "yes"` | `yes` |
 | `choice` | `choice` (Telugu) | The choice | `"choice": "బావ"` | `బావ` |
-| `choice` | The `no` choice with a `text` | `no: <text>` | `"choice": "no", "text": "we type amma only"` | `no: we type amma only` |
-| `other` | `text` | `other: <text>` | `"text": "ammaa"` | `other: ammaa` |
+| `choice` | The `no` choice with a `text` | `no: <text>` | `"choice": "no", "text": "we type tatayya only"` | `no: we type tatayya only` |
+| `other` | `text` | `other: <text>` | `"text": "taatayya"` | `other: taatayya` |
 | `text` | `text` | The text | `"text": "చెల్లి, for a younger sister"` | `చెల్లి, for a younger sister` |
 | `not_sure` | none | `not sure` | `"kind": "not_sure"` | `not sure` |
 | `skipped` | none | `skipped` | `"kind": "skipped"` | `skipped` |
@@ -519,7 +535,7 @@ The "may cover" list is rule P2. The layout is design option B (bead OtherTongue
 | `alt-word`, `open-question` | A text field, Not sure, Skip |
 
 1. A row with a `reason` shows it under the question cells as "Why we ask".
-2. A spelling card holds the `romanization` and `main-spelling` rows of one group. It hides the romanization of the context until its `main-spelling` part has an answer (design README, "What the reviewer needs").
+2. The context must not show the current value as a hint. A card hides the context field that a part asks about until every such part of the card has an answer: `romanizations` for `romanization` and `main-spelling`, `script` for `script`, `meanings_en` for `meaning`, and `register` for `register`. So a spelling card, with the `romanization` and `main-spelling` rows of one group, shows the romanizations after its `main-spelling` part has an answer (design README, "What the reviewer needs").
 3. The rows of one group show as parts of one card (ADR-0016 section 4, rule 3). Each part sends its own answer.
 4. A row of an old-style table shows its instructions and its question cells, and no context (ADR-0016 section 11). A portal row shows its heading.
 5. The set `intro` shows at the start of each visit to an assignment, in a panel that the reviewer can close.
@@ -531,8 +547,17 @@ The rules are ADR-0016 section 6. They apply to `choice`, to `text` and to the c
 
 1. Apply NFC. Then trim white space at both ends.
 2. A text has at most 1,000 characters (Unicode scalar values) after rule 1. A body has at most 16 KiB.
-3. Refuse U+0000 to U+001F, U+007F to U+009F, U+202A to U+202E and U+2066 to U+2069. Allow U+200C (ZWNJ) and U+200D (ZWJ).
-4. Refuse a text that fails the valid-answer test of batch file rule 4: empty, `?`, `-`, `not sure`, `unknown` or `skipped`, in any case, with or without one trailing `.`.
+3. Refuse these characters:
+   - the controls U+0000 to U+001F and U+007F to U+009F (ADR-0016 section 6).
+   - the bidi controls U+202A to U+202E and U+2066 to U+2069 (ADR-0016 section 6).
+   - the invisible U+00AD (soft hyphen), U+200B (zero width space) and U+FEFF (byte order mark).
+   - the line and paragraph separators U+2028 and U+2029.
+
+   Allow U+200C (ZWNJ) and U+200D (ZWJ) inside a text.
+4. Refuse a text that fails the valid-answer test of batch file rule 4. Before the test, remove each ZWNJ and ZWJ from a copy of the text. A text fails when the copy is one of these, in any case, with or without one trailing `.`:
+   - empty, so a text of ZWNJ and ZWJ only fails.
+   - `?` or `-`.
+   - `not sure`, `unknown` or `skipped`.
 5. A failure of rules 2 to 4 for a text gives `422 invalid_text`. A body over the limit gives `413 payload_too_large`.
 6. The client changes each typed line break to a space before it sends.
 
@@ -548,11 +573,13 @@ Test cases (bead OtherTongue-fx8t.20):
 | `text` with U+2066 | `422 invalid_text` |
 | `text` with ZWNJ in a Telugu word | `201` |
 | `text` with ZWJ in a Telugu word | `201` |
+| `text` with U+200B, U+FEFF, U+00AD or U+2028 | `422 invalid_text` |
+| `text` of ZWNJ and ZWJ only | `422 invalid_text` |
 | `other` with `"  Not sure. "` | `422 invalid_text` |
 | `other` with `"?"` or `"-"` | `422 invalid_text` |
 | `choice` `"maybe"` on a row whose choices are `yes; no` | `422 invalid_choice` |
 | `choice` `"yes"` with a `text` | `422 invalid_choice` |
-| `choice` `"no"` with `"we type amma only"` | `201`. The export cell is `no: we type amma only`. |
+| `choice` `"no"` with `"we type tatayya only"` | `201`. The export cell is `no: we type tatayya only`. |
 | `text` on a row with choices | `422 invalid_choice` |
 | `other` on a row with no choices | `422 invalid_choice` |
 | `not_sure` with a `text` | `422 invalid_body` |
@@ -562,28 +589,60 @@ Test cases (bead OtherTongue-fx8t.20):
 
 ADR-0016 section 7 and the human's scope answer of 2026-12-11 fix these points. Architect-frontend owns this section in the build beads.
 
-1. **Route.** A lazy route `/review` in `apps/web`. Same session cookie, sign-in screens, Telugu font, generated API client and release. A second budget in `scripts/check-bundle-size.mjs`: the review chunk at most 25 KiB gzip.
+1. **Route.** A lazy route `/review` in `apps/web`. Same session cookie, sign-in screens, Telugu font, generated API client and release. A second budget in `scripts/check-bundle-size.mjs`: the review chunk at most 25 KiB gzip. The service worker precache leaves out the review chunk (a `globIgnores` entry in `apps/web/src/lib/pwa/workbox.ts`). So a learner never downloads it, and the browser loads it from the network when `/review` opens.
 2. **Guard.** Signed out: sign-in, then back to `/review`. No `reviewer` role: a short "not a reviewer" page. `terms.accepted` is false in the queue: the notice of the reviewer notice, Part 1, with the agree tap. The tap sends `POST /api/v1/review/terms` with the version of the shown text.
 3. **Contact.** The Part 2 page shows `contact_email` from the queue. If it is null, the page shows no address.
-4. **Online only.** No review database on the device (no `ot-review-<userId>`), no outbox, no prefetch of items, no Cache Storage entry. The service worker keeps `/api/` on `NetworkOnly`. An unsent answer stays in memory with its UUIDv7 key until it is sent or the page closes.
+4. **Online only.** No review database on the device (no `ot-review-<userId>`), no outbox, no prefetch of items, no Cache Storage entry. The service worker keeps `/api/` on `NetworkOnly`. Unsent answers and comments live in one in-memory store, a module of the review chunk. Nothing else holds them.
+   - Each entry holds its UUIDv7 key, its body and the user ID of the session that made it.
+   - The send loop sends an entry only while the session user is the user of the entry.
+   - When the client sees another user ID in `GET /api/v1/auth/session` (a sign-in as another account), it clears the store before the first request of that user. A sign-out clears it too (rule 13).
+   - The store goes when the page closes.
 5. **Answer states.** Sending. Sent (the server confirmed it). Not sent, with Retry (the same key and the same body). An offline banner when the browser is offline. A prompt before the page closes with an unsent answer. There is no "Saved on phone" state and no "N waiting" count.
-6. **`replaces`.** Each answer sends the `client_answer_id` of the answer that the card shows, or null. If the reviewer changes an answer that is not sent yet, the new answer replaces the unsent one in memory, with a new key. It keeps the `replaces` value of the unsent one.
-7. **On errors.**
-   - `401`: sign in again. The page keeps the unsent answer in memory while it stays open.
+6. **`replaces` and the send order.** The client sends the answers of one pair one at a time, in the order of the taps. Each answer sends as `replaces` the `client_answer_id` of the answer before it:
+   - The first answer of a visit sends the key of the answer that the card showed from the items route, or null.
+   - If the reviewer changes an answer that is Sending or Not sent, the new answer gets a new key and waits. The client first gets a response for the earlier answer (Retry sends the earlier one first, with its key and body).
+   - If the earlier answer gets `201` or `200`, the new answer sends the key of the earlier answer as `replaces`.
+   - If the earlier answer gets an error of rule 9 that stored nothing, the client drops it. The new answer sends the `replaces` value of the earlier answer.
+   - The card shows one state for the pair: the state of the newest answer.
+
+   So a first send that reached the server, whose response was lost, never makes the next answer `forked`.
+7. **Undo of Not sure and Skip.** A Not sure or Skip tap makes an answer in the store, but the client does not send it while its Undo shows. Undo deletes it, and nothing goes to the server. The client sends it when the Undo goes: at the next action of the reviewer (another item, another answer, a change of assignment), or when the page becomes hidden. Until then, the close prompt and the sign-out dialog count it as unsent. No answer kind returns a pair to `not_answered`, so Undo of a sent answer is not possible. "My answers" changes a sent answer instead.
+8. **Check before the send.** The client applies section 7, rules 1 to 4 to each text before it makes an answer or a comment. A text that fails shows the reason at its field, and the send button stays off. A choice comes from the `choices` of the item. So `422` is a fault of the client or a change of the rules.
+9. **On errors.** An entry with an error that stored nothing leaves the store, except where a rule below says otherwise.
+   - `401`: sign in again. The store keeps the entry while the page stays open (rule 4).
+   - `403 terms_required`: show the notice again (the terms version changed). After the agree tap, send the same key and body.
+   - `403 forbidden`: the role was revoked. Show the "not a reviewer" page. Clear the store.
+   - `403 bad_origin`, `400 invalid_path`, `400 invalid_json`, `413`, `415`, `422 invalid_body`: a client fault. Show "Not sent" with no Retry, and log the code (no text) to the console.
+   - `404 not_found`: the item or the assignment is not there for this user. Read the queue again, and show that the answer was not sent.
    - `409 item_exported`: show the item as read-only with the comment field.
+   - `409 item_not_exported`: read the items again.
    - `409 set_closed`: show that the set is closed.
    - `409 idempotency_conflict`: a client fault. Show "Not sent" and read the items again.
-   - `429`: wait for `Retry-After`.
-   - `400 update_required`: the update flow of ADR-0015 section 5.
+   - `422 invalid_text`: keep the text in its field with the reason, so the reviewer can change it. A change makes a new answer with a new key.
+   - `422 invalid_choice`: read the items again. Show "Not sent".
+   - `429`: keep the entry, and wait for `Retry-After`.
+   - `400 update_required`: keep the entry. The update flow of ADR-0015 section 5.
    - `"latest": false` in `AnswerSaved`: read the items again.
-8. **Text.** Every server text is shown as text (no `{@html}`). A `**` pair in a block becomes bold, made with text nodes only. Telugu has `lang="te"` and a line height of 1.8.
-9. **Choices.** A radio group. No choice selected at the start. Random order on each show. The current value is a choice, not a default. No "approve all".
-10. **Sign-out with unsent answers.** This answers the note of 2026-12-11 on bead OtherTongue-fx8t.8 (skeptic finding 2), for the online-only client. If an answer or a comment is Sending or Not sent, sign-out first tries to send each one once. If one is still not sent, a dialog shows the count and two buttons: stay, or sign out and lose the answers. Sign-out goes on only after the second button. Bead OtherTongue-fx8t.23 writes the dialog text.
-11. **Screens.** The screens of design option B, without the "Saved on phone" state and the offline queue:
+10. **Text.** Every server text is shown as text (no `{@html}`). In a block or a question cell, a `**` pair becomes bold and a `*` pair becomes italic, made with text nodes only.
+11. **Language marks.** The client marks each run of Telugu script (U+0C00 to U+0C7F, with ZWNJ and ZWJ) in a `span lang="te"`, also inside an English sentence. The context fields `script` and `example.script`, and each Telugu choice, have `lang="te"`. Romanizations have `lang="te-Latn"`. English text has no `lang="te"`. Telugu has a line height of 1.8.
+12. **Choices.** A radio group. No choice selected at the start. Random order on each show. The current value is a choice, not a default. No "approve all".
+13. **Sign-out with unsent answers.** This answers the note of 2026-12-11 on bead OtherTongue-fx8t.8 (skeptic finding 2), for the online-only client. If an answer or a comment is Sending or Not sent, sign-out first tries to send each one once. If one is still not sent, a dialog shows the count and two buttons: stay, or sign out and lose the answers. Sign-out goes on only after the second button, and it clears the store. Bead OtherTongue-fx8t.23 writes the dialog text.
+14. **Screens.** The screens of design option B, without the "Saved on phone" state and the offline queue:
     - the notice, the queue and the item cards of section 6.
-    - Other, Not sure and Skip with Undo, and the answer states.
+    - Not sure and Skip with Undo (rule 7), and the answer states.
     - "My answers": change before export, read-only with a comment after export.
     - the end of a visit, an empty queue, loading and a load error.
+
+Test cases of the send loop (bead OtherTongue-fx8t.23), with a stub API:
+
+| Case | Expected |
+|---|---|
+| Answer A is stored, but its response is lost. The reviewer changes it to B, then taps Retry. | The client sends A again (same key, `200`), then B with `replaces` = the key of A. B is not `forked`. |
+| Answer A gets `422 invalid_choice`. The reviewer had changed it to B. | A leaves the store. B sends the `replaces` value of A. |
+| Skip, then Undo | No request |
+| Skip, then the next item | One request with `kind` `skipped` |
+| A `401`, then a sign-in as another user | The store is empty. No request carries an entry of the first user. |
+| A text of ZWNJ only in Other | No request. The field shows the reason. |
 
 ## 9. Admin commands
 
@@ -623,7 +682,8 @@ othertongue-api reviewer revoke <username>
 3. `grant` without `--rebind` works in one transaction:
    - No profile has the role ID, and the user has no profile: insert the profile and the `user_roles` row.
    - The user has the profile of this role ID: insert the `user_roles` row if it is missing (a grant after a revoke). If the row exists, change nothing.
-   - Another profile row has the role ID, also a row with a null `user_id`: exit 1. The message names `--rebind`.
+   - The role ID belongs to the profile of another user: exit 1.
+   - The role ID belongs to a profile with no user (the account was deleted): exit 1. The message names `--rebind`.
    - The user has a profile with another role ID: exit 1.
 4. `grant --rebind`: the profile of the role ID must have a null `user_id`, and the user must have no profile. Then set `user_id` and insert the `user_roles` row. Otherwise exit 1. Before the command, the admin checks that it is the same person (ADR-0016 section 3, rule 3).
 5. `revoke`: delete the `user_roles` row of `reviewer`. Keep the profile. If the row does not exist, change nothing.
@@ -652,10 +712,12 @@ othertongue-api review set close <batch>
 ### 9.4 Exports (bead OtherTongue-fx8t.21)
 
 ```sh
-docker exec <api container> othertongue-api review export create > <file outside the repository>
+(umask 077; docker exec <api container> othertongue-api review export create > <file outside the repository>)
 othertongue-api review export void <export ID>
 othertongue-api review export applied <export ID> --date <YYYY-MM-DD>
 ```
+
+The `umask 077` makes the export file readable by its owner only, because it holds answer text.
 
 **`review export create`** works in one transaction:
 
@@ -683,7 +745,7 @@ The server keeps no export body (ADR-0016 section 9, rule 3). So void deletes no
 
 1. The date is the merge date of the answers PR, as the human reads it (factory hard rule 11). It must not be more than 1 day before the UTC date of the export, and not more than 1 day after the UTC date of today. Otherwise exit 2.
 2. If there is no record, exit 1. If the state is `voided`, exit 1.
-3. State `created`: set `state = 'applied'` and `applied_on`. State `applied` with the same date: change nothing. State `applied` with another date: set the new date, and print the old and the new date. This answers stub open point 3. The event records each change.
+3. State `created`: set `state = 'applied'` and `applied_on`. State `applied` with the same date: change nothing. State `applied` with another date: set the new date, and print the old and the new date. See section 12.1, point 3. The event records each change.
 
 ### 9.5 Purge (bead OtherTongue-fx8t.21)
 
@@ -810,7 +872,7 @@ WHERE e.state = 'created'
 ORDER BY e.created_at;
 ```
 
-Then the admin runs `review export void` for each export, deletes the account (section 10.4) and runs `review export create`.
+For each export, the admin first checks the answers PR. If its answers are already merged into `main`, the admin marks the export applied and does not void it. Otherwise, the admin closes the PR without a merge, deletes its branch, runs `review export void` and deletes the file. Then the admin deletes the account (section 10.4) and runs `review export create`. ADR-0016 section 10, rule 4 gives the full steps, also the step for a voided file that the human applied and did not push.
 
 ### 10.6 Copy for the reviewer
 
@@ -853,9 +915,11 @@ The other account data (sessions, invite use, security log) follows the auth spe
 ### 11.1 Order
 
 ```text
-fx8t.17 ── fx8t.18 ── fx8t.19 ── fx8t.20 ── fx8t.21 ─┬─ fx8t.27
-fx8t.14 ── fx8t.15 ── fx8t.16 ───────────────────────┤
-fx8t.17 ── fx8t.22 ── fx8t.23 ── fx8t.24 ── fx8t.25 ─┴─ fx8t.26 ── fx8t.28 ── fx8t.29 ── fx8t.30
+fx8t.17 ── fx8t.18 ── fx8t.19 ── fx8t.20 ── fx8t.21 ─┬─ fx8t.27 ───────────────────────┐
+fx8t.14 ── fx8t.15 ── fx8t.16 ───────────────────────┤                                 │
+fx8t.17 ── fx8t.22 ── fx8t.23 ── fx8t.24 ── fx8t.25 ─┴─ fx8t.26 ── fx8t.28 ── fx8t.29 ─┼─ fx8t.30
+fx8t.13 ───────────────────────────────────────────────────────────────────────────────┤
+fx8t.41 ───────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Bead OtherTongue-fx8t.18 adds all the tables of sections 1.3 to 1.6 in one migration. So the read routes (fx8t.19) can show answers and marks before the write route (fx8t.20) exists. Their tests insert rows directly.
@@ -864,7 +928,7 @@ Bead OtherTongue-fx8t.18 adds all the tables of sections 1.3 to 1.6 in one migra
 |---|---|---|
 | OtherTongue-fx8t.13 | The batch guide: the `Why we ask` column, doubtful groups first, one example batch in `content/fixtures/` | 3.2, 3.4 |
 | OtherTongue-fx8t.14 | The validator for `Category` and `Choices` (rules P1 to P6, P10) | 5 |
-| OtherTongue-fx8t.15 | `npm run review:set`. An Ajv test of its output and of the example file against the schema. | 3 |
+| OtherTongue-fx8t.15 | `npm run review:set`. An Ajv test of its output against the schema (the fixture test of section 11.3 exists). | 3 |
 | OtherTongue-fx8t.16 | `npm run review:apply`. The schema check of the export file. The fork rule. The list of comments. | 4, 5 |
 | OtherTongue-fx8t.17 | Migration of 1.2; `reviewer grant` and `revoke`; `POST /terms`; `REVIEWER_TERMS_VERSION` and its test; `OT_REVIEWER_CONTACT_EMAIL`; `RequireRole<Reviewer>` and `forbidden`; the security log names | 1.2, 2.1, 2.6, 2.7, 2.10, 9.1, 9.2 |
 | OtherTongue-fx8t.18 | Migration of 1.3 to 1.6; `review load`; `review assign`; their audit events; the schema test of section 11.3 | 1.3 to 1.6, 3.6, 9.1, 9.3, 11.3 |
@@ -872,11 +936,13 @@ Bead OtherTongue-fx8t.18 adds all the tables of sections 1.3 to 1.6 in one migra
 | OtherTongue-fx8t.20 | The answer and comment routes; the input rules; the rate limit; the error codes | 2.5, 2.8, 2.9, 2.10, 4.2, 7 |
 | OtherTongue-fx8t.21 | `review export create`, `void` and `applied`; `review set close`; `review purge`; the schema test of section 11.3 | 4, 9.3, 9.4, 9.5, 10, 11.3 |
 | OtherTongue-fx8t.22 | The route, the guard, the notice, the agree tap, the contact address | 8 (rules 1 to 3) |
-| OtherTongue-fx8t.23 | The in-memory send loop, Retry, sign-out with unsent answers | 8 (rules 4 to 7, 10) |
-| OtherTongue-fx8t.24, fx8t.25 | The item cards | 6, 8 (rules 8, 9, 11) |
+| OtherTongue-fx8t.23 | The in-memory send loop, Retry, sign-out with unsent answers | 8 (rules 4 to 9, 13, and the test cases) |
+| OtherTongue-fx8t.24, fx8t.25 | The item cards | 6, 8 (rules 10 to 12, 14) |
 | OtherTongue-fx8t.26 | Answer states, progress, resume, "My answers", comments | 2.3, 8 |
 | OtherTongue-fx8t.27 | The guide: the commands, when to run purge, the deletion steps, the copy queries | 9, 10 |
 | OtherTongue-fx8t.28 | The end-to-end test. An Ajv check of each export. | All |
+| OtherTongue-fx8t.29 | The security check of v1 | All |
+| OtherTongue-fx8t.30 | The pilot with `ns-1` on one real batch. It waits for fx8t.13, fx8t.27, fx8t.29 and fx8t.41. | All |
 | OtherTongue-fx8t.41 | The notice names the exported marks, the assignments (a mark names an assignment and an item) and the audit events | 1.5, 1.6, 9.1 |
 
 ### 11.2 Doc updates in the same PR
@@ -894,14 +960,17 @@ Hard rule 9 in [factory.md](../factory.md):
 
 ### 11.3 How the tools and the API tests use the JSON Schemas
 
-1. The tools (beads fx8t.15 and fx8t.16) load the two files with Ajv (draft 2020-12, `strict: true`), as `packages/content-tools/src/schemas.ts` does for content. Ajv is already a dependency of `packages/content-tools`.
-2. The API tests (beads fx8t.18 and fx8t.21) load the same files. They need a JSON Schema validator for Rust as a dev-dependency, for example the `jsonschema` crate. The bead checks its licence with `cargo deny`. The test of fx8t.18 checks that each example file of [content/fixtures/review-portal/](../../content/fixtures/review-portal/) passes the schema, and that `review load` takes the set example. The test of fx8t.21 checks each export that it makes against the export schema. The API binary does not read the schema files: the image has `apps/api` only.
-3. A change to a schema file changes the API code and the tools in the same PR. A breaking change makes `version` 2, with new files in `content/schema/review/v2/`.
-4. The content checks skip the folder `content/schema/` (ADR-0008 section 1, rule 5). So `npm run content:validate` does not read these files.
+1. The tools (beads fx8t.15 and fx8t.16) load the two files with Ajv (draft 2020-12) and the options `strict: true, strictRequired: false`, as `packages/content-tools/src/schemas.ts` does for content. Strict mode alone does not compile the schemas. The export schema takes its shared definitions from the set schema (`$ref` to `review-set.json`), so a validator loads both files. Ajv is already a dependency of `packages/content-tools`.
+2. **Fixtures.** [content/fixtures/review-portal/](../../content/fixtures/review-portal/) has the two valid examples and the folder `invalid/`. Each file in `invalid/` breaks one rule, and its name says which. The test `packages/content-tools/test/review-schemas.test.ts` checks that each example passes and that each invalid file fails. A new rule of a schema gets a new invalid file.
+3. The API tests (beads fx8t.18 and fx8t.21) load the same files. They need a JSON Schema validator for Rust as a dev-dependency, for example the `jsonschema` crate. The bead checks its licence with `cargo deny`. The test of fx8t.18 checks that each example file of [content/fixtures/review-portal/](../../content/fixtures/review-portal/) passes the schema, and that `review load` takes the set example. It also checks that `review load` refuses each `invalid/review-set.*.json` file. So the Rust checks and the schema agree on each fixture. The test of fx8t.21 checks each export that it makes against the export schema. The API binary does not read the schema files: the image has `apps/api` only.
+4. A change to a schema file changes the API code and the tools in the same PR. A breaking change makes `version` 2, with new files in `content/schema/review/v2/`.
+5. The content checks skip the folders `content/schema/` and `content/fixtures/` (ADR-0008 section 1, rule 5). So `npm run content:validate` does not read these files.
 
-## 12. Decisions on the stub open points, and differences from bead text
+## 12. Decisions on the open points, and differences from bead text
 
-### 12.1 Stub open points
+### 12.1 Open points of the spec stub
+
+The first version of this file was a stub from bead OtherTongue-fx8t.7. It left these points open.
 
 1. **The place of the export and purge events.** `review_audit_events` (section 1.6).
 2. **The role ID after account deletion, and `--rebind`.** `reviewer_profiles` has `role_id` as its key and a nullable `user_id` (sections 1.2 and 9.2).
@@ -921,12 +990,14 @@ The ADR wins over older bead text (ADR-0016, "Follow-up"). `pm` updates these be
 | fx8t.8, description | Corrections marked in the export | No correction answer. Comments are a separate list (section 4.1, rule 2). |
 | fx8t.15 | A row with no `Choices` is refused | It is an open question with no context (ADR-0016 section 11). |
 | fx8t.16 | An export path inside the repository is refused | An export file inside any git work tree is refused (rule P7). A fork row is listed, not filled (section 4.2). |
-| fx8t.17 | No `--rebind` | `reviewer grant --rebind` (section 9.2) |
+| fx8t.17 | `reviewer_profiles` with `user_id` as its key, `vulgar_opt_in`, `terms_version` and `terms_accepted_at`. No `--rebind`. | `role_id` is the key, and `user_id` can be null. Acceptances are rows of the append-only `reviewer_terms_acceptances`. No vulgar column in v1 (section 1.2). `reviewer grant --rebind` (section 9.2). |
 | fx8t.18 | One active assignment for each set | A set can have more than one assignment. `review assign` (section 9.3). |
 | fx8t.19 | Progress with an estimate | Counts only. The client makes the estimate (section 2.3). |
 | fx8t.20 | A new answer after export is a correction | `409 item_exported`. A comment has its own route (section 2.8). |
 | fx8t.21 | `review export get` and a stored body | No `get` and no body. `review export applied` (section 9.4). |
-| fx8t.23 | Dexie store, outbox, sign-out deletes the store | Online only, with an in-memory retry. Sign-out with unsent answers asks first (section 8, rule 10). |
+| fx8t.24 | Fetch the next 20 items into the store. The answer goes to the outbox. | All items of an assignment in one response, held in memory only. The answer goes to the in-memory send loop (section 8, rules 4 and 6). |
+| fx8t.23 | Dexie store, outbox, sign-out deletes the store | Online only, with an in-memory retry. Sign-out with unsent answers asks first (section 8, rule 13). |
+| fx8t.29 | Audit lines for export, get and void | No `get`. The audit events of section 9.1. |
 | fx8t.26 | "Saved on phone", "N waiting", "send a correction" | Sending, Sent, Not sent with Retry. A comment after export (section 8). |
 
 ## Links

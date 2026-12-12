@@ -1,0 +1,214 @@
+{
+  "format": "othertongue-review-set",
+  "version": 1,
+  "language": "te",
+  "batch": "2026-12-12-example-portal-batch",
+  "batch_number": "900",
+  "reviewer": "ns-1",
+  "source": {
+    "path": "content/review/2026-12-12-example-portal-batch.md",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+    "commit": "0000000000000000000000000000000000000002"
+  },
+  "title": "Native speaker review — batch 900 (synthetic example)",
+  "intro": [
+    {
+      "kind": "p",
+      "text": "This is a synthetic example. It is not a real batch."
+    },
+    {
+      "kind": "p",
+      "text": "**How to answer:** pick one choice, or tap Not sure or Skip."
+    },
+    {
+      "kind": "p",
+      "text": "Words in *italics* are our guesses."
+    }
+  ],
+  "items": [
+    {
+      "row_id": "B900-01a",
+      "group": "B900-01",
+      "position": 1,
+      "category": "romanization",
+      "heading": "Part A. Spelling in English letters",
+      "instructions": [
+        {
+          "kind": "h",
+          "level": 2,
+          "text": "Part A. Spelling in English letters"
+        }
+      ],
+      "question": [
+        {
+          "header": "Question",
+          "text": "Do people type తాతయ్య as *thathayya*?"
+        }
+      ],
+      "choices": ["yes", "no"],
+      "reason": "Two seed lists spell this word in two ways.",
+      "context": [
+        {
+          "type": "lexeme",
+          "script": "తాతయ్య",
+          "romanizations": ["thathayya", "tatayya"],
+          "meanings_en": ["grandfather"],
+          "register": "neutral",
+          "example": null
+        }
+      ]
+    },
+    {
+      "row_id": "B900-01b",
+      "group": "B900-01",
+      "position": 2,
+      "category": "main-spelling",
+      "heading": "Part A. Spelling in English letters",
+      "instructions": [
+        {
+          "kind": "h",
+          "level": 2,
+          "text": "Part A. Spelling in English letters"
+        }
+      ],
+      "question": [
+        {
+          "header": "Question",
+          "text": "Which spelling of తాతయ్య do you type most often?"
+        }
+      ],
+      "choices": ["thathayya", "tatayya"],
+      "reason": null,
+      "context": [
+        {
+          "type": "lexeme",
+          "script": "తాతయ్య",
+          "romanizations": ["thathayya", "tatayya"],
+          "meanings_en": ["grandfather"],
+          "register": "neutral",
+          "example": null
+        }
+      ]
+    },
+    {
+      "row_id": "B900-02",
+      "group": "B900-02",
+      "position": 3,
+      "category": "meaning",
+      "heading": "Part B. English meaning",
+      "instructions": [
+        {
+          "kind": "h",
+          "level": 2,
+          "text": "Part B. English meaning"
+        }
+      ],
+      "question": [
+        {
+          "header": "Word",
+          "text": "తమ్ముడు"
+        },
+        {
+          "header": "Question",
+          "text": "Is \"younger brother\" the right English meaning?"
+        }
+      ],
+      "choices": ["yes", "no"],
+      "reason": null,
+      "context": null
+    },
+    {
+      "row_id": "B900-03",
+      "group": "B900-03",
+      "position": 4,
+      "category": "open-question",
+      "heading": "Part C. Anything else",
+      "instructions": [
+        {
+          "kind": "h",
+          "level": 2,
+          "text": "Part C. Anything else"
+        },
+        {
+          "kind": "p",
+          "text": "Write a short answer in your own words."
+        }
+      ],
+      "question": [
+        {
+          "header": "Question",
+          "text": "Is there a family word that we should add?"
+        }
+      ],
+      "choices": [],
+      "reason": null,
+      "context": null
+    },
+    {
+      "row_id": "B900-04",
+      "group": "B900-04",
+      "position": 5,
+      "category": "script",
+      "heading": "Part D. Spelling in Telugu script",
+      "instructions": [
+        {
+          "kind": "h",
+          "level": 2,
+          "text": "Part D. Spelling in Telugu script"
+        }
+      ],
+      "question": [
+        {
+          "header": "Question",
+          "text": "Which spelling of the word for \"grandfather\" is right?"
+        }
+      ],
+      "choices": ["తాతయ్య", "తాతాయ్య"],
+      "reason": null,
+      "context": [
+        {
+          "type": "example",
+          "script": "మా తాతయ్య ఊరిలో ఉంటారు.",
+          "romanizations": ["maa thathayya oorilo untaaru"],
+          "meanings_en": ["My grandfather lives in the village."],
+          "register": "neutral",
+          "example": {
+            "script": "తాత",
+            "translation_en": "grandfather"
+          }
+        }
+      ]
+    },
+    {
+      "row_id": "B900-05",
+      "group": "B900-05",
+      "position": 6,
+      "category": "phrase",
+      "heading": "Part E. Phrases",
+      "instructions": [
+        {
+          "kind": "h",
+          "level": 2,
+          "text": "Part E. Phrases"
+        },
+        {
+          "kind": "p",
+          "text": "If you say it in another way, tap no and write how."
+        }
+      ],
+      "question": [
+        {
+          "header": "Phrase",
+          "text": "మళ్ళీ కలుద్దాం"
+        },
+        {
+          "header": "Question",
+          "text": "Is this a natural way to say \"see you again\"?"
+        }
+      ],
+      "choices": ["yes", "no"],
+      "reason": null,
+      "context": null
+    }
+  ]
+}

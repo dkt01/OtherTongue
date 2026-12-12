@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "review-export.json",
   "title": "Review export, version 1 (docs/specs/review-portal.md section 4)",
-  "description": "The admin command review export create prints it. npm run review:apply reads it. It holds role IDs only: no user ID, username, email address, IP address or session detail. Every object refuses unknown fields.",
+  "description": "The admin command review export create prints it. npm run review:apply reads it. It holds role IDs only: no user ID, username, email address, IP address or session detail. Every object refuses unknown fields. Shared definitions come from review-set.json, so a validator loads both files. The arrays have no maxItems: the claim takes every unclaimed row (spec section 4.1).",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "version", "export_id", "created_at", "sets"],
@@ -18,7 +18,6 @@
     "sets": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 1000,
       "items": { "$ref": "#/$defs/set" }
     }
   },
@@ -27,50 +26,21 @@
       "type": "string",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
     },
-    "roleId": {
-      "type": "string",
-      "maxLength": 32,
-      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
-    },
-    "rowId": {
-      "type": "string",
-      "pattern": "^(B[1-9][0-9]{0,5}-[0-9]{2,3}[a-z]?|[A-Z][0-9]{1,2}[a-z]?)$"
-    },
-    "source": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["path", "sha256", "commit"],
-      "properties": {
-        "path": {
-          "type": "string",
-          "maxLength": 140,
-          "pattern": "^content/review/[0-9]{4}-[0-9]{2}-[0-9]{2}-[A-Za-z0-9][A-Za-z0-9-]*\\.md$"
-        },
-        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" }
-      }
-    },
     "set": {
       "type": "object",
       "additionalProperties": false,
       "required": ["batch", "batch_number", "language", "source", "answers", "comments"],
       "properties": {
-        "batch": {
-          "type": "string",
-          "maxLength": 100,
-          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}-[A-Za-z0-9][A-Za-z0-9-]*$"
-        },
-        "batch_number": { "type": "string", "pattern": "^[1-9][0-9]{0,5}$" },
-        "language": { "type": "string", "pattern": "^[a-z]{2,3}$" },
-        "source": { "$ref": "#/$defs/source" },
+        "batch": { "$ref": "review-set.json#/$defs/batch" },
+        "batch_number": { "$ref": "review-set.json#/$defs/batchNumber" },
+        "language": { "$ref": "review-set.json#/$defs/language" },
+        "source": { "$ref": "review-set.json#/$defs/source" },
         "answers": {
           "type": "array",
-          "maxItems": 1000,
           "items": { "$ref": "#/$defs/answer" }
         },
         "comments": {
           "type": "array",
-          "maxItems": 5000,
           "items": { "$ref": "#/$defs/comment" }
         }
       },
@@ -80,15 +50,20 @@
       ]
     },
     "answer": {
-      "description": "The latest claimed answer of one pair (assignment, item). cell is the canonical cell of ADR-0008 Amendment 2, rule P5, before the escapes of the apply tool.",
+      "description": "The latest claimed answer of one pair (assignment, item). cell is the canonical cell of ADR-0008 Amendment 2, rule P5, before the escapes of the apply tool. At most 1007 characters: the prefix 'other: ' and a text of 1000.",
       "type": "object",
       "additionalProperties": false,
       "required": ["row_id", "reviewer", "kind", "cell", "fork"],
       "properties": {
-        "row_id": { "$ref": "#/$defs/rowId" },
-        "reviewer": { "$ref": "#/$defs/roleId" },
+        "row_id": { "$ref": "review-set.json#/$defs/rowId" },
+        "reviewer": { "$ref": "review-set.json#/$defs/roleId" },
         "kind": { "enum": ["choice", "other", "text", "not_sure", "skipped"] },
-        "cell": { "type": "string", "minLength": 1, "maxLength": 2010 },
+        "cell": {
+          "$ref": "review-set.json#/$defs/safeText",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1007
+        },
         "fork": {
           "description": "True when the latest answer did not replace the answer that was latest when the server stored it (section 4.2). The apply tool lists the row under CHECK THESE and does not fill it.",
           "type": "boolean"
@@ -115,9 +90,14 @@
       "additionalProperties": false,
       "required": ["row_id", "reviewer", "text"],
       "properties": {
-        "row_id": { "$ref": "#/$defs/rowId" },
-        "reviewer": { "$ref": "#/$defs/roleId" },
-        "text": { "type": "string", "minLength": 1, "maxLength": 1000 }
+        "row_id": { "$ref": "review-set.json#/$defs/rowId" },
+        "reviewer": { "$ref": "review-set.json#/$defs/roleId" },
+        "text": {
+          "$ref": "review-set.json#/$defs/safeText",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
       }
     }
   }

@@ -25,7 +25,7 @@
           "row_id": "B900-01b",
           "reviewer": "ns-1",
           "kind": "other",
-          "cell": "other: amma, and ammaa in a long message",
+          "cell": "other: both, thathayya and tatayya",
           "fork": false
         },
         {
@@ -34,6 +34,20 @@
           "kind": "not_sure",
           "cell": "not sure",
           "fork": true
+        },
+        {
+          "row_id": "B900-04",
+          "reviewer": "ns-1",
+          "kind": "choice",
+          "cell": "తాతయ్య",
+          "fork": false
+        },
+        {
+          "row_id": "B900-05",
+          "reviewer": "ns-1",
+          "kind": "choice",
+          "cell": "no: we say it in another way",
+          "fork": false
         }
       ],
       "comments": [

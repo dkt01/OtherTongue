@@ -1,0 +1,62 @@
+{
+  "format": "othertongue-review-export",
+  "version": 1,
+  "export_id": "3f1c2b6e-8a4d-4c1e-9b7a-2d5e6f708192",
+  "created_at": "2026-12-12T18:30:00Z",
+  "sets": [
+    {
+      "batch": "2026-12-12-example-portal-batch",
+      "batch_number": "900",
+      "language": "te",
+      "source": {
+        "path": "content/review/2026-12-12-example-portal-batch.md",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+        "commit": "0000000000000000000000000000000000000002"
+      },
+      "answers": [
+        {
+          "row_id": "B900-01a",
+          "reviewer": "ns-1",
+          "kind": "choice",
+          "cell": "yes",
+          "fork": false
+        },
+        {
+          "row_id": "B900-01b",
+          "reviewer": "ns-1",
+          "kind": "other",
+          "cell": "other: both, thathayya and tatayya",
+          "fork": false
+        },
+        {
+          "row_id": "B900-02",
+          "reviewer": "ns-1",
+          "kind": "not_sure",
+          "cell": "maybe",
+          "fork": true
+        },
+        {
+          "row_id": "B900-04",
+          "reviewer": "ns-1",
+          "kind": "choice",
+          "cell": "తాతయ్య",
+          "fork": false
+        },
+        {
+          "row_id": "B900-05",
+          "reviewer": "ns-1",
+          "kind": "choice",
+          "cell": "no: we say it in another way",
+          "fork": false
+        }
+      ],
+      "comments": [
+        {
+          "row_id": "B900-03",
+          "reviewer": "ns-1",
+          "text": "I wrote the wrong word in my answer. Please ask me again."
+        }
+      ]
+    }
+  ]
+}

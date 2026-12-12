@@ -205,7 +205,7 @@ A table with two or more answer columns cannot go into a set. On 2026-12-12 no t
 - **Follow-up:**
   - Bead OtherTongue-fx8t.8 completed [docs/specs/review-portal.md](../specs/review-portal.md).
   - Bead OtherTongue-fx8t.14 adds Amendment 2 to the validator. No batch file uses the new columns before it merges.
-  - Beads that this ADR and the scope answer change are in the spec stub, section 11: fx8t.15, fx8t.16, fx8t.17, fx8t.18, fx8t.20, fx8t.21, fx8t.23 and fx8t.26.
+  - The spec lists the beads that this ADR and the scope answer change, in section 12.2.
   - The deployment guide (bead OtherTongue-fx8t.27) documents the commands, the purge time and the deletion steps of section 10, rule 4. `docs/deploy.md` and `docs/configuration.md` change in the build beads (factory hard rule 9).
   - The notice owner (bead OtherTongue-fx8t.12, and bead OtherTongue-fx8t.39 for the change in progress) updates the notice to this ADR:
     - The row "Reviewer link" says that the code stays reserved with no account (section 10, rule 3).

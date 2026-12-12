@@ -1,0 +1,29 @@
+{
+  "format": "othertongue-review-set",
+  "version": 1,
+  "language": "te",
+  "batch": "2026-12-12-example-portal-batch",
+  "batch_number": "900",
+  "reviewer": "ns-1",
+  "source": {
+    "path": "content/review/2026-12-12-example-portal-batch.md",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+    "commit": "0000000000000000000000000000000000000002"
+  },
+  "title": "Native speaker review — batch 900 (synthetic example)",
+  "intro": [
+    {
+      "kind": "p",
+      "text": "This is a synthetic example. It is not a real batch."
+    },
+    {
+      "kind": "p",
+      "text": "**How to answer:** pick one choice, or tap Not sure or Skip."
+    },
+    {
+      "kind": "p",
+      "text": "Words in *italics* are our guesses."
+    }
+  ],
+  "items": []
+}
