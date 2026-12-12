@@ -165,6 +165,8 @@ describe('revision (change rule 2)', () => {
     const tree = validTree();
     // The base has no batch file, so a new file cannot cite one (change rule 6).
     for (const file of [FILES.kannu, FILES.kin]) verification(rec(tree, file)).evidence = [];
+    // A new batch file cannot hold answers (batch file rule 5), so the tree has none.
+    for (const name of [...tree.keys()]) if (name.startsWith('review/')) tree.delete(name);
     writeContent(repo, tree);
     const root = join(repo, 'content');
     assert.deepEqual(validateContent({ root, gitDir: repo, base: 'HEAD', schemaDir }).errors, []);

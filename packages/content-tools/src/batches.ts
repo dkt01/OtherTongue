@@ -34,18 +34,18 @@ export function isValidAnswer(cell: string): boolean {
   return !NOT_AN_ANSWER.has(v);
 }
 
-function collapse(s: string): string {
+export function collapse(s: string): string {
   return s.trim().replace(/\s+/g, ' ');
 }
 
-function splitRow(line: string): string[] {
+export function splitRow(line: string): string[] {
   let t = line.trim();
   if (t.startsWith('|')) t = t.slice(1);
   if (t.endsWith('|') && !t.endsWith('\\|')) t = t.slice(0, -1);
   return t.split(/(?<!\\)\|/).map(collapse);
 }
 
-function isSeparator(cells: string[]): boolean {
+export function isSeparator(cells: string[]): boolean {
   return cells.length > 0 && cells.every((c) => /^:?-{1,}:?$/.test(c));
 }
 
