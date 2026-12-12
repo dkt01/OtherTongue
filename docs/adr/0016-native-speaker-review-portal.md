@@ -61,9 +61,9 @@ The review portal is a lazy `/review` route in the PWA. It is a front end over t
 
 1. **Role.** The `roles` table has the value `reviewer` (bead OtherTongue-fx8t.6, auth spec section 4.1). Sign-up never gives it. No HTTP route grants or removes it.
 2. **Grant and revoke.** Only two admin commands change it: `reviewer grant <username> <role ID>` and `reviewer revoke <username>`. Grant adds the `user_roles` row and a `reviewer_profiles` row that maps the user to one role ID. Revoke removes the `user_roles` row. It keeps the profile.
-3. **Role IDs.** A role ID matches the pattern of ADR-0008 section 11, rule 1. One account has at most one role ID. ADR-0008 section 11, rule 5 says that a role ID is never used for another person. So the API never gives a role ID to another account, also after the first account is deleted. There is one exception. `reviewer grant --rebind` gives the role ID to a new account of the same person, for example after she deleted her old account. The admin checks that it is the same person before the command. The spec gives the table shape that keeps this.
+3. **Role IDs.** A role ID matches the pattern of ADR-0008 section 11, rule 1. One account has at most one role ID. ADR-0008 section 11, rule 5 says that a role ID is never used for another person. So the API never gives a role ID to another account, also after the first account is deleted. There is one exception. `reviewer grant --rebind` gives the role ID to a new account of the same person, for example after the person deleted the old account. The admin checks that it is the same person before the command. The spec gives the table shape that keeps this.
 4. **Every route checks the role.** Each review route takes `RequireRole<Reviewer>`. A user with no `reviewer` role gets `403 forbidden`. A test calls each review route as a signed-in user with no `reviewer` role and expects `403 forbidden`. The deny-by-default test lists no review route as public (ADR-0004 section 7, row "Checks", and auth spec section 7.2). The API reads roles from the database on each request (ADR-0004 section 7, row "Freshness"). So a revoke has effect on the next request.
-5. **Object checks.** A reviewer reads and writes only her own assignments, answers and comments. Any other assignment, item, answer or comment gives `404 not_found`, never `403`. So a reviewer cannot learn that another object exists.
+5. **Object checks.** A reviewer reads and writes only the assignments, answers and comments of that reviewer. Any other assignment, item, answer or comment gives `404 not_found`, never `403`. So a reviewer cannot learn that another object exists.
 6. **Session.** Option A (bead OtherTongue-fx8t.1) gives a reviewer the learner limits: 30 days idle, 90 days at most (ADR-0004 section 4). The security consult suggested a shorter limit for reviewers (SHOULD). The human did not decide on it. V1 as proposed does not take the shorter limit. It is an open question for the human (see "Questions for the human"). The admin has no web session in v1. So the shorter admin limit of ADR-0004 has no route to protect yet.
 7. **Roles in the session.** `GET /api/v1/auth/session` returns `reviewer` in `roles` (auth spec section 5.1). The client shows `/review` only to a user with that role.
 
@@ -142,7 +142,7 @@ All commands are subcommands of the API binary, as `invite create` (auth spec se
    - the user ID of the reviewer account (the `users` key), for a grant or a revoke only.
    - the row count and the UTC time.
 
-   An event holds no answer text and no comment text. It is kept 90 days, as the security log, so the notice row "Security log" covers it. A command has no signed-in user, so the event has no admin user ID. A grant or revoke is a role change in the security log (ADR-0004 section 4, row "Security log", and auth spec section 9). The security log has no column for an export ID or a count. So the spec decides where the export and purge events go.
+   An event holds no answer text and no comment text. `review purge` deletes each event 90 days after its time. The author chose these 90 days ("Questions for the human", question 2). A command has no signed-in user, so the event has no admin user ID. A grant or revoke is a role change in the security log (ADR-0004 section 4, row "Security log", and auth spec section 9). The security log has no column for an export ID or a count. So the spec decides where the export and purge events go.
 2. **No export rate limit.** The security consult asked for an export rate limit (SHOULD). It is for an HTTP export route. V1 has no such route, because the export needs shell access to the host. The admin page of bead OtherTongue-fx8t.37 must add a rate limit if it comes.
 
 ### 9. Export
@@ -150,7 +150,7 @@ All commands are subcommands of the API binary, as `invite create` (auth spec se
 1. **Claim.** `review export create` runs one transaction. It gives a new export ID to each answer row and each comment row that has no export ID. So it claims exactly the rows that no export holds. It locks each assignment row first and writes the exported marks (section 4, rules 7 and 8). Nothing is deleted at export.
 2. **Content.** The command builds the export JSON only from the rows that the claim returns. It never reads the tables again for the body. The JSON holds, for each pair (assignment, item) with a claimed answer, the latest answer only, and each claimed comment. Each entry has the batch, the row ID and the role ID. It also has the SHA-256 and git commit of the batch file that the set came from. An answer entry also has the canonical cell text (ADR-0008 Amendment 2, rule P5). A comment entry has the comment text. It never holds a user ID, a username, an email address, an IP address or a session detail.
 3. **Stored data.** The server keeps the export ID, the SHA-256 of the printed JSON, the row count and the time. It also keeps the state: created, voided, or applied with its date. It does not keep the export body. There is no `review export get`. This is the export record. Purge deletes it with the rows of the export (section 10, rule 1).
-4. **Lost file.** If the admin loses the file before the apply step, `review export void <id>` frees its rows. A new export then gives the same answers and comments. Void refuses an export that is marked applied. It also refuses an export that purge deleted, because the void would open answered pairs again. Purge deletes the record of a voided export at its next run.
+4. **Lost file.** If the admin loses the file before the apply step, `review export void <id>` frees its rows. A new export then gives the same answers and comments. Void refuses an export that is marked applied. It also refuses an export that purge deleted, because the void would open answered pairs again. Each run of `review purge` deletes the record of each voided export, of any age.
 5. **The file.** The admin keeps the file outside the repository. The apply tool refuses an export file inside any git work tree, also another clone or a worktree. `.gitignore` also ignores the export file name (bead OtherTongue-fx8t.16). The admin deletes the file right after a void. Otherwise, the admin deletes it when the answers PR merges, or 90 days after the export if the answers never merge (human, bead OtherTongue-fx8t.11, 2026-12-12). The apply tool prints this reminder.
 
 ### 10. Retention and privacy
@@ -159,23 +159,23 @@ All commands are subcommands of the API binary, as `invite create` (auth spec se
    - rows of an export that is marked applied: 90 days after the applied date.
    - rows of an export that is not marked applied: 90 days after the export.
    - unexported rows of a closed set: 90 days after the close.
-   - an unexported answer row that a newer answer of the same pair replaced: 90 days after the next newer row (human, bead OtherTongue-fx8t.8, 2026-12-12: "90 days is good").
+   - a replaced, unexported answer row of an open set: 90 days after the server stored the next newer row of the same pair (human, bead OtherTongue-fx8t.8, 2026-12-12: "90 days is good").
 
    The claim gives the export ID to every answer row of a pair, also the older versions. So purge deletes the older versions with their archived answer. When purge deletes the rows of an export, it also deletes the export record (section 9, rule 3). Purge keeps the exported marks (section 4, rule 7). A pair of a purged export that never went into a batch file stays read-only. The linguist asks that row again in a new batch file (ADR-0008 Amendment 2, rule P6).
 2. The purge is a command, not a timer. The admin runs it. The guide of bead OtherTongue-fx8t.27 says when.
 3. Account deletion (ADR-0004 D8 and bead OtherTongue-uei.26) also deletes the answers, comments, assignments, exported marks and terms acceptances of the user. The profile keeps its role ID with no user. So no other person gets the role ID (section 3, rule 3).
-4. **Deletion before publication.** The reviewer notice promises that the admin removes the answers of a deleted reviewer from the export files before they are published. This step covers her comments too. Answers in a pushed branch or in an open or merged PR are already public on GitHub (rule 6). So, for a deletion request, the admin does these steps in this order:
-   1. Find each export that holds answers or comments of the user and is not marked applied. If its answers are public, the human merges them into `main` and the admin marks the export applied. Otherwise, run `review export void` for it and delete its file at once.
+4. **Deletion before publication.** The reviewer notice promises that the admin removes the answers of a deleted reviewer from the export files before they are published. This step covers the comments of the reviewer too. For a deletion request, the admin does these steps in this order:
+   1. Find each export that holds answers or comments of the user and is not marked applied. If its answers are already merged into `main`, mark the export applied. Otherwise, close its PR without a merge and delete its branch, if they exist. Then run `review export void` for it and delete its file at once.
    2. Delete the account. This deletes the answers, comments and exported marks of the user.
    3. Run `review export create`. The new export holds the answers and comments of the other reviewers only.
    4. If the human applied a voided file and did not push it, the human discards that change and applies the new file.
 
-   An export that is marked applied is on GitHub. Its answers stay there (rule 6).
+   Answers merged into `main` stay there (rule 6). Text in a pushed branch or a closed PR can stay readable on GitHub, under the licence. The admin does not promise to remove it.
 5. The portal has no device ID of its own and no analytics. Logs hold user IDs, never answer text. The proxy log is kept at most 14 days (ADR-0013).
-6. Answers in a batch file on GitHub are public and stay (reviewer notice, "The licence cannot be taken back").
-7. **Copy and stop future use.** The admin does the notice rights by hand, within 30 days:
+6. Answers in a batch file on `main` are public and stay (reviewer notice, "The licence cannot be taken back").
+7. **Copy and stop future use.** The reviewer notice gives the reviewer these two rights. The admin does them by hand, within 30 days:
    - **Copy.** The admin runs the read-only queries of the spec for the user. They give the account data, the answers, the comments, the terms acceptances and the exported marks. The admin sends them to the reviewer in one file and then deletes the file.
-   - **Stop future use.** The admin runs `reviewer revoke`. The human applies no more answers of her role ID, also from an export that exists now. The linguist writes no new evidence that cites a row with her role ID. The human records the request and its date in a local bead, not in the repository.
+   - **Stop future use.** The admin runs `reviewer revoke <username>`. The human applies no more answers of the role ID of the reviewer, also from an export that exists now. The linguist writes no new evidence that cites a row with that role ID. The human records the request and its date in a local bead, not in the repository.
 
 ### 11. Batch files with no Choices column
 
@@ -200,7 +200,7 @@ A table with two or more answer columns cannot go into a set. On 2026-12-12 no t
 
 ## Consequences
 
-- **Good:** The reviewer answers small parts on a phone, when it suits her. The proof chain of ADR-0008 stays: the batch file on `main` is still the only proof, and the human still writes every answer cell. Role IDs are the only identity in the repository. The canonical cells let the linguist map answers with less work.
+- **Good:** The reviewer answers small parts on a phone, when it suits the reviewer. The proof chain of ADR-0008 stays: the batch file on `main` is still the only proof, and the human still writes every answer cell. Role IDs are the only identity in the repository. The canonical cells let the linguist map answers with less work.
 - **Bad:** The server now keeps reviewer answers (personal data), so the purge command and the reviewer notice must stay in step. The admin runs four or five commands for each round. A reviewer with a weak signal must tap Retry. Old batch files show only open questions.
 - **Follow-up:**
   - Bead OtherTongue-fx8t.8 completes [docs/specs/review-portal.md](../specs/review-portal.md).
@@ -211,10 +211,12 @@ A table with two or more answer columns cannot go into a set. On 2026-12-12 no t
     - The row "Reviewer link" says that the code stays reserved with no account (section 10, rule 3).
     - The notice must name the exported marks (pair and export ID, no answer text). They are kept after purge and deleted with the account (section 4, rule 7).
     - The 90-day rule for replaced answer versions (section 10, rule 1).
+    - The row "Security log" names the audit events of the admin commands (section 8, rule 1).
 
 ## Questions for the human
 
 1. **Shorter reviewer session.** The security consult suggested a session limit for reviewers that is shorter than the learner limits (SHOULD). V1 as proposed uses the learner limits (section 3, rule 6). Do you want a shorter limit? If yes, bead OtherTongue-fx8t.8 adds it to the spec.
+2. **Keep time of audit events.** The author chose 90 days for the audit events of the admin commands (section 8, rule 1). No human chose it. Is 90 days right?
 
 ## Revisit when
 
