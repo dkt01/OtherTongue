@@ -21,13 +21,21 @@
     }
   ],
   "questions": ["pending-peddananna-romanization"],
-  "note": "Seed romanization \"Pedhanana\" has one n and the script has న్న. Reading of the seed gloss; D3 confirms.",
+  "note": "Batch 1 D3 confirmed the meanings. Seed romanization \"Pedhanana\" has one n and the script has న్న.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D3",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

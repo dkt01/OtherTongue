@@ -3,11 +3,24 @@
   "type": "lexeme",
   "id": "te-mokallu",
   "language": "te",
-  "script": "మోకాళ్ళు",
-  "romanization_iso15919": "mōkāḷḷu",
-  "romanization_casual": ["mokallu"],
-  "gloss_en": ["knees"],
+  "script": "మోకాలు",
+  "romanization_iso15919": "mōkālu",
+  "romanization_casual": ["mokalu"],
+  "gloss_en": ["knee"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-mokallu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "మోకాళ్ళు",
+      "romanization_iso15919": "mōkāḷḷu",
+      "romanization_casual": ["mokallu"],
+      "gloss_en": ["knees"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -20,13 +33,46 @@
       "note": "Copied as received. Seed spelling: Mokallu."
     }
   ],
-  "note": "Seed script is the plural (knees). Batch 1 B4 confirmed: one knee is మోకాలు. Bead i3w.4 adds the singular.",
+  "note": "Batch 1 B4: one knee is మోకాలు and మోకాళ్ళు is the plural. The seed row has the plural only.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "B4",
+        "reviewer": "ns-1",
+        "covers": ["script", "meaning", "forms"],
+        "targets": ["te-mokallu-plural"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "meaning",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-mokallu"],
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-mokallu-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-mokallu-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

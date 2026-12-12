@@ -21,14 +21,22 @@
     }
   ],
   "questions": ["B2-10b"],
-  "note": "Seed script మనమరాలు. The usual form is మనవరాలు (batch 1 D17: the speaker says both are used; bead i3w.4 applies it). మనవరాలు has no entry yet. Batch 2 B2-10b asks which is more common.",
+  "note": "Batch 1 D17: the speaker says both మనమరాలు and మనవరాలు (te-manavaralu) are used. Batch 2 B2-10b asks which is more common.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D17",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 3
+      }
+    ],
     "reopened": []
   },
-  "revision": 2,
+  "revision": 3,
   "synonyms": ["te-manavaralu"]
 }

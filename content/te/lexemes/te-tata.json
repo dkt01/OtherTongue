@@ -18,7 +18,15 @@
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "C5",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 1
+      }
+    ],
     "reopened": []
   },
   "revision": 1,

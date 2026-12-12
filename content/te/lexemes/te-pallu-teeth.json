@@ -3,11 +3,24 @@
   "type": "lexeme",
   "id": "te-pallu-teeth",
   "language": "te",
-  "script": "పళ్ళు",
-  "romanization_iso15919": "paḷḷu",
-  "romanization_casual": ["pallu"],
-  "gloss_en": ["teeth"],
+  "script": "పన్ను",
+  "romanization_iso15919": "pannu",
+  "romanization_casual": ["pannu"],
+  "gloss_en": ["tooth"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-pallu-teeth-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పళ్ళు",
+      "romanization_iso15919": "paḷḷu",
+      "romanization_casual": ["pallu"],
+      "gloss_en": ["teeth"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -20,13 +33,47 @@
       "note": "Copied as received. Seed spelling: Pallu."
     }
   ],
-  "note": "Seed script is the plural (teeth). Batch 1 B2 confirmed: one tooth is పన్ను. పళ్ళు is also fruits, so the ID has a suffix. Bead i3w.4 adds the singular.",
+  "note": "Batch 1 B2: one tooth is పన్ను and పళ్ళు is the plural. The row also asked \"పళ్ళు = fruits?\" and the answer \"correct\" may not cover that part.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "B2",
+        "reviewer": "ns-1",
+        "covers": ["script", "meaning", "forms"],
+        "targets": ["te-pallu-teeth-plural"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "meaning",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-pallu-teeth"],
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-pallu-teeth-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-pallu-teeth-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2,
+  "questions": ["pending-pallu-fruits"]
 }

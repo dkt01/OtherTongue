@@ -3,12 +3,25 @@
   "type": "lexeme",
   "id": "te-gorllu",
   "language": "te",
-  "script": "గోర్లు",
-  "romanization_iso15919": "gōrlu",
-  "romanization_casual": ["gorlu"],
-  "search_spellings": ["gorllu"],
-  "gloss_en": ["nails"],
+  "script": "గోరు",
+  "romanization_iso15919": "gōru",
+  "romanization_casual": ["goru"],
+  "gloss_en": ["nail"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-gorllu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "గోర్లు",
+      "romanization_iso15919": "gōrlu",
+      "romanization_casual": ["gorlu"],
+      "search_spellings": ["gorllu"],
+      "gloss_en": ["nails"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -21,13 +34,54 @@
       "note": "Copied as received. Seed spelling: Gorllu."
     }
   ],
-  "note": "Seed script is the plural (nails). Batch 1 A11 and B3 were answered; i3w.4 applies them. The seed romanization has a double l that the script does not have.",
+  "note": "Batch 1 B3: one nail is గోరు and గోర్లు is the plural. A11: the speaker confirmed gorlu. The seed spelling gorllu is search only.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "A11",
+        "reviewer": "ns-1",
+        "covers": ["romanization"],
+        "targets": ["te-gorllu-plural"],
+        "revision": 2
+      },
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "B3",
+        "reviewer": "ns-1",
+        "covers": ["script", "meaning", "forms"],
+        "targets": ["te-gorllu-plural"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "meaning",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-gorllu"],
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-gorllu-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-gorllu-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

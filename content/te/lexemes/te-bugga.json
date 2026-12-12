@@ -3,9 +3,10 @@
   "type": "lexeme",
   "id": "te-bugga",
   "language": "te",
-  "script": "బుగ్గా",
-  "romanization_iso15919": "buggā",
+  "script": "బుగ్గ",
+  "romanization_iso15919": "bugga",
   "romanization_casual": ["bugga"],
+  "search_spellings": ["బుగ్గా"],
   "gloss_en": ["cheek"],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -20,13 +21,26 @@
       "note": "Copied as received. Seed spelling: Bugga."
     }
   ],
-  "note": "A6 answered: the seed script బుగ్గా (long ా) is a typo for బుగ్గ; the romanization Bugga is right; bead i3w.4 applies it. Script kept as received.",
+  "note": "Batch 1 A6: the speaker confirmed బుగ్గ. The seed script బుగ్గా was a typo. It is search only.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "A6",
+        "reviewer": "ns-1",
+        "covers": ["script"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

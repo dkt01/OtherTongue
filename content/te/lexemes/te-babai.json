@@ -20,13 +20,21 @@
       "note": "Seed English: \"Father's brother (younger)/ Mother's brother-in-law (younger)\". Seed Telugu: బాబాయ్. Seed romanization: Babai."
     }
   ],
-  "note": "Reading of the seed gloss; D5 confirms.",
+  "note": "Batch 1 D5 confirmed the meanings.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D5",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

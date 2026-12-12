@@ -7,9 +7,10 @@
   "romanization_iso15919": "vadina",
   "romanization_casual": ["vadina"],
   "gloss_en": [
-    "sister-in-law (older)",
-    "maternal uncle's daughter (older cousin)",
-    "wife's older sister"
+    "older brother's wife",
+    "older female cousin (daughter of mamayya or athayya)",
+    "wife's older sister (man speaking)",
+    "husband's older sister (woman speaking)"
   ],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -25,13 +26,26 @@
     }
   ],
   "questions": ["B2-01a", "B2-01d", "B2-01e", "B2-01h", "B2-01i"],
-  "note": "Seed gloss copied as received. It says only \"Maternal uncle's daughter\" for the cousin; batch 1 D7 gives the daughter of మామయ్య or అత్తయ్య and more meanings; bead i3w.4 applies it.",
+  "note": "Batch 1 D7 confirmed the meanings. The seed gloss names only the maternal uncle's daughter for the cousin; D7 gives the daughter of మామయ్య or అత్తయ్య.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D7",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

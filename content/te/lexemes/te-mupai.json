@@ -3,9 +3,10 @@
   "type": "lexeme",
   "id": "te-mupai",
   "language": "te",
-  "script": "ముపై",
-  "romanization_iso15919": "mupai",
-  "romanization_casual": ["mupai"],
+  "script": "ముప్పై",
+  "romanization_iso15919": "muppai",
+  "romanization_casual": ["muppai"],
+  "search_spellings": ["ముపై", "mupai"],
   "gloss_en": ["thirty"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -24,14 +25,32 @@
       "note": "Seed spelling: Mupai."
     }
   ],
-  "questions": [],
-  "note": "Batch 1 A5 (answered): the speaker confirmed ముప్పై (double ప్ప). The seed spelling ముపై is kept as received. Bead i3w.4 applies the answer.",
+  "questions": ["pending-te-mupai-rom"],
+  "note": "Batch 1 A5: the speaker confirmed ముప్పై. The seed script ముపై was a typo. It and the seed spelling mupai are search only (romanization spec section 6, row 6, lists muppai). The speaker was not asked if people type mupai.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "A5",
+        "reviewer": "ns-1",
+        "covers": ["script"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-mupai"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

@@ -3,11 +3,24 @@
   "type": "lexeme",
   "id": "te-chethi-vellu",
   "language": "te",
-  "script": "చేతి వేళ్ళు",
-  "romanization_iso15919": "cēti vēḷḷu",
-  "romanization_casual": ["chethi vellu"],
-  "gloss_en": ["fingers"],
+  "script": "చేతి వేలు",
+  "romanization_iso15919": "cēti vēlu",
+  "romanization_casual": ["chethi velu"],
+  "gloss_en": ["finger"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-chethi-vellu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "చేతి వేళ్ళు",
+      "romanization_iso15919": "cēti vēḷḷu",
+      "romanization_casual": ["chethi vellu"],
+      "gloss_en": ["fingers"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -20,13 +33,47 @@
       "note": "Copied as received. Seed spelling: Chethi vellu."
     }
   ],
-  "note": "Plural, literally fingers of the hand. Batch 1 B6 confirmed: one finger is వేలు. Bead i3w.4 adds the singular.",
+  "note": "Batch 1 B6: one finger is వేలు. The singular చేతి వేలు joins the seed word చేతి with that answer; the speaker did not see the full phrase. చేతి వేళ్ళు is the plural.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "B6",
+        "reviewer": "ns-1",
+        "covers": ["forms"],
+        "targets": ["te-chethi-vellu-plural"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "meaning",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-chethi-vellu"],
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-chethi-vellu-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-chethi-vellu-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2,
+  "questions": ["pending-chethi-velu-singular"]
 }

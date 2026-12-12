@@ -6,7 +6,7 @@
   "script": "అల్లుడు",
   "romanization_iso15919": "alluḍu",
   "romanization_casual": ["alludu"],
-  "gloss_en": ["son-in-law", "brother's son", "brother-in-law's son"],
+  "gloss_en": ["son-in-law"],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
@@ -20,14 +20,27 @@
       "note": "Seed English: \"Son-in-law/ Brother's son/ Brother-in-law's son\". Seed Telugu: అల్లుడు. Seed romanization: Alludu."
     }
   ],
-  "questions": ["B2-14a", "B2-14b"],
-  "note": "Seed gloss copied as received. \"Brother's son/ Brother-in-law's son\" lacks the speaker gender. Batch 1 D12 gives the speaker-gender meanings; bead i3w.4 applies it. Batch 2 B2-14 asks about the seed gloss.",
+  "questions": ["B2-14a", "B2-14b", "B2-04a", "B2-04b"],
+  "note": "Batch 1 D12: \"first sentance is correct\". Only son-in-law is taken as confirmed. The row's first sentence also lists a man's sister's son and a woman's brother's son, so the answer may cover those too. Batch 2 B2-04 asks again. The seed glosses \"Brother's son\" and \"Brother-in-law's son\" are not in gloss_en until B2-04 and B2-14 are answered.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D12",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

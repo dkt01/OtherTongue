@@ -40,7 +40,7 @@ Search and quizzes accept any listed romanization (design A, decided 2026-12-06)
 - Singular vs plural: కళ్ళు = eyes (eye = కన్ను); పళ్ళు = teeth (tooth = పన్ను); గోర్లు = nails; మోకాళ్ళు = knees. Store both forms.
 - Kinship glosses to confirm: Bava, Maridi, Maradalu, Vadina, Alludu all depend on the speaker's gender and cross/parallel relation (e.g. "Husband's brother's wife (younger)" for Maridi looks wrong; for a woman, maridi = husband's younger brother). Grandfather has maternal/paternal variants too (Thatayya used for both?).
 - Register: ఒక్కటి (colloquial/emphatic) vs ఒకటి (standard); మొగుడు (casual, can sound rough) vs భర్త; వంద vs నూరు.
-- The relationships "Sketch" PDF never existed (an error when the list was converted to markdown; native speaker, 2026-12-06).
+- The relationships "Sketch" PDF never existed (an error when the list was converted to markdown; native speaker, 2026-12-05).
 
 ---
 

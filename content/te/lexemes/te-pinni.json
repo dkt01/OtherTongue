@@ -20,13 +20,21 @@
       "note": "Seed English: \"Mother's sister (younger)/ Father's sister-in-law (younger)\". Seed Telugu: పిన్ని. Seed romanization: Pinni."
     }
   ],
-  "note": "Reading of the seed gloss; D6 confirms.",
+  "note": "Batch 1 D6 confirmed the meanings.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D6",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

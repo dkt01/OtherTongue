@@ -20,14 +20,23 @@
       "note": "Seed English: \"Grandfather\". Seed Telugu: తాతయ్య. Seed romanization: Thathayya."
     }
   ],
-  "note": "Batch 1 C5 says తాత is also used (te-tata).",
+  "note": "Batch 1 C5: తాతయ్య and తాత (te-tata) are both common; the speaker prefers తాతయ్య. The answer does not say if the mother's father and the father's father have the same word (B2-09).",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "C5",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 3
+      }
+    ],
     "reopened": []
   },
-  "revision": 2,
-  "synonyms": ["te-tata"]
+  "revision": 3,
+  "synonyms": ["te-tata"],
+  "questions": ["B2-09"]
 }

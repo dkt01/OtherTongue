@@ -8,7 +8,7 @@
   "romanization_casual": ["mogudu"],
   "gloss_en": ["husband"],
   "part_of_speech": "noun",
-  "register": "neutral",
+  "register": "colloquial",
   "regions": [],
   "region_notes": null,
   "synonyms": ["te-bhartha"],
@@ -22,13 +22,18 @@
     }
   ],
   "questions": ["pending-mogudu-spelling", "B2-11"],
-  "note": "Seed script మెుగుడు uses ె+ు in place of ొ. The usual spelling is మొగుడు (content/fixtures/kinship-terms.json). Text copied as received; the ISO form follows the letters as received. Register is the default, not from the seed. Batch 1 C2 did not say if the word is rude; batch 2 B2-11 asks.",
+  "note": "Seed script మెుగుడు uses ె+ు in place of ొ. The usual spelling is మొగుడు (content/fixtures/kinship-terms.json). Text copied as received; the ISO form follows the letters as received. Register colloquial is a reading of batch 1 C2 (భర్త is more formal). The speaker did not say if the word is rude; batch 2 B2-11 asks.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "register",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

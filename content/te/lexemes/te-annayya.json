@@ -6,7 +6,10 @@
   "script": "అన్నయ్య",
   "romanization_iso15919": "annayya",
   "romanization_casual": ["annayya", "annaya"],
-  "gloss_en": ["older brother"],
+  "gloss_en": [
+    "older brother",
+    "older male cousin (son of a father's brother or a mother's sister)"
+  ],
   "part_of_speech": "noun",
   "register": "neutral",
   "regions": [],
@@ -21,13 +24,41 @@
       "note": "Seed English: \"Brother (older)\". Seed Telugu: అన్నయ్య. Seed romanization: Annaya."
     }
   ],
-  "note": "Seed row has two words (అన్నయ్య and అన్న). Two lexemes linked by synonyms (ADR-0008 section 3). Seed romanization \"Annaya\" has one y; the script has doubled య్య. Answered in batch 1 A9 (double y correct, either is common); bead i3w.4 applies it.",
+  "note": "Two lexemes for the seed row (అన్నయ్య and అన్న), linked by synonyms. Batch 1 A9: double y is correct and both Annayya and Annaya are common. C4: both words are common; the speaker prefers అన్నయ్య. D15: parallel cousins use the sibling words.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "A9",
+        "reviewer": "ns-1",
+        "covers": ["romanization"],
+        "targets": ["te-annayya"],
+        "revision": 2
+      },
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "C4",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      },
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D15",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }
