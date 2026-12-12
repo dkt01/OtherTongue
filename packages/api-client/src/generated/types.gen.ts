@@ -164,6 +164,10 @@ export type LoginErrors = {
      */
     401: ErrorBody;
     /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app
+     */
+    403: ErrorBody;
+    /**
      * `payload_too_large`: the body is larger than 16 KiB
      */
     413: ErrorBody;
@@ -212,6 +216,10 @@ export type LogoutErrors = {
      * `unauthenticated`: no valid session
      */
     401: ErrorBody;
+    /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app
+     */
+    403: ErrorBody;
     /**
      * `payload_too_large`: the body is larger than 16 KiB
      */
@@ -287,7 +295,7 @@ export type SignupErrors = {
      */
     400: ErrorBody;
     /**
-     * `invalid_invite`: the invite code is wrong, used or expired
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `invalid_invite`: the invite code is wrong, used or expired
      */
     403: ErrorBody;
     /**
