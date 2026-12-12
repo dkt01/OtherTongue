@@ -5,7 +5,7 @@
   "language": "te",
   "script": "వదిన",
   "romanization_iso15919": "vadina",
-  "romanization_casual": ["vadina"],
+  "romanization_casual": ["vadina", "vadhina", "wadina", "wadhina"],
   "gloss_en": [
     "older brother's wife",
     "older female cousin (daughter of mamayya or athayya)",
@@ -13,6 +13,38 @@
     "husband's older sister (woman speaking)"
   ],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-vadina-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "వదినలు",
+      "romanization_iso15919": "vadinalu",
+      "romanization_casual": ["vadinalu", "vadhinalu", "wadinalu", "wadhinalu"]
+    },
+    {
+      "id": "te-vadina-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "వదినా",
+      "romanization_iso15919": "vadinā",
+      "romanization_casual": [
+        "vadinaa",
+        "vadhinaa",
+        "wadinaa",
+        "wadhinaa",
+        "vadina",
+        "vadhina",
+        "wadina",
+        "wadhina"
+      ]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -23,6 +55,12 @@
       "locator": "Relationships.md, row Sister-in-law (older)",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Sister-in-law (older)/ Maternal uncle's daughter (older cousin)/ Wife's sister (older)\". Seed Telugu: వదిన. Seed romanization: Vadina."
+    },
+    {
+      "source": "te-src-wikt-vadina",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives the elder sister-in-law and older cross-cousin senses, and the plural వదినలు."
     }
   ],
   "questions": ["B2-01a", "B2-01d", "B2-01e", "B2-01h", "B2-01i"],
@@ -44,8 +82,18 @@
       {
         "aspect": "meaning",
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-vadina", "te-vadina-plural", "te-vadina-vocative"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-vadina-plural", "te-vadina-vocative"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

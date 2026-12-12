@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-wikt-pinni",
+  "language": "te",
+  "source_type": "dictionary",
+  "title": "Wiktionary: పిన్ని, Telugu entry",
+  "url": "https://en.wiktionary.org/w/index.php?title=%E0%B0%AA%E0%B0%BF%E0%B0%A8%E0%B1%8D%E0%B0%A8%E0%B0%BF&oldid=88278732",
+  "accessed": "2026-12-12",
+  "author": "Wiktionary contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read from the article page on 2026-12-12. No quotation or usage example is imported."
+}

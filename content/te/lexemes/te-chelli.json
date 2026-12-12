@@ -11,6 +11,30 @@
     "younger female cousin (daughter of a father's brother or a mother's sister)"
   ],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-chelli-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "చెల్లెళ్ళు",
+      "romanization_iso15919": "celleḷḷu",
+      "romanization_casual": ["chellellu", "cellellu"],
+      "accepted_spellings": ["చెల్లెళ్లు"]
+    },
+    {
+      "id": "te-chelli-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "చెల్లీ",
+      "romanization_iso15919": "cellī",
+      "romanization_casual": ["chellee", "chellii", "chelli", "cellee", "cellii", "celli"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -21,8 +45,15 @@
       "locator": "Relationships.md, row Sister (younger)",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Sister (younger)\". Seed Telugu: చెల్లి. Seed romanization: Chelli."
+    },
+    {
+      "source": "te-src-wikt-chelli",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives younger sister. Its plural చెల్లులు is not used here."
     }
   ],
+  "questions": ["pending-kin-plural-chelli", "pending-kin-call-long"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -40,8 +71,18 @@
       {
         "aspect": "meaning",
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-chelli-plural", "te-chelli-vocative"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-chelli-plural", "te-chelli-vocative"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

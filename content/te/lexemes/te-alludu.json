@@ -8,6 +8,41 @@
   "romanization_casual": ["alludu"],
   "gloss_en": ["son-in-law"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-alludu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "అల్లుళ్ళు",
+      "romanization_iso15919": "alluḷḷu",
+      "romanization_casual": ["allullu"],
+      "accepted_spellings": ["అల్లుళ్లు"]
+    },
+    {
+      "id": "te-alludu-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "అల్లుడి",
+      "romanization_iso15919": "alluḍi",
+      "romanization_casual": ["alludi"]
+    },
+    {
+      "id": "te-alludu-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "అల్లుడూ",
+      "romanization_iso15919": "alluḍū",
+      "romanization_casual": ["alludoo", "alluduu", "alludu"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,9 +53,23 @@
       "locator": "Relationships.md, row Son-in-law",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Son-in-law/ Brother's son/ Brother-in-law's son\". Seed Telugu: అల్లుడు. Seed romanization: Alludu."
+    },
+    {
+      "source": "te-src-wikt-alludu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives son-in-law. Its plural అల్లులు is not used here."
     }
   ],
-  "questions": ["B2-14a", "B2-14b", "B2-04a", "B2-04b"],
+  "questions": [
+    "B2-14a",
+    "B2-14b",
+    "B2-04a",
+    "B2-04b",
+    "pending-kin-call-long",
+    "pending-kin-retroflex-dh",
+    "pending-kin-plural-alludu"
+  ],
   "note": "Batch 1 D12: \"first sentance is correct\". Only son-in-law is taken as confirmed. The row's first sentence also lists a man's sister's son and a woman's brother's son, so the answer may cover those too. Batch 2 B2-04 asks again. The seed glosses \"Brother's son\" and \"Brother-in-law's son\" are not in gloss_en until B2-04 and B2-14 are answered.",
   "verification": {
     "state": "draft",
@@ -39,8 +88,18 @@
       {
         "aspect": "meaning",
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-alludu-plural", "te-alludu-oblique", "te-alludu-vocative"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-alludu-plural", "te-alludu-oblique", "te-alludu-vocative"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }
