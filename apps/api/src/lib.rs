@@ -44,10 +44,10 @@ fn finish(router: Router<AppState>, state: AppState) -> Router {
         .fallback(|| async { ApiError::NotFound })
         .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
-        // A later layer is outside an earlier one, so it runs first. Request
-        // checks (such as the `Origin` check) go here, above the next two
-        // layers. Then they run after the app build check, and a panic or a log
-        // line in them is handled like one in a handler.
+        // A later layer is outside an earlier one, so it runs first. The panic
+        // and trace layers are outside the `Origin` check, so a panic or a log
+        // line in it is handled like one in a handler. Add other request checks
+        // here for the same reason.
         .layer(middleware::from_fn_with_state(
             state.public_origin.clone(),
             origin::require_same_origin,

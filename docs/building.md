@@ -350,7 +350,7 @@ The home screen shows the notice "Update needed" in place of "Update ready" (`Up
 
 The test `apps/web/e2e/update.spec.ts` makes a second build with the Vite API and swaps what a small server serves. The helper `apps/web/e2e/lib/releases.ts` builds the second release in a temporary folder, so the test needs no other setup. Handle `versionchange` in each new Dexie schema version. Old and new tabs now run side by side (bead OtherTongue-r1ok).
 
-The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`.
+The dev server (`npm run dev:web`) has no service worker. To try the app offline, run `npm run build`. Then run `npx vite preview` in `apps/web`. The preview server has another origin (port 4173 by default). So the API refuses a change from it, for example sign-in (`403 bad_origin`). To sign in there, start the API with `OT_PUBLIC_ORIGIN=http://localhost:4173`.
 
 ### TTI budget
 

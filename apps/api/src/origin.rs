@@ -23,14 +23,40 @@ use crate::error::ApiError;
 pub(crate) const BAD_ORIGIN_DESCRIPTION: &str =
     "`bad_origin`: the `Origin` header is missing, repeated or not the origin of the app";
 
-/// `true` when the request has exactly one `Origin` header and it is equal,
-/// byte for byte, to `origin`. With no configured origin, nothing matches.
-fn is_from(headers: &HeaderMap, origin: Option<&str>) -> bool {
-    let mut values = headers.get_all(header::ORIGIN).iter();
-    match (values.next(), values.next(), origin) {
-        (Some(value), None, Some(origin)) => value.as_bytes() == origin.as_bytes(),
-        _ => false,
+/// Why a request is refused. The client gets the same response for each case.
+/// Only the log shows which one it was, and it never shows the header value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Refusal {
+    Missing,
+    Repeated,
+    Mismatch,
+    NotConfigured,
+}
+
+impl Refusal {
+    fn case(self) -> &'static str {
+        match self {
+            Self::Missing => "missing",
+            Self::Repeated => "repeated",
+            Self::Mismatch => "mismatch",
+            Self::NotConfigured => "not_configured",
+        }
     }
+}
+
+/// Accept a request with exactly one `Origin` header that is equal, byte for
+/// byte, to `origin`. With no configured origin, nothing matches.
+fn check(headers: &HeaderMap, origin: Option<&str>) -> Result<(), Refusal> {
+    let origin = origin.ok_or(Refusal::NotConfigured)?;
+    let mut values = headers.get_all(header::ORIGIN).iter();
+    let value = values.next().ok_or(Refusal::Missing)?;
+    if values.next().is_some() {
+        return Err(Refusal::Repeated);
+    }
+    if value.as_bytes() != origin.as_bytes() {
+        return Err(Refusal::Mismatch);
+    }
+    Ok(())
 }
 
 /// Middleware: refuse a state-changing app request from another origin. The
@@ -43,10 +69,10 @@ pub(crate) async fn require_same_origin(
     let changes_state = !matches!(*request.method(), Method::GET | Method::HEAD);
     if changes_state
         && request.uri().path().starts_with(LIVE_PREFIX)
-        && !is_from(request.headers(), origin.as_deref())
+        && let Err(refusal) = check(request.headers(), origin.as_deref())
     {
         // The header value is input, so it does not go to the log.
-        tracing::info!("origin refused");
+        tracing::info!(case = refusal.case(), "origin refused");
         return ApiError::BadOrigin.into_response();
     }
     next.run(request).await
@@ -60,7 +86,12 @@ mod tests {
         state::AppState,
         tests::{ORIGIN, state},
     };
-    use axum::{Router, body::Body, http::StatusCode, routing::get};
+    use axum::{
+        Router,
+        body::Body,
+        http::{HeaderValue, StatusCode},
+        routing::get,
+    };
     use http_body_util::BodyExt;
     use tower::ServiceExt;
 
@@ -177,6 +208,28 @@ mod tests {
         };
         let reply = send(test_app(state), "POST", "/api/v1/thing", &[ORIGIN]).await;
         assert_refused(reply, "not configured");
+    }
+
+    #[test]
+    fn each_refusal_has_its_case() {
+        let headers = |origins: &[&'static str]| {
+            let mut headers = HeaderMap::new();
+            for origin in origins {
+                headers.append(header::ORIGIN, HeaderValue::from_static(origin));
+            }
+            headers
+        };
+        let other = "https://evil.example.test";
+        for (origins, configured, expected) in [
+            (&[ORIGIN][..], Some(ORIGIN), Ok(())),
+            (&[], Some(ORIGIN), Err("missing")),
+            (&[ORIGIN, ORIGIN], Some(ORIGIN), Err("repeated")),
+            (&[other], Some(ORIGIN), Err("mismatch")),
+            (&[ORIGIN], None, Err("not_configured")),
+        ] {
+            let got = check(&headers(origins), configured).map_err(Refusal::case);
+            assert_eq!(got, expected, "{origins:?} {configured:?}");
+        }
     }
 
     #[tokio::test]

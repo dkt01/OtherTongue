@@ -163,12 +163,27 @@ mail_off='OT_SMTP_HOST is not set: mail is off'
 docker logs "$api" 2>&1 | grep -F "$mail_off" >/dev/null || fail 'without settings, mail is not off'
 
 # --- Response headers: each one comes from one layer, once (docs/specs/auth.md section 5.11) ---
+# Caddy drops a proxied request when the client closes its side, and BusyBox nc closes it when its
+# input ends. So the input stays open until the blank line that ends the response headers arrives:
+# a FIFO holds it. The timeout only stops a hang. The last group reads all of the output of nc.
+exchange='d=$(mktemp -d) && mkfifo "$d/answered" || exit 1
+{ cat; read -r _ <"$d/answered"; } |
+  timeout 30 nc othertongue-app-caddy 8081 |
+  {
+    while IFS= read -r line; do
+      printf "%s\n" "$line"
+      [ "${#line}" -gt 1 ] || break # the blank line is one carriage return
+    done
+    echo >"$d/answered"
+    cat >/dev/null
+  }
+rm -r "$d"'
 response() { # method, path, extra header lines: the status line and the headers, from the front proxy
   {
     printf '%s %s HTTP/1.1\r\n' "$1" "$2"
     shift 2
     printf '%s\r\n' 'Host: app' 'Connection: close' 'Content-Length: 0' "$@" ''
-  } | docker exec -i "$front" nc othertongue-app-caddy 8081 | tr -d '\r' | sed '/^$/q'
+  } | docker exec -i "$front" sh -c "$exchange" | tr -d '\r'
 }
 header_is() { # headers, name, value: the header is there once, with this value
   [ "$(printf '%s\n' "$1" | grep -i "^$2:")" = "$2: $3" ] ||
@@ -186,6 +201,9 @@ check_headers() { # status, referrer policy, method, path, extra header lines
   for name in Content-Security-Policy Permissions-Policy; do
     [ "$(printf '%s\n' "$headers" | grep -ci "^$name:")" = 1 ] || fail "not exactly one $name in: $headers"
   done
+  if [ "$status" = 200 ] && printf '%s\n' "$headers" | grep -i '^Server:' >/dev/null; then
+    fail "$1 $2 has a Server header: $headers"
+  fi
   case $2 in
     /api/*) header_is "$headers" Cache-Control no-store ;;
   esac

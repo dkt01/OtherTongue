@@ -467,6 +467,21 @@ async fn sign_up_from_another_origin_is_refused_and_keeps_the_invite(pool: PgPoo
     assert_eq!(reply.status, StatusCode::CREATED);
 }
 
+/// The `Origin` check runs before the body is read (section 2, rule 3).
+#[sqlx::test]
+async fn a_request_without_an_origin_gets_bad_origin_before_the_body_checks(pool: PgPool) {
+    let request = Request::builder()
+        .method("POST")
+        .uri("/api/v1/auth/signup")
+        .header("OT-App-Build", BUILD)
+        .header(header::CONTENT_TYPE, "text/plain")
+        .body(Body::from("not json"))
+        .unwrap();
+    let reply = send(app(&pool), request).await;
+    assert_eq!(reply.status, StatusCode::FORBIDDEN);
+    assert_eq!(error(&reply), "bad_origin");
+}
+
 /// The annotation must match the behavior (code rule: OpenAPI).
 #[sqlx::test]
 async fn the_openapi_document_describes_sign_up(pool: PgPool) {

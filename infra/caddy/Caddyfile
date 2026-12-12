@@ -40,6 +40,8 @@
 
 	# The pages that a link in a mail opens send no referrer. The two matchers exclude each other, so
 	# the order in which Caddy runs `header` directives does not matter.
+	# A fetch in the default `cors` mode still sends the real Origin from these pages. Other modes and
+	# form posts can send `Origin: null`, which the API refuses (docs/specs/auth.md section 5.11, rule 6).
 	@mail_link path /reset-password /verify-email
 	header @mail_link Referrer-Policy "no-referrer"
 	@not_mail_link not path /reset-password /verify-email
