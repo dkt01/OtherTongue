@@ -52,7 +52,7 @@ A change is breaking if a client built for the current prefix can fail or misrea
 Rules:
 
 1. A new `5xx` status on an existing path is not breaking. Clients treat every `5xx` as a temporary server error.
-2. A response enum that can grow gets all its planned values in the first `/api/v1` release of its path. Examples: `roles` (`student`, `teacher`, `admin`, ADR-0004 section 7) and the sync `rejected[].reason` (ADR-0002, "Sync protocol", row "Rejected events"). A value that is not planned then needs a new prefix.
+2. A response enum that can grow gets all its planned values in the first `/api/v1` release of its path. Examples: `roles` (`student`, `teacher`, `admin` and `reviewer`, ADR-0004 section 7 and [ADR-0016](0016-native-speaker-review-portal.md)) and the sync `rejected[].reason` (ADR-0002, "Sync protocol", row "Rejected events"). A value that is not planned then needs a new prefix.
 3. Sync event payloads keep their own `(type, v)` versions (ADR-0002, "User event log"). A new event type or payload version is not an API version change.
 4. Do not make a breaking change inside a prefix. Avoid a breaking change where you can. Add a path or a field instead.
 5. **CI check.** CI generates the OpenAPI document of the PR and of `main`. It compares them with [oasdiff](https://github.com/oasdiff/oasdiff) (`oasdiff breaking --fail-on <level> main.json pr.json`). CI fails on a breaking change inside the same prefix. A new prefix is not checked against the old one.

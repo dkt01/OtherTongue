@@ -32,3 +32,4 @@ An ADR records one important decision, why we made it, and what it costs.
 | [0013](0013-tls-at-the-front-reverse-proxy.md) | TLS at the front reverse proxy for the app host | Accepted |
 | [0014](0014-publish-only-from-a-github-release.md) | Publish images only when a GitHub release is published | Proposed |
 | [0015](0015-api-versioning.md) | API versioning with a path prefix | Proposed |
+| [0016](0016-native-speaker-review-portal.md) | Native speaker review portal | Proposed |

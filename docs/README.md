@@ -44,6 +44,7 @@
 | Learner progress: the Phase 3 event types, the progress fold, learned words, redo, the fold time budget and the reset of Alpha 0 progress in Alpha 1 | Decisions: [ADR-0002](adr/0002-offline-storage-and-sync.md), [ADR-0010](adr/0010-lesson-and-quiz-format.md), [ADR-0011](adr/0011-spaced-repetition-scheduler.md). Details: [specs/progress.md](specs/progress.md) |
 | Evidence: is the 1903 edition of Brown's dictionary public domain? (result: proof fails; use the 1852 edition) | [legal/brown-1903-public-domain.md](legal/brown-1903-public-domain.md) |
 | Reviewer notice, contribution terms and privacy note for native speaker reviewers in the review portal (draft, lawyer check open) | [legal/reviewer-notice.md](legal/reviewer-notice.md) |
+| Native speaker review portal: the `/review` page, answer export, how answers reach the batch files and retention (proposed) | Decisions: [ADR-0016](adr/0016-native-speaker-review-portal.md). Details: [specs/review-portal.md](specs/review-portal.md) (stub) |
 | Software factory rules (agents) | [factory.md](factory.md) |
 | Run factory sessions, also in parallel | [factory.md, section 10](factory.md#10-sessions-and-agent-contexts) |
 | Stacked PR rules (agents) | [stacked-prs.md](stacked-prs.md) |

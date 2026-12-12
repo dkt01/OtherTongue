@@ -199,6 +199,8 @@ Proposed: Caddy adds these security headers to every response ([ADR-0005](0005-h
 
 Bead OtherTongue-uei.17 records invite use in the security log.
 
+Amended 2026-12-12 (bead OtherTongue-fx8t.7). The `roles` table has a fourth role, `reviewer`, for the native speaker review portal (bead OtherTongue-fx8t.6, [specs/auth.md](../specs/auth.md) section 4.1). Only the admin command `reviewer grant` gives it. No HTTP route grants or removes it. [ADR-0016](0016-native-speaker-review-portal.md) section 3 gives its rules.
+
 ### 8. Passkeys (after the app runs on `othertongue.net`)
 
 | Item | Value | Source |

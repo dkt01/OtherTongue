@@ -626,6 +626,69 @@ These rules apply to every Telugu-script string: `script`, `tts_text`, `accepted
 | 12, rules 3 and 7 | In an `akshara` `script`, U+200C and U+200D are an error. An `akshara` lexeme gives no shared-spelling warning. |
 | 14 | The validator also runs the lesson checks of the spec, section 6, and prints the lesson report. |
 
+### Amendment 2: portal batch tables (additive, bead OtherTongue-fx8t.7)
+
+[ADR-0016](0016-native-speaker-review-portal.md) (native speaker review portal) makes these additive changes to the batch file rules of section 10. They apply to text batch files only. Audio batch files do not change. Batch files are not JSON records, so `schema_version` stays `1`. Bead OtherTongue-fx8t.14 adds the checks to the validator. No batch file uses the new columns before that bead merges. The spec [docs/specs/review-portal.md](../specs/review-portal.md) gives the review set and export formats.
+
+The rules of section 10 stay. In particular:
+
+- The batch files are the only proof behind evidence.
+- A question is on `main` before its answer (batch file rule 5).
+- Only the human writes answer cells (question H12).
+- Answer and evidence are never in one PR (change rule 6).
+
+**Rule P1. Portal tables.** A question table can have two more columns, with the exact header text `Category` and `Choices`. A table has both columns or neither. A table with them has exactly one answer column (batch file rule 3). Neither header contains the word "your", so neither column is an answer column. A table with neither column is an **old-style table**. It stays valid. The portal shows each open row of an old-style table as an open question (ADR-0016 section 11).
+
+**Rule P2. Category values.** A `Category` cell holds one value of the table below. The enum is closed (section 13, rule 3). It has every planned value now, so the API enum needs no new value later (ADR-0015 section 2, rule 2). The "may cover" column lists the aspects that the linguist can put in `covers` for an answer to the row. An evidence item can cite a row with a `Category` and have an aspect in `covers` outside this list. Then the validator adds a warning to the anomalies list of the verification report. It is not an error: the human checks it at merge.
+
+| Value | The row asks | May cover |
+|---|---|---|
+| `romanization` | Is this one casual spelling right? | `romanization` (the target is the lexeme or the form) |
+| `main-spelling` | Which spelling do you type most often? | `romanization` (the order) |
+| `script` | Is this Telugu spelling right? | `script` |
+| `meaning` | Is this English meaning right? | `meaning` |
+| `register` | How formal or casual is this? | `register` |
+| `alt-word` | Which word do you use for this English word? | none (it can close a question, change rule 9) |
+| `phrase` | Is this phrase or lesson line natural and common? | `text`, `register` |
+| `confirm-list` | Is each item of this list right? | the aspects that the row names |
+| `kin` | A kin term, its use or its path | `kin-term`, `kin-use`, `kin-path` |
+| `forms` | Is this form right? | `forms` |
+| `open-question` | A free question | none (it can close a question, change rule 9) |
+| `audio` | Planned (epic OtherTongue-kd8s). Not allowed in a text batch file: audio rows are in audio batch files (batch file rule 7). | none |
+| `vulgar` | Planned (epic OtherTongue-kd8s): a word that only an opted-in reviewer sees | `script`, `meaning`, `register` |
+
+The review tools refuse a row with `audio` or `vulgar` until epic OtherTongue-kd8s adds their rules.
+
+**Rule P3. Choices cell and shown values.** The choices are separated by `;`. The validator trims each choice and collapses runs of spaces. A `Choices` cell is empty for `alt-word` and `open-question`. It has two or more choices for every other value. Choices in one cell are unique after the compare of section 10 (trim, collapse spaces, lower case). Each choice must pass the valid-answer test of batch file rule 4. So `Not sure.`, `?` and `-` are errors. A choice must not start with `other:` or `no:`, and has no `|`.
+
+Each value that a row asks the reviewer to confirm is in its question cells. Examples: the spelling, the meaning or the form. The current value of the record, if the row asks about it, is one of the choices. The validator does not check these two linguist rules. The portal can also show context from the records, but the context is display-only. `covers` never rests on a value that is only in the context (ADR-0016 section 2).
+
+**Rule P4. One row for each sub-answer.** Each row asks for one answer. A question with parts gets one row for each part, with a letter suffix (batch file rule 2). Example: `B3-107a` to `B3-107d` for four casual spellings, and `B3-107e` for the main spelling. The group ID `B3-107` names all of them (change rule 9). Reason: a `-` in one cell of a row with two answers voids the valid part (batch file rule 4, question H16). Also, an evidence item cites one row with one `covers` set.
+
+**Rule P5. Canonical answer cells.** In a row whose `Choices` cell is not empty, a filled answer cell holds exactly one of these texts. In a row with an empty `Choices` cell, it holds free text, `not sure`, `skipped` or `-`.
+
+| The reviewer | Answer cell |
+|---|---|
+| picks a choice | the choice, as in the `Choices` cell |
+| picks the choice `no` and writes a reason | `no: <text>` (only when `no` is a choice) |
+| picks Other and writes text | `other: <text>` |
+| writes free text in a row with no choices | the text |
+| taps Not sure | `not sure` |
+| taps Skip | `skipped` |
+| gives no answer (email path, the human writes it, batch file rule 4) | `-` |
+
+The validator checks this form for each answer cell that a PR fills in a row with choices. A cell in another form is an error. The check looks only at the cells that the PR fills. So a frozen row never fails CI later (batch file rule 5). The form check accepts `not sure` and `skipped` in any case, with or without one trailing `.`, as batch file rule 4 does. So `Not sure.` passes as `not sure`. It accepts no other variant. The apply tool writes the exact text of the table. Such a cell and `-` are not valid answers, so the row is not answered and backs no evidence. The text after `no: ` or `other: ` is the reviewer's text. It must pass the test of batch file rule 4. So `other: ?` and `no: -` are errors. The apply tool writes `|` as `\|` and a line break as `<br>`, so that the text cannot break the table row. The API refuses line breaks (ADR-0016 section 6), so the second case is a defense only.
+
+**Rule P6. Frozen cells and the apply check.** `Category` and `Choices` cells are question cells. Batch file rule 5 treats them as other question cells. A PR can change them while the row is open, and they are frozen with the row. A header row in the base does not change, so an old-style table cannot get the new columns. A new question goes in a new table or a new batch file. Each batch file goes into the portal once (ADR-0016 section 2). So after `review load`, a new question goes in a new batch file. The apply tool compares the question cells of a row with the batch file commit of the review set. It fills the row only if they are the same. If they differ, the tool does not fill the row and lists it. So an answer never lands in a row whose question changed after the reviewer saw it.
+
+**Rule P7. A portal export is the reviewer's reply (question H12).** An export from the portal counts as the reviewer's reply, as an email reply does. The apply tool (`npm run review:apply`, bead OtherTongue-fx8t.16) writes each canonical cell without change, except the escapes of rule P5. It fills open rows only. Only the human runs it with `--write`. It refuses to write if the environment variable `CLAUDECODE` is set. It also refuses if the batch file has uncommitted changes, or if the export file is inside any git work tree. The human reads the result, also each free text (it can name a person or a place), and commits it. An agent PR that fills an answer cell stays a BLOCKER. The human merge protection 1 of section 10 now reads: "The answer in a batch file is the speaker's real answer. It is transcribed without change from the reply or from the portal export."
+
+**Rule P8. Comments.** A comment that the reviewer writes after export is not an answer. The apply tool lists each comment for the linguist. It never writes a comment into a cell. The linguist can ask again in a new row of a later batch.
+
+**Rule P9. One reviewer for each batch file.** Evidence `reviewer` equals the `**Reviewer:**` line (batch file rule 1). So the apply tool fills cells only with answers whose role ID equals that line. It lists the answers of another role ID and does not write them. For a second reviewer, the linguist writes a batch file with that reviewer's role ID.
+
+**Rule P10. Email.** The email tools of [docs/review-email.md](../review-email.md) accept portal tables. `review:email` shows the choices as numbered options. A row stays open until the first reply that the human applies, from email or from the portal. Each tool lists an answer for a row that is already filled and does not write it.
+
 ## 14. The validator
 
 **Tool.** The validator is TypeScript on Node, in a new npm workspace `packages/content-tools`. Ajv validates the JSON Schema (draft 2020-12) files. TypeScript code runs the checks that JSON Schema cannot express. Node runs the `.ts` files directly with its built-in type stripping, so there is no build step. The code uses erasable TypeScript syntax only. The Telugu checks, `normalizeTelugu`, `normalizeLatin` and the transliteration come from the subpath `@othertongue/lang-te/text` (keyboard spec section 6). They do not live in `content-tools`.
