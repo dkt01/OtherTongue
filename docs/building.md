@@ -546,7 +546,7 @@ Notes:
 
 - The rest of check 9:
   - Question ID kinds, and closing and replacing a question (bead OtherTongue-i3w.57).
-  - Repair of a duplicate and the audio open-row fill (bead OtherTongue-i3w.58). Until then, a changed **Batch:** line or row ID in a text batch file is an error.
+  - Repair of a duplicate and the audio open-row fill (bead OtherTongue-i3w.58). Until then, a changed `**Batch:**` line or row ID in a text batch file is an error.
   - The verification report and the list of items that are ready for `native-verified` (bead OtherTongue-i3w.59).
   - The git-history warning and the re-promotion history (bead OtherTongue-i3w.60).
 - The ISO 15919 check (check 10, bead OtherTongue-i3w.14).

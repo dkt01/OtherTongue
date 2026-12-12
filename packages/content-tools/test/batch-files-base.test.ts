@@ -115,7 +115,7 @@ describe('batch file change rules against the base', () => {
           .replace('| B2-41 | q | |', '| B2-40 | q | |')
           .replace('| B2-40 | q | |\n\n', '| B2-41 | q | |\n\n'),
       );
-    fails(move, /B2-4[01].*another table|B2-4[01].*removed from table/, two);
+    fails(move, /B2-4[01] of the base is now in another table/, two);
   });
 
   test('rule 5: the number of cells of a row does not change', () =>
