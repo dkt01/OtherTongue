@@ -6,6 +6,7 @@
 pub mod app_build;
 pub mod auth;
 pub mod cli;
+pub mod client_ip;
 pub mod config;
 pub mod db;
 pub mod error;
@@ -15,8 +16,10 @@ mod origin;
 mod routes;
 pub mod state;
 pub mod sync;
+mod window;
 
 use std::any::Any;
+use std::net::SocketAddr;
 
 use axum::{
     Router,
@@ -25,6 +28,7 @@ use axum::{
     middleware::{self, Next},
     response::{IntoResponse, Response},
 };
+use tokio::net::TcpListener;
 use tower_http::{catch_panic::CatchPanicLayer, trace::TraceLayer};
 
 use crate::error::ApiError;
@@ -37,6 +41,20 @@ const BODY_LIMIT: usize = 512 * 1024;
 pub fn app(state: AppState) -> Router {
     let (router, _document) = routes::router().split_for_parts();
     finish(router, state)
+}
+
+/// Serve the application on `listener` until `shutdown` resolves. Each
+/// request gets the address of its TCP peer, which the rate limits need
+/// (`docs/specs/auth.md` section 6.1).
+pub async fn serve(
+    listener: TcpListener,
+    state: AppState,
+    shutdown: impl Future<Output = ()> + Send + 'static,
+) -> std::io::Result<()> {
+    let service = app(state).into_make_service_with_connect_info::<SocketAddr>();
+    axum::serve(listener, service)
+        .with_graceful_shutdown(shutdown)
+        .await
 }
 
 /// Add the fallbacks, the layers and the state that every route gets.

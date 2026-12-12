@@ -574,7 +574,9 @@ The API limits sign-in attempts by client address, so the real address must pass
 1. The front proxy appends the client address to `X-Forwarded-For`.
 2. Caddy reads that header only when the request comes from `OT_FRONT_PROXY_RANGE`. It takes the first address from the right that is not in that range.
 3. Caddy sends the API an `X-Forwarded-For` header with that one address. It removes the `Forwarded` and `X-Real-IP` headers.
-4. The API trusts the header only from the fixed address of Caddy on the `edge` network, `OT_TRUSTED_PROXY`. The Compose file sets both addresses. The API part comes with bead OtherTongue-uei.39. Until then, the API does not read the header.
+4. The API trusts the header only from the fixed address of Caddy on the `edge` network, `OT_TRUSTED_PROXY`. The Compose file sets both addresses.
+
+The API counts its [rate limits](specs/auth.md#62-limits) by this address. No setting changes a limit or turns it off. The counters are in memory, so a restart of the API clears them. A user who reaches a limit gets `429` and can try again after the time in `Retry-After`. Each refusal writes a `rate_limited` line in the [security log](specs/auth.md#9-security-log).
 
 If the proxy uses the host network and you publish port 8081 on `127.0.0.1` (the fallback above), Caddy cannot tell the proxy from other processes on the host. Ask the human before you use `/api` in that case.
 

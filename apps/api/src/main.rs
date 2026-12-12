@@ -4,6 +4,7 @@ use std::process::ExitCode;
 
 use othertongue_api::auth::cookie::CookieConfig;
 use othertongue_api::auth::invite::ValidDays;
+use othertongue_api::auth::rate_limits::{Clock, RateLimits};
 use othertongue_api::cli::{self, Command};
 use othertongue_api::config::{CommandConfig, Config};
 use othertongue_api::db;
@@ -91,6 +92,12 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
         }
     };
 
+    if config.lacks_trusted_proxy() {
+        tracing::warn!(
+            "OT_TRUSTED_PROXY is not set: behind a reverse proxy, every user has its address and shares the rate limits"
+        );
+    }
+
     let listener = tokio::net::TcpListener::bind(config.addr).await?;
     tracing::info!(addr = %config.addr, "listening");
     // Make the dummy password hash now, so no sign-in pays for it. Without it
@@ -103,10 +110,10 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
         .with_cookies(CookieConfig::from_origin(&config.public_origin))
         .with_public_origin(config.public_origin.clone())
         .with_mail(mail)
-        .with_min_app_build(config.min_app_build);
-    axum::serve(listener, othertongue_api::app(state))
-        .with_graceful_shutdown(shutdown_signal())
-        .await?;
+        .with_min_app_build(config.min_app_build)
+        .with_trusted_proxy(config.trusted_proxy)
+        .with_rate_limits(RateLimits::alpha1(), Clock::system());
+    othertongue_api::serve(listener, state, shutdown_signal()).await?;
     Ok(())
 }
 

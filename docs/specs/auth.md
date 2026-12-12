@@ -407,7 +407,9 @@ Each refusal is `429 rate_limited` with `Retry-After`: whole seconds until a req
 | New recovery-code sets | User ID | 5 each day (ADR-0004 section 3, row "Security notice limits") | recovery-codes |
 | Failed sign-ins, global | none | More than 1,000 in one hour: log an alert at `error`, once each hour. No refusal. | login |
 
-A key that is a username uses the submitted value, whether or not the account exists (ADR-0004 section 6, row "Account key"). A successful sign-in clears the sign-in delay of its pair.
+A key that is a username uses the submitted value, whether or not the account exists (ADR-0004 section 6, row "Account key"). A successful sign-in clears the sign-in delay of its pair. A right current password clears the step-up delay of its user.
+
+A request that is still running holds its place in a limit that counts failures, accounts or sets. So requests that run at the same time cannot pass a limit together. When only such a request holds the last place, `Retry-After` is 1. When the next failure starts or extends a delay, one request of that key runs at a time.
 
 ### 6.3 Hash queue
 

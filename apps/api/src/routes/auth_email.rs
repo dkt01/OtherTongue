@@ -10,11 +10,12 @@ use serde::Deserialize;
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
-use super::auth::{Cookies, SessionInfo, set_cookies};
+use super::auth::{Cookies, RATE_LIMITED_DESCRIPTION, SessionInfo, set_cookies};
 use crate::auth::current_user::CurrentUser;
 use crate::auth::email::Email;
 use crate::auth::email_token::{self, Purpose};
 use crate::auth::password::NewPassword;
+use crate::auth::rate_limits::{Route, record_refusal};
 use crate::auth::reset::{self, Identifier};
 use crate::auth::role::Role;
 use crate::auth::security_log::{self, Event};
@@ -23,6 +24,7 @@ use crate::auth::step_up;
 use crate::auth::token::Token;
 use crate::auth::users;
 use crate::auth::verification;
+use crate::client_ip::ClientIp;
 use crate::error::{ApiError, ErrorBody};
 use crate::extract::ApiJson;
 use crate::mail::{Mail, NoticeKind};
@@ -56,6 +58,10 @@ pub(crate) struct EmailRequest {
 ///
 /// The answer is the same when another account has the address. Then that
 /// account gets a notice, and no link is sent.
+///
+/// One client address can send 10 requests each minute. After 5 wrong current
+/// passwords in 15 minutes, the API refuses the user for 1 second, and each
+/// further one doubles the time, up to 15 minutes.
 #[utoipa::path(
     post,
     path = "/api/v1/auth/email",
@@ -75,6 +81,12 @@ pub(crate) struct EmailRequest {
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_email` or `invalid_body`", body = ErrorBody),
+        (
+            status = TOO_MANY_REQUESTS,
+            description = RATE_LIMITED_DESCRIPTION,
+            body = ErrorBody,
+            headers(("Retry-After" = u64, description = "Seconds to wait before the next try"))
+        ),
         (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
         (
             status = SERVICE_UNAVAILABLE,
@@ -89,12 +101,17 @@ pub(crate) async fn set_email(
     State(state): State<AppState>,
     // The session check comes first: axum reads a body extractor last.
     user: CurrentUser,
+    ip: ClientIp,
     ApiJson(request): ApiJson<EmailRequest>,
 ) -> Result<StatusCode, ApiError> {
+    // Step 1: the limits of a step-up route (section 6.4).
+    let step_up = step_up::begin(&state, Route::Email, ip, user.user_id).await?;
     let email = Email::parse(&request.email).map_err(|_| ApiError::InvalidEmail)?;
     // Before the hash, so a server without mail does no argon2 work.
     state.mail.ensure_available()?;
-    step_up::verify_password(&state, user.user_id, &request.current_password).await?;
+    step_up
+        .verify_password(&state, &request.current_password)
+        .await?;
 
     let mut tx = state.db.begin().await?;
     // The lock comes before the changes of the tokens. A password reset that
@@ -124,6 +141,8 @@ pub(crate) struct VerifyEmailRequest {
 /// No session is needed, because the user can open the link on another device.
 /// A token works once and for 30 minutes. It is spent only when the address is
 /// verified. When the old verified address differs, it gets a notice.
+///
+/// One client address can send 10 requests each minute.
 #[utoipa::path(
     post,
     path = "/api/v1/auth/email/verify",
@@ -143,13 +162,26 @@ pub(crate) struct VerifyEmailRequest {
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`", body = ErrorBody),
+        (
+            status = TOO_MANY_REQUESTS,
+            description = RATE_LIMITED_DESCRIPTION,
+            body = ErrorBody,
+            headers(("Retry-After" = u64, description = "Seconds to wait before the next try"))
+        ),
         (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
     ),
 )]
 pub(crate) async fn verify_email(
     State(state): State<AppState>,
+    ip: ClientIp,
     ApiJson(request): ApiJson<VerifyEmailRequest>,
 ) -> Result<StatusCode, ApiError> {
+    record_refusal(
+        &state.db,
+        None,
+        state.limits.request(Route::VerifyEmail, ip),
+    )
+    .await?;
     // A wrong form gets the same answer as a wrong token.
     let token = Token::parse(&request.token).ok_or(ApiError::InvalidToken)?;
 
@@ -191,6 +223,9 @@ pub(crate) struct ResetRequest {
 /// Send `username` or `email`, not both. The answer does not show whether the
 /// account exists: a background task looks for the account and mails the link
 /// to its verified address.
+///
+/// One client address can send 10 requests each minute. One username or
+/// address gets 3 requests each hour, whether or not an account has it.
 #[utoipa::path(
     post,
     path = "/api/v1/auth/reset/request",
@@ -208,12 +243,19 @@ pub(crate) struct ResetRequest {
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`: also when the body has both fields or neither", body = ErrorBody),
+        (
+            status = TOO_MANY_REQUESTS,
+            description = RATE_LIMITED_DESCRIPTION,
+            body = ErrorBody,
+            headers(("Retry-After" = u64, description = "Seconds to wait before the next try"))
+        ),
         (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`email_unavailable`: the server has no mail", body = ErrorBody),
     ),
 )]
 pub(crate) async fn request_reset(
     State(state): State<AppState>,
+    ip: ClientIp,
     ApiJson(request): ApiJson<ResetRequest>,
 ) -> Result<StatusCode, ApiError> {
     let identifier = match (request.username, request.email) {
@@ -223,6 +265,14 @@ pub(crate) async fn request_reset(
     };
     // This answer does not depend on the account.
     state.mail.ensure_available()?;
+    record_refusal(
+        &state.db,
+        None,
+        state.limits.request(Route::ResetRequest, ip),
+    )
+    .await?;
+    let key = identifier.limit_key();
+    record_refusal(&state.db, None, state.limits.reset_request(&key)).await?;
     let (db, mailer) = (state.db.clone(), state.mail.clone());
     state
         .reset_tasks
@@ -247,6 +297,8 @@ pub(crate) struct ResetConfirmRequest {
 /// ends each open verification and reset link and drops an address that is not
 /// verified yet. The verified address gets a notice. A weak password or a full
 /// hash queue does not spend the token.
+///
+/// One client address can send 10 requests each minute.
 #[utoipa::path(
     post,
     path = "/api/v1/auth/reset/confirm",
@@ -270,6 +322,12 @@ pub(crate) struct ResetConfirmRequest {
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "`weak_password` or `invalid_body`", body = ErrorBody),
+        (
+            status = TOO_MANY_REQUESTS,
+            description = RATE_LIMITED_DESCRIPTION,
+            body = ErrorBody,
+            headers(("Retry-After" = u64, description = "Seconds to wait before the next try"))
+        ),
         (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
         (
             status = SERVICE_UNAVAILABLE,
@@ -281,9 +339,17 @@ pub(crate) struct ResetConfirmRequest {
 )]
 pub(crate) async fn confirm_reset(
     State(state): State<AppState>,
+    ip: ClientIp,
     headers: HeaderMap,
     ApiJson(request): ApiJson<ResetConfirmRequest>,
 ) -> Result<(StatusCode, Cookies, Json<SessionInfo>), ApiError> {
+    // Step 1: the limit of the client.
+    record_refusal(
+        &state.db,
+        None,
+        state.limits.request(Route::ResetConfirm, ip),
+    )
+    .await?;
     // Step 2: the password rules. A weak password does not spend the token.
     let password = NewPassword::parse(&request.new_password)?;
     // Step 3: a wrong token costs no argon2 work.

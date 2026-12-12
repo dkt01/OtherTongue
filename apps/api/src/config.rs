@@ -3,7 +3,7 @@
 //! Every setting is read here, once, at start-up. A bad value stops the
 //! process with an error that names the variable.
 
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 
 use lettre::message::Mailbox;
 
@@ -29,6 +29,9 @@ pub struct Config {
     /// Public origin of the app (`OT_PUBLIC_ORIGIN`), without a trailing slash.
     /// Required. It sets the cookie names and attributes, and the links in mail.
     pub public_origin: String,
+    /// Address of the reverse proxy whose `X-Forwarded-For` gives the client
+    /// address (`OT_TRUSTED_PROXY`).
+    pub trusted_proxy: Option<IpAddr>,
 }
 
 /// How the SMTP connection is secured (`OT_SMTP_TLS`).
@@ -152,6 +155,7 @@ impl Config {
         let public_origin = read_public_origin(&lookup)?;
         let mail = read_mail(&lookup, &read_file, &public_origin)?;
         let min_app_build = read_min_app_build(&lookup)?;
+        let trusted_proxy = read_trusted_proxy(&lookup)?;
 
         Ok(Self {
             addr,
@@ -160,7 +164,16 @@ impl Config {
             mail,
             min_app_build,
             public_origin,
+            trusted_proxy,
         })
+    }
+
+    /// True when the app is behind a proxy, as `https` shows, but the API
+    /// does not know it. Then every user has the address of the proxy, and
+    /// all of them share the rate limits (`docs/specs/auth.md` section 6.1,
+    /// rule 1).
+    pub fn lacks_trusted_proxy(&self) -> bool {
+        self.trusted_proxy.is_none() && self.public_origin.starts_with("https://")
     }
 }
 
@@ -223,6 +236,19 @@ fn read_min_app_build(
                 "got {raw:?}, expected a build number: 1 to 15 digits, no leading zero, no sign"
             ),
         })
+}
+
+/// Read `OT_TRUSTED_PROXY`: one IP address. A blank value counts as not set.
+fn read_trusted_proxy(
+    lookup: &impl Fn(&str) -> Option<String>,
+) -> Result<Option<IpAddr>, ConfigError> {
+    let Some(raw) = lookup("OT_TRUSTED_PROXY").filter(|v| !v.trim().is_empty()) else {
+        return Ok(None);
+    };
+    raw.trim().parse().map(Some).map_err(|_| ConfigError {
+        var: "OT_TRUSTED_PROXY",
+        reason: format!("got {raw:?}, expected one IP address, without a port or a prefix length"),
+    })
 }
 
 /// Read the database URL from its secret file (ADR-0005 section 7). The error
@@ -474,6 +500,46 @@ mod tests {
         assert_eq!(c.addr, DEFAULT_ADDR.parse().unwrap());
         assert!(!c.json_logs);
         assert_eq!(c.min_app_build, None);
+    }
+
+    #[test]
+    fn reads_the_trusted_proxy() {
+        assert_eq!(with(&[]).unwrap().trusted_proxy, None);
+        for blank in ["", "  "] {
+            let c = with(&[("OT_TRUSTED_PROXY", blank)]).unwrap();
+            assert_eq!(c.trusted_proxy, None, "{blank:?}");
+        }
+        for (value, address) in [
+            ("172.30.80.2", "172.30.80.2"),
+            (" 172.30.80.2 ", "172.30.80.2"),
+            ("fd00::2", "fd00::2"),
+        ] {
+            let c = with(&[("OT_TRUSTED_PROXY", value)]).unwrap();
+            assert_eq!(c.trusted_proxy, Some(address.parse().unwrap()));
+        }
+    }
+
+    #[test]
+    fn a_bad_trusted_proxy_names_the_variable() {
+        for bad in [
+            "caddy",
+            "172.30.80.0/24",
+            "172.30.80.2:80",
+            "172.30.80.2,172.30.80.3",
+        ] {
+            let err = with(&[("OT_TRUSTED_PROXY", bad)]).unwrap_err();
+            assert_eq!(err.var, "OT_TRUSTED_PROXY", "{bad:?}");
+        }
+    }
+
+    /// `docs/specs/auth.md` section 6.1, rule 1: the server warns about this.
+    #[test]
+    fn https_without_a_trusted_proxy_is_reported() {
+        assert!(with(&[]).unwrap().lacks_trusted_proxy());
+        let proxy = with(&[("OT_TRUSTED_PROXY", "172.30.80.2")]).unwrap();
+        assert!(!proxy.lacks_trusted_proxy());
+        let local = with(&[("OT_PUBLIC_ORIGIN", "http://localhost:5173")]);
+        assert!(!local.unwrap().lacks_trusted_proxy());
     }
 
     #[test]

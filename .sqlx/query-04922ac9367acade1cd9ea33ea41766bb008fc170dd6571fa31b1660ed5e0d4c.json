@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.user_id\n         FROM known_devices d\n         JOIN users u ON u.id = d.user_id\n         WHERE d.token_hash = $1 AND u.username_canonical = $2\n           AND d.last_sign_in_at > now() - make_interval(days => $3)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "known_devices",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "04922ac9367acade1cd9ea33ea41766bb008fc170dd6571fa31b1660ed5e0d4c"
+}
