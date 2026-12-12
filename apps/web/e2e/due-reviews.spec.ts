@@ -47,6 +47,8 @@ const data = { ...fixture, records: [...fixture.records, ...words], draft: true 
  */
 async function seedHistory(page: Page) {
   await page.goto('/');
+  // The app has the event log when it knows the user.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.evaluate(
     async ({ lessonId, refs }) => {
       const log = window.otEventLog!;

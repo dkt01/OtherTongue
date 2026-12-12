@@ -9,6 +9,7 @@ import { h1, link, openHome, PHONE, serveCourse } from './lib/course';
 import { press } from './lib/lesson';
 import { buildSecondRelease, MARK, serveReleases } from './lib/releases';
 import { waitForServiceWorker } from './lib/service-worker';
+import { signedIn } from './lib/signed-in';
 import { fakeSpeech } from './lib/speech';
 
 type Site = Awaited<ReturnType<typeof serveReleases>>;
@@ -31,6 +32,8 @@ const test = base.extend<{ site: Site }, { secondRelease: string }>({
     await site.close();
   },
   baseURL: async ({ site }, use) => use(site.url),
+  // Signed in on the origin of this test.
+  storageState: async ({ site }, use) => use(signedIn(new URL(site.url).origin)),
 });
 
 const notice = (page: Page) => page.getByRole('status').filter({ hasText: 'Update ready.' });
@@ -142,7 +145,8 @@ test('"Later" hides the notice until the next app start, with the keyboard only'
   await expect(notice(page)).toBeVisible();
   await markDocument(page);
 
-  // The order on a phone: "Skip to content", then the notice.
+  // The order on a phone: "Skip to content", "Settings", then the notice.
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(reload(page)).toBeFocused();
@@ -166,6 +170,7 @@ test('"Later" hides the notice until the next app start, with the keyboard only'
   expect(await isNewVersion(page)).toBe(false);
   await settle(page);
 
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(reload(page)).toBeFocused();

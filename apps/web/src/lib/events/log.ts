@@ -5,13 +5,6 @@ import { rebuildProgress, type Progress } from './progress';
 import { EVENT_VERSIONS, type EventInput, type UserEvent } from './types';
 import { uuidv7 } from './uuid';
 
-/**
- * Alpha 0 has no accounts, so each device has one local profile. It is not a UUID, so
- * it cannot be taken for an account ID. Bead OtherTongue-uei.33 decides what happens
- * to these events when the learner gets an account.
- */
-export const LOCAL_PROFILE_ID = 'local';
-
 /** Longest wait for the database to open before a call gives up. */
 export const OPEN_TIMEOUT_MS = 5000;
 
@@ -20,10 +13,10 @@ export type NewEvent = EventInput & {
   occurredAt?: Date;
 };
 
-function withTimeout<T>(work: Promise<T>): Promise<T> {
+export function withTimeout<T>(work: Promise<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(
-      () => reject(new Error(`event log: no answer in ${OPEN_TIMEOUT_MS} ms`)),
+      () => reject(new Error(`storage: no answer in ${OPEN_TIMEOUT_MS} ms`)),
       OPEN_TIMEOUT_MS,
     );
     work.then(resolve, reject).finally(() => clearTimeout(timer));
@@ -115,7 +108,7 @@ export function createEventLog(userId: string) {
 
   /**
    * Closes the database after a running open and `persist()` call end, so it can wait
-   * as long as they do. The app never calls it; tests use it as a restart.
+   * as long as they do. The app calls it when the user changes (`setEventLogUser`).
    */
   async function close(): Promise<void> {
     await persisting;
@@ -127,8 +120,22 @@ export function createEventLog(userId: string) {
 
 export type EventLog = ReturnType<typeof createEventLog>;
 
-let shared: EventLog | undefined;
-/** The app-wide log. Created on first use, so importing this module opens no database. */
+let shared: { userId: string; log: EventLog } | undefined;
+
+/**
+ * Makes the app-wide log the log of this user, or of nobody (ADR-0002, "Local databases"
+ * rule 2). With no user, the app writes no learner event (docs/specs/progress.md section 10,
+ * rule 6). The promise ends when the database of the earlier user is closed.
+ */
+export function setEventLogUser(userId: string | null): Promise<void> {
+  if (shared && shared.userId === userId) return Promise.resolve();
+  const old = shared;
+  shared = userId === null ? undefined : { userId, log: createEventLog(userId) };
+  return old?.log.close() ?? Promise.resolve();
+}
+
+/** The log of the signed-in user. Throws when there is none. */
 export function getEventLog(): EventLog {
-  return (shared ??= createEventLog(LOCAL_PROFILE_ID));
+  if (!shared) throw new Error('event log: no user is signed in');
+  return shared.log;
 }

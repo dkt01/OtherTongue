@@ -15,6 +15,10 @@ export function parseHomePath(pathname: string): HomeRoute {
   return { tab: match[1] as Tab, selected: match[2] ?? null };
 }
 
+export const SIGN_IN_PATH = '/sign-in';
+export const SIGN_UP_PATH = '/sign-up';
+export const SETTINGS_PATH = '/settings';
+
 /** The address of the player for one lesson. */
 export const lessonPath = (lessonId: string) => `/lesson/${lessonId}`;
 

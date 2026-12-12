@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { ports } from './e2e/lib/ports';
 import { previewServer } from './e2e/lib/preview';
+import { signedIn } from './e2e/lib/signed-in';
 
 const { app: PORT, api: API_PORT, voiceCheck: VOICE_CHECK_PORT } = ports;
 const chromium = { ...devices['Desktop Chrome'] };
@@ -13,7 +14,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // Also in CI, so that the log shows each test and each TTI time.
   reporter: 'list',
-  use: { baseURL: `http://localhost:${PORT}` },
+  // Most tests start signed in: the app shows the sign-in page to anyone else.
+  use: { baseURL: `http://localhost:${PORT}`, storageState: signedIn(`http://localhost:${PORT}`) },
   projects: [
     {
       name: 'chromium',
@@ -21,11 +23,11 @@ export default defineConfig({
       // e2e/api/ needs the real API (playwright.api.config.ts).
       testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts', '**/e2e/api/**'],
     },
-    // The focus rules of the home screen also run in Firefox.
+    // The focus rules of the home screen and of the account screens also run in Firefox.
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
-      testMatch: '**/path-focus.spec.ts',
+      testMatch: ['**/path-focus.spec.ts', '**/e2e/auth.spec.ts'],
     },
     // After the other tests, so that they do not take CPU time from the measurement.
     {

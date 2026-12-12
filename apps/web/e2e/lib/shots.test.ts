@@ -55,7 +55,7 @@ describe('normalizeRoute', () => {
     },
   );
 
-  it.each(['scipt', 'lesson', 'lessons/a/b', 'script/A', 'settings', 'home/script'])(
+  it.each(['scipt', 'lesson', 'lessons/a/b', 'script/A', 'settings/x', 'home/script'])(
     'fails for the mistyped route %s',
     (route) => {
       expect(() => normalizeRoute(route)).toThrow('Not a route of the app');
