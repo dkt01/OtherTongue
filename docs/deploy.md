@@ -539,7 +539,9 @@ What Caddy does:
 - A missing file gets 404, never `index.html`.
 - It caches `/assets/*` for one year (`immutable`). It sets `no-cache` on `sw.js` and the other service worker files.
 - It sends `/api/*` to the API (`api:8080` on the `edge` network). It sends the client address to the API in `X-Forwarded-For` ([Client address](#client-address)).
-- It compresses responses. It adds the security headers of ADR-0004 section 5 and HSTS with `max-age=86400`.
+- It compresses responses. It adds the security headers of ADR-0004 section 5 and HSTS with `max-age=86400` to each response. The API does not set them.
+- It sets `Referrer-Policy: no-referrer` on `/reset-password` and `/verify-email`, and `strict-origin-when-cross-origin` on every other path.
+- It sets no `Cache-Control` on `/api/`. The API sets `Cache-Control: no-store` on each of its responses under `/api/`. So each header comes from one layer ([auth spec](specs/auth.md#511-origin-check-and-headers-bead-othertongue-uei38)).
 
 Set up the front proxy:
 

@@ -1,0 +1,32 @@
+<!-- A password field with "Show password", so the learner can check what they typed. -->
+<script lang="ts">
+  import Field from './Field.svelte';
+
+  let {
+    value = $bindable(),
+    autocomplete,
+    hint,
+    error,
+  }: {
+    value: string;
+    autocomplete: 'current-password' | 'new-password';
+    hint?: string;
+    error?: string;
+  } = $props();
+
+  let shown = $state(false);
+</script>
+
+<Field
+  id="password"
+  label="Password"
+  type={shown ? 'text' : 'password'}
+  {autocomplete}
+  required
+  autocapitalize="none"
+  spellcheck="false"
+  bind:value
+  {hint}
+  {error}
+/>
+<label class="check"><input type="checkbox" bind:checked={shown} />Show password</label>

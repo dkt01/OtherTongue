@@ -81,6 +81,8 @@ export async function addEvents(
     }
   }, events);
   await page.reload();
+  // The app has no event log until it read who is signed in. A page heading shows only after that.
+  await expect(h1(page)).toBeVisible();
 }
 
 export const completed = (...ids: string[]) =>

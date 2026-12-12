@@ -9,8 +9,7 @@
 mod common;
 
 use axum::http::StatusCode;
-use common::{Capture, request, send};
-use othertongue_api::state::AppState;
+use common::{Capture, request, send, state};
 use serde_json::json;
 use sqlx::PgPool;
 
@@ -28,7 +27,7 @@ async fn a_row_that_cannot_be_stored_is_logged_at_error(pool: PgPool) {
         .execute(&pool)
         .await
         .unwrap();
-    let app = othertongue_api::app(AppState::new(pool.clone()));
+    let app = othertongue_api::app(state(&pool));
 
     let body = json!({ "username": "marker-nobody", "password": "marker-password-9f3a7c" });
     let request = request("POST", "/api/v1/auth/login", Some(&body), None);

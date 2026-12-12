@@ -1,0 +1,307 @@
+/**
+ * Who is signed in on this device (ADR-0002 "Local databases" and "Shared devices and
+ * sign-out"; docs/specs/auth.md section 5).
+ *
+ * The device keeps the current user, so a start with no network keeps that user. The server
+ * then confirms the session when it can. A `401` does not sign the user out: it sets `expired`,
+ * and the app asks for a new sign-in. The local data stays.
+ */
+import { setEventLogUser, withTimeout } from '../events/log';
+import type { SessionInfo, SignupRequest } from '../api/client';
+import { authApi, failed, type AuthApi, type Result } from './api';
+import { readDevice, writeDevice, type DeviceStore } from './device';
+import { userData, type UserData } from './user-data';
+
+export interface CurrentUser {
+  userId: string;
+  username: string;
+}
+
+export type Status = 'loading' | 'error' | 'signedOut' | 'signedIn';
+
+/** What another tab must learn: the user of the device changed, or only the session. */
+export type Change = 'user' | 'session';
+
+export interface AuthDeps {
+  api: AuthApi;
+  device: DeviceStore;
+  users: UserData;
+  /** Tells the other tabs. */
+  announce: (change: Change) => void;
+}
+
+/** Wait before the next try of a sign-out that the server did not get. It doubles each time. */
+export const RETRY_MS = 30_000;
+const RETRY_MAX_MS = 10 * 60_000;
+
+export function createAuth({ api, device, users, announce }: AuthDeps) {
+  let status = $state<Status>('loading');
+  let user = $state.raw<CurrentUser | null>(null);
+  let expired = $state(false);
+  let deletionNotice = $state(false);
+  /** One sign-out request at a time, and a sign-in waits for it. */
+  let flushing = Promise.resolve();
+  /** True during a sign-in or a sign-up. Then no sign-out goes to the server. */
+  let entering = false;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let wait = RETRY_MS;
+  /** One clean-up of earlier users at a time. */
+  let cleaning = Promise.resolve();
+
+  function retryLater() {
+    clearTimeout(retry);
+    retry = setTimeout(() => void flushLogout(), wait);
+    wait = Math.min(wait * 2, RETRY_MAX_MS);
+  }
+
+  async function sendLogout(): Promise<void> {
+    try {
+      if ((await device.read()).pendingLogout) {
+        const result = await api.logout();
+        // `401`: the server has no such session any more.
+        if (!result.ok && result.failure.code !== 'unauthenticated') return retryLater();
+        await device.write({ pendingLogout: false });
+      }
+      wait = RETRY_MS;
+    } catch (error) {
+      console.warn('auth: cannot send the sign-out', error);
+      retryLater();
+    }
+  }
+
+  /** Sends a sign-out that the server did not get, for example after a sign-out offline. */
+  function flushLogout(): Promise<void> {
+    if (!entering) {
+      clearTimeout(retry);
+      flushing = flushing.then(sendLogout);
+    }
+    return flushing;
+  }
+
+  /**
+   * Runs a sign-in or a sign-up. A sign-out that waits goes first. None goes during the request:
+   * its answer would remove the cookie of the new session.
+   */
+  async function enter(work: () => Promise<Result<true>>): Promise<Result<true>> {
+    void flushLogout();
+    entering = true;
+    try {
+      await flushing;
+      // A failed send just set a timer.
+      clearTimeout(retry);
+      const result = await work();
+      if (!result.ok) retryLater();
+      return result;
+    } finally {
+      entering = false;
+    }
+  }
+
+  /**
+   * Deletes what earlier users left on the device (ADR-0002, "Shared devices and sign-out"). A
+   * failure stays on the list, for the next start, sign-in or sign-out.
+   */
+  function cleanUp(): Promise<void> {
+    const warn = (error: unknown) => console.warn('auth: cannot clear an earlier user', error);
+    cleaning = cleaning
+      .then(async () => {
+        const { userId, cleanUps } = await device.read();
+        for (const due of cleanUps) {
+          try {
+            // The data of the current user stays: they signed in again.
+            if (due.userId !== userId) {
+              await withTimeout(
+                due.keepUnsent ? users.keepOnlyUnsent(due.userId) : users.removeUser(due.userId),
+              );
+            }
+            await device.write({ cleaned: due.userId });
+          } catch (error) {
+            warn(error);
+          }
+        }
+      })
+      .catch(warn);
+    return cleaning;
+  }
+
+  /** Asks the server about the session of the current user. With no answer, nothing changes. */
+  async function refresh(): Promise<void> {
+    const asked = user;
+    if (!asked) return;
+    const result = await api.session();
+    if (user !== asked) return;
+    if (!result.ok) {
+      if (result.failure.code === 'unauthenticated') expired = true;
+      return;
+    }
+    // A session of another user is not a session of this one (ADR-0002, rule 3).
+    expired = result.value.user_id !== asked.userId;
+    if (expired || result.value.username === asked.username) return;
+    user = { userId: asked.userId, username: result.value.username };
+    await users.saveUsername(asked.userId, result.value.username).catch(() => undefined);
+  }
+
+  /** `prepare` runs first. Only the end-to-end build uses it. */
+  async function start(prepare?: () => Promise<void>): Promise<void> {
+    status = 'loading';
+    try {
+      await prepare?.();
+      const { userId } = await withTimeout(device.read());
+      if (userId === null) {
+        status = 'signedOut';
+        void flushLogout();
+      } else {
+        const username = await withTimeout(users.readUsername(userId)).catch(() => '');
+        await setEventLogUser(userId);
+        user = { userId, username };
+        status = 'signedIn';
+        void refresh();
+      }
+      void cleanUp();
+    } catch (error) {
+      console.warn('auth: cannot read the current user', error);
+      status = 'error';
+    }
+  }
+
+  /** Makes the user of a session the current user of the device. */
+  async function adopt(session: SessionInfo): Promise<Result<true>> {
+    const userId = session.user_id;
+    let previous: string | null;
+    try {
+      // A running clean-up can be of this user.
+      await cleaning;
+      previous = (await withTimeout(device.read())).userId;
+      const other = previous !== null && previous !== userId ? previous : null;
+      if (other) await setEventLogUser(null);
+      await withTimeout(users.saveUsername(userId, session.username));
+      await device.write({
+        userId,
+        pendingLogout: false,
+        cleaned: userId,
+        cleanUp: other ? { userId: other, keepUnsent: true } : undefined,
+      });
+    } catch (error) {
+      console.warn('auth: cannot save the current user', error);
+      if (user) await setEventLogUser(user.userId);
+      return failed('storage');
+    }
+    await cleanUp();
+    await setEventLogUser(userId);
+    user = { userId, username: session.username };
+    expired = false;
+    deletionNotice = session.deletion_notice === true;
+    status = 'signedIn';
+    announce(previous === userId ? 'session' : 'user');
+    return { ok: true, value: true };
+  }
+
+  function signIn(username: string, password: string): Promise<Result<true>> {
+    return enter(async () => {
+      const result = await api.login(username, password);
+      return result.ok ? adopt(result.value) : result;
+    });
+  }
+
+  /** The app is signed in only when the server says that there is a session. */
+  function signUp(body: SignupRequest): Promise<Result<true>> {
+    return enter(async () => {
+      const result = await api.signup(body);
+      if (!result.ok) return result;
+      // The answer set a new session cookie. An earlier sign-out would now end this session.
+      await device
+        .write({ pendingLogout: false })
+        .catch((error: unknown) => console.warn('auth: cannot save the sign-up', error));
+      const session = await api.session();
+      return session.ok ? adopt(session.value) : failed('sign_in_needed');
+    });
+  }
+
+  /** The number of unsynced changes, or `null` if the app cannot read it. */
+  async function unsynced(): Promise<number | null> {
+    if (!user) return 0;
+    return withTimeout(users.unsentCount(user.userId)).catch((error: unknown) => {
+      console.warn('auth: cannot count the unsynced changes', error);
+      return null;
+    });
+  }
+
+  /**
+   * Signs out and deletes the data of the user on this device. The caller asks first if the
+   * outbox is not empty. The sign-out is saved before the delete, so a failure or a closed tab
+   * cannot leave a signed-in app with no data: the delete then runs later. False if the sign-out
+   * cannot be saved: the user stays signed in.
+   */
+  async function signOut(): Promise<boolean> {
+    const current = user;
+    if (!current) return true;
+    try {
+      await setEventLogUser(null);
+      await device.write({
+        userId: null,
+        pendingLogout: true,
+        cleanUp: { userId: current.userId, keepUnsent: false },
+      });
+    } catch (error) {
+      console.warn('auth: cannot sign out', error);
+      await setEventLogUser(current.userId);
+      return false;
+    }
+    await cleanUp();
+    user = null;
+    expired = false;
+    deletionNotice = false;
+    status = 'signedOut';
+    announce('user');
+    void flushLogout();
+    return true;
+  }
+
+  return {
+    start,
+    refresh,
+    flushLogout,
+    signIn,
+    signUp,
+    unsynced,
+    signOut,
+    dismissNotice: () => (deletionNotice = false),
+    get status() {
+      return status;
+    },
+    get user() {
+      return user;
+    },
+    /** The server has no session for the current user. */
+    get expired() {
+      return expired;
+    },
+    /** True after a sign-in of an account with no verified email address (ADR-0004 section 9). */
+    get deletionNotice() {
+      return deletionNotice;
+    },
+  };
+}
+
+export type Auth = ReturnType<typeof createAuth>;
+
+let shared: Auth | undefined;
+
+/** The app-wide state. A change of the user in another tab loads this one again. */
+export function getAuth(): Auth {
+  if (shared) return shared;
+  const channel = 'BroadcastChannel' in globalThis ? new BroadcastChannel('ot-auth') : undefined;
+  const auth = createAuth({
+    api: authApi,
+    device: { read: readDevice, write: writeDevice },
+    users: userData,
+    announce: (change) => channel?.postMessage(change),
+  });
+  if (channel) {
+    // A new session of the same user needs no new load.
+    channel.onmessage = ({ data }) =>
+      data === 'session' ? void auth.refresh() : location.reload();
+  }
+  shared = auth;
+  return auth;
+}

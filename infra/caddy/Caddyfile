@@ -25,16 +25,27 @@
 # One site on an internal port. Any Host header is served: the front proxy selects the host name.
 :8081 {
 	# Response headers (ADR-0004 section 5, ADR-0005 section 3). HSTS: 1 day until the hosting is stable.
-	# The front proxy must not add a second Strict-Transport-Security header.
+	# The front proxy must not add a second Strict-Transport-Security header. The API sets none of
+	# these, and Caddy sets no Cache-Control on /api (docs/specs/auth.md section 5.11).
 	header {
 		Strict-Transport-Security "max-age=86400"
 		Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 		X-Content-Type-Options "nosniff"
-		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), publickey-credentials-get=(self), publickey-credentials-create=(self)"
 		Cross-Origin-Opener-Policy "same-origin"
-		-Server
 	}
+	# On its own line: a delete defers its whole block, and Caddy does not run a deferred block on its
+	# own error responses (a 404 or a 502), so those would have no security header.
+	header -Server
+
+	# The pages that a link in a mail opens send no referrer. The two matchers exclude each other, so
+	# the order in which Caddy runs `header` directives does not matter.
+	# A fetch in the default `cors` mode still sends the real Origin from these pages. Other modes and
+	# form posts can send `Origin: null`, which the API refuses (docs/specs/auth.md section 5.11, rule 6).
+	@mail_link path /reset-password /verify-email
+	header @mail_link Referrer-Policy "no-referrer"
+	@not_mail_link not path /reset-password /verify-email
+	header @not_mail_link Referrer-Policy "strict-origin-when-cross-origin"
 
 	# Send /api to the API. Same origin, so the API needs no CORS (ADR-0004 section 5).
 	# Without header_up, Caddy sends the front proxy address as the rightmost X-Forwarded-For value.

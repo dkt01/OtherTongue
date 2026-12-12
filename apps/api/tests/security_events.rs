@@ -8,9 +8,8 @@ mod common;
 
 use axum::Router;
 use axum::http::StatusCode;
-use common::{Reply, json_request, login, request, send, session_cookie, set_cookie};
+use common::{Reply, json_request, login, request, send, session_cookie, set_cookie, state};
 use othertongue_api::auth::invite::{self, ValidDays};
-use othertongue_api::state::AppState;
 use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -86,7 +85,7 @@ async fn break_the_log(pool: &PgPool) {
 
 #[sqlx::test]
 async fn each_request_writes_one_row_without_a_name_or_a_secret(pool: PgPool) {
-    let app = othertongue_api::app(AppState::new(pool.clone()));
+    let app = othertongue_api::app(state(&pool));
     let code = invite_code(&pool).await;
 
     let signed_up = sign_up(&app, &code, USERNAME).await;
@@ -133,7 +132,7 @@ async fn each_request_writes_one_row_without_a_name_or_a_secret(pool: PgPool) {
 
 #[sqlx::test]
 async fn a_refused_sign_up_writes_no_row(pool: PgPool) {
-    let app = othertongue_api::app(AppState::new(pool.clone()));
+    let app = othertongue_api::app(state(&pool));
     let first = invite_code(&pool).await;
     assert_eq!(
         sign_up(&app, &first, USERNAME).await.status,
@@ -155,7 +154,7 @@ async fn a_refused_sign_up_writes_no_row(pool: PgPool) {
 
 #[sqlx::test]
 async fn a_sign_up_that_cannot_write_its_row_keeps_nothing(pool: PgPool) {
-    let app = othertongue_api::app(AppState::new(pool.clone()));
+    let app = othertongue_api::app(state(&pool));
     let code = invite_code(&pool).await;
     break_the_log(&pool).await;
 
@@ -169,7 +168,7 @@ async fn a_sign_up_that_cannot_write_its_row_keeps_nothing(pool: PgPool) {
 
 #[sqlx::test]
 async fn a_failed_insert_stops_a_sign_in_and_changes_no_other_answer(pool: PgPool) {
-    let app = othertongue_api::app(AppState::new(pool.clone()));
+    let app = othertongue_api::app(state(&pool));
     let code = invite_code(&pool).await;
     let signed_up = sign_up(&app, &code, USERNAME).await;
     let cookie = session_cookie(&signed_up);

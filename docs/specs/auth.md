@@ -374,6 +374,7 @@ The page `/reset-password` reads the token from the URL fragment. It removes the
 3. Caddy sets the security headers of ADR-0004 section 5 and HSTS on each response ([`infra/caddy/Caddyfile`](../../infra/caddy/Caddyfile)). The API does not set them. Caddy does not set `Cache-Control` on `/api/`. So each header comes from one layer.
 4. Caddy sets `Referrer-Policy: no-referrer` on the paths `/reset-password` and `/verify-email`, in place of the default value.
 5. For local development and the end-to-end tests, `OT_PUBLIC_ORIGIN` is the origin of the web app in the browser (for example the Vite server), not the API address.
+6. The web app sends each API change (a method other than `GET` or `HEAD`) with `fetch` in its default `cors` mode. It does not use `mode: 'same-origin'`, `mode: 'no-cors'` or a native form post. From a page with `Referrer-Policy: no-referrer` (rule 4), those can send `Origin: null`, which rule 1 refuses.
 
 ## 6. Rate limits and the hash queue (bead OtherTongue-uei.39)
 

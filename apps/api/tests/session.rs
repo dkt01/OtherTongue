@@ -8,14 +8,13 @@ mod common;
 use std::time::{Duration, Instant};
 
 use axum::Router;
-use axum::http::{StatusCode, header};
-use common::{Reply, login, request, send, session_cookie, set_cookie};
+use axum::http::{HeaderValue, StatusCode, header};
+use common::{Reply, login, request, send, session_cookie, set_cookie, state};
 use othertongue_api::auth::cookie::CookieConfig;
 use othertongue_api::auth::password::{HashQueue, NewPassword};
 use othertongue_api::auth::role;
 use othertongue_api::auth::username::Username;
 use othertongue_api::auth::users;
-use othertongue_api::state::AppState;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -28,7 +27,7 @@ const SESSION_COOKIE: &str = "__Host-ot_session";
 const DEVICE_COOKIE: &str = "__Host-ot_device";
 
 fn app(pool: &PgPool) -> Router {
-    othertongue_api::app(AppState::new(pool.clone()))
+    othertongue_api::app(state(pool))
 }
 
 /// An account that exists with `PASSWORD`, made without the sign-up route.
@@ -157,10 +156,17 @@ async fn the_cookie_attributes_match_adr_0004(pool: PgPool) {
 #[sqlx::test]
 async fn local_development_uses_plain_cookie_names_without_secure(pool: PgPool) {
     add_user(&pool, "ravi").await;
-    let state = AppState::new(pool.clone())
-        .with_cookies(CookieConfig::from_origin("http://localhost:5173"));
+    let origin = "http://localhost:5173";
+    let state = state(&pool)
+        .with_cookies(CookieConfig::from_origin(origin))
+        .with_public_origin(origin);
     let local = othertongue_api::app(state);
-    let reply = login(local.clone(), "ravi", PASSWORD, None).await;
+    let body = json!({ "username": "ravi", "password": PASSWORD });
+    let mut request = request("POST", LOGIN, Some(&body), None);
+    request
+        .headers_mut()
+        .insert(header::ORIGIN, HeaderValue::from_static(origin));
+    let reply = send(local.clone(), request).await;
     let (pair, session) = set_cookie(&reply, "ot_session").unwrap();
     assert!(!session.contains("Secure"), "{session}");
     assert!(session.contains("HttpOnly") && session.contains("SameSite=Lax"));
@@ -229,7 +235,7 @@ async fn an_account_without_a_password_cannot_sign_in(pool: PgPool) {
 async fn each_sign_in_runs_exactly_one_verification_except_a_too_long_password(pool: PgPool) {
     add_user(&pool, "ravi").await;
     let queue = HashQueue::default();
-    let app = othertongue_api::app(AppState::new(pool.clone()).with_hash_queue(queue.clone()));
+    let app = othertongue_api::app(state(&pool).with_hash_queue(queue.clone()));
     let cases = [
         ("ravi", PASSWORD, StatusCode::OK, 1),
         ("ravi", "not the password", StatusCode::UNAUTHORIZED, 1),
@@ -254,7 +260,7 @@ async fn each_sign_in_runs_exactly_one_verification_except_a_too_long_password(p
 async fn a_full_hash_queue_gives_503_busy_and_no_session(pool: PgPool) {
     add_user(&pool, "ravi").await;
     let queue = HashQueue::new(0, Duration::from_millis(20));
-    let app = othertongue_api::app(AppState::new(pool.clone()).with_hash_queue(queue));
+    let app = othertongue_api::app(state(&pool).with_hash_queue(queue));
     let reply = login(app, "ravi", PASSWORD, None).await;
     assert_eq!(reply.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(error(&reply), "busy");
@@ -267,7 +273,7 @@ async fn a_full_hash_queue_gives_503_busy_and_no_session(pool: PgPool) {
 async fn an_unknown_user_and_a_wrong_password_take_the_same_time(pool: PgPool) {
     add_user(&pool, "ravi").await;
     let queue = HashQueue::default();
-    let app = othertongue_api::app(AppState::new(pool.clone()).with_hash_queue(queue.clone()));
+    let app = othertongue_api::app(state(&pool).with_hash_queue(queue.clone()));
     // The first request pays for set-up (the dummy hash, the first connection).
     othertongue_api::auth::password::warm_up().unwrap();
     login(app.clone(), "ravi", "warm up", None).await;
@@ -709,6 +715,31 @@ async fn a_sign_up_with_a_session_cookie_ends_that_session(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn sign_in_and_sign_out_from_another_origin_change_nothing(pool: PgPool) {
+    add_user(&pool, "ravi").await;
+    let cookies = cookie_header(&login(app(&pool), "ravi", PASSWORD, None).await);
+    let body = json!({ "username": "ravi", "password": PASSWORD });
+    for (path, body, cookie) in [
+        (LOGIN, body, None),
+        (LOGOUT, json!({}), Some(cookies.as_str())),
+    ] {
+        let mut request = request("POST", path, Some(&body), cookie);
+        request.headers_mut().insert(
+            header::ORIGIN,
+            HeaderValue::from_static("https://evil.example.test"),
+        );
+        let reply = send(app(&pool), request).await;
+        assert_eq!(reply.status, StatusCode::FORBIDDEN, "{path}");
+        assert_eq!(error(&reply), "bad_origin");
+        assert!(!reply.headers.contains_key(header::SET_COOKIE), "{path}");
+    }
+    // No new session, and the old one is still there.
+    assert_eq!(session_count(&pool).await, 1);
+    let current = get_session(app(&pool), Some(&cookies)).await;
+    assert_eq!(current.status, StatusCode::OK);
+}
+
+#[sqlx::test]
 async fn the_openapi_document_describes_the_session_routes(pool: PgPool) {
     let document = send(
         app(&pool),
@@ -731,11 +762,13 @@ async fn the_openapi_document_describes_the_session_routes(pool: PgPool) {
     };
     assert_eq!(
         statuses(LOGIN, "post"),
-        ["200", "400", "401", "413", "415", "422", "500", "503"]
+        [
+            "200", "400", "401", "403", "413", "415", "422", "500", "503"
+        ]
     );
     assert_eq!(
         statuses(LOGOUT, "post"),
-        ["204", "400", "401", "413", "415", "422", "500"]
+        ["204", "400", "401", "403", "413", "415", "422", "500"]
     );
     assert_eq!(statuses(SESSION, "get"), ["200", "400", "401", "500"]);
     let scheme = &document["components"]["securitySchemes"]["session_cookie"];

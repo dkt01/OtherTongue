@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { ports } from './e2e/lib/ports';
+import { previewServer } from './e2e/lib/preview';
+import { signedIn } from './e2e/lib/signed-in';
 
 const { app: PORT, api: API_PORT, voiceCheck: VOICE_CHECK_PORT } = ports;
 const chromium = { ...devices['Desktop Chrome'] };
@@ -12,14 +14,20 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // Also in CI, so that the log shows each test and each TTI time.
   reporter: 'list',
-  use: { baseURL: `http://localhost:${PORT}` },
+  // Most tests start signed in: the app shows the sign-in page to anyone else.
+  use: { baseURL: `http://localhost:${PORT}`, storageState: signedIn(`http://localhost:${PORT}`) },
   projects: [
-    { name: 'chromium', use: chromium, testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts'] },
-    // The focus rules of the home screen also run in Firefox.
+    {
+      name: 'chromium',
+      use: chromium,
+      // e2e/api/ needs the real API (playwright.api.config.ts).
+      testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts', '**/e2e/api/**'],
+    },
+    // The focus rules of the home screen and of the account screens also run in Firefox.
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
-      testMatch: '**/path-focus.spec.ts',
+      testMatch: ['**/path-focus.spec.ts', '**/e2e/auth.spec.ts'],
     },
     // After the other tests, so that they do not take CPU time from the measurement.
     {
@@ -42,13 +50,8 @@ export default defineConfig({
       url: `http://127.0.0.1:${API_PORT}`,
       reuseExistingServer: false,
     },
-    {
-      command: `npx vite build --mode e2e --outDir dist-e2e && npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
-      url: `http://localhost:${PORT}`,
-      reuseExistingServer: false,
-      // The preview server forwards /api to the stub, not to a real API.
-      env: { OT_API_URL: `http://127.0.0.1:${API_PORT}` },
-    },
+    // The preview server forwards /api to the stub, not to a real API.
+    previewServer(PORT, `http://127.0.0.1:${API_PORT}`),
     // The device voice check page (voice-check/), a separate static site.
     {
       command: `npm run build:voice-check && npx vite preview --config voice-check/vite.config.ts --port ${VOICE_CHECK_PORT} --strictPort`,

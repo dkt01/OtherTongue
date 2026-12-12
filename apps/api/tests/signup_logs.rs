@@ -9,9 +9,8 @@
 mod common;
 
 use axum::http::StatusCode;
-use common::{Capture, json_request, send};
+use common::{Capture, json_request, send, state};
 use othertongue_api::auth::invite::{self, ValidDays};
-use othertongue_api::state::AppState;
 use serde_json::json;
 use sqlx::PgPool;
 
@@ -29,7 +28,7 @@ async fn no_secret_reaches_the_log(pool: PgPool) {
             .with_writer(capture.clone())
             .finish(),
     );
-    let app = othertongue_api::app(AppState::new(pool.clone()));
+    let app = othertongue_api::app(state(&pool));
     let code = invite::create(&pool, ValidDays::default())
         .await
         .unwrap()

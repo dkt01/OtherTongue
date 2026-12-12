@@ -101,6 +101,7 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     othertongue_api::auth::session::spawn_cleanup(pool.clone());
     let state = AppState::new(pool)
         .with_cookies(CookieConfig::from_origin(&config.public_origin))
+        .with_public_origin(config.public_origin.clone())
         .with_mail(mail)
         .with_min_app_build(config.min_app_build);
     axum::serve(listener, othertongue_api::app(state))

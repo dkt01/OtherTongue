@@ -23,6 +23,10 @@ pub enum ApiError {
     /// (ADR-0015 section 4). The app keeps its data and asks for an update.
     #[error("update required")]
     UpdateRequired,
+    /// A state-changing request from another origin, or with no `Origin`
+    /// header (`docs/specs/auth.md` section 5.11).
+    #[error("bad origin")]
+    BadOrigin,
     /// No route has this path.
     #[error("not found")]
     NotFound,
@@ -96,6 +100,7 @@ impl ApiError {
         match self {
             // 400, not 410: no client may confuse it with `410 account_deleted`.
             Self::UpdateRequired => (StatusCode::BAD_REQUEST, "update_required"),
+            Self::BadOrigin => (StatusCode::FORBIDDEN, "bad_origin"),
             Self::NotFound => (StatusCode::NOT_FOUND, "not_found"),
             Self::MethodNotAllowed => (StatusCode::METHOD_NOT_ALLOWED, "method_not_allowed"),
             Self::BadRequest => (StatusCode::BAD_REQUEST, "bad_request"),
@@ -228,6 +233,7 @@ mod tests {
     async fn each_error_has_a_status_and_a_code() {
         let cases = [
             (ApiError::UpdateRequired, 400, "update_required"),
+            (ApiError::BadOrigin, 403, "bad_origin"),
             (ApiError::NotFound, 404, "not_found"),
             (ApiError::MethodNotAllowed, 405, "method_not_allowed"),
             (ApiError::BadRequest, 400, "bad_request"),

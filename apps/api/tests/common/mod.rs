@@ -7,7 +7,9 @@ use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
+use othertongue_api::state::AppState;
 use serde_json::Value;
+use sqlx::PgPool;
 use tower::ServiceExt;
 use tracing_subscriber::fmt::MakeWriter;
 
@@ -15,6 +17,18 @@ use tracing_subscriber::fmt::MakeWriter;
 /// section 4).
 #[allow(dead_code)]
 pub const BUILD: &str = "5000";
+
+/// The origin of the app in tests. A state-changing request needs it in the
+/// `Origin` header, and the state of the app must have it.
+#[allow(dead_code)]
+pub const ORIGIN: &str = "https://app.example.test";
+
+/// The state that the server has for `pool`, with the public origin that the
+/// requests of these helpers name.
+#[allow(dead_code)]
+pub fn state(pool: &PgPool) -> AppState {
+    AppState::new(pool.clone()).with_public_origin(ORIGIN)
+}
 
 /// A response, read in full.
 #[allow(dead_code)]
@@ -45,13 +59,14 @@ pub fn json_request(body: &Value) -> Request<Body> {
         .method("POST")
         .uri("/api/v1/auth/signup")
         .header("OT-App-Build", BUILD)
+        .header(header::ORIGIN, ORIGIN)
         .header(header::CONTENT_TYPE, "application/json")
         .body(Body::from(body.to_string()))
         .unwrap()
 }
 
 /// A request to an `/api/v1/` route. `cookie` is the value of the `Cookie`
-/// header. A body is sent as JSON.
+/// header. A body is sent as JSON. The request has the `Origin` of the app.
 #[allow(dead_code)]
 pub fn request(
     method: &str,
@@ -62,7 +77,8 @@ pub fn request(
     let mut builder = Request::builder()
         .method(method)
         .uri(uri)
-        .header("OT-App-Build", BUILD);
+        .header("OT-App-Build", BUILD)
+        .header(header::ORIGIN, ORIGIN);
     if let Some(cookie) = cookie {
         builder = builder.header(header::COOKIE, cookie);
     }
