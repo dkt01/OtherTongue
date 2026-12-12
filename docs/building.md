@@ -141,7 +141,7 @@ The check runs before authentication and before the API reads the body. A path w
 
 ## API client
 
-`packages/api-client` (`@othertongue/api-client`) generates the TypeScript client from the OpenAPI document ([ADR-0001](adr/0001-technology-stack.md)). The generator is `@hey-api/openapi-ts`. The app does not import the client yet.
+`packages/api-client` (`@othertongue/api-client`) generates the TypeScript client from the OpenAPI document ([ADR-0001](adr/0001-technology-stack.md)). The generator is `@hey-api/openapi-ts`. The app does not import the client yet. When it does, the client must use `guardedFetch` from `apps/web/src/lib/pwa/update-needed.svelte.ts` as its `fetch` option, so that a refused build stops sync (["Update needed"](#update-needed)).
 
 The client sends the `OT-App-Build` header on every request. `packages/api-client/src/runtime-config.ts` sets it, and `openapi-ts.config.ts` makes the generated client call it. The value is `__APP_BUILD__`, the [build number](#build-number) that the Vite config of the web app defines. A bundler that does not define it gets an error when it loads the client. Do not set the header anywhere else.
 
@@ -331,7 +331,21 @@ A new version waits until the user taps "Reload" (`registerType: 'prompt'`, [ADR
 
 The new worker deletes the old precache files, and the server does not keep them. So the app loads the code of a lesson as soon as it sees a new version. This code is in `apps/web/src/lib/player/LessonPlayer.svelte` and `apps/web/src/lib/path/load.ts`. A tab that another tab updated can then still open a lesson. To add another lazy chunk, list it in `apps/web/src/main.ts`.
 
-A device that has a build from before this change has no notice. Its new worker waits until all tabs of the app close. Settings has no update button yet. Design uei.42 plans one under "About".
+A device that has a build from before this change has no notice. On that device, the new worker waits until all tabs of the app close. Settings has no update button yet. Design uei.42 plans one under "About".
+
+### Update needed
+
+When the server refuses the build (`400 {"error": "update_required"}`, [ADR-0015](adr/0015-api-versioning.md) sections 4 and 5), the app stops sync. It keeps the outbox and local data and does not sign the user out. The API client does not use `guardedFetch` (`apps/web/src/lib/pwa/update-needed.svelte.ts`) yet, so until it does, a refusal does not stop sync. The client bead (OtherTongue-jm9) and the sync loop (OtherTongue-uei.47) must use it as `fetch` and treat `UpdateNeededError` as "stop". Pack downloads do not use it. After one refusal `guardedFetch` sends no more requests until the page loads again, and it throws `UpdateNeededError`. A sync or auth client must treat that error as "stop", not as a network failure to retry. It holds only an in-memory flag, so a build that starts again gets a new refusal and the flag comes back.
+
+The home screen shows the notice "Update needed" in place of "Update ready" (`UpdateNeededNotice.svelte`). It has no "Later" button. The words and the button depend on what the app finds when it asks for a new version (`update-needed-text.ts`, `checkNow` in `update.svelte.ts`):
+
+| Case | Button |
+|---|---|
+| A new version waits | "Load new version" (the same worker update as "Reload") |
+| While the check runs | "Checking…". The button stays in the page with `aria-disabled="true"`, so the focus stays, and it ignores presses. |
+| No newer version exists | "Check again". The text says that no newer version is ready yet, and asks the user to close and open the app later, then check again. |
+| No service worker controls the page | "Load new version". It loads the page again, which gets the new build from the network. If a worker controls the page, the check waits for its registration. |
+| The check fails, for example offline | "Check again". The text says the new version could not be loaded and asks the user to check the connection. The check runs again when the device comes back online. A new worker that fails to install, or takes more than 30 seconds (`INSTALL_WAIT_MS`), counts as a failed check. |
 
 The test `apps/web/e2e/update.spec.ts` makes a second build with the Vite API and swaps what a small server serves. The helper `apps/web/e2e/lib/releases.ts` builds the second release in a temporary folder, so the test needs no other setup. Handle `versionchange` in each new Dexie schema version. Old and new tabs now run side by side (bead OtherTongue-r1ok).
 

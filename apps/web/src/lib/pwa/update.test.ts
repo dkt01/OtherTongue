@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CHECK_EVERY_MS, createAppUpdate, RELOAD_FALLBACK_MS } from './update.svelte';
+import {
+  CHECK_EVERY_MS,
+  createAppUpdate,
+  INSTALL_WAIT_MS,
+  RELOAD_FALLBACK_MS,
+} from './update.svelte';
 
 class FakeWorker extends EventTarget {
   messages: unknown[] = [];
@@ -302,5 +307,98 @@ describe('with no service worker', () => {
     container.register.mockRejectedValue(new Error('blocked'));
     expect((await start(container)).visible).toBe(false);
     expect(warn).toHaveBeenCalledOnce();
+  });
+});
+
+describe('checking now (for "Update needed")', () => {
+  it('answers "ready" at once when a new version waits', async () => {
+    const container = installed();
+    container.registration.waiting = new FakeWorker('installed');
+    const update = await start(container);
+    container.registration.update.mockClear();
+    expect(await update.checkNow()).toBe('ready');
+    expect(container.registration.update).not.toHaveBeenCalled();
+  });
+
+  it('answers "none" when the check finds nothing newer', async () => {
+    const update = await start(installed());
+    expect(await update.checkNow()).toBe('none');
+    expect(update.ready).toBe(false);
+  });
+
+  it('answers "unreachable" when the check fails, for example offline', async () => {
+    const container = installed();
+    const update = await start(container);
+    container.registration.update.mockRejectedValue(new TypeError('Failed to fetch'));
+    expect(await update.checkNow()).toBe('unreachable');
+  });
+
+  it('waits for a new version to install, then answers "ready"', async () => {
+    const container = installed();
+    const update = await start(container);
+    container.registration.update.mockImplementation(async () => {
+      container.registration.find();
+    });
+    const answer = update.checkNow();
+    await vi.advanceTimersByTimeAsync(0);
+    container.registration.finishInstall();
+    expect(await answer).toBe('ready');
+    expect(update.ready).toBe(true);
+  });
+
+  it('answers "unreachable" when the new version fails to install', async () => {
+    const container = installed();
+    const update = await start(container);
+    container.registration.update.mockImplementation(async () => {
+      container.registration.find();
+    });
+    const answer = update.checkNow();
+    await vi.advanceTimersByTimeAsync(0);
+    container.registration.installing!.become('redundant');
+    expect(await answer).toBe('unreachable');
+  });
+
+  it('answers "unreachable" when the install takes too long', async () => {
+    const container = installed();
+    const update = await start(container);
+    container.registration.update.mockImplementation(async () => {
+      container.registration.find();
+    });
+    const answer = update.checkNow();
+    await vi.advanceTimersByTimeAsync(INSTALL_WAIT_MS + 1);
+    expect(await answer).toBe('unreachable');
+  });
+
+  it('answers "ready" with no service worker, and "reload" then loads the page', async () => {
+    const update = createAppUpdate({ container: undefined, reloadPage });
+    await update.start(whenReady);
+    expect(await update.checkNow()).toBe('ready');
+    update.reload();
+    expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
+  it('waits for a registration that resolves late when a worker controls the page', async () => {
+    const container = installed();
+    let resolve: (r: FakeRegistration) => void = () => {};
+    container.register.mockImplementation(
+      () => new Promise<FakeRegistration>((r) => (resolve = r)),
+    );
+    const update = createAppUpdate({
+      container: container as unknown as ServiceWorkerContainer,
+      reloadPage,
+    });
+    void update.start(whenReady);
+    const answer = update.checkNow();
+    resolve(container.registration);
+    expect(await answer).toBe('none');
+    expect(container.registration.update).toHaveBeenCalled();
+  });
+
+  it('answers "unreachable" when the registration fails and a worker controls the page', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const container = installed();
+    container.register.mockRejectedValue(new Error('blocked'));
+    const update = await start(container);
+    expect(await update.checkNow()).toBe('unreachable');
   });
 });

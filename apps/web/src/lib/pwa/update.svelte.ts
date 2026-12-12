@@ -13,6 +13,13 @@ export const CHECK_EVERY_MS = 60 * 60 * 1000;
 /** After "Reload", the page loads again after this time, even if the worker did not activate. */
 export const RELOAD_FALLBACK_MS = 3000;
 
+/** "Check now" waits this long for a new worker to install. */
+export const INSTALL_WAIT_MS = 30_000;
+
+/** What "check now" found. `unreachable`: the check failed, for example with no network.
+ * `ready` with no service worker: a page load is the way to the new build. */
+export type CheckResult = 'ready' | 'none' | 'unreachable';
+
 export interface UpdateEnvironment {
   /** `navigator.serviceWorker`. A browser or a page with no service worker has none. */
   container: ServiceWorkerContainer | undefined;
@@ -23,6 +30,8 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
   let ready = $state(false);
   let dismissed = $state(false);
   let registration: ServiceWorkerRegistration | undefined;
+  /** The pending registration of `start`. It never rejects. */
+  let registering: Promise<void> | undefined;
   let onready: () => void = () => {};
   let started = false;
   let reloading = $state(false);
@@ -81,12 +90,15 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
         if (controlled) found();
         controlled = true;
       });
-      try {
-        registration = await container.register('/sw.js', { scope: '/' });
-      } catch (error) {
-        console.warn('update: cannot register the service worker', error);
-        return;
-      }
+      registering = container.register('/sw.js', { scope: '/' }).then(
+        (found) => {
+          registration = found;
+        },
+        (error) => {
+          console.warn('update: cannot register the service worker', error);
+        },
+      );
+      await registering;
       // A browser that blocks service workers can answer with nothing.
       const current = registration;
       if (!current) return;
@@ -96,6 +108,51 @@ export function createAppUpdate({ container, reloadPage }: UpdateEnvironment) {
       lookForWaiting();
       document.addEventListener('visibilitychange', check);
       setInterval(check, CHECK_EVERY_MS);
+    },
+
+    /** True when a new version waits, also after "Later". */
+    get ready() {
+      return ready;
+    },
+
+    /**
+     * Asks for a new version now, for "Update needed" (update-needed.svelte.ts). It does not need
+     * the tab to be visible. It answers after a new version has installed, or after it is clear
+     * that none will.
+     */
+    async checkNow(): Promise<CheckResult> {
+      if (ready) return 'ready';
+      // No service worker controls the page: a plain page load gets the new build from the
+      // network. `reload` does it.
+      if (!container || !container.controller) return 'ready';
+      // A worker controls the page, but the registration is not there yet. Wait for it.
+      await registering;
+      if (!registration) return 'unreachable';
+      try {
+        await registration.update();
+      } catch {
+        return 'unreachable';
+      }
+      const worker = registration.installing;
+      if (worker && worker.state === 'installing') {
+        const timedOut = await new Promise<boolean>((resolve) => {
+          const done = () => {
+            if (worker.state === 'installing') return;
+            worker.removeEventListener('statechange', done);
+            clearTimeout(timer);
+            resolve(false);
+          };
+          const timer = setTimeout(() => {
+            worker.removeEventListener('statechange', done);
+            resolve(true);
+          }, INSTALL_WAIT_MS);
+          worker.addEventListener('statechange', done);
+        });
+        // An install that fails ends as "redundant". Then the new version is not there to load.
+        if (timedOut || (worker.state as ServiceWorkerState) === 'redundant') return 'unreachable';
+      }
+      lookForWaiting();
+      return ready ? 'ready' : 'none';
     },
 
     /** True from the tap on "Reload" until the page loads again. */

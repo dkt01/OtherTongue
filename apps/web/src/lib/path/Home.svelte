@@ -6,7 +6,9 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { updatePack } from '../packs/startup';
+  import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
+  import { updateNeeded } from '../pwa/update-needed.svelte';
   import HelperSwitches, { type Helpers } from '../player/HelperSwitches.svelte';
   import Icon from '../player/Icon.svelte';
   import { getSettings } from '../settings/settings.svelte';
@@ -312,7 +314,11 @@
   </a>
   <Masthead />
   {#if wide}<Tabs {tab} onpick={pickTab} />{/if}
-  <UpdateNotice onlater={() => void focus('heading', 'lesson-heading')} />
+  {#if updateNeeded.active}
+    <UpdateNeededNotice />
+  {:else}
+    <UpdateNotice onlater={() => void focus('heading', 'lesson-heading')} />
+  {/if}
   <main id="content" tabindex="-1" data-focus="content">
     {#if phase !== 'ready'}
       <div class="page">
