@@ -1,0 +1,333 @@
+//! Server-side sessions and known devices (`docs/specs/auth.md` sections 4.2,
+//! 4.5 and 7).
+//!
+//! The database keeps the SHA-256 hash of each token, never the token.
+
+use std::time::Duration;
+
+use sqlx::{PgConnection, PgPool};
+use tokio::task::JoinHandle;
+use uuid::Uuid;
+
+use crate::auth::cookie::RequestCookies;
+use crate::auth::token::Token;
+use crate::error::ApiError;
+
+/// How often the cleanup task runs (section 4.5).
+const CLEANUP_EVERY: Duration = Duration::from_secs(60 * 60);
+
+/// How the user proved who they are. The values of the `auth_method` column.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AuthMethod {
+    /// A password: sign-up and sign-in.
+    Password,
+}
+
+impl AuthMethod {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Password => "password",
+        }
+    }
+}
+
+/// The tokens of a session that was just started. The caller sets both cookies.
+#[derive(Debug)]
+pub struct Started {
+    /// The new session token.
+    pub session: Token,
+    /// The new known-device token.
+    pub device: Token,
+}
+
+/// Start a session for `user_id` in the transaction of `conn`
+/// (`docs/specs/auth.md` section 7.1).
+///
+/// 1. With `rotate`, delete the session of the request cookie, if there is one.
+/// 2. Insert a new session.
+/// 3. Delete the known device of the request cookie if it is of the same user,
+///    and insert a new one.
+/// 4. Set `last_sign_in_at`.
+pub async fn start(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    method: AuthMethod,
+    request: &RequestCookies,
+    rotate: bool,
+) -> Result<Started, ApiError> {
+    let session = Token::generate().map_err(|err| ApiError::Internal(Box::new(err)))?;
+    let device = Token::generate().map_err(|err| ApiError::Internal(Box::new(err)))?;
+
+    if let (true, Some(old)) = (rotate, &request.session) {
+        sqlx::query!("DELETE FROM sessions WHERE id_hash = $1", old.hash())
+            .execute(&mut *conn)
+            .await?;
+    }
+    sqlx::query!(
+        "INSERT INTO sessions (id_hash, user_id, expires_at, auth_method)
+         VALUES ($1, $2, now() + interval '90 days', $3)",
+        session.hash(),
+        user_id,
+        method.name(),
+    )
+    .execute(&mut *conn)
+    .await?;
+    if let Some(old) = &request.device {
+        sqlx::query!(
+            "DELETE FROM known_devices WHERE token_hash = $1 AND user_id = $2",
+            old.hash(),
+            user_id,
+        )
+        .execute(&mut *conn)
+        .await?;
+    }
+    sqlx::query!(
+        "INSERT INTO known_devices (token_hash, user_id) VALUES ($1, $2)",
+        device.hash(),
+        user_id,
+    )
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query!(
+        "UPDATE users SET last_sign_in_at = now() WHERE id = $1",
+        user_id
+    )
+    .execute(&mut *conn)
+    .await?;
+    Ok(Started { session, device })
+}
+
+/// Delete the session with this token hash. A repeat deletes nothing.
+pub async fn delete(pool: &PgPool, id_hash: &[u8]) -> Result<(), sqlx::Error> {
+    sqlx::query!("DELETE FROM sessions WHERE id_hash = $1", id_hash)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// What the cleanup removed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Removed {
+    /// Expired or idle sessions.
+    pub sessions: u64,
+    /// Known devices not used for 30 days.
+    pub known_devices: u64,
+}
+
+/// Delete what `docs/specs/auth.md` section 4.5 lists, except the email
+/// tokens (another bead adds that statement). Both statements use the
+/// database clock.
+pub async fn cleanup(pool: &PgPool) -> Result<Removed, sqlx::Error> {
+    let sessions = sqlx::query!(
+        "DELETE FROM sessions
+         WHERE expires_at <= now() OR last_seen_at <= now() - interval '30 days'"
+    )
+    .execute(pool)
+    .await?
+    .rows_affected();
+    let known_devices = sqlx::query!(
+        "DELETE FROM known_devices WHERE last_sign_in_at <= now() - interval '30 days'"
+    )
+    .execute(pool)
+    .await?
+    .rows_affected();
+    Ok(Removed {
+        sessions,
+        known_devices,
+    })
+}
+
+/// Run [`cleanup`] now and then each hour, until the runtime stops. A failure
+/// goes to the log at `error`, and the task tries again at the next hour.
+pub fn spawn_cleanup(pool: PgPool) -> JoinHandle<()> {
+    tokio::spawn(async move {
+        let mut every = tokio::time::interval(CLEANUP_EVERY);
+        every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        loop {
+            // The first tick is at once: the cleanup runs at start.
+            every.tick().await;
+            match cleanup(&pool).await {
+                Ok(removed) => tracing::info!(
+                    sessions = removed.sessions,
+                    known_devices = removed.known_devices,
+                    "cleanup done"
+                ),
+                Err(err) => tracing::error!(%err, "cleanup failed"),
+            }
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::auth::users::tests::add;
+
+    async fn sessions(pool: &PgPool) -> i64 {
+        sqlx::query_scalar!(r#"SELECT count(*) AS "n!" FROM sessions"#)
+            .fetch_one(pool)
+            .await
+            .unwrap()
+    }
+
+    async fn devices(pool: &PgPool) -> i64 {
+        sqlx::query_scalar!(r#"SELECT count(*) AS "n!" FROM known_devices"#)
+            .fetch_one(pool)
+            .await
+            .unwrap()
+    }
+
+    async fn start_for(pool: &PgPool, user: Uuid, request: &RequestCookies) -> Started {
+        let mut tx = pool.begin().await.unwrap();
+        let started = start(&mut tx, user, AuthMethod::Password, request, true)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        started
+    }
+
+    #[sqlx::test]
+    async fn a_session_stores_hashes_and_expires_after_90_days(pool: PgPool) {
+        let user = add(&pool, "ravi").await.unwrap();
+        let started = start_for(&pool, user, &RequestCookies::default()).await;
+        let row = sqlx::query!(
+            "SELECT id_hash, auth_method,
+                    expires_at - created_at = interval '90 days' AS \"ninety!\"
+             FROM sessions WHERE user_id = $1",
+            user
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(row.id_hash, started.session.hash());
+        assert_ne!(row.id_hash, started.session.expose().as_bytes());
+        assert_eq!(row.auth_method, "password");
+        assert!(row.ninety);
+        let device: Vec<u8> = sqlx::query_scalar("SELECT token_hash FROM known_devices")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(device, started.device.hash());
+    }
+
+    #[sqlx::test]
+    async fn the_old_session_and_known_device_of_the_user_are_replaced(pool: PgPool) {
+        let user = add(&pool, "ravi").await.unwrap();
+        let first = start_for(&pool, user, &RequestCookies::default()).await;
+        let request = RequestCookies {
+            session: Some(first.session),
+            device: Some(first.device),
+        };
+        start_for(&pool, user, &request).await;
+        assert_eq!(sessions(&pool).await, 1);
+        assert_eq!(devices(&pool).await, 1);
+    }
+
+    #[sqlx::test]
+    async fn the_known_device_of_another_user_stays(pool: PgPool) {
+        let ravi = add(&pool, "ravi").await.unwrap();
+        let asha = add(&pool, "asha").await.unwrap();
+        let first = start_for(&pool, ravi, &RequestCookies::default()).await;
+        let request = RequestCookies {
+            session: None,
+            device: Some(first.device),
+        };
+        start_for(&pool, asha, &request).await;
+        assert_eq!(devices(&pool).await, 2);
+    }
+
+    #[sqlx::test]
+    async fn deleting_a_user_deletes_the_sessions(pool: PgPool) {
+        let user = add(&pool, "ravi").await.unwrap();
+        start_for(&pool, user, &RequestCookies::default()).await;
+        sqlx::query!("DELETE FROM users WHERE id = $1", user)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert_eq!(sessions(&pool).await, 0);
+        assert_eq!(devices(&pool).await, 0);
+    }
+
+    #[sqlx::test]
+    async fn the_cleanup_removes_old_rows_and_keeps_current_ones(pool: PgPool) {
+        let user = add(&pool, "ravi").await.unwrap();
+        for _ in 0..4 {
+            start_for(&pool, user, &RequestCookies::default()).await;
+        }
+        // One expired, one idle for 30 days, one idle for 29 days, one current.
+        let ids: Vec<Vec<u8>> = sqlx::query_scalar("SELECT id_hash FROM sessions ORDER BY id_hash")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+        sqlx::query!(
+            "UPDATE sessions SET expires_at = now() - interval '1 second' WHERE id_hash = $1",
+            ids[0]
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query!(
+            "UPDATE sessions SET last_seen_at = now() - interval '30 days' WHERE id_hash = $1",
+            ids[1]
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query!(
+            "UPDATE sessions SET last_seen_at = now() - interval '29 days' WHERE id_hash = $1",
+            ids[2]
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        // 4 devices, one of them idle for 30 days.
+        sqlx::query!(
+            "UPDATE known_devices SET last_sign_in_at = now() - interval '30 days'
+             WHERE token_hash = (SELECT token_hash FROM known_devices LIMIT 1)"
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let removed = cleanup(&pool).await.unwrap();
+        assert_eq!(
+            removed,
+            Removed {
+                sessions: 2,
+                known_devices: 1
+            }
+        );
+        assert_eq!(sessions(&pool).await, 2);
+        assert_eq!(devices(&pool).await, 3);
+        // A repeat removes nothing.
+        let removed = cleanup(&pool).await.unwrap();
+        assert_eq!(
+            removed,
+            Removed {
+                sessions: 0,
+                known_devices: 0
+            }
+        );
+    }
+
+    #[sqlx::test]
+    async fn the_cleanup_task_runs_at_start(pool: PgPool) {
+        let user = add(&pool, "ravi").await.unwrap();
+        start_for(&pool, user, &RequestCookies::default()).await;
+        sqlx::query!("UPDATE sessions SET expires_at = now() - interval '1 day'")
+            .execute(&pool)
+            .await
+            .unwrap();
+        let task = spawn_cleanup(pool.clone());
+        let mut left = 1;
+        for _ in 0..100 {
+            left = sessions(&pool).await;
+            if left == 0 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        task.abort();
+        assert_eq!(left, 0);
+    }
+}

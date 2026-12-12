@@ -200,7 +200,7 @@ jobs:
           printf 'postgres://%s:%s@%s:5432/othertongue\n' app ci-only db > "$secret"
           chmod 644 "$secret"
           id=$(docker run -d --network "$network" --read-only --cap-drop ALL --security-opt no-new-privileges \
-            -e OT_DATABASE_URL_FILE=/run/secrets/database-url -v "$secret:/run/secrets/database-url:ro" \
+            -e OT_DATABASE_URL_FILE=/run/secrets/database-url -e OT_PUBLIC_ORIGIN=https://app.example.test -v "$secret:/run/secrets/database-url:ro" \
             -p 127.0.0.1::8080 api-test)
           port=$(docker port "$id" 8080/tcp | sed 's/.*://')
           docker top "$id" -eo uid,pid | awk 'NR > 1 { if ($1 != 10001) exit 1; found = 1 } END { if (!found) exit 1 }'
@@ -296,7 +296,7 @@ jobs:
           DATABASE_URL="$APP_DATABASE_URL" sqlx migrate revert --source apps/api/migrations --target-version 0
           printf '%s\n' "$APP_DATABASE_URL" > "$RUNNER_TEMP/database-url"
           cargo build --locked
-          OT_DATABASE_URL_FILE="$RUNNER_TEMP/database-url" ./target/debug/othertongue-api &
+          OT_DATABASE_URL_FILE="$RUNNER_TEMP/database-url" OT_PUBLIC_ORIGIN=https://app.example.test ./target/debug/othertongue-api &
           api=$!
           trap 'kill "$api"' EXIT
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \

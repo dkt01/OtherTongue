@@ -2,6 +2,7 @@
 
 use std::process::ExitCode;
 
+use othertongue_api::auth::cookie::CookieConfig;
 use othertongue_api::auth::invite::ValidDays;
 use othertongue_api::cli::{self, Command};
 use othertongue_api::config::{CommandConfig, Config};
@@ -92,7 +93,11 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
 
     let listener = tokio::net::TcpListener::bind(config.addr).await?;
     tracing::info!(addr = %config.addr, "listening");
+    // Make the dummy password hash now, so no sign-in pays for it.
+    othertongue_api::auth::password::warm_up();
+    othertongue_api::auth::session::spawn_cleanup(pool.clone());
     let state = AppState::new(pool)
+        .with_cookies(CookieConfig::from_origin(&config.public_origin))
         .with_mail(mail)
         .with_min_app_build(config.min_app_build);
     axum::serve(listener, othertongue_api::app(state))

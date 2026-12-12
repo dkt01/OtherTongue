@@ -26,6 +26,9 @@ pub struct Config {
     /// Oldest app build that the API accepts (`OT_MIN_APP_BUILD`). `None`
     /// accepts every build (ADR-0015 section 4).
     pub min_app_build: Option<u64>,
+    /// Public origin of the app (`OT_PUBLIC_ORIGIN`), without a trailing slash.
+    /// Required. It sets the cookie names and attributes, and the links in mail.
+    pub public_origin: String,
 }
 
 /// How the SMTP connection is secured (`OT_SMTP_TLS`).
@@ -146,7 +149,8 @@ impl Config {
 
         let json_logs = read_json_logs(&lookup)?;
         let database_url = read_database_url(&lookup, &read_file)?;
-        let mail = read_mail(&lookup, &read_file)?;
+        let public_origin = read_public_origin(&lookup)?;
+        let mail = read_mail(&lookup, &read_file, &public_origin)?;
         let min_app_build = read_min_app_build(&lookup)?;
 
         Ok(Self {
@@ -155,6 +159,7 @@ impl Config {
             database_url,
             mail,
             min_app_build,
+            public_origin,
         })
     }
 }
@@ -258,6 +263,19 @@ fn read_secret_file(
     Ok(value.trim_end_matches(['\r', '\n']).to_string())
 }
 
+/// Read `OT_PUBLIC_ORIGIN`. It is required for every start
+/// (`docs/specs/auth.md` section 7.1).
+fn read_public_origin(lookup: &impl Fn(&str) -> Option<String>) -> Result<String, ConfigError> {
+    match lookup("OT_PUBLIC_ORIGIN").filter(|v| !v.trim().is_empty()) {
+        Some(raw) => parse_public_origin(&raw),
+        None => Err(ConfigError {
+            var: "OT_PUBLIC_ORIGIN",
+            reason: "not set; the cookies and the links in mail need the public origin of the app"
+                .into(),
+        }),
+    }
+}
+
 /// Check `OT_PUBLIC_ORIGIN` and return it without a trailing slash. It must be
 /// an origin: scheme and host (and port) only. Plain `http` is for loopback.
 fn parse_public_origin(raw: &str) -> Result<String, ConfigError> {
@@ -308,6 +326,7 @@ fn is_loopback_host(host: &str) -> bool {
 fn read_mail(
     lookup: &impl Fn(&str) -> Option<String>,
     read_file: &impl Fn(&str) -> std::io::Result<String>,
+    public_origin: &str,
 ) -> Result<Option<MailConfig>, ConfigError> {
     let get = |name: &str| lookup(name).filter(|v| !v.trim().is_empty());
     let Some(host) = get("OT_SMTP_HOST") else {
@@ -406,16 +425,6 @@ fn read_mail(
         .map(|raw| mailbox("OT_MAIL_REPLY_TO", &raw))
         .transpose()?;
 
-    let public_origin = match get("OT_PUBLIC_ORIGIN") {
-        Some(raw) => parse_public_origin(&raw)?,
-        None => {
-            return Err(ConfigError {
-                var: "OT_PUBLIC_ORIGIN",
-                reason: "not set; mail links need the public origin of the app".into(),
-            });
-        }
-    };
-
     Ok(Some(MailConfig {
         host,
         port,
@@ -423,7 +432,7 @@ fn read_mail(
         credentials,
         from,
         reply_to,
-        public_origin,
+        public_origin: public_origin.to_owned(),
     }))
 }
 
@@ -451,7 +460,10 @@ mod tests {
 
     /// `vars` plus a valid database URL file.
     fn with(vars: &[(&str, &str)]) -> Result<Config, ConfigError> {
-        let mut all = vec![("OT_DATABASE_URL_FILE", "url-file")];
+        let mut all = vec![
+            ("OT_DATABASE_URL_FILE", "url-file"),
+            ("OT_PUBLIC_ORIGIN", "https://app.example.test"),
+        ];
         all.extend_from_slice(vars);
         load(&all, URL)
     }
@@ -511,7 +523,10 @@ mod tests {
 
     #[test]
     fn database_url_comes_from_the_file_without_the_newline() {
-        let vars = [("OT_DATABASE_URL_FILE", "url-file")];
+        let vars = [
+            ("OT_DATABASE_URL_FILE", "url-file"),
+            ("OT_PUBLIC_ORIGIN", "https://app.example.test"),
+        ];
         let c = load(&vars, &format!("{URL}\r\n")).unwrap();
         assert_eq!(c.database_url.expose(), URL);
         let other = "postgresql://localhost/db";
@@ -520,7 +535,10 @@ mod tests {
 
     #[test]
     fn database_url_file_can_start_with_a_byte_order_mark() {
-        let vars = [("OT_DATABASE_URL_FILE", "url-file")];
+        let vars = [
+            ("OT_DATABASE_URL_FILE", "url-file"),
+            ("OT_PUBLIC_ORIGIN", "https://app.example.test"),
+        ];
         let c = load(&vars, &format!("\u{feff}{URL}\n")).unwrap();
         assert_eq!(c.database_url.expose(), URL);
     }
@@ -562,10 +580,22 @@ mod tests {
             .iter()
             .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
             .collect();
-        read_mail(&|k| map.get(k).cloned(), &|path| match path {
-            "pw-file" => Ok(password.to_string()),
-            _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
-        })
+        let lookup = |k: &str| map.get(k).cloned();
+        // The server reads the origin first and passes it on. A test without
+        // an origin gets a valid one.
+        let origin = if map.contains_key("OT_PUBLIC_ORIGIN") {
+            read_public_origin(&lookup)?
+        } else {
+            "https://app.example.test".to_string()
+        };
+        read_mail(
+            &lookup,
+            &|path| match path {
+                "pw-file" => Ok(password.to_string()),
+                _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
+            },
+            &origin,
+        )
     }
 
     const MAIL_BASE: [(&str, &str); 3] = [
@@ -640,9 +670,22 @@ mod tests {
         let mut vars = MAIL_BASE.to_vec();
         vars.retain(|(k, _)| *k != "OT_MAIL_FROM");
         assert_eq!(mail(&vars, "").unwrap_err().var, "OT_MAIL_FROM");
-        let mut vars = MAIL_BASE.to_vec();
-        vars.retain(|(k, _)| *k != "OT_PUBLIC_ORIGIN");
-        assert_eq!(mail(&vars, "").unwrap_err().var, "OT_PUBLIC_ORIGIN");
+    }
+
+    #[test]
+    fn the_public_origin_is_required_also_without_mail() {
+        let vars = [("OT_DATABASE_URL_FILE", "url-file")];
+        let err = load(&vars, URL).unwrap_err();
+        assert_eq!(err.var, "OT_PUBLIC_ORIGIN");
+        assert!(err.to_string().contains("not set"), "{err}");
+        // A blank value counts as not set.
+        let vars = [
+            ("OT_DATABASE_URL_FILE", "url-file"),
+            ("OT_PUBLIC_ORIGIN", " "),
+        ];
+        assert_eq!(load(&vars, URL).unwrap_err().var, "OT_PUBLIC_ORIGIN");
+        let c = with(&[("OT_PUBLIC_ORIGIN", "http://localhost:5173/")]).unwrap();
+        assert_eq!(c.public_origin, "http://localhost:5173");
     }
 
     #[test]

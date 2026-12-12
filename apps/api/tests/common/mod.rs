@@ -50,6 +50,47 @@ pub fn json_request(body: &Value) -> Request<Body> {
         .unwrap()
 }
 
+/// A request to an `/api/v1/` route. `cookie` is the value of the `Cookie`
+/// header. A body is sent as JSON.
+#[allow(dead_code)]
+pub fn request(
+    method: &str,
+    uri: &str,
+    body: Option<&Value>,
+    cookie: Option<&str>,
+) -> Request<Body> {
+    let mut builder = Request::builder()
+        .method(method)
+        .uri(uri)
+        .header("OT-App-Build", BUILD);
+    if let Some(cookie) = cookie {
+        builder = builder.header(header::COOKIE, cookie);
+    }
+    match body {
+        Some(body) => builder
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body.to_string())),
+        None => builder.body(Body::empty()),
+    }
+    .unwrap()
+}
+
+/// The `name=value` pair of the `Set-Cookie` header for `name`, and the whole
+/// header text.
+#[allow(dead_code)]
+pub fn set_cookie(reply: &Reply, name: &str) -> Option<(String, String)> {
+    reply
+        .headers
+        .get_all(header::SET_COOKIE)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .find(|text| text.starts_with(&format!("{name}=")))
+        .map(|text| {
+            let pair = text.split(';').next().unwrap_or_default().to_owned();
+            (pair, text.to_owned())
+        })
+}
+
 /// A writer that keeps what the log layer prints.
 #[allow(dead_code)]
 #[derive(Clone, Default)]

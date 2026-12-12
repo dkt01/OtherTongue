@@ -55,6 +55,72 @@ pub async fn create(
     })
 }
 
+/// What sign-in needs to know about an account.
+pub struct LoginAccount {
+    /// ID of the account.
+    pub id: Uuid,
+    /// The name as the user typed it.
+    pub username_display: String,
+    /// PHC string. `None` for an account with no password.
+    pub password_hash: Option<String>,
+    /// The roles of the account.
+    pub roles: Vec<String>,
+    /// `true` when the account has no verified email address.
+    pub deletion_notice: bool,
+}
+
+impl std::fmt::Debug for LoginAccount {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("LoginAccount(<redacted>)")
+    }
+}
+
+/// Read the account with this canonical username, with its roles.
+pub async fn find_for_login(
+    conn: &mut PgConnection,
+    canonical: &str,
+) -> Result<Option<LoginAccount>, sqlx::Error> {
+    let row = sqlx::query!(
+        r#"SELECT u.id, u.username_display, u.password_hash,
+                  (u.email IS NULL) AS "deletion_notice!",
+                  COALESCE(array_agg(r.role ORDER BY r.role) FILTER (WHERE r.role IS NOT NULL),
+                           ARRAY[]::text[]) AS "roles!"
+           FROM users u
+           LEFT JOIN user_roles r ON r.user_id = u.id
+           WHERE u.username_canonical = $1
+           GROUP BY u.id"#,
+        canonical,
+    )
+    .fetch_optional(conn)
+    .await?;
+    Ok(row.map(|row| LoginAccount {
+        id: row.id,
+        username_display: row.username_display,
+        password_hash: row.password_hash,
+        roles: row.roles,
+        deletion_notice: row.deletion_notice,
+    }))
+}
+
+/// Store a new hash for an account whose stored hash has old parameters. It
+/// changes nothing if the hash is no longer `old` (a parallel change wins).
+pub async fn replace_password_hash(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    old: &str,
+    new: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "UPDATE users SET password_hash = $3 WHERE id = $1 AND password_hash = $2",
+        user_id,
+        old,
+        new,
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
 /// Keep an address that waits for verification (`docs/specs/auth.md` section
 /// 5.2, step 5.4). The caller makes the address lowercase. Another bead adds
 /// the verification.

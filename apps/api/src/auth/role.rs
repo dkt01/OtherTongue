@@ -34,6 +34,15 @@ impl Role {
     }
 }
 
+impl Role {
+    /// The role with this name in the `roles` table, if there is one.
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Self::Student, Self::Teacher, Self::Admin, Self::Reviewer]
+            .into_iter()
+            .find(|role| role.name() == name)
+    }
+}
+
 /// The role that sign-up gives. The handler and the database write both use it.
 pub const SIGN_UP_ROLE: Role = Role::Student;
 

@@ -54,12 +54,13 @@ The admin command [`invite create`](deploy.md#make-an-invite-code) reads only `O
 | `OT_LOG_FORMAT` | `text` or `json`. Use `json` in containers. | `text` | `json` | No |
 | `OT_MIN_APP_BUILD` | Oldest app build that the API accepts: 1 to 15 digits, no leading zero, no sign. A request under `/api/v1/` from a lower build gets `400 update_required`. An empty value is not valid. Never set it higher than the build number of the deployed web app, or every user gets "Update needed" ([ADR-0015](adr/0015-api-versioning.md) section 4, rule 5). See [App build check](building.md#app-build-check). | none (every valid build) | `420` | No |
 | `RUST_LOG` | Log filter. The API uses `info` if the value is not a valid filter. | `info` | `othertongue_api=debug` | No |
+| `OT_PUBLIC_ORIGIN` | Public origin of the app, as the browser sees it: a scheme and a host (and a port), with no path, query, fragment, user name or password. It must be `https`, except for `localhost` and loopback addresses. The API uses it for the names and attributes of the session cookies: with `https` the cookies are `__Host-ot_session` and `__Host-ot_device` with `Secure`, and with `http` on `localhost` they are `ot_session` and `ot_device` without `Secure` ([auth spec](specs/auth.md#71-cookies)). Links in mail start with it. The reset link is `<origin>/reset-password#token=...` and the verification link is `<origin>/verify-email#token=...`. A blank value counts as not set. | none (required, also when mail is off) | `https://app.example.net` | No |
 
-Sign-in and sessions have no settings yet.
+Sign-in and sessions have no other settings. The lifetimes of sessions and cookies are fixed ([auth spec](specs/auth.md#7-cookies-and-sessions)). A background task deletes expired sessions at start and then each hour.
 
 ## Mail
 
-Mail is for password reset, email verification and security notices ([ADR-0004](adr/0004-authentication-and-sessions.md) section 3). Without `OT_SMTP_HOST` the API starts with a warning, mail is off, and the email endpoints return `503 email_unavailable`. The API then ignores the other variables in this table. With it, `OT_MAIL_FROM` and `OT_PUBLIC_ORIGIN` are required. A blank value counts as not set. In the Compose stack, set these variables in the stack environment, except `OT_SMTP_PASSWORD_FILE` ([Compose stack](#compose-stack)). The API never logs these values, and it logs no address and no token from a mail.
+Mail is for password reset, email verification and security notices ([ADR-0004](adr/0004-authentication-and-sessions.md) section 3). Without `OT_SMTP_HOST` the API starts with a warning, mail is off, and the email endpoints return `503 email_unavailable`. The API then ignores the other variables in this table. With it, `OT_MAIL_FROM` is required, and so is `OT_PUBLIC_ORIGIN` ([API](#api)). A blank value counts as not set. In the Compose stack, set these variables in the stack environment, except `OT_SMTP_PASSWORD_FILE` ([Compose stack](#compose-stack)). The API never logs these values, and it logs no address and no token from a mail.
 
 The mail limits are not settings. See [Mail limits and operations](building.md#mail-limits-and-operations). The DNS records for mail are in [deploy.md](deploy.md).
 
@@ -73,7 +74,6 @@ The mail limits are not settings. See [Mail limits and operations](building.md#m
 | `OT_SMTP_PASSWORD_FILE` | Path of a file that holds the SMTP password. No variable holds the password ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 7). | none | `/run/secrets/smtp_password` | No (the file is secret) |
 | `OT_MAIL_FROM` | Sender of every mail: an address, or `Name <address>`. The relay must accept this sender. | none (required with `OT_SMTP_HOST`) | `Other Tongue <noreply@mail.example.net>` | No |
 | `OT_MAIL_REPLY_TO` | Address for the `Reply-To` header. | none | `help@example.net` | No |
-| `OT_PUBLIC_ORIGIN` | Public origin of the app: a scheme and a host (and a port), with no path, query, fragment, user name or password. It must be `https`, except for `localhost` and loopback addresses. Links in mail start with it. The reset link is `<origin>/reset-password#token=...` and the verification link is `<origin>/verify-email#token=...`. | none (required with `OT_SMTP_HOST`, and always in the [Compose stack](#compose-stack)) | `https://app.example.net` | No |
 
 ## Web app and landing site
 
@@ -125,9 +125,9 @@ These are the settings of `infra/dns/update.sh` ([DNS updater](deploy.md#dns-upd
 | `OT_SMTP_PASSWORD_SECRET_PATH` | Absolute path of the file with the SMTP password on the Docker host. Compose mounts it as `/run/secrets/smtp_password`. Set it when you set `OT_SMTP_USER` ([Turn on mail](deploy.md#turn-on-mail)). | `/dev/null` (an empty file) | `/replace/with/absolute/path/to/smtp-password` | No (the file is secret) |
 | `OT_EDGE_SUBNET_PREFIX` | First three numbers of the `/24` subnet of the network between Caddy and the API. Caddy has the address `.2` in it. Set it only if Docker says that the subnet overlaps another one. | `172.30.80` | `172.30.90` | No |
 
-The Compose file also passes these variables to the API. Their rows are in [Mail](#mail):
+The Compose file also passes these variables to the API. Their rows are in [API](#api) and [Mail](#mail):
 
-- `OT_PUBLIC_ORIGIN`. The stack requires it, also when mail is off.
+- `OT_PUBLIC_ORIGIN` (in [API](#api)). The API and the stack require it, also when mail is off.
 - `OT_SMTP_HOST`, `OT_SMTP_PORT`, `OT_SMTP_TLS`, `OT_SMTP_ALLOW_PLAINTEXT`, `OT_SMTP_USER`, `OT_MAIL_FROM` and `OT_MAIL_REPLY_TO`. They are optional. Mail is off without `OT_SMTP_HOST`.
 
 The Compose file sets these variables of the services itself, so do not set them in the stack environment:

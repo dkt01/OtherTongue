@@ -10,7 +10,7 @@ use std::time::Duration;
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
-use common::{BUILD, Reply, json_request, send};
+use common::{BUILD, Reply, json_request, send, set_cookie};
 use othertongue_api::auth::invite::{self, InviteCode, ValidDays};
 use othertongue_api::auth::password::HashQueue;
 use othertongue_api::state::AppState;
@@ -74,8 +74,17 @@ async fn a_valid_sign_up_makes_the_account_with_the_student_role_and_uses_the_in
     let reply = sign_up(app(&pool), &invite, "  Ravi ", PASSWORD).await;
 
     assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.body);
-    // No session exists yet, so no cookie either.
-    assert!(!reply.headers.contains_key(header::SET_COOKIE));
+    // The sign-up starts a session: both cookies (section 5.1, after uei.37).
+    assert_eq!(reply.headers.get_all(header::SET_COOKIE).iter().count(), 2);
+    assert!(set_cookie(&reply, "__Host-ot_session").is_some());
+    assert!(set_cookie(&reply, "__Host-ot_device").is_some());
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM sessions")
+            .fetch_one(&pool)
+            .await
+            .unwrap(),
+        1
+    );
     assert_eq!(reply.headers[header::CACHE_CONTROL], "no-store");
     let session = &reply.body["session"];
     assert_eq!(session["username"], "Ravi");
@@ -456,7 +465,7 @@ async fn the_openapi_document_describes_sign_up(pool: PgPool) {
         ]
     );
     let description = operation["description"].as_str().unwrap();
-    assert!(description.contains("sets no cookie"));
+    assert!(description.contains("session cookie"));
     assert_eq!(
         operation["responses"]["503"]["headers"]["Retry-After"]["schema"]["type"],
         "integer"
