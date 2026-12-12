@@ -61,9 +61,13 @@ Use these Dexie databases:
 |---|---|---|
 | `ot-content` (one for each device) | `packs`, `packItems`, `activePacks`, `device` | Pack versions with their state: `staging`, `ready` or `retired`. Content items keyed by pack version and stable item ID. The pointer from each pack ID to its active version. The `device` table holds the current user pointer. |
 | `ot-user-<userId>` (one for each user who signed in on the device) | `events`, `outbox`, `kv` | The local copy of the user's event log; IDs of events that the server has not acknowledged; device ID, sync cursor, last sync time, `persist()` result and personal app settings |
-| `ot-settings` (one for each device) | `kv` | Device and keyboard preferences only (keyboard mode, panel hidden, hint seen). It survives sign-out. It holds no personal data. Personal settings go in `kv` of `ot-user-<userId>`. Keys use the prefix `setting:`. |
+| `ot-settings` (one for each device) | `kv` | Device and keyboard preferences only (keyboard mode, panel hidden, hint seen, color choice). It survives sign-out. It holds no personal data. Personal settings go in `kv` of `ot-user-<userId>`. Keys use the prefix `setting:`. |
 
 Amended 2026-12-06 (uei.11). The human approved this in chat on 2026-12-06. The amendment adds the `ot-settings` row, adds sentences to sign-out rule 5, rewords the `ot-user-<userId>` row and rule 2, and changes the table lead-in from "Use two kinds of Dexie database:" to "Use these Dexie databases:".
+
+The app also keeps one value in `localStorage`: the key `otTheme`. It is a copy of the color choice in `ot-settings`, so that the first paint has the chosen colors. It holds only `light` or `dark` (the choice "System" removes it), so it holds no personal data. It survives sign-out, and every user of the device shares it.
+
+Amended 2026-12-12 (gi70). The human approved this in chat on 2026-12-12. The amendment adds the `otTheme` paragraph above, adds the color choice to the `ot-settings` row and to sign-out rule 5, and adds `otTheme` to rule 5.
 
 Rules:
 
@@ -201,7 +205,7 @@ Rules:
 2. **Maximum age.** A database that waits for its user has a maximum age. After that age, the app deletes it. The value is 18 months (Q6).
 3. **Sign-out.** If the outbox is empty, delete the database of the user. If the outbox is not empty, ask the user to confirm the loss of unsynced events. Delete the database only after the user confirms.
 4. **Cancelled sign-out.** If the user cancels, the user stays signed in. Nothing is deleted.
-5. **What sign-out deletes.** The user database, including `kv`. No Cache Storage cache holds personal data now (see "Service worker caching"). If a later feature adds one, sign-out deletes it too. Content packs and their caches stay, because they hold no personal data. `ot-settings` stays too. It holds only device and keyboard preferences (mode, panel hidden, hint seen). Every user of the device shares it.
+5. **What sign-out deletes.** The user database, including `kv`. No Cache Storage cache holds personal data now (see "Service worker caching"). If a later feature adds one, sign-out deletes it too. Content packs and their caches stay, because they hold no personal data. `ot-settings` stays too. It holds only device and keyboard preferences (mode, panel hidden, hint seen, color choice). Every user of the device shares it. The `localStorage` key `otTheme` stays too.
 6. **Limit.** A database that waits for a sign-in stays on the device. A person with access to the browser developer tools can read it. The UI never shows it to another user.
 
 ### Account deletion

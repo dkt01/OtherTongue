@@ -2,8 +2,8 @@
  * The color choice (design/OtherTongue-uei.42, "Color choice"). It is per device and not synced.
  *
  * The setting `theme` of `ot-settings` is the source of truth. public/theme.js applies a choice
- * to the page and keeps the `localStorage` copy for the first paint. That copy is a deviation
- * from ADR-0002, "Local databases": the comment in theme.js says why.
+ * to the page and keeps the `localStorage` copy for the first paint (ADR-0002,
+ * "Local databases").
  */
 import type { Theme } from './definitions';
 import { getSettings, type SettingsStore } from './settings.svelte';
