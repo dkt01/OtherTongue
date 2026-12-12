@@ -49,6 +49,8 @@ const cite =
   (tree: Tree) =>
     void verification(rec(tree, file)).evidence.push(evidence(extra));
 
+/** These tests add answered rows in one change. Drop the expected batch file rule 5 error for them. */
+const withoutNewAnswer = (list: string[]) => list.filter((l) => !/a new row has an answer/.test(l));
 const rowWarnings = (warnings: Parameters<typeof lines>[0]) =>
   lines(warnings).filter((line) => /names no script or kin path/.test(line));
 
@@ -84,7 +86,10 @@ describe('new evidence cites an answered row of the base (change rule 6)', () =>
       },
       (base) => batch(base, [['B3-01', 'కన్ను and బావ?']]),
     );
-    assertOneError(result.errorLines, /evidence\[0\]\.item: .*has no row B3-02 in the base/);
+    assertOneError(
+      withoutNewAnswer(result.errorLines),
+      /evidence\[0\]\.item: .*has no row B3-02 in the base/,
+    );
   });
 
   test('a batch file that is not in the base is an error', () => {
@@ -93,7 +98,7 @@ describe('new evidence cites an answered row of the base (change rule 6)', () =>
       cite(FILES.bava)(head);
     });
     assertOneError(
-      result.errorLines,
+      withoutNewAnswer(result.errorLines),
       /evidence\[0\]\.batch: .*review\/2026-12-09-batch3\.md is not in the base/,
     );
   });

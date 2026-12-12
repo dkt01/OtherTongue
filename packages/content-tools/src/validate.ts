@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readBase } from './base.ts';
 import { loadBatches } from './batches.ts';
+import { checkBatchFiles } from './check-batch-files.ts';
 import { checkChanges } from './check-changes.ts';
 import { checkIds } from './check-ids.ts';
 import { checkKin } from './check-kin.ts';
@@ -346,6 +347,7 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
   checkCourse(corpus, report);
   checkLessons(corpus, report);
   if (base) checkChanges(corpus, shipped, base, report, opts.migrationsDir);
+  if (base) checkBatchFiles(opts.root, set, base, report);
   checkAudio({ root: opts.root, corpus, batches: set, report, base, repoDir: opts.repoDir });
   errors.push(...report.errors);
 
