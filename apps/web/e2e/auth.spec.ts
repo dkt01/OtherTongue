@@ -97,10 +97,13 @@ test.describe('with nobody signed in', () => {
     await signInButton(page).click();
     const notice = page.getByText('Your account has no verified email address.');
     await expect(notice).toBeVisible();
-    const after = await h1(page).evaluate(
-      (heading) =>
+    // One step: the home screen draws a new heading when the course is loaded.
+    const after = await page.evaluate(
+      () =>
         !!(
-          heading.compareDocumentPosition(document.querySelector('.notice')!) &
+          document
+            .querySelector('h1')!
+            .compareDocumentPosition(document.querySelector('.notice')!) &
           Node.DOCUMENT_POSITION_FOLLOWING
         ),
     );
