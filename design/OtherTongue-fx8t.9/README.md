@@ -16,8 +16,8 @@ The human's first goal is that the portal is easy for the reviewer. These rules 
 - The portal opens straight at the next item. There is no start screen.
 - No message says she stopped too early. Progress counts what she did.
 - No choice is selected at the start. The order of the choices is random each time.
-- Not sure and Skip are always in view.
-- On a spelling item, romanization and the Latin part of the example stay hidden until part 2 (the main spelling) is answered. The Telugu and the English meaning show from the start. Romanization shown above the question would bias her answer. Other item types show romanization as usual.
+- Not sure and Skip stay in view while she scrolls. A has a fixed bar at the bottom. C has a sticky row at the foot of the card. B has a sticky row at the top of the open item. The mockups were checked in the phone frame on the long screens 3, 4 and 8.
+- On a spelling item, romanization and the romanized part of the example stay hidden until part 2 (the main spelling) is answered. The Telugu and the English meaning show from the start. Romanization shown above the question would bias her answer. List rows never show romanization for a spelling item. The romanization chip is absent on a spelling item by design: only the English chip shows. The build must announce the reveal after part 2 in the live region ("Romanization is now shown"). Other item types show romanization as usual. My answers (screens 11 and 12) shows the spelling she chose, which is her own answer.
 - All touch targets are 48 by 48 px or more.
 - Telugu is large. Romanization, English, how formal the word is, and one example sit near it. The phrase item has no example, because the phrase is already a full sentence. She can hide romanization and English.
 
@@ -31,7 +31,7 @@ Open a file in a browser. Each file is static and self-contained. The Telugu fon
 | [option-b.html](option-b.html) | B: Queue list, items open in place |
 | [option-c.html](option-c.html) | C: Card stack, tap to answer |
 
-**Checks run.** Playwright found no horizontal overflow in the 64 frames of each file (16 screens, 4 frames). It found all targets at 48 px or more, and the Telugu font rendering. The `accessibility` agent computed the contrast numbers. No browser screen reader (TalkBack, NVDA) was run.
+**Checks run.** Playwright found no horizontal overflow in the 64 frames of each file (16 screens, 4 frames), and all targets at 48 px or more. It also found Not sure and Skip in view at every scroll position on the phone frames of screens 3, 4 and 8 in B and C. It did not check how the Telugu glyphs render. The `accessibility` agent computed the contrast numbers. No screen reader (TalkBack, NVDA) was run.
 
 **Font.** Noto Sans Telugu, subset, OFL 1.1. It is the same file as `apps/web/public/fonts/noto-sans-telugu/NotoSansTelugu-wght-subset.2a725e16.woff2`, embedded as base64. See [ADR-0003](../../docs/adr/0003-telugu-fonts.md).
 
@@ -64,7 +64,7 @@ The audio card and the vulgar warning are not in this round (milestone 2).
 |---|---|---|---|
 | Idea | One item fills the screen. A fixed bar at the bottom holds the actions. | The queue is a list. An item opens in place. | Cards come one by one. Big tiles. The card flies away on a tap. |
 | How an answer is saved | Tap choices, then tap **Save and next** | Answer the last part: the item closes, the next opens | Tap a tile: it saves, and the next part or card shows |
-| Where Not sure and Skip are | In the fixed bottom bar | At the top of the open item | At the foot of the card, and by swipe as a shortcut |
+| Where Not sure and Skip are | In the fixed bottom bar | In a sticky row at the top of the open item | In a sticky row at the foot of the card, and by swipe as a shortcut |
 | Multi-part items (word, spelling) | All parts on one page, in order | All parts open in the item | One part for each card face, with dots |
 | Sense of progress | A bar of 17 segments | A bar, and a list with Done marks | Dots, and "3 done this visit" |
 | Navigation | 3 tabs at the bottom (Queue, My answers, Help) on non-item screens | 3 tabs under the masthead | One menu in the masthead |
@@ -103,7 +103,7 @@ The audio card and the vulgar warning are not in this round (milestone 2).
 
 **Weaknesses:**
 
-- A word item opens as a tall block. Not sure and Skip are at the top of the block. On a long item they can be far from her thumb.
+- A word item opens as a tall block. Not sure and Skip stick at the top of the screen. On a phone they are far from her thumb.
 - The page changes size when an item closes and the next opens. Some people lose their place.
 - It opens at a list, not at one item. This is the farthest from "straight to the next item". The next item is open at the start, but the list is around it.
 
@@ -122,7 +122,7 @@ The audio card and the vulgar warning are not in this round (milestone 2).
 **Weaknesses:**
 
 - A tap saves at once. A wrong tap needs Undo. This risk is the highest of the 3.
-- Swipe is a shortcut that some people do not find. It must never be the only way. The mockup keeps the buttons in view for that reason.
+- Swipe is a shortcut that some people do not find. It must never be the only way. The mockup keeps the buttons in a sticky row for that reason.
 - It needs more build work (animation, gestures, undo, motion settings for people who do not want motion).
 
 **Suits:** A reviewer who answers often, in small bursts, on a phone.
@@ -133,18 +133,18 @@ Choose **option A**. Consider the dots of C for progress.
 
 Why:
 
-- **The save step.** Nothing is saved until she taps Save and next. A wrong tap costs nothing. In B and C a wrong tap saves at once, and she must use Undo or fix it in My answers. She can fix any answer until export, so a wrong tap is a small cost, not a final one. The save step still removes the cost.
-- **The lowest accessibility cost.** A ranks first in the accessibility notes. It has the fewest new risks (A-1 to A-4). B has 3 MAJOR findings of its own (B-1 to B-3). C has 4 (C-1 to C-4).
+- **The save step.** Nothing is saved until she taps Save and next. A wrong tap costs nothing in A. In B and C, Undo or My answers fixes it. She can fix any answer until export, so a wrong tap is a small cost, not a final one. The save step still removes the cost.
+- **The lowest accessibility cost.** A ranks first in the accessibility notes. It has the fewest new risks (A-1 to A-4). B has 3 MAJOR findings of its own (B-1 to B-3). C has 4 of its own (C-1 to C-4), plus C-5, which repeats X-6.
 - **The cheapest build.** All items share one page. There are no gestures, no card animation and no list that moves. The same page is the easiest to test with TalkBack and a keyboard.
-- **The cost of A.** The extra tap is small. A and C keep Not sure and Skip in a fixed place. Only B can push them out of view on a long item. If the pilot shows that the extra tap slows people, C is a later change. The item data is the same.
+- **The cost of A.** The extra tap is small. A keeps Not sure and Skip in a fixed bar. C and B keep them in a sticky row, which can cover a focused choice (B-2, C-9). If the pilot shows that the extra tap slows people, C is a later change. The item data is the same.
 
 If the human values speed over safety, choose C. If the reviewer likes to see the queue, choose B.
 
 ## Open points for the human
 
-- The consent text on screen 1 is a sample. Legal and privacy review writes the final text. The sample text does not list what the system keeps.
+- The consent text on screen 1 is a sample. Legal and privacy review writes the final text. The sample list of what the system keeps is not complete.
 - The time estimate ("about 9 min left") assumes about 45 seconds for each item. The pilot gives the real number.
-- "Done for now" leads to screen 13. Screen 14 shows when the queue is empty. Screen 13 has no remaining count: it says what she did, not what is left.
+- Screen 13 shows when she finishes a visit. The mockups do not draw the control that opens it. Screen 14 shows when the queue is empty. Screen 13 has no remaining count: it says what she did, not what is left. Its buttons are Back to the queue and Sign out. A web page cannot close itself, so there is no Close button.
 - Screen 12 follows the decision of fx8t.2 (d): a short note, no full correction.
 
 ## Accessibility notes
@@ -195,7 +195,7 @@ Ratios of the pairs that the CSS really uses. Need: 4.5 for text, 3 for borders,
 | Border on OK banner | 4.4 | **2.98 (fails 3:1)** |
 | Focus ring and 3 px chosen border (`--acc` on `--bg`) | 6.7 | 9.8 |
 
-Result: every text pair passes in both themes. One border pair is just under 3:1: the 1 px border of the OK banner and OK tag in dark (2.98). The border is not the only sign (the text says OK), so this is MINOR. Fix: use `--fg` for the banner border, or make the dark `--line` a little lighter (#9aa3b2 gives 3.4 on that pair and still passes elsewhere).
+Result: every text pair passes in both themes. One border pair is just under 3:1: the 1 px border of the OK banner and OK tag in dark (2.98). The text also says OK, so this is MINOR. Fix: use `--fg` for the banner border, or lighten the dark `--line` (#9aa3b2 gives 3.6 here and still passes elsewhere).
 
 ### Color vision
 
@@ -210,23 +210,23 @@ Pairs tested with the protan, deutan and tritan matrices. Color is never the onl
 
 | ID | Severity | Finding | WCAG | Who | Fix the builder must apply |
 |---|---|---|---|---|---|
-| X-1 | MAJOR | No live region for save state, Undo, Skip, offline or errors. Only the Loading text has `role="status"`. | 4.1.3 | TalkBack, NVDA, low vision | One polite `role="status"` region in the page shell. Write short text into it: "Saved on phone", "Sent", "Skipped. Item 7 of 17 is open", "No connection. Answers are safe on this phone". Use `role="alert"` only for "Not sent". The region must exist before the text changes. Do not move focus. Announce state changes only, not every save. |
+| X-1 | MAJOR | No live region for save state, Undo, Skip, offline, errors, or the reveal of romanization after part 2 of a spelling item. Only the Loading text has `role="status"`. | 4.1.3 | TalkBack, NVDA, low vision | One polite `role="status"` region in the page shell. Write short text into it: "Saved on phone", "Sent", "Skipped. Item 7 of 17 is open", "No connection. Answers are safe on this phone", "Romanization is now shown". Use `role="alert"` only for "Not sent". The region must exist before the text changes. Do not move focus. Announce state changes only, not every save. |
 | X-2 | MAJOR | After an answer, Skip or Not sure, the focused button can leave the page (C and B remove it, A reloads the item). Focus falls to the top of the page or is lost. | 2.4.3, 3.2.2 | TalkBack, NVDA, keyboard, switch | After the action, move focus to the heading of the next item (`tabindex="-1"`), or to the Undo button when the item stays. Say the new item in the live region. Never leave focus on a removed element. |
 | X-3 | MAJOR | Choices are plain `aria-pressed` buttons. The question (`h3`) is not tied to them. TalkBack and NVDA read "Yes, it is right, toggle button" with no question. A single choice is not a group. | 1.3.1, 4.1.2 | TalkBack, NVDA | Use native radio inputs in a `fieldset` with a `legend` (the question), styled as the same big buttons. This gives "1 of 3", arrow keys, and "selected". If a tap must save at once (C), use `role="group"` with `aria-labelledby` the question, and keep `aria-pressed`. Add a check icon to the chosen choice. |
 | X-4 | MAJOR | The spelling rows (screen 3) have a pair of buttons "OK" and "Not OK" in each row. The row name is in a separate `span`. TalkBack reads "OK, toggle button" three times. | 1.3.1, 2.5.3, 4.1.2 | TalkBack, NVDA, voice control | Name each button with the spelling: `aria-label="koduku: OK"` (the label must start with the visible text for voice control: use visually hidden text after "OK"). Put the pair in `role="group"` named by the spelling. |
 | X-5 | MAJOR | The header status "Not sent. Try again." is a `span`. It looks like a call to act, but it is not a button. The Try again buttons exist only on screens 10 and 16. | 4.1.2, 3.3.1 | All; TalkBack, keyboard | Make the status a button when the state is "Not sent": it retries, and its name is "Not sent. Try again". Show "Saved on phone" and "Sent" as plain text in the live region. |
 | X-6 | MAJOR | Single-letter shortcuts in the desktop rail (A: 1-5, N, S, Enter; C: 1-5, N, S, U). | 2.1.4 | NVDA users (N and 1-5 are NVDA browse-mode keys), voice control, people who type in the Other field | Do not ship them on by default. Use a modifier (Alt+N), or turn them on in Help. Never act on a key while focus is in a text field. B has none. |
 | X-7 | MAJOR | The header row is `white-space:nowrap` and holds the brand, the save status and a 48 px button in about 330 px. In the CSS this leaves almost no spare room at 100 %. At 200 % text or 320 px width the Menu button can clip or move out of view. The frame has `overflow:hidden`. | 1.4.4, 1.4.10 | Low vision | Let the header wrap: brand and menu on row 1, save status on row 2 (or icon plus a short word, with the full text in the accessible name). Remove `nowrap`. Test at 320 px and 200 % (see Not tested). |
-| X-8 | MAJOR | The item screens 3, 4, 5 and 8 have no heading above `h3`. Screens 6 and 7 have an `h2` only. Screens 1, 10 to 14 and 16 have an `h1` in all options, screen 2 has one only in A, and screen 15 has none. A screen reader has no consistent name to jump to. | 1.3.1, 2.4.6, 2.4.2 | TalkBack, NVDA | Add an `h1` to each item: "Item 6 of 17: word" (the Telugu word can follow in a `span lang="te"`). Use `h2` for the questions. Give each route its own `<title>`. |
+| X-8 | MAJOR | Item screens 3, 4, 5 and 8 have no heading above `h3`, and A's screen 9 has none either. Screens 6 and 7, and screen 9 in B and C, have an `h2` only. Screens 1, 10 to 14 and 16 have an `h1` in all options, screen 2 has one only in A, and screen 15 has none. A screen reader has no consistent name to jump to. | 1.3.1, 2.4.6, 2.4.2 | TalkBack, NVDA | Add an `h1` to each item: "Item 6 of 17: word" (the Telugu word can follow in a `span lang="te"`). Use `h2` for the questions. Give each route its own `<title>`. |
 | X-9 | MINOR | The disabled Save button (A) is `disabled`, so keyboard and TalkBack users cannot reach it and get no reason. Same risk in C for "Save this answer". | 4.1.2, 3.3.2 | TalkBack, NVDA, keyboard | Use `aria-disabled="true"` and a visible line: "Answer all 4 parts, or tap Not sure". Let the user press it and then say what is missing. |
 | X-10 | MAJOR | There is no `prefers-reduced-motion`, `prefers-contrast` or `forced-colors` rule. Several states use only `box-shadow` or `background`, and `forced-colors` removes them: the current tab (`inset box-shadow`), the open item in B (`inset box-shadow`), done segments and dots (background fill only). | 1.4.11, 2.3.3, 1.4.1 | High-contrast mode users, vestibular | Add `@media (forced-colors:active)` rules: use a real `border-bottom` or outline for the current tab and the open item, and `forced-color-adjust` with `Highlight` for done segments. Add a check icon to chosen choices and the word "Done" near the segments. Add `@media (prefers-reduced-motion:reduce)` that switches off every animation. |
 | X-11 | MINOR | Tabs and the menu are links and buttons with no state: the current tab is only bold plus a bar. The Menu button has no `aria-expanded`. | 4.1.2, 1.3.1 | TalkBack, NVDA | `aria-current="page"` on the current tab. `aria-expanded` and `aria-controls` on the Menu button. |
 | X-12 | MINOR | Focus ring is defined only for `button`. Links (tabs) and the text fields use the browser default. | 2.4.7, 2.4.13 | Keyboard | Use `:focus-visible` for `a, button, input, textarea, select`. Keep 3 px and the 3:1 color. |
 | X-13 | MINOR | Example sentences use 19 px Telugu (`.ex [lang=te]` is 1.2rem). The rest is 22 px or more. Small Telugu conjuncts lose detail. | beyond WCAG (1.4.8) | Low vision, dyslexia | Use `var(--te)` (22 px) for the example. Do not set a negative `letter-spacing` on any element that can hold Telugu (the `h1` rule has `-0.02em`). Keep line height at 1.7 or more. |
 | X-14 | MINOR | The Other field has `lang="te"` but it also takes English letters. Phone keyboards can autocorrect romanization. | 3.3.2, beyond WCAG | Reviewers who type | Remove `lang` from the field. Set `autocapitalize="none" autocorrect="off" spellcheck="false"`. Normalize the saved text to NFC before saving. Tag the stored text with its script. |
-| X-15 | MINOR | Romanization and English chips ("Romanization", "English") show a state but do not say what they do. If a blind reviewer hides romanization, the Telugu word has no readable form when the screen reader has no Telugu voice. | 1.1.1, 2.5.3 | NVDA (Windows has no Telugu voice by default), braille | Name them "Show romanization" and "Show English". Keep the choice for all items and for the next visit. Keep hidden text out of the page with `hidden`, not with a small font. Default is on when a screen reader is in use. On a spelling item, romanization stays hidden until part 2 is answered, for all readers. |
+| X-15 | MINOR | Romanization and English chips ("Romanization", "English") show a state but do not say what they do. If a blind reviewer hides romanization, the Telugu word has no readable form when the screen reader has no Telugu voice. | 1.1.1, 2.5.3 | NVDA (Windows has no Telugu voice by default), braille | Name them "Show romanization" and "Show English". Keep the choice for all items and for the next visit. Keep hidden text out of the page with `hidden`, not with a small font. Default is on when a screen reader is in use. On a spelling item, romanization stays hidden until part 2 is answered, for all readers, and the reveal is announced in the live region. |
 | X-16 | MINOR | "about 9 min left" is shown on every item. For people with anxiety it can feel like a clock. | beyond WCAG (cognition) | Anxiety, ADHD | Keep it, but put a "Hide time" switch in Help. Use the word "about". Do not change the number while she works. |
-| X-17 | MINOR | A linguistic term for "how formal" is hard to read. The mockups already use "How formal" in all 3 options. | beyond WCAG (3.1.5) | Cognition | Keep "How formal" in the build, with "Casual, Neutral, Formal" as the choices. |
+| X-17 | MINOR | The word Register is a linguistic term. The mockups use How formal. | beyond WCAG (3.1.5) | Cognition | Keep "How formal" in the build, with "Casual, Neutral, Formal" as the choices. |
 
 ### Option A: One card, thumb bar
 
@@ -257,7 +257,7 @@ Strengths for accessibility:
 | ID | Severity | Finding | WCAG | Fix the builder must apply |
 |---|---|---|---|---|
 | B-1 | MAJOR | The open item is a `div` next to its list row button. The row has no `aria-expanded`, and the open block is not linked to it. TalkBack cannot tell that a row is open or closed. | 4.1.2, 1.3.1 | Use a disclosure: a row `button` with `aria-expanded` and `aria-controls`. Make the item header an `h2` that holds the button. Only one item is open. When it opens, move focus to its heading. |
-| B-2 | MAJOR | Not sure and Skip are at the top of the open block. After the reader scrolls to question 4, they are out of view. This breaks the rule "always in view" in the bead, and a one-hand reader must scroll up. | 2.5.8 (effect), beyond WCAG | Repeat the pair at the end of the block, or make a sticky bar inside the open item (like A). Do not remove the top pair (reading order). |
+| B-2 | MAJOR | The mockup makes the Not sure and Skip row sticky at the top of the open item, so it stays in view. It is far from the thumb on a phone. A sticky row can also cover a focused choice. | 2.4.11, 2.5.8 (effect) | Keep the row sticky. Add `scroll-padding-top` for its height. Consider a copy at the foot of the block, near the thumb. Do not remove the top row (reading order). |
 | B-3 | MAJOR | When the last answer is given, the item closes and the next one opens. The page height changes under the finger, the focus point is removed, and TalkBack users lose their place. A list that moves also confuses people with ADHD or memory problems. | 2.4.3, 3.2.2, 1.3.2 | Do not close at once. Show "Saved. Next item" with a Next button, or close only after a Next tap. If it must auto-close, scroll the next item into view, move focus to its heading, and announce it (X-1, X-2). |
 | B-4 | MINOR | The Undo button is on a collapsed row. It is a second `button` in a `div` row, and the row is a different control from the `li` buttons. | 2.4.3 | Put Undo in the same position for every state, and name it "Undo skip: Phrase". |
 | B-5 | MINOR | The list has no list semantics (buttons inside plain `div`s). | 1.3.1 | Use `ul` and `li`. Put the "Done" tag text into the accessible name. |
@@ -270,7 +270,7 @@ Strengths for accessibility:
 
 - One small question for each card. This is the lowest cognitive load, which helps ADHD, fatigue and anxiety.
 - "3 done this visit" is a positive progress message. There is no shame message.
-- The buttons for Not sure and Skip are in view in the mockup (the swipe is only a shortcut).
+- The buttons for Not sure and Skip sit in a sticky row at the foot of the card in the mockup (the swipe is only a shortcut).
 
 | ID | Severity | Finding | WCAG | Fix the builder must apply |
 |---|---|---|---|---|
@@ -279,9 +279,10 @@ Strengths for accessibility:
 | C-3 | MAJOR | The page has no `main` and no `nav`. There are no landmarks on any screen (`<main>` 0, `<nav>` 0 in the file). Menu is one icon button named "My answers and help". | 1.3.1, 2.4.1 | Add `header`, `main` and `nav`. Name the Menu button "Menu". Open it as a dialog or disclosure with `aria-expanded`, keep focus inside, close it with Escape, and return focus to the button. |
 | C-4 | MAJOR | The design says the card "flies away". The mockup has no animation and no reduced-motion rule, so the build must add both with care. | 2.3.3, beyond WCAG | Put the animation in a `prefers-reduced-motion: no-preference` block. In reduced motion, change the card with no movement. Nothing flashes. Keep the change under 200 ms. |
 | C-5 | MAJOR | The single-letter shortcuts (1-5, N, S, U) on the desktop key line. | 2.1.4 | See X-6. |
-| C-6 | MINOR | "Part 1 of 4" is in a `span.cat`, and the dots are plain `i` elements with no text. Neither is announced when the card changes. A listener hears no step count. | 1.3.1, 4.1.3 | Announce "Part 2 of 4: ..." in the live region and move focus to the new question heading. |
+| C-6 | MINOR | "Part 1 of 2" is in a `span.cat`, not a heading. The part dots are plain `i` elements with no text. The dots of the visit have `role="img"` and an `aria-label` that does not change when she answers. A listener hears no step count when the card changes. | 1.3.1, 4.1.3 | Announce "Part n of m: ..." in the live region and move focus to the new question heading. Update the `aria-label` of the visit dots after each answer. |
 | C-7 | MINOR | The tile grid is 2 columns. At 200 % text or at 320 px, two tiles with long labels ("Right, but not common") can wrap past 72 px. | 1.4.10 | Switch to 1 column under 360 px or when the text is zoomed. Do not clip the label. |
 | C-8 | MINOR | The Save this answer button appears only for the Other field. The change from "tap saves" to "type, then save" is a new rule on the same card. | 3.2.4 (consistency) | Show the same one-line help ("Type, then tap Save") and keep the button in the same place on every card with a field. |
+| C-9 | MINOR | The sticky row at the foot of the card can cover a focused tile or field. On a short screen or at 200 % text it can fill most of the view. | 2.4.11, 1.4.10 | Add `scroll-padding-bottom` for the row height. Under `max-height: 500px`, make the row `position: static`. |
 
 ### Cognitive load for a 1 to 5 minute visit
 
@@ -298,18 +299,19 @@ All 3 open straight at the next item or list. All 3 show the next step in words.
 ### Overall comparison and order
 
 1. **Option A: best.** It has the fewest new risks. The fixes are small: X-1 to X-8, A-1, A-2. It is the easiest to make work with TalkBack and NVDA on the first build. The save step protects people with tremor or a switch. The agent agrees with the design recommendation.
-2. **Option B.** It has no gestures and no shortcuts. The page moves when an item closes (B-3). The disclosure is not exposed (B-1). And Not sure and Skip can be out of reach (B-2).
+2. **Option B.** It has no gestures and no shortcuts. The page moves when an item closes (B-3). The disclosure is not exposed (B-1). And Not sure and Skip are far from the thumb, and their sticky row can cover a focus (B-2).
 3. **Option C.** Best for a light screen, but it has the most work to make safe: C-1 to C-5 (accidental save, swipe, landmarks, motion, shortcuts). If the human chooses C, use a confirm setting and remove the swipe in the first release.
 
 If A is chosen, take two ideas from C. The first is the progress text "3 done this visit", which is kinder than "Item 6 of 17". The second is one question for each screen when the screen is small: the item shows one part and the bar says "Next part". This cuts the load on A-2 without a new rule.
 
 ### Not tested (needs Playwright, a device or a human)
 
-- Rendering of: reflow at 320 px, 200 % text, 400 % zoom, text spacing (1.4.12), landscape, `forced-colors` and `prefers-contrast`. The Playwright check covered only overflow at 360 px, target size and the font.
-- Whether the 44 px Telugu word, conjuncts and vowel signs show with no dotted circles in the embedded font, checked by a native reader.
+- Rendering of: reflow at 320 px, 200 % text, 400 % zoom, text spacing (1.4.12), landscape, `forced-colors` and `prefers-contrast`. The Playwright check covered only overflow at 360 px, target size and the sticky rows.
+- Glyph rendering. Whether the 44 px Telugu word, conjuncts and vowel signs show with no dotted circles in the embedded font. A native reader must check it.
 - TalkBack on Android 13 and NVDA on Windows 11. Check the real speech of the live regions and the order of the choices. Check whether `te-Latn` is read with a Telugu voice. Check how NVDA reads `lang="te"` when Windows has no Telugu voice.
-- Ask `qa` for an automated TalkBack (ADB) and NVDA test of: open an item, answer, Undo, Skip, go offline, try again. Label it `accessibility`.
-- Keyboard-only flow in Chrome and Firefox. Ask `qa` for a Playwright test with axe-core on each screen, a Tab-order test, and a focus-return test after Skip and Undo.
+- Ask `qa` for an automated TalkBack (ADB) and NVDA test. It should open an item, answer, Undo, Skip, go offline and try again. Label it `accessibility`.
+- Keyboard-only flow in Chrome and Firefox. Ask `qa` for a Playwright test with axe-core on each screen.
+- Ask `qa` for a Tab-order test, and a focus-return test after Skip and Undo.
 - On-screen keyboard and the fixed bar in A (A-1) on a real phone.
 - Android 13 Back gesture against the swipe in C (C-2).
 - VoiceOver, JAWS and braille: advisory only. By code, the same fixes apply (the group names, the disclosure state, the live region).
