@@ -16,7 +16,7 @@ use othertongue_api::auth::session::{self, AuthMethod};
 use othertongue_api::state::AppState;
 use othertongue_api::sync::EventType;
 use serde_json::{Map, Value, json};
-use sqlx::PgPool;
+use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 const SYNC: &str = "/api/v1/sync/events";
@@ -306,8 +306,8 @@ async fn a_repeated_push_gets_duplicates_and_stores_nothing(pool: PgPool) {
 async fn a_duplicate_is_acknowledged_without_its_schema(pool: PgPool) {
     let ravi = user(&pool, "ravi").await;
     push(&app(&pool), &ravi, &[event(&ravi, 1)]).await;
-    let rolled_back = othertongue_api::app(AppState::new(pool.clone()));
-    let reply = push(&rolled_back, &ravi, &[event(&ravi, 1)]).await;
+    let without_types = othertongue_api::app(AppState::new(pool.clone()));
+    let reply = push(&without_types, &ravi, &[event(&ravi, 1)]).await;
     assert_pushed(&reply, &[], &[1], &[]);
 }
 
@@ -507,6 +507,7 @@ async fn a_bad_request_stores_nothing(pool: PgPool) {
         json!({ "events": [event(&ravi, 1), 7] }),
         json!({ "events": [event(&ravi, 1), no_id] }),
         json!({ "events": [with(event(&ravi, 1), "id", json!(5))] }),
+        json!({ "events": [event(&ravi, 1)], "userId": ravi.id.to_string() }),
     ] {
         let reply = send(app.clone(), post("application/json", body.to_string())).await;
         assert_error(&reply, StatusCode::UNPROCESSABLE_ENTITY, "invalid_body");
@@ -564,16 +565,50 @@ async fn deleting_a_user_deletes_the_events(pool: PgPool) {
     assert_eq!(count, 0);
 }
 
+/// Lock the row of `user`, as a push of another API process does.
+async fn lock(pool: &PgPool, user: &User) -> Transaction<'static, Postgres> {
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE")
+        .bind(user.id)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx
+}
+
+/// Run `request` until it waits for a database lock. It must not finish first.
+async fn until_blocked(pool: &PgPool, request: &mut (impl Future<Output = Reply> + Unpin)) {
+    let waits = async {
+        loop {
+            let blocked: i64 = sqlx::query_scalar(
+                "SELECT count(*) FROM pg_stat_activity
+                 WHERE datname = current_database() AND wait_event_type = 'Lock'",
+            )
+            .fetch_one(pool)
+            .await
+            .unwrap();
+            if blocked > 0 {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    };
+    tokio::select! {
+        reply = request => panic!("did not wait for the lock: {}", reply.body),
+        () = waits => {}
+    }
+}
+
 /// A push waits while another transaction of the same user holds the lock, and
 /// only then looks for duplicates and takes sequence numbers. So a higher number
-/// never commits before a lower one. The transaction here does what a first push
-/// of event 1 does, and has not committed yet.
+/// never commits before a lower one, also with two API processes. The
+/// transaction here does what a first push of event 1 does, and has not
+/// committed yet.
 #[sqlx::test]
 async fn the_pushes_of_one_user_wait_for_each_other(pool: PgPool) {
     let app = app(&pool);
     let ravi = user(&pool, "ravi").await;
-    let asha = user(&pool, "asha").await;
-    let mut tx = pool.begin().await.unwrap();
+    let mut tx = lock(&pool, &ravi).await;
     sqlx::query("UPDATE users SET event_seq = 1 WHERE id = $1")
         .bind(ravi.id)
         .execute(&mut *tx)
@@ -595,44 +630,93 @@ async fn the_pushes_of_one_user_wait_for_each_other(pool: PgPool) {
 
     let events = [event(&ravi, 1), event(&ravi, 2)];
     let mut waiting = std::pin::pin!(push(&app, &ravi, &events));
-    let early = tokio::time::timeout(Duration::from_millis(500), &mut waiting).await;
-    assert!(early.is_err(), "the push did not wait for the lock");
-    // The push of another user does not wait.
-    let reply = push(&app, &asha, &[event(&asha, 1)]).await;
-    assert_pushed(&reply, &[1], &[], &[]);
-
+    until_blocked(&pool, &mut waiting).await;
     tx.commit().await.unwrap();
     assert_pushed(&waiting.await, &[2], &[1], &[]);
     let reply = pull(&app, &ravi, "").await;
     assert_eq!(sequences(&reply.body["events"]), [1, 2]);
 }
 
+/// The pushes of one user cannot use up the database connections: only one push
+/// takes a connection, and the others are refused before that.
+#[sqlx::test]
+async fn many_pushes_of_one_user_leave_connections_for_others(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let asha = user(&pool, "asha").await;
+    let tx = lock(&pool, &ravi).await;
+    let events = [event(&ravi, 1)];
+    let mut first = std::pin::pin!(push(&app, &ravi, &events));
+    until_blocked(&pool, &mut first).await;
+
+    let connections = pool.options().get_max_connections();
+    let others = async {
+        let more = (0..=connections).map(|_| push(&app, &ravi, &events));
+        let more = futures_util::future::join_all(more).await;
+        (more, push(&app, &asha, &[event(&asha, 1)]).await)
+    };
+    let (more, of_asha) = tokio::select! {
+        biased;
+        reply = &mut first => panic!("the first push ended first: {}", reply.body),
+        replies = others => replies,
+    };
+    for reply in &more {
+        assert_error(reply, StatusCode::TOO_MANY_REQUESTS, "rate_limited");
+        assert_eq!(retry_after(reply), 1);
+    }
+    assert_pushed(&of_asha, &[1], &[], &[]);
+
+    tx.rollback().await.unwrap();
+    assert_pushed(&first.await, &[1], &[], &[]);
+    // The slot is free again.
+    assert_pushed(&push(&app, &ravi, &events).await, &[], &[1], &[]);
+}
+
+/// `SET LOCAL lock_timeout`: a push does not hold its connection for a long time.
+#[sqlx::test]
+async fn a_push_that_waits_too_long_for_the_lock_is_told_to_try_again(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let tx = lock(&pool, &ravi).await;
+    let events = [event(&ravi, 1)];
+    let waited = tokio::time::timeout(Duration::from_secs(8), push(&app, &ravi, &events));
+    let reply = waited.await.expect("no lock timeout");
+    assert_error(&reply, StatusCode::TOO_MANY_REQUESTS, "rate_limited");
+    assert_eq!(retry_after(&reply), 1);
+    tx.rollback().await.unwrap();
+    assert_eq!(stored(&pool, &ravi).await, (0, 0));
+    assert_pushed(&push(&app, &ravi, &events).await, &[1], &[], &[]);
+}
+
+/// Each push here goes to its own router, as to another API process, so only the
+/// database makes them wait. Each pull runs beside two pushes, and the log grows
+/// after it: a reader that follows the cursor must skip no event.
 #[sqlx::test]
 async fn pushes_at_the_same_time_skip_no_event(pool: PgPool) {
-    let app = app(&pool);
+    let reader = app(&pool);
     let ravi = user(&pool, "ravi").await;
     let batches: Vec<Vec<Value>> = (0..8)
         .map(|batch| (1..=10).map(|n| event(&ravi, batch * 10 + n)).collect())
         .collect();
-    let pushes = futures_util::future::join_all(batches.iter().map(|b| push(&app, &ravi, b)));
-    // A reader that follows the cursor while the pushes run.
-    let reader = async {
-        let mut seen = Vec::new();
-        let mut after = 0;
-        for _ in 0..30 {
-            let reply = pull(&app, &ravi, &format!("?after={after}&limit=7")).await;
-            after = reply.body["cursor"].as_i64().unwrap();
-            seen.extend(sequences(&reply.body["events"]));
+    let mut seen = Vec::new();
+    let mut after = 0;
+    for pair in batches.chunks(2) {
+        let (first, second) = (app(&pool), app(&pool));
+        let query = format!("?after={after}&limit=7");
+        let (a, b, page) = tokio::join!(
+            push(&first, &ravi, &pair[0]),
+            push(&second, &ravi, &pair[1]),
+            pull(&reader, &ravi, &query),
+        );
+        for reply in [a, b] {
+            assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+            assert_eq!(reply.body["accepted"].as_array().unwrap().len(), 10);
         }
-        (seen, after)
-    };
-    let (replies, (mut seen, mut after)) = tokio::join!(pushes, reader);
-    for reply in &replies {
-        assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
-        assert_eq!(reply.body["accepted"].as_array().unwrap().len(), 10);
+        after = page.body["cursor"].as_i64().unwrap();
+        seen.extend(sequences(&page.body["events"]));
     }
     loop {
-        let reply = pull(&app, &ravi, &format!("?after={after}")).await;
+        let reply = pull(&reader, &ravi, &format!("?after={after}&limit=7")).await;
         after = reply.body["cursor"].as_i64().unwrap();
         seen.extend(sequences(&reply.body["events"]));
         if reply.body["hasMore"] == false {
@@ -642,12 +726,14 @@ async fn pushes_at_the_same_time_skip_no_event(pool: PgPool) {
     assert_eq!(seen, (1..=80).collect::<Vec<i64>>());
 }
 
+/// As above: four API processes, so only the database makes the pushes wait.
 #[sqlx::test]
 async fn the_same_push_twice_at_once_stores_each_event_once(pool: PgPool) {
-    let app = app(&pool);
+    let apps: Vec<Router> = (0..4).map(|_| app(&pool)).collect();
     let ravi = user(&pool, "ravi").await;
     let events: Vec<Value> = (1..=20).map(|n| event(&ravi, n)).collect();
-    let replies = futures_util::future::join_all((0..4).map(|_| push(&app, &ravi, &events))).await;
+    let replies =
+        futures_util::future::join_all(apps.iter().map(|app| push(app, &ravi, &events))).await;
     let mut accepted = 0;
     let mut duplicates = 0;
     for reply in replies {
@@ -657,6 +743,20 @@ async fn the_same_push_twice_at_once_stores_each_event_once(pool: PgPool) {
     }
     assert_eq!((accepted, duplicates), (20, 60));
     assert_eq!(stored(&pool, &ravi).await, (20, 20));
+}
+
+/// One push holds different events with the same `id`: the first one wins.
+#[sqlx::test]
+async fn a_repeated_id_in_one_push_is_compared_with_the_first(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let other = with(event(&ravi, 1), "payload", json!({ "n": 2 }));
+    let events = [event(&ravi, 1), other, event(&ravi, 1), event(&ravi, 2)];
+    let reply = push(&app, &ravi, &events).await;
+    assert_pushed(&reply, &[1, 2], &[1], &[(1, "id_conflict")]);
+    let reply = pull(&app, &ravi, "").await;
+    assert_eq!(sequences(&reply.body["events"]), [1, 2]);
+    assert_eq!(reply.body["events"][0]["payload"], json!({ "n": 1 }));
 }
 
 #[sqlx::test]
@@ -723,7 +823,7 @@ async fn a_push_over_the_daily_quota_stores_nothing(pool: PgPool) {
 
 /// ADR-0015 section 2, rule 2: the list of reasons is complete.
 #[sqlx::test]
-async fn the_openapi_document_lists_each_rejection_reason(pool: PgPool) {
+async fn the_openapi_document_lists_the_reasons_the_form_and_429(pool: PgPool) {
     let reply = send(app(&pool), request("GET", "/api/openapi.json", None, None)).await;
     assert_eq!(
         reply.body["components"]["schemas"]["RejectReason"]["enum"],
@@ -736,6 +836,13 @@ async fn the_openapi_document_lists_each_rejection_reason(pool: PgPool) {
             "wrong_user",
         ])
     );
+    let schemas = &reply.body["components"]["schemas"];
+    for name in ["NewEvent", "PushRequest"] {
+        assert_eq!(schemas[name]["additionalProperties"], false, "{name}");
+    }
+    assert!(schemas["NewEvent"]["properties"]["serverSeq"].is_object());
+    let required = schemas["NewEvent"]["required"].as_array().unwrap();
+    assert!(!required.contains(&json!("serverSeq")), "{required:?}");
     let paths = &reply.body["paths"][SYNC];
     assert!(paths["get"]["responses"]["429"].is_object());
     assert!(paths["post"]["responses"]["429"].is_object());

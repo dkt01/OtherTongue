@@ -3,14 +3,21 @@
 - **Status:** Proposed (bead OtherTongue-uei.46).
 - **Decisions:** [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event shape, sync protocol, questions Q1 and Q8), [ADR-0015](../adr/0015-api-versioning.md) (path prefix, `update_required`, fixed enums). If this spec and an ADR disagree, the ADR wins.
 
-This spec gives the parts of the sync routes that ADR-0002 does not fix: the rejection reasons, the status codes and the exact form of an event. The OpenAPI document is the source of truth for the fields. The code is in `apps/api/src/sync/` and `apps/api/src/routes/sync.rs`.
+This spec gives the parts of the sync routes that ADR-0002 does not fix:
+
+- the form of an event,
+- the rejection reasons,
+- the status codes,
+- the limits.
+
+The OpenAPI document is the source of truth for the fields. The code is in `apps/api/src/sync/` and `apps/api/src/routes/sync.rs`.
 
 ## 1. Routes
 
 | Route | Body or query | Success |
 |---|---|---|
 | `POST /api/v1/sync/events` | `{ "events": [ ... ] }` | `200` with `accepted`, `duplicates` and `rejected` |
-| `GET /api/v1/sync/events` | `after` (default 0), `limit` (default and maximum 500; a larger value gives 500) | `200` with `events`, `cursor` and `hasMore` |
+| `GET /api/v1/sync/events` | `after` (default 0), `limit` (default and maximum 500; a larger value, up to 4294967295, gives 500) | `200` with `events`, `cursor` and `hasMore` |
 
 Both routes need a session. The session gives the user. Each answer has `Cache-Control: no-store`.
 
@@ -29,7 +36,12 @@ Both routes need a session. The session gives the user. Each answer has `Cache-C
 
 No other field is allowed. An event is at most 4 096 bytes as compact JSON.
 
-The server keeps `occurredAt` from the account creation time minus 1 day to the time of the push plus 5 minutes (ADR-0002, question Q1). A pull returns this limited value. The duplicate check compares the value that the client sent.
+The server limits the stored `occurredAt` (ADR-0002, question Q1):
+
+- The earliest value is the account creation time minus 1 day.
+- The latest value is the time of the push plus 5 minutes.
+
+A time outside this range is moved to the nearer limit. A pull returns the limited value. The duplicate check compares the value that the client sent.
 
 ## 3. Rejection reasons
 
@@ -54,7 +66,7 @@ The server checks each event in this order and gives the first reason that appli
 2. `invalid_event`.
 3. `wrong_user`.
 4. `invalid_payload`, for a `payload` that is not an object or that has a NUL character.
-5. A stored event with the same `id`: the same content is a duplicate, and other content is `id_conflict`.
+5. An event with the same `id`, stored before or earlier in this push: the same content is a duplicate, and other content is `id_conflict`.
 6. `unknown_type_or_version`.
 7. `invalid_payload`, for a `payload` that breaks its schema.
 
@@ -66,33 +78,61 @@ These errors store nothing. The app keeps its outbox.
 
 | Status and `error` | When |
 |---|---|
-| `400 update_required` | [ADR-0015](../adr/0015-api-versioning.md) section 4 |
+| `400 update_required` | The app build is missing or too old ([ADR-0015](../adr/0015-api-versioning.md) section 4). |
 | `400 invalid_json`, `400 bad_request` | The body is not JSON, or the server cannot read it. |
-| `400 invalid_query` | `after` or `limit` is not a number, `after` is negative, or `limit` is 0. |
-| `401 unauthenticated` | No valid session |
-| `413 payload_too_large` | More than 100 events, or a body larger than 512 KiB |
+| `400 invalid_query` | `after` or `limit` is not a whole number of 0 or more, or `limit` is 0. Also: `after` is larger than 9223372036854775807, or `limit` is larger than 4294967295. |
+| `401 unauthenticated` | There is no valid session. |
+| `413 payload_too_large` | The push has more than 100 events, or the body is larger than 512 KiB. |
 | `415 unsupported_media_type` | The `Content-Type` is not `application/json`. |
-| `422 invalid_body` | No `events` array, or an event that is not an object with a text `id`. |
+| `422 invalid_body` | There is no `events` array, or the body has another field. Or an event is not an object with a text `id`. |
 | `429 rate_limited` | Section 5. `Retry-After` gives the seconds to wait. |
-| `500 internal` | A server fault |
+| `500 internal` | The server has a fault. |
 
 ## 5. Limits
 
-| Limit | Value |
-|---|---|
-| Push requests of one user | 60 in 60 seconds |
-| Pull requests of one user | 60 in 60 seconds |
-| Stored events of one user | 10 000 in 24 hours |
+| Limit | Value | `limit` in the log |
+|---|---|---|
+| Push requests of one user | 60 in 60 seconds | `sync_push` |
+| Pull requests of one user | 60 in 60 seconds | `sync_pull` |
+| Stored events of one user | 10 000 in 24 hours | `sync_quota` |
+| Pushes of one user that run at the same time | 1 | `sync_concurrent` |
+| Wait of a push for the lock of section 6 | 2 seconds | `sync_lock` |
 
-- The request counts are in memory. They reset when the API restarts. A request that gets `429` counts nothing. All other requests with a session count.
-- A push that the event quota does not allow in full stores nothing. Duplicates and rejected events do not count. So a push with no new event passes also at the quota.
-- Each refusal logs `rate_limited` with `limit` = `sync_push`, `sync_pull` or `sync_quota` and the user ID.
+Request counts:
 
-The values are in `apps/api/src/sync/limits.rs` and `apps/api/src/sync/store.rs`. To change one, change the code and deploy.
+- Each API process counts in its own memory. A restart resets the counts. While two processes run, a user can send up to the limit to each of them.
+- A request that the request rate refuses does not count. All other requests with a session count, also a push that gets `429` for another limit.
+
+Event quota:
+
+- A push that the quota does not allow in full stores nothing.
+- Duplicates and rejected events do not count. So a push with no new event passes also at the quota.
+
+One push at a time:
+
+- A push that starts while another push of the same user runs gets `429` with `Retry-After: 1`. The app keeps its events and sends them again.
+- The server refuses the second push and does not make it wait. A waiting push would keep its body in memory, and the client can send it again.
+- The check comes before the database work. So the pushes of one user use at most one database connection for the storage step, and other users are not blocked.
+- Each API process checks its own pushes. Between two processes, the lock of section 6 makes the pushes run one after the other. A push that waits more than 2 seconds for the lock gets `429` with `Retry-After: 1`.
+
+Each refusal logs `rate_limited` with the `limit` of the table and the user ID.
+
+The values are in `apps/api/src/sync/limits.rs`. The lock wait is in `apps/api/src/sync/store.rs`. To change one, change the code and deploy.
 
 ## 6. Storage and order
 
-The table `user_events` holds the log. A push locks the row of the user in `users`, takes the next values of `users.event_seq` and commits. So the pushes of one user run one after the other, and a pull cannot skip an event. Deletion of a user deletes the events.
+The table `user_events` holds the log. One push is one transaction with these steps:
+
+1. Lock the row of the user in `users` and read `users.event_seq`.
+2. Find the stored events with the IDs of the push.
+3. Store the new events. Each one gets the next number after `event_seq`.
+4. Check the event quota.
+5. Set `users.event_seq` to the last number.
+6. Commit.
+
+The lock makes the pushes of one user run one after the other. So a higher number never commits before a lower one, and a pull cannot skip an event.
+
+ADR-0002 takes the numbers with `UPDATE ... RETURNING`. This code locks with `SELECT ... FOR NO KEY UPDATE` first, because the duplicate check must run under the same lock. Deletion of a user deletes the events.
 
 ## 7. Add an event type
 

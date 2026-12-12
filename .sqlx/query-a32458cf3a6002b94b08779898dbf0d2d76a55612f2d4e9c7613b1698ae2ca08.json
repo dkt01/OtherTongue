@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE users SET event_seq = $2 WHERE id = $1",
+  "query": "UPDATE users SET event_seq = event_seq + $2 WHERE id = $1",
   "describe": {
     "columns": [],
     "parameters": {
@@ -11,5 +11,5 @@
     },
     "nullable": []
   },
-  "hash": "a80fe5a6488539c2ba9b976531502ef74fd8bf14fa5bf7f1554ae9a3e99ab6cf"
+  "hash": "a32458cf3a6002b94b08779898dbf0d2d76a55612f2d4e9c7613b1698ae2ca08"
 }

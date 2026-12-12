@@ -2,26 +2,24 @@
 
 use std::time::Instant;
 
-use axum::{
-    Json,
-    extract::State,
-    http::{HeaderValue, header},
-    middleware,
-    response::Response,
+use axum::{Json, extract::State, middleware};
+use serde::{
+    Deserialize, Deserializer,
+    de::{IgnoredAny, SeqAccess, Visitor},
 };
-use serde::Deserialize;
 use serde_json::Value;
 use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
+use super::no_store;
 use crate::auth::current_user::CurrentUser;
 use crate::error::{ApiError, ErrorBody};
 use crate::extract::{ApiJson, ApiQuery};
 use crate::state::AppState;
-use crate::sync::limits::Direction;
+use crate::sync::limits::{BUSY_RETRY_AFTER, Direction, refused};
 use crate::sync::store::{self, PullResponse, PushResponse};
-use crate::sync::{MAX_PAGE_EVENTS, MAX_PUSH_EVENTS};
+use crate::sync::{MAX_PAGE_EVENTS, MAX_PUSH_EVENTS, NewEvent};
 
 /// The sync routes, with `Cache-Control: no-store`: the answers hold the
 /// progress of a user (ADR-0002, "Service worker caching").
@@ -31,60 +29,51 @@ pub(super) fn router() -> OpenApiRouter<AppState> {
         .layer(middleware::map_response(no_store))
 }
 
-async fn no_store(mut response: Response) -> Response {
-    response
-        .headers_mut()
-        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    response
-}
-
 /// Count the request against the limit of the user.
 fn admit(state: &AppState, user_id: Uuid, direction: Direction) -> Result<(), ApiError> {
     state
         .sync
         .rate
         .admit(Instant::now(), user_id, direction)
-        .map_err(|retry_after| {
-            tracing::info!(
-                target: "security",
-                event = "rate_limited",
-                limit = direction.name(),
-                %user_id,
-            );
-            ApiError::RateLimited { retry_after }
-        })
-}
-
-/// An event as the app sends it. Other fields are refused. The server ignores
-/// `serverSeq`.
-#[derive(ToSchema)]
-#[serde(rename_all = "camelCase")]
-#[allow(dead_code)] // For the OpenAPI document: each event is read on its own.
-pub(crate) struct NewEvent {
-    /// UUIDv7, lowercase with hyphens. The idempotency key.
-    id: String,
-    /// The user of the session.
-    user_id: String,
-    /// A UUID for each install, lowercase with hyphens.
-    device_id: String,
-    /// The event type.
-    #[serde(rename = "type")]
-    kind: String,
-    /// The payload version, 1 or more.
-    v: i16,
-    /// The client time as `YYYY-MM-DDTHH:MM:SS.sssZ`.
-    occurred_at: String,
-    /// The payload of this `(type, v)`: IDs, numbers and enum values only.
-    #[schema(value_type = Object)]
-    payload: Value,
+        .map_err(|retry_after| refused(direction.name(), user_id, retry_after))
 }
 
 /// Request body of `POST /api/v1/sync/events`.
 #[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct PushRequest {
     /// At most 100 events, each at most 4 KiB as compact JSON.
+    #[serde(deserialize_with = "one_over_the_limit")]
     #[schema(value_type = Vec<NewEvent>, max_items = 100)]
     events: Vec<Value>,
+}
+
+/// Read an array, but keep only [`MAX_PUSH_EVENTS`] elements and one more, which
+/// shows that there are too many. So a long array costs no memory.
+fn one_over_the_limit<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Value>, D::Error> {
+    struct Events;
+
+    impl<'de> Visitor<'de> for Events {
+        type Value = Vec<Value>;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("an array of events")
+        }
+
+        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Vec<Value>, A::Error> {
+            let mut events = Vec::new();
+            while events.len() <= MAX_PUSH_EVENTS {
+                match seq.next_element()? {
+                    Some(event) => events.push(event),
+                    None => return Ok(events),
+                }
+            }
+            while seq.next_element::<IgnoredAny>()?.is_some() {}
+            Ok(events)
+        }
+    }
+
+    deserializer.deserialize_seq(Events)
 }
 
 /// Query of `GET /api/v1/sync/events`. It has no user: the session gives it.
@@ -106,6 +95,9 @@ pub(crate) struct PullQuery {
 ///
 /// A user can push 60 times each minute and store 10000 events in 24 hours. A
 /// push that would pass the event quota stores nothing and gets `429`.
+///
+/// Send one push at a time. A push that starts while another push of the same
+/// user runs stores nothing and gets `429` with `Retry-After: 1`.
 #[utoipa::path(
     post,
     path = "/api/v1/sync/events",
@@ -123,10 +115,10 @@ pub(crate) struct PullQuery {
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: more than 100 events, or a body larger than 512 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
-        (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`: no `events` array, or an event with no text `id`", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`: no `events` array, another field beside it, or an event with no text `id`", body = ErrorBody),
         (
             status = TOO_MANY_REQUESTS,
-            description = "`rate_limited`: the request rate or the event quota is reached. Keep the events and try again after `Retry-After` seconds",
+            description = "`rate_limited`: the request rate or the event quota is reached, or another push of this user runs. Keep the events and try again after `Retry-After` seconds",
             body = ErrorBody,
             headers(("Retry-After" = u64, description = "Seconds to wait before the next try"))
         ),
@@ -145,6 +137,13 @@ pub(crate) async fn push_events(
     if request.events.len() > MAX_PUSH_EVENTS {
         return Err(ApiError::PayloadTooLarge);
     }
+    // Held until the answer is ready. It comes before the database work, so
+    // one user cannot use up the connections.
+    let _slot = state
+        .sync
+        .slots
+        .take(user.user_id)
+        .ok_or_else(|| refused("sync_concurrent", user.user_id, BUSY_RETRY_AFTER))?;
     let response = store::push(
         &state.db,
         user.user_id,
@@ -198,4 +197,21 @@ pub(crate) async fn pull_events(
     Ok(Json(
         store::pull(&state.db, user.user_id, after, limit).await?,
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_array_of_events_is_cut_after_one_over_the_limit() {
+        for (sent, kept) in [(0, 0), (100, 100), (101, 101), (5000, 101)] {
+            let body = format!(r#"{{"events":[{}]}}"#, vec!["1"; sent].join(","));
+            let request: PushRequest = serde_json::from_str(&body).unwrap();
+            assert_eq!(request.events.len(), kept, "{sent}");
+        }
+        // The rest is still read, so bad JSON after the limit is an error.
+        let body = format!(r#"{{"events":[{},}}]}}"#, vec!["1"; 200].join(","));
+        assert!(serde_json::from_str::<PushRequest>(&body).is_err());
+    }
 }

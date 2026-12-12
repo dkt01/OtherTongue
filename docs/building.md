@@ -183,7 +183,10 @@ To read input, use `ApiJson`, `ApiQuery` and `ApiPath` from `apps/api/src/extrac
 | The `Content-Type` is missing or is not `application/json`. | `415 unsupported_media_type` |
 | The JSON does not have the expected fields or types. | `422 invalid_body` |
 
-The [sync routes](specs/sync.md) also have rate limits and an event quota. To call them by hand, sign in first and send the session cookie.
+The [sync routes](specs/sync.md) also have rate limits and an event quota. They need a session. To call them by hand:
+
+1. Sign in with [`POST /api/v1/auth/login`](specs/auth.md#53-post-apiv1authlogin).
+2. Send the session cookie of the response with each call.
 
 A handler that panics returns `500 internal`. The log has the source location of the panic. It does not have the panic message, because the message can quote input.
 

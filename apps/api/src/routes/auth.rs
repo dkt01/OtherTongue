@@ -6,13 +6,14 @@ use axum::{
     extract::{DefaultBodyLimit, State},
     http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header},
     middleware,
-    response::{AppendHeaders, Response},
+    response::AppendHeaders,
 };
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
+use super::no_store;
 use crate::auth::current_user::CurrentUser;
 use crate::auth::email::Email;
 use crate::auth::invite::{self, InviteCode};
@@ -29,8 +30,8 @@ use crate::state::AppState;
 /// section 2, rule 6).
 const BODY_LIMIT: usize = 16 * 1024;
 
-/// The routes of `docs/specs/auth.md`, each with the body limit and
-/// `Cache-Control: no-store` of the auth routes.
+/// The routes of `docs/specs/auth.md`, each with the body limit of the auth
+/// routes and `Cache-Control: no-store` on each response (section 2, rule 7).
 pub(super) fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(signup))
@@ -40,15 +41,6 @@ pub(super) fn router() -> OpenApiRouter<AppState> {
         // The layer closest to the handler overrides the default limit.
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
         .layer(middleware::map_response(no_store))
-}
-
-/// `Cache-Control: no-store` on each response, also an error (section 2,
-/// rule 7).
-async fn no_store(mut response: Response) -> Response {
-    response
-        .headers_mut()
-        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    response
 }
 
 /// Request body of `POST /api/v1/auth/signup`. It holds secrets, so it has no

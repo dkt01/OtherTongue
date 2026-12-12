@@ -1,6 +1,26 @@
 # Operations
 
-This guide is a stub. It has only the database backup part. Bead OtherTongue-tqm.1 writes the full runbook.
+This guide is a stub. It has only the database backup part and notes on database migrations. Bead OtherTongue-tqm.1 writes the full runbook.
+
+## Database migrations
+
+The API applies the pending migrations at each start. To go back to an older API, follow [Roll back to an older API](building.md#roll-back-to-an-older-api). The notes below say what a revert deletes.
+
+### 20261212064350_user_events
+
+This migration adds the [event sync](specs/sync.md) log: the table `user_events` and the column `users.event_seq`.
+
+**A revert deletes the synced events of every user.** A device removes an event from its outbox after the server stores it, so the devices do not send these events again.
+
+Before you revert it:
+
+1. Stop the API, so that no new event arrives.
+2. Make a backup on the host: run the backup job (`"$JOB/backup.sh"`, [Database backups](deploy.md#database-backups)). It must print `backup: wrote` and a file name.
+3. Copy that dump to a folder that only root can read. The daily job keeps only the newest dump of each day, so it can delete this one. Delete your copy at the latest 183 days after the date in its name.
+
+The steps to restore into the live database are not written yet (bead OtherTongue-tqm.1).
+
+A device that synced before the revert keeps its cursor. The server numbers new events from 1 again, so that device does not get the new events until the numbers pass its cursor (bead OtherTongue-heuf).
 
 ## Database backups
 

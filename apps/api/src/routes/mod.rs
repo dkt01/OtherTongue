@@ -5,6 +5,10 @@ mod health;
 mod openapi;
 mod sync;
 
+use axum::{
+    http::{HeaderValue, header},
+    response::Response,
+};
 use utoipa::OpenApi;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
@@ -53,6 +57,15 @@ impl utoipa::Modify for SessionCookie {
                 ))),
             );
     }
+}
+
+/// Put `Cache-Control: no-store` on a response, also an error. For the routers
+/// whose answers hold data of one user.
+async fn no_store(mut response: Response) -> Response {
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
 }
 
 /// All routes of the API, with their full paths. The state is not set yet.
@@ -164,7 +177,7 @@ mod tests {
         assert_eq!(without_update_required(&document), Vec::<String>::new());
     }
 
-    /// No `/api/v1` route exists yet, so this checks the rule on test routes.
+    /// The rule on test routes that break it.
     #[test]
     fn the_update_required_rule_finds_a_missing_response() {
         #[utoipa::path(

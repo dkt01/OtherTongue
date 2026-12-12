@@ -1,5 +1,7 @@
 //! The `user_events` table. Every query takes the user from the session.
 
+use std::collections::HashMap;
+
 use serde::Serialize;
 use serde_json::Value;
 use sqlx::{PgConnection, PgPool};
@@ -7,11 +9,11 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::error::ApiError;
+use crate::sync::limits::{BUSY_RETRY_AFTER, EVENTS_PER_DAY, refused};
 use crate::sync::{Event, EventType, RejectReason, check_payload, parse_event};
 
-/// Events that one user can send each day (ADR-0002 question Q8). The day is
-/// the last 24 hours.
-pub const EVENTS_PER_DAY: i64 = 10_000;
+/// PostgreSQL `lock_not_available`: `lock_timeout` ended the wait.
+const LOCK_NOT_AVAILABLE: &str = "55P03";
 
 /// What the server did with each event of a push.
 #[derive(Debug, Default, Serialize, ToSchema)]
@@ -75,7 +77,10 @@ pub struct PullResponse {
     has_more: bool,
 }
 
-/// Apply one push of `user_id` in one transaction (ADR-0002, "Atomicity").
+/// Apply one push of `user_id` in one transaction (ADR-0002, "Atomicity"). It
+/// runs the same number of queries for each size of push.
+///
+/// The caller holds the push slot of the user ([`super::limits::PushSlots`]).
 ///
 /// An event that is not an object with a text `id` fails the whole request,
 /// because the response cannot name it. When the daily quota does not allow all
@@ -90,59 +95,23 @@ pub async fn push(
         .into_iter()
         .map(|value| {
             let id = value.get("id").and_then(Value::as_str)?.to_owned();
-            Some((id, value))
+            Some((id, parse_event(value, user_id)))
         })
         .collect::<Option<Vec<_>>>()
         .ok_or(ApiError::InvalidBody)?;
 
     let mut tx = pool.begin().await?;
-    // This lock makes the pushes of one user run one after the other. So the
-    // duplicate check is safe, and a higher `server_seq` never commits before a
-    // lower one: a pull cannot skip an event. No row: the account was deleted
-    // after the session check.
-    let mut seq = sqlx::query_scalar!(
-        "SELECT event_seq FROM users WHERE id = $1 FOR NO KEY UPDATE",
-        user_id
-    )
-    .fetch_optional(&mut *tx)
-    .await?
-    .ok_or(ApiError::Unauthenticated)?;
-
-    let first = seq;
-    let mut response = PushResponse::default();
-    for (id, value) in events {
-        let event = match parse_event(value, user_id) {
-            Ok(event) => event,
-            Err(reason) => {
-                response.rejected.push(Rejected { id, reason });
-                continue;
-            }
-        };
-        // Before the schema check: a stored event stays a duplicate, also after
-        // a change of the schemas.
-        match same_as_stored(&mut tx, user_id, &event).await? {
-            Some(true) => response.duplicates.push(id),
-            Some(false) => response.rejected.push(Rejected {
-                id,
-                reason: RejectReason::IdConflict,
-            }),
-            None => match check_payload(&event, types) {
-                Ok(()) => {
-                    seq += 1;
-                    insert(&mut tx, user_id, seq, &event).await?;
-                    response.accepted.push(id);
-                }
-                Err(reason) => response.rejected.push(Rejected { id, reason }),
-            },
-        }
-    }
-    if seq > first {
+    let seq = lock_user(&mut tx, user_id).await?;
+    let stored = compare_with_stored(&mut tx, user_id, &events).await?;
+    let (response, new) = classify(events, &stored, types);
+    if !new.is_empty() {
+        insert(&mut tx, user_id, seq, &new).await?;
         // A return here drops the transaction, which rolls it back.
         check_quota(&mut tx, user_id).await?;
         sqlx::query!(
-            "UPDATE users SET event_seq = $2 WHERE id = $1",
+            "UPDATE users SET event_seq = event_seq + $2 WHERE id = $1",
             user_id,
-            seq
+            new.len() as i64
         )
         .execute(&mut *tx)
         .await?;
@@ -151,57 +120,171 @@ pub async fn push(
     Ok(response)
 }
 
-/// `None` if the user has no event with this ID. Otherwise, whether its content
-/// is the same. The time is the text that the client sent (ADR-0002 question
-/// Q1).
-async fn same_as_stored(
-    conn: &mut PgConnection,
-    user_id: Uuid,
-    event: &Event,
-) -> Result<Option<bool>, sqlx::Error> {
+/// Lock the row of the user until the transaction ends and give its
+/// `event_seq`.
+///
+/// This lock makes the pushes of one user run one after the other, also in two
+/// API processes. So the duplicate check is safe, and a higher `server_seq`
+/// never commits before a lower one: a pull cannot skip an event. The wait is
+/// short, because a waiting push holds a connection.
+async fn lock_user(conn: &mut PgConnection, user_id: Uuid) -> Result<i64, ApiError> {
+    sqlx::query!("SET LOCAL lock_timeout = '2s'")
+        .execute(&mut *conn)
+        .await?;
     sqlx::query_scalar!(
-        r#"SELECT (device_id = $3 AND type = $4 AND v = $5 AND client_occurred_at = $6
-                   AND payload = $7) AS "same!"
-           FROM user_events
-           WHERE user_id = $1 AND id = $2"#,
-        user_id,
-        event.id,
-        event.device_id,
-        event.kind,
-        event.v,
-        event.occurred_at,
-        event.payload,
+        "SELECT event_seq FROM users WHERE id = $1 FOR NO KEY UPDATE",
+        user_id
     )
     .fetch_optional(conn)
     .await
+    .map_err(|error| {
+        let code = error.as_database_error().and_then(|e| e.code());
+        if code.as_deref() == Some(LOCK_NOT_AVAILABLE) {
+            refused("sync_lock", user_id, BUSY_RETRY_AFTER)
+        } else {
+            error.into()
+        }
+    })?
+    // No row: the account was deleted after the session check.
+    .ok_or(ApiError::Unauthenticated)
 }
 
-/// Store a new event. `occurred_at` is kept inside the limits of ADR-0002
-/// question Q1.
+/// The fields of events as one array for each column, for `UNNEST`.
+#[derive(Default)]
+struct Columns {
+    ids: Vec<Uuid>,
+    device_ids: Vec<Uuid>,
+    kinds: Vec<String>,
+    versions: Vec<i16>,
+    times: Vec<String>,
+    payloads: Vec<Value>,
+}
+
+impl Columns {
+    fn of<'a>(events: impl Iterator<Item = &'a Event>) -> Self {
+        let mut columns = Self::default();
+        for event in events {
+            columns.ids.push(event.id);
+            columns.device_ids.push(event.device_id);
+            columns.kinds.push(event.kind.clone());
+            columns.versions.push(event.v);
+            columns.times.push(event.occurred_at.clone());
+            columns.payloads.push(Value::Object(event.payload.clone()));
+        }
+        columns
+    }
+}
+
+/// An event of a push: its `id` as sent, and the event or why its envelope is
+/// refused.
+type Parsed = (String, Result<Event, RejectReason>);
+
+/// For each event of the push whose `id` the user has stored: whether the
+/// content is the same. The key counts the events that passed [`parse_event`],
+/// from 0. The time is the text that the client sent (ADR-0002 question Q1).
+async fn compare_with_stored(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    events: &[Parsed],
+) -> Result<HashMap<usize, bool>, sqlx::Error> {
+    let sent = Columns::of(events.iter().filter_map(|(_, event)| event.as_ref().ok()));
+    let rows = sqlx::query!(
+        r#"SELECT n.ord AS "ord!",
+                  (e.device_id = n.device_id AND e.type = n.type AND e.v = n.v
+                   AND e.client_occurred_at = n.occurred_at
+                   AND e.payload = n.payload) AS "same!"
+           FROM UNNEST($2::uuid[], $3::uuid[], $4::text[], $5::int2[], $6::text[], $7::jsonb[])
+                    WITH ORDINALITY AS n(id, device_id, type, v, occurred_at, payload, ord)
+           JOIN user_events e ON e.user_id = $1 AND e.id = n.id"#,
+        user_id,
+        &sent.ids,
+        &sent.device_ids,
+        &sent.kinds,
+        &sent.versions,
+        &sent.times,
+        &sent.payloads,
+    )
+    .fetch_all(conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| (row.ord.unsigned_abs() as usize - 1, row.same))
+        .collect())
+}
+
+/// Decide what to do with each event. The second value holds the new events to
+/// store, in push order. `stored` comes from [`compare_with_stored`].
+fn classify(
+    events: Vec<Parsed>,
+    stored: &HashMap<usize, bool>,
+    types: &[EventType],
+) -> (PushResponse, Vec<Event>) {
+    let mut response = PushResponse::default();
+    let mut new: Vec<Event> = Vec::new();
+    let mut parsed = 0;
+    for (id, event) in events {
+        let event = match event {
+            Ok(event) => event,
+            Err(reason) => {
+                response.rejected.push(Rejected { id, reason });
+                continue;
+            }
+        };
+        // Stored before, or earlier in this push.
+        let same = stored.get(&parsed).copied().or_else(|| {
+            let earlier = new.iter().find(|earlier| earlier.id == event.id)?;
+            Some(*earlier == event)
+        });
+        parsed += 1;
+        // Before the schema check: a stored event stays a duplicate, also after
+        // a change of the schemas.
+        match same {
+            Some(true) => response.duplicates.push(id),
+            Some(false) => response.rejected.push(Rejected {
+                id,
+                reason: RejectReason::IdConflict,
+            }),
+            None => match check_payload(&event, types) {
+                Ok(()) => {
+                    response.accepted.push(id);
+                    new.push(event);
+                }
+                Err(reason) => response.rejected.push(Rejected { id, reason }),
+            },
+        }
+    }
+    (response, new)
+}
+
+/// Store new events with the sequence numbers after `last`. `occurred_at` is
+/// kept inside the limits of ADR-0002 question Q1.
 async fn insert(
     conn: &mut PgConnection,
     user_id: Uuid,
-    server_seq: i64,
-    event: &Event,
+    last: i64,
+    events: &[Event],
 ) -> Result<(), sqlx::Error> {
+    let new = Columns::of(events.iter());
     sqlx::query!(
         "INSERT INTO user_events
              (user_id, id, server_seq, device_id, type, v, client_occurred_at, occurred_at, payload)
-         SELECT u.id, $2, $3, $4, $5, $6, $7::text,
+         SELECT u.id, n.id, $2 + n.ord, n.device_id, n.type, n.v, n.occurred_at,
                 date_trunc('milliseconds', GREATEST(
-                    LEAST($7::text::timestamptz, now() + interval '5 minutes'),
+                    LEAST(n.occurred_at::timestamptz, now() + interval '5 minutes'),
                     u.created_at - interval '1 day')),
-                $8
+                n.payload
          FROM users u
+         CROSS JOIN UNNEST($3::uuid[], $4::uuid[], $5::text[], $6::int2[], $7::text[], $8::jsonb[])
+                    WITH ORDINALITY AS n(id, device_id, type, v, occurred_at, payload, ord)
          WHERE u.id = $1",
         user_id,
-        event.id,
-        server_seq,
-        event.device_id,
-        event.kind,
-        event.v,
-        event.occurred_at,
-        event.payload,
+        last,
+        &new.ids,
+        &new.device_ids,
+        &new.kinds,
+        &new.versions,
+        &new.times,
+        &new.payloads,
     )
     .execute(conn)
     .await?;
@@ -235,10 +318,7 @@ async fn check_quota(conn: &mut PgConnection, user_id: Uuid) -> Result<(), ApiEr
     )
     .fetch_one(conn)
     .await?;
-    tracing::info!(target: "security", event = "rate_limited", limit = "sync_quota", %user_id);
-    Err(ApiError::RateLimited {
-        retry_after: seconds.unsigned_abs(),
-    })
+    Err(refused("sync_quota", user_id, seconds.unsigned_abs()))
 }
 
 /// The events of `user_id` after `after`, at most `limit` of them.

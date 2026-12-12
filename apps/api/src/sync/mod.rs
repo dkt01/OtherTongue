@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use crate::sync::limits::RateLimiter;
+use crate::sync::limits::{PushSlots, RateLimiter};
 
 /// Most events in one push.
 pub const MAX_PUSH_EVENTS: usize = 100;
@@ -42,6 +42,8 @@ pub struct SyncState {
     pub event_types: &'static [EventType],
     /// The request rate counters.
     pub rate: RateLimiter,
+    /// The users with a push in progress.
+    pub slots: PushSlots,
 }
 
 impl Default for SyncState {
@@ -49,6 +51,7 @@ impl Default for SyncState {
         Self {
             event_types: EVENT_TYPES,
             rate: RateLimiter::default(),
+            slots: PushSlots::default(),
         }
     }
 }
@@ -80,7 +83,7 @@ pub enum RejectReason {
 }
 
 /// An event of a push that passed the checks of its envelope.
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct Event {
     /// UUIDv7.
     pub id: Uuid,
@@ -92,23 +95,33 @@ pub struct Event {
     pub v: i16,
     /// The client time, as sent.
     pub occurred_at: String,
-    /// The payload, always an object.
-    pub payload: Value,
+    /// The payload.
+    pub payload: Map<String, Value>,
 }
 
-#[derive(Deserialize)]
+/// An event as the app sends it. Other fields are refused.
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Envelope {
+pub struct NewEvent {
+    /// UUIDv7, lowercase with hyphens. The idempotency key.
     id: String,
+    /// The user of the session.
     user_id: String,
+    /// A UUID for each install, lowercase with hyphens.
     device_id: String,
+    /// The event type.
     #[serde(rename = "type")]
     kind: String,
+    /// The payload version, 1 or more.
     v: i16,
+    /// The client time as `YYYY-MM-DDTHH:MM:SS.sssZ`.
     occurred_at: String,
+    /// The payload of this `(type, v)`: IDs, numbers and enum values only.
+    #[schema(value_type = Object)]
     payload: Value,
-    /// The server gives its own value.
+    /// The server ignores it and gives its own value.
     #[serde(default, rename = "serverSeq")]
+    #[schema(value_type = Option<i64>)]
     _server_seq: IgnoredAny,
 }
 
@@ -119,7 +132,7 @@ pub fn parse_event(value: Value, user_id: Uuid) -> Result<Event, RejectReason> {
     if value.to_string().len() > MAX_EVENT_BYTES {
         return Err(RejectReason::TooLarge);
     }
-    let envelope: Envelope =
+    let envelope: NewEvent =
         serde_json::from_value(value).map_err(|_| RejectReason::InvalidEvent)?;
     let id = canonical_uuid(&envelope.id)
         .filter(|id| id.get_version_num() == 7)
@@ -134,16 +147,17 @@ pub fn parse_event(value: Value, user_id: Uuid) -> Result<Event, RejectReason> {
         return Err(RejectReason::WrongUser);
     }
     // PostgreSQL cannot store a NUL character in `jsonb` either.
-    if !envelope.payload.is_object() || has_nul(&envelope.payload) {
-        return Err(RejectReason::InvalidPayload);
-    }
+    let payload = match envelope.payload {
+        Value::Object(payload) if !has_nul_field(&payload) => payload,
+        _ => return Err(RejectReason::InvalidPayload),
+    };
     Ok(Event {
         id,
         device_id,
         kind: envelope.kind,
         v: envelope.v,
         occurred_at: envelope.occurred_at,
-        payload: envelope.payload,
+        payload,
     })
 }
 
@@ -153,9 +167,10 @@ pub fn check_payload(event: &Event, types: &[EventType]) -> Result<(), RejectRea
         .iter()
         .find(|t| t.name == event.kind && t.v == event.v)
         .ok_or(RejectReason::UnknownTypeOrVersion)?;
-    match event.payload.as_object() {
-        Some(payload) if (known.check)(payload) => Ok(()),
-        _ => Err(RejectReason::InvalidPayload),
+    if (known.check)(&event.payload) {
+        Ok(())
+    } else {
+        Err(RejectReason::InvalidPayload)
     }
 }
 
@@ -170,9 +185,13 @@ fn has_nul(value: &Value) -> bool {
     match value {
         Value::String(text) => text.contains('\0'),
         Value::Array(items) => items.iter().any(has_nul),
-        Value::Object(fields) => fields.iter().any(|(k, v)| k.contains('\0') || has_nul(v)),
+        Value::Object(fields) => has_nul_field(fields),
         _ => false,
     }
+}
+
+fn has_nul_field(fields: &Map<String, Value>) -> bool {
+    fields.iter().any(|(k, v)| k.contains('\0') || has_nul(v))
 }
 
 /// True for a real UTC time in the form `YYYY-MM-DDTHH:MM:SS.sssZ` with ASCII

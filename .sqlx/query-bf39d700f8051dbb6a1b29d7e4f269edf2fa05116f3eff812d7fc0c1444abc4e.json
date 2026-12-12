@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT n.ord AS \"ord!\",\n                  (e.device_id = n.device_id AND e.type = n.type AND e.v = n.v\n                   AND e.client_occurred_at = n.occurred_at\n                   AND e.payload = n.payload) AS \"same!\"\n           FROM UNNEST($2::uuid[], $3::uuid[], $4::text[], $5::int2[], $6::text[], $7::jsonb[])\n                    WITH ORDINALITY AS n(id, device_id, type, v, occurred_at, payload, ord)\n           JOIN user_events e ON e.user_id = $1 AND e.id = n.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ord!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "same!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "UuidArray",
+        "TextArray",
+        "Int2Array",
+        "TextArray",
+        "JsonbArray"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "bf39d700f8051dbb6a1b29d7e4f269edf2fa05116f3eff812d7fc0c1444abc4e"
+}
