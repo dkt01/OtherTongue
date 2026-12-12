@@ -2,6 +2,7 @@
 // and the wide layout. These tests run in Chromium and in Firefox (build requirement 11).
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addEvents, completed, DESKTOP, h1, link, openHome, PHONE, row, tab } from './lib/course';
+import { storedSetting } from './lib/lesson';
 
 const lessonHeading = (page: Page, level: 1 | 2, name: string) =>
   page.getByRole('heading', { level, name, exact: true });
@@ -122,7 +123,11 @@ test.describe('wide', () => {
     await page.keyboard.press('Enter');
     await expect(link(page, 'Open next lesson')).toBeFocused();
     await expect(h1(page)).toHaveText('Lessons');
+    // The write ends a moment after the key press. A reload before that can lose it.
+    await expect.poll(() => storedSetting(page, 'homeTipSeen')).toBe(true);
     await page.reload();
+    // The heading is "Lessons" while the page loads. Wait for the list first.
+    await expect(button(page, 'Romanization')).toBeVisible();
     await expect(h1(page)).toHaveText('Lessons');
     await expect(button(page, 'Got it')).toHaveCount(0);
   });
