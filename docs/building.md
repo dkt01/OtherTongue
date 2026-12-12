@@ -862,7 +862,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |
-| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen and color choice tests (except the no-network color test) in Chromium and Firefox, fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
+| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen and color choice tests in Chromium and Firefox (Firefox skips the no-network color test), fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
 | End-to-end tests against the real API (`npm run test:e2e:api`) | No | `End-to-end (Playwright, axe, TTI)` (with PostgreSQL and Mailpit services) |
 | API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`) (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)` |
 | Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities | No | `Caddy image (amd64)` |

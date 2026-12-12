@@ -4,10 +4,10 @@
 //
 // The source of truth is `setting:theme` in `ot-settings`, which the app reads later (IndexedDB
 // is asynchronous). This file also keeps a copy in `localStorage`.
-// Deviation from ADR-0002, "Local databases", which does not list that copy: without it, the
-// page would show the wrong colors until the database answers. The copy holds only "light" or
-// "dark" ("system" removes it), so it has no personal data. Like `ot-settings`, it stays after
-// sign-out and every user of the device shares it.
+// ADR-0002, "Local databases", lists that copy: without it, the page would show the wrong colors
+// until the database answers. The copy holds only "light" or "dark" ("system" removes it), so it
+// has no personal data. Like `ot-settings`, it stays after sign-out and every user of the device
+// shares it.
 (() => {
   const KEY = 'otTheme';
   /** The page colors: `--bg` of each theme in src/app.css. */
