@@ -95,13 +95,24 @@ test('an update copies an unchanged clip from the old cache', async ({ page }) =
   const installed = () =>
     page.evaluate(async () => (await window.otPacks!()).readActivePack('te-core'));
   await expect.poll(installed).toEqual([{ id: 'te-lex-amma', text: WORD }]);
-  // The update of the latest load can still run. It must end before the fixture route goes.
-  await page.waitForLoadState('networkidle');
+  // Each load of the app checks for a new pack one time, and that check can start late. Start a
+  // new load and wait for its check to end. If not, it can install version 2 before this test does.
+  // Leave the page first, so that `checked` cannot match the check of the old load.
+  await page.goto('about:blank');
+  const checked = page.waitForResponse('**/packs/te-core/manifest.json');
+  await page.goto('/');
+  await checked;
+  // The check takes this lock before it reads the manifest, so this waits for the check to end.
+  await page.evaluate(() => navigator.locks.request('packs', () => {}));
 
-  await page.unroute('**/packs/te-core/**');
+  // A later route has priority. Do not remove the first one: the app could then reach the real pack.
   await serveTestPack(page, 2);
   const requests: string[] = [];
-  page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+  // Only pack requests: the new load can still request other files.
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith('/packs/')) requests.push(pathname);
+  });
   const result = await page.evaluate(
     async (clip) => {
       const packs = await window.otPacks!();
