@@ -1,7 +1,6 @@
 # Build context of bench/Dockerfile: only what the image needs.
 **
 !generate.py
-!bench/
 !bench/bench.py
 !bench/pins.json
 !bench/recipes.json

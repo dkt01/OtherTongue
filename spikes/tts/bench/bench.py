@@ -9,6 +9,7 @@ See README.md in this folder. Throwaway code. It reuses ../generate.py.
 from __future__ import annotations
 
 import ctypes
+import functools
 import gc
 import hashlib
 import json
@@ -22,6 +23,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+# generate.py is next to this file in the image and one folder up in the repository.
 sys.path.insert(0, str(HERE if (HERE / "generate.py").exists() else HERE.parent))
 import generate  # noqa: E402
 
@@ -46,35 +48,41 @@ def say(line: str = "") -> None:
 # ---------------------------------------------------------------- model files
 
 
-def file_hash(path: Path, pin: dict) -> bool:
-    """True if the file has the pinned content (SHA-256, or the git blob SHA-1 of a small file)."""
-    if path.stat().st_size != pin["size"]:
-        return False
-    if "sha256" in pin:
-        h, want = hashlib.sha256(), pin["sha256"]
-    else:
-        h, want = hashlib.sha1(), pin["git_sha1"]
-        h.update(f"blob {pin['size']}\0".encode())
-    with path.open("rb") as f:
-        while chunk := f.read(1 << 20):
-            h.update(chunk)
-    return h.hexdigest() == want
-
-
-def sha256_of(path: Path) -> str:
-    h = hashlib.sha256()
+def hex_digest(path: Path, h) -> str:
     with path.open("rb") as f:
         while chunk := f.read(1 << 20):
             h.update(chunk)
     return h.hexdigest()
 
 
-def converted_ok() -> bool:
-    """True if the ASR safetensors file was made from the pinned flax weights."""
-    if not CONVERTED.exists() or not (MODELS / "asr" / SAFE).exists():
+def sha256_of(path: Path) -> str:
+    return hex_digest(path, hashlib.sha256())
+
+
+def matches_pin(path: Path, pin: dict) -> bool:
+    """True if the file has the pinned content (SHA-256, or the git blob SHA-1 of a small file)."""
+    if path.stat().st_size != pin["size"]:
         return False
-    record = json.loads(CONVERTED.read_text(encoding="utf-8"))
-    return record.get("source_sha256") == PINS["asr"]["files"][FLAX]["sha256"]
+    if "sha256" in pin:
+        return sha256_of(path) == pin["sha256"]
+    return hex_digest(path, hashlib.sha1(f"blob {pin['size']}\0".encode())) == pin["git_sha1"]
+
+
+def code_hash() -> str:
+    """One hash of the code and data of this image, to tell two builds apart."""
+    paths = (Path(__file__), Path(generate.__file__), HERE / "pins.json", HERE / "recipes.json")
+    return hashlib.sha256("".join(sha256_of(p) for p in paths).encode()).hexdigest()
+
+
+def converted_record() -> dict | None:
+    """The conversion record, if the ASR safetensors file matches it and the pinned flax weights."""
+    try:
+        record = json.loads(CONVERTED.read_text(encoding="utf-8"))
+        ok = (record["source_sha256"] == PINS["asr"]["files"][FLAX]["sha256"]
+              and sha256_of(MODELS / "asr" / SAFE) == record["sha256"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return record if ok else None
 
 
 def read_token() -> str:
@@ -89,15 +97,16 @@ def read_token() -> str:
 
 
 def cmd_download() -> None:
-    """Get the pinned files that are missing. Files that are present are not fetched again."""
+    """Get the pinned files that are missing or damaged. Good files are not fetched again."""
     fetched = 0
+    converted = converted_record() is not None
     for name, model in PINS.items():
         folder = MODELS / name
         for filename, pin in model["files"].items():
-            if filename == FLAX and converted_ok():
+            if filename == FLAX and converted:
                 continue
             path = folder / filename
-            if path.exists() and path.stat().st_size == pin["size"]:
+            if path.exists() and matches_pin(path, pin):
                 continue
             from huggingface_hub import hf_hub_download
 
@@ -111,12 +120,12 @@ def cmd_download() -> None:
                 status = getattr(getattr(e, "response", None), "status_code", None)
                 raise SystemExit(f"download failed: {type(e).__name__} (HTTP {status}). For 401 or 403, "
                                  "check the token and accept the model gate (README, step 1).") from None
-            if not file_hash(path, pin):
+            if not matches_pin(path, pin):
                 path.unlink()
                 raise SystemExit(f"{name}/{filename} does not match its pin; deleted")
             fetched += 1
     say(f"download: {fetched} file(s) fetched")
-    if not converted_ok():
+    if not converted:
         convert_asr()
 
 
@@ -124,9 +133,10 @@ def convert_asr() -> None:
     """ASR weights: flax msgpack (not pickle) to safetensors (ADR-0009 section 7.6)."""
     folder = MODELS / "asr"
     source = folder / FLAX
-    if not file_hash(source, PINS["asr"]["files"][FLAX]):
+    if not matches_pin(source, PINS["asr"]["files"][FLAX]):
         raise SystemExit(f"asr/{FLAX} does not match its pin. Remove the model volume and deploy again.")
     say("convert the ASR weights to safetensors")
+    (folder / SAFE).unlink(missing_ok=True)  # A damaged file from before.
     os.environ["JAX_PLATFORMS"] = "cpu"
     from transformers import WhisperForConditionalGeneration
 
@@ -140,7 +150,9 @@ def convert_asr() -> None:
     model.save_pretrained(side, safe_serialization=True)
     os.replace(side / SAFE, folder / SAFE)
     shutil.rmtree(side)
-    record = {"source_sha256": PINS["asr"]["files"][FLAX]["sha256"], "sha256": sha256_of(folder / SAFE)}
+    # The volume is at its largest now: it holds the source and the converted file.
+    record = {"source_sha256": PINS["asr"]["files"][FLAX]["sha256"], "sha256": sha256_of(folder / SAFE),
+              "volume_peak_bytes": tree_bytes(MODELS)}
     CONVERTED.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     source.unlink()  # 3 GB. The pinned source is not needed again.
     say(f"asr/{SAFE} sha256 {record['sha256']}")
@@ -148,33 +160,33 @@ def convert_asr() -> None:
 
 def verify_models() -> None:
     """Check every model file before a run (ADR-0006 D1 rule 2)."""
-    if not converted_ok():
-        raise SystemExit("the model files are not complete: run the download step first")
-    record = json.loads(CONVERTED.read_text(encoding="utf-8"))
-    bad = []
+    bad = [] if converted_record() else [f"asr/{SAFE}"]
     for name, model in PINS.items():
         for filename, pin in model["files"].items():
             if name == "asr" and filename == FLAX:  # Replaced by the safetensors file.
                 continue
             path = MODELS / name / filename
-            if not (path.exists() and file_hash(path, pin)):
+            if not (path.exists() and matches_pin(path, pin)):
                 bad.append(f"{name}/{filename}")
-    if sha256_of(MODELS / "asr" / SAFE) != record["sha256"]:
-        bad.append(f"asr/{SAFE}")
     if bad:
-        raise SystemExit(f"model files do not match their pins: {', '.join(bad)}. "
-                         "Remove the model volume and deploy again.")
+        raise SystemExit(f"model files are missing or do not match their pins: {', '.join(bad)}. "
+                         "Run the download container again, then this one.")
 
 
 # ---------------------------------------------------------------- measurements
 
 
-def reset_peak() -> bool:
+@functools.cache  # Warn one time only.
+def warn_no_reset(reason: str) -> None:
+    say(f"warning: cannot reset the peak RAM counter ({reason}). "
+        "Each peak RAM value is the highest value since the process started.")
+
+
+def reset_peak() -> None:
     try:
         Path("/proc/self/clear_refs").write_text("5")
-        return True
-    except OSError:
-        return False
+    except OSError as e:
+        warn_no_reset(type(e).__name__)
 
 
 def peak_mb() -> float:
@@ -244,9 +256,8 @@ def make_files(wav, sr: int, stem: Path) -> tuple[Path, Path]:
     master, rendition = stem.with_suffix(".flac"), stem.with_suffix(".webm")
     sf.write(master, wav, sr, subtype="PCM_16", format="FLAC")
     subprocess.run(
-        [generate.ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(master),
-         "-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", "32k", "-application", "voip",
-         "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", str(rendition)],
+        [generate.ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(master), *generate.OPUS_ARGS,
+         "-fflags", "+bitexact", "-flags:a", "+bitexact", str(rendition)],
         check=True,
     )
     return master, rendition
@@ -256,6 +267,7 @@ def render(synth, recipe: dict, stem: Path) -> dict:
     reset_peak()
     start = time.perf_counter()
     raw, sr = synth(generate.model_text(recipe["te"]))
+    raw = raw.reshape(-1)  # squeeze() in load_parler gives no axis for a single sample.
     wav = generate.trim(raw, sr)
     before, after = generate.observe(raw, sr), generate.observe(wav, sr)
     master, rendition = make_files((wav * loudness_gain(wav, sr)).astype("float32"), sr, stem)
@@ -283,6 +295,15 @@ def load_tts():
 # ---------------------------------------------------------------- screening
 
 
+def attempt(step: str, recipe_id: str, action):
+    """Run one step of one clip. A failure is logged and gives None, so the run goes on."""
+    try:
+        return action()
+    except Exception as e:  # One bad clip must not lose a run of many hours.
+        say(f"{step} {recipe_id} FAILED: {type(e).__name__}: {str(e)[:200]}")
+        return None
+
+
 def screen(recipes: list[dict], results: dict) -> None:
     """The spike screening rule, with the ASR model loaded from safetensors."""
     import torch
@@ -296,7 +317,8 @@ def screen(recipes: list[dict], results: dict) -> None:
     model.generation_config.suppress_tokens = None  # Old fine-tune config: [] breaks generate().
     prompt = proc.get_decoder_prompt_ids(language="te", task="transcribe")
     say(f"ASR model loaded in {time.perf_counter() - start:.1f} s")
-    for n, recipe in enumerate(recipes, 1):
+
+    def one(recipe: dict) -> dict:
         r = results[recipe["id"]]
         reset_peak()
         start = time.perf_counter()
@@ -308,23 +330,31 @@ def screen(recipes: list[dict], results: dict) -> None:
         cer = generate.cer(recipe["te"], text)
         speech = max(r["audio_s"] - 2 * generate.TRIM_PAD_S, 0.0)
         ratio = speech / (len(generate.aksharas(recipe["te"])) * SEC_PER_AKSHARA)
-        bad_signal = bool(r["flags"] & set(generate.B_FLAGS)) or not (
-            generate.DUR_RATIO_LOW <= ratio <= generate.DUR_RATIO_HIGH)
-        bad_text = cer > generate.CER_HIGH
-        verdict = "removed" if bad_text and bad_signal else ("borderline" if bad_text or bad_signal else "pass")
-        r.update(screen_s=time.perf_counter() - start, screen_peak_mb=peak_mb(), cer=cer, verdict=verdict)
-        say(f"screen {n:2}/{len(recipes)} {recipe['id']}  screen {r['screen_s']:6.1f} s  "
-            f"peak RAM {r['screen_peak_mb']:5.0f} MB  cer {cer:.2f}  {verdict}")
+        verdict = generate.verdict_of(cer, generate.signal_b(r["flags"], ratio))
+        return {"screen_s": time.perf_counter() - start, "screen_peak_mb": peak_mb(), "cer": cer,
+                "verdict": verdict}
+
+    for n, recipe in enumerate(recipes, 1):
+        figures = attempt("screen", recipe["id"], lambda: one(recipe))
+        if figures is None:
+            continue
+        results[recipe["id"]].update(figures)
+        say(f"screen {n:2}/{len(recipes)} {recipe['id']}  screen {figures['screen_s']:6.1f} s  "
+            f"peak RAM {figures['screen_peak_mb']:5.0f} MB  cer {figures['cer']:.2f}  {figures['verdict']}")
 
 
 # ---------------------------------------------------------------- modes
 
 
-def benchmark(recipes: list[dict]) -> None:
+def benchmark(recipes: list[dict]) -> int:
+    """Render, screen and report. Returns the number of failed clips."""
     synth = load_tts()
     results = {}
     for n, recipe in enumerate(recipes, 1):
-        r = results[recipe["id"]] = render(synth, recipe, OUT / recipe["id"])
+        r = attempt("render", recipe["id"], lambda: render(synth, recipe, OUT / recipe["id"]))
+        if r is None:
+            continue
+        results[recipe["id"]] = r
         say(f"render {n:2}/{len(recipes)} {recipe['id']}  render {r['render_s']:6.1f} s  "
             f"peak RAM {r['render_peak_mb']:5.0f} MB  audio {r['audio_s']:5.2f} s  size {r['bytes']} B "
             f"(master {r['master_bytes']} B)")
@@ -334,8 +364,20 @@ def benchmark(recipes: list[dict]) -> None:
         ctypes.CDLL("libc.so.6").malloc_trim(0)
     except (OSError, AttributeError):
         pass
-    screen(recipes, results)
+    screen([x for x in recipes if x["id"] in results], results)
 
+    done = [x for x in recipes if "verdict" in results.get(x["id"], {})]
+    failed = [x["id"] for x in recipes if x not in done]
+    if done:
+        report_clips(done, results)
+    if failed:
+        say()
+        say(f"FAILED clips, not in the figures: {', '.join(failed)}")
+    report_disk([results[x["id"]] for x in done])
+    return len(failed)
+
+
+def report_clips(recipes: list[dict], results: dict) -> None:
     say()
     say("Per clip")
     say("id   | render s | screen s | peak RAM MB | size B | verdict")
@@ -355,22 +397,29 @@ def benchmark(recipes: list[dict]) -> None:
         mean = (sum(render_s) + sum(screen_s)) / len(rows)
         say(f"{group:8} | {len(rows):5} | {sum(render_s) / len(rows):7.1f} / {max(render_s):7.1f} | "
             f"{sum(screen_s) / len(rows):7.1f} / {max(screen_s):7.1f} | {mean:9.1f} | {mean * 3000 / 3600:6.1f} h")
-    rows = list(results.values())
+    rows = [results[x["id"]] for x in recipes]
     say(f"total: render {sum(r['render_s'] for r in rows):.0f} s, screen {sum(r['screen_s'] for r in rows):.0f} s")
     say(f"peak RAM: render {max(r['render_peak_mb'] for r in rows):.0f} MB, "
         f"screen {max(r['screen_peak_mb'] for r in rows):.0f} MB")
 
+
+def report_disk(rows: list[dict]) -> None:
     say()
     model_bytes = tree_bytes(MODELS)
     out_bytes = sum(r["bytes"] + r["master_bytes"] for r in rows)
     image_bytes = tree_bytes(Path("/"), one_device=True)
     say(f"image size (files in the container root, uncompressed): {image_bytes / 1e9:.2f} GB")
     say(f"model files (volume): {model_bytes / 1e9:.2f} GB")
+    peak = json.loads(CONVERTED.read_text(encoding="utf-8")).get("volume_peak_bytes")  # Checked at start.
+    if peak:
+        say(f"model volume at its peak, during the ASR conversion: {peak / 1e9:.2f} GB")
     say(f"audio made by this run: {out_bytes / 1e6:.2f} MB (masters and renditions)")
-    say(f"disk use (image + model files + audio): {(image_bytes + model_bytes + out_bytes) / 1e9:.2f} GB")
+    say(f"disk use after the run (image + model files + audio, without build cache): "
+        f"{(image_bytes + model_bytes + out_bytes) / 1e9:.2f} GB")
 
 
-def determinism(recipes: list[dict]) -> None:
+def determinism(recipes: list[dict]) -> int:
+    """Render twice and compare the bytes. Returns the number of failed recipes."""
     synth = load_tts()
     runs = []
     for run in (1, 2):
@@ -378,14 +427,21 @@ def determinism(recipes: list[dict]) -> None:
         for recipe in recipes:
             stem = OUT / f"run{run}" / recipe["id"]
             stem.parent.mkdir(parents=True, exist_ok=True)
-            rows[recipe["id"]] = r = render(synth, recipe, stem)
+            r = attempt(f"run {run} render", recipe["id"], lambda: render(synth, recipe, stem))
+            if r is None:
+                continue
+            rows[recipe["id"]] = r
             say(f"run {run} {recipe['id']}  render {r['render_s']:6.1f} s  "
                 f"peak RAM {r['render_peak_mb']:5.0f} MB  size {r['bytes']} B")
         runs.append(rows)
     say()
-    matches = 0
+    matches = failed = 0
     for recipe in recipes:
-        a, b = runs[0][recipe["id"]], runs[1][recipe["id"]]
+        a, b = runs[0].get(recipe["id"]), runs[1].get(recipe["id"])
+        if a is None or b is None:
+            failed += 1
+            say(f"{recipe['id']} FAILED, not compared")
+            continue
         same = a["master_sha"] == b["master_sha"] and a["rendition_sha"] == b["rendition_sha"]
         matches += same
         for kind in ("master", "rendition"):
@@ -394,6 +450,7 @@ def determinism(recipes: list[dict]) -> None:
             if verdict == "DIFFER":
                 say(f"{recipe['id']} {kind:9} {'':6}  run2 {b[f'{kind}_sha']}")
     say(f"determinism: {matches} of {len(recipes)} recipes gave the same master and rendition bytes twice")
+    return failed
 
 
 def cmd_run() -> None:
@@ -403,7 +460,11 @@ def cmd_run() -> None:
     spec = os.environ.get("BENCH_SET") or "all"
     recipes = select(spec)
     if mode == "determinism":
-        recipes = [r for r in recipes if r["id"] in DETERMINISM_IDS] if spec == "all" else recipes[:5]
+        if len(recipes) == len(select("all")):
+            recipes = [r for r in recipes if r["id"] in DETERMINISM_IDS]
+        else:
+            say(f"BENCH_SET selects {len(recipes)} recipes; determinism uses the first {min(len(recipes), 5)}")
+            recipes = recipes[:5]
     try:
         cpus = float(os.environ.get("BENCH_CPUS") or 4)
     except ValueError:
@@ -421,11 +482,15 @@ def cmd_run() -> None:
                             check=True).stdout.split()[2]
     say(f"mode {mode}, {len(recipes)} recipes, CPU limit {cpus:g}, torch threads {threads}")
     say(f"{platform.machine()}, Python {platform.python_version()}, torch {torch.__version__}, ffmpeg {ffmpeg}")
+    say(f"code sha256 {code_hash()}")
     start = time.perf_counter()
     verify_models()
     say(f"model files match their pins ({time.perf_counter() - start:.0f} s)")
     OUT.mkdir(parents=True, exist_ok=True)
-    (benchmark if mode == "benchmark" else determinism)(recipes)
+    failed = (benchmark if mode == "benchmark" else determinism)(recipes)
+    if failed:
+        say(f"done with {failed} failed clip(s)")
+        raise SystemExit(1)
     say("done")
 
 

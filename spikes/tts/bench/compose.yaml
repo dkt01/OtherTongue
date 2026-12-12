@@ -12,6 +12,8 @@ x-hardening: &hardening
   security_opt: ['no-new-privileges:true']
   pids_limit: 512
   mem_limit: ${BENCH_MEM_LIMIT:-12g}
+  # Equal to mem_limit: no swap, which would make the times longer with no sign of it.
+  memswap_limit: ${BENCH_MEM_LIMIT:-12g}
   cpus: ${BENCH_CPUS:-4}
   restart: 'no'
 
