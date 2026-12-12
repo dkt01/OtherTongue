@@ -3,6 +3,7 @@
 mod auth;
 mod health;
 mod openapi;
+mod sync;
 
 use utoipa::OpenApi;
 use utoipa_axum::{router::OpenApiRouter, routes};
@@ -63,6 +64,7 @@ pub(crate) fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(health::health))
         .routes(routes!(openapi::openapi_json))
         .merge(auth::router())
+        .merge(sync::router())
 }
 
 #[cfg(test)]

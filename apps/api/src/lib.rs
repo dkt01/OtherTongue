@@ -13,6 +13,7 @@ pub mod extract;
 pub mod mail;
 mod routes;
 pub mod state;
+pub mod sync;
 
 use std::any::Any;
 
@@ -165,7 +166,8 @@ pub(crate) mod tests {
                 "/api/v1/auth/login",
                 "/api/v1/auth/logout",
                 "/api/v1/auth/session",
-                "/api/v1/auth/signup"
+                "/api/v1/auth/signup",
+                "/api/v1/sync/events"
             ]
         );
     }

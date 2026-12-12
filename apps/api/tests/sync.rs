@@ -1,0 +1,742 @@
+//! Event sync against a real database (ADR-0002, "Sync protocol";
+//! `docs/specs/sync.md`).
+
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+mod common;
+
+use std::time::Duration;
+
+use axum::Router;
+use axum::body::Body;
+use axum::http::{Request, StatusCode, header};
+use common::{BUILD, Reply, request, send};
+use othertongue_api::auth::cookie::RequestCookies;
+use othertongue_api::auth::session::{self, AuthMethod};
+use othertongue_api::state::AppState;
+use othertongue_api::sync::EventType;
+use serde_json::{Map, Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+const SYNC: &str = "/api/v1/sync/events";
+const DEVICE: &str = "3f2b8c1e-9d4a-4f6b-a1c2-d3e4f5a6b7c8";
+const TIME: &str = "2026-01-15T10:20:30.456Z";
+
+/// `{ "n": 0 to 10 }` and no other field. The real types come with bead
+/// OtherTongue-6l7.65.
+fn counted(payload: &Map<String, Value>) -> bool {
+    payload.len() == 1
+        && payload
+            .get("n")
+            .and_then(Value::as_u64)
+            .is_some_and(|n| n <= 10)
+}
+
+const TYPES: &[EventType] = &[EventType {
+    name: "test.counted",
+    v: 1,
+    check: counted,
+}];
+
+/// One server process: clones of the router share the rate counters.
+fn app(pool: &PgPool) -> Router {
+    othertongue_api::app(AppState::new(pool.clone()).with_event_types(TYPES))
+}
+
+/// An account with a session.
+struct User {
+    id: Uuid,
+    cookie: String,
+}
+
+async fn user(pool: &PgPool, name: &str) -> User {
+    // The account is 30 days old, so a time in the last weeks is not limited.
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO users (username_display, username_canonical, username_skeleton, created_at)
+         VALUES ($1, $1, $1, '2026-01-01T00:00:00Z') RETURNING id",
+    )
+    .bind(name)
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    let mut conn = pool.acquire().await.unwrap();
+    let started = session::start(
+        &mut conn,
+        id,
+        AuthMethod::Password,
+        &RequestCookies::default(),
+    )
+    .await
+    .unwrap();
+    User {
+        id,
+        cookie: format!("__Host-ot_session={}", started.session.expose()),
+    }
+}
+
+/// A new UUIDv7. `n` makes it unique.
+fn id(n: u32) -> String {
+    format!("01912345-6789-7abc-8def-{n:012x}")
+}
+
+fn event(user: &User, n: u32) -> Value {
+    json!({
+        "id": id(n),
+        "userId": user.id.to_string(),
+        "deviceId": DEVICE,
+        "type": "test.counted",
+        "v": 1,
+        "occurredAt": TIME,
+        "payload": { "n": n % 11 },
+    })
+}
+
+fn with(mut event: Value, field: &str, value: Value) -> Value {
+    event[field] = value;
+    event
+}
+
+async fn push(app: &Router, user: &User, events: &[Value]) -> Reply {
+    let body = json!({ "events": events });
+    send(
+        app.clone(),
+        request("POST", SYNC, Some(&body), Some(&user.cookie)),
+    )
+    .await
+}
+
+async fn pull(app: &Router, user: &User, query: &str) -> Reply {
+    let uri = format!("{SYNC}{query}");
+    send(app.clone(), request("GET", &uri, None, Some(&user.cookie))).await
+}
+
+fn ids(events: &Value) -> Vec<String> {
+    events
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["id"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+fn sequences(events: &Value) -> Vec<i64> {
+    events
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["serverSeq"].as_i64().unwrap())
+        .collect()
+}
+
+#[track_caller]
+fn assert_pushed(reply: &Reply, accepted: &[u32], duplicates: &[u32], rejected: &[(u32, &str)]) {
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+    let rejected: Vec<Value> = rejected
+        .iter()
+        .map(|(n, reason)| json!({ "id": id(*n), "reason": reason }))
+        .collect();
+    assert_eq!(
+        reply.body,
+        json!({
+            "accepted": accepted.iter().map(|n| id(*n)).collect::<Vec<_>>(),
+            "duplicates": duplicates.iter().map(|n| id(*n)).collect::<Vec<_>>(),
+            "rejected": rejected,
+        })
+    );
+}
+
+#[track_caller]
+fn assert_error(reply: &Reply, status: StatusCode, code: &str) {
+    assert_eq!(reply.status, status, "{}", reply.body);
+    assert_eq!(reply.body, json!({ "error": code }));
+}
+
+/// Stored events of all users, and the counter of `user`.
+async fn stored(pool: &PgPool, user: &User) -> (i64, i64) {
+    sqlx::query_as("SELECT (SELECT count(*) FROM user_events), event_seq FROM users WHERE id = $1")
+        .bind(user.id)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+/// Put `count` events into the log of `user`, received `age` ago.
+async fn fill(pool: &PgPool, user: &User, count: i64, age: &str) {
+    sqlx::query(
+        "INSERT INTO user_events
+             (user_id, id, server_seq, device_id, type, v, client_occurred_at,
+              occurred_at, received_at, payload)
+         SELECT $1, gen_random_uuid(), s.last + g, gen_random_uuid(), 'test.counted', 1,
+                '2026-01-15T10:20:30.456Z', now(), now() - $3::interval, '{\"n\":1}'
+         FROM generate_series(1, $2) g,
+              (SELECT event_seq AS last FROM users WHERE id = $1) s",
+    )
+    .bind(user.id)
+    .bind(count)
+    .bind(age)
+    .execute(pool)
+    .await
+    .unwrap();
+    sqlx::query("UPDATE users SET event_seq = event_seq + $2 WHERE id = $1")
+        .bind(user.id)
+        .bind(count)
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
+fn retry_after(reply: &Reply) -> u64 {
+    reply.headers[header::RETRY_AFTER]
+        .to_str()
+        .unwrap()
+        .parse()
+        .unwrap()
+}
+
+#[sqlx::test]
+async fn pushed_events_come_back_in_a_pull(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let events = [
+        event(&ravi, 1),
+        with(event(&ravi, 2), "serverSeq", json!(999)),
+    ];
+    let reply = push(&app, &ravi, &events).await;
+    assert_pushed(&reply, &[1, 2], &[], &[]);
+    assert_eq!(reply.headers[header::CACHE_CONTROL], "no-store");
+
+    let reply = pull(&app, &ravi, "").await;
+    assert_eq!(reply.status, StatusCode::OK);
+    assert_eq!(reply.headers[header::CACHE_CONTROL], "no-store");
+    let expected = |n: u32, seq: i64| with(event(&ravi, n), "serverSeq", json!(seq));
+    assert_eq!(
+        reply.body,
+        json!({ "events": [expected(1, 1), expected(2, 2)], "cursor": 2, "hasMore": false })
+    );
+    // Nothing after the cursor: the cursor stays.
+    let reply = pull(&app, &ravi, "?after=2").await;
+    assert_eq!(
+        reply.body,
+        json!({ "events": [], "cursor": 2, "hasMore": false })
+    );
+}
+
+#[sqlx::test]
+async fn an_empty_push_is_accepted(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    assert_pushed(&push(&app, &ravi, &[]).await, &[], &[], &[]);
+}
+
+#[sqlx::test]
+async fn pages_follow_the_cursor(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let events: Vec<Value> = (1..=5).map(|n| event(&ravi, n)).collect();
+    push(&app, &ravi, &events).await;
+
+    let mut after = 0;
+    let mut pages = Vec::new();
+    loop {
+        let reply = pull(&app, &ravi, &format!("?after={after}&limit=2")).await;
+        after = reply.body["cursor"].as_i64().unwrap();
+        pages.push(sequences(&reply.body["events"]));
+        if reply.body["hasMore"] == false {
+            break;
+        }
+    }
+    assert_eq!(pages, [vec![1, 2], vec![3, 4], vec![5]]);
+    // A page that ends at the last event has no more.
+    let reply = pull(&app, &ravi, "?after=3&limit=2").await;
+    assert_eq!(reply.body["hasMore"], false);
+}
+
+#[sqlx::test]
+async fn a_page_has_at_most_500_events(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    fill(&pool, &ravi, 501, "1 hour").await;
+    for query in ["", "?limit=500", "?limit=501", "?limit=4294967295"] {
+        let reply = pull(&app, &ravi, query).await;
+        assert_eq!(
+            reply.body["events"].as_array().unwrap().len(),
+            500,
+            "{query}"
+        );
+        assert_eq!(reply.body["cursor"], 500);
+        assert_eq!(reply.body["hasMore"], true);
+    }
+    let reply = pull(&app, &ravi, "?after=500").await;
+    assert_eq!(sequences(&reply.body["events"]), [501]);
+    assert_eq!(reply.body["hasMore"], false);
+}
+
+#[sqlx::test]
+async fn a_bad_query_is_refused(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    for query in [
+        "?limit=0",
+        "?limit=-1",
+        "?after=-1",
+        "?after=x",
+        "?after=9223372036854775808",
+    ] {
+        let reply = pull(&app, &ravi, query).await;
+        assert_error(&reply, StatusCode::BAD_REQUEST, "invalid_query");
+    }
+}
+
+#[sqlx::test]
+async fn a_repeated_push_gets_duplicates_and_stores_nothing(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let events = [event(&ravi, 1), event(&ravi, 2)];
+    assert_pushed(&push(&app, &ravi, &events).await, &[1, 2], &[], &[]);
+    assert_pushed(&push(&app, &ravi, &events).await, &[], &[1, 2], &[]);
+    // Old and new events in one push, and the same event twice.
+    let events = [event(&ravi, 2), event(&ravi, 3), event(&ravi, 3)];
+    assert_pushed(&push(&app, &ravi, &events).await, &[3], &[2, 3], &[]);
+    assert_eq!(stored(&pool, &ravi).await, (3, 3));
+}
+
+/// A stored event stays a duplicate after a server with other schemas starts.
+#[sqlx::test]
+async fn a_duplicate_is_acknowledged_without_its_schema(pool: PgPool) {
+    let ravi = user(&pool, "ravi").await;
+    push(&app(&pool), &ravi, &[event(&ravi, 1)]).await;
+    let rolled_back = othertongue_api::app(AppState::new(pool.clone()));
+    let reply = push(&rolled_back, &ravi, &[event(&ravi, 1)]).await;
+    assert_pushed(&reply, &[], &[1], &[]);
+}
+
+#[sqlx::test]
+async fn the_same_id_with_other_content_is_a_conflict(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    push(&app, &ravi, &[event(&ravi, 1)]).await;
+    let changes = [
+        ("deviceId", json!("11111111-2222-4333-8444-555555555555")),
+        ("type", json!("test.other")),
+        ("v", json!(2)),
+        ("occurredAt", json!("2026-01-15T10:20:30.457Z")),
+        ("payload", json!({ "n": 2 })),
+        ("payload", json!({ "n": 1, "score": 3 })),
+    ];
+    for (field, value) in changes {
+        let changed = with(event(&ravi, 1), field, value);
+        let reply = push(&app, &ravi, &[changed]).await;
+        assert_pushed(&reply, &[], &[], &[(1, "id_conflict")]);
+    }
+    let reply = pull(&app, &ravi, "").await;
+    assert_eq!(reply.body["events"][0]["payload"], json!({ "n": 1 }));
+    assert_eq!(stored(&pool, &ravi).await, (1, 1));
+}
+
+#[sqlx::test]
+async fn ids_are_unique_for_each_user_only(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let asha = user(&pool, "asha").await;
+    assert_pushed(&push(&app, &ravi, &[event(&ravi, 1)]).await, &[1], &[], &[]);
+    assert_pushed(&push(&app, &asha, &[event(&asha, 1)]).await, &[1], &[], &[]);
+}
+
+#[sqlx::test]
+async fn a_bad_event_is_rejected_and_the_others_are_stored(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let events = [
+        event(&ravi, 1),
+        with(event(&ravi, 2), "type", json!("lesson.started")),
+        with(event(&ravi, 3), "v", json!(2)),
+        with(event(&ravi, 4), "payload", json!({ "n": 11 })),
+        with(event(&ravi, 5), "payload", json!({ "n": -1 })),
+        with(event(&ravi, 6), "payload", json!({ "n": 1, "extra": 1 })),
+        with(event(&ravi, 7), "payload", json!({ "n": "\u{0}" })),
+        with(event(&ravi, 8), "extra", json!(true)),
+        with(
+            event(&ravi, 9),
+            "occurredAt",
+            json!("2026-02-30T10:00:00.000Z"),
+        ),
+        with(
+            event(&ravi, 10),
+            "payload",
+            json!({ "n": "x".repeat(4096) }),
+        ),
+        with(
+            event(&ravi, 11),
+            "userId",
+            json!(Uuid::from_u128(1).to_string()),
+        ),
+        with(event(&ravi, 12), "type", json!("a\u{0}")),
+        event(&ravi, 13),
+    ];
+    let reply = push(&app, &ravi, &events).await;
+    assert_pushed(
+        &reply,
+        &[1, 13],
+        &[],
+        &[
+            (2, "unknown_type_or_version"),
+            (3, "unknown_type_or_version"),
+            (4, "invalid_payload"),
+            (5, "invalid_payload"),
+            (6, "invalid_payload"),
+            (7, "invalid_payload"),
+            (8, "invalid_event"),
+            (9, "invalid_event"),
+            (10, "too_large"),
+            (11, "wrong_user"),
+            (12, "invalid_event"),
+        ],
+    );
+    let reply = pull(&app, &ravi, "").await;
+    assert_eq!(ids(&reply.body["events"]), [id(1), id(13)]);
+    assert_eq!(sequences(&reply.body["events"]), [1, 2]);
+}
+
+/// The server of this bead knows no type, so the app keeps each event.
+#[sqlx::test]
+async fn without_event_types_each_event_is_retryable(pool: PgPool) {
+    let app = othertongue_api::app(AppState::new(pool.clone()));
+    let ravi = user(&pool, "ravi").await;
+    let lesson = with(
+        with(event(&ravi, 1), "type", json!("lesson.started")),
+        "payload",
+        json!({ "lessonId": "te-1" }),
+    );
+    let reply = push(&app, &ravi, &[lesson]).await;
+    assert_pushed(&reply, &[], &[], &[(1, "unknown_type_or_version")]);
+}
+
+/// ADR-0002 question Q1.
+#[sqlx::test]
+async fn the_time_of_an_event_is_limited_and_the_sent_time_is_compared(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let late = with(
+        event(&ravi, 1),
+        "occurredAt",
+        json!("9999-12-31T23:59:59.999Z"),
+    );
+    let early = with(
+        event(&ravi, 2),
+        "occurredAt",
+        json!("0001-01-01T00:00:00.000Z"),
+    );
+    let events = [late, early, event(&ravi, 3)];
+    assert_pushed(&push(&app, &ravi, &events).await, &[1, 2, 3], &[], &[]);
+    // The client sends the same times again: duplicates, not conflicts.
+    assert_pushed(&push(&app, &ravi, &events).await, &[], &[1, 2, 3], &[]);
+
+    let reply = pull(&app, &ravi, "").await;
+    let upper: String = sqlx::query_scalar(
+        r#"SELECT to_char(date_trunc('milliseconds', received_at + interval '5 minutes')
+                          AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+           FROM user_events WHERE server_seq = 1"#,
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(reply.body["events"][0]["occurredAt"], upper);
+    // The account was made on 2026-01-01.
+    assert_eq!(
+        reply.body["events"][1]["occurredAt"],
+        "2025-12-31T00:00:00.000Z"
+    );
+    assert_eq!(reply.body["events"][2]["occurredAt"], TIME);
+}
+
+#[sqlx::test]
+async fn a_push_has_at_most_100_events(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let events: Vec<Value> = (1..=101).map(|n| event(&ravi, n)).collect();
+    let reply = push(&app, &ravi, &events).await;
+    assert_error(&reply, StatusCode::PAYLOAD_TOO_LARGE, "payload_too_large");
+    assert_eq!(stored(&pool, &ravi).await, (0, 0));
+    let reply = push(&app, &ravi, &events[..100]).await;
+    assert_eq!(reply.body["accepted"].as_array().unwrap().len(), 100);
+}
+
+#[sqlx::test]
+async fn a_body_over_512_kib_is_refused(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let large = with(
+        event(&ravi, 1),
+        "payload",
+        json!({ "n": "x".repeat(512 * 1024) }),
+    );
+    let reply = push(&app, &ravi, &[large]).await;
+    assert_error(&reply, StatusCode::PAYLOAD_TOO_LARGE, "payload_too_large");
+}
+
+#[sqlx::test]
+async fn a_bad_request_stores_nothing(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let post = |content_type: &str, body: String| {
+        Request::builder()
+            .method("POST")
+            .uri(SYNC)
+            .header("OT-App-Build", BUILD)
+            .header(header::COOKIE, &ravi.cookie)
+            .header(header::CONTENT_TYPE, content_type)
+            .body(Body::from(body))
+            .unwrap()
+    };
+    let good = json!({ "events": [event(&ravi, 1)] }).to_string();
+    let reply = send(app.clone(), post("text/plain", good)).await;
+    assert_error(
+        &reply,
+        StatusCode::UNSUPPORTED_MEDIA_TYPE,
+        "unsupported_media_type",
+    );
+    let reply = send(app.clone(), post("application/json", "{".into())).await;
+    assert_error(&reply, StatusCode::BAD_REQUEST, "invalid_json");
+
+    let mut no_id = event(&ravi, 2);
+    no_id.as_object_mut().unwrap().remove("id");
+    for body in [
+        json!({}),
+        json!({ "events": {} }),
+        json!({ "events": [event(&ravi, 1), 7] }),
+        json!({ "events": [event(&ravi, 1), no_id] }),
+        json!({ "events": [with(event(&ravi, 1), "id", json!(5))] }),
+    ] {
+        let reply = send(app.clone(), post("application/json", body.to_string())).await;
+        assert_error(&reply, StatusCode::UNPROCESSABLE_ENTITY, "invalid_body");
+    }
+    assert_eq!(stored(&pool, &ravi).await, (0, 0));
+}
+
+#[sqlx::test]
+async fn both_routes_need_a_session(pool: PgPool) {
+    let app = app(&pool);
+    let body = json!({ "events": [] });
+    for cookie in [None, Some("__Host-ot_session=not-a-token")] {
+        for (method, body) in [("POST", Some(&body)), ("GET", None)] {
+            let reply = send(app.clone(), request(method, SYNC, body, cookie)).await;
+            assert_error(&reply, StatusCode::UNAUTHORIZED, "unauthenticated");
+            assert_eq!(reply.headers[header::CACHE_CONTROL], "no-store");
+        }
+    }
+}
+
+#[sqlx::test]
+async fn a_user_cannot_read_or_change_the_events_of_another_user(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let asha = user(&pool, "asha").await;
+    push(&app, &ravi, &[event(&ravi, 1)]).await;
+
+    let empty = json!({ "events": [], "cursor": 0, "hasMore": false });
+    for query in [
+        String::new(),
+        format!("?userId={}", ravi.id),
+        format!("?user_id={}", ravi.id),
+    ] {
+        assert_eq!(pull(&app, &asha, &query).await.body, empty, "{query}");
+    }
+    // Asha sends an event in the name of Ravi.
+    let reply = push(&app, &asha, &[event(&ravi, 2)]).await;
+    assert_pushed(&reply, &[], &[], &[(2, "wrong_user")]);
+    assert_eq!(stored(&pool, &ravi).await, (1, 1));
+}
+
+#[sqlx::test]
+async fn deleting_a_user_deletes_the_events(pool: PgPool) {
+    let ravi = user(&pool, "ravi").await;
+    push(&app(&pool), &ravi, &[event(&ravi, 1)]).await;
+    sqlx::query("DELETE FROM users WHERE id = $1")
+        .bind(ravi.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM user_events")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(count, 0);
+}
+
+/// A push waits while another transaction of the same user holds the lock, and
+/// only then looks for duplicates and takes sequence numbers. So a higher number
+/// never commits before a lower one. The transaction here does what a first push
+/// of event 1 does, and has not committed yet.
+#[sqlx::test]
+async fn the_pushes_of_one_user_wait_for_each_other(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let asha = user(&pool, "asha").await;
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query("UPDATE users SET event_seq = 1 WHERE id = $1")
+        .bind(ravi.id)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO user_events
+             (user_id, id, server_seq, device_id, type, v, client_occurred_at,
+              occurred_at, payload)
+         VALUES ($1, $2::uuid, 1, $3::uuid, 'test.counted', 1, $4, now(), '{\"n\":1}')",
+    )
+    .bind(ravi.id)
+    .bind(id(1))
+    .bind(DEVICE)
+    .bind(TIME)
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+
+    let events = [event(&ravi, 1), event(&ravi, 2)];
+    let mut waiting = std::pin::pin!(push(&app, &ravi, &events));
+    let early = tokio::time::timeout(Duration::from_millis(500), &mut waiting).await;
+    assert!(early.is_err(), "the push did not wait for the lock");
+    // The push of another user does not wait.
+    let reply = push(&app, &asha, &[event(&asha, 1)]).await;
+    assert_pushed(&reply, &[1], &[], &[]);
+
+    tx.commit().await.unwrap();
+    assert_pushed(&waiting.await, &[2], &[1], &[]);
+    let reply = pull(&app, &ravi, "").await;
+    assert_eq!(sequences(&reply.body["events"]), [1, 2]);
+}
+
+#[sqlx::test]
+async fn pushes_at_the_same_time_skip_no_event(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let batches: Vec<Vec<Value>> = (0..8)
+        .map(|batch| (1..=10).map(|n| event(&ravi, batch * 10 + n)).collect())
+        .collect();
+    let pushes = futures_util::future::join_all(batches.iter().map(|b| push(&app, &ravi, b)));
+    // A reader that follows the cursor while the pushes run.
+    let reader = async {
+        let mut seen = Vec::new();
+        let mut after = 0;
+        for _ in 0..30 {
+            let reply = pull(&app, &ravi, &format!("?after={after}&limit=7")).await;
+            after = reply.body["cursor"].as_i64().unwrap();
+            seen.extend(sequences(&reply.body["events"]));
+        }
+        (seen, after)
+    };
+    let (replies, (mut seen, mut after)) = tokio::join!(pushes, reader);
+    for reply in &replies {
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+        assert_eq!(reply.body["accepted"].as_array().unwrap().len(), 10);
+    }
+    loop {
+        let reply = pull(&app, &ravi, &format!("?after={after}")).await;
+        after = reply.body["cursor"].as_i64().unwrap();
+        seen.extend(sequences(&reply.body["events"]));
+        if reply.body["hasMore"] == false {
+            break;
+        }
+    }
+    assert_eq!(seen, (1..=80).collect::<Vec<i64>>());
+}
+
+#[sqlx::test]
+async fn the_same_push_twice_at_once_stores_each_event_once(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let events: Vec<Value> = (1..=20).map(|n| event(&ravi, n)).collect();
+    let replies = futures_util::future::join_all((0..4).map(|_| push(&app, &ravi, &events))).await;
+    let mut accepted = 0;
+    let mut duplicates = 0;
+    for reply in replies {
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+        accepted += reply.body["accepted"].as_array().unwrap().len();
+        duplicates += reply.body["duplicates"].as_array().unwrap().len();
+    }
+    assert_eq!((accepted, duplicates), (20, 60));
+    assert_eq!(stored(&pool, &ravi).await, (20, 20));
+}
+
+#[sqlx::test]
+async fn a_user_can_push_and_pull_60_times_each_minute(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let asha = user(&pool, "asha").await;
+    for n in 1..=60 {
+        assert_eq!(push(&app, &ravi, &[]).await.status, StatusCode::OK, "{n}");
+    }
+    let reply = push(&app, &ravi, &[event(&ravi, 1)]).await;
+    assert_error(&reply, StatusCode::TOO_MANY_REQUESTS, "rate_limited");
+    assert!((1..=60).contains(&retry_after(&reply)));
+    assert_eq!(reply.headers[header::CACHE_CONTROL], "no-store");
+    assert_eq!(stored(&pool, &ravi).await, (0, 0));
+
+    // Pull has its own count, and each user has their own.
+    for n in 1..=60 {
+        assert_eq!(pull(&app, &ravi, "").await.status, StatusCode::OK, "{n}");
+    }
+    let reply = pull(&app, &ravi, "").await;
+    assert_error(&reply, StatusCode::TOO_MANY_REQUESTS, "rate_limited");
+    assert!((1..=60).contains(&retry_after(&reply)));
+    assert_eq!(push(&app, &asha, &[]).await.status, StatusCode::OK);
+    assert_eq!(pull(&app, &asha, "").await.status, StatusCode::OK);
+}
+
+#[sqlx::test]
+async fn a_push_over_the_daily_quota_stores_nothing(pool: PgPool) {
+    let app = app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    // Events older than 24 hours do not count.
+    fill(&pool, &ravi, 50, "25 hours").await;
+    fill(&pool, &ravi, 1, "23 hours").await;
+    fill(&pool, &ravi, 9_998, "1 hour").await;
+    let at_quota = (50 + 10_000, 50 + 10_000);
+
+    // Two new events: one does not fit, so none is stored.
+    let events = [event(&ravi, 1), event(&ravi, 2)];
+    let reply = push(&app, &ravi, &events).await;
+    assert_error(&reply, StatusCode::TOO_MANY_REQUESTS, "rate_limited");
+    // The oldest event leaves the 24 hours in 1 hour.
+    let wait = retry_after(&reply);
+    assert!((3500..=3600).contains(&wait), "{wait}");
+    assert_eq!(stored(&pool, &ravi).await, (at_quota.0 - 1, at_quota.1 - 1));
+
+    // One new event reaches the quota exactly.
+    assert_pushed(&push(&app, &ravi, &events[..1]).await, &[1], &[], &[]);
+    assert_eq!(stored(&pool, &ravi).await, at_quota);
+
+    // At the quota, a duplicate is still acknowledged.
+    assert_pushed(&push(&app, &ravi, &events[..1]).await, &[], &[1], &[]);
+    // Two events must leave first: the second oldest leaves in 23 hours.
+    let reply = push(&app, &ravi, &[event(&ravi, 2), event(&ravi, 3)]).await;
+    assert_error(&reply, StatusCode::TOO_MANY_REQUESTS, "rate_limited");
+    let wait = retry_after(&reply);
+    assert!((82_700..=82_800).contains(&wait), "{wait}");
+    assert_eq!(stored(&pool, &ravi).await, at_quota);
+
+    // Another user has their own quota.
+    let asha = user(&pool, "asha").await;
+    assert_pushed(&push(&app, &asha, &[event(&asha, 1)]).await, &[1], &[], &[]);
+}
+
+/// ADR-0015 section 2, rule 2: the list of reasons is complete.
+#[sqlx::test]
+async fn the_openapi_document_lists_each_rejection_reason(pool: PgPool) {
+    let reply = send(app(&pool), request("GET", "/api/openapi.json", None, None)).await;
+    assert_eq!(
+        reply.body["components"]["schemas"]["RejectReason"]["enum"],
+        json!([
+            "id_conflict",
+            "invalid_event",
+            "invalid_payload",
+            "too_large",
+            "unknown_type_or_version",
+            "wrong_user",
+        ])
+    );
+    let paths = &reply.body["paths"][SYNC];
+    assert!(paths["get"]["responses"]["429"].is_object());
+    assert!(paths["post"]["responses"]["429"].is_object());
+}
