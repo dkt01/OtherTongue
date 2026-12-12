@@ -3,6 +3,8 @@
 Shapes each letter of strokes.json with HarfBuzz in the pinned font file and
 compares the advance and the ink box with the values in the record.
 A mismatch means the strokes may no longer line up with the guide letter.
+A different file hash alone is only reported: a new font file with the same
+metrics passes. The box check does not see a change inside the box.
 
 Run with the venv of scripts/fonts/requirements.txt (fonttools, uharfbuzz):
   python spikes/stroke-order/check-font.py [font file]
@@ -55,8 +57,12 @@ def main() -> int:
                 g = (x + pos.x_offset + x0, -(pos.y_offset + y1), x + pos.x_offset + x1, -(pos.y_offset + y0))
                 box = g if box is None else (min(box[0], g[0]), min(box[1], g[1]), max(box[2], g[2]), max(box[3], g[3]))
             x += pos.x_advance
-        got = {"advance": x, "ink": [round(v) for v in box]}
-        ok = got["advance"] == rec["advance"] and all(abs(a - e) <= 1 for a, e in zip(got["ink"], rec["ink"]))
+        if box is None:  # no ink at all: the letter is missing from the font
+            got = {"advance": x, "ink": None}
+            ok = False
+        else:
+            got = {"advance": x, "ink": [round(v) for v in box]}
+            ok = got["advance"] == rec["advance"] and all(abs(a - e) <= 1 for a, e in zip(got["ink"], rec["ink"]))
         bad += not ok
         print(f"{rec['id']}: advance {got['advance']} ink {got['ink']} -> {'OK' if ok else 'MISMATCH, redraw or re-check the strokes'}")
     return 1 if bad else 0

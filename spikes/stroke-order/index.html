@@ -57,7 +57,7 @@
 </main>
 <script type="module">
   const NS = 'http://www.w3.org/2000/svg';
-  const ASC = 869, DESC = 483; // hhea ascender and descender of the pinned font
+  const { ASC, DESC, measure, glyphMask } = await import('./measure.js');
   const PEN = 1400;            // pen speed, font units per second at Normal speed
   const GAP = 250;             // pause between strokes, ms
   const data = await (await fetch('./strokes.json')).json();
@@ -101,7 +101,7 @@
       return g;
     });
     const cap = document.createElement('figcaption');
-    cap.innerHTML = `<span lang="te" style="font-family:'Noto Sans Telugu'">${l.script}</span><span>${l.id} · ${l.strokes.length} strokes</span>`;
+    cap.innerHTML = `<span lang="te" style="font-family:'Noto Sans Telugu'">${l.script}</span><span>${l.id} · ${l.strokes.length} ${l.strokes.length === 1 ? 'stroke' : 'strokes'}</span>`;
     fig.append(svg, cap);
     box.append(fig);
     return { l, paths, marks };
@@ -141,7 +141,9 @@
           ],
           { duration: dur, delay: t, fill: 'both', easing: 'linear' },
         );
-        a.onfinish = () => (live.textContent = `Stroke ${i + 1} of ${v.paths.length}`);
+        // The prototype plays 3 letters at once, so this live region is not a model for the
+        // real player, which plays one letter (accessibility consult: "Stroke n of m" only).
+        a.onfinish = () => (live.textContent = `${v.l.id}: stroke ${i + 1} of ${v.paths.length}`);
         anims.push(a);
         t += dur + GAP;
       });
@@ -152,8 +154,9 @@
     return longest;
   }
   function pause() {
-    const paused = anims.some((a) => a.playState === 'paused');
-    anims.forEach((a) => (paused ? a.play() : a.pause()));
+    const open = anims.filter((a) => a.playState !== 'finished');
+    const paused = open.some((a) => a.playState === 'paused');
+    open.forEach((a) => (paused ? a.play() : a.pause()));
     $('pause').textContent = paused ? 'Pause' : 'Resume';
   }
   function stop() {
@@ -185,26 +188,11 @@
   // ---- font drift check: compare the recorded metrics with the font that the browser loaded ----
   // Advance: measureText width. Ink box: draw the letter at 1000 px (1 px = 1 font unit) and scan the pixels.
   // (measureText's actualBoundingBox values were 4 to 13 units off in Chromium, so they are not used.)
-  const PAD = 300;
-  const cv = document.createElement('canvas');
-  const ctx = cv.getContext('2d', { willReadFrequently: true });
-  function measure(ch) {
-    cv.width = 1000 + 2 * PAD; cv.height = ASC + DESC + 2 * PAD;
-    ctx.font = '1000px "Noto Sans Telugu"';
-    const advance = Math.round(ctx.measureText(ch).width);
-    ctx.fillText(ch, PAD, PAD + ASC);
-    const { data: px, width, height } = ctx.getImageData(0, 0, cv.width, cv.height);
-    let x0 = width, y0 = height, x1 = -1, y1 = -1;
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-      if (px[(y * width + x) * 4 + 3] > 127) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    }
-    return { advance, ink: [x0 - PAD, y0 - PAD - ASC, x1 + 1 - PAD, y1 + 1 - PAD - ASC] };
-  }
   const lines = [];
   let allOk = true;
   for (const l of data.letters) {
     const got = measure(l.script);
-    const ok = Math.abs(got.advance - l.advance) <= 1 && got.ink.every((v, i) => Math.abs(v - l.ink[i]) <= 2);
+    const ok = Math.abs(got.advance - l.advance) <= 1 && got.ink.every((v, i) => Math.abs(v - l.ink[i]) <= 1);
     allOk &&= ok;
     lines.push(`${l.id}: advance ${got.advance} (record ${l.advance}), ink [${got.ink}] (record [${l.ink}]) ${ok ? 'OK' : 'MISMATCH'}`);
   }
@@ -212,8 +200,41 @@
   fc.textContent = lines.join('\n');
   fc.className = 'status ' + (allOk ? 'ok' : 'bad');
 
+  // ---- alignment check: how far is each stroke from the middle of the guide? ----
+  // A check only: it measures, it never moves a point. For a sample every 4 units along a stroke,
+  // walk from the sample along the normal to both sides until the pixel is outside the glyph
+  // (distances a and b). The offset from the middle is |a - b| / 2. Samples within 40 units of a
+  // stroke end are skipped (a cut end or a join has no "middle"). Crossings and joins still give
+  // some large values, so the report uses the median and the 90th percentile.
+  function alignment() {
+    const out = [];
+    for (const v of views) {
+      const l = v.l;
+      const inside = glyphMask(l.script).inkAt;
+      const offs = [];
+      let outside = 0;
+      for (const p of v.paths) {
+        const len = p.getTotalLength();
+        for (let s = 40; s <= len - 40; s += 4) {
+          const q = p.getPointAtLength(s), q0 = p.getPointAtLength(s - 2), q1 = p.getPointAtLength(s + 2);
+          const tx = q1.x - q0.x, ty = q1.y - q0.y, n = Math.hypot(tx, ty) || 1;
+          const nx = -ty / n, ny = tx / n;
+          if (!inside(q.x, q.y)) { outside++; continue; }
+          let a = 0, b = 0;
+          while (a < 200 && inside(q.x + nx * a, q.y + ny * a)) a++;
+          while (b < 200 && inside(q.x - nx * b, q.y - ny * b)) b++;
+          offs.push(Math.abs(a - b) / 2);
+        }
+      }
+      offs.sort((x, y) => x - y);
+      const pct = (f) => offs[Math.min(offs.length - 1, Math.floor(offs.length * f))];
+      out.push({ id: l.id, samples: offs.length + outside, outside, median: pct(0.5), p90: pct(0.9), max: offs.at(-1) });
+    }
+    return out;
+  }
+
   // Hooks for perf.mjs
-  window.__spike = { play, showStep, hideAll, fontOk: allOk, fontLines: lines };
+  window.__spike = { play, showStep, hideAll, alignment, fontOk: allOk, fontLines: lines };
   document.body.dataset.ready = '1';
 </script>
 <style>.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}</style>

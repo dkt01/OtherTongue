@@ -1,4 +1,4 @@
-# Spike 0006: Telugu stroke-order data: source, format and size
+# Spike 0006: Telugu stroke-order source, format and size
 
 - **Bead:** OtherTongue-hqh.1.3 (epic OtherTongue-hqh.1)
 - **Status:** Done. The legal-privacy review is in section 10. The human decides the source in bead OtherTongue-hqh.1.4.
@@ -10,13 +10,14 @@ This report is not legal advice. The stroke orders in the prototype are an agent
 
 ## 1. Summary
 
-1. **No research dataset can be our source without a written licence from the rights holder.** No Telugu stroke dataset has an open licence. The HP Labs India dataset (LipiTk) is "only ... for research purpose", forbids "any commercial purposes whatsoever", and forbids reproduction "in any format to anyone" (section 2.2). Our packs are CC BY-SA 4.0, which allows commercial use. ADR-0007 section 4, item 7 already forbids imports under "research only" terms.
-2. **Answer to the condition of answer C (bead hqh.1.4): no.** Stroke order taken from the LipiTk data may not ship under CC BY-SA 4.0 unless the rights holder (HP Inc. or Hewlett Packard Enterprise) gives written permission (section 2.3). Section 10 has the legal-privacy note.
+1. **No research dataset can be our source without a written licence from the rights holder.** No Telugu stroke dataset has an open licence. The LipiTk dataset from HP Labs India is for research only. Its terms forbid any commercial purpose and any reproduction in any format (section 2.2). Our packs are CC BY-SA 4.0, which allows commercial use (ADR-0007, "Effect on forks"). ADR-0007 section 4, item 7 already forbids imports under "research only" terms.
+2. **May order from LipiTk ship? No.** The human's answer C on bead hqh.1.4 was: use the dataset only to work out the order, if order alone may ship. Order from LipiTk may not ship under CC BY-SA 4.0 without written permission from HP Inc. or Hewlett Packard Enterprise (section 2.3). Section 10 has the legal-privacy note.
 3. **Recommended source and method:** draw in-house. An agent drafts the order from cited primers with a lawful copy (order as a fact, no copied images). Bead OtherTongue-hqh.1.14 chooses the primers. An agent's memory is not a source. An agent or a person draws new centerline paths over the Noto guide with [draw.html](../../spikes/stroke-order/draw.html). The native speaker corrects the order on a static numbered sheet. The native speaker's order is final.
 4. **Format:** one SVG path string for each stroke, in drawing order, in font units of the pinned Noto Sans Telugu file (1000 units per em, y down from the baseline), whole numbers, relative commands. A record is about 550 bytes for each letter.
 5. **Size:** the first set (6 letters) is about 3.2 KiB; all 49 vowels and consonants are about 27 KiB; precomposed guninthalu (525 syllables) add about 400 KiB. All of this is about 21 % of the 2 MiB pack file limit.
 6. **Guninthalu do not compose.** In Noto Sans Telugu, 323 of 525 consonant plus vowel-sign syllables are one precomposed glyph (section 6).
-7. **Playback:** stroke-dashoffset with the Web Animations API, no library. 60 fps at 1x, 4x and 6x CPU slowdown on a 360 x 800 phone profile; 44 fps at 20x (section 7).
+7. **Playback:** stroke-dashoffset with the Web Animations API, no library. 60 fps at 1x, 4x and 6x CPU slowdown on a 360 x 800 phone profile; 44 to 48 fps at 20x (section 7). A real phone is not tested.
+9. **Drawing time:** about 10 minutes for 3 letters by the agent. The time for a person is a guess (3 to 5 minutes for each letter).
 8. **Font drift:** a change of the font file or of the font weight moves the glyph. A check of the advance and the ink box finds it (section 8).
 
 ## 2. Source of the stroke data
@@ -61,10 +62,10 @@ The page shows the conditions as a numbered list. The spelling is as on the page
 **No**, not without written permission from the rights holder. Reasons (agent analysis; section 10 has the legal-privacy note):
 
 1. **The licence is a contract.** The download page says that a download accepts the terms. The terms bind the person who downloads, whatever copyright says about facts.
-2. **Our use is not research.** We would use the data to make product content. CC BY-SA 4.0 lets anyone use the content commercially (ADR-0007 section 1). Condition 1 forbids "any commercial purposes whatsoever".
+2. **Our use is not research.** We would use the data to make product content. CC BY-SA 4.0 lets anyone use the content commercially (ADR-0007, "Effect on forks"). Condition 1 forbids "any commercial purposes whatsoever".
 3. **Condition 2 can cover derived data.** A table of stroke orders, one for each letter, that comes from the traces can be a reproduction of part of the dataset "in any format".
 4. **Project rule.** ADR-0007 section 4, item 7: "Do not import content under CC BY-NC, CC BY-ND, CC BY-NC-SA or any 'research only' terms."
-5. **Copyright does not save it.** A stroke order is probably a fact with no copyright. A primer that states an order is a fact source with no contract. The dataset is different only because of its contract.
+5. **Copyright does not save it.** A stroke order is a fact or a method. Copyright does not protect facts or methods (section 10). A primer that states an order is a fact source. Its copy can have site terms, so read them (section 3). The dataset is different only because of its contract.
 
 **No workaround.** Do not ask another person or project to download the data and give us the order. That is the same breach. A stroke order stated in a published paper is a fact source, like a primer, and we can cite it.
 
@@ -80,11 +81,12 @@ The page shows the conditions as a numbered list. The spelling is as on the page
   3. ask for permission to publish the derived order under CC BY-SA 4.0, worldwide, perpetual and irrevocable, with commercial use by any person, forks included;
   4. give the credit text that we will use (condition 3).
 - The answer must be in writing and signed by a person with authority. A reply on a mailing list is not enough. Nobody downloads the data before the licence arrives. Keep the letter outside git (it has names of HP staff). Record only its date in the source note.
+- If a licence arrives: keep the downloaded data outside git, publish only counts and shares, and delete the traces after the canonical order is chosen. The traces with writer IDs are pseudonymous personal data. Licence condition 5 also requires their destruction on termination.
 - We expect a slow answer or none. This is a guess.
 
 ### 2.5 Data quality, and how to choose one order (pm notes (c))
 
-Facts from the dataset's structure file (`TeluguCharDatasetDirStructure.pdf`, 2009):
+Facts from the dataset's structure file (`TeluguCharDatasetDirStructure.pdf`, 2009). This is a public description on the project site, not the dataset. The download terms apply to the dataset files.
 
 - Writer IDs 0 to 146, not contiguous. HP removed 4 writers as "very noisy". Most writers wrote each class twice. Each class has 239 to 314 samples.
 - Pen points are X, Y at 2500 points per inch. The time channel is 0 for all points for some writers, and set only at stroke ends for the others. So the stroke sequence is known only from the order in the file.
@@ -92,7 +94,7 @@ Facts from the dataset's structure file (`TeluguCharDatasetDirStructure.pdf`, 20
 
 Problems: the writers come from one collection and are not a sample of all schools. Pen lifts differ between writers (one letter can have 1 to 4 strokes). Loop direction differs. The talakattu is often written last (linguist consult), but not by all writers.
 
-If permission came, choose the order as follows:
+If permission arrives, choose the order as follows:
 
 1. Use one sample for each writer (the first trial), so a writer counts once.
 2. Make a signature for each sample: the stroke count, then for each stroke its start cell and end cell on a 3 x 3 grid of the letter's ink box.
@@ -123,7 +125,7 @@ Only the small GitHub vowel set in section 2.1. It has no licence, so we cannot 
 
 ### 2.8 Dataset route compared with in-house drawing
 
-| | Dataset route (C) | In-house drawing (A) |
+| | Dataset route (answer C of hqh.1.4) | In-house drawing |
 |---|---|---|
 | Legal state | Blocked until the rights holder (HP Inc. or HPE) grants a written licence | Low risk (consult of 2026-12-11, section 10) |
 | Paths | Still drawn in-house; traces are noisy and cannot ship | Drawn in-house |
@@ -132,7 +134,7 @@ Only the small GitHub vowel set in section 2.1. It has no licence, so we cannot 
 | Lead time | Unknown (waits for the rights holder) | None |
 | What it adds | A share number for each letter, which helps with contested letters | Nothing extra |
 
-**Recommendation: in-house drawing (A).** The dataset adds only a share number, and the native speaker checks every letter anyway. The human can still ask for permission (section 2.4). That request does not need to block the work.
+**Recommendation: in-house drawing (question 1, option 1).** The dataset adds only a share number, and the native speaker checks every letter anyway. The human can still ask for permission (section 2.4). That request does not need to block the work.
 
 ## 3. Authoring method (item 2)
 
@@ -141,16 +143,16 @@ Only the small GitHub vowel set in section 2.1. It has no licence, so we cannot 
 **Steps:**
 
 1. Run `node spikes/stroke-order/serve.mjs` and open the printed address plus `draw.html`.
-2. Type the letter and its item ID. Choose Load. The page measures the advance and the ink box from the font.
+2. Type the letter and its item ID. Choose Load. The page measures the advance and the ink box from the font with a pixel scan. `check-font.py` (HarfBuzz) is the authority for these numbers. For the 4 letters tried (బ భ ఎ ల), both gave the same values.
 3. Click points along the middle of the first stroke, in writing direction (about one point for each 50 units of curve).
 4. Choose End stroke. Do the next strokes in order.
 5. Copy the record. The page turns the points into smooth paths (Catmull-Rom curves, whole font units).
 
-**Rule (legal-privacy, consult of 2026-12-11):** draw the centerline by hand. Use the glyph only as a picture behind the board. Do not make paths from the outline points of the font (skeleton or medial-axis tools). Such paths can be a derivative of the font. The prototype letters followed this rule: the agent placed the points by eye on a screenshot with the grid. It did not read outline point data. It read only the advance and the ink box, for the drift check.
+**Rule (legal-privacy, consult of 2026-12-11):** draw the centerline by hand. Use the glyph only as a picture behind the board. Do not make paths from the outline points of the font (skeleton or medial-axis tools). Such paths can be a derivative of the font. The prototype letters followed this rule: the agent placed the points by eye on a screenshot with the grid, then did one correction pass on a screenshot with thin lines. No stroke point comes from outline data. The drift check and the alignment check compute numbers from the glyph in memory (the advance, the ink box and distances), and store only those numbers. The source note of each record names the method and the tool, so the method can be audited.
 
-**Where the order comes from:** for each letter, the drafting agent cites a primer with a lawful copy, for example an official state textbook of the SCERT of Andhra Pradesh or Telangana, if it shows stroke order. Bead OtherTongue-hqh.1.14 chooses the primers and records them as `book` sources (section 2.6). An order with no cited source and no speaker check is not content. The orders in this prototype come from the agent's memory, so they are not content.
+**Where the order comes from:** for each letter, the drafting agent cites a primer with a lawful copy. Before an agent uses a primer, it reads the terms of the site that hosts the copy. It does not use a copy whose terms forbid commercial use or reuse. Example source: for example an official state textbook of the SCERT of Andhra Pradesh or Telangana, if it shows stroke order. Bead OtherTongue-hqh.1.14 chooses the primers and records them as `book` sources (section 2.6). An order with no cited source and no speaker check is not content. The orders in this prototype come from the agent's memory, so they are not content.
 
-**Who draws:** an agent can draft. The prototype shows that an agent can place points that stay inside the glyph (screenshot in section 9). The agent took about 10 minutes for 3 letters, with one correction pass (not timed exactly). A person with draw.html: estimate 3 to 5 minutes for each letter (not measured). The native speaker does not draw. The speaker checks a static numbered sheet (bead OtherTongue-hqh.1.8). The linguist consult says that 15 to 20 letters fit in a 30-minute session.
+**Who draws:** an agent can draft. In the prototype, all stroke samples are inside the glyph, and the median distance from the middle of the guide is 2.5 to 4.5 units (section 9). The first pass by eye was 10 to 20 units off in some curves. A correction pass on thin lines fixed this, so plan one. The agent took about 10 minutes for 3 letters (not timed exactly). The time for a person with draw.html is a guess: 3 to 5 minutes for each letter (not measured). The native speaker does not draw. The speaker checks a static numbered sheet (bead OtherTongue-hqh.1.8). The linguist consult says that 15 to 20 letters fit in a 30-minute session.
 
 ## 4. Format (item 3)
 
@@ -169,7 +171,7 @@ One record for each akshara item (prototype: [strokes.json](../../spikes/stroke-
 1. **Coordinates:** font units of the pinned file (`units_per_em` 1000). Origin at the glyph origin on the baseline. x to the right. y down, so y is the negative of the font's y. The record does not depend on the ascender value.
 2. **Tie to the font:** the set records the SHA-256 of the font file (`2a725e16…`, the subset in `apps/web/public/fonts/`) and of the source TTF (`e618af7b…`, ADR-0003 D7 and `scripts/fonts/noto-sans-telugu.source.json`). Each record holds the advance and the ink box for the drift check (section 8).
 3. **Strokes:** one SVG path string for each stroke, in drawing order. The path direction is the pen direction.
-4. **Precision:** whole font units. One unit is 0.3 px when the guide is 320 px tall. Relative commands are 30 % smaller than absolute ones, and a decimal place adds 47 % (section 5).
+4. **Precision:** whole font units. When one em (1000 units) is 320 px, one unit is 0.32 px. Relative commands are 30 % smaller than absolute ones, and a decimal place adds 47 % (section 5).
 5. **Weight:** the guide must use weight 400. The font is variable (`wght` 400 to 700). At 700 the advance of బ grows from 750 to 812 units, so the strokes no longer fit (section 8).
 6. **Not in the record:** video, GIF, timing and stroke width. The player sets these.
 
@@ -189,7 +191,7 @@ Mean 553 bytes for each letter. The 3 letters are 1659 bytes raw and 684 bytes w
 |---|---|---|---|
 | First set, 6 letters (ఎ ఏ బ భ ల ళ) | 3.2 KiB | 1.3 KiB | 0.16 % |
 | Vowels and consonants, 14 + 35 = 49 | 26.5 KiB | 10.9 KiB | 1.3 % |
-| Guninthalu, 35 x 15 = 525 precomposed, at 1.4 times a letter (estimate) | 397 KiB | 164 KiB | 19 % |
+| Guninthalu, 35 x 15 = 525 precomposed, at 1.4 times a letter (a guess; at 3 times it is about 41 %) | 397 KiB | 164 KiB | 19 % |
 | All of the above | 423 KiB | 175 KiB | 21 % |
 
 Size is not a constraint. If guninthalu ever ship, put them in their own pack file.
@@ -198,12 +200,13 @@ Size is not a constraint. If guninthalu ever ship, put them in their own pack fi
 
 The epic leaves guninthalu out of v1. This section says why they cost more than the letters.
 
-Measured with HarfBuzz on the pinned font (35 consonants x 15 signs: ా ి ీ ు ూ ృ ౄ ె ే ై ొ ో ౌ ం ః):
+Measured with [guninthalu.py](../../spikes/stroke-order/guninthalu.py) (HarfBuzz, pinned font). The 35 consonants are క to హ (U+0C15 to U+0C39) with ఱ, without the unused U+0C29 and U+0C34. The 14 vowels in section 5 are అ ఆ ఇ ఈ ఉ ఊ ఋ ౠ ఎ ఏ ఐ ఒ ఓ ఔ. The linguist confirms both lists in bead OtherTongue-hqh.1.14. The 15 signs are ా ి ీ ు ూ ృ ౄ ె ే ై ొ ో ౌ ం ః.
 
 | Result of shaping | Syllables |
 |---|---|
 | One precomposed glyph | 323 (62 %) |
-| The plain consonant glyph plus a separate sign glyph | 202 (38 %) |
+| The plain consonant glyph (same glyph ID as the bare consonant) plus a separate sign glyph | 202 (38 %) |
+| A changed consonant glyph plus a sign glyph | 0 |
 
 - ా ి ీ ె ే ై ొ ో ౌ: all 35 consonants give one precomposed glyph. The talakattu (the tick on top of క) drops or changes. For example, కి has a loop in place of the tick (ink top 773 against 725 for క), and కె has no tick (ink top 683).
 - ు ూ: 31 consonants keep the plain glyph plus a sign. 4 consonants (for example ప) give one glyph with a different sign shape (పు is 998 units wide, against 711 for ప).
@@ -211,7 +214,7 @@ Measured with HarfBuzz on the pinned font (35 consonants x 15 signs: ా ి ీ
 
 So "consonant strokes + sign strokes" does not match the guide for 62 % of syllables. Options:
 
-1. **Precompose:** draw each of the 525 syllables. About 397 KiB and 525 speaker checks (about 13 sessions of 30 minutes at 20 each).
+1. **Precompose:** draw each of the 525 syllables. About 397 KiB and 525 speaker checks (about 26 sessions of 30 minutes at 20 letters each, linguist estimate).
 2. **Compose with exceptions:** strokes of the consonant without its talakattu (35 records), strokes of each sign (15 records), and an anchor for each pair. The anchors and the 4 special ు forms need special records. This is about 50 records plus a table of 525 anchors. The result can still differ from the guide shape, so the speaker must look at all 525.
 3. **Sign on the carrier only (recommended if needed later):** animate only the sign, on the carrier క (ADR-0010 already teaches a sign on the carrier). That is 15 records, and the learner sees the change of the talakattu once.
 
@@ -228,7 +231,7 @@ Measured with `node spikes/stroke-order/perf.mjs` (Playwright Chromium, headless
 | 6x | 60 | 16.8 ms | 0 |
 | 20x | 44 | 33.4 ms | 4 to 6 |
 
-The 30 fps target holds with a wide margin. Limits: a desktop CPU with a slowdown is not a real phone, and headless Chromium uses software raster. The QA bead must check one real low-end Android phone.
+The 30 fps target holds with a wide margin on this setup. Limits: the CPU slowdown applies to the page's main thread. It does not slow raster, and a stroke-dashoffset animation repaints and rasters each frame. So this setup does not measure the raster cost of a low-end phone. Bead OtherTongue-hqh.1.11 (the player component) must measure one real low-end Android phone.
 
 ## 8. Font drift (item 7)
 
@@ -246,13 +249,13 @@ Rules for the ADR:
 2. The guide sets `font-weight: 400` explicitly.
 3. The app uses `font-display: swap`. The player must wait for `document.fonts.load()` before it shows strokes. A fallback font does not fit the strokes.
 
-**Check:** [check-font.py](../../spikes/stroke-order/check-font.py) shapes each letter with HarfBuzz in the pinned font and compares the advance and the ink box with the record (tolerance 1 unit). It passes on the pinned file. It fails on the 450 and 700 instances (exit code 1). The browser page does the same check with a canvas pixel scan, because `measureText()` bounding boxes in Chromium were 4 to 13 units off. A box check does not find a change inside the box. The validator bead can also store a hash of each glyph's outline data, and send any change to a person.
+**Check:** [check-font.py](../../spikes/stroke-order/check-font.py) shapes each letter with HarfBuzz in the pinned font and compares the advance and the ink box with the record (tolerance 1 unit). It passes on the pinned file. It fails on instances at weight 450 and 700 (exit code 1). We made these with `fontTools.varLib.instancer.instantiateVariableFont(font, {"wght": 450})` and saved them as TTF; they are not in the repository. The browser page does the same check with a canvas pixel scan (tolerance 1 unit), because `measureText()` bounding boxes in Chromium were 4 to 13 units off. A box check does not find a change inside the box. The validator bead can also store a hash of each glyph's outline data, and send any change to a person.
 
 When the font changes: run the check. If a letter fails, redraw it or move it, and send it to the speaker again only if the order changed.
 
 ## 9. Prototype
 
-Files in [spikes/stroke-order/](../../spikes/stroke-order/): `index.html` (player), `draw.html` (drawing tool), `path.js` (points to path), `make-strokes.mjs` (writes `strokes.json`), `strokes.json`, `size.mjs`, `perf.mjs`, `check-font.py`, `serve.mjs`.
+Files in [spikes/stroke-order/](../../spikes/stroke-order/): `index.html` (player), `draw.html` (drawing tool), `path.js` (points to path), `measure.js` (advance, ink box, glyph mask), `make-strokes.mjs` (writes `strokes.json`), `strokes.json`, `size.mjs`, `perf.mjs`, `check-font.py`, `guninthalu.py`, `serve.mjs`.
 
 Run from the repository root:
 
@@ -263,7 +266,15 @@ node spikes/stroke-order/size.mjs         # size numbers
 python spikes/stroke-order/check-font.py  # needs the venv of scripts/fonts/requirements.txt
 ```
 
-All strokes over the Noto guide (light and dark). The strokes stay inside the glyph:
+**Alignment, measured** (`perf.mjs`). The check takes a sample every 4 units along each stroke. It measures the distance to the glyph edge on both sides, and reports half the difference: the offset from the middle of the guide. It only measures; it never moves a point. Samples within 40 units of a stroke end are left out. Crossings and joins give the large maximum values. The guide band is about 85 units wide.
+
+| Letter | Samples | Outside the glyph | Median offset | 90th percentile | Maximum (at a join or crossing) |
+|---|---|---|---|---|---|
+| బ | 475 | 0 | 3.5 | 18.5 | 88 |
+| భ | 608 | 0 | 2.5 | 9 | 88 |
+| ఎ | 430 | 0 | 4.5 | 18 | 80.5 |
+
+All strokes over the Noto guide (light and dark):
 
 ![Three letters with their strokes over the Noto Sans Telugu guide, light theme](../../spikes/stroke-order/screenshot-light.png)
 
@@ -279,9 +290,16 @@ The orders shown are an agent draft: బ in 2 strokes (left part, then right par
 
 The legal-privacy agent reviewed sections 1, 2, 3 and 12 on 2026-12-11. Its verdict was CHANGES REQUESTED (0 blockers, 1 major). The author fixed all findings in this version:
 
-- MAJOR: the report said HP Labs went to HP Inc. Public reports say the research lab went to Hewlett Packard Enterprise. Fixed: the owner is "HP Inc. or HPE (unverified)", and the request goes to both (section 2.4).
-- MINOR: summary item 1 now says "without a written licence". Section 2.3 now says that a download by another person for us is the same breach, and that an order in a published paper is a fact source. Section 2.4 now has the full request list. Section 3 now says where the order comes from. Question 1, option B now has two conditions.
-- NIT: the page uses a numbered list, and the dataset's given name and ID are now copied from the page.
+1. MAJOR: the report said HP Labs went to HP Inc. Public reports say the research lab went to Hewlett Packard Enterprise. Fixed: the owner is "HP Inc. or HPE (unverified)", and the request goes to both (section 2.4).
+2. MINOR: summary item 1 said that no dataset can be our source, but item 2 allowed it with permission. Fixed: item 1 now says "without a written licence".
+3. MINOR: section 2.3 did not say that a download by another person for us is the same breach, or that an order in a published paper is a fact source. Fixed.
+4. MINOR: the request in section 2.4 was not complete. Fixed: section 2.4 has the full list.
+5. MINOR: the report named no primer, and an agent's memory is not a source. Fixed: section 3 says where the order comes from; bead hqh.1.14 chooses the primers.
+6. MINOR: option B of question 1 had no conditions. Fixed: no download before the licence, and a non-commercial licence is not enough (now option 2).
+7. NIT: the page uses a numbered list. Fixed in section 2.2.
+8. NIT: the dataset's given name and ID were not copied from the page. Fixed in sections 2.1 and 2.6.
+
+In panel run 1 (PR #197), legal-privacy passed the report with 1 MINOR (read the terms of the site that hosts a primer) and 2 NITs (wording on outline data; writer data if a licence arrives). All 3 are fixed in sections 2.4 and 3.
 
 The note of the agent, with small edits for length:
 
@@ -305,7 +323,7 @@ The note of the agent, with small edits for length:
 >
 > **5. Primers as fact sources and source records.** These are correct under ADR-0007. Section 4 item 6 lets us use a copyrighted textbook to check a fact, if we do not copy its words or images. A stroke order is a fact. Do not trace, scan or redraw the primer's numbered diagram or arrows. Use only official or lawful copies (item 4). The `book` record is correct: `url` empty, `author` the publisher, the page in `locator`. The `dataset` record follows ADR-0008 (`source_type`, `licence` `all-rights-reserved`, permission in `note`, no personal data). Use the exact given name and ID from the page (condition 3). The agent's own memory is not a source. Each order needs a cited primer or the native speaker's check before it becomes content.
 >
-> **6. Other points.** Privacy: the in-house method processes no personal data. The native speaker stays `ns-1` (ADR-0007 section 5). We did not download the dataset, which contains writer IDs, and this is correct. I recommend option A in question 1. If the human chooses B, add the two conditions (no download before the licence; a non-commercial licence is not enough).
+> **6. Other points.** Privacy: the in-house method processes no personal data. The native speaker stays `ns-1` (ADR-0007 section 5). We did not download the dataset, which contains writer IDs, and this is correct. I recommend option 1 in question 1 (option A when the agent reviewed; the options were renumbered later). If the human chooses option 2, add the two conditions (no download before the licence; a non-commercial licence is not enough).
 >
 > Sources of the agent (read 2026-12-11): the two LipiTk pages above, [Hewlett Packard Labs (Wikipedia)](https://en.wikipedia.org/wiki/Hewlett_Packard_Labs), [IEEE Spectrum: Hewlett-Packard splits again, but what about the labs](https://spectrum.ieee.org/view-from-the-valley/at-work/innovation/hewlettpackard-splits-again-but-what-about-the-labs).
 
@@ -316,16 +334,9 @@ The note of the agent, with small edits for length:
 - Who owns the LipiTk data today, and whether its contact list works (section 2.4).
 - The 166-class mapping of the LipiTk data (section 2.5).
 - Drawing time for a person (section 3).
-
-## 12. Questions for the human (bead OtherTongue-hqh.1.4)
-
-1. **Source.** Order from the LipiTk dataset may not ship without written permission from the rights holder. Choose one:
-   - A. In-house: an agent drafts the order from cited primers, and the native speaker decides (recommended).
-   - B. A as the plan, and also ask HP Inc. and HPE for a licence (section 2.4). Nobody downloads the data before a signed licence arrives. A licence that allows only non-commercial use is not enough. Use the data only if the licence arrives before the first records are drawn.
-   - C. Wait for the licence before any drawing.
-2. **Who draws.** An agent drafts the paths with draw.html, and the native speaker corrects the order on a static numbered sheet. Agree?
-3. **Licence.** CC BY-SA 4.0 for the stroke records, with a "stroke data" row in `content/NOTICE.md`. Agree?
-4. **Guninthalu later.** If they come later, use option 3 of section 6 (sign on the carrier only). Agree, or leave open?
+- A lawful primer that shows Telugu stroke order. None was confirmed in this spike. If none exists, the native speaker's check is the only source of the order, and it costs more speaker time.
+- The 35 consonants and 14 vowels used for the counts (section 6). The linguist confirms them.
+- The prototype plays 3 letters at once. Its live region names the letter, so it is not a model for the real player (one letter, "Stroke n of m" only).
 
 ## Sources
 
@@ -340,3 +351,13 @@ All read on 2026-12-11.
 - [Commons Stroke Order Project](https://commons.wikimedia.org/wiki/Commons:Stroke_Order_Project)
 - [Basic Telugu, MSU Libraries](https://openbooks.lib.msu.edu/basictelugu/) (licence statement on the book page)
 - [IIT Madras online Telugu handwriting project](https://biotech.iitm.ac.in/faculty_website/CNS_LAB/OHwCR.html) (stroke tiers; no dataset)
+
+## 12. Questions for the human (bead OtherTongue-hqh.1.4)
+
+1. **Source.** Your answer C on bead hqh.1.4 (2026-12-11) was: use the LipiTk dataset only to work out the order, if order alone may ship. This spike finds that it may not ship without written permission from the rights holder. Choose one. These options are new; they are not the options a, b and c of the earlier question.
+   - Option 1: drop the dataset. An agent drafts the order from cited primers. Where no primer shows the order, the native speaker's check is the source. The native speaker decides in all cases (recommended).
+   - Option 2: option 1 as the plan, and also ask HP Inc. and HPE for a licence (section 2.4). Nobody downloads the data before a signed licence arrives. A licence that allows only non-commercial use is not enough. Use the data only if the licence arrives before the first records are drawn.
+   - Option 3: keep answer C and wait for the licence before any drawing.
+2. **Who draws.** An agent drafts the paths with draw.html, and the native speaker corrects the order on a static numbered sheet. Agree?
+3. **Licence.** CC BY-SA 4.0 for the stroke records, with a "stroke data" row in `content/NOTICE.md`. Agree?
+4. **Guninthalu later.** If they come later, use section 6, option 3 (sign on the carrier only). Agree, or leave open?

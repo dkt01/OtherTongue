@@ -63,6 +63,8 @@ for (const scheme of ['light', 'dark']) {
     const fc = await page.evaluate(() => ({ ok: window.__spike.fontOk, lines: window.__spike.fontLines }));
     console.log('font check', fc.ok ? 'OK' : 'MISMATCH');
     fc.lines.forEach((l) => console.log('  ' + l));
+    console.log('alignment: offset of the stroke from the middle of the guide, in font units');
+    console.table(await page.evaluate(() => window.__spike.alignment()));
   }
   await page.locator('#letters').screenshot({ path: `spikes/stroke-order/screenshot-${scheme}.png` });
   await ctx.close();

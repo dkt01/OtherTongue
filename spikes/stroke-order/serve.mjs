@@ -3,7 +3,7 @@
 // Usage: node spikes/stroke-order/serve.mjs [port]   then open http://127.0.0.1:<port>/spikes/stroke-order/
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname, join, normalize, resolve } from 'node:path';
+import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -20,10 +20,16 @@ const types = {
 export function serve(port = 0) {
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
-    let path = normalize(decodeURIComponent(url.pathname));
+    let path;
+    try {
+      path = normalize(decodeURIComponent(url.pathname));
+    } catch {
+      res.writeHead(400).end();
+      return;
+    }
     if (path.endsWith('/') || path.endsWith('\\')) path = join(path, 'index.html');
     const file = resolve(join(root, path));
-    if (!file.startsWith(root)) {
+    if (!file.startsWith(root + sep)) {
       res.writeHead(403).end();
       return;
     }

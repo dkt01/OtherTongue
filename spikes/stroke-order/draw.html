@@ -51,25 +51,10 @@
 <script type="module">
   import { pointsToPath } from './path.js';
   const NS = 'http://www.w3.org/2000/svg';
-  const ASC = 869, DESC = 483;
+  import { ASC, DESC, measure } from './measure.js';
   const $ = (id) => document.getElementById(id);
   const board = $('board');
   let strokes = [], cur = [], advance = 0, ink = [0, 0, 0, 0];
-
-  // Same pixel scan as index.html: advance and ink box at 1000 px = font units.
-  function measure(ch) {
-    const PAD = 300, cv = document.createElement('canvas');
-    const ctx = cv.getContext('2d', { willReadFrequently: true });
-    cv.width = 1000 + 2 * PAD; cv.height = ASC + DESC + 2 * PAD;
-    ctx.font = '1000px "Noto Sans Telugu"';
-    const adv = Math.round(ctx.measureText(ch).width);
-    ctx.fillText(ch, PAD, PAD + ASC);
-    const { data, width, height } = ctx.getImageData(0, 0, cv.width, cv.height);
-    let x0 = width, y0 = height, x1 = -1, y1 = -1;
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++)
-      if (data[(y * width + x) * 4 + 3] > 127) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    return { adv, ink: [x0 - PAD, y0 - PAD - ASC, x1 + 1 - PAD, y1 + 1 - PAD - ASC] };
-  }
 
   function render() {
     const x0 = Math.min(0, ink[0]) - 60, x1 = Math.max(advance, ink[2]) + 60;
@@ -100,7 +85,7 @@
   $('clear').onclick = () => { strokes = []; cur = []; render(); };
   $('load').onclick = async () => {
     await document.fonts.load('1000px "Noto Sans Telugu"', $('letter').value);
-    ({ adv: advance, ink } = measure($('letter').value));
+    ({ advance, ink } = measure($('letter').value));
     strokes = []; cur = []; render();
   };
   $('load').click();
