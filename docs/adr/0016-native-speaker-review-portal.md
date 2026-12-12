@@ -2,15 +2,15 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-12
-- **Deciders:** Project owner (human approver); architect-backend (author); architect-frontend (client section). Consults: security, legal-privacy, linguist, skeptic.
+- **Deciders:** Project owner (human approver), architect-backend (author), architect-frontend (client section). Consults: security, legal-privacy, linguist, skeptic.
 - **Bead:** OtherTongue-fx8t.7 (epic OtherTongue-fx8t)
 - **Decision record:** in the `--design` field of the bead. Accepted by the human on 2026-12-12 ("I accept fx8t.7."), after the skeptic answer and the human's scope answer of 2026-12-11.
 - **Spec:** [docs/specs/review-portal.md](../specs/review-portal.md). The stub is in this PR. Bead OtherTongue-fx8t.8 completes it.
-- **Relation to other ADRs:** [ADR-0008](0008-content-schema.md) gets Amendment 2 in the same PR (section 13, "Amendment 2: portal batch tables"). This ADR adds a fourth role to [ADR-0004](0004-authentication-and-sessions.md) section 7 and to the example of [ADR-0015](0015-api-versioning.md) section 2, rule 2 (bead OtherTongue-fx8t.6 built the role). It does not change [ADR-0002](0002-offline-storage-and-sync.md) (section 7).
+- **Relation to other ADRs:** [ADR-0008](0008-content-schema.md) gets Amendment 2 in the same PR (section 13, "Amendment 2: portal batch tables"). This ADR adds a fourth role to [ADR-0004](0004-authentication-and-sessions.md) section 7 and to the example of [ADR-0015](0015-api-versioning.md) section 2, rule 2 (bead OtherTongue-fx8t.6 built the role). It does not change [ADR-0002](0002-offline-storage-and-sync.md) (sections "Service worker caching" and "User event log"). Section 7 of this ADR gives the reason.
 
 ## Context
 
-The native speaker reviews content in batch files (`content/review/`). Until now the batches went by email ([docs/review-email.md](../review-email.md)). The human wants a web portal next to the app (epic OtherTongue-fx8t, 2026-12-11): a queue of items with choices and a free "other" answer, each answer saved at once, and an admin export. "The most important part is to make the process easy for the native speaker reviewers."
+The native speaker reviews content in batch files (`content/review/`). Until now the batches went by email ([docs/review-email.md](../review-email.md)). The human wants a web portal next to the app (epic OtherTongue-fx8t, 2026-12-11). It has a queue of items with choices and a free "other" answer. Each answer is saved at once, and the admin exports the answers. "The most important part is to make the process easy for the native speaker reviewers."
 
 These are the forces:
 
@@ -25,7 +25,7 @@ Human answers that this ADR applies:
 
 | Bead | Answer (2026-12-11 unless noted) |
 |---|---|
-| fx8t.1 | Option A: an invited account plus the role `reviewer`, granted by an admin command. The session lasts 30 days from the last use. |
+| fx8t.1 | Option A: an invited account plus the role `reviewer`, granted by an admin command. Option A said that the session lasts 30 days from the last use. |
 | fx8t.2 | Text items only in v1. Admin work by commands only. After export, an item is read-only with a comment field. |
 | fx8t.3 | No batch goes by email. Every pending text batch waits for the portal. |
 | fx8t.4 | Archived answers are kept 90 days after the answers PR merges. Then the admin purge command deletes them. |
@@ -35,34 +35,36 @@ Human answers that this ADR applies:
 
 ## Decision
 
-The review portal is a lazy `/review` route in the PWA. It is a front end over the batch files of ADR-0008. A reviewer with an invited account and the `reviewer` role answers text rows on a phone. The admin exports the answers with a command. The human applies the export to the batch file with a local tool and commits it. So the proof rules of ADR-0008 section 10 do not change. ADR-0008 gets an additive amendment: a text batch table can have a `Category` column and a `Choices` column, each row asks for one sub-answer, and each answer cell holds one canonical text.
+The review portal is a lazy `/review` route in the PWA. It is a front end over the batch files of ADR-0008. A reviewer with an invited account and the `reviewer` role answers text rows on a phone. The admin exports the answers with a command. The human applies the export to the batch file with a local tool and commits it. So the proof rules of ADR-0008 section 10 do not change. ADR-0008 gets an additive amendment. A text batch table can have a `Category` column and a `Choices` column. Each row asks for one sub-answer, and each answer cell holds one canonical text.
 
 ### 1. Scope of v1
 
 1. **In v1:** text rows only. Choices, Other, Not sure and Skip. Free text for a row with no choices. Progress, resume, "My answers", a change before export and a comment after export. The admin commands of section 8. The local tools `npm run review:set` and `npm run review:apply`.
-2. **Not in v1:** audio rows and vulgar words (epic OtherTongue-kd8s; ADR-0009 amendment in bead OtherTongue-fx8t.31). An admin web page (bead OtherTongue-fx8t.37, deferred). An offline queue on the device. `review export get`.
-3. **Planned values now.** Every planned `Category` value, also `audio` and `vulgar`, is in the first enum of the batch file rules and of the API (ADR-0008 Amendment 2, rule P2; ADR-0015 section 2, rule 2). So the later epic needs no breaking change.
-4. **Reviewers.** V1 has the reviewer `ns-1` only (human, bead OtherTongue-fx8t.11, 2026-12-12). The tables allow more (section 4, rule 7).
+2. **Not in v1:** audio rows and vulgar words (epic OtherTongue-kd8s, and the ADR-0009 amendment in bead OtherTongue-fx8t.31). An admin web page (bead OtherTongue-fx8t.37, deferred). An offline queue on the device. `review export get`.
+3. **Planned values now.** Every planned `Category` value, also `audio` and `vulgar`, is in the first enum of the batch file rules (ADR-0008 Amendment 2, rule P2). It is also in the first enum of the API (ADR-0015 section 2, rule 2). So the later epic needs no breaking change.
+4. **Reviewers.** V1 has the reviewer `ns-1` only (human, bead OtherTongue-fx8t.11, 2026-12-12). The tables allow more (section 4, rule 9).
 
 ### 2. The flow
 
 1. The linguist writes a text batch file with the columns of ADR-0008 Amendment 2. A PR merges it to `main`.
 2. The human runs `npm run review:set -- <batch file>`. The tool reads the committed file and the records that it names. It writes a review set JSON to the git-ignored folder `review-email-out/`. The set holds the open rows only.
-3. The admin loads the set: `docker exec -i <api container> othertongue-api review load < <set file>`. The API assigns it to the reviewer whose role ID equals the `**Reviewer:**` line of the batch.
+3. The admin loads the set: `docker exec -i <api container> othertongue-api review load < <set file>`. The API assigns it to the reviewer whose role ID equals the `**Reviewer:**` line of the batch. Each batch file goes into the portal once. A new question after the load goes in a new batch file (ADR-0008 Amendment 2, rule P6).
 4. The reviewer answers in `/review`. Each answer goes to the server at once.
 5. The admin runs `review export create`. The command prints the export JSON to standard output. The admin redirects it to a file outside the repository.
 6. The human runs `npm run review:apply -- <export file>`. The tool fills the answer cells of the open rows. The human reads the result and commits it in a PR (ADR-0008 Amendment 2, rule P7).
 7. After that PR merges, a linguist PR adds evidence (ADR-0008 section 10, change rule 6). This step does not change.
 8. The admin runs `review export applied <export id> --date <merge date>`. The retention clock starts (section 10).
 
+**What a reviewer confirms.** Each value that a row asks about is in the question cells of the row (ADR-0008 Amendment 2, rule P3). So the committed batch file shows all that an answer confirms. The card can also show context from the records, such as an example. The context is display-only. The card marks it as context, and `covers` never rests on it. A row of an old-style table shows its question cells only, with no context (section 11).
+
 ### 3. Access and roles
 
 1. **Role.** The `roles` table has the value `reviewer` (bead OtherTongue-fx8t.6, auth spec section 4.1). Sign-up never gives it. No HTTP route grants or removes it.
 2. **Grant and revoke.** Only two admin commands change it: `reviewer grant <username> <role ID>` and `reviewer revoke <username>`. Grant adds the `user_roles` row and a `reviewer_profiles` row that maps the user to one role ID. Revoke removes the `user_roles` row. It keeps the profile.
-3. **Role IDs.** A role ID matches the pattern of ADR-0008 section 11, rule 1. One user has at most one role ID. The API never gives a role ID to a second user, also after the first account is deleted (ADR-0008 section 11, rule 5). The spec gives the table shape that keeps this.
-4. **Every route checks the role.** Each review route takes `RequireRole<Reviewer>`. A user with no `reviewer` role gets `403 forbidden`. The deny-by-default test of auth spec section 7.2 lists no review route as public.
+3. **Role IDs.** A role ID matches the pattern of ADR-0008 section 11, rule 1. One account has at most one role ID. ADR-0008 section 11, rule 5 says that a role ID is never used for another person. So the API never gives a role ID to another account, also after the first account is deleted. There is one exception. `reviewer grant --rebind` gives the role ID to a new account of the same person, for example after she deleted her old account. The admin checks that it is the same person before the command. The spec gives the table shape that keeps this.
+4. **Every route checks the role.** Each review route takes `RequireRole<Reviewer>`. A user with no `reviewer` role gets `403 forbidden`. A test calls each review route as a signed-in user with no `reviewer` role and expects `403 forbidden`. The deny-by-default test lists no review route as public (ADR-0004 section 7, row "Checks", and auth spec section 7.2). The API reads roles from the database on each request (ADR-0004 section 7, row "Freshness"). So a revoke has effect on the next request.
 5. **Object checks.** A reviewer reads and writes only her own assignments, answers and comments. Any other assignment, item, answer or comment gives `404 not_found`, never `403`. So a reviewer cannot learn that another object exists.
-6. **Session.** A reviewer session has the learner limits: 30 days idle, 90 days at most (ADR-0004 section 4). The security consult suggested a shorter limit (SHOULD). The human chose option A with the 30-day session (bead OtherTongue-fx8t.1), because visits are short and rare. The admin has no web session in v1, so ADR-0004's shorter admin limit has no route to protect yet.
+6. **Session.** Option A (bead OtherTongue-fx8t.1) gives a reviewer the learner limits: 30 days idle, 90 days at most (ADR-0004 section 4). The security consult suggested a shorter limit for reviewers (SHOULD). The human did not decide on it. V1 as proposed does not take the shorter limit. It is an open question for the human (see "Questions for the human"). The admin has no web session in v1. So the shorter admin limit of ADR-0004 has no route to protect yet.
 7. **Roles in the session.** `GET /api/v1/auth/session` returns `reviewer` in `roles` (auth spec section 5.1). The client shows `/review` only to a user with that role.
 
 ### 4. Data model
@@ -75,9 +77,11 @@ The spec gives the DDL. Each migration has a down step. These rules are fixed he
 4. **Append-only answers.** An answer is a new row. A change before export adds a new row. The latest row for the pair (assignment, item) wins. "Latest" is the server insert order, never a client clock. No route updates or deletes an answer row.
 5. **Idempotent writes.** The client makes a UUIDv7 for each answer and each comment. It is the key in the path. The pair (user, key) is unique. The same key with the same body gives the stored result again (`200`). The same key with another body gives `409 idempotency_conflict`. A retry after a lost response reuses the key.
 6. **After export.** When an export holds the latest answer of a pair, that pair is read-only. A new answer for it gets `409 item_exported`. The reviewer can add a short comment to it. A comment is append-only, idempotent like an answer, and goes into the next export. The apply tool never writes a comment into an answer cell (ADR-0008 Amendment 2, rule P8).
-7. **Two reviewers.** A set can have more than one assignment. `review load` makes the first one. `review assign <batch> <role ID>` adds another. Each assignment has its own answers. Only the answers of the role ID on the `**Reviewer:**` line can fill the cells of that batch file (ADR-0008 Amendment 2, rule P9). What to do when two reviewers disagree is the deferred human bead OtherTongue-fx8t.5.
-8. **Closed sets.** `review set close <batch>` stops new answers and comments for the set (`409 set_closed`). The export still takes its unexported answers.
-9. **Terms.** Before the first answer, the reviewer accepts the contribution terms (CC BY-SA 4.0) of the reviewer notice. The server stores each acceptance with the terms version and the time. It never overwrites an earlier acceptance. Each answer and comment route refuses a reviewer with no acceptance of the current version (`403 terms_required`). The spec says where the server reads the current version.
+7. **Exported mark.** The export claim also writes an exported mark for each pair that it claims. The mark holds the pair and the export ID, and no answer text. Purge never deletes a mark (section 10). So a pair stays read-only after its answers are purged. A void (section 9, rule 4) removes the marks of its export.
+8. **No lost change.** An answer write and the export claim both lock the assignment row first. So they run one after the other. An answer that commits first goes into the export. An answer that comes after the claim gets `409 item_exported`. A change never lands unseen behind an export.
+9. **Two reviewers.** A set can have more than one assignment. `review load` makes the first one. `review assign <batch> <role ID>` adds another. Each assignment has its own answers. Only the answers of the role ID on the `**Reviewer:**` line can fill the cells of that batch file (ADR-0008 Amendment 2, rule P9). What to do when two reviewers disagree is the deferred human bead OtherTongue-fx8t.5.
+10. **Closed sets.** `review set close <batch>` stops new answers and comments for the set (`409 set_closed`). The export still takes its unexported answers.
+11. **Terms.** Before the first answer, the reviewer accepts the contribution terms (CC BY-SA 4.0) of the reviewer notice. The server stores each acceptance with the terms version and the time. It never overwrites an earlier acceptance. Each answer and comment route refuses a reviewer with no acceptance of the current version (`403 terms_required`). The spec says where the server reads the current version.
 
 ### 5. API contract
 
@@ -100,9 +104,9 @@ All paths are under `/api/v1/review/` (ADR-0015). The spec gives the types, the 
 
 1. The server applies NFC to each text field.
 2. A text field has at most 1,000 characters after NFC. A request body has at most 16 KiB.
-3. The server refuses control characters (U+0000 to U+001F, U+007F to U+009F; so also line breaks) and the bidi controls U+202A to U+202E and U+2066 to U+2069, with `422 invalid_text`. It allows ZWJ (U+200D) and ZWNJ (U+200C).
+3. The server refuses control characters with `422 invalid_text`. These are U+0000 to U+001F and U+007F to U+009F, so also line breaks. It also refuses the bidi controls U+202A to U+202E and U+2066 to U+2069. It allows ZWJ (U+200D) and ZWNJ (U+200C). The client changes each typed line break to a space before it sends, so a line break never fails the send.
 4. A choice answer must equal one of the choices of the item. Otherwise `422 invalid_choice`. The choice `no` can carry a text (ADR-0008 Amendment 2, rule P5). A row with choices also takes Other with a text, Not sure and Skip. A row with no choices takes free text, Not sure or Skip only.
-5. Each text field is trimmed, and must not be empty.
+5. Each text field is trimmed. It must pass the valid-answer test of ADR-0008 section 10, batch file rule 4. So it is not empty, `?`, `-`, `not sure`, `unknown` or `skipped`, in any case and with or without one trailing `.`. Otherwise `422 invalid_text`. The reviewer uses Not sure or Skip for these.
 6. The server never logs answer text or comment text. Logs hold the user ID (auth spec section 2, rule 8).
 
 ### 7. Client (architect-frontend)
@@ -113,7 +117,7 @@ All paths are under `/api/v1/review/` (ADR-0015). The spec gives the types, the 
 4. **Answer states.** Each answer shows one state: Sending, Sent (the server confirmed it), or Not sent with Retry. Retry sends the same key. When the browser is offline, a banner says that answers cannot be sent now. If the page closes with an unsent answer, the browser asks first.
 5. **Layout.** Design option B of bead OtherTongue-fx8t.9: a queue list, items open in place. No choice is selected at the start. The order of the choices is random. The current value is one choice, never a default. There is no "approve all".
 6. **Safe text.** The client shows every text from the server as text, never as HTML (no `{@html}`). The CSP of ADR-0004 section 5 applies. Telugu text has `lang="te"`.
-7. **ADR-0002.** Review answers are not learner events. They never enter the user event log or the outbox. Sign-out has no review data to delete. The ADR-0002 rule "User data goes only through the outbox" covers the event log only, so this ADR does not change it.
+7. **ADR-0002.** Review answers are not learner events. They never enter the user event log or the outbox. Sign-out has no review data to delete. The ADR-0002 rule "User data goes only through the outbox" covers the event log only. So this ADR does not change it.
 
 ### 8. Admin commands
 
@@ -121,7 +125,7 @@ All commands are subcommands of the API binary, as `invite create` (auth spec se
 
 | Command | Effect |
 |---|---|
-| `reviewer grant <username> <role ID>` | Add the role and the profile (section 3) |
+| `reviewer grant <username> <role ID> [--rebind]` | Add the role and the profile. `--rebind` moves a free role ID to a new account of the same person (section 3, rule 3). |
 | `reviewer revoke <username>` | Remove the role. Keep the profile. |
 | `review load` | Read a review set JSON from standard input, check it, store it, assign it (section 2, step 3) |
 | `review assign <batch> <role ID>` | Add an assignment for a second reviewer |
@@ -131,16 +135,23 @@ All commands are subcommands of the API binary, as `invite create` (auth spec se
 | `review export applied <export id> --date <YYYY-MM-DD>` | Record the merge date of the answers PR |
 | `review purge [--dry-run]` | Delete the rows that are past their retention (section 10) |
 
-1. **Audit.** Each command records one event with the export ID or the batch, the role ID, the row count and the time. A grant or revoke is a role change in the security log (ADR-0004 section 4, row "Security log"; auth spec section 9). The spec decides where the export and purge events go, because the security log has no column for an export ID or a count.
-2. **No export rate limit.** The security consult asked for an export rate limit (SHOULD). It is for an HTTP export route. V1 has none: the export needs shell access to the host. The admin page of bead OtherTongue-fx8t.37 must add a rate limit if it comes.
+1. **Audit.** Each command records one event. The event holds these fields where they apply:
+   - the export ID: the key of the `review_exports` row.
+   - the batch number of the set (`**Batch:**` line).
+   - the reviewer role ID, for example `ns-1`.
+   - the user ID of the reviewer account (the `users` key), for a grant or a revoke only.
+   - the row count and the UTC time.
+
+   A command has no signed-in user, so the event has no admin user ID. A grant or revoke is a role change in the security log (ADR-0004 section 4, row "Security log", and auth spec section 9). The security log has no column for an export ID or a count. So the spec decides where the export and purge events go.
+2. **No export rate limit.** The security consult asked for an export rate limit (SHOULD). It is for an HTTP export route. V1 has no such route, because the export needs shell access to the host. The admin page of bead OtherTongue-fx8t.37 must add a rate limit if it comes.
 
 ### 9. Export
 
-1. **Claim.** `review export create` runs one transaction. It gives a new export ID to each answer row and each comment row that has no export ID. So it claims exactly the rows that no export holds. An answer that commits after the claim waits for the next export. Nothing is deleted at export.
-2. **Content.** The export JSON holds, for each pair (assignment, item) with a claimed answer, the latest answer only, and each claimed comment. Each entry has the batch, the row ID, the role ID, and the SHA-256 and git commit of the batch file that the set came from. An answer entry also has the canonical cell text (ADR-0008 Amendment 2, rule P5). A comment entry has the comment text. It never holds a user ID, a username, an email address, an IP address or a session detail.
-3. **Stored data.** The server keeps the export ID, the SHA-256 of the printed JSON, the row count, the time and the state (created, voided or applied with its date). It does not keep the export body. There is no `review export get`.
+1. **Claim.** `review export create` runs one transaction. It gives a new export ID to each answer row and each comment row that has no export ID. So it claims exactly the rows that no export holds. It locks each assignment row first and writes the exported marks (section 4, rules 7 and 8). Nothing is deleted at export.
+2. **Content.** The export JSON holds, for each pair (assignment, item) with a claimed answer, the latest answer only, and each claimed comment. Each entry has the batch, the row ID and the role ID. It also has the SHA-256 and git commit of the batch file that the set came from. An answer entry also has the canonical cell text (ADR-0008 Amendment 2, rule P5). A comment entry has the comment text. It never holds a user ID, a username, an email address, an IP address or a session detail.
+3. **Stored data.** The server keeps the export ID, the SHA-256 of the printed JSON, the row count and the time. It also keeps the state: created, voided, or applied with its date. It does not keep the export body. There is no `review export get`.
 4. **Lost file.** If the admin loses the file before the apply step, `review export void <id>` frees its rows. A new export then gives the same answers. Void refuses an export that is marked applied.
-5. **The file.** The admin keeps the file outside the repository. The apply tool refuses an export file inside the repository. `.gitignore` also ignores the export file name (bead OtherTongue-fx8t.16). The admin deletes the file when the answers PR merges, or 90 days after the export if the answers never merge (human, bead OtherTongue-fx8t.11, 2026-12-12). The apply tool prints this reminder.
+5. **The file.** The admin keeps the file outside the repository. The apply tool refuses an export file inside any git work tree, also another clone or a worktree. `.gitignore` also ignores the export file name (bead OtherTongue-fx8t.16). The admin deletes the file when the answers PR merges, or 90 days after the export if the answers never merge (human, bead OtherTongue-fx8t.11, 2026-12-12). The apply tool prints this reminder.
 
 ### 10. Retention and privacy
 
@@ -148,14 +159,25 @@ All commands are subcommands of the API binary, as `invite create` (auth spec se
    - rows of an export that is marked applied: 90 days after the applied date.
    - rows of an export that is not marked applied: 90 days after the export.
    - unexported rows of a closed set: 90 days after the close.
-2. The purge is a command, not a timer. The admin runs it; the guide of bead OtherTongue-fx8t.27 says when.
-3. Account deletion (ADR-0004 D8 and bead OtherTongue-uei.26) also deletes the answers, comments, assignments and terms acceptances of the user. The profile keeps its role ID with no user, so the role ID is never used again (section 3, rule 3).
-4. The portal has no device ID of its own and no analytics. Logs hold user IDs, never answer text. The proxy log is kept at most 14 days (ADR-0013).
-5. Answers in a batch file on GitHub are public and stay (reviewer notice, "The licence cannot be taken back").
+
+   Purge keeps the exported marks (section 4, rule 7).
+2. The purge is a command, not a timer. The admin runs it. The guide of bead OtherTongue-fx8t.27 says when.
+3. Account deletion (ADR-0004 D8 and bead OtherTongue-uei.26) also deletes the answers, comments, assignments and terms acceptances of the user. The profile keeps its role ID with no user. So no other person gets the role ID (section 3, rule 3).
+4. **Deletion before publication.** The reviewer notice promises that the admin removes the answers of a deleted reviewer from the export files before they are published. So, for a deletion request, the admin does these steps in this order:
+   1. Find each export that holds answers of the user and is not marked applied. If its answers PR merged, mark it applied. Else run `review export void` for it.
+   2. Delete the account. This deletes the answers of the user.
+   3. Run `review export create`. The new export holds the answers of the other reviewers only.
+   4. Delete each old export file. If an answers PR from an old file is open, the human closes it and applies the new file.
+
+   An export that is marked applied is on GitHub. Its answers stay there (rule 6).
+5. The portal has no device ID of its own and no analytics. Logs hold user IDs, never answer text. The proxy log is kept at most 14 days (ADR-0013).
+6. Answers in a batch file on GitHub are public and stay (reviewer notice, "The licence cannot be taken back").
 
 ### 11. Batch files with no Choices column
 
 Batch file rule 5 freezes the header rows of tables in the base. So batch 1, batch 2 and the other batch files on `main` cannot get a `Choices` column. The portal shows each open row of such a table as an open question: free text, Not sure and Skip. Its category is `open-question`. The rows stay valid, and no question is asked twice.
+
+These rows were written for email, so the reviewer saw only the file. The card shows the same: the question cells and the instruction text above the table (for example "How to answer"). It shows no context from the records. The rules of ADR-0008 section 10 for these rows do not change.
 
 A table with two or more answer columns cannot go into a set. On 2026-12-12 no text batch file on `main` has such a table: each question table has one answer column. `review:set` refuses such a table, as the email tools do. The linguist asks one thing in each row (ADR-0008, question H16).
 
@@ -179,8 +201,13 @@ A table with two or more answer columns cannot go into a set. On 2026-12-12 no t
 - **Follow-up:**
   - Bead OtherTongue-fx8t.8 completes [docs/specs/review-portal.md](../specs/review-portal.md).
   - Bead OtherTongue-fx8t.14 adds Amendment 2 to the validator. No batch file uses the new columns before it merges.
-  - Beads that this ADR and the scope answer change (spec stub, section 11): fx8t.15 (rows with no Choices are open questions), fx8t.18 (more than one assignment for each set), fx8t.20 (`409 item_exported` and the comment route), fx8t.21 (no `export get`; `export applied`; purge rules), fx8t.23 (no device store), fx8t.26 (online answer states).
-  - The deployment guide (bead OtherTongue-fx8t.27) documents the commands and the purge time. `docs/deploy.md` and `docs/configuration.md` change in the build beads (factory hard rule 9).
+  - Beads that this ADR and the scope answer change are in the spec stub, section 11: fx8t.15, fx8t.18, fx8t.20, fx8t.21, fx8t.23 and fx8t.26.
+  - The deployment guide (bead OtherTongue-fx8t.27) documents the commands, the purge time and the deletion steps of section 10, rule 4. `docs/deploy.md` and `docs/configuration.md` change in the build beads (factory hard rule 9).
+  - Bead OtherTongue-fx8t.12 (reviewer notice) updates the notice to this ADR. The rows "Answers on your phone" go, because v1 keeps no answers on the phone. The row "Reviewer link" says that the code stays reserved with no account (section 10, rule 3).
+
+## Questions for the human
+
+1. **Shorter reviewer session.** The security consult suggested a session limit for reviewers that is shorter than the learner limits (SHOULD). V1 as proposed uses the learner limits (section 3, rule 6). Do you want a shorter limit? If yes, bead OtherTongue-fx8t.8 adds it to the spec.
 
 ## Revisit when
 
