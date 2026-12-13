@@ -18,6 +18,9 @@ export default tseslint.config(
       'spikes/',
       'design/keyboard/',
       '.beads/',
+      // Temporary files and other checkouts of this repository. Both can hold many files.
+      'scratchpad/',
+      '.claude/worktrees/',
     ],
   },
   js.configs.recommended,
