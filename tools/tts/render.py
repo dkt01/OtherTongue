@@ -1,7 +1,7 @@
 """The steps in the render container (ADR-0017 section 1). `npm run tts` starts them.
 
-    render.py download   # needs a network and the token file; fills /models
-    render.py render     # no network; reads /out/plan.json and writes to /out
+    render.py download <language>   # needs a network and the token file; fills /models
+    render.py render                # no network; reads /out/plan.json and writes to /out
 """
 
 from __future__ import annotations
@@ -92,18 +92,16 @@ def fetch(model: dict, pins: dict, folder: Path) -> None:
             raise SystemExit(f"{filename} does not match its pin; deleted")
 
 
-def download() -> None:
-    profiles = [load_profile(p.stem) for p in sorted(PROFILES.glob("*.json"))]
+def download(language: str) -> None:
+    profile = load_profile(language)  # One models folder holds the files of one profile.
     try:
-        for profile in profiles:
-            for name, (model, pins) in sources(profile).items():
-                fetch(model, pins, MODELS / name)
+        for name, (model, pins) in sources(profile).items():
+            fetch(model, pins, MODELS / name)
     finally:  # ADR-0017 section 1, rule 3: also after a failed download.
         tokens = [str(p) for p in MODELS.rglob("*") if p.name in ("token", "stored_tokens")]
         if tokens:
             raise SystemExit(f"delete these files, they can hold the token: {', '.join(tokens)}")
-    for profile in profiles:
-        verify(profile)
+    verify(profile)
     print("model files match their pins")
 
 
@@ -220,14 +218,13 @@ def render() -> None:
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    command = sys.argv[1] if len(sys.argv) == 2 else ""
-    if command == "download":
-        download()
-    elif command == "render":
+    args = sys.argv[1:]
+    if len(args) == 2 and args[0] == "download":
+        download(args[1])
+    elif args == ["render"]:
         render()
     else:
-        raise SystemExit("usage: render.py download|render")
-
+        raise SystemExit("usage: render.py download <language> | render")
 
 if __name__ == "__main__":
     main()

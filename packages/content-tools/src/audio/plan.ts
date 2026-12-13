@@ -50,6 +50,7 @@ export function readTree(listing: string, language: string) {
   const entry = new RegExp(`^content/audio/${language}/entries/[a-f0-9]{2}/([a-f0-9]{64})\\.json$`);
   const files: { oid: string; path: string }[] = [];
   const entries = new Set<string>();
+  const folded = new Set<string>();
   for (const record of listing.split('\0').filter(Boolean)) {
     const tab = record.indexOf('\t');
     const [meta, path] = [record.slice(0, tab), record.slice(tab + 1)];
@@ -58,7 +59,13 @@ export function readTree(listing: string, language: string) {
       throw new Error(`Not a regular file in the PR: ${JSON.stringify(path)} (mode ${mode})`);
     const key = entry.exec(path)?.[1];
     if (key) entries.add(key);
-    else if (data.test(path)) files.push({ oid, path });
+    else if (data.test(path)) {
+      // On Windows and macOS, the second file would overwrite the first.
+      if (folded.has(path.toLowerCase()))
+        throw new Error(`Two files in the PR differ only in case: ${JSON.stringify(path)}`);
+      folded.add(path.toLowerCase());
+      files.push({ oid, path });
+    }
     // A source file with an odd name is refused, not skipped: it can hold a requested key.
     else if (new RegExp(source).test(path))
       throw new Error(`Unexpected file name in the PR: ${JSON.stringify(path)}`);
@@ -107,12 +114,17 @@ export function buildPlan(
   ): [string, Recipe] => {
     checkText(language, holder.script, kind, where);
     if ((holder.tts_text ?? null) !== null) checkText(language, holder.tts_text, 'tts', where);
-    const recipe = tool.recipe(holder, choice) as unknown as Recipe;
+    const refused = `Unknown preset or seed out of range in ${where}`;
+    let recipe: Recipe;
+    try {
+      recipe = tool.recipe(holder, choice) as unknown as Recipe;
+    } catch {
+      throw new Error(refused); // The message of the key tool quotes the PR data.
+    }
     const { seed, voice } = recipe;
-    if (!Object.hasOwn(profile.presets, voice.preset))
-      throw new Error(`Unknown preset in ${where}`);
-    if (!Number.isInteger(seed) || seed < profile.seeds.min || seed > profile.seeds.max)
-      throw new Error(`Seed out of range in ${where}`);
+    const { min, max } = profile.seeds;
+    if (!Object.hasOwn(profile.presets, voice.preset) || seed < min || seed > max)
+      throw new Error(refused);
     return [audioId(recipe), recipe];
   };
 
@@ -131,7 +143,7 @@ export function buildPlan(
       if (typeof key !== 'string' || !KEY.test(key)) throw new Error(`Bad audio key in ${file}`);
       if (hasEntry(key)) continue;
       const [id, recipe] = rebuild(holder, kind, file);
-      if (id !== key) mismatch.add(key);
+      if (id !== key) mismatch.add(`${file}: ${key}`);
       else plan.set(key, recipe);
     }
   }
@@ -145,7 +157,9 @@ export function buildPlan(
 
   if (mismatch.size > 0)
     throw new Error(
-      `These keys differ from their rebuilt recipes. Run the key tool again: ${[...mismatch].join(', ')}`,
+      'These keys differ from their rebuilt recipes. On the PR branch, set "audio" of each holder ' +
+        `to [], then run: npm run content:audio -- --language ${language} --request <item-id>\n` +
+        [...mismatch].join('\n'),
     );
   if (plan.size === 0) throw new Error('No requested key is without an entry. Nothing to render.');
   if (plan.size > MAX_KEYS)

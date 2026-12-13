@@ -1,4 +1,4 @@
-# Input of requirements.lock (see README.md, "Change the versions"). Versions of
+# Input of requirements.lock (see README.md, "Change a version"). Versions of
 # ADR-0006 D1. parler-tts, descript-audiotools and descript-audio-codec are in
 # nodeps.lock: their own metadata points at an unpinned git branch.
 torch==2.5.1+cpu

@@ -1,10 +1,15 @@
 """Unit tests of the render logic. Standard library only: python -m unittest discover -s tools/tts"""
 
+import contextlib
+import io
 import json
 import re
+import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import core
 import render
@@ -149,6 +154,21 @@ class Output(unittest.TestCase):
         files = [p for p in self.out.rglob("*") if p.is_file() and p.name != "SHA256SUMS"]
         self.assertEqual(listed, {p.relative_to(self.out).as_posix(): core.sha256_file(p) for p in files})
 
+    def test_a_stopped_run_keeps_the_lists_of_the_done_keys(self):
+        def make_clip(recipe, stem):
+            if recipe["seed"] == 2:
+                raise KeyboardInterrupt
+            stem.with_suffix(".flac").write_bytes(b"fLaC")
+            stem.with_suffix(".webm").write_bytes(b"webm")
+            return 44100, 960
+
+        with self.assertRaises(KeyboardInterrupt):
+            self.run_render(make_clip, [item(seed=1), item(seed=2)])
+        store = json.loads((self.out / "content/audio/te/stores/audio-te-20260102-1.json").read_bytes())
+        self.assertEqual(len(store["assets"]), 2)
+        # plan.json, master, rendition, entry and stores file.
+        self.assertEqual(len((self.out / "SHA256SUMS").read_text(encoding="utf-8").splitlines()), 5)
+
     def test_no_stores_file_when_each_key_fails(self):
         def make_clip(recipe, stem):
             raise RuntimeError("no")
@@ -178,6 +198,86 @@ class ModelFiles(unittest.TestCase):
             (models / "parler" / "config.json").write_bytes(b"[]")
             with self.assertRaisesRegex(SystemExit, "parler/config.json"):
                 render.verify(profile)
+
+
+class Token(unittest.TestCase):
+    """The download step, with a stub for huggingface_hub."""
+
+    TOKEN = "hf_stubsecret"
+    PIN = {"size": 2, "git_sha1": "9e26dfeeb6e641a33dae4961196235bdb965b21b"}  # of b"{}"
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        self.models, self.token_file = root / "models", root / "hf_token"
+        profiles = root / "profiles"
+        profiles.mkdir()
+        profile = {
+            "recipe": {"model": {"repo": "gated/parler", "revision": "a" * 40,
+                                 "text_encoder": {"repo": "open/desc", "revision": "b" * 40}}},
+            "models": {"parler": {"gated": True, "files": {"config.json": self.PIN}},
+                       "desc": {"gated": False, "files": {"config.json": self.PIN}}},
+        }
+        (profiles / "te.json").write_text(json.dumps(profile), encoding="utf-8")
+        (profiles / "xx.json").write_text("not read", encoding="utf-8")
+        self.token_file.write_text(self.TOKEN + "\n", encoding="utf-8")
+        for name, value in (("MODELS", self.models), ("PROFILES", profiles), ("TOKEN_FILE", self.token_file)):
+            patch = mock.patch.object(render, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.calls = []
+
+    def download(self, content=b"{}", error=None):
+        def hf_hub_download(repo, filename, *, revision, local_dir, token, force_download):
+            self.calls.append((repo, token))
+            if error:
+                raise error
+            local_dir.mkdir(parents=True, exist_ok=True)
+            (local_dir / filename).write_bytes(content)
+
+        stub = types.SimpleNamespace(hf_hub_download=hf_hub_download)
+        self.output = io.StringIO()
+        with mock.patch.dict(sys.modules, {"huggingface_hub": stub}), contextlib.redirect_stdout(self.output):
+            render.download("te")
+
+    def test_only_the_gated_repository_gets_the_token_and_it_is_not_printed(self):
+        self.download()
+        self.assertEqual(self.calls, [("gated/parler", self.TOKEN), ("open/desc", False)])
+        self.assertNotIn(self.TOKEN, self.output.getvalue())
+        for path in self.models.rglob("*"):
+            if path.is_file():
+                self.assertNotIn(self.TOKEN.encode(), path.read_bytes())
+        self.download()  # The files match their pins: nothing is fetched again.
+        self.assertEqual(len(self.calls), 2)
+
+    def test_a_download_error_does_not_show_the_token(self):
+        error = RuntimeError(f"Authorization: Bearer {self.TOKEN}")
+        error.response = types.SimpleNamespace(status_code=401)
+        with self.assertRaisesRegex(SystemExit, "RuntimeError .HTTP 401.") as caught:
+            self.download(error=error)
+        self.assertNotIn(self.TOKEN, str(caught.exception) + self.output.getvalue())
+        self.assertTrue(caught.exception.__suppress_context__)
+
+    def test_a_file_that_does_not_match_its_pin_is_deleted(self):
+        with self.assertRaisesRegex(SystemExit, "does not match its pin"):
+            self.download(content=b"[]")
+        self.assertFalse((self.models / "parler" / "config.json").exists())
+
+    def test_a_token_file_in_the_models_folder_is_reported_also_after_an_error(self):
+        (self.models / "parler").mkdir(parents=True)
+        (self.models / "parler" / "token").write_bytes(b"x")
+        with self.assertRaisesRegex(SystemExit, "can hold the token"):
+            self.download(error=RuntimeError("x"))
+
+    def test_no_token(self):
+        self.token_file.write_bytes(b"  \n")
+        with self.assertRaisesRegex(SystemExit, "empty"):
+            self.download()
+        self.token_file.unlink()
+        with self.assertRaisesRegex(SystemExit, "cannot read the token file"):
+            self.download()
+        self.assertEqual(self.calls, [])
 
 
 if __name__ == "__main__":

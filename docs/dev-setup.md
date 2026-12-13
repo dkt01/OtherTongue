@@ -11,9 +11,9 @@ This guide works on Windows, macOS and Linux.
 | Rust (rustup) | `rust-toolchain.toml` pins the version | Windows: `winget install Rustlang.Rustup`. macOS/Linux: <https://rustup.rs/> |
 | Python 3 + pre-commit | any recent (required) | `pip install pre-commit` |
 | `sh`, `curl` and `openssl` | any recent. Needed by `npm test` (tests of the DNS updater, the certificate job and the database backup). Git Bash on Windows has all three. On macOS and Linux, `node scripts/doctor.mjs` shows if one is missing. | Windows: install Git for Windows. Run `npm test` in Git Bash, or put the Git `bin` and `usr\bin` folders on `PATH`. |
-| Docker | any recent. Needed for the PostgreSQL database of the API and its tests, unless you have PostgreSQL 16 or later. Also needed by the backup and restore test (`sh infra/backup/test.sh`, [building.md](building.md)). | Docker Desktop (Windows, macOS) or Docker Engine (Linux). |
+| Docker | any recent. Needed for the PostgreSQL database of the API and its tests, unless you have PostgreSQL 16 or later. Also needed by the backup and restore test (`sh infra/backup/test.sh`, [building.md](building.md)) and the [audio render](building.md#audio-render). | Docker Desktop (Windows, macOS) or Docker Engine (Linux). |
 | `sqlx-cli` | the version of the `sqlx` crate. Needed only to change queries or migrations. | [building.md, "Migrations and query data"](building.md#migrations-and-query-data) |
-| GitHub CLI (`gh`) | optional | <https://cli.github.com/> |
+| GitHub CLI (`gh`) | optional; needed for the [audio render](building.md#audio-render) | <https://cli.github.com/> |
 | `gh stack` extension | optional; needed for stacked PRs (`docs/stacked-prs.md`) | `gh extension install github/gh-stack` |
 | beads (`bd`) | optional | <https://github.com/gastownhall/beads> |
 

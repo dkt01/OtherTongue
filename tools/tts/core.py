@@ -101,6 +101,8 @@ def render_all(items, language: str, out: Path, make_clip, encoding: str, render
                log=print) -> list[str]:
     """Write the files, the entries, the draft stores file and SHA256SUMS. Gives the failed keys.
 
+    The stores file and SHA256SUMS are written after each key, so a stopped run keeps its keys.
+
     `make_clip(recipe, stem)` writes `<stem>.flac` and `<stem>.webm` and gives the sample rate
     and the duration in ms.
     """
@@ -109,13 +111,36 @@ def render_all(items, language: str, out: Path, make_clip, encoding: str, render
     audio = out / "content" / "audio" / language
     assets: dict[str, dict] = {}
     failed: list[str] = []
+    sums: dict[str, str] = {}  # Path in `out` -> SHA-256, so that no file is hashed twice.
+
+    def listed(path: Path) -> None:
+        sums[path.relative_to(out).as_posix()] = sha256_file(path)
+
+    def write_lists() -> None:
+        if assets:
+            tag = f"audio-{language}-{rendered['date'].replace('-', '')}-1"
+            store = audio / "stores" / f"{tag}.json"
+            write_json(store, {
+                "tag": tag,
+                "language_id": language,
+                "replaced_by": None,
+                "assets": [assets[name] for name in sorted(assets)],
+            })
+            listed(store)
+        (out / "SHA256SUMS").write_bytes("".join(
+            f"{sums[name]}  {name}\n" for name in sorted(sums)).encode("utf-8"))
 
     def keep(path: Path) -> dict:
         digest, size = sha256_file(path), path.stat().st_size
         name = digest + path.suffix
         path.replace(files / name)
+        sums[f"files/{name}"] = digest
         assets[name] = {"name": name, "sha256": digest, "bytes": size}
         return {"sha256": digest, "bytes": size}
+
+    for path in out.rglob("*"):  # plan.json
+        if path.is_file():
+            listed(path)
 
     for n, (key, recipe) in enumerate(items, 1):
         stem = files / key
@@ -130,7 +155,8 @@ def render_all(items, language: str, out: Path, make_clip, encoding: str, render
             log(f"{n}/{len(items)} {key} FAILED: {type(e).__name__}: {str(e)[:200]}")
             continue
         # Screening is not here (bead OtherTongue-6l7.202), so each entry is `generated`.
-        write_json(audio / "entries" / key[:2] / f"{key}.json", {
+        entry = audio / "entries" / key[:2] / f"{key}.json"
+        write_json(entry, {
             "id": key,
             "recipe": recipe,
             "master": {**master, "duration_ms": duration_ms, "sample_rate": sample_rate},
@@ -141,17 +167,9 @@ def render_all(items, language: str, out: Path, make_clip, encoding: str, render
             "superseded_by": None,
             "reviews": [],
         })
+        listed(entry)
+        write_lists()
         log(f"{n}/{len(items)} {key} rendered")
 
-    if assets:
-        tag = f"audio-{language}-{rendered['date'].replace('-', '')}-1"
-        write_json(audio / "stores" / f"{tag}.json", {
-            "tag": tag,
-            "language_id": language,
-            "replaced_by": None,
-            "assets": [assets[name] for name in sorted(assets)],
-        })
-    paths = sorted(p for p in out.rglob("*") if p.is_file() and p.name != "SHA256SUMS")
-    (out / "SHA256SUMS").write_bytes("".join(
-        f"{sha256_file(p)}  {p.relative_to(out).as_posix()}\n" for p in paths).encode("utf-8"))
+    write_lists()  # Also when each key failed.
     return failed

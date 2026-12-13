@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { audioId } from '../src/audio/key.ts';
 import { buildPlan, checkPr, formatPlan, readTree } from '../src/audio/plan.ts';
 import type { RenderProfile } from '../src/audio/plan.ts';
-import { checkMounts, downloadArgs, renderArgs } from '../src/audio/render-docker.ts';
+import { checkModels, checkMounts, downloadArgs, renderArgs } from '../src/audio/render-docker.ts';
 import { AudioTool } from '../src/audio/tool.ts';
 import { repoRoot, tempFolder } from './helpers.ts';
 
@@ -72,7 +72,10 @@ test('the plan lists the keys of the key tool and of requests.json', () => {
 
 test('the plan refuses a key that differs from its rebuilt recipe', () => {
   const root = content({ 'te/lexemes/x.json': lexeme('అమ్మ', { audio: ['a'.repeat(64)] }) });
-  assert.throws(() => buildPlan(root, 'te', profile, none), /differ from their rebuilt recipes/);
+  assert.throws(
+    () => buildPlan(root, 'te', profile, none),
+    /differ from their rebuilt recipes[^]*--request <item-id>\nte\/lexemes\/x\.json: a{64}/,
+  );
 });
 
 test('the plan refuses bad PR data and does not quote it', () => {
@@ -80,8 +83,9 @@ test('the plan refuses bad PR data and does not quote it', () => {
     [{ 'audio/te/requests.json': requests(request('amma')) }, /Refused text/],
     [{ 'audio/te/requests.json': requests(request('అ'.repeat(301))) }, /Refused text/],
     [{ 'audio/te/requests.json': requests(request('అమ్మ', { tts_text: 'a' })) }, /Refused text/],
-    [{ 'audio/te/requests.json': requests(request('అమ్మ', { seed: 100 })) }, /Refused|Seed/],
+    [{ 'audio/te/requests.json': requests(request('అమ్మ', { seed: 100 })) }, /preset or seed/],
     [{ 'audio/te/requests.json': requests(request('అమ్మ', { preset: 'constructor' })) }, /preset/],
+    [{ 'audio/te/requests.json': requests(request('అమ్మ', { preset: 'amma' })) }, /preset/],
     [{ 'te/lexemes/x.json': lexeme('అమ్మ.', { audio: ['a'.repeat(64)] }) }, /Refused text/],
     [{ 'te/lexemes/x.json': lexeme('అమ్మ', { audio: ['../x'] }) }, /Bad audio key/],
     [{ 'te/lexemes/x.json': lexeme('అమ్మ', { language: 'ta' }) }, /Wrong language/],
@@ -144,10 +148,12 @@ test('readTree takes JSON data only and refuses links', () => {
     assert.throws(() => readTree(`${mode} abc\tcontent/te/lexemes\0`, 'te'), /Not a regular file/);
   for (const path of ['content/te/lexemes/../../x.json', 'content/te/lexemes/.git/x.json'])
     assert.throws(() => readTree(list(path), 'te'), /Unexpected file name/);
+  const twice = list('content/te/lexemes/a.json', 'content/te/lexemes/A.json');
+  assert.throws(() => readTree(twice, 'te'), /differ only in case/);
 });
 
 test('only the download step has a network, and only it gets the token', () => {
-  const down = downloadArgs('sha256:img', '1:1', '/m', '/t');
+  const down = downloadArgs('sha256:img', '1:1', '/m', '/t', 'te');
   const render = renderArgs('sha256:img', '1:1', '/m', '/o', { TOOL_COMMIT: 'c' });
   for (const args of [down, render]) {
     const line = args.join(' ');
@@ -170,4 +176,13 @@ test('a mount cannot overlap the checkout, the home folder or another mount', ()
   const bad = [home, resolve(home, '..'), repo, join(repo, 'x'), `${away},x`];
   for (const path of bad) assert.throws(() => checkMounts({ models: path }, repo, home));
   assert.throws(() => checkMounts({ models: away, token: join(away, 't') }, repo, home));
+});
+
+test('a models folder holds only the two model folders', () => {
+  const models = tempFolder();
+  mkdirSync(join(models, 'parler'));
+  mkdirSync(join(models, 'desc'));
+  checkModels(models);
+  mkdirSync(join(models, 'gh'));
+  assert.throws(() => checkModels(models), /only parler\/ and desc\/, not: gh/);
 });

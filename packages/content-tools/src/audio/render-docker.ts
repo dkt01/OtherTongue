@@ -1,4 +1,5 @@
 /** The `docker run` arguments of the local render (ADR-0017 section 1, rules 3 and 4). */
+import { readdirSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 
 /** True if `path` is `dir` or is in it. Both are resolved real paths. */
@@ -24,6 +25,18 @@ export function checkMounts(paths: Record<string, string>, repo: string, home: s
   }
 }
 
+/**
+ * The models folder holds only what the download makes. So it cannot be a folder that holds the
+ * git or GitHub CLI configuration.
+ */
+export function checkModels(models: string): void {
+  const other = readdirSync(models, { withFileTypes: true })
+    .filter((e) => !e.isDirectory() || !['parler', 'desc'].includes(e.name))
+    .map((e) => e.name);
+  if (other.length)
+    throw new Error(`The models folder must hold only parler/ and desc/, not: ${other.join(', ')}`);
+}
+
 const bind = (source: string, target: string, readonly: boolean) => [
   '--mount',
   `type=bind,source=${source},target=${target}${readonly ? ',readonly' : ''}`,
@@ -46,12 +59,19 @@ const hardening = (user: string) => [
 ];
 
 /** The only step with a network. The token file is a read-only mount. */
-export const downloadArgs = (image: string, user: string, models: string, token: string) => [
+export const downloadArgs = (
+  image: string,
+  user: string,
+  models: string,
+  token: string,
+  language: string,
+) => [
   ...hardening(user),
   ...bind(models, '/models', false),
   ...bind(token, '/run/secrets/hf_token', true),
   image,
   'download',
+  language,
 ];
 
 export function renderArgs(
