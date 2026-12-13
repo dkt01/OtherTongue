@@ -952,7 +952,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web checks (format, lint, check, build)` |
 | Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web tests` and `Web checks (format, lint, check, build)` |
-| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen and color choice tests in Chromium and Firefox (Firefox skips the no-network color test) | No | `End-to-end shard 1 of 4` to `4 of 4` |
+| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen and color choice tests in Chromium and Firefox (Firefox skips the no-network color test) | No | `End-to-end shard 1 of 5` to `5 of 5` |
 | Fold-time guard and TTI budget (also in `npm run test:e2e`) | No | `End-to-end timing (fold-time, TTI)` |
 | End-to-end tests against the real API (`npm run test:e2e:api`) | No | `End-to-end real API` (with PostgreSQL and Mailpit services) |
 | API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`) (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)` |
@@ -1008,7 +1008,7 @@ The slow checks run in several jobs at the same time, so that a run ends sooner.
 |---|---|
 | `Rust (fmt, clippy, test)` | `Rust tests`, `Rust checks (fmt, clippy, API)` |
 | `Web (format, lint, check, test, build)` | `Web tests`, `Web checks (format, lint, check, build)` |
-| `End-to-end (Playwright, axe, TTI)` | `End-to-end shard 1 of 4` to `4 of 4`, `End-to-end timing (fold-time, TTI)`, `End-to-end real API` |
+| `End-to-end (Playwright, axe, TTI)` | `End-to-end shard 1 of 5` to `5 of 5`, `End-to-end timing (fold-time, TTI)`, `End-to-end real API` |
 
 Rules for `ci.yml`:
 
@@ -1016,11 +1016,11 @@ Rules for `ci.yml`:
 - To find a failure, open the job that failed, not the gate job.
 - A new job must be in the `needs` list of `release-ready`. `npm run test:release` checks this.
 - A new Playwright project must run in a shard job or in the timing job. `npm run test:release` checks this.
-- The shards use `--fully-parallel`, so the tests of one file can run in different shards. To run one part on your machine, use `npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=1/4`.
+- The shards use `--fully-parallel`, so the tests of one file can run in different shards. To run one part on your machine, use `npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=1/5`.
 - Only a run on `main` saves the Rust caches, because the repository can keep only 10 GB of caches. A pull request reads them. After a change to `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, the runs of that pull request are slower.
 - `Caddy image (amd64)` starts the API image build early, beside the web build. The Compose test then uses its layers.
 - `Cargo.toml` compiles `argon2` and `blake2` optimized in development and test builds. Without this, the tests with password hashes take much longer.
-- The free GitHub plan runs at most 20 jobs at the same time. One run uses up to 18 at the same time, so runs of two pull requests can wait for each other.
+- The free GitHub plan runs at most 20 jobs at the same time. One run uses up to 19 at the same time, so runs of two pull requests can wait for each other.
 
 ## Reproduce a CI failure on your machine
 
