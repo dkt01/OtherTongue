@@ -21,7 +21,7 @@
     },
     {
       "source": "te-src-eemaata-ekanta-kokila",
-      "locator": "A polite question to an office visitor",
+      "locator": "A worker asks a turned-away visitor for his name",
       "supports": ["existence", "form"],
       "note": "For ఏంటి in this question. The source writes the joined form మీ పేరేంటి."
     },
