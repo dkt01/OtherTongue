@@ -232,7 +232,7 @@ A lexeme is **learned** if `schedule(events)` has a card for the lexeme ID or fo
 2. A word that only a `present` step showed is not learned. ADR-0010 section 3, rule 3 warns when a new item has no scored quiz step, so this case is rare.
 3. A reset does not change the learned words, because it does not change the schedule.
 4. A card for a superseded ID does not make its replacement learned. ADR-0011 accepts this loss of history in v1 (Consequences).
-5. The dictionary filter maps a form ID to its lexeme with the installed pack. Bead OtherTongue-6l7.27 decides which entry types the filter shows (for example `akshara` lexemes and examples).
+5. The dictionary filter maps a form ID to its lexeme with the installed pack. [dictionary.md](dictionary.md) sections 2 and 8 give the entry types that the filter shows: lexemes only, never an `akshara` lexeme or an example.
 
 ## 7. Time budget and snapshot
 
