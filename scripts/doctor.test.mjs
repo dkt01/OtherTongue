@@ -1,7 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,6 +24,20 @@ test('the dispatch launch command passes the pinned model and effort', () => {
   assert.equal(launches.length, 1);
   const flags = `--model ${DISPATCH_PIN.model} --effort ${DISPATCH_PIN.effort} `;
   assert.ok(launches[0].includes(flags), launches[0]);
+  assert.ok(
+    launches[0].includes('--no-chrome --settings .claude/bead-session.settings.json '),
+    launches[0],
+  );
+});
+
+test('the bead session settings keep the skills that the factory uses', () => {
+  const settings = JSON.parse(
+    readFileSync(new URL('../.claude/bead-session.settings.json', import.meta.url), 'utf8'),
+  );
+  const project = readdirSync(new URL('../.claude/skills/', import.meta.url));
+  for (const skill of [...project, 'gh-stack', 'asd-ste100']) {
+    assert.notEqual(settings.skillOverrides[skill], 'off', skill);
+  }
 });
 
 test('OK when the user default is the pin', () => {
