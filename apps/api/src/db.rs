@@ -21,6 +21,17 @@ const MAX_CONNECTIONS: u32 = 5;
 /// How long to wait for a connection, at start-up and for each request.
 const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// True when the database has no such table: no server has applied the
+/// migrations. An admin command runs none.
+pub(crate) fn is_missing_table(error: &sqlx::Error) -> bool {
+    // `undefined_table` of PostgreSQL.
+    error
+        .as_database_error()
+        .and_then(|db| db.code())
+        .as_deref()
+        == Some("42P01")
+}
+
 /// The database is not ready for the API. No message contains the connection URL.
 #[derive(Debug, thiserror::Error)]
 pub enum DbError {

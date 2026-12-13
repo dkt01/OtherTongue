@@ -36,6 +36,14 @@ This migration adds the table `recovery_codes`: the hashes of the [recovery code
 
 Before you revert it, make a backup on the host, as in step 2 of [20261212064350_user_events](#20261212064350_user_events).
 
+### 20261213010030_review_sets
+
+This migration adds the [review portal](specs/review-portal.md#13-review_sets-review_items-review_assignments-bead-othertongue-fx8t18) tables: sets, items, assignments, answers, comments, export records, exported marks and audit events.
+
+**A revert deletes every review set, assignment, answer, comment, export record, exported mark and review audit event.** The reviewer accounts, their role IDs and their accepted terms stay. After you apply the migration again, you can load the sets again, but the reviewers must answer again.
+
+Before you revert it, make a backup on the host, as in step 2 of [20261212064350_user_events](#20261212064350_user_events).
+
 ## Rate limit alerts
 
 The [rate limits](specs/auth.md#62-limits) of the API write two alerts to its log at `error`. Each one comes at most once in one hour. A restart of the API clears the counters.

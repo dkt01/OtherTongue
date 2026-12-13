@@ -3,17 +3,21 @@
 //! (`docs/specs/auth.md` section 10).
 
 use std::ffi::OsString;
-use std::io::Write;
+use std::io::{Read, Write};
 
+use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 
 use crate::auth::email::Email;
 use crate::auth::invite::{self, CreateInviteError, ValidDays};
+use crate::review::file::{self, FileError};
 use crate::review::reviewers::{self, Change, ReviewerError, RoleId};
+use crate::review::sets::{self, SetsError};
 
 /// Printed after a wrong argument.
 pub const USAGE: &str = "usage: othertongue-api [invite create [--days <1 to 90>] \
-    | reviewer grant <username> <role ID> [--rebind] | reviewer revoke <username>]";
+    | reviewer grant <username> <role ID> [--rebind] | reviewer revoke <username> \
+    | review load < <set file> | review assign <batch> <role ID>]";
 
 /// What the binary does.
 #[derive(Clone, PartialEq, Eq)]
@@ -39,6 +43,15 @@ pub enum Command {
         /// The name of the account.
         username: String,
     },
+    /// Load the review set on standard input.
+    ReviewLoad,
+    /// Give a loaded set to one more reviewer.
+    ReviewAssign {
+        /// The batch number, not checked yet.
+        batch: String,
+        /// The role ID, not checked yet.
+        role_id: String,
+    },
 }
 
 /// A username is personal data, so `Debug` hides the arguments of the reviewer
@@ -50,6 +63,10 @@ impl std::fmt::Debug for Command {
             Self::InviteCreate { days } => write!(f, "InviteCreate({days:?})"),
             Self::ReviewerGrant { .. } => f.write_str("ReviewerGrant(..)"),
             Self::ReviewerRevoke { .. } => f.write_str("ReviewerRevoke(..)"),
+            Self::ReviewLoad => f.write_str("ReviewLoad"),
+            Self::ReviewAssign { batch, role_id } => {
+                write!(f, "ReviewAssign({batch:?}, {role_id:?})")
+            }
         }
     }
 }
@@ -84,6 +101,13 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, UsageE
         ["reviewer", "revoke", username] if !is_option(username) => Ok(Command::ReviewerRevoke {
             username: username.to_owned(),
         }),
+        ["review", "load"] => Ok(Command::ReviewLoad),
+        ["review", "assign", batch, role_id] if !is_option(batch) && !is_option(role_id) => {
+            Ok(Command::ReviewAssign {
+                batch: batch.to_owned(),
+                role_id: role_id.to_owned(),
+            })
+        }
         _ => Err(UsageError),
     }
 }
@@ -152,6 +176,78 @@ pub async fn revoke_reviewer(
     Ok(match reviewers::revoke(pool, username).await? {
         Change::Unchanged => "Nothing changed: the account does not have the reviewer role.",
         _ => "Removed the reviewer role. The role ID stays with the account.",
+    })
+}
+
+/// Why `review load` or `review assign` failed.
+#[derive(Debug, thiserror::Error)]
+pub enum ReviewCommandError {
+    /// Nothing was redirected to the command, so it would wait for typing.
+    #[error(
+        "review load reads the review set from standard input, not from the keyboard. Add the set file: review load < <batch>-set.json"
+    )]
+    Terminal,
+    /// Standard input failed.
+    #[error("cannot read the review set from standard input: {0}")]
+    Input(#[from] std::io::Error),
+    /// The input is not a review set.
+    #[error("the review set is not valid. {0}")]
+    File(#[from] FileError),
+    /// The role ID breaks the pattern, with the message of `reviewer grant`.
+    #[error(transparent)]
+    Reviewer(#[from] ReviewerCommandError),
+    /// The change failed.
+    #[error(transparent)]
+    Sets(#[from] SetsError),
+}
+
+/// Refuse to read a review set from a terminal.
+pub fn refuse_terminal(is_terminal: bool) -> Result<(), ReviewCommandError> {
+    if is_terminal {
+        return Err(ReviewCommandError::Terminal);
+    }
+    Ok(())
+}
+
+/// Load the review set of `input`. Returns the message for the operator.
+pub async fn load_review_set(
+    pool: &PgPool,
+    input: impl Read,
+) -> Result<String, ReviewCommandError> {
+    let mut bytes = Vec::new();
+    // One byte more than the limit, so that the parser sees a longer input.
+    input
+        .take(file::MAX_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)?;
+    let set = file::parse(&bytes)?;
+    let sha256 = data_encoding::HEXLOWER.encode(&Sha256::digest(&bytes));
+    let change = sets::load(pool, &set, &sha256).await?;
+    let (batch, items, role_id) = (&set.batch_number, set.items.len(), set.reviewer.as_str());
+    Ok(match change {
+        sets::SetChange::Stored => {
+            format!("Loaded batch {batch}: {items} items for the reviewer {role_id}.")
+        }
+        sets::SetChange::Unchanged => format!(
+            "Nothing changed: batch {batch} with {items} items for the reviewer {role_id} is loaded."
+        ),
+    })
+}
+
+/// Give a loaded set to the reviewer of `role_id` too. Returns the message for
+/// the operator.
+pub async fn assign_reviewer(
+    pool: &PgPool,
+    batch: &str,
+    role_id: &str,
+) -> Result<String, ReviewCommandError> {
+    let role_id = RoleId::parse(role_id).ok_or(ReviewerCommandError::BadRoleId)?;
+    let change = sets::assign(pool, batch, &role_id).await?;
+    let role_id = role_id.as_str();
+    Ok(match change {
+        sets::SetChange::Stored => format!("Assigned batch {batch} to the reviewer {role_id}."),
+        sets::SetChange::Unchanged => {
+            format!("Nothing changed: the reviewer {role_id} has batch {batch}.")
+        }
     })
 }
 
@@ -235,6 +331,13 @@ mod tests {
             &["reviewer", "revoke"],
             &["reviewer", "revoke", "--rebind"],
             &["reviewer", "revoke", "ravi", "ns-1"],
+            &["review"],
+            &["review", "load", "set.json"],
+            &["review", "assign"],
+            &["review", "assign", "900"],
+            &["review", "assign", "900", "ns-1", "extra"],
+            &["review", "assign", "--batch", "900"],
+            &["review", "assign", "900", "--rebind"],
         ] {
             assert_eq!(run(args), Err(UsageError), "{args:?}");
         }
@@ -261,6 +364,47 @@ mod tests {
                 username: "ravi".to_owned()
             })
         );
+    }
+
+    #[test]
+    fn the_review_commands_take_their_arguments() {
+        assert_eq!(run(&["review", "load"]), Ok(Command::ReviewLoad));
+        assert_eq!(
+            run(&["review", "assign", "900", "ns-2"]),
+            Ok(Command::ReviewAssign {
+                batch: "900".to_owned(),
+                role_id: "ns-2".to_owned(),
+            })
+        );
+    }
+
+    /// A reader that always fails.
+    struct Broken;
+
+    impl Read for Broken {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            Err(std::io::ErrorKind::BrokenPipe.into())
+        }
+    }
+
+    #[sqlx::test]
+    async fn a_set_that_cannot_be_read_is_an_error(pool: PgPool) {
+        let error = load_review_set(&pool, Broken).await.unwrap_err();
+        assert!(matches!(error, ReviewCommandError::Input(_)), "{error}");
+    }
+
+    #[test]
+    fn a_terminal_is_not_a_set() {
+        let error = refuse_terminal(true).unwrap_err();
+        assert!(error.to_string().contains("< <batch>-set.json"), "{error}");
+        assert!(refuse_terminal(false).is_ok());
+    }
+
+    #[sqlx::test]
+    async fn an_input_over_the_limit_is_refused(pool: PgPool) {
+        let input = std::io::repeat(b' ');
+        let error = load_review_set(&pool, input).await.unwrap_err();
+        assert!(error.to_string().contains("4 MiB"), "{error}");
     }
 
     #[test]
