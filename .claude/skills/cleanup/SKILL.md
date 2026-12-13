@@ -13,7 +13,7 @@ With no argument, use the status report of step 1. Clean up after each merged PR
 
 With arguments, limit steps 2 to 7 to those PRs or beads:
 
-- For a bead id, use each entry of `mergedPrs` with that `beadId`. If there is none, run the script again with `--since 90d`. If there is still none, report the bead and do nothing for it.
+- For a bead id, use each entry of `mergedPrs` with that `beadId`. If there is none, run the script again with `--since 90d --all-merged`. If there is still none, report the bead and do nothing for it.
 - For a PR number that the report does not list, run `gh pr view <n> --json number,state,title,headRefName,headRefOid,baseRefName,mergedAt,mergeCommit`.
 
 ## Safety rules

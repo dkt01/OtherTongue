@@ -962,15 +962,30 @@ before you start new bead sessions.
 node scripts/factory-status.mjs --help
 node scripts/factory-status.mjs                      # JSON
 node scripts/factory-status.mjs --text --since 2d    # short tables
+node scripts/factory-status.mjs --all-merged         # also the finished merged PRs
 ```
 
 `--since` selects the merged PRs to list. It takes a number of days (`2d`), a
 local date (`YYYY-MM-DD`) or an ISO time. The default is 7 days. A run can
-take 30 seconds or more.
+take 30 seconds or more. The `git` commands of all worktrees run at the same
+time.
+
+By default, the report omits a merged PR that needs no action. That is a PR
+for which all of these are true:
+
+- Its bead is closed.
+- No local or `origin` branch has the name of its head branch.
+- No worktree and no open PR belongs to its bead or uses its head branch.
+- No open PR is stacked on it, and no bead that is not closed is stacked on its
+  bead.
+
+`mergedPrsOmitted` gives the number of omitted PRs. `--all-merged` lists all of
+them. If the open PRs or the branches cannot be read, the report omits none.
 
 | Key | Content |
 |---|---|
-| `mergedPrs` | PRs merged in the period, with the bead id from the branch or the title. `beadId` is `null` for a PR that matches no bead. |
+| `mergedPrs` | PRs merged in the period that need action (all of them with `--all-merged`), with the bead id from the branch or the title. `beadId` is `null` for a PR that matches no bead. |
+| `mergedPrsOmitted` | The number of merged PRs of the period that `mergedPrs` omits. |
 | `openPrs` | Open PRs: draft state, labels, mergeable state, base branch, bead id, and the PR number from a first line `Stacked on #N`. |
 | `beads` | Each bead of a listed PR, worktree or branch: status, labels, `human` flag, stack markers and the worktree path from the notes. |
 | `worktrees` | Git worktrees under the factory root: branch, HEAD, changed files (`dirty`), Git operations, and `untracked` or `ignored` files outside build output. `operation: null` means unknown; an empty array means none was found. |

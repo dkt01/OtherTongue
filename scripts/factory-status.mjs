@@ -5,7 +5,7 @@
 // can also invoke where.exe and cmd.exe directly to find and run their .cmd wrappers.
 // The script prints only the fields that it selects. It never prints
 // command lines, environment values, PR bodies, bead notes or the output of a failed command.
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -82,7 +82,16 @@ const childEnv = () => ({
   GH_NO_UPDATE_NOTIFIER: '1',
 });
 
-function run(cmd, args, { cwd } = {}) {
+/** Starts a process and waits for its end. A failed process gives an error, not a rejection. */
+function start(cmd, args, options) {
+  return new Promise((done) => {
+    const child = execFile(cmd, args, options, (error, stdout) => done({ error, stdout }));
+    // Close stdin, so that no command waits for input.
+    child.stdin?.end();
+  });
+}
+
+async function run(cmd, args, { cwd } = {}) {
   assertReadOnly(cmd, args);
   const options = {
     cwd,
@@ -92,21 +101,21 @@ function run(cmd, args, { cwd } = {}) {
     maxBuffer: 128 * 1024 * 1024,
     windowsHide: true,
   };
-  let r = spawnSync(cmd, args, options);
+  let r = await start(cmd, args, options);
   // npm installs some tools on Windows as .cmd files, which only cmd.exe can start. The
   // arguments for these tools are constants with no spaces or shell characters.
   if (r.error?.code === 'ENOENT' && process.platform === 'win32' && /^(claude|codex)$/.test(cmd)) {
-    const found = spawnSync('where.exe', [cmd], { encoding: 'utf8', windowsHide: true });
-    if (found.status === 0) {
-      r = spawnSync(process.env.ComSpec ?? 'cmd.exe', ['/d', '/c', cmd, ...args], options);
+    const found = await start('where.exe', [cmd], { encoding: 'utf8', windowsHide: true });
+    if (!found.error) {
+      r = await start(process.env.ComSpec ?? 'cmd.exe', ['/d', '/c', cmd, ...args], options);
     }
   }
-  if (r.error?.code === 'ENOENT') return { ok: false, reason: 'command not found', stdout: '' };
-  if (r.error) return { ok: false, reason: `could not run (${r.error.code})`, stdout: '' };
-  if (r.status !== 0) {
-    return { ok: false, reason: `command failed (exit ${r.status})`, stdout: '' };
-  }
-  return { ok: true, stdout: r.stdout };
+  if (!r.error) return { ok: true, stdout: r.stdout };
+  const { code, killed, signal } = r.error;
+  let reason = `could not run (${code ?? (killed ? 'ETIMEDOUT' : signal)})`;
+  if (code === 'ENOENT') reason = 'command not found';
+  else if (typeof code === 'number') reason = `command failed (exit ${code})`;
+  return { ok: false, reason, stdout: '' };
 }
 
 // ---------------------------------------------------------------------------
@@ -299,40 +308,41 @@ export function parseSince(value, now = new Date()) {
 // Collection
 // ---------------------------------------------------------------------------
 
-export function collect({
+export async function collect({
   since,
   now = new Date(),
   exec = run,
   platform = process.platform,
   repoDir = fileURLToPath(new URL('..', import.meta.url)),
+  allMerged = false,
 } = {}) {
   const sinceDate = since ?? new Date(now.getTime() - DEFAULT_SINCE_DAYS * 86_400_000);
   const warnings = [];
   const warn = (source, reason) => warnings.push(`${source}: ${reason}`);
 
   /** Runs a command and parses its output. Returns null and adds a warning on failure. */
-  const read = (source, cmd, args, parse, cwd) => {
-    const r = exec(cmd, args, { cwd });
+  const read = async (source, cmd, args, parse, cwd, report = warn) => {
+    const r = await exec(cmd, args, { cwd });
     if (!r.ok) {
-      warn(source, r.reason);
+      report(source, r.reason);
       return null;
     }
     try {
       return parse(r.stdout);
     } catch {
       // Do not print the parse error. It can quote the output.
-      warn(source, 'could not read the output');
+      report(source, 'could not read the output');
       return null;
     }
   };
 
-  const listed = exec('git', [...GIT, 'worktree', 'list', '--porcelain'], { cwd: repoDir });
+  const listed = await exec('git', [...GIT, 'worktree', 'list', '--porcelain'], { cwd: repoDir });
   if (!listed.ok) throw new Error(`git worktree list: ${listed.reason}`);
   const allWorktrees = parseWorktreeList(listed.stdout);
   const primary = resolve(allWorktrees[0].path);
   const factoryRoot = join(dirname(primary), FACTORY_ROOT_NAME);
 
-  const beadList = read(
+  const beadList = await read(
     'bd',
     'bd',
     [...BD, 'list', '--all', '--limit', '0', '--json'],
@@ -343,21 +353,46 @@ export function collect({
   const known = beadList ? beadsById : null;
 
   const json = (source, cmd, args) => read(source, cmd, args, JSON.parse, primary);
-  const { merged, mergedPrs } = collectMergedPrs({ json, warn, sinceDate, known });
-  const openPrs = collectOpenPrs({ json, known });
-  const worktrees = collectWorktrees({ allWorktrees, factoryRoot, read, warn, known });
-  const branches = collectBranches({ read, primary, known, merged });
-  const beads = collectBeads({ mergedPrs, openPrs, worktrees, branches, beadsById, known });
-  const sessions = collectSessions({ read, primary, factoryRoot, known, exec, warn, platform });
-  const containers = collectContainers({ read });
-  const mainCi = collectMainCi({ json });
+  const merged = await collectMergedPrs({ json, warn });
+  const openPrs = await collectOpenPrs({ json, known });
+  const worktrees = await collectWorktrees({ allWorktrees, factoryRoot, read, warn, known });
+  const refs = await collectBranches({ read, primary, known, merged });
+  const branches = refs?.local ?? [];
+  const recent = recentMergedPrs({ merged, sinceDate, known });
+  // Without the open PRs or the branches, no merged PR is proven to be finished.
+  const mergedPrs =
+    allMerged || !openPrs || !refs
+      ? recent
+      : recent.filter(
+          needsAction({ beadList, known, openPrs, worktrees, branchNames: refs.names }),
+        );
+  const beads = collectBeads({
+    mergedPrs,
+    openPrs: openPrs ?? [],
+    worktrees,
+    branches,
+    beadsById,
+    known,
+  });
+  const sessions = await collectSessions({
+    read,
+    primary,
+    factoryRoot,
+    known,
+    exec,
+    warn,
+    platform,
+  });
+  const containers = await collectContainers({ read });
+  const mainCi = await collectMainCi({ json });
 
   return {
     generatedAt: now.toISOString(),
     since: sinceDate.toISOString(),
     factoryRoot,
     mergedPrs,
-    openPrs,
+    mergedPrsOmitted: recent.length - mergedPrs.length,
+    openPrs: openPrs ?? [],
     beads,
     worktrees,
     leftoverFolders: leftoverFolders(
@@ -372,8 +407,8 @@ export function collect({
   };
 }
 
-function collectMergedPrs({ json, warn, sinceDate, known }) {
-  const merged = json('gh merged PRs', 'gh', [
+async function collectMergedPrs({ json, warn }) {
+  const merged = await json('gh merged PRs', 'gh', [
     'pr',
     'list',
     '--state',
@@ -386,7 +421,11 @@ function collectMergedPrs({ json, warn, sinceDate, known }) {
   if (merged?.length === PR_LIMIT) {
     warn('gh merged PRs', `only the newest ${PR_LIMIT} were read`);
   }
-  const mergedPrs = (merged ?? [])
+  return merged;
+}
+
+function recentMergedPrs({ merged, sinceDate, known }) {
+  return (merged ?? [])
     .filter((pr) => new Date(pr.mergedAt) >= sinceDate)
     .sort((a, b) => b.mergedAt.localeCompare(a.mergedAt))
     .map((pr) => ({
@@ -398,11 +437,34 @@ function collectMergedPrs({ json, warn, sinceDate, known }) {
       mergedAt: pr.mergedAt,
       beadId: beadIdForPr(pr, known),
     }));
-  return { merged, mergedPrs };
 }
 
-function collectOpenPrs({ json, known }) {
-  const open = json('gh open PRs', 'gh', [
+/**
+ * A test for a merged PR: does something remain to do? False only if its bead is closed and
+ * no branch, worktree, open PR or stacked bead still refers to it.
+ */
+function needsAction({ beadList, known, openPrs, worktrees, branchNames }) {
+  const stackParents = new Set(
+    (beadList ?? [])
+      .filter((b) => b.status !== 'closed')
+      .map((b) => parseNotes(b.notes, known).stackedOn),
+  );
+  return (pr) => {
+    const bead = pr.beadId ? known?.get(pr.beadId) : null;
+    if (bead?.status !== 'closed') return true;
+    return (
+      branchNames.has(pr.headRefName) ||
+      stackParents.has(pr.beadId) ||
+      worktrees.some((w) => w.beadId === pr.beadId || w.branch === pr.headRefName) ||
+      openPrs.some(
+        (o) => o.beadId === pr.beadId || o.base === pr.headRefName || o.stackedOnPr === pr.number,
+      )
+    );
+  };
+}
+
+async function collectOpenPrs({ json, known }) {
+  const open = await json('gh open PRs', 'gh', [
     'pr',
     'list',
     '--state',
@@ -412,7 +474,8 @@ function collectOpenPrs({ json, known }) {
     '--json',
     'number,title,headRefName,baseRefName,isDraft,labels,mergeable,mergeStateStatus,body',
   ]);
-  const openPrs = (open ?? []).map((pr) => ({
+  if (!open) return null;
+  return open.map((pr) => ({
     number: pr.number,
     title: pr.title,
     headRefName: pr.headRefName,
@@ -424,88 +487,101 @@ function collectOpenPrs({ json, known }) {
     beadId: beadIdForPr(pr, known),
     stackedOnPr: stackedOnPr(pr.body),
   }));
-  return openPrs;
 }
 
-function collectWorktrees({ allWorktrees, factoryRoot, read, warn, known }) {
-  const worktrees = allWorktrees
-    .filter((w) => isInside(w.path, factoryRoot))
-    .map((w) => {
-      const path = resolve(w.path);
-      const exists = existsSync(path);
-      const status = exists
-        ? read(
-            `git status in ${basename(path)}`,
-            'git',
-            [...GIT, 'status', '--porcelain=v1', '-z', '--ignored'],
-            parseStatus,
-            path,
-          )
-        : null;
-      const gitDir = exists
-        ? read(
-            `git directory in ${basename(path)}`,
-            'git',
-            [...GIT, 'rev-parse', '--absolute-git-dir'],
-            (out) => {
-              const dir = out.trim();
-              if (!dir) throw new Error('empty git directory');
-              return dir;
-            },
-            path,
-          )
-        : null;
-      let operation = null;
-      if (gitDir) {
-        try {
-          operation = worktreeOperations(gitDir);
-        } catch {
-          warn(`git operations in ${basename(path)}`, 'could not read the git directory');
-        }
-      }
-      return {
-        path,
-        branch: w.branch,
-        head: w.head,
-        beadId: beadIdFromBranch(w.branch, known),
-        exists,
-        // null means unknown. It does not mean clean.
-        dirty: status?.dirty ?? null,
-        untracked: status?.untracked ?? null,
-        ignored: status?.ignored ?? null,
-        operation,
-      };
-    });
-  return worktrees;
+/** The state of each worktree. The git commands of all worktrees run at the same time. */
+async function collectWorktrees({ allWorktrees, factoryRoot, read, warn, known }) {
+  const results = await Promise.all(
+    allWorktrees
+      .filter((w) => isInside(w.path, factoryRoot))
+      .map((w) => collectWorktree({ w, read, known })),
+  );
+  // Add the warnings in worktree order, not in the order in which the commands ended.
+  for (const { warnings } of results) {
+    for (const [source, reason] of warnings) warn(source, reason);
+  }
+  return results.map((r) => r.worktree);
 }
 
-function collectBranches({ read, primary, known, merged }) {
-  const refs = read(
+async function collectWorktree({ w, read, known }) {
+  const path = resolve(w.path);
+  const exists = existsSync(path);
+  const warnings = [];
+  const inWorktree = (source, args, parse) =>
+    exists
+      ? read(
+          `${source} in ${basename(path)}`,
+          'git',
+          [...GIT, ...args],
+          parse,
+          path,
+          (...warning) => warnings.push(warning),
+        )
+      : null;
+  const [status, gitDir] = await Promise.all([
+    inWorktree('git status', ['status', '--porcelain=v1', '-z', '--ignored'], parseStatus),
+    inWorktree('git directory', ['rev-parse', '--absolute-git-dir'], (out) => {
+      const dir = out.trim();
+      if (!dir) throw new Error('empty git directory');
+      return dir;
+    }),
+  ]);
+  let operation = null;
+  if (gitDir) {
+    try {
+      operation = worktreeOperations(gitDir);
+    } catch {
+      warnings.push([`git operations in ${basename(path)}`, 'could not read the git directory']);
+    }
+  }
+  const worktree = {
+    path,
+    branch: w.branch,
+    head: w.head,
+    beadId: beadIdFromBranch(w.branch, known),
+    exists,
+    // null means unknown. It does not mean clean.
+    dirty: status?.dirty ?? null,
+    untracked: status?.untracked ?? null,
+    ignored: status?.ignored ?? null,
+    operation,
+  };
+  return { worktree, warnings };
+}
+
+/** The local bead branches, and the names of all local and origin branches. Null if unknown. */
+async function collectBranches({ read, primary, known, merged }) {
+  const refs = await read(
     'git branches',
     'git',
     [
       ...GIT,
       'for-each-ref',
       '--format=%(refname:short)%00%(objectname)%00%(upstream:short)%00%(upstream:track)',
-      'refs/heads/bead/',
+      'refs/heads/',
+      'refs/remotes/origin/',
     ],
     (out) => out.split(/\r?\n/).filter(Boolean),
     primary,
   );
-  const branches = (refs ?? []).map((line) => {
-    const [name, tip, upstream, track] = line.split('\0');
-    let upstreamState = 'none';
-    if (upstream) upstreamState = track ? track.replace(/^\[|\]$/g, '') : 'in sync';
-    return {
-      name,
-      tip,
-      beadId: beadIdFromBranch(name, known),
-      ...mergeProof(name, tip, merged),
-      upstream: upstream || null,
-      upstreamState,
-    };
-  });
-  return branches;
+  if (!refs) return null;
+  const names = new Set(refs.map((line) => line.split('\0')[0].replace(/^origin\//, '')));
+  const local = refs
+    .filter((line) => line.startsWith('bead/'))
+    .map((line) => {
+      const [name, tip, upstream, track] = line.split('\0');
+      let upstreamState = 'none';
+      if (upstream) upstreamState = track ? track.replace(/^\[|\]$/g, '') : 'in sync';
+      return {
+        name,
+        tip,
+        beadId: beadIdFromBranch(name, known),
+        ...mergeProof(name, tip, merged),
+        upstream: upstream || null,
+        upstreamState,
+      };
+    });
+  return { local, names };
 }
 
 function collectBeads({ mergedPrs, openPrs, worktrees, branches, beadsById, known }) {
@@ -529,17 +605,17 @@ function collectBeads({ mergedPrs, openPrs, worktrees, branches, beadsById, know
   return beads;
 }
 
-function collectSessions({ read, primary, factoryRoot, known, exec, warn, platform }) {
+async function collectSessions({ read, primary, factoryRoot, known, exec, warn, platform }) {
   const sessions = [
-    ...claudeSessions(read, [primary, factoryRoot], known),
-    ...codexSessions({ exec, read, warn, platform, known }),
+    ...(await claudeSessions(read, [primary, factoryRoot], known)),
+    ...(await codexSessions({ exec, read, warn, platform, known })),
   ];
   return sessions;
 }
 
-function collectContainers({ read }) {
+async function collectContainers({ read }) {
   const containers =
-    read(
+    (await read(
       'docker',
       'docker',
       ['ps', '--all', '--filter', 'name=ot-', '--format', '{{json .}}'],
@@ -551,13 +627,13 @@ function collectContainers({ read }) {
           // The Docker filter matches a part of the name. Keep only names that start with ot-.
           .filter((c) => c.Names.startsWith('ot-'))
           .map((c) => ({ name: c.Names, state: c.State, status: c.Status })),
-    ) ?? [];
+    )) ?? [];
   return containers;
 }
 
-function collectMainCi({ json }) {
+async function collectMainCi({ json }) {
   const mainCi = (
-    json('gh runs on main', 'gh', [
+    (await json('gh runs on main', 'gh', [
       'run',
       'list',
       '--branch',
@@ -566,7 +642,7 @@ function collectMainCi({ json }) {
       '5',
       '--json',
       'workflowName,status,conclusion,headSha,createdAt',
-    ]) ?? []
+    ])) ?? []
   ).map((r) => ({
     workflow: r.workflowName,
     status: r.status,
@@ -578,8 +654,8 @@ function collectMainCi({ json }) {
 }
 
 /** Claude Code sessions that run in this repository or its factory worktrees. */
-function claudeSessions(read, roots, known) {
-  const list = read('claude', 'claude', ['agents', '--json'], JSON.parse) ?? [];
+async function claudeSessions(read, roots, known) {
+  const list = (await read('claude', 'claude', ['agents', '--json'], JSON.parse)) ?? [];
   const ours = (cwd) =>
     cwd && roots.some((root) => pathKey(cwd) === pathKey(root) || isInside(cwd, root));
   return list
@@ -600,17 +676,17 @@ function claudeSessions(read, roots, known) {
 }
 
 /** Running Codex processes. Only the process id and the bead id leave this function. */
-function codexSessions({ exec, read, warn, platform, known }) {
+async function codexSessions({ exec, read, warn, platform, known }) {
   const processes =
     platform === 'win32'
-      ? read('codex processes', 'powershell.exe', POWERSHELL_PROCESSES, (out) => {
+      ? await read('codex processes', 'powershell.exe', POWERSHELL_PROCESSES, (out) => {
           const parsed = out.trim() ? JSON.parse(out) : [];
           return (Array.isArray(parsed) ? parsed : [parsed]).map((p) => ({
             pid: p.ProcessId,
             commandLine: p.CommandLine,
           }));
         })
-      : read('codex processes', 'ps', PS_PROCESSES, (out) =>
+      : await read('codex processes', 'ps', PS_PROCESSES, (out) =>
           out
             .split('\n')
             .map((line) => line.match(/^\s*(\d+)\s+(.*)$/))
@@ -621,7 +697,7 @@ function codexSessions({ exec, read, warn, platform, known }) {
             .map((m) => ({ pid: Number(m[1]), commandLine: m[2] })),
         );
   if (!processes?.length) {
-    const installed = exec('codex', ['--version'], {});
+    const installed = await exec('codex', ['--version'], {});
     if (!installed.ok) warn('codex', installed.reason);
     return [];
   }
@@ -661,7 +737,7 @@ export function formatText(status) {
     `Factory root: ${status.factoryRoot}`,
     '',
     ...table(
-      'Merged PRs',
+      `Merged PRs that need action, ${status.mergedPrsOmitted} omitted`,
       status.mergedPrs.map((p) => [`#${p.number}`, beadCell(p.beadId), p.headRefName]),
     ),
     ...table(
@@ -734,25 +810,28 @@ export function formatText(status) {
   ].join('\n');
 }
 
-const HELP = `Usage: node scripts/factory-status.mjs [--since <value>] [--text] [--help]
+const HELP = `Usage: node scripts/factory-status.mjs [--since <value>] [--all-merged] [--text] [--help]
 
 Reports the state of the software factory. It changes nothing.
 
   --since <value>  List PRs merged since this time. A number of days (3d), a local
                    date (YYYY-MM-DD) or an ISO time. Default: ${DEFAULT_SINCE_DAYS}d.
+  --all-merged     List every merged PR of the period. By default, the report omits a
+                   merged PR with a closed bead and nothing left to clean up.
   --text           Print short tables, not JSON.
   --help           Print this help.
 
-JSON keys: mergedPrs, openPrs, beads, worktrees, leftoverFolders, branches, sessions,
+JSON keys: mergedPrs, mergedPrsOmitted, openPrs, beads, worktrees, leftoverFolders, branches, sessions,
 containers, mainCi, warnings. A tool that is missing or fails gives an empty list and
 a warning. A value of null means unknown.
 `;
 
 export function parseArgs(argv) {
-  const options = { text: false, help: false, since: undefined };
+  const options = { text: false, help: false, since: undefined, allMerged: false };
   for (let i = 0; i < argv.length; i++) {
     const [flag, inline] = argv[i].split(/=(.*)/s);
     if (flag === '--text') options.text = true;
+    else if (flag === '--all-merged') options.allMerged = true;
     else if (flag === '--help' || flag === '-h') options.help = true;
     else if (flag === '--since') {
       const value = inline ?? argv[++i];
@@ -763,7 +842,7 @@ export function parseArgs(argv) {
   return options;
 }
 
-function main(argv) {
+async function main(argv) {
   let options;
   try {
     options = parseArgs(argv);
@@ -775,7 +854,7 @@ function main(argv) {
     process.stdout.write(HELP);
     return 0;
   }
-  const status = collect({ since: options.since });
+  const status = await collect({ since: options.since, allMerged: options.allMerged });
   process.stdout.write(
     options.text ? `${formatText(status)}\n` : `${JSON.stringify(status, null, 2)}\n`,
   );
@@ -784,5 +863,5 @@ function main(argv) {
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   // Set the exit code and let Node.js finish writing a large output to a pipe.
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 }

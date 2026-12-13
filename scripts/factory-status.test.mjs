@@ -221,6 +221,7 @@ describe('arguments', () => {
     assert.throws(() => parseArgs(['--delete']));
     assert.throws(() => parseArgs(['--since']));
     assert.equal(parseArgs(['--text']).text, true);
+    assert.equal(parseArgs(['--all-merged']).allMerged, true);
     assert.ok(parseArgs(['--since=2d']).since instanceof Date);
   });
 
@@ -334,10 +335,10 @@ function fakeExec(repo, outputs = {}) {
 const now = new Date('2026-01-10T00:00:00Z');
 
 describe('collect', () => {
-  test('builds the full report', () => {
+  test('builds the full report', async () => {
     const repo = fakeRepo('full');
     const { exec } = fakeExec(repo);
-    const status = collect({ now, exec, platform: 'win32' });
+    const status = await collect({ now, exec, platform: 'win32' });
 
     for (const key of [
       'mergedPrs',
@@ -384,46 +385,74 @@ describe('collect', () => {
     }
   });
 
-  test('reports in-progress operations even when status is clean', () => {
+  test('reports in-progress operations even when status is clean', async () => {
     const repo = fakeRepo('operations');
     const gitDir = join(repo.root, 'ab1.2', '.git-meta');
     mkdirSync(join(gitDir, 'rebase-merge'), { recursive: true });
     writeFileSync(join(gitDir, 'MERGE_HEAD'), '');
     writeFileSync(join(gitDir, 'CHERRY_PICK_HEAD'), '');
     const { exec } = fakeExec(repo, { 'git status': '' });
-    const status = collect({ now, exec, platform: 'win32' });
+    const status = await collect({ now, exec, platform: 'win32' });
     assert.deepEqual(status.worktrees[0].dirty, []);
     assert.deepEqual(status.worktrees[0].operation, ['rebase', 'merge', 'cherry-pick']);
     assert.match(formatText(status), /rebase, merge, cherry-pick/);
   });
 
-  test('a failed git directory lookup reports operation as unknown', () => {
+  test('a failed git directory lookup reports operation as unknown', async () => {
     const { exec } = fakeExec(fakeRepo('unknown-operation'), { 'git rev-parse': null });
-    const status = collect({ now, exec, platform: 'win32' });
+    const status = await collect({ now, exec, platform: 'win32' });
     assert.equal(status.worktrees[0].operation, null);
     assert.match(formatText(status), /operation unknown/);
   });
 
-  test('a missing git directory reports operation as unknown with a warning', () => {
+  test('a missing git directory reports operation as unknown with a warning', async () => {
     const repo = fakeRepo('missing-git-directory');
     const { exec } = fakeExec(repo, { 'git rev-parse': join(repo.root, 'missing-git-dir') });
-    const status = collect({ now, exec, platform: 'win32' });
+    const status = await collect({ now, exec, platform: 'win32' });
     assert.equal(status.worktrees[0].operation, null);
     assert.ok(
       status.warnings.includes('git operations in ab1.2: could not read the git directory'),
     );
   });
 
-  test('a failed bead lookup leaves all mapped ids unknown', () => {
+  test('a failed bead lookup leaves all mapped ids unknown', async () => {
     const { exec } = fakeExec(fakeRepo('unknown-beads'), { 'bd list': null });
-    const status = collect({ now, exec, platform: 'win32' });
+    const status = await collect({ now, exec, platform: 'win32' });
     assert.equal(status.mergedPrs[0].beadId, null);
     assert.equal(status.worktrees[0].beadId, null);
     assert.equal(status.branches[0].beadId, null);
     assert.equal(status.sessions[0].beadId, null);
   });
 
-  test('reads codex processes from ps on other systems', () => {
+  test('runs the git commands of all worktrees at the same time', async () => {
+    const repo = fakeRepo('parallel');
+    mkdirSync(join(repo.root, 'gone'));
+    const { exec } = fakeExec(repo);
+    let running = 0;
+    let most = 0;
+    const slow = async (cmd, args, options) => {
+      const inWorktree = cmd === 'git' && ['status', 'rev-parse'].includes(args[3]);
+      if (!inWorktree) return exec(cmd, args, options);
+      most = Math.max(most, ++running);
+      // The first worktree ends last.
+      await new Promise((done) => setTimeout(done, options.cwd.endsWith('ab1.2') ? 20 : 1));
+      running--;
+      return { ok: false, reason: 'command failed (exit 1)', stdout: '' };
+    };
+    const status = await collect({ now, exec: slow, platform: 'win32' });
+    assert.equal(most, 4);
+    assert.deepEqual(
+      status.warnings.map((w) => w.split(':')[0]),
+      [
+        'git status in ab1.2',
+        'git directory in ab1.2',
+        'git status in gone',
+        'git directory in gone',
+      ],
+    );
+  });
+
+  test('reads codex processes from ps on other systems', async () => {
     const repo = fakeRepo('ps');
     const processes = [
       '  11 /usr/bin/codex exec -C /x/OtherTongue-wt/ab1.2',
@@ -431,7 +460,7 @@ describe('collect', () => {
       '  13 vim codex-notes.md',
     ].join('\n');
     const { exec } = fakeExec(repo, { processes, claude: '[]' });
-    const status = collect({ now, exec, platform: 'linux' });
+    const status = await collect({ now, exec, platform: 'linux' });
     assert.deepEqual(
       status.sessions.map((s) => s.pid),
       [11, 12],
@@ -443,15 +472,15 @@ describe('collect', () => {
     ['codex', { codex: null, processes: '', claude: '[]' }, 'sessions'],
     ['docker', { docker: null }, 'containers'],
   ]) {
-    test(`missing ${tool} gives an empty list and a warning`, () => {
+    test(`missing ${tool} gives an empty list and a warning`, async () => {
       const { exec } = fakeExec(fakeRepo(`missing-${tool}`), outputs);
-      const status = collect({ now, exec, platform: 'win32' });
+      const status = await collect({ now, exec, platform: 'win32' });
       assert.deepEqual(status[list], []);
       assert.deepEqual(status.warnings, [`${tool}: command not found`]);
     });
   }
 
-  test('without gh, bd and status output, values are unknown and not "clean"', () => {
+  test('without gh, bd and status output, values are unknown and not "clean"', async () => {
     const { exec } = fakeExec(fakeRepo('unknown'), {
       'gh merged': null,
       'gh open': 'not json secret-output',
@@ -459,7 +488,7 @@ describe('collect', () => {
       'bd list': null,
       'git status': null,
     });
-    const status = collect({ now, exec, platform: 'win32' });
+    const status = await collect({ now, exec, platform: 'win32' });
     assert.equal(status.branches[0].tipIsMergedHead, null);
     assert.equal(status.worktrees[0].dirty, null);
     assert.equal(status.worktrees[0].beadId, null);
@@ -471,10 +500,68 @@ describe('collect', () => {
   });
 });
 
+describe('merged PRs that need no action', () => {
+  const pr = {
+    number: 9,
+    title: 'Done (zz9.1)',
+    headRefName: 'bead/zz9.1-done',
+    headRefOid: 'eee',
+    baseRefName: 'main',
+    mergedAt: '2026-01-09T00:00:00Z',
+  };
+  const bead = (id, status, notes) => ({ id: `OtherTongue-${id}`, status, notes });
+  const report = async (outputs, options) => {
+    const { exec } = fakeExec(fakeRepo(`merged-${Math.random()}`), {
+      'gh merged': JSON.stringify([pr]),
+      'gh open': '[]',
+      'bd list': JSON.stringify([bead('zz9.1', 'closed')]),
+      ...outputs,
+    });
+    const status = await collect({ now, exec, platform: 'win32', ...options });
+    return [status.mergedPrs.map((p) => p.number), status.mergedPrsOmitted];
+  };
+
+  test('are omitted and counted, unless all are asked for', async () => {
+    assert.deepEqual(await report({}), [[], 1]);
+    assert.deepEqual(await report({}, { allMerged: true }), [[9], 0]);
+  });
+
+  test('stay while something remains to do', async () => {
+    const open = (fields) =>
+      JSON.stringify([
+        { number: 10, title: 'x', headRefName: 'x', baseRefName: 'main', labels: [], ...fields },
+      ]);
+    for (const [why, outputs] of [
+      ['the bead is open', { 'bd list': JSON.stringify([bead('zz9.1', 'in_progress')]) }],
+      ['the bead is unknown', { 'bd list': null }],
+      ['a local branch', { 'git for-each-ref': 'bead/zz9.1-done\0eee\0\0\n' }],
+      ['a remote branch', { 'git for-each-ref': 'origin/bead/zz9.1-done\0eee\0\0\n' }],
+      ['a PR on its branch', { 'gh open': open({ baseRefName: 'bead/zz9.1-done' }) }],
+      ['a PR stacked on it', { 'gh open': open({ body: 'Stacked on #9' }) }],
+      [
+        'a bead stacked on it',
+        {
+          'bd list': JSON.stringify([
+            bead('zz9.1', 'closed'),
+            bead('ab1', 'open', 'stacked on OtherTongue-zz9.1.'),
+          ]),
+        },
+      ],
+    ]) {
+      assert.deepEqual(await report(outputs), [[9], 0], why);
+    }
+  });
+
+  test('all stay without the open PRs or the branches', async () => {
+    assert.deepEqual(await report({ 'gh open': null }), [[9], 0]);
+    assert.deepEqual(await report({ 'git for-each-ref': null }), [[9], 0]);
+  });
+});
+
 describe('read-only', () => {
-  test('collect runs only read commands', () => {
+  test('collect runs only read commands', async () => {
     const { exec, calls } = fakeExec(fakeRepo('calls'));
-    collect({ now, exec, platform: 'win32' });
+    await collect({ now, exec, platform: 'win32' });
     const subcommands = new Set(
       calls.map(([cmd, ...args]) => {
         if (cmd === 'git') return `git ${args[3]}`;
@@ -527,11 +614,11 @@ describe('read-only', () => {
 
   test('every process starts in the checked runner and no file is written', () => {
     const source = readFileSync(new URL('./factory-status.mjs', import.meta.url), 'utf8');
-    const runner = source.slice(source.indexOf('function run('), source.indexOf('// Parsers'));
+    const runner = source.slice(source.indexOf('function start('), source.indexOf('// Parsers'));
     assert.match(runner, /assertReadOnly\(cmd, args\);/);
-    const spawns = (text) => text.match(/\bspawnSync\(/g)?.length ?? 0;
+    const spawns = (text) => text.match(/\b(start|execFile)\(/g)?.length ?? 0;
     assert.equal(spawns(source), spawns(runner));
-    assert.doesNotMatch(source, /\b(execSync|execFile|exec[A-Z]\w*|spawn)\(/);
+    assert.doesNotMatch(source, /\b(exec(?!File\()[A-Z]\w*|spawn\w*)\(/);
     assert.doesNotMatch(source, /\b(writeFile|appendFile|rm|rmdir|unlink|mkdir|rename)(Sync)?\(/);
   });
 });
