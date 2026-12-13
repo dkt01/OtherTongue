@@ -9,7 +9,7 @@ The packet saves the human's time. Be accurate and short. Do not sell the change
 
 ## 1. Gather
 - `gh pr view <n> --json title,body,baseRefName,headRefName,files,additions,deletions,comments`
-- `gh pr diff <n>`
+- The diff: run `gh pr diff <n> > <file in your folder>`. Read it per changed file (`docs/factory.md`, "Large files and outputs").
 - The bead: find `Refs: <id>` in commits, then `bd show <id>`.
 - The latest "## Review panel" comment on the PR, if one exists.
 - Test and CI status: `gh pr checks <n>`.
