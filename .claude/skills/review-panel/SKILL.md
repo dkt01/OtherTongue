@@ -72,7 +72,7 @@ Run `date -u +%FT%TZ` before you start the reviewers, and again after the last o
 
 Start all the reviewers in one message with the Agent tool.
 
-Set each `description` to `<bead> panel r<n> <agent>`, for example `6l7.42 panel r2 skeptic`. `<bead>` has no `OtherTongue-` prefix. `<n>` is the panel run number. See [Subagent description format](../../../docs/building.md#subagent-description-format).
+Set each `description` to `<bead> panel r<N> <agent>`, for example `6l7.42 panel r2 skeptic`. `<bead>` has no `OtherTongue-` prefix. If the PR has no bead, use `pr-<number>`. `<N>` is the panel run number. See [Subagent description format](../../../docs/building.md#subagent-description-format).
 
 In panel run 1, give each one the same short brief:
 

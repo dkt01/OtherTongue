@@ -21,8 +21,10 @@ SKILL_BEAD = re.compile(
     r"|\A\s*(?:C:/Program Files/Git/|[/$])build-bead\s)"
     r"\s*(?:OtherTongue-)?([a-z0-9]{3,4}(?:\.[0-9]+)*)(?=\s|<|\Z)", re.I)
 # The Claude subagent description: "<bead> <station> r<N> <agent>".
+# "pr-<number>" is for a PR with no bead.
 DESCRIPTION = re.compile(
-    r"(?:OtherTongue-)?([a-z0-9]{3,4}(?:\.[0-9]+)*) ([a-z]+) r([0-9]+) [a-z-]+")
+    r"(?:OtherTongue-)?(pr-[0-9]+|[a-z0-9]+(?:\.[0-9]+)*)"
+    r" (design|build|panel|fix|extend|gate) r([1-9][0-9]*) [\w:-]+")
 FIELDS = ("platform", "session", "agent", "bead", "station", "run", "model", "input_tokens",
           "cached_input_tokens", "cache_write_tokens", "output_tokens", "total_tokens", "cost_usd")
 
@@ -52,8 +54,8 @@ def prompt_bead(prompt):
 
 
 def blank(platform, session, agent):
-    return dict(platform=platform, session=session, agent=agent, bead="", station="", run="", model="",
-                input_tokens=0, cached_input_tokens=0, cache_write_tokens=0,
+    return dict(platform=platform, session=session, agent=agent, bead="", station="", run="",
+                model="", input_tokens=0, cached_input_tokens=0, cache_write_tokens=0,
                 output_tokens=0, total_tokens=0, cost_usd="")
 
 
@@ -76,13 +78,13 @@ def claude(path, seen):
     is_sub = path.parent.name == "subagents"
     sid = path.parent.parent.name if is_sub else path.stem
     agent = path.stem if is_sub else "main"
-    description = None
+    parsed = None
     metadata = path.with_suffix(".meta.json")
     if is_sub and metadata.exists():
         try:
             meta = json.loads(metadata.read_text(encoding="utf-8"))
             agent = meta.get("agentType", agent)
-            description = DESCRIPTION.fullmatch(str(meta.get("description", "")))
+            parsed = DESCRIPTION.fullmatch(str(meta.get("description", "")))
         except (OSError, ValueError, AttributeError):
             pass
     row = blank("claude", sid, agent)
@@ -104,9 +106,10 @@ def claude(path, seen):
                 messages[key] = msg  # Streamed records can repeat an id; keep the last.
     seen.update(messages)
     row["bead"] = prompt_bead(first_prompt or "")
-    if description:
-        bead, row["station"], row["run"] = description.groups()
-        row["bead"] = "OtherTongue-" + bead
+    if parsed:
+        bead, row["station"], row["run"] = parsed.groups()
+        # With no bead, leave it empty so that the parent's bead applies.
+        row["bead"] = "" if bead.startswith("pr-") else "OtherTongue-" + bead
     costs = []
     models = set()
     for msg in messages.values():
@@ -176,10 +179,10 @@ def inherit_beads(rows, parents):
             row["bead"] = own[parent] or row["bead"]
             parent = parents.get(parent)
     # Claude subagents share the session id of their parent transcript.
-    # A subagent with a station keeps the bead from its description.
+    # A subagent with a station and a bead keeps the bead from its description.
     main_beads = {r["session"]: r["bead"] for r in rows if r["platform"] == "claude" and r["agent"] == "main"}
     for row in rows:
-        if row["platform"] == "claude" and row["agent"] != "main" and not row["station"]:
+        if row["platform"] == "claude" and row["agent"] != "main" and not (row["station"] and row["bead"]):
             row["bead"] = main_beads.get(row["session"]) or row["bead"]
 
 
