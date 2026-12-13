@@ -902,6 +902,10 @@ SELECT t.terms_version, t.accepted_at
 FROM reviewer_terms_acceptances t JOIN reviewer_profiles p ON p.user_id = t.user_id
 WHERE p.role_id = $1 ORDER BY t.accepted_at;
 
+SELECT r.batch_number, s.created_at
+FROM review_assignments s JOIN review_sets r ON r.id = s.set_id
+WHERE s.role_id = $1 ORDER BY r.batch_number;
+
 SELECT r.batch_number, i.row_id, a.kind, a.choice, a.text, a.created_at, a.export_id
 FROM review_answers a
 JOIN review_assignments s ON s.id = a.assignment_id
