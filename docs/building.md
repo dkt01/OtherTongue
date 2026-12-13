@@ -207,9 +207,10 @@ the installed workspace dependencies.
 | `npm run lint` | ESLint. It stops an import of the [API client](#api-client) in `apps/web` outside `src/lib/api/client.ts`. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). It skips `scratchpad/` and `.claude/worktrees/`. It keeps a cache in `node_modules/.cache/eslint/`, so a second run checks only the changed files. `npm ci` removes the cache. |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
 | `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater, certificate job and database backup tests (`npm run test:infra`), the configuration check (`npm run test:config`), the release script tests (`npm run test:release`) and the factory script tests (`npm run test:scripts`). It runs the agent hook tests first, because some of them have time limits that a busy computer can break. Then it runs the other parts at the same time. Each part writes its output to its own file, and the command prints the file when the part ends (`scripts/run-all.mjs`, [part logs](#test-time-and-shorter-runs)). A part that fails does not stop the others, and then the command fails. See [Test time and shorter runs](#test-time-and-shorter-runs). The script `test:ungated` is the same without [gate output](#gate-output). |
-| `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Also tests the certificate job (`infra/acme/renew-cert.sh`) and the [database backup scripts](deploy.md#database-backups) (`infra/backup/`) with a fake `docker` command. The backup tests use fake dates for the retention rule and the 183-day limit. Needs `sh`, `curl` and `openssl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test, and the tests of file modes and links, are skipped on Windows. |
+| `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Also tests the certificate job (`infra/acme/renew-cert.sh`) and the [database backup scripts](deploy.md#database-backups) (`infra/backup/`) with a fake `docker` command. Also tests the [audio mirror](deploy.md#audio-mirror) job (`infra/audio-mirror/mirror.test.mjs`) against a fake GitHub. The backup tests use fake dates for the retention rule and the 183-day limit. Needs `sh`, `curl` and `openssl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test, and the tests of file modes and links, are skipped on Windows. |
 | `sh infra/acme/test.sh` | Runs the certificate job with the real ACME client against a local ACME test server (Pebble) and a fake deSEC API. The test network has no internet route. Needs Docker, `openssl` and a POSIX shell. Do not run it on the deploy host. CI runs it in `Certificate and backup tests`. |
 | `sh infra/backup/test.sh` | Runs the database backup and the restore test with the `postgres` service of `infra/compose.yaml` and the real `age`. It makes a throwaway key pair and removes it at the end. It builds the `age` image, so it needs network access. Needs Docker with Compose and a POSIX shell. To give its containers, volume and image other names, set `BACKUP_TEST_PREFIX` (default `ot-backup-test`). CI runs it in `Certificate and backup tests`. |
+| `sh infra/audio-mirror/test.sh` | Runs the [audio mirror](deploy.md#audio-mirror) service of `infra/audio-mirror/compose.yaml` against a fake GitHub in a container with no network, and checks its hardening rules. Needs Docker with Compose and a POSIX shell. Do not run it on the deploy host. CI runs it in `Certificate and backup tests`. |
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
 | `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead) and the dispatch line of `scripts/doctor.mjs` (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
@@ -230,6 +231,7 @@ the installed workspace dependencies.
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
 | `npm run tts -- <plan\|render\|download> ...` | Renders audio on a local machine. See [Audio render](#audio-render). |
 | `python3 -m unittest discover -s tools/tts` | Unit tests of the render logic ([Audio render](#audio-render)). Python 3.11 or later, standard library only. CI runs them in `Content (schema, validate)`. |
+| `npm run content:audio-bundle -- --language <id> --store <folder> <key>...` | Makes an audio review batch, the listening list for the speaker and the private map. Not part of CI. See [Audio review bundle](#audio-review-bundle). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
 | `node scripts/check-icons.mjs` | Fails if the manifest lacks a 192, a 512 or a maskable PNG icon, if a listed file is missing or has the wrong size, or if `index.html` has no touch icon. Run after `npm run build`. |
 | `node scripts/check-precache.mjs` | Fails if the service worker precaches a content pack file. Run after `npm run build`. |
@@ -750,6 +752,55 @@ npm run content:audio -- --language te --record <batch-name> --date YYYY-MM-DD
 The request modes read `tools/tts/profiles/<language>.json` from the local `origin/main` Git ref. Fetch `origin` to update that ref. The profile has a `recipe` object with the fixed recipe fields, `default_preset` as a string, and a `presets` object keyed by preset ID. Each preset has `speaker` and `description`. The tool supplies `language_id`, `text`, `tts_text`, `seed`, and `voice`. The Telugu profile is `tools/tts/profiles/te.json` ([Audio render](#audio-render)).
 
 `--record` reads the answered file `content/review/<batch-name>.md`. Use the date of the listening session. It prints rows that became negative and commands for holder changes. The shared `content/audio/key-vectors.json` checks key implementations; audio JSON files use the canonical formatting from ADR-0009.
+
+### Audio review bundle
+
+The bundle tool prepares one listening session for the native speaker ([ADR-0009](adr/0009-generated-audio-build-storage-and-pinning.md) section 3, rule 10). It runs without a model or network.
+
+```sh
+npm run content:audio-bundle -- --language te --store <folder> <key> [<key> ...]
+npm run content:audio-bundle -- --language te --store <folder> --keys-file keys.txt
+```
+
+| Argument | Meaning |
+|---|---|
+| `<key>` | The audio key (entry ID) of each clip to review. |
+| `--language <id>` | The language of the keys, for example `te`. |
+| `--keys-file <file>` | A file with more keys, separated by spaces or new lines. |
+| `--store <folder>` | A local folder with the rendition files, each named `<sha256>.<ext>` (`webm`, `m4a`, `ogg` or `opus`). The tool also searches subfolders. It checks each file against its SHA-256. It downloads nothing. |
+| `--reviewer <role id>` | A native speaker in `content/reviewers.json`. The default is `ns-1`. |
+| `--out <folder>` | The folder for the bundle. The default is `review-email-out/<batch name>/` (git ignores it). The tool refuses other folders in the repository. |
+| `--root <content folder>` | The default is `content/`. |
+
+It writes these files:
+
+| File | For | What to do |
+|---|---|---|
+| `content/review/<date>-audio-batch-<n>.md` | The repository | Commit it. The answer cells are empty. |
+| `<out>/send/listening-list.html` | The speaker | One page with all the clips inside it. Send it. |
+| `<out>/send/listening-list.txt` | The speaker | The same list as email text. Paste it into the email body. |
+| `<out>/send/clips/` | The speaker | The clips as separate files, named by clip number. Attach them if the page does not play on the phone. |
+| `<out>/private-map.md` | The human only | Do not send or commit it. It maps each clip number to a row of the batch file. |
+
+The list has the clips in random order, with a clip number and the Telugu text. It has no row ID and no SHA-256. The tool adds 3 repeat pairs. The two copies of a pair are at least 15 clips apart (half the list if it is shorter), but the same text shows twice. Two or more keys for the same text make a set with the note "approve at most one". A batch of `approved` clips only has no repeat pair.
+
+The tool writes nothing and exits with code 1 in these cases:
+
+- A key has no entry, or its status is `generated`, `rejected`, `superseded` or `withdrawn`.
+- A file is not in the store, or does not match its SHA-256.
+- Fewer than 3 clips can repeat (a clip in a set cannot).
+- The text of a key already has an open question in another batch file.
+- An `approved` key comes with another key for the same text.
+- A batch file in `content/review/` has an error.
+- The output folder has files in it. The tool does not replace an old private map, because a list that you sent uses its numbers.
+
+It prints a time estimate of 30 seconds for each clip (a guess, not measured) and a warning above 40 minutes.
+
+When the speaker answers:
+
+1. Fill the answer cells of the batch file as `private-map.md` says. Fill every row. The human does this (ADR-0008 question H12).
+2. Run `npm run content:audio -- --language te --record <batch name> --date <date of the listening session>`.
+3. Commit the batch file and the changed entries in one PR. List each row that the command reports as turned negative, with its clip number and scores.
 
 ### Content pack build
 

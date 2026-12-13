@@ -16,8 +16,12 @@ import type { Manifest } from './manifest.ts';
 export const BATCH_VALUES = { correct: 4, natural: 3, pairFloor: 3, noise: '2/3' };
 
 /** The statuses that can have a new row (section 3, rule 10; `screen-failed` by question Q7). */
-const ASKABLE = ['screened', 'screen-borderline', 'screen-failed', 'approved'];
+export const ASKABLE = ['screened', 'screen-borderline', 'screen-failed', 'approved'];
 const LABELS = ['Batch', 'Reviewer', 'Bars', 'Pair floor', 'Noise'];
+
+/** The `Choices` value of a new row. `size` is the number of clips of its text in the batch. */
+export const choicesFor = (status: string, size: number) =>
+  status === 'approved' ? 'approve / withdraw' : size > 1 ? 'pick / reject' : 'approve / reject';
 
 const headerOf = (split: SplitBatch, label: string) =>
   split.headers.find((h) => h.label === label)?.value;
@@ -202,12 +206,7 @@ function checkNewFile(name: string, text: string, input: ChangeInput, report: Re
       continue;
     }
     const size = masters.get(row.group)!.size;
-    const choices =
-      entry.status === 'approved'
-        ? 'approve / withdraw'
-        : size > 1
-          ? 'pick / reject'
-          : 'approve / reject';
+    const choices = choicesFor(entry.status, size);
     if (row.choices !== choices)
       fail(
         row.id,

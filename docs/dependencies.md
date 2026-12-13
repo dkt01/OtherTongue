@@ -8,7 +8,7 @@ This page tells you how dependency versions are kept current, and what a human m
 |---|---|---|
 | GitHub Actions | `.github/workflows/*.yml` and `.github/actions/*/action.yml`. `ci.yml` and the local actions pin every action by commit SHA ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 5, rule 7). The other workflows pin third-party actions by commit SHA. A new local action folder needs an entry in `.github/dependabot.yml`. | Dependabot, weekly, one grouped PR |
 | npm packages (direct) | `package.json` files, `package-lock.json` | Dependabot, weekly: one PR for minor and patch updates, one PR for each major update (except `@types/node`, see below) |
-| Node.js | `.nvmrc`, and `@types/node` in `packages/content-tools` and `packages/lang-te` | By hand, in one PR |
+| Node.js | `.nvmrc`, `@types/node` in `packages/content-tools` and `packages/lang-te`, and the image in `infra/audio-mirror/compose.yaml` | By hand, in one PR |
 | Rust crates (direct) | `Cargo.toml` files, `Cargo.lock` | Dependabot, weekly: same grouping as npm |
 | `unicode-security` crate | `apps/api/Cargo.toml` (exact version) | Dependabot proposes it with the other crates. Do not merge the change before you check it: the database stores the username skeletons that this crate makes ([sign-in spec](specs/auth.md) section 3.1). If the new version changes the skeleton of any name, the same PR must compute `users.username_skeleton` again. |
 | Breached-password list | `apps/api/data/breached-passwords.txt`, with the source, version and licence in `apps/api/data/README.md` | By hand. Dependabot does not update it. To change it, follow the rebuild steps in `apps/api/data/README.md`. Then ask `legal-privacy` to check the licence ([sign-in spec](specs/auth.md) section 3.5). |
@@ -22,6 +22,7 @@ This page tells you how dependency versions are kept current, and what a human m
 | Caddy image base | `infra/caddy/Dockerfile` (tag and digest of `caddy`). The same pin is in the validate command in [building.md](building.md), in the `Caddyfile (validate, format)` job in `.github/workflows/ci.yml`, and in the validate and format commands in [deploy.md](deploy.md#caddy-image) | By hand. Dependabot does not update it. Change every place in one PR. |
 | ACME client image (`goacme/lego`) | `infra/acme/compose.yaml` (tag and digest) | By hand. Dependabot does not update it. Wait 7 days after a release. Run `sh infra/acme/test.sh`, then [copy the file to the host](deploy.md#update-the-job). |
 | Test images of the certificate job (Pebble, `pebble-challtestsrv`, Node) | `infra/acme/test.sh` (tag and digest) | By hand. |
+| Node image of the audio mirror | `infra/audio-mirror/compose.yaml` (tag and digest). The major version is the one in `.nvmrc`. | By hand. Dependabot does not update it. Wait 7 days after a release. Run `sh infra/audio-mirror/test.sh`, then [copy the file to the host](operations.md#update-the-mirror-job). |
 | `age` for the database backup, and its Go build image | `infra/backup/Dockerfile` (the `golang` tag and digest, and the `age` version) | By hand. Dependabot does not update it. Wait 7 days after a release. Run `sh infra/backup/test.sh`, then [build the image on the host again](operations.md#update-the-backup-job). |
 | pre-commit hooks | `.pre-commit-config.yaml` | The **Toolchain check** workflow opens an issue. Run `pre-commit autoupdate` in a normal PR. |
 | gitleaks in CI | `.github/workflows/ci.yml` (`GITLEAKS_VERSION`, `GITLEAKS_SHA256`) | By hand, when the pre-commit gitleaks hook changes. Copy the SHA-256 from the release file `gitleaks_<version>_checksums.txt`. |
@@ -31,7 +32,7 @@ This page tells you how dependency versions are kept current, and what a human m
 
 Dependabot does not update projects under `spikes/`. They are frozen prototypes.
 
-Dependabot does not propose a new major version of `@types/node`. The types must match the Node major version in `.nvmrc`. When you move to a new Node major version, change `.nvmrc` and every `@types/node` entry in the same PR. In that PR, also update the Node.js row in [dev-setup.md](dev-setup.md) and check `engines` in `package.json`.
+Dependabot does not propose a new major version of `@types/node`. The types must match the Node major version in `.nvmrc`. When you move to a new Node major version, change `.nvmrc`, every `@types/node` entry and the image in `infra/audio-mirror/compose.yaml` (tag and digest) in the same PR. In that PR, also update the Node.js row in [dev-setup.md](dev-setup.md) and check `engines` in `package.json`.
 
 Dependabot waits 7 days after a release before it proposes it (`cooldown`). A compromised release is usually removed in that time. Security updates do not wait.
 

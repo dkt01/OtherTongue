@@ -1,0 +1,32 @@
+# The host mirror of the audio releases (ADR-0017 section 6). It is a Compose project of its own,
+# apart from the app stack. The human runs it by hand after each merged import or restore PR.
+# It has no timer, no port and no credential. Steps: docs/deploy.md, "Audio mirror".
+name: othertongue-audio-mirror
+
+services:
+  mirror:
+    # The Node major version of .nvmrc. Update the tag and the digest together (docs/dependencies.md).
+    image: node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
+    # A fixed non-root UID of its own.
+    user: '10003:10003'
+    restart: 'no'
+    # Node as process 1 ignores signals. init lets Ctrl-C stop a run.
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    entrypoint: [node, /app/mirror.mjs]
+    command: [/mirror]
+    volumes:
+      - type: bind
+        source: ./mirror.mjs
+        target: /app/mirror.mjs
+        read_only: true
+        bind:
+          create_host_path: false
+      # The only place that the container can write.
+      - type: bind
+        source: ${OT_AUDIO_MIRROR_DIR:?Set OT_AUDIO_MIRROR_DIR}
+        target: /mirror
+        bind:
+          create_host_path: false

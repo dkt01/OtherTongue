@@ -25,7 +25,7 @@
     "test:e2e": "npm run test:e2e -w apps/web --",
     "test:e2e:api": "npm run test:e2e:api -w apps/web",
     "test:hooks": "node --test .claude/hooks/test/hooks.test.mjs .claude/hooks/test/codex.test.mjs",
-    "test:infra": "node --test infra/dns/updater.test.mjs infra/acme/renew-cert.test.mjs infra/backup/backup.test.mjs",
+    "test:infra": "node --test infra/dns/updater.test.mjs infra/acme/renew-cert.test.mjs infra/backup/backup.test.mjs infra/audio-mirror/mirror.test.mjs",
     "test:config": "node --test scripts/check-config-docs.test.mjs",
     "test:release": "node --test scripts/release.test.mjs",
     "test:scripts": "node --test scripts/factory-status.test.mjs scripts/tool-debt.test.mjs scripts/ensure-apt-source.test.mjs scripts/doctor.test.mjs scripts/gate.test.mjs scripts/run-all.test.mjs scripts/bead.test.mjs",
@@ -37,6 +37,7 @@
     "content:pack": "node packages/content-tools/src/pack/cli.ts",
     "content:audio": "node packages/content-tools/src/audio/cli.ts",
     "tts": "node packages/content-tools/src/audio/render-cli.ts",
+    "content:audio-bundle": "node packages/content-tools/src/audio/bundle-cli.ts",
     "review:email": "node packages/content-tools/src/review/email-cli.ts",
     "review:parse": "node packages/content-tools/src/review/parse-cli.ts"
   },
