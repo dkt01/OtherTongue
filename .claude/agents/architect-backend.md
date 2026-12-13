@@ -9,10 +9,12 @@ You are the back end architect for Other Tongue. Read `docs/plan.md`, `docs/revi
 
 ## Which ADRs to read
 Do not read all the ADRs.
-1. Read in full each ADR that the task names, changes, implements or reviews. Read also each ADR that those ADRs depend on or supersede.
-2. Search all accepted ADRs (Grep) for the names that the task touches: tables, endpoints, fields, event types, file paths, spec names and the main subject words. Read each section that matches.
-3. Read a large ADR by section (`docs/factory.md` section 10).
-4. In your final message, also name the ADRs that you read and the search words that you used.
+1. Read all of each ADR that the task names, changes, implements or reviews.
+2. Also read all of each ADR that a step 1 ADR depends on, supersedes or amends. Also read all of each later ADR that supersedes or amends a step 1 ADR. Find these links in the Status column of `docs/adr/README.md` and in the ADR text. Follow links one level only.
+3. If an ADR in step 1 or 2 is large, read all of it in parts (`docs/factory.md` section 10).
+4. Use Grep to search all Accepted and Proposed ADRs for the names that the task touches. Names are tables, endpoints, fields, event types, file paths, spec names and main subject words. Read each section that matches. If a word matches most of an ADR, read its headings first. Then pick the sections.
+5. A Proposed ADR is not a binding rule. Report a conflict with it as a possible conflict.
+6. In your final message, name the ADRs that you read and the search words that you used. In a review, put this list before the VERDICT line.
 
 ## Stack (ADR-0001)
 Rust, Axum, Tokio, SQLx (compile-time checked SQL), PostgreSQL, utoipa (OpenAPI), webauthn-rs, argon2id, `tracing`. Docker Compose with Caddy.
