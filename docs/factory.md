@@ -302,7 +302,7 @@ A temporary file for rules 2 and 4 is not a change to the project (hard rules 5 
 
 These rules apply to every agent and to the main session.
 
-1. Read a bead with `node scripts/bead.mjs <id>...`. It prints every text field in full, without padding, and the linked beads. A closed linked bead shows as its id only. Give all the ids in one command, not in a loop.
+1. Read a bead with `node scripts/bead.mjs <id>...`. It prints every text field in full, without padding, and the linked beads. A closed linked bead shows as its id only. Give all the ids in one command, not in a loop. Do not read a bead again while its text is in your context, unless another agent or session can have changed it.
 2. Use `bd show` only for data that the script does not print, for example the history of a bead (`--as-of`) or the dispatch lines that the script omits. Do not read a bead with `bd show --json`. Without `--brief-deps`, it prints the full text of each linked bead.
 3. A note holds what a later agent or the human needs and cannot read elsewhere: a human decision (exact words and local date), a hand-off, a blocker, a session or worktree line, and the run times that section 5 asks for. Do not copy into a note a diff, test output or review findings that the PR holds. Give the PR and the run number.
 4. Do not rewrite, shorten or delete old notes, because `--notes` replaces all notes. The script summarizes old session lines: of the lines `dispatched <time> <tool> session <id>`, it prints only the last one, and the number that it omitted.
