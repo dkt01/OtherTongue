@@ -356,7 +356,8 @@ Start with IPv4 only. Before you publish an AAAA record, check that the connecti
 | Symptom | Likely cause |
 |---|---|
 | A DNS-01 certificate request fails with an authorization error | The `caddy-acme` token of the ACME client is wrong, or the client cannot write the record. Read the [job log](#logs-and-errors). ADR-0013 section 2 gives the fallback. |
-| A DNS-01 certificate request fails after a propagation timeout | The host or the router blocks or redirects outgoing DNS (port 53). The client asks the deSEC nameservers directly. |
+| A DNS-01 certificate request fails with `NXDOMAIN` or a wrong TXT value for `_acme-challenge.app` | Not all deSEC nameservers had the new record when Let's Encrypt asked. The client does not check this. It waits for a fixed time ([propagation wait](#certificate-acme-client)). Check that the `compose.yaml` in the job folder is current ([Update the job](#update-the-job)). Then test with the staging commands in [The ACME account and CAA](#the-acme-account-and-caa). They do not change the certificate folder. If the error stays, file a bead to raise the wait. |
+| A DNS-01 certificate request fails before the client writes the TXT record (for example, it cannot find the zone) | The host or the router blocks or redirects outgoing DNS (port 53). The client needs DNS to find the zone. |
 | An HTTP-01 certificate request fails | Public port 80 does not reach the proxy from outside (router steps, step 4). An AAAA record exists, but inbound IPv6 does not work (see [IPv6](#ipv6)). The proxy does not serve `/.well-known/acme-challenge/` for the app host from the webroot folder (ADR-0013 section 2). The CAA record names another ACME account. Read the client log and the proxy log. Use the staging endpoint while you test. |
 | `dig` gives an old home address | The address changed less than about 65 minutes ago, the updater did not run, or its token is wrong. See [Watch the logs](#watch-the-logs). |
 | The page loads on mobile data but not at home | No LAN DNS record, and no NAT loopback. See [LAN DNS record](#lan-dns-record). |
@@ -912,6 +913,7 @@ The ACME client gets the certificate of `app.othertongue.net` from Let's Encrypt
 | Certificate folder | Owner 10002, group 10002, mode `0750`. It holds only `fullchain.pem` and `privkey.pem`, both mode `0640`. |
 | Account folder | Owner 10002, mode `0700`. It holds the ACME account key and the client copy of the certificate and key. It is not backed up. |
 | Token file | The path in `OT_ACME_TOKEN_SECRET_PATH`. Owner 10002, mode `0400`. It holds the `caddy-acme` token. In the container it is `/run/secrets/acme_dns_token`. |
+| Propagation wait | 3 minutes (`LEGO_DNS_PROPAGATION_WAIT` in `infra/acme/compose.yaml`). After the client writes the TXT record, it waits this time and then asks Let's Encrypt to check. It does no propagation check of its own. A run with nothing to renew does not wait. |
 | Job folder | Owned by root. Only root can write it. It holds `renew-cert.sh`, `compose.yaml`, `acme.env`, the log and the lock. |
 
 The client is a Compose project of its own (`othertongue-acme`). It is not in `infra/compose.yaml`, so a change or removal of the app stack does not touch it. It runs once and exits. It has its own network, no published port, a read-only root file system and no capabilities. It never gets the Docker socket.
