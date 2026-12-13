@@ -2,7 +2,7 @@
 // With --dispatch, print only the model line that /dispatch shows before a launch.
 // Works on Windows, macOS and Linux. Changes nothing.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -49,10 +49,10 @@ export function dispatchLine(settings, env, project = []) {
   if (forced && forced !== DISPATCH_PIN.effort) {
     return line('WARN', `CLAUDE_CODE_EFFORT_LEVEL=${forced} overrides the pinned effort`);
   }
-  if (!settings) return line('WARN', 'cannot read the user settings file');
+  if ([settings, ...project].includes(null)) return line('WARN', 'cannot read a settings file');
 
   const model = env.ANTHROPIC_MODEL ?? settings.model;
-  const base = model?.replace(/\[.*\]$/, ''); // Without a suffix such as "[1m]".
+  const base = model?.replace(/(-\d{8})?(\[.*\])?$/, ''); // Without a date and "[1m]".
   if (base !== DISPATCH_PIN.model && base !== PIN_MODEL_ID) {
     return line('WARN', `user default differs (model ${model ?? 'not set'})`);
   }
@@ -124,7 +124,8 @@ const checks = [
   },
 ];
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// import.meta.url has no symbolic links, so remove them from argv[1] too.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const claudeDir = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude');
   const line = dispatchLine(
     readSettings(join(claudeDir, 'settings.json')),

@@ -24,6 +24,7 @@ test('OK when the user default is the pin', () => {
     { model: 'claude-sonnet-5-5' },
     { model: 'sonnet[1m]' },
     { model: 'claude-sonnet-5-5[1m]' },
+    { model: 'claude-sonnet-5-5-20261001' },
     // The top-level key does not apply to current models.
     { model: 'sonnet', effortLevel: 'high' },
     // A saved level of a different model does not apply.
@@ -60,6 +61,7 @@ test('WARN when the user default differs', () => {
     /^WARN .*model opus/,
   );
   assert.match(dispatchLine(null, {}), /^WARN .*cannot read/);
+  assert.match(dispatchLine({ model: 'sonnet' }, {}, [null, {}]), /^WARN .*cannot read/);
 });
 
 test('WARN when the environment overrides the pinned effort', () => {
@@ -75,7 +77,7 @@ test('WARN when the environment overrides the pinned effort', () => {
 test('the variable sets the effective effort', () => {
   const settings = {
     model: 'sonnet',
-    modelSettings: { [`claude-sonnet-5-5`]: { effortLevel: 'high' } },
+    modelSettings: { 'claude-sonnet-5-5': { effortLevel: 'high' } },
   };
   assert.match(dispatchLine(settings, { CLAUDE_CODE_EFFORT_LEVEL: 'medium' }), /^OK /);
   // A settings file replaces the shell value.
