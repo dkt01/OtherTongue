@@ -201,7 +201,7 @@ the installed workspace dependencies.
 |---|---|
 | `cargo fmt --all -- --check` | Checks Rust formatting. Run `cargo fmt --all` to fix. |
 | `cargo clippy --all-targets --locked -- -D warnings` | Rust lints. Any warning fails. |
-| `cargo test --locked` | Rust tests. The database tests need `DATABASE_URL` ([Database](#database)). The Mailpit tests need `OT_TEST_SMTP_HOST` ([Mail tests](#mail-tests)). Without it they skip, outside CI. |
+| `cargo test --locked` | Rust tests. The database tests need `DATABASE_URL` ([Database](#database)). The Mailpit tests need `OT_TEST_SMTP_HOST` ([Mail tests](#mail-tests)). Without it they skip, outside CI. To use less memory and disk, `Cargo.toml` keeps only line tables in development and test builds, and no debug info for dependencies. To debug local variables, set `CARGO_PROFILE_DEV_DEBUG=full`. If a Windows host still reports os error 1455 or `link.exe` exit 1180, add `-j 2`. |
 | `cargo sqlx prepare --check --workspace -- --all-targets` | Checks that `.sqlx/` matches the queries and the schema. Needs `sqlx-cli` and a database with the migrations ([Database](#database)). |
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. It skips `packages/api-client/openapi.json` and `packages/api-client/src/generated/`. |
 | `npm run lint` | ESLint. It stops an import of the [API client](#api-client) in `apps/web` outside `src/lib/api/client.ts`. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |

@@ -19,3 +19,11 @@ expect_used = "warn"
 dbg_macro = "deny"
 todo = "deny"
 print_stdout = "deny"
+
+# Full debug info makes the link of the test binaries use so much memory that a Windows host can
+# run out (os error 1455, link.exe 1180). Line tables keep file and line numbers in backtraces.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
