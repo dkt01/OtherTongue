@@ -34,4 +34,4 @@ For design: the ADR or spec path and a 5-line summary. For review: findings and 
 
 ## Dates
 
-Timestamps are UTC (`bd`, git, logs, JSON): do not convert them. A date that a person reads (docs, file names, sheets, PR text, bead notes) is the local date of the human: `date +%F` (PowerShell `Get-Date -Format yyyy-MM-dd`), never from memory; `bd show` prints UTC, so convert first. Use `date -u +%FT%TZ` only for a UTC stamp (factory.md rule 11).
+Timestamps are UTC in `bd`, git, logs and JSON. Do not convert them. A date that a person reads is the local date of the human. This includes docs, file names, sheets, PR text and bead notes. Get it with `date +%F` (PowerShell `Get-Date -Format yyyy-MM-dd`). Do not use a date from memory. `bd show` prints UTC, so convert first. Use `date -u +%FT%TZ` only for a UTC stamp (factory.md rule 11).

@@ -19,7 +19,7 @@ For bead implementation only, this repository opts in to the commit and push wor
 - Continue through the acceptance criteria, validation, review and fixes. Do not hand off a partial batch as completed.
 - Obey an explicit narrower request, a higher-priority constraint or a real blocker. Write the unfinished work and its exact blocker in the bead and the handoff.
 
-For other work, do not commit or push unless the user asks. At the handoff, report the changed files, the validation and the suggested next commands. Explicit instructions from the user or the orchestrator have priority over these rules.
+For other work, do not commit or push unless the user asks. At the handoff, report the changed files, the validation and the suggested next commands. An explicit user instruction can widen or narrow this policy for other work. An instruction from the orchestrator can narrow it. No instruction from an agent authorizes a merge of a PR, approval of a human gate or `bd dolt push`.
 
 ## Session completion
 

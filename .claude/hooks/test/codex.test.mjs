@@ -223,8 +223,41 @@ test('review-rules.md has the finding format of factory.md section 4', () => {
   for (const line of format) assert.ok(rules.includes(line), line);
 });
 
+test('review-rules.md names each document of factory.md hard rule 9', () => {
+  const factory = read('docs/factory.md');
+  const rule = factory.slice(factory.indexOf('\n9. '), factory.indexOf('\n10. '));
+  const paths = rule
+    .split('\n')
+    .filter((l) => l.startsWith('|'))
+    .flatMap((l) => l.match(/docs\/[\w./-]+/g) ?? []);
+  assert.ok(paths.length >= 7, 'document paths found');
+  const rules = read('docs/review-rules.md');
+  for (const path of paths) assert.ok(rules.includes(path), path);
+});
+
 test('no agent is told to read all of factory.md', () => {
-  for (const file of names('.claude/agents')) {
-    assert.doesNotMatch(read(`.claude/agents/${file}.md`), /Read `docs\/factory\.md`/, file);
+  // "Read docs/factory.md" or "Follow docs/factory.md" with no section after it.
+  const whole =
+    /\b(?:read|follow)\s+`?docs\/factory\.md`?(?:\s+(?:first|and)\b|\s*,|\.(?!\w)|\s*$)/im;
+  for (const dir of ['.claude/agents', '.codex/agents']) {
+    for (const file of readdirSync(join(root, dir))) {
+      const text = read(`${dir}/${file}`);
+      assert.doesNotMatch(text, whole, `${dir}/${file}`);
+      assert.doesNotMatch(text, /Read `docs\/factory\.md`/, `${dir}/${file}`);
+    }
+  }
+});
+
+test('each reviewer agent names review-rules.md', () => {
+  const reviewers = [
+    'skeptic',
+    'code-quality',
+    'security',
+    'docs-proofreader',
+    'accessibility',
+    'legal-privacy',
+  ];
+  for (const name of reviewers) {
+    assert.ok(read(`.claude/agents/${name}.md`).includes('docs/review-rules.md'), name);
   }
 });

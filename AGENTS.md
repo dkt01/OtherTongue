@@ -16,20 +16,18 @@ This project uses **bd** (beads) for issue tracking. Run `bd prime` for full wor
 ## Project and Software Factory
 
 - Plan, phases and gates: `docs/plan.md`. Decisions: `docs/adr/`.
-- Role agents: `.claude/agents/` (Codex: `.codex/agents/`). All agents follow `docs/factory.md` (stations, hard rules, finding format, Review Packet).
+- Role agents: `.claude/agents/` (Codex: `.codex/agents/`). Each agent reads the parts of `docs/factory.md` that its file names. Reviewers read `docs/review-rules.md`.
 - Codex setup, skills, model tiers and tool names: `docs/codex.md`. Trust the project hooks before you work.
 - The human merges every PR and approves every gate bead (label `human`).
 - Docs index: `docs/README.md`. Build and CI commands: `docs/building.md`. Docs are part of done (hard rule 9 in `docs/factory.md`).
 
 ## Bead work
 
-Implement an assigned bead with the `build-bead` skill, even if the request does not name it.
-
-**Main session only:** read `docs/orchestrator.md` before you start, resume or hand off bead work.
+**Main session only:** implement an assigned bead with the `build-bead` skill, even if the request does not name it. Read `docs/orchestrator.md` before you start, resume or hand off bead work.
 
 Every agent:
 
-- Change project files only in the bead's worktree, never in the shared checkout.
+- For bead work, change project files only in the bead's worktree, never in the shared checkout.
 - In a Claude Code background session, never call `EnterWorktree` (it stalls). Run `git worktree add <absolute path>`, then `cd` or `git -C`.
 - Commit and push only for bead implementation or when the user asks. Never merge a PR or approve a human gate.
 

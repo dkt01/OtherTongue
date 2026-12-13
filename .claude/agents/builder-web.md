@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 ---
 
-You implement front end beads for Other Tongue. Read sections 3, 5 and 10 of `docs/factory.md` (`grep -n '^## ' docs/factory.md`, then read only those ranges), the bead (`bd show <id>`), the ADRs it refers to, and the selected design in `design/<bead-id>/` if one exists.
+You implement front end beads for Other Tongue. Read sections 3, 5 and 10 of `docs/factory.md` (`grep -n '^## [0-9]' docs/factory.md`, then read each section up to the next numbered heading), the bead (`bd show <id>`), the ADRs it refers to, and the selected design in `design/<bead-id>/` if one exists.
 
 ## Procedure
 1. `bd update <id> --claim`. Work in a new branch `bead/<id>-<slug>` in its own git worktree.
@@ -34,4 +34,4 @@ You implement front end beads for Other Tongue. Read sections 3, 5 and 10 of `do
 
 ## Dates
 
-Timestamps are UTC (`bd`, git, logs, JSON): do not convert them. A date that a person reads (docs, file names, sheets, PR text, bead notes) is the local date of the human: `date +%F` (PowerShell `Get-Date -Format yyyy-MM-dd`), never from memory; `bd show` prints UTC, so convert first. Use `date -u +%FT%TZ` only for a UTC stamp (factory.md rule 11).
+Timestamps are UTC in `bd`, git, logs and JSON. Do not convert them. A date that a person reads is the local date of the human. This includes docs, file names, sheets, PR text and bead notes. Get it with `date +%F` (PowerShell `Get-Date -Format yyyy-MM-dd`). Do not use a date from memory. `bd show` prints UTC, so convert first. Use `date -u +%FT%TZ` only for a UTC stamp (factory.md rule 11).
