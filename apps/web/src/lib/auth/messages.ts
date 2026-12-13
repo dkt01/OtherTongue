@@ -68,7 +68,7 @@ export function formError(
       case 'invalid_token':
         return 'This link does not work. It was used, or it is older than 30 minutes. Ask for a new one.';
       case 'email_unavailable':
-        return 'This server cannot send email now. Use a recovery code instead.';
+        return 'We cannot send email now. Use a recovery code instead.';
       case 'rate_limited':
         return `Too many tries. Wait ${failure.retryAfter ? waitText(failure.retryAfter) : 'a minute'}, then try again.`;
       case 'busy':

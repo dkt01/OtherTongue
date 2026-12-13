@@ -4,20 +4,24 @@
 -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { plainClick } from '../path/plain-click';
-  import { RECOVER_PATH, SIGN_IN_PATH } from '../path/routes';
+  import { RECOVER_PATH } from '../path/routes';
   import { authApi } from './api';
   import { getAuth } from './auth.svelte';
   import AuthForm from './AuthForm.svelte';
   import AuthLayout from './AuthLayout.svelte';
+  import BackLink from './BackLink.svelte';
   import Field from './Field.svelte';
   import { formError, type FormError } from './messages';
+  import PageLink from './PageLink.svelte';
   import { resetRequestBody } from './reset';
 
   let { focusOnShow, onnavigate }: { focusOnShow: boolean; onnavigate: (path: string) => void } =
     $props();
 
-  let identifier = $state(getAuth().user?.username ?? '');
+  const auth = getAuth();
+  /** A recovery code is for a person who must sign in. */
+  const signedIn = $derived(auth.status === 'signedIn' && !auth.expired);
+  let identifier = $state(auth.user?.username ?? '');
   let sent = $state(false);
   let answer = $state<HTMLElement>();
 
@@ -25,7 +29,13 @@
     const body = resetRequestBody(identifier);
     if (!body) return [{ field: 'identifier', text: 'Enter your username or email address.' }];
     const result = await authApi.resetRequest(body);
-    if (!result.ok) return [formError(result.failure, 'forgot', navigator.onLine)];
+    if (!result.ok) {
+      const error = formError(result.failure, 'forgot', navigator.onLine);
+      if (signedIn && result.failure.code === 'email_unavailable') {
+        error.text = 'We cannot send email now. Try again later.';
+      }
+      return [error];
+    }
     sent = true;
     await tick();
     // The button is gone, with the focus that it had.
@@ -40,7 +50,7 @@
       If an account matches and has a verified email address, we sent a link to that address. The
       link works for 30 minutes.
     </p>
-    <p>No email? Check your spam folder, or use a recovery code.</p>
+    <p>No email? Check your spam folder{signedIn ? '' : ', or use a recovery code'}.</p>
   {:else}
     <p>We send a link to the verified email address of your account.</p>
     <AuthForm screen="forgot" action="Send the link" busyText="Sending…" {submit}>
@@ -59,11 +69,9 @@
     </AuthForm>
   {/if}
   <p class="links">
-    <a class="button link" href={RECOVER_PATH} onclick={plainClick(() => onnavigate(RECOVER_PATH))}>
-      Use a recovery code
-    </a>
-    <a class="button link" href={SIGN_IN_PATH} onclick={plainClick(() => onnavigate(SIGN_IN_PATH))}>
-      Back to sign in
-    </a>
+    {#if !signedIn}
+      <PageLink href={RECOVER_PATH} {onnavigate}>Use a recovery code</PageLink>
+    {/if}
+    <BackLink {onnavigate} />
   </p>
 </AuthLayout>

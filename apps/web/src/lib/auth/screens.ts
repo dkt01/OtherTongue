@@ -15,12 +15,12 @@ const PAGES: Record<string, Screen> = {
 export const isAccountPath = (path: string) => Object.hasOwn(PAGES, path);
 
 /**
- * `null`: the page of the path shows. With no user, every path shows a form. The mailed link
- * works for anyone, also for a signed-in person.
+ * `null`: the page of the path shows. With no user, every path shows a form. The mailed link and
+ * the request for one work for anyone, also for a signed-in person.
  */
 export function accountScreen(path: string, status: Status, expired: boolean): Screen | null {
   const page = isAccountPath(path) ? PAGES[path]! : null;
-  if (page === 'reset') return page;
+  if (page === 'reset' || page === 'forgot') return page;
   if (status === 'signedOut') return page ?? 'signIn';
   // A person whose session ended signs in again, or first gets a new password.
   return expired && page !== 'signUp' ? page : null;

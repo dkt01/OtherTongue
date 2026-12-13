@@ -1,10 +1,9 @@
 <!-- A new password with a recovery code (docs/specs/auth.md section 5.6). -->
 <script lang="ts">
-  import { plainClick } from '../path/plain-click';
-  import { SIGN_IN_PATH } from '../path/routes';
   import { getAuth } from './auth.svelte';
   import AuthForm from './AuthForm.svelte';
   import AuthLayout from './AuthLayout.svelte';
+  import BackLink from './BackLink.svelte';
   import Field from './Field.svelte';
   import { formError, type FormError } from './messages';
   import PasswordField from './PasswordField.svelte';
@@ -40,6 +39,7 @@
 
 <AuthLayout title="Use a recovery code" {focusOnShow}>
   <p>Set a new password with one of the codes that you saved. Each code works once.</p>
+  <p>This signs you out on your other devices.</p>
   <AuthForm screen="recover" action="Set new password" busyText="Setting your password…" {submit}>
     {#snippet fields(errorFor)}
       <Field
@@ -66,15 +66,12 @@
       <PasswordField
         label="New password"
         autocomplete="new-password"
-        hint="At least 12 characters. A short sentence works well."
         bind:value={password}
         error={errorFor('password')}
       />
     {/snippet}
   </AuthForm>
   <p class="links">
-    <a class="button link" href={SIGN_IN_PATH} onclick={plainClick(() => onnavigate(SIGN_IN_PATH))}>
-      Back to sign in
-    </a>
+    <BackLink {onnavigate} />
   </p>
 </AuthLayout>

@@ -27,7 +27,7 @@ const made = ok(CODES);
 const started = { type: 'lesson.started', payload: { lessonId: 'l1' } } as const;
 
 /** Offline until a test says what a route answers. */
-function setup(routes: Partial<AuthApi> = {}) {
+function setup(routes: Partial<AuthApi> = {}, { reload = () => {} } = {}) {
   const api = {
     session: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
     login: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
@@ -44,6 +44,7 @@ function setup(routes: Partial<AuthApi> = {}) {
     device: { read: readDevice, write: writeDevice },
     users: userData,
     announce,
+    reload,
   });
   return { api, auth, announce };
 }
@@ -233,11 +234,36 @@ describe('recovery codes and password reset', () => {
   });
 
   // The account exists, and no later response shows its codes.
-  it('keeps the codes also when the new account got no session', async () => {
+  it('keeps the codes and the reason when the new account got no session', async () => {
     const { auth } = setup({ signup: async () => made });
+    await auth.start();
     await auth.signUp(body);
-    expect(auth.status).toBe('loading');
+    expect(auth.status).toBe('signedOut');
+    expect(auth.newAccount).toEqual({ ...account, problem: { code: 'sign_in_needed' } });
+  });
+
+  it('loads the page for a user change in another tab only after the codes', async () => {
+    const reload = vi.fn();
+    const { auth } = setup({ signup: async () => made, session: async () => ok(ASHA) }, { reload });
+    await auth.start();
+    await auth.signUp(body);
+    auth.hear('user');
+    expect(reload).not.toHaveBeenCalled();
     expect(auth.newAccount).toEqual(account);
+    auth.dismissCodes();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('loads the page at once for a user change with no codes, not for a session', async () => {
+    const reload = vi.fn();
+    const { auth } = setup({}, { reload });
+    await auth.start();
+    auth.hear('session');
+    expect(reload).not.toHaveBeenCalled();
+    auth.hear('user');
+    expect(reload).toHaveBeenCalledOnce();
+    auth.dismissCodes();
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it('has no codes screen after a failed sign-up, a sign-in or a sign-out', async () => {
@@ -360,6 +386,7 @@ describe('sign out', () => {
       device: { read: readDevice, write },
       users: userData,
       announce: () => undefined,
+      reload: () => undefined,
     });
     await auth.signIn('Asha', 'pw');
     await getEventLog().appendEvent(started);

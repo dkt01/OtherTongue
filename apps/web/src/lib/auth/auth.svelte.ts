@@ -13,7 +13,7 @@ import type {
   SessionInfo,
   SignupRequest,
 } from '../api/client';
-import { authApi, failed, type AuthApi, type Result } from './api';
+import { authApi, failed, type AuthApi, type Failure, type Result } from './api';
 import { readDevice, writeDevice, type DeviceStore } from './device';
 import { userData, type UserData } from './user-data';
 
@@ -27,6 +27,8 @@ export interface NewAccount {
   username: string;
   /** The recovery codes. No later response shows them again. */
   codes: readonly string[];
+  /** Why the new account got no session. The sign-in page says it after the codes. */
+  problem?: Failure;
 }
 
 export type Status = 'loading' | 'error' | 'signedOut' | 'signedIn';
@@ -40,19 +42,23 @@ export interface AuthDeps {
   users: UserData;
   /** Tells the other tabs. */
   announce: (change: Change) => void;
+  /** Loads the page again, after another tab changed the user. */
+  reload: () => void;
 }
 
 /** Wait before the next try of a sign-out that the server did not get. It doubles each time. */
 export const RETRY_MS = 30_000;
 const RETRY_MAX_MS = 10 * 60_000;
 
-export function createAuth({ api, device, users, announce }: AuthDeps) {
+export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   let status = $state<Status>('loading');
   let user = $state.raw<CurrentUser | null>(null);
   let expired = $state(false);
   let deletionNotice = $state(false);
   /** In memory only, until the learner leaves the screen of the recovery codes. */
   let newAccount = $state.raw<NewAccount | null>(null);
+  /** Another tab changed the user while the codes showed: the load waits for the codes. */
+  let stale = false;
   /** One sign-out request at a time, and a sign-in waits for it. */
   let flushing = Promise.resolve();
   /** True during a sign-in or a sign-up. Then no sign-out goes to the server. */
@@ -237,7 +243,7 @@ export function createAuth({ api, device, users, announce }: AuthDeps) {
       const session = await api.session();
       const done = session.ok ? await adopt(session.value, made) : failed('sign_in_needed');
       // The account exists also with no session, so its codes show all the same.
-      if (!done.ok) newAccount = made;
+      if (!done.ok) newAccount = made && { ...made, problem: done.failure };
       return done;
     });
   }
@@ -283,8 +289,23 @@ export function createAuth({ api, device, users, announce }: AuthDeps) {
     return true;
   }
 
+  /** A change in another tab. A new session of the same user needs no new load. */
+  function hear(change: Change) {
+    if (change === 'session') void refresh();
+    // A load now would lose the codes.
+    else if (newAccount) stale = true;
+    else reload();
+  }
+
+  /** The codes are gone after this: nothing stores them. */
+  function dismissCodes() {
+    newAccount = null;
+    if (stale) reload();
+  }
+
   return {
     start,
+    hear,
     refresh,
     flushLogout,
     signIn: (username: string, password: string) => open(() => api.login(username, password)),
@@ -296,8 +317,7 @@ export function createAuth({ api, device, users, announce }: AuthDeps) {
     unsynced,
     signOut,
     dismissNotice: () => (deletionNotice = false),
-    /** The codes are gone after this: nothing stores them. */
-    dismissCodes: () => (newAccount = null),
+    dismissCodes,
     get newAccount() {
       return newAccount;
     },
@@ -331,12 +351,9 @@ export function getAuth(): Auth {
     device: { read: readDevice, write: writeDevice },
     users: userData,
     announce: (change) => channel?.postMessage(change),
+    reload: () => location.reload(),
   });
-  if (channel) {
-    // A new session of the same user needs no new load.
-    channel.onmessage = ({ data }) =>
-      data === 'session' ? void auth.refresh() : location.reload();
-  }
+  if (channel) channel.onmessage = ({ data }) => auth.hear(data as Change);
   shared = auth;
   return auth;
 }

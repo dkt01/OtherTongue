@@ -11,14 +11,17 @@
   let {
     title,
     focusOnShow,
-    notices = true,
+    notices = 'all',
     children,
   }: {
     title: string;
     /** True after the learner moved here from another page of the app. */
     focusOnShow: boolean;
-    /** False where a "Reload" would lose what the page holds. */
-    notices?: boolean;
+    /**
+     * Where a "Reload" would lose what the page holds: `needed` shows only "Update needed", which
+     * the learner cannot work without. `none` shows no notice.
+     */
+    notices?: 'all' | 'needed' | 'none';
     children: Snippet;
   } = $props();
 
@@ -32,10 +35,10 @@
 
 <div class="path">
   <Masthead />
-  {#if notices}
+  {#if notices !== 'none'}
     {#if updateNeeded.active}
       <UpdateNeededNotice />
-    {:else}
+    {:else if notices === 'all'}
       <UpdateNotice onlater={() => heading.focus()} />
     {/if}
   {/if}

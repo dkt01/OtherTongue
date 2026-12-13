@@ -15,15 +15,18 @@ describe('accountScreen', () => {
     expect(accountScreen(path, 'signedOut', false)).toBe(screen);
   });
 
-  it.each(['/', '/sign-in', '/sign-up', '/recover', '/forgot-password'])(
+  it.each(['/', '/sign-in', '/sign-up', '/recover'])(
     'leaves %s to the app for a signed-in person',
     (path) => {
       expect(accountScreen(path, 'signedIn', false)).toBeNull();
     },
   );
 
-  it('always shows the mailed link', () => {
-    expect(accountScreen('/reset-password', 'signedIn', false)).toBe('reset');
+  it.each([
+    ['/reset-password', 'reset'],
+    ['/forgot-password', 'forgot'],
+  ])('shows %s also to a signed-in person', (path, screen) => {
+    expect(accountScreen(path, 'signedIn', false)).toBe(screen);
   });
 
   it('lets a person with an ended session sign in or reset the password', () => {

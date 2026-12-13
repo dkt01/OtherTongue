@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import type { Failure } from './lib/auth/api';
   import { getAuth } from './lib/auth/auth.svelte';
   import ForgotPassword from './lib/auth/ForgotPassword.svelte';
   import Recover from './lib/auth/Recover.svelte';
@@ -33,9 +34,11 @@
   let returned = $state(false);
   /** The username that the sign-in form starts with, from the sign-up form. */
   let prefill = $state('');
+  /** Why the learner must sign in after a sign-up. The sign-in page says it. */
+  let problem = $state.raw<Failure | undefined>(undefined);
   /** The token of a mailed reset link. It leaves the address before the app shows a page. */
-  const readToken = () => (location.pathname === RESET_PATH ? takeResetToken() : null);
-  let resetToken = $state(readToken());
+  const tokenFromAddress = () => (location.pathname === RESET_PATH ? takeResetToken() : null);
+  let resetToken = $state(tokenFromAddress());
 
   /** The form that shows in place of the page, or `null`. */
   const authForm = $derived(accountScreen(path, auth.status, auth.expired));
@@ -53,9 +56,12 @@
   const FROM_LIST = 'otFromList';
 
   /** To a page that is not a home page or a lesson. */
-  function go(to: string, username = '') {
+  function go(to: string, username = '', why?: Failure) {
     returned = true;
     prefill = username;
+    problem = why;
+    // "Back to the app" goes to the lesson list.
+    if (to === '/') route = parseHomePath(to);
     history.pushState(null, '', to);
     path = to;
     lessonId = null;
@@ -81,6 +87,7 @@
   function signedIn() {
     returned = true;
     prefill = '';
+    problem = undefined;
     lessonId = lessonInPath();
     route = parseHomePath(location.pathname);
   }
@@ -122,10 +129,10 @@
 
   /** After the codes of a new account. With no session, the learner signs in first. */
   function leaveCodes() {
-    const username = auth.newAccount?.username;
+    const account = auth.newAccount;
     auth.dismissCodes();
     if (auth.status === 'signedIn') signedIn();
-    else go(SIGN_IN_PATH, username);
+    else go(SIGN_IN_PATH, account?.username, account?.problem);
   }
 
   /** After a new password from the mailed link: the link is spent. */
@@ -137,8 +144,9 @@
   /** Back and forward between the home screen and a lesson. The player handles its own steps. */
   function followAddress() {
     const before = path;
+    problem = undefined;
     // A second mailed link in the same tab changes only the fragment.
-    resetToken = readToken() ?? resetToken;
+    resetToken = tokenFromAddress() ?? resetToken;
     path = location.pathname;
     if (path === SETTINGS_PATH || isAccountPath(path)) {
       returned = true;
@@ -178,7 +186,7 @@
 {:else if authForm === 'signUp'}
   <SignUp focusOnShow={returned} onnavigate={go} ondone={signedIn} />
 {:else if authForm === 'signIn'}
-  <SignIn {prefill} focusOnShow={returned} onnavigate={go} ondone={signedIn} />
+  <SignIn {prefill} {problem} focusOnShow={returned} onnavigate={go} ondone={signedIn} />
 {:else if authForm === 'recover'}
   <Recover focusOnShow={returned} onnavigate={go} ondone={signedIn} />
 {:else if authForm === 'forgot'}

@@ -29,6 +29,26 @@ async function signUp(page: Page) {
   await expect(h1(page)).toHaveText('Save your recovery codes');
 }
 
+const OTHER = { ...SESSION, user_id: '00000000-0000-4000-8000-0000000000e3', username: 'రవి' };
+
+async function signIn(page: Page, username: string = E2E_USER.username) {
+  await page.goto('/sign-in');
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(h1(page)).toHaveText('Welcome');
+}
+
+/** The words of each leave warning that the browser asked for, and leaves the page all the same. */
+function leaveWarnings(page: Page) {
+  const types: string[] = [];
+  page.on('dialog', (dialog) => {
+    types.push(dialog.type());
+    void dialog.accept();
+  });
+  return types;
+}
+
 /** The body of the next request to an auth route. */
 const sent = (page: Page, path: string) =>
   page
@@ -95,6 +115,71 @@ test.describe('the recovery codes', () => {
     await signUp(page);
     await page.goBack();
     await expect(codes(page)).toHaveCount(10);
+  });
+
+  test('ask before a reload while they are not saved', async ({ page }) => {
+    const warnings = leaveWarnings(page);
+    await signUp(page);
+    await expect(saved(page)).toHaveAttribute('required');
+    await page.reload();
+    await expect(codes(page)).toHaveCount(0);
+    expect(warnings).toEqual(['beforeunload']);
+  });
+
+  test('do not ask before a reload after the learner saved them', async ({ page }) => {
+    const warnings = leaveWarnings(page);
+    await signUp(page);
+    await saved(page).check();
+    await page.reload();
+    await expect(codes(page)).toHaveCount(0);
+    expect(warnings).toEqual([]);
+  });
+
+  test('stay when another tab changes the user, until "Continue"', async ({ page, context }) => {
+    await signUp(page);
+    // The other tab is signed in too. A mailed link of another account changes the user there.
+    const other = await context.newPage();
+    await serveCourse(other);
+    await answer(other, 'session', 200, SESSION);
+    await answer(other, 'reset/confirm', 200, OTHER);
+    await other.goto('/reset-password#token=abc');
+    await password(other).fill(NEW_PASSWORD);
+    await submit(other).click();
+    await expect(h1(other)).toHaveText('Welcome');
+    // Time for the first tab to hear of it.
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
+    await expect(codes(page)).toHaveCount(10);
+
+    await saved(page).check();
+    const loaded = page.waitForEvent('load');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await loaded;
+    await expect(h1(page)).toHaveText('Welcome');
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await expect(page.getByText(OTHER.username)).toBeVisible();
+  });
+
+  test('go to sign-in with the reason when the new account got no session', async ({ page }) => {
+    await answer(page, 'signup', 201, { session: SESSION, recovery_codes: CODES });
+    await answer(page, 'session', 500, {});
+    await page.goto('/sign-up');
+    await page.getByLabel('Invite code').fill('ABCD');
+    await page.getByLabel('Username').fill(E2E_USER.username);
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(codes(page)).toHaveCount(10);
+
+    await saved(page).check();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(h1(page)).toHaveText('Sign in');
+    await expect(page.getByLabel('Username')).toHaveValue(E2E_USER.username);
+    const reason = page.getByText('Your account is ready, but you are not signed in yet.');
+    await expect(reason).toBeFocused();
+    await expectNoViolations(page);
+    await page.getByRole('link', { name: 'Create an account' }).click();
+    await page.getByRole('link', { name: 'Sign in' }).click();
+    await expect(h1(page)).toHaveText('Sign in');
+    await expect(reason).toHaveCount(0);
   });
 
   test('work with the keyboard alone', async ({ page, browserName }) => {
@@ -220,8 +305,66 @@ test.describe('a forgotten password', () => {
 
   test('the page with no token asks for the link', async ({ page }) => {
     await page.goto('/reset-password');
-    await expect(page.getByText('Open the link in your email again')).toBeVisible();
+    await expect(page.getByText('There is no form, because')).toBeVisible();
     await expect(page.locator('form')).toHaveCount(0);
+  });
+
+  test('the mailed link sends no referrer', async ({ page }) => {
+    await answer(page, 'reset/confirm', 400, { error: 'invalid_token' });
+    await page.goto('/reset-password#token=abc');
+    await expect(page.locator('meta[name=referrer]')).toHaveAttribute('content', 'no-referrer');
+    await password(page).fill(NEW_PASSWORD);
+    const request = page.waitForRequest('**/api/v1/auth/reset/confirm');
+    await submit(page).click();
+    const headers = await (await request).allHeaders();
+    expect(headers['referer']).toBeUndefined();
+  });
+
+  test('the other pages keep the referrer policy of the server', async ({ page }) => {
+    await page.goto('/sign-in');
+    await expect(h1(page)).toHaveText('Sign in');
+    await expect(page.locator('meta[name=referrer]')).toHaveCount(0);
+  });
+
+  // Firefox does not put links in the tab order on every platform: these keys go to no link.
+  test('the 3 forms work with the keyboard alone', async ({ page }) => {
+    await serveCourse(page);
+    await answer(page, 'recover', 400, { error: 'invalid_recovery' });
+    await page.route('**/api/v1/auth/reset/request', (route) => route.fulfill({ status: 202 }));
+    await answer(page, 'reset/confirm', 200, SESSION);
+    const type = async (name: string, text: string) => {
+      await tabTo(page, name);
+      await page.keyboard.type(text);
+    };
+    const open = async (path: string, title: string) => {
+      await page.goto(path);
+      await expect(h1(page)).toHaveText(title);
+      await h1(page).focus();
+    };
+
+    await open('/recover', 'Use a recovery code');
+    await type('Username', E2E_USER.username);
+    await type('Recovery code', CODES[0]!);
+    await type('New password', NEW_PASSWORD);
+    await tabTo(page, 'Show password');
+    await page.keyboard.press('Space');
+    await expect(password(page)).toHaveAttribute('type', 'text');
+    await tabTo(page, 'Set new password');
+    await page.keyboard.press('Enter');
+    await expect(summary(page)).toBeFocused();
+
+    await open('/forgot-password', 'Reset your password');
+    await type('Username or email address', E2E_USER.username);
+    await tabTo(page, 'Send the link');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('If an account matches')).toBeFocused();
+
+    await open('/reset-password#token=abc', 'Set a new password');
+    await type('New password', NEW_PASSWORD);
+    await tabTo(page, 'Show password');
+    await tabTo(page, 'Set new password');
+    await page.keyboard.press('Enter');
+    await expect(h1(page)).toHaveText('Welcome');
   });
 
   test('with no network, each form says so', async ({ page, context }) => {
@@ -260,23 +403,46 @@ test.describe('a forgotten password', () => {
 });
 
 test.describe('a signed-in person', () => {
-  test('can use a mailed link', async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
     await serveCourse(page);
     await answer(page, 'login', 200, SESSION);
     await answer(page, 'session', 200, SESSION);
-    await answer(page, 'reset/confirm', 200, SESSION);
-    await page.goto('/sign-in');
-    await page.getByLabel('Username').fill(E2E_USER.username);
-    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(h1(page)).toHaveText('Welcome');
+    await signIn(page);
+  });
 
+  test('is told that a mailed link can be for another account', async ({ page }) => {
+    await answer(page, 'reset/confirm', 200, OTHER);
     await page.goto('/reset-password#token=abc');
     await expect(h1(page)).toHaveText('Set a new password');
-    await expect(page.getByRole('link', { name: 'Back to the app' })).toBeVisible();
+    await expect(page.getByText(`You are signed in as ${E2E_USER.username}.`)).toBeVisible();
+    await expectNoViolations(page);
     await password(page).fill(NEW_PASSWORD);
     await submit(page).click();
     await expect(h1(page)).toHaveText('Welcome');
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await expect(page.getByText(OTHER.username)).toBeVisible();
+  });
+
+  test('can ask for a new link and go back to the app', async ({ page }) => {
+    await page.route('**/api/v1/auth/reset/request', (route) => route.fulfill({ status: 202 }));
+    await answer(page, 'reset/confirm', 400, { error: 'invalid_token' });
+    await page.goto('/reset-password#token=old');
+    await password(page).fill(NEW_PASSWORD);
+    await submit(page).click();
+    await page.getByRole('link', { name: 'Ask for a new link' }).click();
+
+    await expect(h1(page)).toHaveText('Reset your password');
+    await expect(h1(page)).toBeFocused();
+    await expect(page).toHaveURL('/forgot-password');
+    await expect(page.getByRole('link', { name: 'Use a recovery code' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Back to sign in' })).toHaveCount(0);
+    await submit(page).click();
+    await expect(page.getByText('If an account matches')).toBeVisible();
+    await expect(page.getByText('recovery code')).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Back to the app' }).click();
+    await expect(h1(page)).toHaveText('Welcome');
+    await expect(page).toHaveURL('/');
   });
 });
 
@@ -298,6 +464,16 @@ test.describe('the screens', () => {
         await expect(summary(page)).toBeVisible();
         await expectNoViolations(page);
       }
+      // The states with no form: a link with no token, and the answer of a request.
+      await page.goto('/reset-password');
+      await expect(page.getByText('There is no form, because')).toBeVisible();
+      await expectNoViolations(page);
+      await page.route('**/api/v1/auth/reset/request', (route) => route.fulfill({ status: 202 }));
+      await page.goto('/forgot-password');
+      await page.getByLabel('Username or email address').fill(E2E_USER.username);
+      await submit(page).click();
+      await expect(page.getByText('If an account matches')).toBeVisible();
+      await expectNoViolations(page);
       await signUp(page);
       await expectNoViolations(page);
       await page.getByRole('button', { name: 'Continue' }).click();

@@ -6,7 +6,9 @@
     value = $bindable(),
     label = 'Password',
     autocomplete,
-    hint,
+    hint = autocomplete === 'new-password'
+      ? 'At least 12 characters. A short sentence works well.'
+      : undefined,
     error,
   }: {
     value: string;

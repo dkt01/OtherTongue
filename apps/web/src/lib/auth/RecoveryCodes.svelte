@@ -1,6 +1,7 @@
 <!--
   The recovery codes of a new account, shown once (design/OtherTongue-uei.42, screen 9). They are
-  in memory only. This page has no "Update ready" notice, because a reload would lose them.
+  in memory only. This page has no update notice, because a reload would lose them. Until the
+  learner says that they saved the codes, the browser asks before it leaves the page.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -14,12 +15,12 @@
   let missing = $state(false);
   /** What "Copy all" did. */
   let copied = $state('');
-  let file = $state('');
-  let box: HTMLInputElement;
+  let downloadUrl = $state('');
+  let savedBox: HTMLInputElement;
 
   onMount(() => {
     const url = URL.createObjectURL(new Blob([codesFile(codes)], { type: 'text/plain' }));
-    file = url;
+    downloadUrl = url;
     return () => URL.revokeObjectURL(url);
   });
 
@@ -34,14 +35,23 @@
     event.preventDefault();
     if (saved) return ondone();
     missing = true;
-    box.focus();
+    savedBox.focus();
+  }
+
+  function onbeforeunload(event: BeforeUnloadEvent) {
+    if (saved) return;
+    event.preventDefault();
+    // Older browsers read only this.
+    event.returnValue = true;
   }
 </script>
 
-<AuthLayout title="Save your recovery codes" focusOnShow notices={false}>
+<svelte:window {onbeforeunload} />
+
+<AuthLayout title="Save your recovery codes" focusOnShow notices="none">
   <p>
-    You see these codes only now. Each code works once. If you forget your password, a code lets you
-    set a new one.
+    We cannot show these codes again. Each code works once. If you forget your password, a code lets
+    you set a new one.
   </p>
   <ol class="codes">
     {#each codes as code (code)}
@@ -50,14 +60,15 @@
   </ol>
   <div class="codes-actions">
     <button type="button" class="button" onclick={copy}>Copy all</button>
-    <a class="button" href={file} download={CODES_FILE}><Icon name="update" />Download</a>
+    <a class="button" href={downloadUrl} download={CODES_FILE}><Icon name="download" />Download</a>
   </div>
   <p role="status">{copied}</p>
   <form novalidate {onsubmit}>
     <label class="check">
       <input
         type="checkbox"
-        bind:this={box}
+        required
+        bind:this={savedBox}
         bind:checked={saved}
         aria-invalid={missing && !saved ? 'true' : undefined}
         aria-describedby="saved-error"
