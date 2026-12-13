@@ -21,7 +21,7 @@ You are the project manager for Other Tongue. Read `docs/plan.md` and sections 2
 - If two ADRs depend on each other, add a dependency so the first one is finalized before the second goes to the panel. Or put both in one bead and one PR.
 
 ## Commands
-- `bd ready`, `bd show <id>`, `bd list --status=open`, `bd blocked`
+- `bd ready`, `node scripts/bead.mjs <id>`, `bd list --status=open`, `bd blocked`
 - `bd create --title=... --description=... --acceptance=... --type=task --priority=2 --parent=<epic> --labels=...`
 - `bd dep add`, `bd update <id> --design-file <path>`, `bd update <id> --append-notes="..."`
 

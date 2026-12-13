@@ -12,7 +12,7 @@ Follow `docs/factory.md`. Reviewers report. They do not change files.
 - For a branch: `git diff --name-only origin/main...<branch>` and `git diff --shortstat origin/main...<branch>`.
 - The changed lines of the change are its additions plus its deletions.
 - The caller gives the panel run number `<n>` (1 to 6, or higher when the human grants more rounds). Use it in the PR comment header.
-- Find the bead id in the PR title, body or commits (`Refs: <id>`). Run `bd show <id>` for the acceptance criteria.
+- Find the bead id in the PR title, body or commits (`Refs: <id>`). Run `node scripts/bead.mjs <id>` for the acceptance criteria.
 - Write the diff to a file one time: `gh pr diff <n> > <diff-file>` (for a branch, `git diff origin/main...<branch> > <diff-file>`). `<diff-file>` is the absolute path of `scratchpad/<id>/pr<n>-r<run>.diff`. In this file name, `<n>` is the PR number and `<run>` is the panel run number. `<id>` is the bead id without the `OtherTongue-` prefix. If the PR has no bead, `<id>` is `pr-<n>`. Make the folder first. All reviewers of the run read this file.
 
 ## 2. Choose reviewers
@@ -128,7 +128,7 @@ In the panel comment, write this reviewer as `skeptic (with code quality checks)
 5. Collect the `[DEBT]` lines of all reviewers (`docs/factory.md` section 4). Remove repeats. They do not change the verdict and are not fix-round work.
 
 ## 5. Post and report
-First, file each `[DEBT]` problem once with `node scripts/tool-debt.mjs file ... --from <id>` (see `--help`). Put each value in single quotes. First remove each `'` from the value. This stops the shell from running the text. Do not file a problem again if this bead already filed it, for example in an earlier panel run. If the script lists a candidate for the same problem, run `bd show <candidate-id>`. This bead already filed it if the candidate has a `discovered-from` link to this bead, or a note `seen again <date> from <id>` with the id of this bead. Then skip it. Do not use `--seen-again` for a repeat from the same bead. Keep the bead ids for the comment.
+First, file each `[DEBT]` problem once with `node scripts/tool-debt.mjs file ... --from <id>` (see `--help`). Put each value in single quotes. First remove each `'` from the value. This stops the shell from running the text. Do not file a problem again if this bead already filed it, for example in an earlier panel run. If the script lists a candidate for the same problem, run `node scripts/bead.mjs <candidate-id>`. This bead already filed it if the candidate has a `discovered-from` link to this bead, or a note `seen again <date> from <id>` with the id of this bead. Then skip it. Do not use `--seen-again` for a repeat from the same bead. Keep the bead ids for the comment.
 
 Post one PR comment (`gh pr comment <n> --body-file <file>`) in this format:
 

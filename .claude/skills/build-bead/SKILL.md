@@ -16,7 +16,7 @@ Branch names and worktree paths use the short id. In them, `<id>` is the bead id
 
 ## 1. Check the bead
 0. Look for earlier work. Run `git fetch origin`, then `git branch -a --list "*bead/<id>-*"`. Find the PR with `gh pr list --state all --limit 1000 --json number,state,headRefName,labels --jq '.[]|select(.headRefName|startswith("bead/<id>-"))'`. Without `--limit`, the command reads only 30 PRs. If a branch or a PR exists, go to section 1b.
-1. Run `bd show <id>`. The bead must have a description and acceptance criteria. If not, stop. Ask `pm` to complete it.
+1. Run `node scripts/bead.mjs <id>`. The bead must have a description and acceptance criteria. If not, stop. Ask `pm` to complete it.
 2. If the bead has label `human`, stop and report the blocker.
    - If the bead has an open blocking dependency, stop. Exception: the notes say `stacked on <parent-id>` and that parent has an open PR.
    - If the notes say `stacked on <parent-id>`, the parent PR must have the label `ready for human`. If it has no open PR, or is not ready, stop.
@@ -30,7 +30,7 @@ Branch names and worktree paths use the short id. In them, `<id>` is the bead id
 ## 1b. Resume a bead
 Do this when an earlier session started the bead. Do not make a second branch or PR.
 
-1. Run `bd show <id>`. Read the notes. Use the PR from section 1, step 0. If there is more than one, use the one with the highest number.
+1. Run `node scripts/bead.mjs <id>`. Read the notes. Use the PR from section 1, step 0. If there is more than one, use the one with the highest number.
 2. If the PR merged, do section 8, steps 5 and 6. Then stop.
 3. If the PR was closed without a merge, stop and report. If the bead has label `human`, look in this chat for the human's answer. If there is none, stop and report. If there is one, log the exact words and the local date in a bead note. Then run `bd label remove <id> human` and continue.
 4. Find worktrees with `git worktree list --porcelain`. The shared primary checkout must not be used for this bead. If the bead branch is in that checkout, preserve the work, report the conflict, and stop.
@@ -169,4 +169,4 @@ If the bead changes the UI of `apps/web`, add screenshots to the packet after th
 2. Send a message only to an agent that is running (`docs/factory.md` section 10, rule 2). A message to a running agent arrives at its next step, or after it finishes. After you send a late instruction, check that its next report covers it. Check the branch too: run `git fetch origin`, then `git log origin/<branch>`.
 3. Run reviewers in the background. Work on other beads while they run.
 4. Tell each reviewer to read the branch with the diff file that the `/review-panel` brief names, or with `git show`. Do not check out the branch, because the working tree is shared.
-5. After a subagent ends, file each `[DEBT]` line of its report (`docs/factory.md` section 4): `node scripts/tool-debt.mjs file ... --from <id>` (see `--help`). Put each value in single quotes. First remove each `'` from the value. This stops the shell from running the text. If the script lists a candidate for the same problem, run `bd show <candidate-id>`. This bead already filed it if the candidate has a `discovered-from` link to this bead, or a note `seen again <date> from <id>` with the id of this bead. Then skip it. Do not use `--seen-again` for a repeat from the same bead. `/review-panel` files the lines of its reviewers, so do not file those.
+5. After a subagent ends, file each `[DEBT]` line of its report (`docs/factory.md` section 4): `node scripts/tool-debt.mjs file ... --from <id>` (see `--help`). Put each value in single quotes. First remove each `'` from the value. This stops the shell from running the text. If the script lists a candidate for the same problem, run `node scripts/bead.mjs <candidate-id>`. This bead already filed it if the candidate has a `discovered-from` link to this bead, or a note `seen again <date> from <id>` with the id of this bead. Then skip it. Do not use `--seen-again` for a repeat from the same bead. `/review-panel` files the lines of its reviewers, so do not file those.

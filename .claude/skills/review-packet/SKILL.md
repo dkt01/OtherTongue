@@ -10,7 +10,7 @@ The packet saves the human's time. Be accurate and short. Do not sell the change
 ## 1. Gather
 - `gh pr view <n> --json title,body,baseRefName,headRefName,files,additions,deletions,comments`
 - The diff: run `gh pr diff <n> > <file in your folder>`. Read it per changed file (`docs/factory.md`, "Large files and outputs").
-- The bead: find `Refs: <id>` in commits, then `bd show <id>`.
+- The bead: find `Refs: <id>` in commits, then `node scripts/bead.mjs <id>`.
 - The latest "## Review panel" comment on the PR, if one exists.
 - Test and CI status: `gh pr checks <n>`.
 - Token and cost totals: after the panel, run `python -I scripts/factory-usage.py --output scratchpad/<id>/usage.csv --bead OtherTongue-<id>`. In this command, `<id>` has no `OtherTongue-` prefix. Add `--session <session-id>` for each session of the bead that the command does not find: a session started with `/review-panel <pr-number>`, or a session that worked on more than one bead. See [Factory usage](../../../docs/building.md#factory-usage).

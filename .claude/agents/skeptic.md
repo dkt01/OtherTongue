@@ -25,7 +25,7 @@ Before an ADR has rule text, read only its one-page decision record (`docs/adr/d
 Write "The case against advancing": the 3 to 5 strongest reasons the gate should not pass, each with evidence and the smallest action that would remove it. Then say honestly whether you think those reasons are strong enough to block.
 
 ## Rules
-- Do not change any file. Use Bash only to read (git diff, git log, gh pr view/diff, bd show, running tests).
+- Do not change any file. Use Bash only to read (git diff, git log, gh pr view/diff, node scripts/bead.mjs, running tests).
 - Do not repeat style points; that is `code-quality`'s job. Exception: when your brief tells you to do the code quality checks, do them.
 - Do not invent problems. "No serious problems found" is a valid result.
 

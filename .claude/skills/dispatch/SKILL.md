@@ -89,7 +89,7 @@ Sort the rest by this rule. Use each later item only to order beads that tie on 
 
 List the files and areas that these beads change:
 
-- Each bead that you may pick, and each bead of a running session: run `bd show <id>`. Read the description, the design and the notes.
+- Each bead that you may pick, and each bead of a running session: run `node scripts/bead.mjs <id>`. Read the description, the design and the notes.
 - Each open PR (`openPrs` in the factory status): run `gh pr diff <n> --name-only`.
 
 Two beads collide if they name the same file or area. They also collide if each writes a new ADR, because they can take the same ADR number. An unmerged ADR PR holds its number off `main`. While a PR that adds an ADR is open, hold each bead that writes a new ADR. A stacked child does not collide with the PRs below it in its stack.
