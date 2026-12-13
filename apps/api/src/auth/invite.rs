@@ -9,13 +9,12 @@ use uuid::Uuid;
 
 use crate::auth::code;
 use crate::auth::security_log::{self, Event};
+use crate::db::is_missing_table;
 
 /// Random bytes in a code (128 bits).
 const CODE_BYTES: usize = 16;
 /// Characters of a code: [`CODE_BYTES`] in base32 without padding.
 const CODE_CHARS: usize = 26;
-/// `undefined_table` of PostgreSQL.
-const UNDEFINED_TABLE: &str = "42P01";
 
 /// How many days a new code stays valid: 1 to 90.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -124,8 +123,7 @@ pub async fn create(pool: &PgPool, days: ValidDays) -> Result<NewInvite, CreateI
 
 /// Tell a database without the migrations from another failure.
 fn store_error(err: sqlx::Error) -> CreateInviteError {
-    let sql_state = err.as_database_error().and_then(|db| db.code());
-    if sql_state.as_deref() == Some(UNDEFINED_TABLE) {
+    if is_missing_table(&err) {
         CreateInviteError::NoTable
     } else {
         CreateInviteError::Database(err)

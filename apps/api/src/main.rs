@@ -1,5 +1,6 @@
 //! Other Tongue API entry point: the server, and the admin commands.
 
+use std::io::IsTerminal;
 use std::process::ExitCode;
 
 use othertongue_api::auth::cookie::CookieConfig;
@@ -31,6 +32,8 @@ async fn main() -> ExitCode {
             rebind,
         } => grant_reviewer(&username, &role_id, rebind).await,
         Command::ReviewerRevoke { username } => revoke_reviewer(&username).await,
+        Command::ReviewLoad => load_review_set().await,
+        Command::ReviewAssign { batch, role_id } => assign_reviewer(&batch, &role_id).await,
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -74,6 +77,29 @@ async fn revoke_reviewer(username: &str) -> Result<(), Box<dyn std::error::Error
     init_logs(config.json_logs, std::io::stderr);
     let pool = db::connect(&config.database_url).await?;
     let message = cli::revoke_reviewer(&pool, username).await?;
+    pool.close().await;
+    eprintln!("{message}");
+    Ok(())
+}
+
+/// Run `review load`. The set comes on standard input.
+async fn load_review_set() -> Result<(), Box<dyn std::error::Error>> {
+    cli::refuse_terminal(std::io::stdin().is_terminal())?;
+    let config = CommandConfig::from_env()?;
+    init_logs(config.json_logs, std::io::stderr);
+    let pool = db::connect(&config.database_url).await?;
+    let message = cli::load_review_set(&pool, std::io::stdin().lock()).await?;
+    pool.close().await;
+    eprintln!("{message}");
+    Ok(())
+}
+
+/// Run `review assign`.
+async fn assign_reviewer(batch: &str, role_id: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let config = CommandConfig::from_env()?;
+    init_logs(config.json_logs, std::io::stderr);
+    let pool = db::connect(&config.database_url).await?;
+    let message = cli::assign_reviewer(&pool, batch, role_id).await?;
     pool.close().await;
     eprintln!("{message}");
     Ok(())

@@ -11,11 +11,10 @@ use uuid::Uuid;
 use crate::auth::role::Role;
 use crate::auth::security_log::{self, Event};
 use crate::auth::{username, users};
+use crate::db::is_missing_table;
 
 /// Longest role ID (ADR-0008 section 11, rule 1).
 const MAX_ROLE_ID: usize = 32;
-/// `undefined_table` of PostgreSQL.
-const UNDEFINED_TABLE: &str = "42P01";
 
 /// The public ID of a reviewer, for example `ns-1`. It is not personal data.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -89,11 +88,11 @@ pub enum ReviewerError {
 
 impl From<sqlx::Error> for ReviewerError {
     fn from(error: sqlx::Error) -> Self {
-        let db = error.as_database_error();
-        if db.and_then(|db| db.code()).as_deref() == Some(UNDEFINED_TABLE) {
+        let constraint = error.as_database_error().and_then(|db| db.constraint());
+        if is_missing_table(&error) {
             Self::NoTable
         // Another grant of the same new role ID committed first.
-        } else if db.and_then(|db| db.constraint()) == Some("reviewer_profiles_pkey") {
+        } else if constraint == Some("reviewer_profiles_pkey") {
             Self::RoleIdTaken
         } else {
             Self::Database(error)

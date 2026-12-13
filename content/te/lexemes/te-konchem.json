@@ -14,6 +14,11 @@
   "tags": ["phrases"],
   "sources": [
     {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Courtesy & apologies; Introducing yourself; Shopping & money",
+      "supports": ["existence", "meaning", "form"]
+    },
+    {
       "source": "te-src-ling-conversation",
       "locator": "Making Requests Politely",
       "supports": ["existence", "meaning", "form"]
@@ -28,5 +33,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

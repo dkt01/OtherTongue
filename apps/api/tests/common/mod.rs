@@ -3,6 +3,7 @@
 pub mod mailpit;
 
 use std::io::Write;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -60,6 +61,19 @@ pub async fn add_user(pool: &PgPool, name: &str) -> Uuid {
     role::add_sign_up_role(&mut tx, id).await.unwrap();
     tx.commit().await.unwrap();
     id
+}
+
+/// A file with the URL of the database of `pool`, like the secret file of the
+/// container. The test removes it.
+#[allow(dead_code)]
+pub fn url_file(pool: &PgPool) -> PathBuf {
+    let database = pool.connect_options().get_database().unwrap().to_string();
+    let mut url = url::Url::parse(&std::env::var("DATABASE_URL").unwrap()).unwrap();
+    url.set_path(&database);
+    // The name of the test database is unique, so tests do not share a file.
+    let path = std::env::temp_dir().join(format!("othertongue-{database}.url"));
+    std::fs::write(&path, url.as_str()).unwrap();
+    path
 }
 
 /// A transport that drops each message.

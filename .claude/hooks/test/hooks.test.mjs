@@ -628,6 +628,206 @@ test('check-format stops loops and passes when no project files exist', () => {
   assert.equal(empty.status, 0);
 });
 
+/**
+ * A repository whose format check fails on a file that contains BAD. The check
+ * appends one line to a log, so a test can count the runs.
+ */
+function formatFixture({ check = 'node check.cjs' } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'ot-fmt-'));
+  const repo = join(root, 'repo');
+  mkdirSync(join(repo, 'src'), { recursive: true });
+  const sh = (...a) => execFileSync('git', a, { cwd: repo, stdio: 'ignore' });
+  const put = (name, text) => writeFileSync(join(repo, name), text);
+  const commit = () => {
+    sh('add', '-A');
+    sh('commit', '-qm', 'x');
+  };
+  put('package.json', JSON.stringify({ scripts: { 'format:check': check } }));
+  put(
+    'check.cjs',
+    `const fs = require('node:fs');
+fs.appendFileSync('../runs.log', 'run\\n');
+for (const f of fs.readdirSync('.')) {
+  if (f.endsWith('.js') && fs.readFileSync(f, 'utf8').includes('BAD')) process.exit(1);
+}
+`,
+  );
+  put('a.js', 'ok\n');
+  put('notes.md', 'x\n');
+  sh('init', '-q', '-b', 'main');
+  sh('config', 'user.email', 't@example.invalid');
+  sh('config', 'user.name', 't');
+  commit();
+  sh('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  sh('switch', '-qc', 'bead/x');
+  const stop = (...args) =>
+    spawnSync(process.execPath, [join(hooks, 'check-format.mjs'), ...args], {
+      input: JSON.stringify({ cwd: repo }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: repo },
+    });
+  const runs = () => {
+    const log = join(root, 'runs.log');
+    return existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean).length : 0;
+  };
+  const done = () => rmSync(root, { recursive: true, force: true, maxRetries: 10 });
+  return { repo, sh, put, commit, stop, runs, done };
+}
+
+test('check-format runs no check when no file changed', () => {
+  const f = formatFixture();
+  try {
+    assert.equal(f.stop().status, 0);
+    assert.equal(f.runs(), 0);
+    f.put('notes.md', 'changed\n');
+    f.commit();
+    assert.equal(f.stop().status, 0);
+    assert.equal(f.runs(), 0, 'Markdown is not checked');
+    f.put('a.js', 'changed\n');
+    assert.equal(f.stop().status, 0);
+    assert.equal(f.runs(), 1);
+    assert.equal(f.stop().status, 0);
+    f.commit();
+    assert.equal(f.stop().status, 0);
+    assert.equal(f.runs(), 1, 'a commit of checked content is not a change');
+  } finally {
+    f.done();
+  }
+});
+
+test('check-format fails on an unformatted file, committed or not', () => {
+  const f = formatFixture();
+  try {
+    f.put('new.js', 'BAD\n');
+    assert.equal(f.stop().status, 2, 'untracked');
+    f.commit();
+    assert.equal(f.stop().status, 2, 'committed before any pass');
+    assert.equal(f.stop().status, 2, 'a failure runs again');
+    f.put('new.js', 'ok\n');
+    f.commit();
+    assert.equal(f.stop().status, 0);
+    f.put('a.js', 'BAD\n');
+    f.commit();
+    assert.equal(f.stop().status, 2, 'committed after a pass');
+  } finally {
+    f.done();
+  }
+});
+
+test('check-format does not change the index', () => {
+  const f = formatFixture();
+  try {
+    f.put('new.js', 'ok\n');
+    assert.equal(f.stop().status, 0);
+    const status = execFileSync('git', ['status', '--porcelain'], {
+      cwd: f.repo,
+      encoding: 'utf8',
+    });
+    assert.equal(status, '?? new.js\n');
+  } finally {
+    f.done();
+  }
+});
+
+test('check-format runs the check when there is no origin to compare with', () => {
+  const f = formatFixture();
+  try {
+    f.sh('update-ref', '-d', 'refs/remotes/origin/main');
+    assert.equal(f.stop().status, 0);
+    assert.equal(f.runs(), 1);
+  } finally {
+    f.done();
+  }
+});
+
+test('check-format reports a check that times out', () => {
+  const f = formatFixture({ check: 'node slow.cjs' });
+  try {
+    f.put('slow.cjs', 'setTimeout(() => {}, 60000);\n');
+    const started = Date.now();
+    const r = f.stop('--check-ms=2000');
+    assert.ok(Date.now() - started < 30_000, 'the slow process is stopped');
+    assert.equal(r.status, 0);
+    assert.match(JSON.parse(r.stdout).systemMessage, /npm run format:check did not finish/);
+    const again = f.stop('--check-ms=2000');
+    assert.match(again.stdout, /did not finish/, 'a timeout saves no pass');
+  } finally {
+    f.done();
+  }
+});
+
+test('check-format reports a check that there is no time to start', () => {
+  const f = formatFixture();
+  try {
+    const r = f.stop('--total-ms=1');
+    assert.equal(r.status, 0);
+    assert.match(JSON.parse(r.stdout).systemMessage, /npm run format:check did not start/);
+    assert.equal(f.runs(), 0);
+  } finally {
+    f.done();
+  }
+});
+
+test('check-format runs Prettier for a type that is not known', () => {
+  const f = formatFixture();
+  try {
+    f.put('lib.rs', 'x\n');
+    f.put('notes.md', 'changed\n');
+    assert.equal(f.stop().status, 0);
+    assert.equal(f.runs(), 0, 'Prettier never checks these types');
+    f.put('manifest.webmanifest', '{}\n');
+    assert.equal(f.stop().status, 0);
+    assert.equal(f.runs(), 1);
+    f.put('new.unknown', 'x\n');
+    assert.equal(f.stop().status, 0);
+    assert.equal(f.runs(), 2);
+  } finally {
+    f.done();
+  }
+});
+
+test('check-format ignores a damaged saved file', () => {
+  const f = formatFixture();
+  const saved = join(f.repo, '.git', 'ot-format-check.json');
+  try {
+    const damaged = ['{', 'null', '"text"', '[1]', '{"npm run format:check":"--output=planted"}'];
+    for (const text of damaged) {
+      writeFileSync(saved, text);
+      const r = f.stop();
+      assert.equal(r.status, 0, text);
+      assert.equal(r.stderr, '', text);
+      assert.match(JSON.parse(readFileSync(saved, 'utf8'))['npm run format:check'], /^[0-9a-f]+$/);
+    }
+    assert.ok(!existsSync(join(f.repo, 'planted')), 'the text is not a git option');
+    assert.equal(f.runs(), 0, 'the branch point is used instead');
+  } finally {
+    f.done();
+  }
+});
+
+const noCargo = spawnSync('cargo', ['fmt', '--version']).status !== 0;
+
+test('check-format runs cargo fmt only when a Rust file changed', { skip: noCargo }, () => {
+  const f = formatFixture();
+  try {
+    f.put('Cargo.toml', '[package]\nname = "x"\nversion = "0.0.0"\nedition = "2021"\n');
+    f.put('src/lib.rs', 'pub fn  x( ) {}\n');
+    f.commit();
+    // Unformatted Rust that is already on origin/main is not a change.
+    f.sh('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    f.put('a.js', 'changed\n');
+    assert.equal(f.stop().status, 0);
+    f.put('src/lib.rs', 'pub fn  y( ) {}\n');
+    f.commit();
+    const r = f.stop();
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /cargo fmt failed/);
+    assert.equal(f.runs(), 1, 'Prettier does not run for a Rust file');
+  } finally {
+    f.done();
+  }
+});
+
 // ---------- settings.json wiring ----------
 
 test('settings.json registers every hook with the expected event and matcher', () => {
