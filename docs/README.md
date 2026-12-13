@@ -10,6 +10,7 @@
 | Dependency updates and advisories | [dependencies.md](dependencies.md) |
 | How to contribute | [../CONTRIBUTING.md](../CONTRIBUTING.md) |
 | Writing style (STE100) | [writing-guide.md](writing-guide.md) |
+| Write a review batch for the portal and email (columns, categories, answer texts, example rows) | [../.claude/skills/content-batch/SKILL.md](../.claude/skills/content-batch/SKILL.md) |
 | Send a review batch to the native speaker by email and read her reply | [review-email.md](review-email.md) |
 | Telugu romanization rules (ISO 15919 and casual spellings) | [specs/romanization.md](specs/romanization.md) |
 
