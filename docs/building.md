@@ -105,7 +105,7 @@ export OT_TEST_SMTP_HOST=127.0.0.1   # for cargo test
 
 Without `OT_TEST_SMTP_HOST`, the Mailpit tests print `SKIPPED` and pass on your machine. When `CI` is set, they fail instead. The port variables are in [configuration.md](configuration.md#development-and-tests).
 
-CI runs Mailpit as a service container of the `rust` job and the `e2e` job. All other mail tests (limits, retries, logs) use a fake transport and need nothing.
+CI runs Mailpit as a service container of the `Rust tests` job and the `End-to-end real API` job. All other mail tests (limits, retries, logs) use a fake transport and need nothing.
 
 ## Build number
 
@@ -159,7 +159,7 @@ npm run generate -w packages/api-client
 npm run check:generated -w packages/api-client
 ```
 
-CI generates the client in the `Rust (fmt, clippy, test)` job. The job fails if the result differs from the committed files. Before this check, the job saves `openapi.json` and `src/generated/` in the artifact `api-client`. CI keeps the artifact for 7 days, or for 30 days in a [release run](#release-runs). If only this check fails, you can copy the files from the artifact and commit them.
+CI generates the client in the `Rust checks (fmt, clippy, API)` job. The job fails if the result differs from the committed files. Before this check, the job saves `openapi.json` and `src/generated/` in the artifact `api-client`. CI keeps the artifact for 7 days, or for 30 days in a [release run](#release-runs). If only this check fails, you can copy the files from the artifact and commit them.
 
 Dependabot changes the version of the generator, but it does not generate the client again. Then the check fails if the output changes. To correct this, run `npm run generate -w packages/api-client` on the branch and commit the result. This command reads the committed `openapi.json`, so it needs no API.
 
@@ -208,13 +208,13 @@ the installed workspace dependencies.
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
 | `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater, certificate job and database backup tests (`npm run test:infra`), the configuration check (`npm run test:config`), the release script tests (`npm run test:release`) and the factory script tests (`npm run test:scripts`). It runs the agent hook tests first, because some of them have time limits that a busy computer can break. Then it runs the other parts at the same time. Each part writes its output to its own file, and the command prints the file when the part ends (`scripts/run-all.mjs`, [part logs](#test-time-and-shorter-runs)). A part that fails does not stop the others, and then the command fails. See [Test time and shorter runs](#test-time-and-shorter-runs). The script `test:ungated` is the same without [gate output](#gate-output). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Also tests the certificate job (`infra/acme/renew-cert.sh`) and the [database backup scripts](deploy.md#database-backups) (`infra/backup/`) with a fake `docker` command. The backup tests use fake dates for the retention rule and the 183-day limit. Needs `sh`, `curl` and `openssl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test, and the tests of file modes and links, are skipped on Windows. |
-| `sh infra/acme/test.sh` | Runs the certificate job with the real ACME client against a local ACME test server (Pebble) and a fake deSEC API. The test network has no internet route. Needs Docker, `openssl` and a POSIX shell. Do not run it on the deploy host. CI runs it in `Caddy image (amd64)`. |
-| `sh infra/backup/test.sh` | Runs the database backup and the restore test with the `postgres` service of `infra/compose.yaml` and the real `age`. It makes a throwaway key pair and removes it at the end. It builds the `age` image, so it needs network access. Needs Docker with Compose and a POSIX shell. To give its containers, volume and image other names, set `BACKUP_TEST_PREFIX` (default `ot-backup-test`). CI runs it in `Caddy image (amd64)`. |
+| `sh infra/acme/test.sh` | Runs the certificate job with the real ACME client against a local ACME test server (Pebble) and a fake deSEC API. The test network has no internet route. Needs Docker, `openssl` and a POSIX shell. Do not run it on the deploy host. CI runs it in `Certificate and backup tests`. |
+| `sh infra/backup/test.sh` | Runs the database backup and the restore test with the `postgres` service of `infra/compose.yaml` and the real `age`. It makes a throwaway key pair and removes it at the end. It builds the `age` image, so it needs network access. Needs Docker with Compose and a POSIX shell. To give its containers, volume and image other names, set `BACKUP_TEST_PREFIX` (default `ot-backup-test`). CI runs it in `Certificate and backup tests`. |
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
 | `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs` and the dispatch line of `scripts/doctor.mjs` (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
-| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests and the color choice tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
-| `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end (Playwright, axe, TTI)`. See [Tests against the real API](#tests-against-the-real-api). |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests and the color choice tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end real API`. See [Tests against the real API](#tests-against-the-real-api). |
 | `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
 | `npm run content:validate [-- --base <git ref>]` | Checks all content under `content/`. With `--base`, it also compares the content with that commit. CI runs it with `--base` as `Content (schema, validate)` and pre-commit as `content-validate`. See [Content validator](#content-validator) below. |
@@ -397,7 +397,7 @@ Rules for a test:
 
 ### Ubuntu apt source in CI
 
-The end-to-end job installs the system libraries of the browsers with apt. Some GitHub runners have no Ubuntu apt source: `/etc/apt/sources.list.d/ubuntu.sources` is empty. This is a fault of the runner image ([actions/runner-images#15501](https://github.com/actions/runner-images/issues/15501): image `ubuntu-26.04` 20261207.23.1, on some AWS runners). The log of such a runner shows `Cloud: AWS` under `Runner Image Provisioner`, and the install fails with `Unable to locate package`.
+The end-to-end jobs install the system libraries of the browsers with apt. Some GitHub runners have no Ubuntu apt source: `/etc/apt/sources.list.d/ubuntu.sources` is empty. This is a fault of the runner image ([actions/runner-images#15501](https://github.com/actions/runner-images/issues/15501): image `ubuntu-26.04` 20261207.23.1, on some AWS runners). The log of such a runner shows `Cloud: AWS` under `Runner Image Provisioner`, and the install fails with `Unable to locate package`.
 
 Before the install, the step `Ensure the Ubuntu apt source` runs `scripts/ensure-apt-source.sh`:
 
@@ -945,29 +945,30 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 |---|---|---|
 | File hygiene (YAML, TOML, line endings, large files, merge markers) | Yes | — |
 | Secret scan (gitleaks) | Yes (staged changes only, also with `--all-files`) | `Secret scan (gitleaks)` (full history) |
-| `cargo fmt`, `cargo clippy` | Yes (when `.rs` files change) | `Rust (fmt, clippy, test)` |
-| `cargo test` | No | `Rust (fmt, clippy, test)` |
-| Migrations apply and revert, `cargo sqlx prepare --check`, API start, OpenAPI document, TypeScript client generation, type check and comparison with the committed client | No | `Rust (fmt, clippy, test)` (with a PostgreSQL service) |
-| Mail tests against Mailpit | No | `Rust (fmt, clippy, test)` (with a Mailpit service) |
+| `cargo fmt`, `cargo clippy` | Yes (when `.rs` files change) | `Rust checks (fmt, clippy, API)` |
+| `cargo test` | No | `Rust tests` |
+| Migrations apply and revert, `cargo sqlx prepare --check`, API start, OpenAPI document, TypeScript client generation, type check and comparison with the committed client | No | `Rust checks (fmt, clippy, API)` (with a PostgreSQL service) |
+| Mail tests against Mailpit | No | `Rust tests` (with PostgreSQL and Mailpit services) |
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
-| Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
-| Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |
-| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen and color choice tests in Chromium and Firefox (Firefox skips the no-network color test), fold-time guard, TTI budget | No | `End-to-end (Playwright, axe, TTI)` |
-| End-to-end tests against the real API (`npm run test:e2e:api`) | No | `End-to-end (Playwright, axe, TTI)` (with PostgreSQL and Mailpit services) |
+| Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web checks (format, lint, check, build)` |
+| Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web tests` and `Web checks (format, lint, check, build)` |
+| End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen and color choice tests in Chromium and Firefox (Firefox skips the no-network color test) | No | `End-to-end shard 1 of 5` to `5 of 5` |
+| Fold-time guard and TTI budget (also in `npm run test:e2e`) | No | `End-to-end timing (fold-time, TTI)` |
+| End-to-end tests against the real API (`npm run test:e2e:api`) | No | `End-to-end real API` (with PostgreSQL and Mailpit services) |
 | API image: build, container checks (UID 10001, read-only root, no capabilities, `/api/health`) (`apps/api/Dockerfile`) | No | `API image (amd64)`, `API image (arm64)` |
 | Caddy image: build, serve the PWA and content pack with a read-only root and no capabilities | No | `Caddy image (amd64)` |
 | Compose configuration and stack smoke test | No | `Caddy image (amd64)` |
-| Certificate job test with the real ACME client (`sh infra/acme/test.sh`; needs Docker and `openssl`) | No | `Caddy image (amd64)` |
-| Database backup and restore test with PostgreSQL and `age` (`sh infra/backup/test.sh`; needs Docker) | No | `Caddy image (amd64)` |
-| DNS updater, certificate job and database backup tests (`npm run test:infra`; need `sh`, `curl` and `openssl`) | No | `Web (format, lint, check, test, build)` |
-| Configuration reference check (`npm run test:config`) | No | `Web (format, lint, check, test, build)` |
-| Release script tests (`npm run test:release`) | No | `Web (format, lint, check, test, build)` |
-| Factory script tests (`npm run test:scripts`) | No | `Web (format, lint, check, test, build)` |
+| Certificate job test with the real ACME client (`sh infra/acme/test.sh`; needs Docker and `openssl`) | No | `Certificate and backup tests` |
+| Database backup and restore test with PostgreSQL and `age` (`sh infra/backup/test.sh`; needs Docker) | No | `Certificate and backup tests` |
+| DNS updater, certificate job and database backup tests (`npm run test:infra`; need `sh`, `curl` and `openssl`) | No | `Web tests` |
+| Configuration reference check (`npm run test:config`) | No | `Web tests` |
+| Release script tests (`npm run test:release`) | No | `Web tests` |
+| Factory script tests (`npm run test:scripts`) | No | `Web tests` |
 | Pack version check against the base commit (`check-base-cli.ts`, run from the repository root) | No | `Content (schema, validate)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | Content rules against the base commit (`npm run content:validate -- --base <git ref>`) | No | `Content (schema, validate)` |
 | Audio rules of ADR-0009 (part of `npm run content:validate`; see [Audio rules](#audio-rules)) | Yes (when a file under `content/` changes, except `content/seed/` and `content/plans/`, or when a file with an audio extension changes outside `spikes/`) | `Content (schema, validate)` |
-| npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
+| npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web checks (format, lint, check, build)` |
 
 ### Release runs
 
@@ -985,15 +986,9 @@ Each action in `ci.yml` and in `.github/actions/` is pinned to a commit SHA. To 
 
 One more workflow, `Publish voice check page`, is not a check. A person starts it by hand ([deploy.md](deploy.md#voice-check-page-github-pages)).
 
-`Rust (fmt, clippy, test)`, `Rust dependencies (cargo-deny)`, `Web (format, lint, check, test, build)` and `Secret scan (gitleaks)` are required checks on `main`. `End-to-end (Playwright, axe, TTI)` must be a required check too. A human adds it to the branch ruleset. `Content (schema, validate)` is not required yet. [ADR-0008](adr/0008-content-schema.md) section 14 (CI job, rule 7) names three conditions for it:
+The branch ruleset of `main` requires 7 checks: `Rust (fmt, clippy, test)`, `Rust dependencies (cargo-deny)`, `Secret scan (gitleaks)`, `Web (format, lint, check, test, build)`, `Content (schema, validate)`, `Caddyfile (validate, format)` and `End-to-end (Playwright, axe, TTI)`.
 
-- The branch ruleset requires up-to-date branches and applies to administrators too (question H9).
-- Batch 1 and batch 2 have their `**Batch:**` and `**Reviewer:**` header lines (added in the PR for bead i3w.12).
-- The validator is green on `main`.
-
-When all three hold, a human adds the job to the branch ruleset.
-
-On a pull request the job works out the base as the first parent of the merge commit. In a release run the base is the parent of the tagged commit. On a push to `main` the base is the commit before the push. The job fails on a first push, because no commit comes before it. It also fails if that commit is not an ancestor of `HEAD`, for example after a force push.
+On a pull request, the `Content (schema, validate)` job works out the base as the first parent of the merge commit. In a release run the base is the parent of the tagged commit. On a push to `main` the base is the commit before the push. The job fails on a first push, because no commit comes before it. It also fails if that commit is not an ancestor of `HEAD`, for example after a force push.
 
 The job gives that commit to the validator (`--base`) and to the pack version check.
 
@@ -1005,10 +1000,32 @@ The pre-commit hook `content-validate` runs without `--base`. It checks the whol
 
 Do not rename a job unless you also change the branch ruleset.
 
+### CI jobs
+
+The slow checks run in several jobs at the same time, so that a run ends sooner. Three required checks are gate jobs: they run no test, and they pass only if every job that they need passed.
+
+| Required check | Jobs that it needs |
+|---|---|
+| `Rust (fmt, clippy, test)` | `Rust tests`, `Rust checks (fmt, clippy, API)` |
+| `Web (format, lint, check, test, build)` | `Web tests`, `Web checks (format, lint, check, build)` |
+| `End-to-end (Playwright, axe, TTI)` | `End-to-end shard 1 of 5` to `5 of 5`, `End-to-end timing (fold-time, TTI)`, `End-to-end real API` |
+
+Rules for `ci.yml`:
+
+- A gate job has `if: always()`. GitHub counts a skipped required check as passed, so a gate job must not be skipped. `npm run test:release` checks this.
+- To find a failure, open the job that failed, not the gate job.
+- A new job must be in the `needs` list of `release-ready`. `npm run test:release` checks this.
+- A new Playwright project must run in a shard job or in the timing job. `npm run test:release` checks this.
+- The shards use `--fully-parallel`, so the tests of one file can run in different shards. To run one part on your machine, use `npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=1/5`.
+- Only a run on `main` saves the Rust caches, because the repository can keep only 10 GB of caches. A pull request reads them. After a change to `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, the runs of that pull request are slower.
+- `Caddy image (amd64)` starts the API image build early, beside the web build. The step does not wait for that build. The Compose test may reuse its layers.
+- `Cargo.toml` compiles `argon2` and `blake2` optimized in development and test builds. Without this, the tests with password hashes take much longer.
+- The free GitHub plan runs at most 20 jobs at the same time. One run uses up to 19 at the same time, so runs of two pull requests can wait for each other.
+
 ## Reproduce a CI failure on your machine
 
 1. Find the failed job and step in the PR's **Checks** tab.
-2. Run the same command from the tables above. CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) uses Linux, Node from `.nvmrc` and the Rust version in `rust-toolchain.toml`.
+2. Run the same command from the tables above. If the failed check is a gate job ([CI jobs](#ci-jobs)), open the job that it needs and that failed. CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) uses Linux, Node from `.nvmrc` and the Rust version in `rust-toolchain.toml`.
 3. For `cargo-deny`: run `cargo install cargo-deny --locked`, then `cargo deny check advisories licenses bans sources`.
 4. For a full-history secret scan, install gitleaks (the version in `ci.yml`). Run `gitleaks git --redact --verbose --exit-code 1 .`, as CI does. The pre-commit hook scans staged changes only.
 5. If the failure happens only in CI, compare your versions first. Run `node --version` and `cargo --version`. Use `npm ci`, not `npm install`.

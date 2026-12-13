@@ -839,7 +839,8 @@ describe('workflow', () => {
 
   // The build number counts the commits, so a shallow clone fails the build (ADR-0015).
   test('every job that builds the web app has a full clone', () => {
-    for (const name of ['caddy-image', 'web', 'e2e']) {
+    const builders = ['caddy-image', 'web-test', 'web-build', 'e2e-shard', 'e2e-timing', 'e2e-api'];
+    for (const name of builders) {
       assert.match(
         job(name),
         /uses: actions\/checkout@.*\n {8}with:\n(?: {10}.*\n)*? {10}fetch-depth: 0\b/,
@@ -852,8 +853,40 @@ describe('workflow', () => {
     const names = [...ci.slice(ci.indexOf('\njobs:\n')).matchAll(/^ {2}([a-z0-9-]+):$/gm)];
     assert.deepEqual(
       names.map((m) => m[1]).filter((name) => builds.test(job(name))),
-      ['caddy-image', 'web', 'e2e'],
+      builders,
     );
+  });
+
+  // A required check must fail when one of its parts fails. A skipped job counts as passed, so
+  // the gate job must always run.
+  test('each split required check needs all of its parts and always runs', () => {
+    const gates = {
+      rust: ['rust-test', 'rust-check'],
+      web: ['web-test', 'web-build'],
+      e2e: ['e2e-shard', 'e2e-timing', 'e2e-api'],
+    };
+    for (const [name, parts] of Object.entries(gates)) {
+      const text = job(name);
+      assert.ok(text.includes(`\n    needs: [${parts.join(', ')}]\n`), name);
+      assert.ok(text.includes('\n    if: ${{ always() }}\n'), name);
+      assert.ok(text.includes("RESULTS: ${{ join(needs.*.result, ' ') }}"), name);
+      assert.ok(text.includes('[ "$result" = success ] || exit 1'), name);
+    }
+  });
+
+  // The jobs name the Playwright projects to run, so a new project could run in none of them.
+  test('every end-to-end project runs in a CI job, and no shard is left out', () => {
+    const config = read('apps/web/playwright.config.ts');
+    const projects = [...config.matchAll(/^ {6}name: '([^']+)',$/gm)].map((m) => m[1]);
+    assert.ok(projects.length >= 4);
+    const run = job('e2e-shard') + job('e2e-timing');
+    for (const project of projects) assert.ok(run.includes(`--project=${project}`), project);
+    const shards = /shard: \[([\d, ]+)\]/.exec(job('e2e-shard'))[1].split(', ');
+    assert.deepEqual(
+      shards,
+      shards.map((_, i) => String(i + 1)),
+    );
+    assert.ok(job('e2e-shard').includes(`--shard=\${{ matrix.shard }}/${shards.length}`));
   });
 
   test('no release step overrides the release check (ADR-0014 section 8)', () => {
