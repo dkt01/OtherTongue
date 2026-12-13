@@ -1,6 +1,6 @@
 # Software Factory: Rules for All Agents
 
-This file gives the rules that apply to every agent in `.claude/agents/`. Each agent file refers to this file. Read it before you start work.
+This file gives the rules that apply to every agent in `.claude/agents/`. Before you start work, read the sections that your agent file, your skill or your task names. Read them by section ([Large files and outputs](#large-files-and-outputs)).
 
 The factory works with Claude Code and with Codex. Codex users read [codex.md](codex.md) for setup, tool names and differences.
 
@@ -285,6 +285,18 @@ Each model call sends the full context again. A long context costs more at each 
 3. Give a new agent the bead id, the worktree path, the base branch, and the PR number if one exists. For a fix round, also give the findings to fix. Do not paste what it can read for itself.
 4. Before an author agent ends, it adds a hand-off note to the bead (`bd update <id> --append-notes`). The note has 10 lines or fewer. It says what the agent did, what it tried that failed, and each choice that a later agent must not undo, with the reason.
 5. A new agent in a fix or revision round reads the hand-off notes before it changes a file.
+
+### Large files and outputs
+
+A large file or output is one with more than 20 000 characters. Examples are `docs/factory.md`, `docs/building.md`, `docs/deploy.md`, most specs and most ADRs. These rules limit repeated reads and unchanged context. They do not limit what you must check.
+
+1. Read a large file by section. If you do not know the size, check it first (`wc -c <file>`). Use Grep with line numbers to find the headings or names (`^##` for a doc). Then use Read with `offset` and `limit` for the sections that you need. If you need all of the file, read it one time, in parts.
+2. Do not print a whole large file in the shell, for example with `cat` or `git show <ref>:<path>`. For a file on a branch, run `git show <ref>:<path> > <file in your folder>`. Then use rule 1. In Claude Code, read a range with Read, not with `sed -n`, `head` or `tail`. Codex has no Read tool, so `sed -n '<first>,<last>p'` is its range read ([codex.md](codex.md#run-the-factory)).
+3. When a tool result says `Output too large` and names a file, do not read the whole file. Search it with Grep, then Read the ranges that you need. Read every test failure and error that applies to your work.
+4. For a diff, write it to a file in your folder one time (`gh pr diff <n> > <file>`), or use the file that your brief names. Find the start of each changed file with Grep (`^diff --git`). Read the diff one changed file at a time, with `offset` and `limit`. A reviewer reads every changed line.
+5. Do not read again a range that is still in your context.
+
+A temporary file for rules 2 and 4 is not a change to the project (hard rules 5 and 10). [review-rules.md](review-rules.md) repeats these rules for reviewers.
 
 ### How the human runs sessions
 
