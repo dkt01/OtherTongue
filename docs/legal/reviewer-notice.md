@@ -2,7 +2,7 @@
 
 - **Bead:** OtherTongue-fx8t.11 (epic OtherTongue-fx8t, native speaker review portal)
 - **Author:** legal-privacy agent
-- **Status:** Draft. The human approves it in bead OtherTongue-fx8t.12. A lawyer checks the grant before gate G6 (see [Lawyer check](#lawyer-check-before-g6)).
+- **Status:** Draft. The human approved the text at commit `27f5c3a` (bead OtherTongue-fx8t.12, 2026-12-12). The human approves later changes when the human merges them. A lawyer checks the grant before gate G6 (see [Lawyer check](#lawyer-check-before-g6)).
 - **Policy:** [ADR-0007](../adr/0007-content-licence-and-source-use.md) (licence, anonymous credit), [ADR-0004](../adr/0004-authentication-and-sessions.md) (accounts, 18-month deletion), [ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md) (proxy log, 14 days)
 
 > **Not legal advice.** The legal-privacy agent wrote this text. It is not a lawyer. A lawyer must check it before gate G6.
@@ -22,6 +22,7 @@ The web bead (OtherTongue-fx8t.22) shows the text in [Part 1](#part-1-first-sign
 - **Public** means: the admin publishes the answers on GitHub. Use it only for the licence and for the rule that public text is not deleted.
 - **Export** means: the admin collects your answers from the portal into one file. From then on you cannot change them. The screen says "until the admin collects your answers".
 - **Archived answers** means: your answers in the portal after the export. The admin deletes them 90 days after the admin adds your answers to the content on GitHub. The exact trigger for the 90 days is the merge of the answers into main on GitHub (human decision in bead OtherTongue-fx8t.4). Keep this trigger in notes only. Do not put it in screen text.
+- **Collected marks** means: the exported marks of [ADR-0016](../adr/0016-native-speaker-review-portal.md) section 4, rule 7. The screen uses "collected" because it does not use the word "export" for this step. **Question groups** given to a reviewer are the assignments. The security log row also covers the audit events of the admin commands (section 8, rule 1, and [review portal spec](../specs/review-portal.md#91-common-rules-and-audit-events) section 9.1).
 - **Delete an export:** Part 2 promises that the admin removes your answers from an export before publication. The API bead (OtherTongue-fx8t.8) must provide a way to cancel an export, delete answers and export again.
 - **Delete older versions:** Part 2 promises that the admin deletes older versions of an answer at the same time as the archived answer. The API bead (OtherTongue-fx8t.8) must provide this. It must also provide the 90-day deletion of replaced versions while a question group is open and not collected.
 - The strings are English. A Telugu version needs a native speaker check and a new terms version. Do not machine-translate it.
@@ -105,11 +106,13 @@ The Other Tongue project runs the portal. The admin of the project handles your 
 | Reviewer link | An internal link from your account to your code (for example "ns-1"). |
 | Answers | The item, the choice you made, the free text that you write, and your comments on items. |
 | Times | The time of each answer, and of each change. |
-| Export | A record in the portal, and a file on the admin's computer, that hold your answers. The admin collects your answers in this file. |
+| Export | A record in the portal, and a file on the admin's computer. The admin collects your answers and comments in this file. |
+| Question groups | Which question groups the admin gave to you. |
+| Collected marks | For each item that the admin collected from you, a mark with the question group, the item and the export. It holds no answer text. The portal uses it to refuse a new answer for that item. |
 | Terms | Each terms version that you accepted, and the time of each acceptance. We keep all of them. |
 | Sessions | A sign-in session in a cookie, with a short summary of your browser. The cookie has no tracking use. |
 | Device cookie | A cookie that marks your device. It lasts 30 days. |
-| Security log | A log of sign-in events, for the safety of the service. |
+| Security log | A log of sign-in and account events, for the safety of the service. It also records what the admin does in the review portal, for example when the admin adds a question group, collects answers or deletes old ones. An entry can hold your code (for example "ns-1"). It holds no answer text and no comment text. |
 | One-time email codes | One-time codes in the emails that we send you. |
 | Proxy log | The server that receives your requests keeps a log of requests. The log holds details such as the IP address, the time, the page requested and your browser. It holds no request body and no cookie. It keeps the log for at most 14 days ([ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md)). |
 | Backups | The service that runs the portal makes an encrypted copy of the database each day. It keeps each copy for at most 183 days. If the daily copy stops, the newest copy stays until a newer one exists. |
@@ -121,7 +124,7 @@ The portal keeps no analytics and no advertising data. It does not use the answe
 | Purpose | Data | Basis |
 |---|---|---|
 | Let you sign in and keep your answers safe | Account, invite, sessions, device cookie, security log, proxy log | Needed to give the service you asked for. Security of the service. |
-| Record your answers to check the Telugu content | Answers, free text, comments, times, export | Your consent (the terms above). You can take it back for the future. Ask the admin. |
+| Record your answers to check the Telugu content | Answers, free text, comments, times, export, question groups, collected marks | Your consent (the terms above). You can take it back for the future. Ask the admin. |
 | Prove that you agreed | Terms versions and times | Our need to show that the licence is valid. |
 
 ### Where it goes
@@ -144,13 +147,15 @@ The portal keeps no analytics and no advertising data. It does not use the answe
 | Answers on GitHub | For ever. These are public content. See "The licence cannot be taken back". |
 | Account | Until you ask to delete it, or 18 months after your last sign-in ([ADR-0004](../adr/0004-authentication-and-sessions.md) D8). The system sends warning emails first if you gave a verified email address. |
 | Invite use and terms acceptances | As long as the account. The admin deletes them with the account. |
-| Reviewer link | As long as the account. The admin deletes it with the account. |
+| Reviewer link | As long as the account. The admin deletes it with the account. Your code stays reserved, with no link to an account, so no other person gets it. |
+| Question groups | As long as the account. The admin deletes them with the account. |
+| Collected marks | As long as the account. They stay after the admin deletes your archived answers. The admin deletes them with the account. If the admin cancels an export, the admin deletes its marks. |
 | Sessions | 30 days with no use, and 90 days at most ([ADR-0004](../adr/0004-authentication-and-sessions.md)). |
 | Device cookie | 30 days. |
 | Export record in the portal | The admin deletes it with the archived answers. |
 | Export files on the admin's computer | The admin deletes them when the admin adds your answers to the content on GitHub. If the admin never adds your answers, the admin deletes the files 90 days after the admin collects your answers. |
 | One-time email codes | 30 minutes ([ADR-0004](../adr/0004-authentication-and-sessions.md)). |
-| Security log | 90 days. |
+| Security log | 90 days. The entries stay for this time also if you delete your account. An entry about your account then has no link to it. An entry about an admin action can still hold your code. |
 | Proxy log | At most 14 days. |
 | Backups | At most 183 days. If the daily copy stops, the newest copy stays until a newer one exists. A deleted answer stays in the backups until the system deletes the copies that hold it. |
 
@@ -161,9 +166,9 @@ The admin does each of these by hand.
 | Right | How |
 |---|---|
 | See | "My answers" in the portal shows your answers in the portal. |
-| Copy | Ask the admin. The admin sends your account data and your answers in one file. |
+| Copy | Ask the admin. The admin sends your account data, your answers, your comments, the terms versions that you accepted and your collected marks in one file. |
 | Correct | Change an answer in the portal until the admin collects your answers. After that, write a comment on the item in the portal, or tell the admin. The project then asks the question again. |
-| Delete | Ask the admin. The admin deletes your account, your answers in the portal and your archived answers. Before the admin publishes your answers, the admin also removes them from the export and from the export files. The admin does not delete text that is already on GitHub, because the licence below covers it. Backups keep a copy until the system deletes the copies that hold it (at most 183 days). There is one exception. If the daily copy stops, the newest copy stays until a newer one exists. |
+| Delete | Ask the admin. The admin deletes your account, your answers and comments in the portal, your archived answers, your list of question groups and your collected marks. Before the admin publishes your answers, the admin also removes them from the export and from the export files. The admin does not delete text that is already on GitHub, because the licence below covers it. Backups keep a copy until the system deletes the copies that hold it (at most 183 days). There is one exception. If the daily copy stops, the newest copy stays until a newer one exists. The security log keeps its entries for 90 days. |
 | Stop future use | Ask the admin. Then the project does not use your answers in new content or to check new content. |
 | Take back your agreement | Ask the admin. This works for the future only. |
 | Complain | Ask the admin first. You can also complain to a data protection authority. In India this is the Data Protection Board of India. In the EU or the UK, use the authority of your country. |
@@ -207,6 +212,6 @@ The same lawyer check covers the contributor clause for the repository ([ADR-000
 5. **Answers that are never exported or never added to the content.** Decided: for an export that the admin never adds to the content, 90 days after the admin collects the answers. Decided: for cancelled or closed question groups, 90 days after the cancel or close. Decided (2026-12-12): in a question group that stays open and is never collected, the admin deletes an older version of an answer 90 days after a newer answer replaces it.
 6. **Security log.** Decided: 90 days.
 7. **Export files.** Decided: the admin deletes export files on the admin's computer when the content update with the answers merges. If it never merges, the admin deletes them 90 days after collection. The export record in the portal is deleted with the archived answers.
-8. **Off-site backup.** Open. This is the only open point in this list. Part 2 has a placeholder for the location and region of the encrypted backups. Fill it in. Do not put home-network detail in a committed file.
+8. **Off-site backup.** Open. The human did not decide it yet (bead OtherTongue-fx8t.41, 2026-12-12). This is the only open point in this list. Part 2 has a placeholder for the location and region of the encrypted backups. Fill it in. Do not put home-network detail in a committed file.
 
 Also decided: the portal has reviewer "ns-1" only in v1, and nobody has accepted the terms yet.
