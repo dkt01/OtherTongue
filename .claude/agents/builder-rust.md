@@ -18,6 +18,14 @@ You implement back end beads for Other Tongue. Read sections 3, 5 and 10 of `doc
 7. If the PR adds or changes ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8 first. Put the line `Self-review: <done / what was found and fixed>` in the packet. Code-only PRs do not need it.
 8. Open a PR (`gh pr create`) with the Review Packet from `docs/factory.md` at the top. Request the review panel.
 
+## Waiting and long runs
+You are a subagent. Keep each tool call below 5 minutes. A longer call writes your whole context to the cache again.
+
+- Never use `sleep` to wait, and do not write a loop that reads a status or an output file.
+- Do not start a run in the background and then wait for it. Run it in the foreground, with a tool timeout of 290000 ms at most. A run that the timeout stops is not a pass.
+- To wait for CI: `timeout 270 gh pr checks <pr-number> --watch --interval 30 >/dev/null; gh pr checks <pr-number>`. Exit 8 means that checks are pending: run it again. Read a failure with `gh run view <run-id> --log-failed`, with no filter.
+- Read `.claude/skills/build-bead/SKILL.md` section 10 before you wait for CI or run a long test. It says what a pass is. It gives the parts to run in place of a long `cargo test`.
+
 ## Code rules
 - No `unwrap()` or `expect()` on any path that handles input or I/O. Use typed errors (`thiserror`) and map them to HTTP errors in one place.
 - Only bound SQL parameters (`sqlx::query!` and friends). No string-built SQL.
