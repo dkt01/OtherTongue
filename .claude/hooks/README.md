@@ -16,13 +16,15 @@ The `SessionStart` hook of both tools is `bd-prime.mjs` ([The beads context hook
 
 Each bd command waits for one lock on the beads database. With 8 sessions that started at the same time, plain `bd prime` took 10 seconds at the median. So `bd-prime.mjs` prints the output of `bd prime --hook-json` from a short cache.
 
-- A cached text that is younger than 60 seconds is used as it is. So a session can miss a memory that was saved in the last 60 seconds. `bd memories` always reads the database.
-- If the text is older, one session runs `bd prime`. The sessions that start at the same time wait for its result, for 10 seconds at most. Then they use the older text, or run `bd prime` if there is none.
-- The first start after 60 seconds is as slow as `bd prime`.
-- The cache is `ot-bd-prime.json` in the shared git folder, so all worktrees use it. It holds beads memories. Git never commits it. To force a new text, delete it.
-- If the hook cannot write in the git folder, it runs `bd prime` each time.
+- If the cached text is younger than 60 seconds, the hook prints it and does not run `bd`. So a session can miss a memory that was saved in the last 60 seconds. `bd memories` always reads the database.
+- A session that finds a text older than 60 seconds runs `bd prime` and takes its full time. The sessions that start at the same time wait for its result.
+- If there is an older text, a session waits 10 seconds at most and then prints the older text. If there is no text, it waits until the run ends. After 3 minutes, the lock of the run counts as left over, and a waiting session takes it over.
+- If `bd prime` fails, the hook prints the older text and writes one warning line to stderr. With no older text, the hook fails.
+- The cache is `ot-bd-prime.json` in the main `.git` folder of the repository (`git rev-parse --git-common-dir`), so all worktrees use it. It holds beads memories. Git never commits it. To force a new text, delete it.
+- If the hook cannot write in the git folder, or cannot remove a left-over lock, it runs `bd prime`.
+- A cached text is used only for the same value of `BEADS_DIR`. This is a variable of bd, not of this project, so [docs/configuration.md](../../docs/configuration.md) has no row for it.
 
-Do not run `bd setup claude` or `bd setup codex` to repair this hook. bd knows only its own command text, so `--check` reports the hook as missing, and setup adds a second `SessionStart` hook. If you run setup for another reason, remove the hook that it adds. `npm run test:hooks` fails when there are two.
+Do not run `bd setup claude` or `bd setup codex` to repair this hook. bd knows only its own command text. So `bd setup claude --check` and `bd setup codex --check` report the hook as missing, and setup adds a second `SessionStart` hook. If you run setup for another reason, remove the hook that it adds. `npm run test:hooks` fails when there are two.
 
 ## When a format check runs
 

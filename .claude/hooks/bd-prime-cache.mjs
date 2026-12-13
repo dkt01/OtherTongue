@@ -18,7 +18,7 @@ export const TTL_MS = 60_000;
 export const RUN_LIMIT_MS = 150_000;
 /** A lock that is older than this belongs to a run that was stopped. */
 const STALE_LOCK_MS = RUN_LIMIT_MS + 30_000;
-/** How long to wait for the run of another session. */
+/** How long to wait for the run of another session when there is an older text. */
 const WAIT_MS = 10_000;
 
 /** True if `output` is the JSON that a SessionStart hook can use. */
@@ -44,41 +44,66 @@ export async function cachedPrime({ file, key, run, ttlMs = TTL_MS, waitMs = WAI
       return null;
     }
   };
-  const deadline = Date.now() + waitMs;
+  // A time in the future is not fresh: it would never get old.
+  const fresh = (cache) => {
+    const age = cache ? Date.now() - cache.at : NaN;
+    return age >= 0 && age < ttlMs;
+  };
+  const started = Date.now();
+  let retried = false;
 
   for (;;) {
     const cache = read();
-    if (cache && Date.now() - cache.at < ttlMs) return cache.output;
+    if (fresh(cache)) return cache.output;
 
     try {
       closeSync(openSync(lock, 'wx'));
     } catch (error) {
-      // No write access, for example in a sandbox: use bd directly.
-      if (error.code !== 'EEXIST') return run();
-      try {
-        if (Date.now() - statSync(lock).mtimeMs > STALE_LOCK_MS) {
-          rmSync(lock, { force: true });
+      if (error.code !== 'EEXIST') {
+        // Windows can refuse to open a lock that it is still deleting: try one more time.
+        if (!retried && (error.code === 'EPERM' || error.code === 'EACCES')) {
+          retried = true;
+          await pause();
           continue;
         }
+        // No write access, for example in a sandbox: use bd directly.
+        return run();
+      }
+      let age;
+      try {
+        age = Date.now() - statSync(lock).mtimeMs;
       } catch {
         continue; // The other run ended.
       }
-      if (Date.now() >= deadline) return cache ? cache.output : run();
-      await new Promise((done) => setTimeout(done, 100));
+      if (age > STALE_LOCK_MS) {
+        try {
+          rmSync(lock, { force: true });
+        } catch {
+          return run(); // The lock cannot be removed, so no session can take it.
+        }
+        continue;
+      }
+      // With no older text, wait for the other run: a second run only makes both slower.
+      if (Date.now() - started >= (cache ? waitMs : STALE_LOCK_MS)) {
+        return cache ? cache.output : run();
+      }
+      await pause();
       continue;
     }
 
     try {
       // Another session can finish between the read and the lock.
       const latest = read();
-      if (latest && Date.now() - latest.at < ttlMs) return latest.output;
+      if (fresh(latest)) return latest.output;
       const at = Date.now();
       let output;
       try {
         output = await run();
       } catch (error) {
-        if (latest) return latest.output;
-        throw error;
+        if (!latest) throw error;
+        const reason = String(error.message).split(/\r?\n/)[0];
+        process.stderr.write(`bd-prime: the run failed, so this is an older text: ${reason}\n`);
+        return latest.output;
       }
       if (isContext(output)) save(file, { at, key, output });
       return output;
@@ -88,11 +113,13 @@ export async function cachedPrime({ file, key, run, ttlMs = TTL_MS, waitMs = WAI
   }
 }
 
+const pause = () => new Promise((done) => setTimeout(done, 100));
+
 /** Replace the cache file in one step. A failure only loses the cache. */
 function save(file, cache) {
   const temp = `${file}.${process.pid}.tmp`;
   try {
-    writeFileSync(temp, JSON.stringify(cache));
+    writeFileSync(temp, JSON.stringify(cache), { mode: 0o600 });
     renameSync(temp, file);
   } catch {
     rmSync(temp, { force: true });
