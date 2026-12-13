@@ -1,6 +1,7 @@
 // Read a review batch file (content/review/*.md) into rows, and fill answer cells.
 // Batch file rules: ADR-0008 section 10. The first cell of a row is the row ID.
 // A header that contains the whole word "your" marks an answer column (rule 3).
+import { portalColumns, REFUSED_CATEGORIES, splitChoices } from '../portal-tables.ts';
 
 /** A piece of prose or a heading, copied from the batch file for the email. */
 export interface Block {
@@ -25,6 +26,8 @@ export interface BatchRow {
   /** Index of the answer cell that a reply fills (the only answer column). */
   answerCell: number;
   cells: { header: string; text: string; kind: 'question' | 'guess' | 'other' }[];
+  /** The choices of a row of a portal table (rule P3). Empty for any other row. */
+  choices: string[];
   /** Headings and prose between the previous row and this row. */
   lead: Block[];
   /** The active headings, each with the prose right under it. For a part that starts at this row. */
@@ -42,6 +45,8 @@ export interface Batch {
   skipped: { line: number; text: string }[];
   /** True for an audio batch (`**Batch:** A<n>`). The email tools do not support it. */
   audio: boolean;
+  /** IDs of rows with a category that the review tools refuse (rule P2). */
+  refused: string[];
   /** Headings of tables that have more than one answer column. Not supported. */
   multiAnswer: string[];
   lines: string[];
@@ -86,6 +91,7 @@ export function parseBatch(source: string): Batch {
   const rows: BatchRow[] = [];
   const skipped: { line: number; text: string }[] = [];
   const multiAnswer: string[] = [];
+  const refused: string[] = [];
   const intro: Block[] = [];
   let pending: Block[] = [];
   const stack: { block: Block; prose: Block[] }[] = [];
@@ -157,9 +163,14 @@ export function parseBatch(source: string): Batch {
       continue;
     }
     const open = answerCols.every((c) => clean(parts[c] as string) === '');
+    const portal = portalColumns(header);
+    if (portal && REFUSED_CATEGORIES.includes(clean(parts[portal.category] as string)))
+      refused.push(id);
     const cells = parts.flatMap((p, c) => {
       const text = stripMarkdown(p, true);
       if (c === 0 || answerCols.includes(c) || text === '') return [];
+      // The category is for the portal. The choices are a list of their own.
+      if (c === portal?.category || c === portal?.choices) return [];
       const hd = header?.[c] ?? '';
       const kind = /^(question|situation)$/i.test(hd)
         ? ('question' as const)
@@ -176,19 +187,24 @@ export function parseBatch(source: string): Batch {
       line: i,
       answerCell: answerCols[0] as number,
       cells,
+      // As in the cell: she copies a choice back, and rule P5 compares it with the cell. The
+      // validator refuses Markdown marks here, so there is nothing to strip.
+      choices: portal ? splitChoices(parts[portal.choices] as string) : [],
       lead: pending,
       chain: stack.flatMap((s) => [s.block, ...s.prose]),
     });
     pending = [];
     rowsUnderTop = true;
   }
-  return { title, batchNo, intro, rows, skipped, audio, multiAnswer, lines, eol };
+  return { title, batchNo, intro, rows, skipped, audio, refused, multiAnswer, lines, eol };
 }
 
 /** Why the email tools cannot handle this batch, or undefined when they can. */
 export function unsupportedReason(batch: Batch): string | undefined {
   if (batch.audio)
     return 'This is an audio batch (**Batch:** A<n>). The email tools handle text batches only.';
+  if (batch.refused.length > 0)
+    return `The review tools do not handle rows of the category audio or vulgar yet (rows ${batch.refused.join(', ')}).`;
   if (batch.multiAnswer.length > 0)
     return `A table has more than one answer column (under: ${batch.multiAnswer.join('; ')}). The email tools handle one answer column only.`;
   return undefined;

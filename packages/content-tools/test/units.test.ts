@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { isValidAnswer, parseBatch, rowIdFits } from '../src/batches.ts';
+import { isValidAnswer } from '../src/answers.ts';
+import { parseBatch, rowIdFits } from '../src/batches.ts';
 import {
   hasProvisionalPrefix,
   normalFormProblems,

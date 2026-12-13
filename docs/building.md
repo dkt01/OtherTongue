@@ -467,6 +467,7 @@ Cross-entry checks (they run on the files that passed the checks on each file):
 - Text rules: the text is NFC (Unicode normalization form C, one fixed form for each character sequence). U+200B, U+FEFF, U+200E, U+200F and U+00AD are errors. ZWJ and ZWNJ are warnings. Spacing, allowed characters for each field, `tts_text` letters and casual spelling rules are checked. A language with no text module is an error.
 - Kin rules: path grammar, normal form, sex of W and H steps, prefix against `rel_age_to_speaker`, duplicate meaning, `basis` rules, vocative forms, and unique scripts of kin-term lexemes (H11).
 - Verification: states, role kinds, and evidence. Each evidence row must exist in the batch files of the `review` folder, be answered, and match the reviewer. Coverage with `reopened` and the batch file header lines and row IDs are checked too.
+- Portal tables: the `Category` and `Choices` columns of a text batch file. See [Portal tables](#portal-tables).
 - Sources and regions: author, `url` and deny list, region claims and `region_notes`.
 - Question IDs: a batch or spec ID in `questions` names something that exists. The schema checks the form of the ID. See [Question IDs](#question-ids).
 - Lessons: the track, unit, lesson, note and script item checks. [specs/lessons.md](specs/lessons.md) section 6 lists each error and warning. The akshara rules are in `@othertongue/lang-te/akshara`.
@@ -498,6 +499,32 @@ The syntax tells the kind of an ID ([ADR-0008](adr/0008-content-schema.md) secti
 | Batch, with no batch file for the number | An error if the ID is not in the planned-question table. The table is [specs/kinship.md](specs/kinship.md) section 9, and the validator reads it from the heading `## 9.`. An ID in the table gives a warning, not an error. |
 | Spec: `spec-rom-`, `spec-kin-`, `spec-kbd-` | An error if the part after the prefix is not a whole word in `romanization.md`, `kinship.md` or `keyboard.md` of `docs/specs/`. A `-` is part of a word, so `R1` does not match `R13`, and `K` does not match `K-2`. A part that is a batch question ID is also an error. A document that cannot be read stops the run (exit code 2). |
 | Pending: `pending-*` | No error. The schema pattern is the only check. |
+
+#### Portal tables
+
+A question table of a text batch file can have two more columns, `Category` and `Choices` ([ADR-0008](adr/0008-content-schema.md) section 13, Amendment 2, rules P1 to P6). A table without them stays valid. Audio batch files have their own `Choices` column, and these checks skip them. These checks run with and without a base.
+
+| Rule | What is an error |
+|---|---|
+| P1, columns | A table with only one of the two columns, or with a column twice. A header that is near to one of the two (for example `category`, `Categories` or `Choice`) in a table with an answer column. A table with both columns and not exactly one answer column. A row whose number of cells is not the number of header cells (for example a `\|` that is not escaped). |
+| P2, category | A `Category` cell that is not one of `romanization`, `main-spelling`, `script`, `meaning`, `register`, `alt-word`, `phrase`, `confirm-list`, `kin`, `forms`, `open-question`, `audio` or `vulgar`. The value `audio` is also an error in a text batch file. |
+| P3, choices | Choices are separated by `;`. An `alt-word` or `open-question` row with choices. Another row with fewer than two. A choice that appears twice (case does not count), that is not a valid answer (for example `not sure`, `?`, `-` or an empty choice), that starts with `other:` or `no:`, or that has a `\|` (escaped or not). A choice with a Markdown mark (`*`, a backtick or `[`), or with text that is not NFC ([specs/review-portal.md](specs/review-portal.md) section 3.5, rule 7). |
+
+With `--base`, two more rules apply:
+
+- **Canonical answers (P5).** A cell that your change fills in a row with choices holds one of these texts:
+  - a choice, exactly as written;
+  - `other: <text>`;
+  - `no: <text>`, only if `no` is a choice;
+  - `not sure` or `skipped`, in any case, with or without a final `.`;
+  - `-`.
+
+  The text after `other: ` or `no: ` must be a valid answer. Rows with no choices take free text. A row that is filled in the base is not checked again.
+- **Frozen cells (P6).** `Category` and `Choices` cells follow batch file rule 5, like other question cells. A change to them in a row of the base is an error. A table of the base cannot get the columns, because its header row does not change. Put a new question in a new table or a new batch file.
+
+The table of rule P2 has a "May cover" column. A new evidence item gives a warning (P2), not an error, when `covers` has an aspect that is not in that column for the category of its row. `confirm-list` rows never give it. Check at merge that the answer really covers the aspect.
+
+No check can tell that each row asks for one answer (P4), or that the question cells show the values that the reviewer confirms (P3). The reviewer of the batch checks these.
 
 #### Rules against a base commit
 
@@ -591,6 +618,8 @@ A new evidence item gives a warning (batch file rule 6) when its row holds none 
 - The `script` of the record or of a form.
 - A path of the kin rule.
 - The `script` of a lexeme in `terms` or `candidates`.
+
+A new evidence item can also give the warning of rule P2 ([Portal tables](#portal-tables)).
 
 When you see the warning, check that the row is about the record. A script must match whole aksharas: బావ does not match బావి. A path must stand alone: `B` does not match `eB` or `W.B`. A note has no script and no path, so its new evidence always gives this warning.
 

@@ -1,14 +1,19 @@
 /**
  * Batch file change rules of ADR-0008 section 10, rules 1, 2 and 5, for the text batch files in
  * `content/review/`. Audio batch files (`A<n>`) have their own rules in `audio/check-batch-changes.ts`.
+ * These rules also freeze the `Category` and `Choices` cells (rule P6). The canonical form of a
+ * filled answer cell (rule P5) is checked here too, because only the base shows which cells the
+ * change fills.
  * The repair of a duplicate is not part of these rules: any change of a `**Batch:**` line or of a
  * row ID is an error here. Every compare trims each cell and collapses runs of spaces.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { collapse, isAudio } from './answers.ts';
 import type { BaseTree } from './base.ts';
-import { collapse, isSeparator, splitRow } from './batches.ts';
+import { isSeparator, splitRow } from './batches.ts';
 import type { BatchSet } from './batches.ts';
+import { isCanonicalCell, portalColumns, splitChoices } from './portal-tables.ts';
 import type { Report } from './report.ts';
 
 const SHORT_ID = /^[A-Z][0-9]{1,2}[a-z]?$/;
@@ -65,7 +70,6 @@ const isEmpty = (c: string | undefined) => (c ?? '') === '';
 /** Pad a row to the header length, so a trailing empty cell left out of an open row is the same. */
 const pad = (row: string[], length: number) =>
   row.length >= length ? row : [...row, ...Array<string>(length - row.length).fill('')];
-const isAudio = (batch: string | null) => /^A[0-9]+$/.test(batch ?? '');
 
 type Fail = (field: string, problem: string) => void;
 
@@ -85,7 +89,8 @@ function checkLines(b: Parsed, h: Parsed, fail: Fail): void {
 }
 
 /** Rule 5 for a row that is in the same table at the base. */
-function checkOldRow(id: string, was: string[], row: string[], cols: number[], fail: Fail): void {
+function checkOldRow(id: string, was: string[], row: string[], table: Table, fail: Fail): void {
+  const cols = table.answerCols;
   const field = `row ${id}`;
   if (was.length !== row.length) {
     fail(field, `the number of cells of row ${id} changes (batch file rule 5)`);
@@ -113,6 +118,23 @@ function checkOldRow(id: string, was: string[], row: string[], cols: number[], f
     fail(
       field,
       `a PR that fills the answer cells of row ${id} fills every answer cell of it (batch file rule 5)`,
+    );
+  }
+  checkFilled(id, row, table, fail);
+}
+
+/** Rule P5 for the answer cells that the change fills in a row with choices. */
+function checkFilled(id: string, row: string[], table: Table, fail: Fail): void {
+  const portal = portalColumns(table.header);
+  if (portal === null) return;
+  const choices = splitChoices(row[portal.choices] ?? '');
+  if (choices.length === 0) return;
+  for (const c of table.answerCols) {
+    const cell = row[c] ?? '';
+    if (isEmpty(cell) || isCanonicalCell(cell, choices)) continue;
+    fail(
+      `row ${id}`,
+      `the answer "${cell}" is not canonical: write one of the choices (${choices.join('; ')}), "other: <text>", "no: <text>" (only with the choice no), "not sure", "skipped" or "-" (rule P5)`,
     );
   }
 }
@@ -175,7 +197,7 @@ function checkTable(
   }
   for (const [id, row] of newRows) {
     const was = oldRows.get(id);
-    if (was && old) checkOldRow(id, was, row, old.answerCols, fail);
+    if (was && old) checkOldRow(id, was, row, old, fail);
     else checkNewRow(id, row, table, known.has(id), baseIds, fail);
   }
 }
