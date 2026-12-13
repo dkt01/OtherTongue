@@ -246,7 +246,7 @@ The two uses match in different ways. A quiz marks the learner, so a loose match
 
 Each quiz type sets the `allowRomanized` flag. When it is false, a romanized answer gives `wrong-script` (keyboard.md 6.4, rule 2). Recall quizzes in the Core track allow romanized answers. Typing quizzes in the digital-writing track require script (keyboard.md section 13, Q2).
 
-**Search key.** Status: proposed. The human decides how loose dictionary search is. The key is proposed until bead OtherTongue-6l7.27 records the human's answer.
+**Search key.** Status: accepted. The human accepted the key as written on 2026-12-10 (bead OtherTongue-6l7.27): "I accept the search rule proposals". [dictionary.md](dictionary.md) section 1, H2 records the answer.
 
 The search key applies to a query in Latin letters. Apply these steps in this order, to the query and to each stored Latin spelling:
 
@@ -275,7 +275,7 @@ The search key does not change one vowel into another. `ee` does not match `i`, 
 
 An empty query or an empty key matches nothing.
 
-The dictionary spec (bead OtherTongue-6l7.27) decides these points:
+The [dictionary spec](dictionary.md) decides these points (sections 5 to 7):
 
 - Whether a query must match a whole word or only a prefix.
 - The order of the words inside each group.
