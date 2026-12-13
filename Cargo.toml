@@ -29,3 +29,10 @@ debug = "line-tables-only"
 # Dependencies get no debug info. This saves disk and link memory.
 [profile.dev.package."*"]
 debug = false
+
+# Without optimization, one password hash takes about 1 s. The tests make many hashes.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3

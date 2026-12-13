@@ -91,6 +91,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # the app build number counts the commits (docs/building.md)
+      # The Compose test builds the API image. This build runs beside the next steps, and BuildKit
+      # gives its layers to the build of the Compose test. If it fails, that build shows the error.
+      - name: Start the API image build for the Compose test
+        run: nohup docker build -f apps/api/Dockerfile . >"$RUNNER_TEMP/api-build.log" 2>&1 &
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -134,10 +138,6 @@ jobs:
         run: |
           docker tag caddy-test ot-compose-caddy-test:local
           sh infra/compose-test.sh
-      - name: Test the certificate job
-        run: sh infra/acme/test.sh
-      - name: Test the database backup and restore
-        run: sh infra/backup/test.sh
       - name: Save the tested image
         if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
         run: docker save caddy-test -o caddy-image.tar
@@ -149,6 +149,22 @@ jobs:
           compression-level: 0
           # GitHub allows a re-run for 30 days (ADR-0014 section 5, rule 8).
           retention-days: 30
+
+  # Apart from the Caddy image, so that the two run at the same time.
+  infra-tests:
+    name: Certificate and backup tests
+    needs: release-check
+    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the certificate job
+        run: sh infra/acme/test.sh
+      - name: Test the database backup and restore
+        run: sh infra/backup/test.sh
 
   api-image:
     name: API image (${{ matrix.arch }})
@@ -223,10 +239,8 @@ jobs:
           compression-level: 0
           retention-days: 30
 
-  # Also checks the database and makes the API client. The name stays: the branch
-  # ruleset refers to it.
-  rust:
-    name: Rust (fmt, clippy, test)
+  rust-test:
+    name: Rust tests
     needs: release-check
     if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
     runs-on: ubuntu-latest
@@ -244,23 +258,11 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
-      # Local mail catcher for the mail tests (apps/api/tests/mail_mailpit.rs).
-      mailpit:
-        # Pin by tag and digest. Update by hand (docs/dependencies.md).
-        image: axllent/mailpit:v1.29@sha256:757f22b56c1da03570afdb3d259effe5091018008a81bbedc8158cee7e16fdbc
-        ports: ['1025:1025', '8025:8025']
-        options: >-
-          --health-cmd "/mailpit readyz"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
     env:
       # Compile from the committed .sqlx data, as a machine without a database does.
       SQLX_OFFLINE: 'true'
       # `cargo test`: #[sqlx::test] makes a database for each test, so it needs CREATEDB.
       DATABASE_URL: postgres://postgres:ci-only@localhost:5432/postgres
-      # A role that owns its database and is not a superuser (ADR-0005 section 5).
-      APP_DATABASE_URL: postgres://app:ci-only@localhost:5432/othertongue
       # The Mailpit service. The mail tests fail, not skip, when this is missing and CI is set.
       OT_TEST_SMTP_HOST: 127.0.0.1
     steps:
@@ -270,9 +272,48 @@ jobs:
       # rust-toolchain.toml pins the version; rustup installs it on first use.
       - run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Only main saves, so that pull requests do not fill the 10 GB cache.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo test --locked
+
+  # Also checks the database and makes the API client.
+  rust-check:
+    name: Rust checks (fmt, clippy, API)
+    needs: release-check
+    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        # Pin by tag and digest. Update by hand (docs/dependencies.md).
+        image: postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+        env:
+          POSTGRES_PASSWORD: ci-only # throwaway database on the runner, not a secret
+        ports: ['5432:5432']
+        # -h 127.0.0.1: during first start, the image listens on a socket only.
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      # Compile from the committed .sqlx data, as a machine without a database does.
+      SQLX_OFFLINE: 'true'
+      # A role that owns its database and is not a superuser (ADR-0005 section 5).
+      APP_DATABASE_URL: postgres://app:ci-only@localhost:5432/othertongue
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # rust-toolchain.toml pins the version; rustup installs it on first use.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Only main saves, so that pull requests do not fill the 10 GB cache.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets --locked -- -D warnings
-      - run: cargo test --locked
       # Same version as the sqlx crate. rust-cache keeps the binary.
       - run: cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features postgres
       - name: Create the application role and database
@@ -335,6 +376,26 @@ jobs:
             exit 1
           fi
 
+  # The required check of the branch ruleset. It fails unless every part passed. It must not be
+  # skipped, because GitHub counts a skipped required check as passed: `always()`, and never
+  # `!cancelled()`.
+  rust:
+    name: Rust (fmt, clippy, test)
+    needs: [rust-test, rust-check]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every part passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done
+
   rust-deps:
     name: Rust dependencies (cargo-deny)
     needs: release-check
@@ -378,8 +439,60 @@ jobs:
       - name: App icons match the manifest
         run: node scripts/check-icons.mjs
 
-  e2e:
-    name: End-to-end (Playwright, axe, TTI)
+  # The tests of the stub API, in 4 parts. The 2 projects that measure time are in e2e-timing.
+  # A new Playwright project must go into one of the 2 jobs (scripts/release.test.mjs checks).
+  e2e-shard:
+    name: End-to-end shard ${{ matrix.shard }} of 4
+    needs: release-check
+    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the app build number counts the commits (docs/building.md)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
+      - name: Ensure the Ubuntu apt source
+        run: sudo sh scripts/ensure-apt-source.sh
+      - run: npx playwright install --with-deps chromium firefox
+      # --fully-parallel splits the tests of one file, so that the parts have about equal size.
+      - run: npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=${{ matrix.shard }}/4
+
+  # Alone on a runner and with 1 worker, so that no other test takes CPU time from a measurement.
+  e2e-timing:
+    name: End-to-end timing (fold-time, TTI)
+    needs: release-check
+    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the app build number counts the commits (docs/building.md)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
+      - name: Ensure the Ubuntu apt source
+        run: sudo sh scripts/ensure-apt-source.sh
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1
+
+  e2e-api:
+    name: End-to-end real API
     needs: release-check
     if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
     runs-on: ubuntu-latest
@@ -418,6 +531,10 @@ jobs:
       # rust-toolchain.toml pins the version; rustup installs it on first use.
       - run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: e2e
+          # Only main saves, so that pull requests do not fill the 10 GB cache.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -426,11 +543,28 @@ jobs:
       # Some runners have no Ubuntu apt source, and --with-deps needs it (docs/building.md).
       - name: Ensure the Ubuntu apt source
         run: sudo sh scripts/ensure-apt-source.sh
-      - run: npx playwright install --with-deps chromium firefox
-      # Offline case, axe scan and time-to-interactive budget (docs/building.md).
-      - run: npm run test:e2e
-      # It builds the API, so it runs after the tests that measure time.
+      - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e:api
+
+  # The required check of the branch ruleset. It fails unless every part passed. It must not be
+  # skipped, because GitHub counts a skipped required check as passed: `always()`, and never
+  # `!cancelled()`.
+  e2e:
+    name: End-to-end (Playwright, axe, TTI)
+    needs: [e2e-shard, e2e-timing, e2e-api]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every part passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done
 
   secrets:
     name: Secret scan (gitleaks)
@@ -528,10 +662,16 @@ jobs:
     needs:
       - release-check
       - caddy-image
+      - infra-tests
       - api-image
+      - rust-test
+      - rust-check
       - rust
       - rust-deps
       - web
+      - e2e-shard
+      - e2e-timing
+      - e2e-api
       - e2e
       - secrets
       - content
