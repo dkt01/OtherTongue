@@ -27,15 +27,21 @@
       "source": "te-src-eemaata-time-terrorists",
       "locator": "Narration: a man closes the door",
       "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Everyday commands",
+      "supports": ["existence", "meaning", "form"],
+      "note": "In a phrase that asks to open the door."
     }
   ],
   "note": "Core entry list WRD-15. Seen 6 times as a separate word in five Eemaata stories of December 2026.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

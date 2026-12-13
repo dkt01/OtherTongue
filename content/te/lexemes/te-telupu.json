@@ -32,8 +32,8 @@
   "questions": ["pending-wrd-colour-forms"],
   "note": "Core entry list WRD-31. Seen 2 times as a separate word in five Eemaata stories of December 2026. Before a noun, use the adjective తెల్ల (tella). The same spelling is also a verb meaning to tell (formal).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

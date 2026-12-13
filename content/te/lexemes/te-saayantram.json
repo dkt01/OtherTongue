@@ -26,15 +26,20 @@
       "source": "te-src-eemaata-sakri",
       "locator": "Story dialogue: a deadline for a fee",
       "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Time & days",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "note": "Core entry list WRD-23. Seen 10 times as a separate word in five Eemaata stories of December 2026. The Wiktionary page has the longer written form సాయంత్రము.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

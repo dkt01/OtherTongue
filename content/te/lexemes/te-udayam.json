@@ -27,16 +27,21 @@
       "source": "te-src-eemaata-sakri",
       "locator": "Narration: early morning in a town",
       "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Time & days",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "questions": ["pending-wrd-udayam-podduna"],
   "note": "Core entry list WRD-22. Seen 13 times as a separate word in five Eemaata stories of December 2026. The stories also use పొద్దున and పొద్దున్నే for morning.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

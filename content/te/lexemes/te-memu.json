@@ -28,15 +28,20 @@
       "source": "te-src-eemaata-time-terrorists",
       "locator": "Story dialogue: visitors introduce themselves",
       "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "note": "Core entry list WRD-08. Seen 12 times as a separate word in five Eemaata stories of December 2026. Wiktionary also gives the short form మేం.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

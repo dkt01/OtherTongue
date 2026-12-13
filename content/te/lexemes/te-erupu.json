@@ -33,8 +33,8 @@
   "questions": ["pending-wrd-colour-forms"],
   "note": "Core entry list WRD-29. In five Eemaata stories of December 2026, the adjective ఎర్ర occurs 2 times and ఎర్రటి also occurs. The noun is seen only in the compound ఎరుపురంగు (red colour). Before a noun, use the adjective ఎర్ర (erra).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

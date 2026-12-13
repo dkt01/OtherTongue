@@ -31,15 +31,20 @@
       "source": "te-src-ling-conversation",
       "locator": "Making Plans With People",
       "supports": ["existence", "meaning", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Time & days",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "note": "Core entry list WRD-27. Seen 10 times as a separate word in five Eemaata stories of December 2026.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
