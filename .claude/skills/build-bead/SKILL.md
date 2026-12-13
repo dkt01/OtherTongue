@@ -100,7 +100,7 @@ Choose the builder from the files the bead changes:
 
 Set the Agent tool `description` of EVERY subagent to `<bead> <station> r<N> <agent>`, for example `6l7.42 build r1 builder-web`. Use the stations `design` (section 1, steps 3 and 4), `build`, `fix` and `extend`. See [Subagent description format](../../../docs/building.md#subagent-description-format).
 
-Send the agent: the bead id, the worktree path, and the base branch. Do not paste what it can read for itself. Tell it to end with a hand-off note in the bead (`docs/factory.md` section 10, rule 4). If the bead needs two areas, split it into two beads with `pm` first.
+Send the agent: the bead id, the worktree path, and the base branch. Do not paste what it can read for itself. Tell it to obey section 10 of this file. Tell it to end with a hand-off note in the bead (`docs/factory.md` section 10, rule 4). If the bead needs two areas, split it into two beads with `pm` first.
 
 ## 3b. Author self-review
 This step applies to every PR that adds or changes ADRs, specs, rules or agent or skill prompts. Code-only PRs skip it. Before the first panel run, and before each later one, make the author (the builder, the architect, or you for docs-only beads) do the self-review in `docs/factory.md` section 8. The checks are: cross-references and numbers, each example against its rule, each term as in the sibling ADR or spec, and each new rule against its 3 nearest rules. Check that the builder reports it. For an ADR, also check the decision record, the 400-line limit and the order of sibling ADRs (`docs/factory.md` section 7).
@@ -108,7 +108,7 @@ This step applies to every PR that adds or changes ADRs, specs, rules or agent o
 ## 4. Quality gates
 In the worktree, run every gate that applies. All must pass before the PR opens.
 - In a new worktree, run `npm ci` before the gates so that the JavaScript hooks have their dependencies.
-- Run the commands of the "Check and test" table in `docs/building.md` one at a time, not in parallel.
+- Run the commands of the "Check and test" table in `docs/building.md` one at a time, not in parallel. For a long command, obey section 10.
 - If a gate fails on files that are unchanged from the base, find its cause. File it with `node scripts/tool-debt.mjs file ... --from <id> --blocks` (see `--help`). This makes or updates its bead and adds the blocking dependency. If the cause is a product bug, make a bug bead instead and run `bd dep add <id> <bug-id>`.
   - Normally, fix the problem in that tool-debt bead or bug bead before this PR opens.
   - Exception: if a tool-debt fix is inside the limit of `docs/factory.md` hard rule 3, put it in this PR. Name the tool-debt bead in the PR. When you close your bead, close the tool-debt bead first.
@@ -137,7 +137,7 @@ If the bead changes the UI of `apps/web`, add screenshots to the packet after th
 5. Each layer gets its own panel run and Review Packet. The bottom PR of the stack merges first. Never run `gh stack merge` or `gh pr merge`.
 6. Before `gh stack sync`, `push` or `submit`, follow `docs/stacked-prs.md` rule 8. Write down the number of each PR that is ready. Move every open PR that the command can push to draft. Set the label `agent: working`. Check `gh pr view <n> --json isDraft`. Stop if a PR is not a draft.
 7. `gh stack rebase --upstack` rebases locally and pushes nothing. `gh stack push`, `gh stack sync` and `gh stack submit` push.
-8. After the push, wait for CI. Refresh the packet and record the head SHA.
+8. After the push, wait for CI (section 10). Refresh the packet and record the head SHA.
    - Run the panel again if the rebase needed conflict resolution. Run it again if `git rerere` replayed a resolution. In the output of `gh stack rebase --upstack`, `sync` or `submit`, look for `Resolved '<file>' using previous resolution`.
    - If the panel does not need to run again, return each PR that was ready before the push to `Ready for human review`. Use section 8 step 2.
 9. If sync reports a divergence or a conflict, stop and report. `gh stack rebase --abort` restores all branches.
@@ -145,10 +145,10 @@ If the bead changes the UI of `apps/web`, add screenshots to the packet after th
 
 ## 7. Review panel and fix loop
 1. Run `/review-panel <pr-number>`.
-2. If the verdict is CHANGES REQUESTED, start a new author agent for the fix round. Choose it as in section 3. For a docs-only bead, use a new `general-purpose` agent. For an ADR, use a new architect agent. This also applies to a fix in a lower stack layer. Do not send a message to the earlier agent. Give it the bead id, the worktree path, the base branch, the PR number, and the BLOCKER and MAJOR findings. Also give the MINOR findings that are cheap to fix. Tell it to change only what its task needs, because each additional file can start a reviewer again. Tell it to read the hand-off notes first, and to add its own note at the end. If section 3b applies, tell it to do the self-review too. Re-run the gates. Push. If the bead has a stacked child, fix with section 6, step 10. Do not use a plain push. A parent fix round and the build of its stacked child never overlap.
+2. If the verdict is CHANGES REQUESTED, start a new author agent for the fix round. Choose it as in section 3. For a docs-only bead, use a new `general-purpose` agent. For an ADR, use a new architect agent. This also applies to a fix in a lower stack layer. Do not send a message to the earlier agent. Give it the bead id, the worktree path, the base branch, the PR number, and the BLOCKER and MAJOR findings. Also give the MINOR findings that are cheap to fix. Tell it to change only what its task needs, because each additional file can start a reviewer again. Tell it to obey section 10 of this file. Tell it to read the hand-off notes first, and to add its own note at the end. If section 3b applies, tell it to do the self-review too. Re-run the gates. Push. If the bead has a stacked child, fix with section 6, step 10. Do not use a plain push. A parent fix round and the build of its stacked child never overlap.
 3. Each fix round ends with a new panel run. Panel run 1 is the first panel. Fix round 1 leads to panel run 2, and fix round 2 leads to panel run 3. Do a maximum of 2 fix rounds, unless step 5 extends them.
 4. Panel runs 2 and later check only the fix, with fewer reviewers. [Panel runs 2 and later](../review-panel/SKILL.md#panel-runs-2-and-later) says which reviewers run and what each one gets.
-   - A push after a PASS also needs a panel run (section 1b, step 10). Wait for CI first: run `gh pr checks <pr-number> --watch`. Then collect all the changes: the cheap MINOR fixes, the CI fixes and the changes that the human asked for. Use a new author agent for the changes, as in step 2. Push one time. Then run one panel.
+   - A push after a PASS also needs a panel run (section 1b, step 10). Wait for CI first (section 10). Then collect all the changes: the cheap MINOR fixes, the CI fixes and the changes that the human asked for. Use a new author agent for the changes, as in step 2. Push one time. Then run one panel.
    - Give that panel the next run number. It is not a fix round.
 5. After 2 fix rounds and their panel run, if a BLOCKER or MAJOR remains, do not label `human` yet. Run the `round-extender` agent with the PR number, the bead id and the number of fix rounds done (`docs/factory.md` rule 12). Log its verdict as a bead note (`bd update <id> --append-notes`) and as a PR comment.
    - `EXTEND`: do 1 more fix round with a panel run, as in steps 2 to 4. If a BLOCKER or MAJOR remains, call the agent again. The total is never more than 5 fix rounds.
@@ -158,7 +158,7 @@ If the bead changes the UI of `apps/web`, add screenshots to the packet after th
 
 ## 8. Hand off
 1. Run `/review-packet <pr-number>` again so the packet shows the final panel results.
-2. Check that CI passes on the latest commit (`gh pr checks <pr-number>`). Then mark the PR ready, as `docs/factory.md` section 5 says: `gh pr ready <pr-number>`, swap the label `agent: working` for `ready for human`, and set the packet Status row to `Ready for human review`.
+2. Check that CI passes on the latest commit (section 10, rules 2 and 3). Then mark the PR ready, as `docs/factory.md` section 5 says: `gh pr ready <pr-number>`, swap the label `agent: working` for `ready for human`, and set the packet Status row to `Ready for human review`.
 3. Do not merge. Do not close the bead until the acceptance criteria are met.
 4. Report: PR URL, risk tier, panel verdict, and the "Human, look at these" list.
 5. After the human merges, the orchestrator does rule 8 of `docs/stacked-prs.md`. Then the orchestrator runs `gh stack sync` in each stack worktree where no builder works. Then the orchestrator does rules 9 to 12 of that file. Use the actual worktree path recorded in the bead. For a host-managed worktree, leave cleanup to the host or human; do not remove a different path. If ownership or the path cannot be verified, skip worktree deletion and report it. For a factory-created, non-stacked worktree, verify the recorded path, that it is clean and that no other session uses it. Remove a factory-created stack worktree only after the top PR merges. To remove a verified worktree, use [Remove a worktree folder](../cleanup/SKILL.md#remove-a-worktree-folder). Do not run `git worktree remove` without it: on Windows it can delete files outside the worktree. Run `bd close <id>` when the acceptance criteria are met. `/cleanup` does these steps for all merged PRs.
@@ -170,3 +170,45 @@ If the bead changes the UI of `apps/web`, add screenshots to the packet after th
 3. Run reviewers in the background. Work on other beads while they run.
 4. Tell each reviewer to read the branch with the diff file that the `/review-panel` brief names, or with `git show`. Do not check out the branch, because the working tree is shared.
 5. After a subagent ends, file each `[DEBT]` line of its report (`docs/factory.md` section 4): `node scripts/tool-debt.mjs file ... --from <id>` (see `--help`). Put each value in single quotes. First remove each `'` from the value. This stops the shell from running the text. If the script lists a candidate for the same problem, run `node scripts/bead.mjs <candidate-id>`. This bead already filed it if the candidate has a `discovered-from` link to this bead, or a note `seen again <date> from <id>` with the id of this bead. Then skip it. Do not use `--seen-again` for a repeat from the same bead. `/review-panel` files the lines of its reviewers, so do not file those.
+
+## 10. Wait for CI and long commands
+Each status check reads the whole context again. A subagent loses its cache after 5 minutes on one tool call. So use one blocking command, and obey these rules. They are for every agent.
+
+1. Never use `sleep` or `Start-Sleep` to wait. Do not write a loop that reads a status or an output file. A main session runs a long local command in the background, or with a tool timeout of 600000 ms.
+2. To wait for CI, use this command. The watch prints the whole table at each refresh, so its output is discarded. The second command prints each check with its link.
+   - Main session: run it with the `run_in_background` option of the Bash tool. The harness tells you when it ends. Do other work, or end your turn.
+     ```sh
+     gh pr checks <pr-number> --watch --interval 30 >/dev/null; gh pr checks <pr-number>
+     ```
+   - Subagent: run it in the foreground, with a tool timeout of 290000 ms.
+     ```sh
+     timeout 270 gh pr checks <pr-number> --watch --interval 30 >/dev/null; gh pr checks <pr-number>
+     ```
+   - A tool with no background option uses the subagent form.
+   - The `timeout` form needs Git Bash. In PowerShell, `timeout.exe` is a different program that fails at once. Use this command in PowerShell. A subagent uses a tool timeout of 290000 ms at most. If the tool stops the command, run it again.
+     ```powershell
+     gh pr checks <pr-number> --watch --interval 30 > $null; gh pr checks <pr-number>
+     ```
+3. Read the result:
+   - Exit 0: CI passed only if the head of the PR is your commit (`gh pr view <pr-number> --json headRefOid`) and the list has the jobs of the `CI` workflow, for example `Rust tests` and `Web tests`.
+   - Exit 8: checks are pending. Run the command again.
+   - `no checks reported`: CI did not register yet. Do the next step of your task, then run the command again. If you have no other step, run it again and count it. After 3 such results, run `gh pr view <pr-number> --json mergeable`, and report.
+   - Exit 1 with failed checks: read each failed log with `gh run view <run-id> --log-failed`. The run id is in the link of the check. Do not filter the log.
+4. A subagent keeps each tool call below 5 minutes. Use a tool timeout of 290000 ms at most. Do not start a run in the background and then wait for it. A run that the timeout stops is not a pass. Split it, and run all the parts.
+5. A subagent runs `npm test` as these parts, one call for each. The full run takes about 5 minutes. A split run, here or in rule 6, passes only if every part passes. The wrapper keeps the short [gate output](../../../docs/building.md#gate-output).
+   ```sh
+   gate='npm exec --offline -- node scripts/gate.mjs npm'
+   $gate run test:hooks
+   $gate test -w apps/web
+   $gate test -w packages/lang-te
+   $gate test -w packages/content-tools
+   $gate run test:infra
+   $gate run test:config
+   $gate run test:release
+   $gate run test:scripts
+   ```
+   Set `gate` again in each call, because shell variables do not last. The list must cover `test:ungated` and each workspace `test` script in `package.json`. Also run each part that the list does not have.
+6. Other long runs of a subagent:
+   - End-to-end: run the same projects as CI, with the same `OT_E2E_PORT` prefix as in section 4. CI uses 5 shards. Use 3 here on purpose, because each shard builds the app. Run `npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=<i>/3` for `<i>` 1, 2 and 3. Then run `npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1`. If the timeout stops a shard, use more shards: `--shard=<i>/6`, and run all 6.
+   - Rust: run `cargo test --locked --no-run` first, then `cargo test --locked`. If the timeout stops a compile, run the same command again. Cargo keeps the compiled parts.
+   - If the timeout stops the Rust test run, run these parts, one call for each. They cover each target that `cargo test` builds: `cargo test --locked --lib --bins`, `cargo test --locked --examples`, `cargo test --locked --doc`, and `cargo test --locked --test <name>` for every file `apps/api/tests/<name>.rs`.
