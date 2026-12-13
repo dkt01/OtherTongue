@@ -1,6 +1,6 @@
 # ADR-0017: Render Telugu audio on a local machine and store it in GitHub releases
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-12). The human approved this ADR in chat at gate bead OtherTongue-6l7.170 ("Accept ADR-0017").
 - **Date:** 2026-12-12
 - **Deciders:** Project owner (human approver); architect-backend
 - **Bead:** OtherTongue-6l7.169. The human decides at gate bead OtherTongue-6l7.170.
@@ -188,7 +188,11 @@ O1 keeps ADR-0009 (CI runner). O2 renders at each deploy. O3 is a separate rende
 
 ## For the human at gate OtherTongue-6l7.170
 
-The scope answers are scope input. The human confirms these items at the gate:
+The scope answers are scope input. The human confirms these items at the gate.
+
+**Answered 2026-12-12.** The human accepted this ADR. For item 1, the human decides at G3. For item 5, the human wants the device voice soon (bead OtherTongue-a2gs, which still needs its own ADR).
+
+The items:
 
 1. **Approvals before G3.** Only approved clips count as audio. ADR-0006 D6 rule 4 allows at most 5 % of the audio holders of a strict pack with no audio. Every lesson dialogue line must have audio. So the speaker approves every dialogue line and about 95 % of the other holders before G3: up to about 2 850 of 3 000. With the assumption of section 8, the speaker hears about 4 800 renders, plus the repeat pairs. The human can ship G3 with a gap in the 5 % part only (D6 rule 4 already gives this choice). A dialogue line with no approved clip is rewritten.
 2. **Public and permanent.** Each release is public and immutable. Every render of an import stays public. This includes a render that the speaker never heard or rejected (section 7, rule 3). v1 deletes no audio release that a `stores/` file names, except a takedown by the human (section 6, rule 5).
