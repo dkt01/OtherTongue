@@ -839,7 +839,7 @@ describe('workflow', () => {
 
   // The build number counts the commits, so a shallow clone fails the build (ADR-0015).
   test('every job that builds the web app has a full clone', () => {
-    const builders = ['caddy-image', 'web', 'e2e-shard', 'e2e-timing', 'e2e-api'];
+    const builders = ['caddy-image', 'web-test', 'web-build', 'e2e-shard', 'e2e-timing', 'e2e-api'];
     for (const name of builders) {
       assert.match(
         job(name),
@@ -862,6 +862,7 @@ describe('workflow', () => {
   test('each split required check needs all of its parts and always runs', () => {
     const gates = {
       rust: ['rust-test', 'rust-check'],
+      web: ['web-test', 'web-build'],
       e2e: ['e2e-shard', 'e2e-timing', 'e2e-api'],
     };
     for (const [name, parts] of Object.entries(gates)) {

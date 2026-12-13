@@ -950,8 +950,8 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Migrations apply and revert, `cargo sqlx prepare --check`, API start, OpenAPI document, TypeScript client generation, type check and comparison with the committed client | No | `Rust checks (fmt, clippy, API)` (with a PostgreSQL service) |
 | Mail tests against Mailpit | No | `Rust tests` (with PostgreSQL and Mailpit services) |
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
-| Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web (format, lint, check, test, build)` |
-| Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web (format, lint, check, test, build)` |
+| Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web checks (format, lint, check, build)` |
+| Type checks, Vitest, hook tests, builds, bundle budget, font precache check, content pack precache check | Hook tests only | `Web tests` and `Web checks (format, lint, check, build)` |
 | End-to-end tests (`npm run test:e2e`): offline case, axe scan, home screen, account screen and color choice tests in Chromium and Firefox (Firefox skips the no-network color test) | No | `End-to-end shard 1 of 4` to `4 of 4` |
 | Fold-time guard and TTI budget (also in `npm run test:e2e`) | No | `End-to-end timing (fold-time, TTI)` |
 | End-to-end tests against the real API (`npm run test:e2e:api`) | No | `End-to-end real API` (with PostgreSQL and Mailpit services) |
@@ -960,15 +960,15 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Compose configuration and stack smoke test | No | `Caddy image (amd64)` |
 | Certificate job test with the real ACME client (`sh infra/acme/test.sh`; needs Docker and `openssl`) | No | `Certificate and backup tests` |
 | Database backup and restore test with PostgreSQL and `age` (`sh infra/backup/test.sh`; needs Docker) | No | `Certificate and backup tests` |
-| DNS updater, certificate job and database backup tests (`npm run test:infra`; need `sh`, `curl` and `openssl`) | No | `Web (format, lint, check, test, build)` |
-| Configuration reference check (`npm run test:config`) | No | `Web (format, lint, check, test, build)` |
-| Release script tests (`npm run test:release`) | No | `Web (format, lint, check, test, build)` |
-| Factory script tests (`npm run test:scripts`) | No | `Web (format, lint, check, test, build)` |
+| DNS updater, certificate job and database backup tests (`npm run test:infra`; need `sh`, `curl` and `openssl`) | No | `Web tests` |
+| Configuration reference check (`npm run test:config`) | No | `Web tests` |
+| Release script tests (`npm run test:release`) | No | `Web tests` |
+| Factory script tests (`npm run test:scripts`) | No | `Web tests` |
 | Pack version check against the base commit (`check-base-cli.ts`, run from the repository root) | No | `Content (schema, validate)` |
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | Content rules against the base commit (`npm run content:validate -- --base <git ref>`) | No | `Content (schema, validate)` |
 | Audio rules of ADR-0009 (part of `npm run content:validate`; see [Audio rules](#audio-rules)) | Yes (when a file under `content/` changes, except `content/seed/` and `content/plans/`, or when a file with an audio extension changes outside `spikes/`) | `Content (schema, validate)` |
-| npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web (format, lint, check, test, build)` |
+| npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web checks (format, lint, check, build)` |
 
 ### Release runs
 
@@ -1002,11 +1002,12 @@ Do not rename a job unless you also change the branch ruleset.
 
 ### CI jobs
 
-The slow checks run in several jobs at the same time, so that a run ends sooner. Two required checks are gate jobs: they run no test, and they pass only if every job that they need passed.
+The slow checks run in several jobs at the same time, so that a run ends sooner. Three required checks are gate jobs: they run no test, and they pass only if every job that they need passed.
 
 | Required check | Jobs that it needs |
 |---|---|
 | `Rust (fmt, clippy, test)` | `Rust tests`, `Rust checks (fmt, clippy, API)` |
+| `Web (format, lint, check, test, build)` | `Web tests`, `Web checks (format, lint, check, build)` |
 | `End-to-end (Playwright, axe, TTI)` | `End-to-end shard 1 of 4` to `4 of 4`, `End-to-end timing (fold-time, TTI)`, `End-to-end real API` |
 
 Rules for `ci.yml`:
@@ -1019,7 +1020,7 @@ Rules for `ci.yml`:
 - Only a run on `main` saves the Rust caches, because the repository can keep only 10 GB of caches. A pull request reads them. After a change to `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, the runs of that pull request are slower.
 - `Caddy image (amd64)` starts the API image build early, beside the web build. The Compose test then uses its layers.
 - `Cargo.toml` compiles `argon2` and `blake2` optimized in development and test builds. Without this, the tests with password hashes take much longer.
-- The free GitHub plan runs at most 20 jobs at the same time. One run uses about 19, so runs of two pull requests can wait for each other.
+- The free GitHub plan runs at most 20 jobs at the same time. One run uses up to 18 at the same time, so runs of two pull requests can wait for each other.
 
 ## Reproduce a CI failure on your machine
 

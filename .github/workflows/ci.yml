@@ -419,8 +419,26 @@ jobs:
         with:
           command: check advisories licenses bans sources
 
-  web:
-    name: Web (format, lint, check, test, build)
+  # Apart from the other web checks, because the tests take most of the time.
+  web-test:
+    name: Web tests
+    needs: release-check
+    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the app build number counts the commits (docs/building.md)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  web-build:
+    name: Web checks (format, lint, check, build)
     needs: release-check
     if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
     runs-on: ubuntu-latest
@@ -440,7 +458,6 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run check
-      - run: npm test
       - run: npm run build
       - name: Bundle size budget (initial JS and CSS, gzip) and font precache
         run: node scripts/check-bundle-size.mjs
@@ -448,6 +465,26 @@ jobs:
         run: node scripts/check-precache.mjs
       - name: App icons match the manifest
         run: node scripts/check-icons.mjs
+
+  # The required check of the branch ruleset. It fails unless every part passed. It must not be
+  # skipped, because GitHub counts a skipped required check as passed: `always()`, and never
+  # `!cancelled()`.
+  web:
+    name: Web (format, lint, check, test, build)
+    needs: [web-test, web-build]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every part passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done
 
   # The tests of the stub API, in 4 parts. The 2 projects that measure time are in e2e-timing.
   # A new Playwright project must go into one of the 2 jobs (scripts/release.test.mjs checks).
@@ -678,6 +715,8 @@ jobs:
       - rust-check
       - rust
       - rust-deps
+      - web-test
+      - web-build
       - web
       - e2e-shard
       - e2e-timing
