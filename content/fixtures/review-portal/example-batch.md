@@ -33,7 +33,7 @@ Pick the choice that is right. If none is right, write your own answer. If you s
 
 | # | Word | Question | Category | Choices | Your answer |
 |---|---|---|---|---|---|
-| B901-03 | | Which spelling of the Telugu word for "fish" is right? | script | చాప; చేప | |
+| B901-03 | | Which spelling of the Telugu word for "son" is right? | script | కోడుకు; కొడుకు | |
 | B901-04 | తమ్ముడు | Does this word mean "younger brother"? | meaning | yes; no | |
 | B901-05 | | Which Telugu word do you use for "school"? | alt-word | | |
 | B901-06 | మళ్ళీ కలుద్దాం | Is this a natural and common way to say "let's meet again"? | phrase | yes; no | |
