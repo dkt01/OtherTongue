@@ -19,7 +19,8 @@
       "romanization_iso15919": "gōrlu",
       "romanization_casual": ["gorlu", "goorlu"],
       "search_spellings": ["gorllu"],
-      "gloss_en": ["nails"]
+      "gloss_en": ["nails"],
+      "register": "colloquial"
     },
     {
       "id": "te-gorllu-plural-gollu",
@@ -126,6 +127,10 @@
       {
         "aspect": "forms",
         "targets": ["te-gorllu-plural-gollu", "te-gorllu-oblique"],
+        "revision": 3
+      },
+      {
+        "aspect": "register",
         "revision": 3
       }
     ]

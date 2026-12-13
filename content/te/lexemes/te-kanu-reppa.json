@@ -35,8 +35,8 @@
     {
       "source": "te-src-tewikt-kanureppa",
       "locator": "Meaning and plural sections",
-      "supports": ["existence", "meaning", "form"],
-      "note": "The cover above the eye (the eyelid sense). Plural కనురెప్పలు."
+      "supports": ["existence", "form"],
+      "note": "Describes the cover above the eye (the eyelid), not the eyelash, so it does not support the gloss. Plural కనురెప్పలు."
     }
   ],
   "questions": ["pending-eyelash-eyelid"],

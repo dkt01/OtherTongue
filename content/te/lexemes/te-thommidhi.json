@@ -30,7 +30,7 @@
       "note": "The numeral 9."
     }
   ],
-  "questions": ["pending-te-casual-dh-bh"],
+  "questions": ["spec-rom-R17a"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -45,5 +45,5 @@
     ]
   },
   "revision": 2,
-  "note": "See the note on te-padhi for pending question pending-te-casual-dh-bh (dh versus d in casual Latin spelling)."
+  "note": "The seed spelling writes ద as dh. See the note on te-padhi (spec-rom-R17a)."
 }

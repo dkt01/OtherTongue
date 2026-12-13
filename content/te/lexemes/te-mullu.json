@@ -50,8 +50,8 @@
       "note": "Plural ముళ్లు."
     }
   ],
-  "questions": ["pending-other-plural-thorn"],
-  "note": "Agent knowledge, no source: the word may also mean a pointer or a hand of a clock. The seed gloss \"Thorn\" is not wrong.",
+  "questions": ["pending-other-plural-thorn", "pending-mullu-typing"],
+  "note": "The cited dictionaries give more senses than the seed gloss \"Thorn\": a fishbone, a balance pointer and a clock hand. \"mullu\" is a casual spelling of the singular and of the plural (pending-mullu-typing).",
   "verification": {
     "state": "draft",
     "reviewer": null,

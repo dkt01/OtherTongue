@@ -47,7 +47,7 @@
     }
   ],
   "questions": ["pending-other-before-noun"],
-  "note": "Batch 1 C1: ఒక్కటి and ఒకటి (te-okati) differ only by personal preference or pronunciation.",
+  "note": "Batch 1 C1: ఒక్కటి and ఒకటి (te-okati) differ only by personal preference or pronunciation. The list has no \"okati\", which romanization spec section 6, row 26, also gives: it is the main spelling of ఒకటి (te-okati). R17b asks about double letters.",
   "verification": {
     "state": "draft",
     "reviewer": null,

@@ -36,12 +36,12 @@
     {
       "source": "te-src-wikt-thombai",
       "locator": "Telugu section",
-      "supports": ["existence", "meaning", "form"],
-      "note": "The numeral 90, spelled with భ. No Telugu entry for తొంబై was found."
+      "supports": ["existence", "meaning"],
+      "note": "The numeral 90, spelled తొంభై with భ. It does not have the spelling తొంబై. No Telugu entry for తొంబై was found."
     }
   ],
   "questions": ["pending-te-thombai-variant"],
-  "note": "Question: is తొంభై also used? The script has బ; the seed romanization has \"mb\".",
+  "note": "The script has బ, from the seed list. The one dictionary page that we read has only తొంభై, with భ. Question: which spelling do people write (pending-te-thombai-variant)?",
   "verification": {
     "state": "draft",
     "reviewer": null,
