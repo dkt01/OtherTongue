@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఇరవై",
   "romanization_iso15919": "iravai",
-  "romanization_casual": ["iravai"],
+  "romanization_casual": ["iravai", "iravayi", "iravay", "irawai", "irawayi", "iraway"],
   "gloss_en": ["twenty"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -22,6 +22,12 @@
       "locator": "Numbers.md, row 20",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Iravai."
+    },
+    {
+      "source": "te-src-wikt-iravai",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "The numeral 20."
     }
   ],
   "questions": [],
@@ -30,7 +36,13 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-iravai"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

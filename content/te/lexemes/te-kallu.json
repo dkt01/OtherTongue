@@ -6,6 +6,7 @@
   "script": "కన్ను",
   "romanization_iso15919": "kannu",
   "romanization_casual": ["kannu"],
+  "search_spellings": ["kanu"],
   "gloss_en": ["eye"],
   "part_of_speech": "noun",
   "forms": [
@@ -18,7 +19,20 @@
       "script": "కళ్ళు",
       "romanization_iso15919": "kaḷḷu",
       "romanization_casual": ["kallu"],
-      "gloss_en": ["eyes"]
+      "gloss_en": ["eyes"],
+      "accepted_spellings": ["కళ్లు"]
+    },
+    {
+      "id": "te-kallu-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "కంటి",
+      "romanization_iso15919": "kaṁṭi",
+      "romanization_casual": ["kanti"],
+      "gloss_en": ["eye (before another noun or an ending)"]
     }
   ],
   "register": "neutral",
@@ -31,9 +45,22 @@
       "locator": "Body Parts.md, row Eye",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Kallu."
+    },
+    {
+      "source": "te-src-wikt-kannu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Eye. Plurals కన్నులు, కండ్లు, కళ్ళు and కళ్లు. Derived words start with కంటి."
+    },
+    {
+      "source": "te-src-tewikt-kannu",
+      "locator": "Meaning and plural sections",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Plurals కండ్లు, కళ్ళు and కనులు."
     }
   ],
-  "note": "Batch 1 B1: one eye is కన్ను and కళ్ళు is the plural. The seed row has the plural only.",
+  "note": "Batch 1 B1: one eye is కన్ను and కళ్ళు is the plural. The seed row has the plural only. \"kanu\" is search only, because it is also a spelling of the verb కను (ADR-0008 section 15.1).",
+  "questions": ["pending-other-plural-eye"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -71,8 +98,18 @@
         "aspect": "forms",
         "targets": ["te-kallu-plural"],
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-kallu-oblique"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-kallu-plural", "te-kallu-oblique"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

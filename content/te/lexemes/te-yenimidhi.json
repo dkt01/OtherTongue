@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఎనిమిది",
   "romanization_iso15919": "enimidi",
-  "romanization_casual": ["yenimidhi"],
+  "romanization_casual": ["yenimidhi", "yenimidi", "enimidi", "enimidhi"],
   "gloss_en": ["eight"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -22,16 +22,28 @@
       "locator": "Numbers.md, row 8",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Yenimidhi."
+    },
+    {
+      "source": "te-src-wikt-enimidi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "The numeral 8."
     }
   ],
-  "questions": ["pending-te-casual-dh-bh"],
+  "questions": ["spec-rom-R17a"],
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-yenimidhi"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1,
-  "note": "See the note on te-padhi for pending question pending-te-casual-dh-bh (dh versus d in casual Latin spelling)."
+  "revision": 2,
+  "note": "The seed spelling writes ద as dh. See the note on te-padhi (spec-rom-R17a)."
 }

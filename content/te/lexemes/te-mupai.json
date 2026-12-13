@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ముప్పై",
   "romanization_iso15919": "muppai",
-  "romanization_casual": ["muppai"],
+  "romanization_casual": ["muppai", "muppayi", "muppay"],
   "search_spellings": ["ముపై", "mupai"],
   "gloss_en": ["thirty"],
   "part_of_speech": "numeral",
@@ -23,6 +23,12 @@
       "locator": "Numbers.md, row 30",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Mupai."
+    },
+    {
+      "source": "te-src-wikt-muppai",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "The numeral 30."
     }
   ],
   "questions": ["pending-te-mupai-rom"],
@@ -49,8 +55,13 @@
         "aspect": "romanization",
         "targets": ["te-mupai"],
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-mupai"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

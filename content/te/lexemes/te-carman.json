@@ -5,7 +5,7 @@
   "language": "te",
   "script": "చర్మం",
   "romanization_iso15919": "carmaṁ",
-  "romanization_casual": ["charmam"],
+  "romanization_casual": ["charmam", "carmam"],
   "search_spellings": ["carman"],
   "gloss_en": ["skin"],
   "part_of_speech": "noun",
@@ -19,9 +19,16 @@
       "locator": "Body Parts.md, row Skin",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Carman."
+    },
+    {
+      "source": "te-src-wikt-charmam",
+      "locator": "Telugu section",
+      "supports": ["existence"],
+      "note": "Short form of చర్మము."
     }
   ],
   "note": "Batch 1 A8: the speaker confirmed Charmam. The seed spelling Carman was a typo. It is search only.",
+  "questions": ["pending-other-no-plural"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -36,7 +43,13 @@
         "revision": 2
       }
     ],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-carman"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 2
+  "revision": 3
 }

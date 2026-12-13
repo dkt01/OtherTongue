@@ -5,9 +5,22 @@
   "language": "te",
   "script": "ఆకు",
   "romanization_iso15919": "āku",
-  "romanization_casual": ["aaku"],
+  "romanization_casual": ["aaku", "aku"],
   "gloss_en": ["leaf"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-aaku-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "ఆకులు",
+      "romanization_iso15919": "ākulu",
+      "romanization_casual": ["aakulu", "akulu"],
+      "gloss_en": ["leaves"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -22,6 +35,18 @@
       "locator": "Plants.md, row Leaf",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Aaku."
+    },
+    {
+      "source": "te-src-wikt-aaku",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Leaf; also paper. Plural ఆకులు."
+    },
+    {
+      "source": "te-src-tewikt-aaku",
+      "locator": "Meaning and plural sections",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Part of a plant. Plural ఆకులు."
     }
   ],
   "questions": [],
@@ -30,7 +55,18 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-aaku", "te-aaku-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-aaku-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

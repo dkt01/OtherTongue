@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఏడు",
   "romanization_iso15919": "ēḍu",
-  "romanization_casual": ["edu"],
+  "romanization_casual": ["edu", "eedu", "yedu"],
   "gloss_en": ["seven"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -22,6 +22,12 @@
       "locator": "Numbers.md, row 7",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Eedhu."
+    },
+    {
+      "source": "te-src-wikt-edu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "The numeral 7."
     }
   ],
   "questions": [],
@@ -40,8 +46,14 @@
         "revision": 2
       }
     ],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-eedhu"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 2,
+  "revision": 3,
   "search_spellings": ["eedhu"]
 }

@@ -5,7 +5,7 @@
   "language": "te",
   "script": "మోకాలు",
   "romanization_iso15919": "mōkālu",
-  "romanization_casual": ["mokalu"],
+  "romanization_casual": ["mokalu", "mokaalu"],
   "gloss_en": ["knee"],
   "part_of_speech": "noun",
   "forms": [
@@ -17,8 +17,21 @@
       },
       "script": "మోకాళ్ళు",
       "romanization_iso15919": "mōkāḷḷu",
-      "romanization_casual": ["mokallu"],
-      "gloss_en": ["knees"]
+      "romanization_casual": ["mokallu", "mokaallu"],
+      "gloss_en": ["knees"],
+      "accepted_spellings": ["మోకాళ్లు"]
+    },
+    {
+      "id": "te-mokallu-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "మోకాలి",
+      "romanization_iso15919": "mōkāli",
+      "romanization_casual": ["mokali", "mokaali"],
+      "gloss_en": ["knee (before another noun or an ending)"]
     }
   ],
   "register": "neutral",
@@ -31,6 +44,12 @@
       "locator": "Body Parts.md, row Knee",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Mokallu."
+    },
+    {
+      "source": "te-src-wikt-mokalu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Knee. Plural మోకాళ్లు. A derived phrase starts with మోకాలి."
     }
   ],
   "note": "Batch 1 B4: one knee is మోకాలు and మోకాళ్ళు is the plural. The seed row has the plural only.",
@@ -71,8 +90,18 @@
         "aspect": "forms",
         "targets": ["te-mokallu-plural"],
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-mokallu", "te-mokallu-plural", "te-mokallu-oblique"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-mokallu-plural", "te-mokallu-oblique"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

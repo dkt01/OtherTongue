@@ -5,9 +5,22 @@
   "language": "te",
   "script": "అమ్మాయి",
   "romanization_iso15919": "ammāyi",
-  "romanization_casual": ["ammayi"],
+  "romanization_casual": ["ammayi", "ammaayi", "ammai"],
   "gloss_en": ["girl"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-ammayi-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "అమ్మాయిలు",
+      "romanization_iso15919": "ammāyilu",
+      "romanization_casual": ["ammayilu", "ammaayilu", "ammailu"],
+      "gloss_en": ["girls"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -22,16 +35,43 @@
       "locator": "People.md, row Girl",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Ammayi."
+    },
+    {
+      "source": "te-src-wikt-ammayi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "A little girl. The page gives the plural అమ్మాయులు, which is not used here. No cited page gives అమ్మాయిలు."
+    },
+    {
+      "source": "te-src-tewikt-ammayi",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning"],
+      "note": "Synonyms for a girl. No plural is given."
     }
   ],
-  "questions": ["pending-te-ammayi-abbayi-meaning"],
+  "questions": [
+    "pending-te-ammayi-abbayi-meaning",
+    "pending-other-plural-boy-girl",
+    "pending-other-call-boy-girl"
+  ],
   "note": "Question: is the word also used for \"young woman\", \"daughter\" and as a call word for a girl? The gloss may be too narrow.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-ammayi", "te-ammayi-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-ammayi-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

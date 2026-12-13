@@ -8,6 +8,20 @@
   "romanization_casual": ["mullu"],
   "gloss_en": ["thorn"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-mullu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "ముళ్ళు",
+      "romanization_iso15919": "muḷḷu",
+      "romanization_casual": ["mullu"],
+      "accepted_spellings": ["ముళ్లు"],
+      "gloss_en": ["thorns"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -22,16 +36,39 @@
       "locator": "Plants.md, row Thorn",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Mullu."
+    },
+    {
+      "source": "te-src-wikt-mullu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Thorn; also a fishbone or a clock hand. The page gives the plural ముండ్లు (pending-other-plural-thorn)."
+    },
+    {
+      "source": "te-src-tewikt-mullu",
+      "locator": "Meaning and plural sections",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Plural ముళ్లు."
     }
   ],
-  "questions": [],
-  "note": "Agent knowledge, no source: the word may also mean a pointer or a hand of a clock. The seed gloss \"Thorn\" is not wrong.",
+  "questions": ["pending-other-plural-thorn", "pending-mullu-typing"],
+  "note": "The cited dictionaries give more senses than the seed gloss \"Thorn\": a fishbone, a balance pointer and a clock hand. \"mullu\" is a casual spelling of the singular and of the plural (pending-mullu-typing).",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-mullu-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-mullu-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

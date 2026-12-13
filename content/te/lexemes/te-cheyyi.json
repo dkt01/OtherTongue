@@ -5,10 +5,36 @@
   "language": "te",
   "script": "చెయ్యి",
   "romanization_iso15919": "ceyyi",
-  "romanization_casual": ["cheyyi"],
+  "romanization_casual": ["cheyyi", "cheyi", "cheeyi"],
   "search_spellings": ["చెయ్య"],
-  "gloss_en": ["hand"],
+  "accepted_spellings": ["చేయి"],
+  "gloss_en": ["hand", "arm"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-cheyyi-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "చేతులు",
+      "romanization_iso15919": "cētulu",
+      "romanization_casual": ["chethulu", "chetulu"],
+      "gloss_en": ["hands", "arms"]
+    },
+    {
+      "id": "te-cheyyi-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "చేతి",
+      "romanization_iso15919": "cēti",
+      "romanization_casual": ["chethi", "cheti"],
+      "gloss_en": ["hand (before another noun or an ending)"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -19,10 +45,28 @@
       "locator": "Body Parts.md, row Hand",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Cheyyi."
+    },
+    {
+      "source": "te-src-wikt-cheyyi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Hand. Alternative form చేయి. The page gives the plural చెయ్యులు, which is not used here (pending-other-plural-hand)."
+    },
+    {
+      "source": "te-src-wikt-cheyi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Hand, arm. Plural చేతులు. Derived words start with చేతి."
+    },
+    {
+      "source": "te-src-tewikt-cheyyi",
+      "locator": "Plural section",
+      "supports": ["existence", "form"],
+      "note": "Plural చేతులు."
     }
   ],
-  "questions": ["spec-rom-R13"],
-  "note": "Batch 1 A4: the speaker confirmed చెయ్యి. The seed script చెయ్య was a typo. It is search only. The answer does not say if చేయి is also used (spec-rom-R13).",
+  "questions": ["spec-rom-R13", "pending-other-plural-hand", "pending-other-gloss-wide"],
+  "note": "Batch 1 A4: the speaker confirmed చెయ్యి. The seed script చెయ్య was a typo. It is search only. The answer does not say if చేయి is also used (spec-rom-R13). చేయి is in accepted_spellings while spec-rom-R13 is open.",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -40,8 +84,26 @@
       {
         "aspect": "script",
         "revision": 2
+      },
+      {
+        "aspect": "script",
+        "revision": 3
+      },
+      {
+        "aspect": "meaning",
+        "revision": 3
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-cheyyi", "te-cheyyi-plural", "te-cheyyi-oblique"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-cheyyi-plural", "te-cheyyi-oblique"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

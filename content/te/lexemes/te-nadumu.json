@@ -6,8 +6,29 @@
   "script": "నడుము",
   "romanization_iso15919": "naḍumu",
   "romanization_casual": ["nadumu"],
-  "gloss_en": ["lower back"],
+  "gloss_en": ["lower back", "waist"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-nadumu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "నడుములు",
+      "romanization_iso15919": "naḍumulu",
+      "romanization_casual": ["nadumulu"],
+      "gloss_en": ["waists"]
+    },
+    {
+      "id": "te-nadumu-short",
+      "kind": "short",
+      "script": "నడుం",
+      "romanization_iso15919": "naḍuṁ",
+      "romanization_casual": ["nadum"],
+      "gloss_en": ["lower back", "waist"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,16 +39,37 @@
       "locator": "Body Parts.md, row Lower back",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Nadumu."
+    },
+    {
+      "source": "te-src-wikt-nadumu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Middle; waist. Plural నడుములు. The page does not give the short form నడుం."
     }
   ],
-  "questions": ["pending-nadumu-gloss"],
+  "questions": ["pending-nadumu-gloss", "pending-other-nadumu-short"],
   "note": "Question: does నడుము mean the lower back, the waist, or both?",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-nadumu-plural", "te-nadumu-short"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-nadumu-plural", "te-nadumu-short"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

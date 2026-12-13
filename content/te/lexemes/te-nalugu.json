@@ -5,7 +5,8 @@
   "language": "te",
   "script": "నాలుగు",
   "romanization_iso15919": "nālugu",
-  "romanization_casual": ["nalugu"],
+  "romanization_casual": ["nalugu", "naalugu"],
+  "accepted_spellings": ["నాల్గు"],
   "gloss_en": ["four"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -22,6 +23,12 @@
       "locator": "Numbers.md, row 4",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Nalugu."
+    },
+    {
+      "source": "te-src-wikt-nalugu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The numeral 4. Alternative form నాల్గు."
     }
   ],
   "questions": [],
@@ -30,7 +37,17 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-nalugu"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

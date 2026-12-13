@@ -5,8 +5,9 @@
   "language": "te",
   "script": "డెబ్బై",
   "romanization_iso15919": "ḍebbai",
-  "romanization_casual": ["debbai", "debai"],
+  "romanization_casual": ["debbai", "debai", "debbayi", "debbay", "debbhai"],
   "search_spellings": ["డెభై"],
+  "accepted_spellings": ["డెబ్భై"],
   "gloss_en": ["seventy"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -23,6 +24,12 @@
       "locator": "Numbers.md, row 70",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Debai."
+    },
+    {
+      "source": "te-src-wikt-debbai",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The numeral 70. Alternative form డెబ్భై."
     }
   ],
   "questions": [],
@@ -49,8 +56,17 @@
         "aspect": "romanization",
         "targets": ["te-debai"],
         "revision": 2
+      },
+      {
+        "aspect": "script",
+        "revision": 3
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-debai"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }
