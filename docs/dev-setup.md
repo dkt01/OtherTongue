@@ -40,6 +40,8 @@ node scripts/doctor.mjs
 
 Each line shows `OK`, `WARN` (optional tool missing) or `FAIL` (required tool missing).
 
+If you have a Claude Code settings folder, the last line is `Dispatch`. It compares your default model and effort with the [dispatch pin](factory.md#6-model-tiers). `OK` shows that they are the same. `WARN` shows a difference, or a setting that the script cannot read. This line never causes a failure.
+
 ## 3. Install dependencies and hooks
 
 ```sh

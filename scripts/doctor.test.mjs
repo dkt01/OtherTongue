@@ -1,10 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { DISPATCH_PIN, dispatchLine } from './doctor.mjs';
 
@@ -23,6 +22,8 @@ test('OK when the user default is the pin', () => {
   for (const settings of [
     { model: 'sonnet' },
     { model: 'claude-sonnet-5-5' },
+    { model: 'sonnet[1m]' },
+    { model: 'claude-sonnet-5-5[1m]' },
     // The top-level key does not apply to current models.
     { model: 'sonnet', effortLevel: 'high' },
     // A saved level of a different model does not apply.
@@ -37,12 +38,22 @@ test('WARN when the user default differs', () => {
     { model: 'fable', modelSettings: { 'claude-fable-5-2': { effortLevel: 'high' } } },
     {},
   );
-  assert.match(fable, /^WARN .*model fable, effort high/);
+  assert.match(fable, /^WARN .*model fable/);
   const effort = {
     model: 'sonnet',
     modelSettings: { 'claude-sonnet-5-5': { effortLevel: 'low' } },
   };
-  assert.match(dispatchLine(effort, {}), /^WARN .*model sonnet, effort low/);
+  assert.match(dispatchLine(effort, {}), /^WARN .*effort low/);
+  // An older Sonnet key does not hide the level of the current model.
+  const olderKey = {
+    model: 'sonnet',
+    modelSettings: {
+      'claude-sonnet-4-5': { effortLevel: 'medium' },
+      'claude-sonnet-5-5': { effortLevel: 'high' },
+    },
+  };
+  assert.match(dispatchLine(olderKey, {}), /^WARN .*effort high/);
+  assert.match(dispatchLine({ model: 'claude-sonnet-4-5' }, {}), /^WARN .*model claude-sonnet-4-5/);
   assert.match(dispatchLine({}, {}), /^WARN .*model not set/);
   assert.match(
     dispatchLine({ model: 'sonnet' }, { ANTHROPIC_MODEL: 'opus' }),
@@ -53,24 +64,48 @@ test('WARN when the user default differs', () => {
 
 test('WARN when the environment overrides the pinned effort', () => {
   const settings = { model: 'sonnet' };
-  const line = dispatchLine(settings, { CLAUDE_CODE_EFFORT_LEVEL: 'high' });
-  assert.match(line, /^WARN .*CLAUDE_CODE_EFFORT_LEVEL=high overrides/);
-  const fromSettings = { ...settings, env: { CLAUDE_CODE_EFFORT_LEVEL: 'low' } };
-  assert.match(dispatchLine(fromSettings, {}), /CLAUDE_CODE_EFFORT_LEVEL=low overrides/);
+  const high = { CLAUDE_CODE_EFFORT_LEVEL: 'high' };
+  const overrides = /^WARN .*CLAUDE_CODE_EFFORT_LEVEL=high overrides/;
+  assert.match(dispatchLine(settings, high), overrides);
+  assert.match(dispatchLine(null, high), overrides);
+  assert.match(dispatchLine({ ...settings, env: high }, {}), overrides);
+  assert.match(dispatchLine(settings, {}, [{}, { env: high }]), overrides);
 });
 
-test('--dispatch reads the user settings and prints one line', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'ot-doctor-'));
+test('the variable sets the effective effort', () => {
+  const settings = {
+    model: 'sonnet',
+    modelSettings: { [`claude-sonnet-5-5`]: { effortLevel: 'high' } },
+  };
+  assert.match(dispatchLine(settings, { CLAUDE_CODE_EFFORT_LEVEL: 'medium' }), /^OK /);
+  // A settings file replaces the shell value.
+  const project = [{ env: { CLAUDE_CODE_EFFORT_LEVEL: 'medium' } }];
+  assert.match(dispatchLine(settings, { CLAUDE_CODE_EFFORT_LEVEL: 'high' }, project), /^OK /);
+});
+
+test('--dispatch reads the user and project settings from a path with a space', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ot doctor-'));
   try {
-    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ model: 'fable' }));
-    const env = { ...process.env, CLAUDE_CONFIG_DIR: dir };
+    for (const dir of ['scripts', '.claude', 'user']) mkdirSync(join(root, dir));
+    for (const file of ['package.json', 'scripts/doctor.mjs']) {
+      copyFileSync(new URL(`../${file}`, import.meta.url), join(root, file));
+    }
+    const env = { ...process.env, CLAUDE_CONFIG_DIR: join(root, 'user') };
     delete env.ANTHROPIC_MODEL;
     delete env.CLAUDE_CODE_EFFORT_LEVEL;
-    const script = fileURLToPath(new URL('./doctor.mjs', import.meta.url));
-    const out = execFileSync(process.execPath, [script, '--dispatch'], { env, encoding: 'utf8' });
-    assert.match(out.trim(), /^WARN Dispatch .*model fable/);
-    assert.equal(out.trim().split('\n').length, 1);
+    const run = () =>
+      execFileSync(process.execPath, [join(root, 'scripts', 'doctor.mjs'), '--dispatch'], {
+        env,
+        encoding: 'utf8',
+      }).trim();
+
+    writeFileSync(join(root, 'user', 'settings.json'), JSON.stringify({ model: 'fable' }));
+    assert.match(run(), /^WARN Dispatch .*model fable\)$/);
+
+    const local = { env: { CLAUDE_CODE_EFFORT_LEVEL: 'low' } };
+    writeFileSync(join(root, '.claude', 'settings.local.json'), JSON.stringify(local));
+    assert.match(run(), /^WARN Dispatch .*CLAUDE_CODE_EFFORT_LEVEL=low overrides/);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(root, { recursive: true, force: true });
   }
 });
