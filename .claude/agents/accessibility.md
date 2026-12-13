@@ -90,44 +90,45 @@ Use the Playwright library from a Node script, with Bash. You do not need a brow
 
 **Find the library.** Use a checkout that has `node_modules/@playwright/test` and `node_modules/@axe-core/playwright`: your own, or one that `git worktree list` shows. Do not run `npm ci` or `npm install` in a checkout that you did not make.
 
-**Get the files.** To review a branch that is not checked out, copy its files. Make the folder first. For mockups: `git archive origin/<branch> design | tar -x -C scratchpad/<bead-id>/`.
+**Get the files.** To review a branch that is not checked out, copy its files. Run `git fetch origin` and `mkdir -p scratchpad/<bead-id>` first. For mockups: `git archive origin/<branch> design | tar -x -C scratchpad/<bead-id>/`.
 
-**Write `scratchpad/<bead-id>/render.mjs`** and run `node scratchpad/<bead-id>/render.mjs <checkout> <html file>`. Change the settings for each check.
+**Write `scratchpad/<bead-id>/render.mjs`** and run `node scratchpad/<bead-id>/render.mjs <checkout> <html file> <name> [selector]`. Change the settings for each check, and give each screenshot its own `<name>`.
 
 ```js
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const [checkout, file] = process.argv.slice(2);
+const [checkout, file, name, selector] = process.argv.slice(2);
 const require = createRequire(resolve(checkout, 'package.json'));
-const { chromium } = require('@playwright/test'); // `firefox` also works
+const { chromium: engine } = require('@playwright/test'); // or `firefox: engine`
 const { default: AxeBuilder } = require('@axe-core/playwright');
 
-const browser = await chromium.launch();
+const browser = await engine.launch();
 const context = await browser.newContext({ viewport: { width: 320, height: 640 } });
 const page = await context.newPage();
 await page.goto(pathToFileURL(resolve(file)).href);
 await page.emulateMedia({ colorScheme: 'light', forcedColors: 'none', reducedMotion: 'no-preference', contrast: 'no-preference' });
 console.log('scrollWidth', await page.evaluate(() => document.documentElement.scrollWidth));
 console.log((await new AxeBuilder({ page }).analyze()).violations.map((v) => [v.id, v.nodes.length]));
-await page.screenshot({ path: resolve(import.meta.dirname, 'shot.png'), fullPage: true });
+const target = selector ? page.locator(selector).first() : page; // no selector: the first screen only
+await target.screenshot({ path: resolve(import.meta.dirname, `${name}.png`) });
 await browser.close();
 ```
 
-Open each screenshot with Read.
+Open each screenshot with Read. Keep each image under about 2000 px tall, because Read cannot show a long page clearly. Do not use `fullPage`. To see more, give the selector of one section or screen, or scroll (`page.mouse.wheel`) and take another screenshot.
 
 | Check | Setting |
 |---|---|
 | Reflow (1.4.10) | Width 320. `scrollWidth` must not be more than 320. |
 | 200 % zoom (1.4.4) | Half the normal width: 640 for a 1280 screen. |
-| Themes, `forced-colors`, motion, contrast | The `emulateMedia` values: `dark`, `active`, `reduce`, `more`. |
-| Text spacing (1.4.12) | `page.addStyleTag` with line height 1.5, letter spacing 0.12em, word spacing 0.16em and paragraph spacing 2em, all `!important`. |
+| Themes, `forced-colors`, motion, contrast | `emulateMedia`: `colorScheme: 'dark'`, `forcedColors: 'active'`, `reducedMotion: 'reduce'`, `contrast: 'more'`. For the app's own Dark choice, set `data-theme="dark"` on the root element (`apps/web/src/app.css`). |
+| Text spacing (1.4.12) | `page.addStyleTag` with `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-bottom: 2em !important }`. |
 | Keyboard and focus | `page.keyboard.press('Tab')`, then a screenshot. |
 
-**The running app.** You need a checkout at the head of the PR. If there is one, follow [PR screenshots](../../docs/building.md#pr-screenshots) there. For other states, run the end-to-end tests there (`docs/building.md`, "Check and test"). If there is none, list the check under "Not tested".
+**The running app.** The end-to-end tests and the screenshots command use fixed ports, and write `apps/web/dist-e2e/` in the checkout. Run them only in a checkout at the head of the PR that is your own, or that no other agent uses. Run only one at a time. For the tests, `OT_E2E_PORT` changes the ports (`docs/building.md`, "Check and test"). For screenshots, follow [PR screenshots](../../docs/building.md#pr-screenshots). The tests give only pass or fail, so they do not show a state. To see a state, drive it from a scratch script. If you cannot, list the check under "Not tested".
 
-A render shows desktop Chromium or Firefox on this computer. It is not a test on NVDA, TalkBack or a real phone. If the browser does not start, put the error under "Not tested".
+A render shows desktop Chromium or Firefox on this computer. It is not a test on NVDA, TalkBack or a real phone. If a browser is missing, run `npx playwright install chromium firefox` (`docs/dev-setup.md`). If it still does not start, put the error under "Not tested".
 
 ## Rules
 - Do not change repo files during a review.
