@@ -42,17 +42,6 @@ Each line shows `OK`, `WARN` (optional tool missing) or `FAIL` (required tool mi
 
 If you have a Claude Code settings folder, the last line is `Dispatch`. It compares your default model and effort with the [dispatch pin](factory.md#6-model-tiers). On this line, `OK` shows that they are the same. `WARN` shows a difference, a variable that overrides the pinned effort, or a settings file that the script cannot read. This line never causes a failure.
 
-### Bead session start context
-
-[`/dispatch`](../.claude/skills/dispatch/SKILL.md) starts each Claude Code bead session with `--no-chrome` and `--settings .claude/bead-session.settings.json`. An interactive session does not use them. In a dispatched session, these are off:
-
-- the claude.ai connectors and the artifact tools
-- Claude in Chrome (Playwright stays)
-- the bundled Claude Code skills, and the user and synced skills that the factory does not use
-- the `EnterWorktree` tool, which `CLAUDE.md` forbids in a background session
-
-The project skills, the `gh-stack` and `asd-ste100` skills, and all project hooks stay. A new skill of a user stays in the list until you add it to `skillOverrides` in the file. To give a bead session one of these items again, remove its line from the file.
-
 ## 3. Install dependencies and hooks
 
 ```sh
@@ -98,3 +87,20 @@ claude mcp add --scope local playwright -- npx -y @playwright/mcp@0.0.86 --isola
 - `--isolated` keeps the browser profile in memory, so no cookies stay on disk.
 - `--blocked-origins` stops the browser from opening your local servers. It does not cover private network addresses such as your router. The agents are told never to open them.
 - Without this server, the agents stop after the curl step and list the pages they could not read.
+
+## Bead session start context
+
+[`/dispatch`](../.claude/skills/dispatch/SKILL.md) starts each Claude Code bead session with `--no-chrome` and `--settings .claude/bead-session.settings.json`. An interactive session does not use them. In a dispatched session, these are off:
+
+- the claude.ai connectors and the artifact tools
+- Claude in Chrome (Playwright stays)
+- the bundled Claude Code skills, and the user and synced skills that the factory does not use
+- the `EnterWorktree` tool, which `CLAUDE.md` forbids in a background session
+
+The project skills, the `gh-stack` and `asd-ste100` skills, and all project hooks stay. If you install a new user skill, bead sessions list it until you add it to `skillOverrides` in `.claude/bead-session.settings.json`.
+
+To give bead sessions an item again:
+
+- Claude in Chrome: remove the `--no-chrome` flag from the launch command in the [dispatch skill](../.claude/skills/dispatch/SKILL.md).
+- The bundled skills: remove `disableBundledSkills` from the settings file. They come back only as one group.
+- A different item: remove or change its key in the settings file.

@@ -30,13 +30,43 @@ test('the dispatch launch command passes the pinned model and effort', () => {
   );
 });
 
-test('the bead session settings keep the skills that the factory uses', () => {
-  const settings = JSON.parse(
+const beadSettings = () =>
+  JSON.parse(
     readFileSync(new URL('../.claude/bead-session.settings.json', import.meta.url), 'utf8'),
   );
+
+test('the bead session settings only narrow what a session can do', () => {
+  const settings = beadSettings();
+  const allowed = [
+    'disableClaudeAiConnectors',
+    'disableArtifact',
+    'disableBundledSkills',
+    'enabledPlugins',
+    'skillOverrides',
+    'permissions',
+  ];
+  for (const key of Object.keys(settings)) {
+    assert.ok(allowed.includes(key), key);
+  }
+  assert.deepEqual(Object.keys(settings.permissions), ['deny']);
+  for (const [plugin, value] of Object.entries(settings.enabledPlugins)) {
+    assert.equal(value, false, plugin);
+  }
+  for (const [skill, value] of Object.entries(settings.skillOverrides)) {
+    assert.equal(value, 'off', skill);
+  }
+});
+
+test('the bead session settings keep the skills that the factory uses', () => {
+  const settings = beadSettings();
   const project = readdirSync(new URL('../.claude/skills/', import.meta.url));
   for (const skill of [...project, 'gh-stack', 'asd-ste100']) {
-    assert.notEqual(settings.skillOverrides[skill], 'off', skill);
+    for (const key of Object.keys(settings.skillOverrides)) {
+      assert.ok(key !== skill && !key.endsWith(`:${skill}`), key);
+    }
+    for (const [plugin, enabled] of Object.entries(settings.enabledPlugins)) {
+      assert.ok(enabled || !plugin.startsWith(`${skill}@`), plugin);
+    }
   }
 });
 
