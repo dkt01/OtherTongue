@@ -34,7 +34,7 @@ The files are [option-a.html](option-a.html), [option-b.html](option-b.html) and
 | | [A: List, then page](option-a.html) | [B: Reference hub](option-b.html) | [C: Search everywhere](option-c.html) |
 |---|---|---|---|
 | In one line | A plain dictionary page, then an entry page | One "Reference" place for words and tools | The masthead field is the dictionary |
-| Way to a search from another page | A masthead link that looks like a field. **1 tap** to type, with the decided focus exception | A fourth tab or the same masthead link. **2 taps** to type | The masthead field. **1 tap** to type. Then Enter or "Search" shows the results |
+| Way to a search from another page | A masthead link that looks like a field. **1 tap** to type, with the decided focus exception | A fourth tab: **2 taps** to type. The same masthead link: **2 taps** as drawn, 1 tap with the decided focus exception | The masthead field. **1 tap** to type. Then Enter or "Search" shows the results |
 | Way to the reference tools | 3 links under the search field, and a link on the entry | 3 large tiles on the "Reference" page, and a link on the entry | A "Tools" button next to the field, and a link on the entry |
 | Categories | A list of rows | Tiles | Chips above the results |
 | Layout on desktop | List beside the entry, like home | Cards in 2 columns; entry in 2 columns | 1 wide table-like list; entry in 2 columns |
@@ -111,7 +111,7 @@ Screen 4 draws the `digits` message with the tool link.
 
 **Idea:** words and tools are one place, "Reference", with its own tab.
 
-**Navigation:** the tabs are "Lessons", "Script", "Progress" and "Reference". The hub has the field, 3 tool tiles and category tiles. An entry has jump links to its parts. The masthead link stays on other pages, with the same focus question as A.
+**Navigation:** the tabs are "Lessons", "Script", "Progress" and "Reference". The hub has the field, 3 tool tiles and category tiles. An entry has jump links to its parts. The masthead link stays on other pages, as in A. B was drawn before the focus decision (question 4). With that decision, the masthead link of B also takes 1 tap to type.
 
 **Strengths**
 
@@ -121,7 +121,7 @@ Screen 4 draws the `digits` message with the tool link.
 
 **Weaknesses**
 
-1. It adds a fourth tab, and the tabs were about learning only (uei.42, option C). The tab and the masthead link lead to the same place. Each way needs 2 taps to type.
+1. It adds a fourth tab, and the tabs were about learning only (uei.42, option C). The tab and the masthead link lead to the same place. The tab needs 2 taps to type.
 2. On a phone, the hub is tall: the categories are below 3 large tool tiles. It shows the fewest words on one screen.
 3. Until Phase 4 there are no tools, so "Reference" holds only the dictionary. The tab name then says more than the page has.
 
@@ -143,7 +143,7 @@ Screen 4 draws the `digits` message with the tool link.
 
 1. It is the largest build. One field has 2 behaviors: results while typing in the dictionary, and submit outside it. This needs careful focus, history and keyboard rules.
 2. It is the densest. A row has 2 targets (the word and "Forms"). The chips take 3 rows on a phone before the results.
-3. The tools are inside a menu, so they are easy to miss. The phone masthead with the field and its hint is tall. At 100% text, it is about 160 px on a 360 px wide screen and 265 px on a 320 px wide screen. At 200% text, it is 371 to 431 px. It is taller on a page outside the dictionary.
+3. The tools are inside a menu, so they are easy to miss. The phone masthead with the field and its hint is tall. At 100% text, it is about 160 px on a 360 px wide screen and 265 px on a 320 px wide screen. At 200% text, it is about 371 px on both widths, and up to 402 px on a 360 px wide screen and 431 px on a 320 px wide screen. It is taller on a page outside the dictionary.
 
 **Who it suits:** a confident learner who looks up many words, on a computer or a phone.
 
@@ -167,7 +167,7 @@ All on 2026-12-13, in the chat and on bead 6l7.34. The spec records them as H15 
 | 4 | Does the focus go to the search field on arrival from the masthead link? | "Yes, focus field (Recommended)" |
 | 5 | Borrow a part from B or C? | "Nothing (Recommended)" |
 
-**About question 4.** Rule 7 moved the focus to the `h1` of a new route. The exception moves it to the search field when the learner comes from the masthead link. So a screen reader user starts at the field, not at the heading. iOS opens the keyboard only for a focus that comes from a tap. So the app must focus the field in the tap itself, and a builder must test this on a real iPhone. The exception does not change the look of the link.
+**About question 4.** Rule 7 moves the focus to the `h1` of a new route. The exception moves it to the search field when the learner comes from the masthead link. So a screen reader user starts at the field, not at the heading. iOS opens the keyboard only for a focus that comes from a tap. So the app must focus the field in the tap itself, and a builder must test this on a real iPhone. Bead 6l7.72 chooses how, within the initial JS budget (spec section 11.3, rule 7). The exception does not change the look of the link.
 
 ## Notes for builders
 
