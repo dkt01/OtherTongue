@@ -229,6 +229,7 @@ the installed workspace dependencies.
 | `npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict\|alpha] [--previous-manifest <file>]... [--new-pack <pack id>]... [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build) and [Pack mode and release check](#pack-mode-and-release-check). |
 | `node packages/content-tools/src/pack/check-base-cli.ts <base commit>` | Compares `content/pack-version.json` with the file at the base commit. Run it from the repository root. It exits 1 if a pack entry is removed, a version goes down, a hash changes with no higher version, or a new shipped ID names a version that is not the current version of its pack. It exits 2 if the argument is missing, is not one value, or starts with `-`. It also exits 2 if it cannot read the base. CI runs it in `Content (schema, validate)`. See [Pack version](#pack-version). |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
+| `npm run content:audio-bundle -- --language <id> --store <folder> <key>...` | Makes an audio review batch, the listening list for the speaker and the private map. Not part of CI. See [Audio review bundle](#audio-review-bundle). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
 | `node scripts/check-icons.mjs` | Fails if the manifest lacks a 192, a 512 or a maskable PNG icon, if a listed file is missing or has the wrong size, or if `index.html` has no touch icon. Run after `npm run build`. |
 | `node scripts/check-precache.mjs` | Fails if the service worker precaches a content pack file. Run after `npm run build`. |
@@ -749,6 +750,55 @@ npm run content:audio -- --language te --record <batch-name> --date YYYY-MM-DD
 The request modes read `tools/tts/profiles/<language>.json` from the local `origin/main` Git ref. Fetch `origin` to update that ref. The profile has a `recipe` object with the fixed recipe fields, `default_preset` as a string, and a `presets` object keyed by preset ID. Each preset has `speaker` and `description`. The tool supplies `language_id`, `text`, `tts_text`, `seed`, and `voice`. The audio render workflow bead supplies the production profile. Until then, request modes cannot create keys in the production tree.
 
 `--record` reads the answered file `content/review/<batch-name>.md`. Use the date of the listening session. It prints rows that became negative and commands for holder changes. The shared `content/audio/key-vectors.json` checks key implementations; audio JSON files use the canonical formatting from ADR-0009.
+
+### Audio review bundle
+
+The bundle tool prepares one listening session for the native speaker ([ADR-0009](adr/0009-generated-audio-build-storage-and-pinning.md) section 3, rule 10). It runs without a model or network.
+
+```sh
+npm run content:audio-bundle -- --language te --store <folder> <key> [<key> ...]
+npm run content:audio-bundle -- --language te --store <folder> --keys-file keys.txt
+```
+
+| Argument | Meaning |
+|---|---|
+| `<key>` | The audio key (entry ID) of each clip to review. |
+| `--language <id>` | The language of the keys, for example `te`. |
+| `--keys-file <file>` | A file with more keys, separated by spaces or new lines. |
+| `--store <folder>` | A local folder with the rendition files, each named `<sha256>.<ext>` (`webm`, `m4a`, `ogg` or `opus`). The tool also searches subfolders. It checks each file against its SHA-256. It downloads nothing. |
+| `--reviewer <role id>` | A native speaker in `content/reviewers.json`. The default is `ns-1`. |
+| `--out <folder>` | The folder for the bundle. The default is `review-email-out/<batch name>/` (git ignores it). The tool refuses other folders in the repository. |
+| `--root <content folder>` | The default is `content/`. |
+
+It writes these files:
+
+| File | For | What to do |
+|---|---|---|
+| `content/review/<date>-audio-batch-<n>.md` | The repository | Commit it. The answer cells are empty. |
+| `<out>/send/listening-list.html` | The speaker | One page with all the clips inside it. Send it. |
+| `<out>/send/listening-list.txt` | The speaker | The same list as email text. Paste it into the email body. |
+| `<out>/send/clips/` | The speaker | The clips as separate files, named by clip number. Attach them if the page does not play on the phone. |
+| `<out>/private-map.md` | The human only | Do not send or commit it. It maps each clip number to a row of the batch file. |
+
+The list has the clips in random order, with a clip number and the Telugu text. It has no row ID and no SHA-256. The tool adds 3 repeat pairs. The two copies of a pair are at least 15 clips apart (half the list if it is shorter), but the same text shows twice. Two or more keys for the same text make a set with the note "approve at most one". A batch of `approved` clips only has no repeat pair.
+
+The tool writes nothing and exits with code 1 in these cases:
+
+- A key has no entry, or its status is `generated`, `rejected`, `superseded` or `withdrawn`.
+- A file is not in the store, or does not match its SHA-256.
+- Fewer than 3 clips can repeat (a clip in a set cannot).
+- The text of a key already has an open question in another batch file.
+- An `approved` key comes with another key for the same text.
+- A batch file in `content/review/` has an error.
+- The output folder has files in it. The tool does not replace an old private map, because a list that you sent uses its numbers.
+
+It prints a time estimate of 30 seconds for each clip (a guess, not measured) and a warning above 40 minutes.
+
+When the speaker answers:
+
+1. Fill the answer cells of the batch file as `private-map.md` says. Fill every row. The human does this (ADR-0008 question H12).
+2. Run `npm run content:audio -- --language te --record <batch name> --date <date of the listening session>`.
+3. Commit the batch file and the changed entries in one PR. List each row that the command reports as turned negative, with its clip number and scores.
 
 ### Content pack build
 
