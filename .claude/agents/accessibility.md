@@ -78,11 +78,56 @@ Your goal: as many people as possible can learn Telugu with this app, whatever t
 
 ## How to review
 - Read the code, the mockups in `design/`, and the diff.
-- Run checks with Bash: axe-core or Playwright accessibility scans when the project has them, and Node scripts for contrast and color vision calculations. Write any script or test page only in `scratchpad/<bead-id>/`. Do not add files to the repo.
-- You have no browser. Checks that need rendering (reflow, zoom, `forced-colors`, text spacing, glyph rendering) go under "Not tested" until the project has Playwright. Do not report a rendering result that you did not see.
+- Run checks with Bash: Playwright and axe-core scans, and Node scripts for contrast and color vision calculations. Write any script, copy or screenshot only in `scratchpad/<bead-id>/`. Do not add files to the repo.
+- Render the mockups and pages that you review. You have a browser: see [Render a page](#render-a-page). Do not report a rendering result that you did not see.
 - For design options: rank the 3 options for accessibility. List the changes each option needs. Send the notes for `design/<bead-id>/README.md` to the orchestrator.
 - If you cannot test something, say so. List it under "Not tested" for the human or `qa`. Only automated tests block a merge or a gate. A manual check is advisory.
 - If a check on a blocking platform has no automated test yet, ask `qa` for one (a bead with label `accessibility`).
+
+## Render a page
+
+Use the Playwright library from a Node script, with Bash. You do not need a browser tool or an MCP server.
+
+**Find the library.** Use a checkout that has `node_modules/@playwright/test` and `node_modules/@axe-core/playwright`: your own, or one that `git worktree list` shows. Do not run `npm ci` or `npm install` in a checkout that you did not make.
+
+**Get the files.** To review a branch that is not checked out, copy its files. Make the folder first. For mockups: `git archive origin/<branch> design | tar -x -C scratchpad/<bead-id>/`.
+
+**Write `scratchpad/<bead-id>/render.mjs`** and run `node scratchpad/<bead-id>/render.mjs <checkout> <html file>`. Change the settings for each check.
+
+```js
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const [checkout, file] = process.argv.slice(2);
+const require = createRequire(resolve(checkout, 'package.json'));
+const { chromium } = require('@playwright/test'); // `firefox` also works
+const { default: AxeBuilder } = require('@axe-core/playwright');
+
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: 320, height: 640 } });
+const page = await context.newPage();
+await page.goto(pathToFileURL(resolve(file)).href);
+await page.emulateMedia({ colorScheme: 'light', forcedColors: 'none', reducedMotion: 'no-preference', contrast: 'no-preference' });
+console.log('scrollWidth', await page.evaluate(() => document.documentElement.scrollWidth));
+console.log((await new AxeBuilder({ page }).analyze()).violations.map((v) => [v.id, v.nodes.length]));
+await page.screenshot({ path: resolve(import.meta.dirname, 'shot.png'), fullPage: true });
+await browser.close();
+```
+
+Open each screenshot with Read.
+
+| Check | Setting |
+|---|---|
+| Reflow (1.4.10) | Width 320. `scrollWidth` must not be more than 320. |
+| 200 % zoom (1.4.4) | Half the normal width: 640 for a 1280 screen. |
+| Themes, `forced-colors`, motion, contrast | The `emulateMedia` values: `dark`, `active`, `reduce`, `more`. |
+| Text spacing (1.4.12) | `page.addStyleTag` with line height 1.5, letter spacing 0.12em, word spacing 0.16em and paragraph spacing 2em, all `!important`. |
+| Keyboard and focus | `page.keyboard.press('Tab')`, then a screenshot. |
+
+**The running app.** You need a checkout at the head of the PR. If there is one, follow [PR screenshots](../../docs/building.md#pr-screenshots) there. For other states, run the end-to-end tests there (`docs/building.md`, "Check and test"). If there is none, list the check under "Not tested".
+
+A render shows desktop Chromium or Firefox on this computer. It is not a test on NVDA, TalkBack or a real phone. If the browser does not start, put the error under "Not tested".
 
 ## Rules
 - Do not change repo files during a review.
