@@ -13,17 +13,18 @@ The rules come from [ADR-0008](../../../docs/adr/0008-content-schema.md) section
 
 1. Choose the items. Rank them by doubt. Keep the batch to about 30 minutes of the speaker's time.
 2. Write `content/review/<local date>-<name>-batch.md`. See "The file".
-3. Add the row ID or the group ID to `questions` of each record that a row asks about. The new ID replaces a `pending-*` ID (ADR-0008 section 3). The portal takes its context from these records.
+3. Add the row ID to `questions` of each record that the row asks about. Use the group ID only when each row of the group asks about that record. The new ID replaces a `pending-*` ID (ADR-0008 section 3). The portal takes its context from these records.
 4. Run `git fetch origin`, then `npm run content:validate -- --base origin/main`.
-5. Run `npm run review:email -- <batch file>`. It must finish with no error. It splits the batch into parts of 30 minutes. If the batch is much longer than one part, move the least doubtful rows to the next batch. The command writes to the git-ignored folder `review-email-out/`.
+5. Run `npm run review:email -- <batch file>`. It must finish with no error. It splits the batch into parts of 30 minutes. If it makes more than one part, move the least doubtful rows to the next batch. The command writes to the git-ignored folder `review-email-out/`. A second run stops if a map file exists and the row numbers changed. Add `--force` then, but only if no email of this batch is sent.
 6. Make a bead with label `human` for the batch.
 
 ## The file
 
-- **Header:** the `#` title, then `**Date:**`, then `**Batch:** <n>` and `**Reviewer:** ns-1` on their own lines. `<n>` is an integer that no other batch file uses.
+- **Header:** the `#` title, then `**Date:**`, `**Bead:**`, `**Batch:** <n>` and `**Reviewer:** ns-1`, each on its own line. `<n>` is an integer that no other batch file uses.
+- **Row ID:** `B<n>-` and two or three digits, for example `B901-02`. A sub-answer adds a lower-case letter: `B901-07a`.
 - **Intro:** the prose before the first `##`. Say how to answer. The words must be true on a phone screen and in an email.
 - **Parts:** `##` headings, each with short instructions below it. The portal shows them with each row of the part.
-- **Question tables:** the columns `#`, your question columns, `Why we ask`, `Category`, `Choices` and `Your answer`. The text `Category` and `Choices` is exact. A table has both or neither. Only one header contains the word "your". A table with no doubtful row can leave out `Why we ask`.
+- **Question tables:** the columns `#`, your question columns, `Why we ask`, `Category`, `Choices` and `Your answer`. The text `Category` and `Choices` is exact. A table has both or neither. The header of the answer column contains the word "your". No other header of that table contains it. A table with no doubtful row can leave out `Why we ask`.
 - **For the team:** the last `##` section. It holds the row map (row, record, current value, your proposal) and the "Not asked" list. No table in it has a header with the word "your".
 
 [content/fixtures/review-portal/example-batch.md](../../../content/fixtures/review-portal/example-batch.md) is a complete example.
@@ -33,11 +34,11 @@ The rules come from [ADR-0008](../../../docs/adr/0008-content-schema.md) section
 1. **One answer for each row.** A question with parts gets one row for each part, with a letter suffix: `B3-107a` to `B3-107d` for four spellings, `B3-107e` for the main spelling. The group ID `B3-107` names all of them. Keep a group in one table, in letter order.
 2. **One aspect for each row.** Do not ask about the spelling and the meaning in one row.
 3. **Named choices.** Each "or" question names each option as a choice. Do not use `yes; no` for an "or" question.
-4. **No default.** The current value of the record is one choice with no mark. Do not add a "Current value" or "Our guess" column. Do not name the value that you prefer in a heading, in the instructions or in `Why we ask`. Do not put the current value first by habit: the email shows the file order.
+4. **No default.** In an "or" question, the current value of the record is one choice with no mark. (A `yes; no` row names the value that it asks about, see rule 5.) Do not add a "Current value" or "Our guess" column. Do not name the value that you prefer in a heading, in the instructions or in `Why we ask`. Do not put the current value first by habit: the portal shows the choices in random order, but the email shows the file order.
 5. **Show what the answer confirms.** Each value that the speaker confirms is in the question cells (rule P3). The context that the portal adds from the records is for display only. Evidence never rests on it.
 6. **A row stands alone.** The portal can show one row at a time. Put the Telugu word and the English in the row. Do not write "as above".
 7. **Doubtful rows first.** Give the doubtful row, or one row of its group, a short reason in `Why we ask`. The other rows leave the cell empty. The portal shows a group with a reason first. The email keeps the file order, so put doubtful rows first in the file too.
-8. **A committed row does not change.** The validator refuses a change to a question cell, `Category` or `Choices`. After `review load`, a new question goes in a new batch file.
+8. **A committed row does not change.** The validator refuses a change to each cell except the answer cell, also `Why we ask`, `Category` and `Choices`. After `review load`, a new question goes in a new batch file.
 
 ## Choices cell
 
@@ -70,30 +71,43 @@ In a row with empty choices, the cell holds free text, `not sure`, `skipped` or 
 | `main-spelling` | Which spelling do you type most often? | the spellings |
 | `script` | Is this Telugu spelling right? | the Telugu spellings, or `yes; no` |
 | `meaning` | Is this English meaning right? | `yes; no`, or the meanings |
-| `register` | How formal or casual is this? | `casual; normal; formal; old-fashioned` |
+| `register` | How formal or casual is this? | `casual; normal; formal; bookish; old-fashioned; slang` |
 | `alt-word` | Which Telugu word do you use for this English word? | empty |
 | `phrase` | Is this phrase or lesson line natural and common? If not, what do you say? | `yes; no` |
-| `confirm-list` | Is each item of this list right? Five items at most, one aspect. | `all are right; no` |
+| `confirm-list` | Is this item of a list right? One row for each item, in one group of five items at most, one aspect. | `yes; no` |
 | `kin` | One kin term: the term, its use or its path | named choices |
 | `forms` | Is this form right? | `yes; no` |
 | `open-question` | A free question | empty |
 
-In a record, `casual` is the register `colloquial` and `normal` is `neutral`. Do not use `audio` or `vulgar`: the review tools refuse them until epic OtherTongue-kd8s.
+A `register` row gives all six choices, so the current register of the record is always one of them:
+
+| Choice | `register` in the record |
+|---|---|
+| casual | `colloquial` |
+| normal | `neutral` |
+| formal | `formal` |
+| bookish | `literary` |
+| old-fashioned | `old-fashioned` |
+| slang | `slang` |
+
+Do not use `audio` or `vulgar`: the review tools refuse them until epic OtherTongue-kd8s.
 
 ## Example rows
 
-One row for each category. The spelling rows of one word are one group.
+At least one row for each category. The spelling rows of one word are one group. The items of one confirm list are one group.
 
 | # | Question | Category | Choices | Your answer |
 |---|---|---|---|---|
 | B901-01a | Do people type తాతయ్య ("grandfather") as thathayya? | romanization | yes; no | |
 | B901-01e | Which spelling of తాతయ్య ("grandfather") do you type most often? | main-spelling | tatayya; thathayya; thaathayya; taatayya | |
-| B901-02 | How casual is పర్లేదు ("it is OK")? | register | casual; normal; formal; old-fashioned | |
-| B901-03 | Which spelling of the Telugu word for "grandfather" is right? | script | తాతాయ్య; తాతయ్య | |
+| B901-02 | How formal or casual is పర్లేదు ("it is OK")? | register | casual; normal; formal; bookish; old-fashioned; slang | |
+| B901-03 | Which spelling of the Telugu word for "fish" is right? | script | చాప; చేప | |
 | B901-04 | Does this word mean "younger brother"? (Word: తమ్ముడు) | meaning | yes; no | |
 | B901-05 | Which Telugu word do you use for "school"? | alt-word | | |
 | B901-06 | Is this a natural and common way to say "let's meet again"? (మళ్ళీ కలుద్దాం) | phrase | yes; no | |
-| B901-07 | Are all of these meanings right? (1) అమ్మ: mother. (2) నాన్న: father. (3) ఇల్లు: house. If not, pick no and write the number. | confirm-list | all are right; no | |
+| B901-07a | Does అమ్మ mean "mother"? | confirm-list | yes; no | |
+| B901-07b | Does నాన్న mean "father"? | confirm-list | yes; no | |
+| B901-07c | Does ఇల్లు mean "house"? | confirm-list | yes; no | |
 | B901-08 | A woman talks to her older sister's husband. Does she call him బావ? | kin | yes; she uses it only when she talks about him; no | |
 | B901-09 | Is this the word for more than one కన్ను ("eye")? (కళ్ళు) | forms | yes; no | |
 | B901-10 | Is there a family word that we should add? | open-question | | |
