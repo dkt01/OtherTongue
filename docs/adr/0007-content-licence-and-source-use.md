@@ -1,6 +1,6 @@
 # ADR-0007: Content licence and source-use policy
 
-- **Status:** Accepted (2026-12-05). The human accepted this ADR in chat: "I accept that ADR as well." Amended 2026-12-09: section 4 item 5 (Q10, bead OtherTongue-d55).
+- **Status:** Accepted (2026-12-05). The human accepted this ADR in chat: "I accept that ADR as well." Amended 2026-12-09: section 4 item 5 (Q10, bead OtherTongue-d55; Q11, bead OtherTongue-8cw).
 - **Date:** 2026-12-05
 - **Deciders:** Project owner (human approver); legal-privacy
 - **Bead:** OtherTongue-i3w.9 (proposal). The human decides in OtherTongue-i3w.10.
@@ -136,10 +136,11 @@ Do not copy text, and do not record personal data, from these sources:
 2. **Personal data of private individuals.** Do not record names, handles, profile URLs, photos, phone numbers or locations. For a post by a private individual, keep only the platform, the month and the search terms. Do not quote the post (section 2).
 3. **Content by or about children.** Do not use posts by people who appear to be under 18, or posts about a named child.
 4. **Pirate or unlicensed copies.** Unofficial subtitle sites, leaked scripts, torrent sites, and lyrics sites without a licence. You may cite a film or a song by title. Check a line against an official release (for example the studio's own channel).
-5. **Sites that forbid copying or automated access.** Respect `robots.txt` and the site terms. Read single pages only. Do not bulk-download or scrape a site. Amended 2026-12-09 (Q10), three rules:
+5. **Sites that forbid copying or automated access.** Respect `robots.txt` and the site terms. Read single pages only. Do not bulk-download or scrape a site. Amended 2026-12-09 (Q10 and Q11), four rules:
    - **a. Site that blocks AI crawlers in `robots.txt`.** A site blocks AI crawlers when a `Disallow` in the group for `*` or for a named AI agent covers the cited path, with no more specific `Allow`. The named agents are GPTBot, ClaudeBot, anthropic-ai, CCBot and Google-Extended. For such a site, an agent may read single archived pages (for example Wayback copies), one page for each fact. It must not copy text. It must not fetch the live site with WebFetch, curl, a browser or any other fallback. It may read `robots.txt` itself. If it cannot read `robots.txt` by curl, WebFetch or a Wayback copy, it treats the site as blocking. A real 404 means the site is not blocking. The human accepts the legal risk of this.
    - **b. Omniglot.** Keep the existing citations of Omniglot. Add no new Omniglot fetch and no new Omniglot citation.
    - **c. Site that returns 403 but does not block AI crawlers in `robots.txt`.** The fallbacks of the `fetch-source` skill stay allowed. The skill must read `robots.txt` before any fetch of the live site, including WebFetch.
+   - **d. Ling (ling-app.com) and Omniglot are backup sources only.** Neither can be a primary source. Each can back up a source that is valid without it. Item 5b still applies: add no new Omniglot citation. Existing Omniglot citations stay as backup only. An entry that cites one of them must also cite at least one source that is neither Ling nor Omniglot. A claim in `supports` (for example `meaning` or `register`) that only these two sites support is not proven. This rule sets the weight of the evidence. It does not allow any access or citation that items 5a to 5c or the site terms forbid.
 6. **Copyrighted dictionaries, grammars and textbooks.** Do not copy their entries, definitions, example sentences, romanization tables or word lists. You may use them to check a fact (for example that a word exists or its meaning). Then write the entry in your own words.
 7. **Data with NC or ND terms.** Do not import content under CC BY-NC, CC BY-ND, CC BY-NC-SA or any "research only" terms. These conflict with CC BY-SA 4.0 and with commercial forks. (Meta MMS was dropped for this reason.)
 8. **Machine translation and unreviewed AI text from other sites.** These are not evidence of real use.
@@ -267,6 +268,7 @@ All questions are answered. The human can now accept this ADR, or send it back.
 | Q8 | If the speaker reviews in the app, the server links reviews to an account (personal data under the privacy policy). Content packs carry only `ns-1`. Acceptable? | Yes, with packs that carry only `ns-1`. | "This is acceptable." |
 | Q9 | Brown's dictionary: 1852 first edition (Internet Archive, Public Domain Mark) only, or the 1903 edition after a check? DSAL's 1903 copy is CC BY-NC-ND 2.0 and is excluded. | 1852 only, unless the 1903 check passes. | **Use the 1903 edition only if it is definitively proven public domain. Otherwise use the 1852 edition.** Default: 1852 until the proof in section 4 passes. |
 | Q10 | May agents read sites that block AI crawlers in `robots.txt`, through an archive or curl? (Bead OtherTongue-d55.) | Do not read them. | **No to the recommendation (2026-12-09, chat).** An agent may read single archived pages, one page for each fact, to check a fact. It copies no text. The human accepts the legal risk. Omniglot: keep existing citations, add none. A 403 site that does not block AI crawlers keeps the `fetch-source` fallbacks. See section 4 item 5. |
+| Q11 | May Ling blog pages be cited as fact-check evidence? The Ling terms of service forbid data mining and robots. (Bead OtherTongue-8cw.) | Choose: keep the citations and accept the risk, or remove Ling as a source. | **Backup only (2026-12-09, chat).** Ling cannot be a primary source, like Omniglot, but can back up a valid source. See section 4 item 5d. |
 
 ## Sources checked
 
