@@ -757,6 +757,31 @@ A role ID belongs to one account, and an account has one role ID. No other perso
 
 Exit code 0 means success, also when nothing had to change. 1 means an error, and the message says why. 2 means a wrong argument. Each change writes one log line, `reviewer_granted`, `reviewer_rebound` or `reviewer_revoked`, which shows in your terminal. The event also goes to the security log in the database ([sign-in spec](specs/auth.md#9-security-log)). The security log holds the account ID, not the role ID.
 
+### Load a review set
+
+A review set is one JSON file with the open rows of one batch file ([review portal spec](specs/review-portal.md#3-review-set-json)). The tool `npm run review:set -- <batch file>` (bead OtherTongue-fx8t.15) writes it to `review-email-out/<batch>-set.json`. You load it on the Docker host. No web page loads a set. First [give the reviewer role](#give-and-remove-the-reviewer-role) to the account with the role ID of the `**Reviewer:**` line of the batch file.
+
+1. Copy the set file to the Docker host.
+2. Find the name of the API container, as for an [invite code](#make-an-invite-code).
+3. Load the set. `-i` gives the file to the command on standard input, so do not leave it out.
+
+   ```sh
+   docker exec -i <api container> /usr/local/bin/othertongue-api review load < <batch>-set.json
+   ```
+
+4. The command prints the batch number, the number of items and the role ID. The reviewer sees the set in the portal.
+5. Only if one more reviewer must answer the same set, give that person the role and then the set. `<batch>` is the batch number, for example `900`.
+
+   ```sh
+   docker exec <api container> /usr/local/bin/othertongue-api review assign <batch> <role ID>
+   ```
+
+   Only the answers of the role ID of the `**Reviewer:**` line can fill the cells of the batch file.
+
+Each batch file goes into the portal once. The same file again changes nothing. A changed file of a batch that is loaded is refused, and the loaded set stays. So put a new question in a new batch file. A load also fails when another loaded set has the batch number, or when no account with the role `reviewer` has the role ID. An error names the field of the file and the problem.
+
+Exit codes are as for the [reviewer commands](#give-and-remove-the-reviewer-role). Each change writes one log line, `review_set_loaded` or `review_assigned`, which shows in your terminal. The event also goes to the table `review_audit_events` in the database. It holds the batch number and the role ID, and no account ID.
+
 ## Minimum app build
 
 `OT_MIN_APP_BUILD` is the oldest app build that the API accepts ([ADR-0015](adr/0015-api-versioning.md) section 4). A request from a lower build gets `400 update_required`, and the app will show "Update needed" (bead OtherTongue-uei.70). If the variable is not set, the API accepts every build. Raise it only to force users off a build that you cannot support. The format and the check are in [configuration.md](configuration.md#api) and [App build check](building.md#app-build-check).
