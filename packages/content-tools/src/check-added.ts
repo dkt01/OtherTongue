@@ -150,15 +150,18 @@ export function checkAdded(
       );
     }
     const row = checkCitedRow(item, batches, fail);
-    const allowed = CATEGORY_ASPECTS.get(row?.category ?? '');
-    const outside = allowed ? item.covers.filter((aspect) => !allowed.includes(aspect)) : [];
-    if (outside.length > 0) {
-      report.warn(
-        file,
-        rec.id,
-        `verification.evidence[${i}].covers`,
-        `row ${item.item} of batch ${item.batch} has the category "${row?.category}", which may cover ${allowed?.join(', ') || 'no aspect'}; check ${outside.join(', ')} (rule P2)`,
-      );
+    const category = row?.category ?? '';
+    const allowed = CATEGORY_ASPECTS.get(category);
+    if (allowed) {
+      const outside = item.covers.filter((aspect) => !allowed.includes(aspect));
+      if (outside.length > 0) {
+        report.warn(
+          file,
+          rec.id,
+          `verification.evidence[${i}].covers`,
+          `row ${item.item} of batch ${item.batch} has the category "${category}", which may cover ${allowed.join(', ') || 'no aspect'}; check ${outside.join(', ')} (rule P2)`,
+        );
+      }
     }
     if (row && !rowNamesRecord(row, rec, corpus)) {
       report.warn(

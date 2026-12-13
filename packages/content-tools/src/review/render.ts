@@ -14,7 +14,8 @@ export interface Email {
   last: number;
 }
 
-type Item = Block | { kind: 'row'; n: number; lines: string[] } | { kind: 'rule' };
+type Item =
+  Block | { kind: 'row'; n: number; lines: string[]; choices: string[] } | { kind: 'rule' };
 
 const TELUGU = /[\u0C00-\u0C7F]/;
 
@@ -38,11 +39,16 @@ function rowLines(row: BatchRow): string[] {
     else if (TELUGU.test(c.text)) out.push(`${label}:`, `   ${c.text}`);
     else out.push(`${label}: ${c.text}`);
   }
-  // "(1)", not "1.": review:parse reads "1." at the start of a line as the answer to question 1.
-  if (row.choices.length > 0)
-    out.push('Choices:', ...row.choices.map((c, i) => `   (${i + 1}) ${c}`));
   return out;
 }
+
+/** "(1)", not "1.": review:parse reads "1." at the start of a line as the answer to question 1. */
+function choiceLines(choices: string[]): string[] {
+  return choices.map((c, i) => `(${i + 1}) ${c}`);
+}
+
+const hasNoChoice = (rows: BatchRow[]) =>
+  rows.some((r) => r.choices.some((c) => c.toLowerCase() === 'no'));
 
 export function splitByTime(rows: BatchRow[], maxMinutes: number): BatchRow[][] {
   const groups: BatchRow[][] = [];
@@ -82,22 +88,29 @@ function exampleNumbers(total: number): number[] {
 }
 
 /** What to write for a row with choices. Only for a part that has such a row. */
-function choicesHowTo(rows: BatchRow[]): Item[] {
-  const choices = rows.flatMap((r) => r.choices);
-  if (choices.length === 0) return [];
-  const no = choices.some((c) => c.toLowerCase() === 'no')
-    ? ' If you answer no, you can add your reason like this: no: your reason.'
-    : '';
-  return [
+function choicesHowTo(rows: BatchRow[], total: number): Item[] {
+  if (rows.every((r) => r.choices.length === 0)) return [];
+  const [a, b] = exampleNumbers(total) as [number, number, number, number];
+  const out: Item[] = [
     {
       kind: 'p',
-      text: `Some questions have numbered choices. Write the words of your choice, not its number. If no choice fits, write: other: and then your answer.${no}`,
+      text: 'Some questions have numbered choices. Write the words of your choice, not its number. You can copy them from the list.',
     },
+    { kind: 'p', text: 'If no choice fits, write a line like this example.' },
+    { kind: 'li', text: `${a}: other: I say something else` },
   ];
+  if (hasNoChoice(rows))
+    out.push(
+      { kind: 'p', text: 'If you answer no and give a reason, write a line like this example.' },
+      { kind: 'li', text: `${b}: no: we say కొడుకు` },
+    );
+  return out;
 }
 
-function howToAnswer(total: number): Item[] {
+function howToAnswer(rows: BatchRow[], total: number): Item[] {
   const [a, b, c, d] = exampleNumbers(total) as [number, number, number, number];
+  // A row with the choice "no" takes "no: <reason>" only (rule P5), so the example shows that form.
+  const no = hasNoChoice(rows) ? 'no:' : 'no,';
   return [
     { kind: 'h', level: 1, text: 'HOW TO ANSWER' },
     {
@@ -105,7 +118,7 @@ function howToAnswer(total: number): Item[] {
       text: 'Press Reply. Write the number of the question, a colon, then your answer. Put one answer on each line. These numbers are only examples:',
     },
     { kind: 'li', text: `${a}: yes` },
-    { kind: 'li', text: `${b}: no, it is కొడుకు` },
+    { kind: 'li', text: `${b}: ${no} it is కొడుకు` },
     { kind: 'li', text: `${c}: not sure` },
     { kind: 'li', text: `${d}: skip` },
     {
@@ -138,7 +151,7 @@ function partItems(
       kind: 'p',
       text: 'The numbers continue in the other parts. Each part is separate.',
     });
-  items.push(...howToAnswer(total), ...choicesHowTo(rows));
+  items.push(...howToAnswer(rows, total), ...choicesHowTo(rows, total));
   const intro = batch.intro.filter((b) => !SKIP_INTRO.test(b.text));
   if (part.part > 1 && intro.some((b) => /\bpart [A-D]\b/i.test(b.text)))
     items.push({
@@ -156,7 +169,7 @@ function partItems(
         seen.add(b);
         items.push(b);
       }
-    items.push({ kind: 'row', n: r.number, lines: rowLines(r) });
+    items.push({ kind: 'row', n: r.number, lines: rowLines(r), choices: r.choices });
   });
   return items;
 }
@@ -170,9 +183,26 @@ function toText(items: Item[]): string {
     else if (it.kind === 'h') out.push('', it.level === 1 ? it.text : `== ${it.text} ==`);
     else if (it.kind === 'p') out.push('', it.text);
     else if (it.kind === 'li') out.push(`- ${it.text}`);
-    else if (it.kind === 'row') out.push('', `Question ${it.n}`, ...it.lines);
+    else if (it.kind === 'row') {
+      out.push('', `Question ${it.n}`, ...it.lines);
+      if (it.choices.length > 0)
+        out.push('Choices:', ...choiceLines(it.choices).map((c) => `   ${c}`));
+    }
   }
   return out.join('\n');
+}
+
+function htmlRow(row: Extract<Item, { kind: 'row' }>): string[] {
+  const lines = row.choices.length > 0 ? [...row.lines, 'Choices:'] : row.lines;
+  const head = `<p><b>Question ${row.n}</b><br>${lines.map(htmlText).join('<br>')}</p>`;
+  if (row.choices.length === 0) return [head];
+  // The numbers are in the text, so the list has no markers of its own.
+  return [
+    head,
+    '<ul style="list-style:none;padding-left:1em">',
+    ...choiceLines(row.choices).map((c) => `<li>${htmlText(c)}</li>`),
+    '</ul>',
+  ];
 }
 
 function toHtml(items: Item[]): string {
@@ -191,8 +221,7 @@ function toHtml(items: Item[]): string {
       if (!inList) out.push('<ul>');
       inList = true;
       out.push(`<li>${htmlText(it.text)}</li>`);
-    } else if (it.kind === 'row')
-      out.push(`<p><b>Question ${it.n}</b><br>${it.lines.map(htmlText).join('<br>')}</p>`);
+    } else if (it.kind === 'row') out.push(...htmlRow(it));
   }
   if (inList) out.push('</ul>');
   return out.join('\n');

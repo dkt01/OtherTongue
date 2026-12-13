@@ -8,10 +8,16 @@ The batch files are in `content/review/`. The rules for them are in [ADR-0008](a
 
 A table with the `Category` and `Choices` columns ([ADR-0008](adr/0008-content-schema.md) section 13, Amendment 2) works by email too.
 
-- `review:email` shows the choices of a row as a list, numbered `(1)`, `(2)` and so on. It does not show the category. The email asks her to write the words of her choice, not its number.
+- `review:email` shows the choices of a row as a list, numbered `(1)`, `(2)` and so on. It does not show the category. The email asks her to write the words of her choice, not its number, and says that she can copy them. It shows an example line for `other:`, and one for `no:` if a choice is `no`.
+- A choice is plain NFC text, with no Markdown mark (`*`, a backtick or `[`). The email shows it as it is in the file. The validator refuses other choices, so run it before you send the email.
 - `review:email` and `review:parse` refuse a batch that has a row of the category `vulgar` or `audio` (exit code 2).
 - `review:parse` reads the reply as for any table. It does not check the answer against the choices, and it does not change it (except `skip`). For example, `Yes`, `ok` or `2` stays as she wrote it.
-- A filled cell of a row with choices must be canonical (rule P5): a choice exactly as written, `other: <her text>`, `no: <her reason>`, `not sure`, `skipped` or `-`. So before you commit, edit each other cell into this form. Keep her words in the text after `other: ` or `no: `. Then run `npm run content:validate -- --base origin/main`, which lists each cell that is not canonical.
+- A filled cell of a row with choices must be canonical (rule P5). It holds one of these texts:
+  - a choice, exactly as written;
+  - `other: <her text>`;
+  - `no: <her reason>`, only if `no` is a choice;
+  - `not sure`, `skipped` or `-`.
+- So before you commit, edit each cell that has another form. Keep her words in the text after `other: ` or `no: `. Then run `git fetch origin` and `npm run content:validate -- --base origin/main`. The validator lists each cell that is not canonical.
 - A row that is already filled, by email or from the portal, is listed as already answered and is not changed (rule P10).
 
 ## Who does what
@@ -65,7 +71,7 @@ A table with the `Category` and `Choices` columns ([ADR-0008](adr/0008-content-s
    - Run the same command with `--write` in place of `--patch`. It fills the answer cells, only of rows that are open. Then run `git diff content/review/` and check the change. `--write` refuses when there are unreadable lines or rows answered twice (fix the reply file first), when the batch file has uncommitted changes (commit them first, or add `--force`), and when `CLAUDECODE` is set.
    - Or save the patch to a file and run `git apply`.
 
-8. **Commit.** Run `npm run format:check` and `npm run content:validate -- --base origin/main`. Then commit the batch file in a PR that you open yourself.
+8. **Commit.** Run `git fetch origin`. Then run `npm run format:check` and `npm run content:validate -- --base origin/main`. Then commit the batch file in a PR that you open yourself.
    - For a row that she did not answer, write `-` in the answer cell (ADR-0008 section 10, batch file rule 4). A row with a `-` is not answered, so it cannot back evidence. If she wrote `skip`, the tool already writes `skipped`, but rule 4 does not count `skipped` as an answer: the row stays unanswered, like a row with `-`, and cannot back evidence. For a row that she did not mention at all, write `-`, not `skipped`.
    - A text batch can be committed one part at a time. Fill only the rows of the part she answered. The rows of the other parts stay open. (Batch file rule 7 asks for every open row at once only for audio batches.)
    - After you commit part 1, read the reply to part 2 with the same map. Rows with an answer are reported as already answered and are never changed.

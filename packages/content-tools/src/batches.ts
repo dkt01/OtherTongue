@@ -1,5 +1,6 @@
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { collapse, isAudio, isValidAnswer } from './answers.ts';
 import type { ContentError } from './errors.ts';
 import { headerProblems, portalColumns, rowProblems } from './portal-tables.ts';
 
@@ -31,18 +32,6 @@ export interface BatchSet {
 
 /** A batch row ID in the `B<n>-` form, and a batch question ID. Group 1 is the batch number. */
 export const BATCH_ID = /^B([0-9]+)-[0-9]{2,3}[a-z]?$/;
-
-const NOT_AN_ANSWER = new Set(['', 'not sure', 'unknown', 'skipped', '?', '-']);
-
-/** Rule 4: trim, lower case, drop one trailing `.`, and it must not be empty or a non-answer. */
-export function isValidAnswer(cell: string): boolean {
-  const v = cell.trim().toLowerCase().replace(/\.$/, '').trim();
-  return !NOT_AN_ANSWER.has(v);
-}
-
-export function collapse(s: string): string {
-  return s.trim().replace(/\s+/g, ' ');
-}
 
 export function splitRow(line: string): string[] {
   let t = line.trim();
@@ -124,7 +113,7 @@ export function parseBatch(
     const headerCells = splitRow(block[0] as string);
     const answerCols = headerCells.flatMap((h, c) => (/\byour\b/i.test(h) ? [c] : []));
     // Audio batch files have their own `Choices` column (ADR-0009), so rules P1 to P3 skip them.
-    const audio = /^A[0-9]+$/.test(batch ?? '');
+    const audio = isAudio(batch);
     if (!audio) {
       for (const problem of headerProblems(headerCells, answerCols.length))
         problems.push({ field: 'table header', problem: `${problem} (rule P1)` });
@@ -161,7 +150,7 @@ export function parseBatch(
         continue;
       }
       row.category = cells[portal.category] as string;
-      for (const p of rowProblems(row.category, cells[portal.choices] as string, isValidAnswer))
+      for (const p of rowProblems(row.category, cells[portal.choices] as string))
         problems.push({ field: `row ${id} ${p.column}`, problem: p.problem });
     }
   }

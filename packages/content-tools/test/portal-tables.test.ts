@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, test } from 'node:test';
-import { isValidAnswer, parseBatch } from '../src/batches.ts';
+import { parseBatch } from '../src/batches.ts';
 import { isCanonicalCell, splitChoices } from '../src/portal-tables.ts';
+import { fillAnswers, parseBatch as parseReviewBatch } from '../src/review/batch.ts';
+import { makeMap } from '../src/review/map.ts';
+import { renderEmails } from '../src/review/render.ts';
+import { parseReply } from '../src/review/reply.ts';
 import { compare } from './base-helpers.ts';
 import { FILES, lines, rec, runWith } from './helpers.ts';
 import type { Json, Tree } from './helpers.ts';
@@ -61,6 +65,18 @@ describe('rule P1: the two columns', () => {
       table(['#', 'Category', 'Choices', 'Choices', 'Your answer'], ['B3-01', 'a', 'b', 'c', '']),
       /"Choices" appears 2 times/,
     );
+  });
+
+  test('a header that is near to one of the two is an error', () => {
+    const near = ['Choice', 'choice', 'Categories', '**Category**'];
+    for (const header of near) {
+      const name = /hoice/.test(header) ? 'Choices' : 'Category';
+      fails(
+        table(['#', header, 'Your answer'], ['B3-01', 'x', '']),
+        new RegExp(`header ".*" must be exactly "${name}".*rule P1`),
+      );
+    }
+    passes(table(['#', 'Your choice'], ['B3-02', '']));
   });
 
   test('a portal table has exactly one answer column', () => {
@@ -138,6 +154,17 @@ describe('rule P3: the choices', () => {
     }
   });
 
+  test('a choice has no Markdown mark', () => {
+    for (const choice of ['*pinni*', '**pinni**', '`pinni`', '[pinni](x)', 'pinni*']) {
+      fails(one('meaning', `yes; ${choice}`), /has a Markdown mark.*rule P3/);
+    }
+  });
+
+  test('a choice is NFC text', () => {
+    fails(one('meaning', 'yes; క\u0C46\u0C56'), /is not NFC text.*rule P3/);
+    passes(one('meaning', 'yes; క\u0C48'));
+  });
+
   test('a choice has no "|", escaped or not', () => {
     fails(one('meaning', 'a\\|b; c'), /has a "\|"/);
     fails(one('meaning', 'a|b; c'), /the row has 6 cells and the header has 5/);
@@ -162,8 +189,7 @@ describe('the validator reports the portal rules', () => {
 });
 
 describe('rule P5: canonical cells', () => {
-  const ok = (cell: string, choices = ['yes', 'no']) =>
-    isCanonicalCell(cell, choices, isValidAnswer);
+  const ok = (cell: string, choices = ['yes', 'no']) => isCanonicalCell(cell, choices);
 
   test('the forms of the table', () => {
     for (const cell of ['yes', 'no', 'no: we say x', 'other: both', '-']) assert.ok(ok(cell), cell);
@@ -222,6 +248,36 @@ describe('rule P5 against the base: the cells that the change fills', () => {
       assert.equal(found.length, 1, found.join('\n'));
       assert.match(found[0] ?? '', /row B3-01: the answer ".*" is not canonical.*rule P5/);
     }
+  });
+
+  test('a filled cell with an escaped "|" or a "<br>"', () => {
+    for (const answer of ['other: a \\| b', 'no: a \\| b', 'other: one<br>two']) {
+      assert.deepEqual(against(fill('B3-01', answer)), [], answer);
+    }
+    for (const answer of ['yes \\| no', 'yes<br>']) {
+      assert.match(against(fill('B3-01', answer)).join('\n'), /is not canonical.*rule P5/, answer);
+    }
+  });
+
+  test('a reply that copies the choice from the email passes', () => {
+    const body = table(
+      HEAD,
+      row('B3-01', 'meaning', 'పిన్ని;  chinna  amma (younger) '),
+      row('B3-02', 'register', 'casual_form; "formal"'),
+    );
+    const source = text(body);
+    const batch = parseReviewBatch(source);
+    const emails = renderEmails(batch);
+    const shown = [...(emails[0]?.text ?? '').matchAll(/^ {3}\([0-9]+\) (.*)$/gm)].map((m) => m[1]);
+    assert.deepEqual(shown, ['పిన్ని', 'chinna amma (younger)', 'casual_form', '"formal"']);
+    const map = makeMap('portal.md', source, batch, emails);
+    const reply = parseReply(batch, `1: ${shown[1]}\n2: ${shown[3]}\n`, map);
+    const filled = fillAnswers(batch, reply.answers).join('\n');
+    assert.notEqual(filled, source);
+    assert.deepEqual(
+      compare((head) => void head.set(BATCH_FILE, filled), setBatch(body)).errorLines,
+      [],
+    );
   });
 
   test('a row with no choices and an old-style row take free text', () => {

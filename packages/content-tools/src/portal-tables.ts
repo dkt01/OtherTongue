@@ -3,6 +3,7 @@
  * Amendment 2, rules P1 to P3 and P5). Pure functions, shared by the validator and the email
  * tools. Rule P6 (frozen cells) is batch file rule 5, in `check-batch-files.ts`.
  */
+import { collapse, isValidAnswer } from './answers.ts';
 
 /**
  * Rule P2: each category and the aspects that the linguist can put in `covers` for an answer.
@@ -32,7 +33,17 @@ const FREE_CATEGORIES = new Set(['alt-word', 'open-question']);
 
 const HEADERS = ['Category', 'Choices'] as const;
 
-const collapse = (s: string) => s.trim().replace(/\s+/g, ' ');
+/** Headers that a linguist can write for one of the two columns by mistake, in lower case. */
+const NEAR_HEADERS = new Map<string, (typeof HEADERS)[number]>([
+  ['category', 'Category'],
+  ['categories', 'Category'],
+  ['choice', 'Choices'],
+  ['choices', 'Choices'],
+]);
+
+/** The marks that rule 7 of section 3.5 of the portal spec refuses in a choice. */
+const MARKDOWN_MARK = /[*`[]/;
+
 const compareForm = (s: string) => collapse(s).toLowerCase();
 
 export interface PortalColumns {
@@ -53,9 +64,12 @@ export function headerProblems(header: string[], answerColumns: number): string[
   const count = (name: string) => header.filter((h) => h === name).length;
   // A table with no answer column is prose, unless it has both portal columns.
   if (answerColumns === 0 && portalColumns(header) === null) return out;
+  for (const cell of header) {
+    const name = NEAR_HEADERS.get(cell.replace(/[*`]/g, '').toLowerCase());
+    if (name !== undefined && cell !== name)
+      out.push(`the column header "${cell}" must be exactly "${name}"`);
+  }
   for (const name of HEADERS) {
-    const near = header.find((h) => h !== name && h.toLowerCase() === name.toLowerCase());
-    if (near !== undefined) out.push(`the column header "${near}" must be exactly "${name}"`);
     if (count(name) > 1) out.push(`the column "${name}" appears ${count(name)} times`);
   }
   if (count('Category') > 0 !== count('Choices') > 0) {
@@ -78,7 +92,6 @@ export function splitChoices(cell: string): string[] {
 export function rowProblems(
   category: string,
   choicesCell: string,
-  isValidAnswer: (cell: string) => boolean,
 ): { column: 'category' | 'choices'; problem: string }[] {
   const out: { column: 'category' | 'choices'; problem: string }[] = [];
   const known = CATEGORY_ASPECTS.has(category);
@@ -113,7 +126,14 @@ export function rowProblems(
       bad(`"${choice}" is not a choice: it must pass the test of a valid answer (rule P3)`);
     if (/^(?:other|no):/i.test(choice))
       bad(`the choice "${choice}" must not start with "other:" or "no:" (rule P3)`);
-    if (choice.includes('|')) bad(`the choice "${choice}" has a "|" (rule P3)`);
+    if (choice.includes('|'))
+      bad(`the choice "${choice}" has a "|"; an escaped "\\|" is not allowed either (rule P3)`);
+    // review:email and the portal show a choice as it is, and rule P5 compares the raw cell.
+    if (MARKDOWN_MARK.test(choice))
+      bad(
+        `the choice "${choice}" has a Markdown mark (*, backtick or [); write plain text (rule P3)`,
+      );
+    if (choice !== choice.normalize('NFC')) bad(`the choice "${choice}" is not NFC text (rule P3)`);
   }
   return out;
 }
@@ -122,11 +142,7 @@ export function rowProblems(
  * Rule P5: is `cell` a canonical answer of a row with these choices? Both are already trimmed with
  * runs of spaces collapsed. `choices` is not empty.
  */
-export function isCanonicalCell(
-  cell: string,
-  choices: string[],
-  isValidAnswer: (cell: string) => boolean,
-): boolean {
+export function isCanonicalCell(cell: string, choices: string[]): boolean {
   if (choices.includes(cell) || cell === '-') return true;
   const word = cell.toLowerCase().replace(/\.$/, '').trim();
   if (word === 'not sure' || word === 'skipped') return true;

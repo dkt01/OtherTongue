@@ -595,7 +595,7 @@ const PORTAL = `# Portal batch (test)
 | # | Question | Why we ask | Category | Choices | Your answer |
 |---|---|---|---|---|---|
 | B9-01 | Is "aunt" right for అత్త? | Two lists differ. | meaning | yes; no | |
-| B9-02 | Which spelling of తాతయ్య do you type? | | main-spelling | *thathayya*; tatayya | |
+| B9-02 | Which spelling of తాతయ్య do you type? | | main-spelling | thathayya; tatayya | |
 | B9-03 | What do you call a ladle? | | open-question | | |
 `;
 
@@ -609,8 +609,19 @@ describe('review tools with a portal table (ADR-0008 rule P10)', () => {
     assert.doesNotMatch(body, /Category|main-spelling|open-question/);
     assert.equal(body.match(/^Choices:$/gm)?.length, 2);
     assert.match(body, /Write the words of your choice, not its number/);
-    assert.match(body, /no: your reason/);
-    assert.match(email?.html ?? '', /\(1\) yes<br>/);
+    assert.match(body, /You can copy them from the list\./);
+    assert.match(body, /^- 90: other: I say something else$/m);
+    assert.match(body, /^- 91: no: we say కొడుకు$/m);
+    assert.match(body, /^- 91: no: it is కొడుకు$/m);
+    assert.doesNotMatch(body, /91: no,/);
+    assert.match(email?.html ?? '', /Choices:<\/p>\n<ul [^>]*>\n<li>\(1\) yes<\/li>/);
+  });
+
+  it('keeps the "no," example and no "no:" line when no choice is "no"', () => {
+    const [other] = renderEmails(parseBatch(PORTAL.replace('| yes; no |', '| yes; maybe |')));
+    assert.match(other?.text ?? '', /^- 91: no, it is కొడుకు$/m);
+    assert.match(other?.text ?? '', /^- 90: other: /m);
+    assert.doesNotMatch(other?.text ?? '', /no: /);
   });
 
   it('gives no choices text to a batch with no choices', () => {

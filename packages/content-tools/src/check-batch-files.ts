@@ -9,8 +9,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { collapse, isAudio } from './answers.ts';
 import type { BaseTree } from './base.ts';
-import { collapse, isSeparator, isValidAnswer, splitRow } from './batches.ts';
+import { isSeparator, splitRow } from './batches.ts';
 import type { BatchSet } from './batches.ts';
 import { isCanonicalCell, portalColumns, splitChoices } from './portal-tables.ts';
 import type { Report } from './report.ts';
@@ -69,7 +70,6 @@ const isEmpty = (c: string | undefined) => (c ?? '') === '';
 /** Pad a row to the header length, so a trailing empty cell left out of an open row is the same. */
 const pad = (row: string[], length: number) =>
   row.length >= length ? row : [...row, ...Array<string>(length - row.length).fill('')];
-const isAudio = (batch: string | null) => /^A[0-9]+$/.test(batch ?? '');
 
 type Fail = (field: string, problem: string) => void;
 
@@ -131,7 +131,7 @@ function checkFilled(id: string, row: string[], table: Table, fail: Fail): void 
   if (choices.length === 0) return;
   for (const c of table.answerCols) {
     const cell = row[c] ?? '';
-    if (isEmpty(cell) || isCanonicalCell(cell, choices, isValidAnswer)) continue;
+    if (isEmpty(cell) || isCanonicalCell(cell, choices)) continue;
     fail(
       `row ${id}`,
       `the answer "${cell}" is not canonical: write one of the choices (${choices.join('; ')}), "other: <text>", "no: <text>" (only with the choice no), "not sure", "skipped" or "-" (rule P5)`,

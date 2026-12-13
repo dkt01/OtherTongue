@@ -187,10 +187,9 @@ export function parseBatch(source: string): Batch {
       line: i,
       answerCell: answerCols[0] as number,
       cells,
-      // No CAPS: she writes a choice back, and the answer cell holds its exact text.
-      choices: portal
-        ? splitChoices(parts[portal.choices] as string).map((x) => stripMarkdown(x))
-        : [],
+      // As in the cell: she copies a choice back, and rule P5 compares it with the cell. The
+      // validator refuses Markdown marks here, so there is nothing to strip.
+      choices: portal ? splitChoices(parts[portal.choices] as string) : [],
       lead: pending,
       chain: stack.flatMap((s) => [s.block, ...s.prose]),
     });

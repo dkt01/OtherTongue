@@ -506,16 +506,23 @@ A question table of a text batch file can have two more columns, `Category` and 
 
 | Rule | What is an error |
 |---|---|
-| P1, columns | A table with only one of the two columns, or with another spelling of a header (for example `category`), or with a column twice. A table with both columns and not exactly one answer column. A row whose number of cells is not the number of header cells (for example a `\|` that is not escaped). |
+| P1, columns | A table with only one of the two columns, or with a column twice. A header that is near to one of the two (for example `category`, `Categories` or `Choice`) in a table with an answer column. A table with both columns and not exactly one answer column. A row whose number of cells is not the number of header cells (for example a `\|` that is not escaped). |
 | P2, category | A `Category` cell that is not one of `romanization`, `main-spelling`, `script`, `meaning`, `register`, `alt-word`, `phrase`, `confirm-list`, `kin`, `forms`, `open-question`, `audio` or `vulgar`. The value `audio` is also an error in a text batch file. |
-| P3, choices | Choices are separated by `;`. An `alt-word` or `open-question` row with choices. Another row with fewer than two. A choice that appears twice (case does not count), that is not a valid answer (for example `not sure`, `?`, `-` or an empty choice), that starts with `other:` or `no:`, or that has a `\|`. |
+| P3, choices | Choices are separated by `;`. An `alt-word` or `open-question` row with choices. Another row with fewer than two. A choice that appears twice (case does not count), that is not a valid answer (for example `not sure`, `?`, `-` or an empty choice), that starts with `other:` or `no:`, or that has a `\|` (escaped or not). A choice with a Markdown mark (`*`, a backtick or `[`), or with text that is not NFC ([specs/review-portal.md](specs/review-portal.md) section 3.5, rule 7). |
 
 With `--base`, two more rules apply:
 
-- **Canonical answers (P5).** A cell that your change fills in a row with choices holds one of: a choice, exactly as written; `other: <text>`; `no: <text>` (only if `no` is a choice); `not sure` or `skipped` (any case, with or without a final `.`); or `-`. The text after `other: ` or `no: ` must be a valid answer. Rows with no choices take free text. A row that is filled in the base is not checked again.
+- **Canonical answers (P5).** A cell that your change fills in a row with choices holds one of these texts:
+  - a choice, exactly as written;
+  - `other: <text>`;
+  - `no: <text>`, only if `no` is a choice;
+  - `not sure` or `skipped`, in any case, with or without a final `.`;
+  - `-`.
+
+  The text after `other: ` or `no: ` must be a valid answer. Rows with no choices take free text. A row that is filled in the base is not checked again.
 - **Frozen cells (P6).** `Category` and `Choices` cells follow batch file rule 5, like other question cells. A change to them in a row of the base is an error. A table of the base cannot get the columns, because its header row does not change. Put a new question in a new table or a new batch file.
 
-A new evidence item gives a warning (P2), not an error, when `covers` has an aspect that the category of its row may not cover. `confirm-list` rows never give it. Check at merge that the answer really covers the aspect.
+The table of rule P2 has a "May cover" column. A new evidence item gives a warning (P2), not an error, when `covers` has an aspect that is not in that column for the category of its row. `confirm-list` rows never give it. Check at merge that the answer really covers the aspect.
 
 No check can tell that each row asks for one answer (P4), or that the question cells show the values that the reviewer confirms (P3). The reviewer of the batch checks these.
 
