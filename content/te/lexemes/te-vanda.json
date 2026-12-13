@@ -5,9 +5,22 @@
   "language": "te",
   "script": "వంద",
   "romanization_iso15919": "vaṁda",
-  "romanization_casual": ["vanda"],
+  "romanization_casual": ["vanda", "vandha"],
   "gloss_en": ["one hundred", "hundred"],
   "part_of_speech": "numeral",
+  "forms": [
+    {
+      "id": "te-vanda-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "వందలు",
+      "romanization_iso15919": "vaṁdalu",
+      "romanization_casual": ["vandalu", "vandhalu"],
+      "gloss_en": ["hundreds"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -22,9 +35,21 @@
       "locator": "Numbers.md, row 100 (first of two words, వంద/నూరు)",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Vanda."
+    },
+    {
+      "source": "te-src-wikt-vanda",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The numeral 100. Plural వందలు."
+    },
+    {
+      "source": "te-src-tewikt-vanda",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning"],
+      "note": "One hundred."
     }
   ],
-  "questions": [],
+  "questions": ["pending-other-nuta"],
   "note": "The seed row has two words, వంద/నూరు. Batch 1 C3 (answered): both are common. Linked as synonyms.",
   "verification": {
     "state": "draft",
@@ -39,7 +64,18 @@
         "revision": 1
       }
     ],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-vanda", "te-vanda-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-vanda-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

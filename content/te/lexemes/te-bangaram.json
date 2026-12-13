@@ -5,9 +5,23 @@
   "language": "te",
   "script": "బంగారం",
   "romanization_iso15919": "baṁgāraṁ",
-  "romanization_casual": ["bangaram"],
+  "romanization_casual": ["bangaram", "bangaaram"],
   "gloss_en": ["gold"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-bangaram-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "బంగారు",
+      "romanization_iso15919": "baṁgāru",
+      "romanization_casual": ["bangaru", "bangaaru"],
+      "gloss_en": ["gold, golden (before a noun)"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -22,16 +36,45 @@
       "locator": "Things.md, row Gold",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Bangaram."
+    },
+    {
+      "source": "te-src-wikt-bangaram",
+      "locator": "Telugu section",
+      "supports": ["existence"],
+      "note": "Short form of బంగారము."
+    },
+    {
+      "source": "te-src-wikt-bangaru",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Adjective: of gold, golden."
+    },
+    {
+      "source": "te-src-tewikt-bangaram",
+      "locator": "Whole entry",
+      "supports": ["existence", "meaning"],
+      "note": "Alternative form of బంగారము, gold."
     }
   ],
-  "questions": [],
+  "questions": ["pending-other-no-plural"],
   "note": "Agent knowledge, no source: the word is also used as an endearment (\"darling\"). This is not claimed as a gloss here.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-bangaram", "te-bangaram-oblique"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-bangaram-oblique"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

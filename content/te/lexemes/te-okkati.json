@@ -5,9 +5,19 @@
   "language": "te",
   "script": "ఒక్కటి",
   "romanization_iso15919": "okkaṭi",
-  "romanization_casual": ["okkati"],
+  "romanization_casual": ["okkati", "okkathi"],
   "gloss_en": ["one"],
   "part_of_speech": "numeral",
+  "forms": [
+    {
+      "id": "te-okkati-short",
+      "kind": "short",
+      "script": "ఒక్క",
+      "romanization_iso15919": "okka",
+      "romanization_casual": ["okka"],
+      "gloss_en": ["one single", "only one (before a noun)"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -22,9 +32,21 @@
       "locator": "Numbers.md, row 1",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Okkati."
+    },
+    {
+      "source": "te-src-wikt-okati",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives ఒక్కటి as an alternative form of ఒకటి."
+    },
+    {
+      "source": "te-src-wikt-oka",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Gives ఒక్క as an alternative form of ఒక."
     }
   ],
-  "questions": [],
+  "questions": ["pending-other-before-noun"],
   "note": "Batch 1 C1: ఒక్కటి and ఒకటి (te-okati) differ only by personal preference or pronunciation.",
   "verification": {
     "state": "draft",
@@ -39,7 +61,18 @@
         "revision": 2
       }
     ],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-okkati", "te-okkati-short"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-okkati-short"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 2
+  "revision": 3
 }

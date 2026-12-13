@@ -5,9 +5,22 @@
   "language": "te",
   "script": "గొంతు",
   "romanization_iso15919": "goṁtu",
-  "romanization_casual": ["gonthu"],
-  "gloss_en": ["throat"],
+  "romanization_casual": ["gonthu", "gontu"],
+  "gloss_en": ["throat", "voice"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-gonthu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "గొంతులు",
+      "romanization_iso15919": "goṁtulu",
+      "romanization_casual": ["gonthulu", "gontulu"],
+      "gloss_en": ["throats", "voices"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,14 +31,36 @@
       "locator": "Body Parts.md, row Throat",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Gonthu."
+    },
+    {
+      "source": "te-src-wikt-gonthu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Throat; voice. Plural గొంతులు."
     }
   ],
+  "questions": ["pending-other-gloss-wide"],
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-gonthu", "te-gonthu-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-gonthu-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

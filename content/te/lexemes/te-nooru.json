@@ -5,9 +5,23 @@
   "language": "te",
   "script": "నూరు",
   "romanization_iso15919": "nūru",
-  "romanization_casual": ["nooru"],
+  "romanization_casual": ["nooru", "nuru"],
   "gloss_en": ["one hundred", "hundred"],
   "part_of_speech": "numeral",
+  "forms": [
+    {
+      "id": "te-nooru-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "నూట",
+      "romanization_iso15919": "nūṭa",
+      "romanization_casual": ["noota", "nuta"],
+      "gloss_en": ["a hundred and (before another number)"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -22,10 +36,22 @@
       "locator": "Numbers.md, row 100 (second of two words, వంద/నూరు)",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Nooru."
+    },
+    {
+      "source": "te-src-wikt-nooru",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "The numeral 100. No cited page gives నూట."
+    },
+    {
+      "source": "te-src-tewikt-nooru",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning"],
+      "note": "The number 100."
     }
   ],
-  "questions": [],
-  "note": "The seed row has two words, వంద/నూరు. Batch 1 C3 (answered): both are common. Linked as synonyms.",
+  "questions": ["pending-other-nuta"],
+  "note": "The seed row has two words, వంద/నూరు. Batch 1 C3 (answered): both are common. Linked as synonyms. నూట is also used for వంద before another number (content/plans/core-entry-list.md, NUM-11). No cited source yet.",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -39,7 +65,18 @@
         "revision": 1
       }
     ],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-nooru", "te-nooru-oblique"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-nooru-oblique"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

@@ -5,7 +5,7 @@
   "language": "te",
   "script": "తొమ్మిది",
   "romanization_iso15919": "tommidi",
-  "romanization_casual": ["thommidhi"],
+  "romanization_casual": ["thommidhi", "thommidi", "tommidi", "tommidhi"],
   "gloss_en": ["nine"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -22,6 +22,12 @@
       "locator": "Numbers.md, row 9",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Thommidhi."
+    },
+    {
+      "source": "te-src-wikt-thommidhi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "The numeral 9."
     }
   ],
   "questions": ["pending-te-casual-dh-bh"],
@@ -30,8 +36,14 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-thommidhi"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1,
+  "revision": 2,
   "note": "See the note on te-padhi for pending question pending-te-casual-dh-bh (dh versus d in casual Latin spelling)."
 }

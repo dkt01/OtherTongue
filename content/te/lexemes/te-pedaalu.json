@@ -5,7 +5,7 @@
   "language": "te",
   "script": "పెదవి",
   "romanization_iso15919": "pedavi",
-  "romanization_casual": ["pedavi"],
+  "romanization_casual": ["pedavi", "pedhavi", "pedawi", "pedhawi"],
   "gloss_en": ["lip"],
   "part_of_speech": "noun",
   "forms": [
@@ -17,7 +17,18 @@
       },
       "script": "పెదాలు",
       "romanization_iso15919": "pedālu",
-      "romanization_casual": ["pedaalu"],
+      "romanization_casual": ["pedaalu", "pedalu", "pedhaalu", "pedhalu"],
+      "gloss_en": ["lips"]
+    },
+    {
+      "id": "te-pedaalu-plural-pedavulu",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పెదవులు",
+      "romanization_iso15919": "pedavulu",
+      "romanization_casual": ["pedavulu", "pedhavulu", "pedawulu", "pedhawulu"],
       "gloss_en": ["lips"]
     }
   ],
@@ -31,9 +42,22 @@
       "locator": "Body Parts.md, row Lips",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Pedaalu."
+    },
+    {
+      "source": "te-src-wikt-pedavi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Lip. Plural పెదవులు."
+    },
+    {
+      "source": "te-src-tewikt-pedavi",
+      "locator": "Plural section",
+      "supports": ["existence", "form"],
+      "note": "Plural పెదవులు."
     }
   ],
   "note": "Batch 1 B5: one lip is పెదవి and పెదాలు is the plural. The seed row has the plural only.",
+  "questions": ["pending-other-plural-lips"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -71,8 +95,18 @@
         "aspect": "forms",
         "targets": ["te-pedaalu-plural"],
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-pedaalu", "te-pedaalu-plural", "te-pedaalu-plural-pedavulu"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-pedaalu-plural-pedavulu"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

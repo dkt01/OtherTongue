@@ -9,6 +9,19 @@
   "search_spellings": ["బుగ్గా"],
   "gloss_en": ["cheek"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-bugga-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "బుగ్గలు",
+      "romanization_iso15919": "buggalu",
+      "romanization_casual": ["buggalu"],
+      "gloss_en": ["cheeks"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -19,6 +32,18 @@
       "locator": "Body Parts.md, row Cheek",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Bugga."
+    },
+    {
+      "source": "te-src-wikt-bugga",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Cheek; also a bubble or a spring. Plural బుగ్గలు."
+    },
+    {
+      "source": "te-src-tewikt-bugga",
+      "locator": "Plural section",
+      "supports": ["existence", "form"],
+      "note": "Plural బుగ్గలు."
     }
   ],
   "note": "Batch 1 A6: the speaker confirmed బుగ్గ. The seed script బుగ్గా was a typo. It is search only.",
@@ -39,8 +64,18 @@
       {
         "aspect": "script",
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-bugga-plural"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-bugga-plural"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

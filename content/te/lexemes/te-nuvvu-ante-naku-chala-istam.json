@@ -5,7 +5,20 @@
   "language": "te",
   "script": "నువ్వు అంటే నాకు చాలా ఇష్టం",
   "romanization_iso15919": "nuvvu aṁṭē nāku cālā iṣṭaṁ",
-  "romanization_casual": ["nuvvu ante naku chala istam"],
+  "romanization_casual": [
+    "nuvvu ante naku chala istam",
+    "nuvvu ante naku chala ishtam",
+    "nuvvu ante naku chaala istam",
+    "nuvvu ante naku chaala ishtam",
+    "nuvvu ante naku chaalaa istam",
+    "nuvvu ante naku chaalaa ishtam",
+    "nuvvu ante naaku chala istam",
+    "nuvvu ante naaku chala ishtam",
+    "nuvvu ante naaku chaala istam",
+    "nuvvu ante naaku chaala ishtam",
+    "nuvvu ante naaku chaalaa istam",
+    "nuvvu ante naaku chaalaa ishtam"
+  ],
   "gloss_en": ["I like you very much (romantic)"],
   "part_of_speech": "phrase",
   "register": "neutral",
@@ -47,8 +60,13 @@
       {
         "aspect": "meaning",
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-nuvvu-ante-naku-chala-istam"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

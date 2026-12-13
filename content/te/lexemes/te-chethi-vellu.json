@@ -5,7 +5,14 @@
   "language": "te",
   "script": "చేతి వేలు",
   "romanization_iso15919": "cēti vēlu",
-  "romanization_casual": ["chethi velu"],
+  "romanization_casual": [
+    "chethi velu",
+    "cheti velu",
+    "chethi veelu",
+    "cheti veelu",
+    "chethi welu",
+    "cheti welu"
+  ],
   "gloss_en": ["finger"],
   "part_of_speech": "noun",
   "forms": [
@@ -17,8 +24,28 @@
       },
       "script": "చేతి వేళ్ళు",
       "romanization_iso15919": "cēti vēḷḷu",
-      "romanization_casual": ["chethi vellu"],
-      "gloss_en": ["fingers"]
+      "romanization_casual": [
+        "chethi vellu",
+        "cheti vellu",
+        "chethi veellu",
+        "cheti veellu",
+        "chethi wellu",
+        "cheti wellu"
+      ],
+      "gloss_en": ["fingers"],
+      "accepted_spellings": ["చేతి వేళ్లు"]
+    },
+    {
+      "id": "te-chethi-vellu-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "చేతి వేలి",
+      "romanization_iso15919": "cēti vēli",
+      "romanization_casual": ["chethi veli", "cheti veli", "chethi weli", "cheti weli"],
+      "gloss_en": ["finger (before another noun or an ending)"]
     }
   ],
   "register": "neutral",
@@ -31,6 +58,12 @@
       "locator": "Body Parts.md, row Fingers",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Chethi vellu."
+    },
+    {
+      "source": "te-src-wikt-velu",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "One sense has the plural వేళ్ళు. The page gives no meaning for that sense."
     }
   ],
   "note": "Batch 1 B6: one finger is వేలు. The singular చేతి వేలు joins the seed word చేతి with that answer; the speaker did not see the full phrase. చేతి వేళ్ళు is the plural.",
@@ -71,9 +104,19 @@
         "aspect": "forms",
         "targets": ["te-chethi-vellu-plural"],
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-chethi-vellu", "te-chethi-vellu-plural", "te-chethi-vellu-oblique"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-chethi-vellu-plural", "te-chethi-vellu-oblique"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2,
+  "revision": 3,
   "questions": ["pending-chethi-velu-singular"]
 }

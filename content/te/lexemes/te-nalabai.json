@@ -5,7 +5,7 @@
   "language": "te",
   "script": "నలభై",
   "romanization_iso15919": "nalabhai",
-  "romanization_casual": ["nalabai"],
+  "romanization_casual": ["nalabai", "nalabayi", "nalabay", "nalabhai", "nalabhayi", "nalabhay"],
   "gloss_en": ["forty"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -22,6 +22,12 @@
       "locator": "Numbers.md, row 40",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Nalabai."
+    },
+    {
+      "source": "te-src-wikt-nalabai",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "The numeral 40."
     }
   ],
   "questions": ["pending-te-casual-dh-bh"],
@@ -31,7 +37,13 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-nalabai"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

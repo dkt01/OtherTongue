@@ -5,7 +5,14 @@
   "language": "te",
   "script": "కాలి వేలు",
   "romanization_iso15919": "kāli vēlu",
-  "romanization_casual": ["kaali velu"],
+  "romanization_casual": [
+    "kaali velu",
+    "kali velu",
+    "kaali veelu",
+    "kali veelu",
+    "kaali welu",
+    "kali welu"
+  ],
   "gloss_en": ["toe"],
   "part_of_speech": "noun",
   "forms": [
@@ -17,8 +24,28 @@
       },
       "script": "కాలి వేళ్ళు",
       "romanization_iso15919": "kāli vēḷḷu",
-      "romanization_casual": ["kaali vellu"],
-      "gloss_en": ["toes"]
+      "romanization_casual": [
+        "kaali vellu",
+        "kali vellu",
+        "kaali veellu",
+        "kali veellu",
+        "kaali wellu",
+        "kali wellu"
+      ],
+      "gloss_en": ["toes"],
+      "accepted_spellings": ["కాలి వేళ్లు"]
+    },
+    {
+      "id": "te-kaali-vellu-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "కాలి వేలి",
+      "romanization_iso15919": "kāli vēli",
+      "romanization_casual": ["kaali veli", "kali veli", "kaali weli", "kali weli"],
+      "gloss_en": ["toe (before another noun or an ending)"]
     }
   ],
   "register": "neutral",
@@ -31,6 +58,18 @@
       "locator": "Body Parts.md, row Toes",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Kaali vellu."
+    },
+    {
+      "source": "te-src-wikt-velu",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "One sense has the plural వేళ్ళు. The page gives no meaning for that sense."
+    },
+    {
+      "source": "te-src-wikt-kaalu",
+      "locator": "Telugu section, derived terms",
+      "supports": ["existence"],
+      "note": "Derived words start with కాలి, and one means toe."
     }
   ],
   "note": "Batch 1 B6: one finger is వేలు. The singular కాలి వేలు joins the seed word కాలి with that answer; the speaker did not see the full phrase. కాలి వేళ్ళు is the plural.",
@@ -71,9 +110,19 @@
         "aspect": "forms",
         "targets": ["te-kaali-vellu-plural"],
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-kaali-vellu", "te-kaali-vellu-plural", "te-kaali-vellu-oblique"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-kaali-vellu-plural", "te-kaali-vellu-oblique"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2,
+  "revision": 3,
   "questions": ["pending-kaali-velu-singular"]
 }

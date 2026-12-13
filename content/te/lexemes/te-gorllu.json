@@ -5,7 +5,7 @@
   "language": "te",
   "script": "గోరు",
   "romanization_iso15919": "gōru",
-  "romanization_casual": ["goru"],
+  "romanization_casual": ["goru", "gooru"],
   "gloss_en": ["nail"],
   "part_of_speech": "noun",
   "forms": [
@@ -17,9 +17,33 @@
       },
       "script": "గోర్లు",
       "romanization_iso15919": "gōrlu",
-      "romanization_casual": ["gorlu"],
+      "romanization_casual": ["gorlu", "goorlu"],
       "search_spellings": ["gorllu"],
       "gloss_en": ["nails"]
+    },
+    {
+      "id": "te-gorllu-plural-gollu",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "గోళ్ళు",
+      "romanization_iso15919": "gōḷḷu",
+      "romanization_casual": ["gollu", "goollu"],
+      "accepted_spellings": ["గోళ్లు"],
+      "gloss_en": ["nails"]
+    },
+    {
+      "id": "te-gorllu-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "గోటి",
+      "romanization_iso15919": "gōṭi",
+      "romanization_casual": ["goti", "gooti"],
+      "gloss_en": ["nail (before another noun or an ending)"]
     }
   ],
   "register": "neutral",
@@ -32,9 +56,22 @@
       "locator": "Body Parts.md, row Nail",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Gorllu."
+    },
+    {
+      "source": "te-src-wikt-goru",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Nail; claw. Plural గోళ్ళు."
+    },
+    {
+      "source": "te-src-tewikt-goru",
+      "locator": "Meaning and plural sections",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Plural గోళ్ళు."
     }
   ],
-  "note": "Batch 1 B3: one nail is గోరు and గోర్లు is the plural. A11: the speaker confirmed gorlu. The seed spelling gorllu is search only.",
+  "note": "Batch 1 B3: one nail is గోరు and గోర్లు is the plural. A11: the speaker confirmed gorlu. The seed spelling gorllu is search only. The dictionaries give only గోళ్ళు. Both plurals stay (romanization spec R16).",
+  "questions": ["spec-rom-R16"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -80,8 +117,18 @@
         "aspect": "forms",
         "targets": ["te-gorllu-plural"],
         "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-gorllu", "te-gorllu-plural", "te-gorllu-plural-gollu", "te-gorllu-oblique"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-gorllu-plural-gollu", "te-gorllu-oblique"],
+        "revision": 3
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

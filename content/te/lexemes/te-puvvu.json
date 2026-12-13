@@ -5,9 +5,33 @@
   "language": "te",
   "script": "పువ్వు",
   "romanization_iso15919": "puvvu",
-  "romanization_casual": ["puvvu"],
+  "romanization_casual": ["puvvu", "puwwu"],
   "gloss_en": ["flower"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-puvvu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పువ్వులు",
+      "romanization_iso15919": "puvvulu",
+      "romanization_casual": ["puvvulu", "puwwulu"],
+      "gloss_en": ["flowers"]
+    },
+    {
+      "id": "te-puvvu-plural-poolu",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పూలు",
+      "romanization_iso15919": "pūlu",
+      "romanization_casual": ["poolu", "pulu"],
+      "gloss_en": ["flowers"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -22,6 +46,24 @@
       "locator": "Plants.md, row Flower",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Puvvu."
+    },
+    {
+      "source": "te-src-wikt-puvvu",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Short form of పూవు. Plural పువ్వులు."
+    },
+    {
+      "source": "te-src-wikt-poolu",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Plural of పూ."
+    },
+    {
+      "source": "te-src-tewikt-puvvu",
+      "locator": "Meaning and plural sections",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Flower. Plurals పువ్వులు and పూలు."
     }
   ],
   "questions": [],
@@ -30,7 +72,18 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-puvvu", "te-puvvu-plural", "te-puvvu-plural-poolu"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-puvvu-plural", "te-puvvu-plural-poolu"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

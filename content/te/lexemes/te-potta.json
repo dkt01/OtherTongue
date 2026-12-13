@@ -6,8 +6,21 @@
   "script": "పొట్ట",
   "romanization_iso15919": "poṭṭa",
   "romanization_casual": ["potta"],
-  "gloss_en": ["stomach"],
+  "gloss_en": ["stomach", "belly"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-potta-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పొట్టలు",
+      "romanization_iso15919": "poṭṭalu",
+      "romanization_casual": ["pottalu"],
+      "gloss_en": ["stomachs", "bellies"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +31,18 @@
       "locator": "Body Parts.md, row Stomach",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Potta."
+    },
+    {
+      "source": "te-src-wikt-potta",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Belly, marked informal. Plural పొట్టలు."
+    },
+    {
+      "source": "te-src-tewikt-potta",
+      "locator": "Meaning and plural sections",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Belly. Plural పొట్టలు."
     }
   ],
   "questions": ["pending-potta-kadupu"],
@@ -27,7 +52,22 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-potta-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-potta-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

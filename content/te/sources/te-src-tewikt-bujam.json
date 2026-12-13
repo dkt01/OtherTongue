@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-tewikt-bujam",
+  "language": "te",
+  "source_type": "dictionary",
+  "title": "Telugu Wiktionary: బుజం",
+  "url": "https://te.wiktionary.org/w/index.php?title=%E0%B0%AC%E0%B1%81%E0%B0%9C%E0%B0%82&oldid=860166",
+  "accessed": "2026-12-12",
+  "author": "Wiktionary contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read from the article page on 2026-12-12. No quotation or usage example is imported."
+}

@@ -5,9 +5,24 @@
   "language": "te",
   "script": "బుజం",
   "romanization_iso15919": "bujaṁ",
-  "romanization_casual": ["bujam"],
+  "romanization_casual": ["bujam", "bhujam"],
+  "accepted_spellings": ["భుజం"],
   "gloss_en": ["shoulder"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-bujam-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "బుజాలు",
+      "romanization_iso15919": "bujālu",
+      "romanization_casual": ["bujalu", "bujaalu", "bhujalu", "bhujaalu"],
+      "accepted_spellings": ["భుజాలు"],
+      "gloss_en": ["shoulders"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +33,18 @@
       "locator": "Body Parts.md, row Shoulder",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Bujam."
+    },
+    {
+      "source": "te-src-wikt-bhujam",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Spelling భుజం, short form of భుజము. Plural భుజాలు. No cited page gives the plural బుజాలు."
+    },
+    {
+      "source": "te-src-tewikt-bujam",
+      "locator": "Synonym section",
+      "supports": ["existence"],
+      "note": "Entry for the spelling బుజం, with బాహువు as a synonym."
     }
   ],
   "questions": ["spec-rom-R5"],
@@ -26,8 +53,23 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-bujam", "te-bujam-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-bujam-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1,
+  "revision": 2,
   "note": "Question R5: is the shoulder written బుజం (seed) or భుజం, and do people use the bh sound?"
 }
