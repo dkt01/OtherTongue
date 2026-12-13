@@ -1,7 +1,11 @@
 // Check the local development tools. Run: npm run doctor (or node scripts/doctor.mjs)
+// With --dispatch, print only the model line that /dispatch shows before a launch.
 // Works on Windows, macOS and Linux. Changes nothing.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const win = process.platform === 'win32';
 
@@ -21,6 +25,56 @@ function satisfies(version, range) {
   });
 }
 
+// The model and effort of the bead sessions that /dispatch starts (human decision 2026-12-13,
+// docs/factory.md section 6). The launch command in .claude/skills/dispatch/SKILL.md uses the same values.
+export const DISPATCH_PIN = { model: 'sonnet', effort: 'medium' };
+
+// The model that the `sonnet` alias starts now. Change it when a new Sonnet model releases.
+const PIN_MODEL_ID = 'claude-sonnet-5-5';
+
+/**
+ * The report line that compares the pin with the user default of Claude Code.
+ * `project` holds the project settings, the highest precedence first.
+ * Effort rules: https://code.claude.com/docs/en/model-config, "Adjust effort level".
+ */
+export function dispatchLine(settings, env, project = []) {
+  const pin = `pin --model ${DISPATCH_PIN.model} --effort ${DISPATCH_PIN.effort}`;
+  const line = (mark, text) => `${mark.padEnd(4)} ${'Dispatch'.padEnd(11)} ${pin}; ${text}`;
+
+  // This variable is stronger than the --effort flag. An "env" entry of a settings file
+  // replaces the shell value.
+  const forced = [...project, settings, { env }]
+    .map((source) => source?.env?.CLAUDE_CODE_EFFORT_LEVEL)
+    .find((value) => value !== undefined);
+  if (forced && forced !== DISPATCH_PIN.effort) {
+    return line('WARN', `CLAUDE_CODE_EFFORT_LEVEL=${forced} overrides the pinned effort`);
+  }
+  if ([settings, ...project].includes(null)) return line('WARN', 'cannot read a settings file');
+
+  const model = env.ANTHROPIC_MODEL ?? settings.model;
+  const base = model?.replace(/(-\d{8})?(\[.*\])?$/, ''); // Without a date and "[1m]".
+  if (base !== DISPATCH_PIN.model && base !== PIN_MODEL_ID) {
+    return line('WARN', `user default differs (model ${model ?? 'not set'})`);
+  }
+  // Claude Code saves the effort for each model in "modelSettings". In the user file, it ignores
+  // the top-level "effortLevel" key for this model (same page). The model default is medium.
+  const saved = settings.modelSettings?.[model] ?? settings.modelSettings?.[PIN_MODEL_ID];
+  const effort = forced || saved?.effortLevel || 'medium';
+  if (effort !== DISPATCH_PIN.effort) {
+    return line('WARN', `user default differs (effort ${effort})`);
+  }
+  return line('OK', 'user default is the same');
+}
+
+/** The settings in a file: {} if there is no file, null if it cannot be read. */
+function readSettings(file) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    return error.code === 'ENOENT' ? {} : null;
+  }
+}
+
 const checks = [
   { name: 'Git', cmd: 'git', args: ['--version'], required: true },
   { name: 'Node.js', cmd: 'node', args: ['--version'], required: true, range: nodeRange },
@@ -38,6 +92,8 @@ const checks = [
     note: 'on Windows, use Git Bash',
   },
   { name: 'curl', cmd: 'curl', args: ['--version'], required: true },
+  // The certificate job tests in `npm test` make throwaway certificates.
+  { name: 'openssl', cmd: 'openssl', args: ['version'], required: true },
   {
     name: 'pre-commit',
     cmd: 'pre-commit',
@@ -68,7 +124,20 @@ const checks = [
   },
 ];
 
-if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/').replace(/^\/?/, '/')}`) {
+// import.meta.url has no symbolic links, so remove them from argv[1] too.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  const claudeDir = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude');
+  const line = dispatchLine(
+    readSettings(join(claudeDir, 'settings.json')),
+    process.env,
+    ['settings.local.json', 'settings.json'].map((name) =>
+      readSettings(new URL(`../.claude/${name}`, import.meta.url)),
+    ),
+  );
+  if (process.argv.includes('--dispatch')) {
+    console.log(line);
+    process.exit(0);
+  }
   let failed = false;
   for (const c of checks) {
     const r = spawnSync(c.cmd, c.args, { encoding: 'utf8', shell: c.shell ?? win });
@@ -84,5 +153,7 @@ if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/').replace(/
         : out;
     console.log(`${mark} ${c.name.padEnd(11)} ${detail}`);
   }
+  // Only contributors who use Claude Code need the line.
+  if (existsSync(claudeDir)) console.log(line);
   process.exit(failed ? 1 : 0);
 }

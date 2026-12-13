@@ -5,7 +5,8 @@
   "language": "te",
   "script": "ఐదు",
   "romanization_iso15919": "aidu",
-  "romanization_casual": ["aidu"],
+  "romanization_casual": ["aidu", "eidu", "aidhu", "eidhu", "ayidu", "ayidhu"],
+  "accepted_spellings": ["అయిదు"],
   "gloss_en": ["five"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -22,16 +23,32 @@
       "locator": "Numbers.md, row 5",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Aidu."
+    },
+    {
+      "source": "te-src-wikt-aidu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The numeral 5. Alternative form అయిదు."
     }
   ],
   "questions": ["pending-te-aidu-ayidu"],
-  "note": "Question: is అయిదు also used, and which do people write? Not yet asked.",
+  "note": "English Wiktionary gives అయిదు as a second spelling. Which spelling people write is open (pending-te-aidu-ayidu).",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-aidu"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

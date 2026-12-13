@@ -13,10 +13,10 @@ async function loadOnce(page: Page) {
 }
 
 /** Serve a pack through the real installer, with a verified audio file. */
-async function serveTestPack(page: Page) {
+async function serveTestPack(page: Page, version = 1) {
   const pack = JSON.stringify({
     packId: 'te-core',
-    version: 1,
+    version,
     schemaVersion: 1,
     items: [{ id: 'te-lex-amma', text: WORD }],
   });
@@ -24,7 +24,7 @@ async function serveTestPack(page: Page) {
   const hash = (text: string) => createHash('sha256').update(text).digest('hex');
   const manifest = {
     packId: 'te-core',
-    version: 1,
+    version,
     schemaVersion: 1,
     minAppVersion: '0.1.0',
     byteLength: Buffer.byteLength(pack),
@@ -65,15 +65,16 @@ test('with no network, the app shell, the font and a pack open after a reload', 
   await expect
     .poll(() => page.evaluate(async () => (await window.otPacks!()).readActivePack('te-core')))
     .toEqual([{ id: 'te-lex-amma', text: WORD }]);
-  await page.unroute('**/packs/te-core/**');
   await context.setOffline(true);
+  // Keep the fixture route until offline mode is active, so no online install can fetch the real pack.
+  await page.unroute('**/packs/te-core/**');
   // The service worker fetches /api itself (NetworkOnly). If the offline mode did not reach it,
   // this request would succeed and the test would prove nothing.
   expect(await answers(page, '/api/v1/health')).toBe(false);
   expect(await answers(page, '/packs/te-core/manifest.json')).toBe(false);
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Other Tongue' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
   const fonts = await page.evaluate(async (text) => {
     const faces = await document.fonts.load("16px 'Noto Sans Telugu'", text);
     return faces.map((face) => face.status);
@@ -88,13 +89,50 @@ test('with no network, the app shell, the font and a pack open after a reload', 
   expect(installed).toEqual({ items: [{ id: 'te-lex-amma', text: WORD }], file: 'clip bytes' });
 });
 
+test('an update copies an unchanged clip from the old cache', async ({ page }) => {
+  await serveTestPack(page);
+  await loadOnce(page);
+  const installed = () =>
+    page.evaluate(async () => (await window.otPacks!()).readActivePack('te-core'));
+  await expect.poll(installed).toEqual([{ id: 'te-lex-amma', text: WORD }]);
+  // Each load of the app checks for a new pack one time, and that check can start late. Start a
+  // new load and wait for its check to end. If not, it can install version 2 before this test does.
+  // Leave the page first, so that `checked` cannot match the check of the old load.
+  await page.goto('about:blank');
+  const checked = page.waitForResponse('**/packs/te-core/manifest.json');
+  await page.goto('/');
+  await checked;
+  // The check takes this lock before it reads the manifest, so this waits for the check to end.
+  await page.evaluate(() => navigator.locks.request('packs', () => {}));
+
+  // A later route has priority. Do not remove the first one: the app could then reach the real pack.
+  await serveTestPack(page, 2);
+  const requests: string[] = [];
+  // Only pack requests: the new load can still request other files.
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith('/packs/')) requests.push(pathname);
+  });
+  const result = await page.evaluate(
+    async (clip) => {
+      const packs = await window.otPacks!();
+      const outcome = await packs.installLatestPack('te-core');
+      const file = await (await caches.open('ot-pack-te-core-v2')).match(clip);
+      return { outcome, file: await file?.text() };
+    },
+    CLIP.replace('/1/', '/2/'),
+  );
+  expect(result).toEqual({ outcome: 'installed', file: 'clip bytes' });
+  expect(requests).toEqual(['/packs/te-core/manifest.json', '/packs/te-core/2/pack.json']);
+});
+
 test('with no network, a new tab on any app path gets the app shell', async ({ page, context }) => {
   await loadOnce(page);
   await context.setOffline(true);
 
   const tab = await context.newPage();
   await tab.goto('/lessons/not-a-file?from=home');
-  await expect(tab.getByRole('heading', { name: 'Other Tongue' })).toBeVisible();
+  await expect(tab.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
 });
 
 test('the only cache that the service worker makes is the precache', async ({ page }) => {

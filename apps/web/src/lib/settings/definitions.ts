@@ -19,6 +19,10 @@ const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean';
 export const KEYBOARD_MODES = ['auto', 'system'] as const;
 export type KeyboardMode = (typeof KEYBOARD_MODES)[number];
 
+/** The colors of the app. "system" follows the device. */
+export const THEMES = ['system', 'light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
+
 /** The learner's answer to "Did you hear Telugu?" for one voice (ADR-0006 D9, rule 3). */
 export interface VoiceCheck {
   voiceURI: string;
@@ -35,6 +39,11 @@ const isVoiceCheck = (v: unknown): v is VoiceCheck | null => {
 };
 
 export const settingDefs = {
+  /** "Colors" in Settings. public/theme.js keeps a copy for the first paint (theme.svelte.ts). */
+  theme: {
+    default: 'system',
+    isValid: (v: unknown): v is Theme => THEMES.includes(v as Theme),
+  } satisfies SettingDef<Theme>,
   /** Telugu keyboard: show the on-screen panel (auto) or leave it to the device (system). */
   keyboardMode: {
     default: 'auto',
@@ -46,11 +55,17 @@ export const settingDefs = {
   keyboardHintSeen: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
   /** "Sound steps" (ADR-0012 section 6, rule 5). Off shows the reading version of a sound step. */
   soundSteps: { default: true, isValid: isBoolean } satisfies SettingDef<boolean>,
-  /** The voice check. The device voice bead (OtherTongue-6l7.158) writes it. */
+  /** The voice check. The lesson player asks it on the first press of a play button. */
   voiceCheck: {
     default: null,
     isValid: isVoiceCheck,
   } satisfies SettingDef<VoiceCheck | null>,
+  /** The "Romanization" switch. Home and the lesson player share it (design 6l7.32, decision 8). */
+  showRomanization: { default: true, isValid: isBoolean } satisfies SettingDef<boolean>,
+  /** The "English" switch, shared in the same way. */
+  showEnglish: { default: true, isValid: isBoolean } satisfies SettingDef<boolean>,
+  /** Home screen: the learner closed the first-run tip. */
+  homeTipSeen: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
   /** Lesson start screen: the learner closed the first-run tip. */
   lessonTipSeen: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
 };

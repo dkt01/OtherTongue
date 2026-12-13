@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-mamayya-female-hf",
+  "language": "te",
+  "paths": ["H.F"],
+  "speaker": "female",
+  "rel_age_to_speaker": "any",
+  "terms": [
+    {
+      "id": "te-mamayya",
+      "use": "both"
+    }
+  ],
+  "basis": "native-answer",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Mother's brother",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": [],
+  "note": "P4. D1 gives father-in-law without a speaker gender. The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D1",
+        "reviewer": "ns-1",
+        "covers": ["kin-term", "kin-path"],
+        "targets": ["H.F"],
+        "revision": 1
+      }
+    ],
+    "reopened": []
+  },
+  "revision": 1
+}

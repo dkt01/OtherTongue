@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-vowel-letters-2",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Vowel letters: ee, u and oo",
+  "new_items": ["te-akshara-ii", "te-akshara-u", "te-akshara-uu"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-ii", "te-akshara-u", "te-akshara-uu"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-vowel-length-pairs"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-ii"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-u"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-uu"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-u",
+        "answer": "script",
+        "choices": ["te-akshara-ii", "te-akshara-aa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-uu",
+        "answer": "script",
+        "choices": ["te-akshara-i", "te-akshara-a"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-ii",
+        "answer": "script",
+        "choices": ["te-akshara-uu", "te-akshara-a"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-uu",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-ii", "te-akshara-aa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-ii",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-u", "te-akshara-aa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-u",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-i", "te-akshara-a"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-a", "te-akshara-ii", "te-akshara-uu"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

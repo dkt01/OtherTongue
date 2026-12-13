@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-thathayya-mf",
+  "language": "te",
+  "paths": ["M.F"],
+  "speaker": "any",
+  "rel_age_to_speaker": "any",
+  "terms": [
+    {
+      "id": "te-thathayya",
+      "use": "both"
+    },
+    {
+      "id": "te-tata",
+      "use": "both"
+    }
+  ],
+  "basis": "seed",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Grandfather",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": ["B2-09"],
+  "note": "Seed row Grandfather has one term. One word for both sides is assumed, not confirmed (B2-09a). C5 asked about it; the answer did not say if the word is the same. తాత is also common (C5). The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,5 +1,6 @@
 /** Loose shapes of the content records, after the JSON Schema check has passed. */
 import type { AksharaKind } from '@othertongue/lang-te/akshara';
+import type { KinTerm, RelAge, Speaker } from '@othertongue/lang-te/kinship';
 
 export interface Citation {
   source: string;
@@ -87,9 +88,9 @@ export interface Example extends Base {
 }
 export interface KinRule extends Base {
   paths: string[];
-  speaker: 'male' | 'female' | 'any';
-  rel_age_to_speaker: 'older' | 'younger' | 'any';
-  terms: { id: string; use: 'reference' | 'address' | 'both' }[];
+  speaker: Speaker | 'any';
+  rel_age_to_speaker: RelAge | 'any';
+  terms: KinTerm[];
   candidates?: string[];
   basis: 'native-answer' | 'seed' | 'agent-inferred' | 'open';
   sources?: Citation[];

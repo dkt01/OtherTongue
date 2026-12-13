@@ -42,6 +42,7 @@ function main(argv: string[]): number {
     root,
     schemaDir: resolve(repoRoot, 'content', 'schema', 'v1'),
     base,
+    repoDir: root === resolve(repoRoot, 'content') ? repoRoot : root,
   });
   for (const w of warnings) console.error(`warning: ${formatError(w)}`);
   for (const e of errors) console.error(formatError(e));

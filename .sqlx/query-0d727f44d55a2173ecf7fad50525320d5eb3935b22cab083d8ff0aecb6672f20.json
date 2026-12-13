@@ -1,0 +1,69 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.user_id,\n                      u.username_display,\n                      (u.email IS NULL) AS \"deletion_notice!\",\n                      (s.expires_at <= now()\n                       OR s.last_seen_at <= now() - make_interval(days => $2)) AS \"expired!\",\n                      (s.last_seen_at <= now() - interval '1 hour') AS \"stale!\",\n                      COALESCE(array_agg(r.role ORDER BY r.role) FILTER (WHERE r.role IS NOT NULL),\n                               ARRAY[]::text[]) AS \"roles!\"\n               FROM sessions s\n               JOIN users u ON u.id = s.user_id\n               LEFT JOIN user_roles r ON r.user_id = u.id\n               WHERE s.id_hash = $1\n               GROUP BY s.id_hash, u.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "username_display",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username_display"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "deletion_notice!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "expired!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "stale!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "roles!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "0d727f44d55a2173ecf7fad50525320d5eb3935b22cab083d8ff0aecb6672f20"
+}

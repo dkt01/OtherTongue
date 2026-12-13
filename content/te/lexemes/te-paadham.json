@@ -5,9 +5,31 @@
   "language": "te",
   "script": "పాదం",
   "romanization_iso15919": "pādaṁ",
-  "romanization_casual": ["paadham"],
+  "romanization_casual": ["paadham", "padham", "paadam", "padam"],
   "gloss_en": ["foot"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-paadham-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పాదాలు",
+      "romanization_iso15919": "pādālu",
+      "romanization_casual": [
+        "paadaalu",
+        "paadalu",
+        "padaalu",
+        "padalu",
+        "paadhaalu",
+        "paadhalu",
+        "padhaalu",
+        "padhalu"
+      ],
+      "gloss_en": ["feet"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,16 +40,39 @@
       "locator": "Body Parts.md, row Foot",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Paadham."
+    },
+    {
+      "source": "te-src-wikt-paadham",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Short form of పాదము. Plural పాదాలు."
+    },
+    {
+      "source": "te-src-tewikt-paadham",
+      "locator": "Plural section",
+      "supports": ["existence", "form"],
+      "note": "Plural పాదాలు."
     }
   ],
   "questions": ["pending-paadham-register"],
-  "note": "Question: is పాదం the everyday word for foot or a formal one, and does everyday speech use కాలు instead?",
+  "note": "Question: is పాదం the everyday word for foot or a formal one, and does everyday speech use కాలు instead? The register stays neutral until the speaker answers (pending-paadham-register).",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-paadham", "te-paadham-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-paadham-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

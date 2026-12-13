@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-no-welcome",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Two ways to say no, and welcome",
+  "new_items": ["te-kaadu", "te-ledu", "te-swagatam"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-kaadu", "te-ledu", "te-swagatam"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-swagatam",
+        "answer": "gloss",
+        "choices": ["te-kaadu", "te-ledu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-kaadu",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-ledu", "te-avunu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-ledu",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-kaadu", "te-avunu"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-welcome-ravi-garu", "te-ex-no-my-name-lata", "te-ex-no-change"],
+      "say_aloud": true
+    },
+    { "kind": "note", "note": "te-note-two-nos" },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-no-change",
+        "answer": "gloss",
+        "choices": ["te-ex-no-my-name-lata", "te-ex-welcome-ravi-garu"]
+      }
+    },
+    { "kind": "quiz", "quiz": { "type": "recall", "target": "te-kaadu", "prompt": "gloss" } },
+    { "kind": "quiz", "quiz": { "type": "recall", "target": "te-ledu", "prompt": "gloss" } },
+    { "kind": "quiz", "quiz": { "type": "recall", "target": "te-swagatam", "prompt": "gloss" } }
+  ]
+}

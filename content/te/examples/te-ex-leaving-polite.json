@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-leaving-polite",
+  "language": "te",
+  "script": "వెళ్ళొస్తానండి.",
+  "romanization_iso15919": "veḷḷostānaṁḍi.",
+  "romanization_casual": ["vellosthaanandi", "vellostaanandi", "vellostanandi"],
+  "translation_en": "Goodbye, I'll be going (said politely).",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence"],
+      "note": "For the goodbye phrase."
+    },
+    {
+      "source": "te-src-tewikt-andi",
+      "locator": "Meaning section, second sense",
+      "supports": ["existence"],
+      "note": "For the respect word. The joined form with the goodbye phrase and the register are agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-bye-andi"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

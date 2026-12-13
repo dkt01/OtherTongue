@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-open-cross-m-younger-male",
+  "language": "te",
+  "paths": ["M.B.S", "F.Z.S"],
+  "speaker": "male",
+  "rel_age_to_speaker": "younger",
+  "terms": [],
+  "candidates": ["te-maridi"],
+  "basis": "open",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Husband's brother's wife (younger)",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": ["B2-06"],
+  "note": "D10 gives మరిది for a woman only. A man's term is open (B2-06a).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-wikt-dabbu",
+  "language": "te",
+  "source_type": "dictionary",
+  "title": "Wiktionary: డబ్బు, Telugu entry",
+  "url": "https://en.wiktionary.org/w/index.php?title=%E0%B0%A1%E0%B0%AC%E0%B1%8D%E0%B0%AC%E0%B1%81&oldid=95732438",
+  "accessed": "2026-12-11",
+  "author": "Wiktionary contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read through the MediaWiki API on 2026-12-11. No quotation or usage example is imported."
+}

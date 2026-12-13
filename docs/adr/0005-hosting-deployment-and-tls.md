@@ -52,7 +52,7 @@ The "Source" column in each table gives the origin of each item. "Decided" means
 | `caddy` image | The official Caddy image, plus the deSEC DNS plugin for the `othertongue.net` zone (not yet verified that a maintained plugin exists; if not, use acme-dns or write a small one), plus the built `apps/web/dist` and `apps/site/dist`. One image tag is one release of the static files. | D2; Proposed |
 | `postgres` image | The official `postgres` image, major version 16 or later (ADR-0001). Pin the major version. | ADR-0001; Proposed (pin) |
 | Image tags | Pin each image by version tag and digest. Do not use `latest`. | Proposed |
-| Image build | CI builds the `api` and `caddy` images and pushes them to a registry. The NAS pulls them. | Proposed. Open question Q4. |
+| Image build | CI builds the `api` and `caddy` images and pushes them to a registry. The NAS pulls them. [ADR-0014](0014-publish-only-from-a-github-release.md) sections 1 and 4: CI pushes the `api`, `caddy` and DNS updater images only from a published GitHub release, not from a push to `main`. | Proposed. Open question Q4. |
 | CPU architecture | Build for the NAS architecture. If it is not known, build `linux/amd64` and `linux/arm64`. | Open question Q1 |
 | Deploy and update | Redeploy the Portainer stack with new image tags. No automatic updater. `docs/operations.md` (OtherTongue-tqm.1) gives the steps. | Proposed |
 | Log size | Set the Docker log driver to rotate files (for example 10 MB, 5 files), so logs cannot fill the NAS disk. The API logs JSON (`OT_LOG_FORMAT=json`). | Proposed |
@@ -64,7 +64,7 @@ The "Source" column in each table gives the origin of each item. "Decided" means
 | Published ports | Only `caddy` publishes ports: 443 for HTTPS, and 80 to redirect to HTTPS. DNS-01 needs no inbound port. | Proposed |
 | PostgreSQL | No `ports:` entry. The port is not exposed on the host or on the LAN. | Proposed |
 | API | No `ports:` entry. The Compose file sets `OT_API_ADDR=0.0.0.0:8080`, so the API listens inside the Compose network. The default `127.0.0.1:8080` in [docs/building.md](../building.md) is for local development. | D5; Proposed |
-| Networks | `backend` network (`internal: true`) for `api` and `postgres`. `edge` network for `caddy` and `api`. `postgres` is not on `edge`. | Proposed |
+| Networks | `backend` network (`internal: true`) for `api` and `postgres`. `edge` network for `caddy` and `api`. `postgres` is not on `edge`. Update 2026-12-11 (bead OtherTongue-0kln): `api` is also on a `mail` network that is not internal, so that it can reach the SMTP relay. No other service is on it. | Proposed |
 | Host ports | If the NAS uses 80 and 443, Caddy publishes other host ports (for example 8080 and 8443). The router forwards public 443 (and 80) to them. | Proposed. Open question Q1. |
 | Client IP | Caddy adds the client IP as the rightmost `X-Forwarded-For` value. The API reads only that rightmost value. Give Caddy a fixed address on the `edge` network. The API trusts the header only from that address. Do not configure a broad trusted range. Bead OtherTongue-uei.8 checks that the API logs real client IPs. ADR-0004 uses the client IP for rate limits. | Proposed |
 | Security headers | Caddy adds the headers in [ADR-0004](0004-authentication-and-sessions.md) section 5 to every response. HSTS follows section 3. | Proposed |

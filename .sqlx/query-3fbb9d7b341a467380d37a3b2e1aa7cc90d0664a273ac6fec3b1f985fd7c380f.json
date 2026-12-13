@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM security_events WHERE created_at <= now() - make_interval(days => $1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3fbb9d7b341a467380d37a3b2e1aa7cc90d0664a273ac6fec3b1f985fd7c380f"
+}

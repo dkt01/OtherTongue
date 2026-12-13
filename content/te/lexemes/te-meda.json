@@ -8,6 +8,19 @@
   "romanization_casual": ["meda"],
   "gloss_en": ["neck"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-meda-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "మెడలు",
+      "romanization_iso15919": "meḍalu",
+      "romanization_casual": ["medalu"],
+      "gloss_en": ["necks"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +31,12 @@
       "locator": "Body Parts.md, row Neck",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Meda."
+    },
+    {
+      "source": "te-src-wikt-meda",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Neck. Plural మెడలు."
     }
   ],
   "verification": {
@@ -25,7 +44,18 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-meda-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-meda-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

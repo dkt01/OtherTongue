@@ -42,7 +42,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - id: compare
         run: node scripts/toolchain-check.mjs > report.md
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: report
           path: report.md

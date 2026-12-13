@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-wikt-amma",
+  "language": "te",
+  "source_type": "dictionary",
+  "title": "Wiktionary: అమ్మ, Telugu entry",
+  "url": "https://en.wiktionary.org/w/index.php?title=%E0%B0%85%E0%B0%AE%E0%B1%8D%E0%B0%AE&oldid=96303639",
+  "accessed": "2026-12-12",
+  "author": "Wiktionary contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read from the article page on 2026-12-12. No quotation or usage example is imported."
+}

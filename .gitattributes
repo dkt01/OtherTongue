@@ -8,3 +8,7 @@
 *.woff2 binary
 *.ogg binary
 *.opus binary
+# The API writes openapi.json (a developer downloads it with curl). `npm run generate` writes
+# src/generated/ from it (docs/building.md, "API client"). GitHub folds them in a diff.
+packages/api-client/openapi.json linguist-generated
+packages/api-client/src/generated/** linguist-generated

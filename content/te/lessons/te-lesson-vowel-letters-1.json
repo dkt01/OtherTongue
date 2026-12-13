@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-vowel-letters-1",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Vowel letters: the first three",
+  "new_items": ["te-akshara-a", "te-akshara-aa", "te-akshara-i"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-a", "te-akshara-aa", "te-akshara-i"],
+      "say_aloud": true
+    },
+    { "kind": "note", "note": "te-note-vowel-letters" },
+    { "kind": "quiz", "quiz": { "type": "tracing", "target": "te-akshara-a" } },
+    { "kind": "quiz", "quiz": { "type": "tracing", "target": "te-akshara-aa" } },
+    { "kind": "quiz", "quiz": { "type": "tracing", "target": "te-akshara-i" } },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-aa",
+        "answer": "script",
+        "choices": ["te-akshara-a", "te-akshara-i"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-i",
+        "answer": "script",
+        "choices": ["te-akshara-a", "te-akshara-aa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-a",
+        "answer": "script",
+        "choices": ["te-akshara-aa", "te-akshara-i"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-i",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-a", "te-akshara-aa"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-a",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-aa", "te-akshara-i"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-aa",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-a", "te-akshara-i"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-a", "te-akshara-aa", "te-akshara-i"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

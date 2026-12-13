@@ -1,5 +1,6 @@
 <!--
-  The three switches. Each has a fixed name; `aria-pressed` and a mark give the state.
+  The helper switches. Each has a fixed name; `aria-pressed` and a mark give the state. The home
+  screen has no "Sound" switch.
 -->
 <script lang="ts">
   import Icon from './Icon.svelte';
@@ -10,8 +11,13 @@
     sound: boolean;
   }
 
-  let { helpers, ontoggle }: { helpers: Helpers; ontoggle: (name: keyof Helpers) => void } =
-    $props();
+  let {
+    helpers,
+    ontoggle,
+  }: {
+    helpers: Omit<Helpers, 'sound'> & { sound?: boolean };
+    ontoggle: (name: keyof Helpers) => void;
+  } = $props();
 
   const NAMES: [keyof Helpers, string][] = [
     ['romanization', 'Romanization'],
@@ -21,8 +27,14 @@
 </script>
 
 <div class="switches">
-  {#each NAMES as [key, name] (key)}
-    <button type="button" class="chip" aria-pressed={helpers[key]} onclick={() => ontoggle(key)}>
+  {#each NAMES.filter(([key]) => helpers[key] !== undefined) as [key, name] (key)}
+    <button
+      type="button"
+      class="chip"
+      data-focus="switch-{key}"
+      aria-pressed={helpers[key]}
+      onclick={() => ontoggle(key)}
+    >
       <Icon name={helpers[key] ? 'check' : 'cross'} />
       {name}
     </button>

@@ -40,7 +40,7 @@ Search and quizzes accept any listed romanization (design A, decided 2026-12-06)
 - Singular vs plural: కళ్ళు = eyes (eye = కన్ను); పళ్ళు = teeth (tooth = పన్ను); గోర్లు = nails; మోకాళ్ళు = knees. Store both forms.
 - Kinship glosses to confirm: Bava, Maridi, Maradalu, Vadina, Alludu all depend on the speaker's gender and cross/parallel relation (e.g. "Husband's brother's wife (younger)" for Maridi looks wrong; for a woman, maridi = husband's younger brother). Grandfather has maternal/paternal variants too (Thatayya used for both?).
 - Register: ఒక్కటి (colloquial/emphatic) vs ఒకటి (standard); మొగుడు (casual, can sound rough) vs భర్త; వంద vs నూరు.
-- The relationships "Sketch" PDF never existed (an error when the list was converted to markdown; native speaker, 2026-12-06).
+- The relationships "Sketch" PDF never existed (an error when the list was converted to markdown; native speaker, 2026-12-05).
 
 ---
 
@@ -76,7 +76,7 @@ Search and quizzes accept any listed romanization (design A, decided 2026-12-06)
 Each agent file states: purpose, inputs, required output format, tools allowed (e.g. reviewers are read-only), and the "definition of done" for its station.
 
 ### 3.3 Skills (`.claude/skills/`) — repeatable procedures
-`/feature` (spec → design → beads), `/build-bead <id>` (worktree, implement, test, open PR), `/review-panel <pr>` (runs code-quality + security + skeptic + a domain reviewer in parallel, merges findings), `/review-packet` (writes the PR summary for the human), `/ui-options` (3 mockups published as private artifacts for you), `/content-batch` (assemble a native-review sheet), `/gate-check <phase>` (collects evidence against the gate checklist), `/adr`.
+`/feature` (spec → design → beads), `/build-bead <id>` (worktree, implement, test, open PR), `/review-panel <pr>` (runs skeptic, the reviewers that match the changed files and, on larger code PRs, code-quality in parallel, merges findings), `/review-packet` (writes the PR summary for the human), `/ui-options` (3 mockups published as private artifacts for you), `/content-batch` (assemble a native-review sheet), `/gate-check <phase>` (collects evidence against the gate checklist), `/adr`.
 
 ### 3.4 Pipeline per feature
 ```

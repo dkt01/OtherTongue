@@ -8,6 +8,19 @@
   "romanization_casual": ["mukku"],
   "gloss_en": ["nose"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-mukku-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "ముక్కులు",
+      "romanization_iso15919": "mukkulu",
+      "romanization_casual": ["mukkulu"],
+      "gloss_en": ["noses"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +31,12 @@
       "locator": "Body Parts.md, row Nose",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Mukku."
+    },
+    {
+      "source": "te-src-wikt-mukku",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Nose; beak. Plural ముక్కులు."
     }
   ],
   "verification": {
@@ -25,7 +44,18 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-mukku-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-mukku-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

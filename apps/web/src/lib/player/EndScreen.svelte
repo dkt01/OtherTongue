@@ -1,14 +1,17 @@
 <!-- Lesson end: the counts and the words of the lesson. v1 has no pass mark. -->
 <script lang="ts">
+  import DraftBanner from './DraftBanner.svelte';
   import Icon from './Icon.svelte';
   import type { ItemView } from './items';
 
   let {
+    draft,
     summary,
     words,
     onpath,
     onagain,
   }: {
+    draft: boolean;
     summary: string;
     words: ItemView[];
     onpath: () => void;
@@ -16,7 +19,7 @@
   } = $props();
 </script>
 
-<!-- Bead OtherTongue-6l7.159: the draft lesson banner goes here, before the first content. -->
+{#if draft}<DraftBanner />{/if}
 <div class="panes">
   <div class="stim">
     <h1 tabindex="-1"><Icon name="check" /> Lesson complete</h1>

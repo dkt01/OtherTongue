@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-aa",
+  "language": "te",
+  "script": "ఆ",
+  "romanization_iso15919": "ā",
+  "romanization_casual": ["aa"],
+  "gloss_en": ["the letter aa"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "vowel",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Independent vowels, U+0C06",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Vowel table, long vowel aa",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": [
+    "pending-scr-vowel-name",
+    "pending-scr-vowel-clip-word",
+    "pending-scr-vowel-aa-typing"
+  ],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. Candidate word: ఆకు. The casual list leaves out \"a\", which would show the same as the short letter.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

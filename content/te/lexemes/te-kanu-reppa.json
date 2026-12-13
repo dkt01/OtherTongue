@@ -8,6 +8,19 @@
   "romanization_casual": ["kanu reppa"],
   "gloss_en": ["eyelash"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-kanu-reppa-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "కనురెప్పలు",
+      "romanization_iso15919": "kanureppalu",
+      "romanization_casual": ["kanu reppalu"],
+      "gloss_en": ["eyelashes"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,16 +31,33 @@
       "locator": "Body Parts.md, row Eyelash",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Kanu reppa."
+    },
+    {
+      "source": "te-src-tewikt-kanureppa",
+      "locator": "Meaning and plural sections",
+      "supports": ["existence", "form"],
+      "note": "Describes the cover above the eye (the eyelid), not the eyelash, so it does not support the gloss. Plural కనురెప్పలు."
     }
   ],
   "questions": ["pending-eyelash-eyelid"],
-  "note": "The seed romanization has a space that the script does not have. Question: does కనురెప్ప mean the eyelash, the eyelid, or both?",
+  "note": "The seed romanization has a space that the script does not have. Question: does కనురెప్ప mean the eyelash, the eyelid, or both? The cited dictionary describes the eyelid, not the eyelash (pending-eyelash-eyelid).",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-kanu-reppa-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-kanu-reppa-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

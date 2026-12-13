@@ -18,6 +18,9 @@ export default tseslint.config(
       'spikes/',
       'design/keyboard/',
       '.beads/',
+      // Temporary files and other checkouts of this repository. Both can hold many files.
+      'scratchpad/',
+      '.claude/worktrees/',
     ],
   },
   js.configs.recommended,
@@ -33,6 +36,25 @@ export default tseslint.config(
     files: ['**/*.svelte', '**/*.svelte.ts'],
     languageOptions: {
       parserOptions: { parser: tseslint.parser, extraFileExtensions: ['.svelte'] },
+    },
+  },
+  {
+    // Only one file sets up the API client, so that every request goes through guardedFetch
+    // (docs/building.md, "API client").
+    files: ['apps/web/**/*.{ts,js,mjs,svelte}'],
+    ignores: ['apps/web/src/lib/api/client.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^@othertongue/api-client(/|$)|api-client/src/',
+              message: 'Import the API client from apps/web/src/lib/api/client.ts.',
+            },
+          ],
+        },
+      ],
     },
   },
   {

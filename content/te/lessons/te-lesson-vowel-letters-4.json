@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-vowel-letters-4",
+  "language": "te",
+  "strand": "script",
+  "title_en": "Vowel letters: o, long o and au",
+  "new_items": ["te-akshara-o", "te-akshara-oo", "te-akshara-au"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-akshara-o", "te-akshara-oo", "te-akshara-au"],
+      "say_aloud": true
+    },
+    {
+      "kind": "note",
+      "note": "te-note-vowel-o-au"
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-o"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-oo"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "tracing",
+        "target": "te-akshara-au"
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-au",
+        "answer": "script",
+        "choices": ["te-akshara-oo", "te-akshara-ai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-o",
+        "answer": "script",
+        "choices": ["te-akshara-au", "te-akshara-i"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-akshara-oo",
+        "answer": "script",
+        "choices": ["te-akshara-a", "te-akshara-au"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-o",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-e", "te-akshara-au"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-oo",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-au", "te-akshara-u"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-akshara-au",
+        "prompt": "script",
+        "answer": "audio",
+        "choices": ["te-akshara-o", "te-akshara-ai"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "matching",
+        "pairs": ["te-akshara-oo", "te-akshara-au", "te-akshara-e"],
+        "left": "audio",
+        "right": "script"
+      }
+    }
+  ]
+}

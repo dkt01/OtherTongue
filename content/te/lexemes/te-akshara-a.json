@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-a",
+  "language": "te",
+  "script": "అ",
+  "romanization_iso15919": "a",
+  "romanization_casual": ["a"],
+  "gloss_en": ["the letter a"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "vowel",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Independent vowels, U+0C05",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Vowel table, short vowel a",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-vowel-name", "pending-scr-vowel-clip-word"],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. Candidate word: అమ్మ.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

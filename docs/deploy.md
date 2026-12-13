@@ -1,12 +1,134 @@
 # Deployment
 
-This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The API image, DNS and network, DNS updater, email DNS, and Caddy parts have been written so far.
+This guide is a stub. The full guide (Docker Compose, Portainer, Caddy, TLS, backups) comes with bead OtherTongue-uei.8 (the Alpha 0 stack) and bead OtherTongue-uei.59 (the API, database and backups). The release, API image, DNS and network, DNS updater, email DNS, Caddy, Compose stack, database backup and certificate parts have been written so far.
+
+## Voice check page (GitHub Pages)
+
+The [device voice check page](../apps/web/voice-check/README.md) is a temporary test page, not part of the app. It is the only thing that this project publishes to GitHub Pages. The workflow `.github/workflows/voice-check-pages.yml` builds it and publishes it. It runs only when a person starts it, and only from `main`. The address is `https://dkt01.github.io/OtherTongue/`. A person must first set the Pages source to **GitHub Actions** in the repository settings. The page README has the steps to publish it and to remove it. All GitHub Pages sites of the account share one origin, so the page must stay free of personal data and secrets.
+
+## Make a release
+
+CI publishes images only when a person publishes a GitHub release with a version tag ([ADR-0014](adr/0014-publish-only-from-a-github-release.md)). A pull request and a push to `main` build and test, and publish nothing. A tag push without a release publishes nothing.
+
+A release publishes the [Caddy image](#caddy-image) (with the web app and the content packs) and the [API image](#api-image). It does not publish the [DNS updater](#dns-updater) image yet (bead OtherTongue-uei.65). The release has no files attached.
+
+### Before the first release
+
+Do this once (bead OtherTongue-uei.64; ADR-0014 section 5, rule 3, and section 7):
+
+- Make the `release` environment. Set yourself as the required reviewer. Allow deployment from tags `v*` only.
+- Add the two tag rulesets for `v*` tags.
+- Set the default permission of `GITHUB_TOKEN` to read-only.
+
+**Do not publish a release before the environment exists.** GitHub makes a missing environment by itself, with no protection. The images are then published with no approval.
+
+### Versions
+
+| Tag | Pre-release flag (**Set as a pre-release**) | Content packs |
+|---|---|---|
+| `vX.Y.Z`, for example `v0.1.0` | Off | Strict: no draft lessons |
+| `vX.Y.Z-alpha.N`, for example `v0.2.0-alpha.1` | On | Alpha: draft lessons with a banner |
+
+The tag and the flag must agree. If they do not, the run fails and publishes nothing.
+
+Give each release a higher version than every other published release, also higher than a release that you gave up. `X.Y.Z-alpha.N` is lower than `X.Y.Z`. The release workflow enforces this: if the version is not higher, the run fails and publishes nothing. So you cannot patch an older version.
+
+### Alpha and strict releases
+
+Both use the same workflow and the same steps. Only the tag and the flag differ ([ADR-0012](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 7, [ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 3).
+
+| | Alpha release | Strict release |
+|---|---|---|
+| Use it for | Alpha 0 and Alpha 1 | Gate G3 and later |
+| Lessons in the packs | Verified lessons and draft lessons. A draft lesson shows a banner. | Verified lessons only. Until a native speaker verifies lessons, a strict pack has none. |
+| `mode` in each pack manifest | `alpha` | `strict`. The build fails on an `alpha` manifest. |
+| Pack version check | Yes | Yes |
+| Lesson check: no lesson of the last strict release is missing | No | Yes. It has no override. |
+
+The release workflow compares the new packs with at most two earlier releases: the last release and the last strict release, by version number. It first checks the attestation of their Caddy images, then reads their pack manifests. A release with no Caddy version tag was given up, so the workflow skips it.
+
+The run summary shows the pack mode, the version of each pack, the releases that the workflow compared with and each release that it skipped. The served file `/packs/<pack id>/manifest.json` has the field `mode`.
+
+A changed pack needs a higher pack version than it had in the releases that the workflow compares with. A change from alpha to strict, or back, is also a change. If the content did not change, raise the version in a pull request first ([Pack version](building.md#pack-version)):
+
+```sh
+npm run content:pack -- --bump --register --advance
+```
+
+### Steps
+
+1. Choose a commit on `main` whose CI run passed. It must contain this release workflow.
+2. On GitHub, open **Releases** and click **Draft a new release**.
+3. Make a new tag with the version, and choose the commit (or `main`) as its target.
+4. Set the pre-release flag as in the table above. Add no files.
+5. Click **Publish release**. A draft starts nothing.
+6. Open **Actions** and open the `CI` run of the release. It builds and tests everything again.
+7. When the push jobs wait, read the run summary. Check the pack mode, the releases that the run compared with and each skipped release.
+8. Click **Review deployments** and approve the `release` environment.
+9. When the job `Tag the release` passes, open the run summary. Copy the table of images and digests into your deploy notes. GitHub deletes the summary after 90 days at most.
+10. Edit the release on GitHub. Add the line `App build: <number>` from the run summary to its notes. It is the [build number](building.md#build-number) of the web app in this release ([ADR-0015](adr/0015-api-versioning.md) section 4, rule 3). The edit starts no new run.
+11. [Deploy](#compose-stack) with the version tags and the digests. For Caddy, set `OT_CADDY_IMAGE=ghcr.io/dkt01/othertongue/caddy:<version>` and `OT_CADDY_DIGEST=<digest without sha256:>`. For the API, set `OT_API_IMAGE=ghcr.io/dkt01/othertongue/api:<version>` and `OT_API_DIGEST=<digest without sha256:>`.
+
+### If a release run fails
+
+- If the `Release check` job refuses the tag, the flag or the commit, fix the cause and publish a **new version number**. A re-run reads the same release data, so it fails again. Do not delete the tag or use the number again.
+- If the `Release check` job says that the version is not higher than a published release, publish a version that is higher than the one it names.
+- If the `Release check` job says that an earlier release is not finished, open the run that it names. Approve it, reject it or cancel it. When it has ended, click **Re-run failed jobs** on the new release.
+- If the `Release check` job cannot verify an earlier image, a tag on GHCR can point to a wrong image. See [Repair a moved version tag](#repair-a-moved-version-tag).
+- If the `Caddy image (amd64)` job says that a pack needs a higher version, or that a strict release leaves out lessons, fix the content in a pull request. Then publish a new version number.
+- If the `Caddy image (amd64)` job says that a previous manifest names no current pack, a released pack is missing from the content. You cannot remove a pack in v1. Restore it in a pull request. Then publish a new version number.
+- If a job fails for another reason, click **Re-run failed jobs**. GitHub allows this for 30 days. A re-run pushes the same tested images.
+- If the re-run fails too, publish a new version number. Tags of the failed version can stay on GHCR. Do not deploy them. You can say so in its release notes.
+- After you publish a newer release, do not re-run an older one. A re-run does not repeat the release check, so both releases could ship one pack version with different content. The job `Tag the release` stops an old run only if the newer release already has its version tag.
+
+### Repair a moved version tag
+
+The release workflow reads the Caddy images of the last release and of the last strict release by their version tags. If one of these tags points to an image that the release run did not make, every later release fails. Find out who moved the tag. Then point it back:
+
+1. Set `VERSION` to the version tag of that release, and `DIGEST` to its Caddy digest (`sha256:...`) from your deploy notes. Set `IMAGE` to `caddy`.
+2. Run the command in [Check a digest from another place](#check-a-digest-from-another-place). Continue only if the digest passes.
+3. Sign in to GHCR with a token that can write packages (`docker login ghcr.io`). Do not put the token in a command line.
+4. Write the tag again. `--prefer-index=false` keeps the digest:
+
+   ```sh
+   docker buildx imagetools create --prefer-index=false \
+     --tag "ghcr.io/dkt01/othertongue/caddy:$VERSION" \
+     "ghcr.io/dkt01/othertongue/caddy@$DIGEST"
+   docker buildx imagetools inspect "ghcr.io/dkt01/othertongue/caddy:$VERSION"
+   ```
+
+5. Check that the second command prints the same digest.
+6. Remove the sign-in (`docker logout ghcr.io`).
+7. Re-run the failed release.
+
+### Check a digest from another place
+
+A digest from the summary of the release run, or from your deploy notes of that run, needs no check. Check any other digest before you use it, for example one that you read from a tag. Run this with the [GitHub CLI](https://cli.github.com/). Set `IMAGE` to `caddy` or `api`, `DIGEST` to `sha256:...` and `VERSION` to the version tag:
+
+```sh
+gh attestation verify "oci://ghcr.io/dkt01/othertongue/$IMAGE@$DIGEST" \
+  --repo dkt01/OtherTongue \
+  --cert-identity "https://github.com/dkt01/OtherTongue/.github/workflows/ci.yml@refs/tags/$VERSION" \
+  --deny-self-hosted-runners \
+  --format json --jq '.[].verificationResult.statement.subject[].name'
+```
+
+The digest is part of the version only if both are true: the command succeeds, and each line that it prints is `ghcr.io/dkt01/othertongue/` followed by the value of `IMAGE`.
+
+### Roll back to an earlier version
+
+1. If `OT_MIN_APP_BUILD` is set, first [lower it](#lower-the-minimum-before-you-roll-back). Do this before step 3.
+2. Find the image tag and digest of the earlier version in your deploy notes, or in the summary of its release run. A digest from another place needs the [check above](#check-a-digest-from-another-place).
+3. Set the image variable and the digest variable to those values. An older API does not start if the database has a newer migration: first do [Roll back to an older API](building.md#roll-back-to-an-older-api).
+4. Run `docker compose --env-file infra/.env -f infra/compose.yaml up -d`, or update the stack in Portainer.
+
+Nothing is built again. Do not delete or move any release, tag or image. To take back content, publish a new release: its pack needs a higher [pack version](building.md#pack-version). A bad release also gets a new version number.
 
 ## API image
 
-`apps/api/Dockerfile` builds the API with the pinned Rust toolchain and copies the release binary into a pinned distroless Debian runtime. The process runs as UID and GID 10001. It listens on port 8080 and logs JSON by default. The image has no shell. See [building.md](building.md) for API settings.
+`apps/api/Dockerfile` builds the API with the pinned Rust toolchain and copies the release binary into a pinned distroless Debian runtime. The process runs as UID and GID 10001. It listens on port 8080 and logs JSON by default. The image has no shell. See [configuration.md](configuration.md#api) for API settings.
 
-CI builds and tests Linux amd64 and arm64 images on every pull request and push to `main`. It starts each with a read-only root file system, drops all capabilities, and checks `/api/health`. On `main`, CI publishes the tested images to `ghcr.io/dkt01/othertongue/api` and creates a multi-architecture tag `sha-<full commit SHA>`. Pull requests do not publish images. Pin the `sha-<full commit SHA>` tag or the image digest when you deploy. CI also pushes the tags `sha-<full commit SHA>-amd64` and `sha-<full commit SHA>-arm64`. The Compose service is tracked in bead OtherTongue-uei.56.
+CI builds and tests Linux amd64 and arm64 images on every pull request and push to `main`. It starts each with a read-only root file system, drops all capabilities, and checks `/api/health`. Only a [release](#make-a-release) publishes them, to `ghcr.io/dkt01/othertongue/api`. The version tag (for example `v0.1.0`) and `sha-<full commit SHA>` name one multi-architecture image. The release also pushes `sha-<full commit SHA>-amd64` and `sha-<full commit SHA>-arm64`. Deploy with the version tag and the digest from the release run. The [Compose stack](#compose-stack) runs it.
 
 New GHCR packages are private by default. To pull a private image, sign in to GHCR on the deployment host. Use a credential that has `read:packages` and access to the package. Keep that credential out of the repository. The package owner can instead make the package public in its GitHub package settings.
 
@@ -20,6 +142,7 @@ Then run these commands from the repository root:
 docker build -f apps/api/Dockerfile -t othertongue-api .
 docker run --rm --network "$API_NETWORK" --read-only --cap-drop ALL --security-opt no-new-privileges \
   -e OT_DATABASE_URL_FILE=/run/secrets/database-url \
+  -e OT_PUBLIC_ORIGIN=http://127.0.0.1:8080 \
   -v "$HOST_DATABASE_URL_FILE:/run/secrets/database-url:ro" \
   -p 127.0.0.1:8080:8080 othertongue-api
 ```
@@ -155,7 +278,8 @@ It needs `bash`, `curl` and `python3`. It also needs a new `temp-admin` token, b
 3. Make the `temp-admin` token. It must be allowed to manage tokens. Set `max_age` to one day or less.
 4. Run `bash infra/dns/desec-setup.sh`. It asks for the `temp-admin` secret. Without `--no-test`, it also asks for the two other secrets. It does not echo, print or store them.
 5. At the end, the script asks `Delete the temp-admin token now? [Y/n]`. Press Enter to delete the token. If you answer `n`, or if the script stops early, delete the token in the panel.
-6. Replace the secret file of the updater on the NAS and restart the stack (bead OtherTongue-uei.8). Replace the token file of the ACME client service too. Bead OtherTongue-6ym gives its path.
+6. Replace the secret file of the updater on the NAS and restart the stack (bead OtherTongue-uei.8).
+7. Replace the token file of the ACME client too. It is the file at the path in `OT_ACME_TOKEN_SECRET_PATH`. See [Replace the token](#replace-the-token).
 
 | Option | Effect |
 |---|---|
@@ -187,7 +311,7 @@ Do not forward port 8081, the API port, PostgreSQL or the Caddy admin port. Cadd
 Do this check only in the fallback of ADR-0013 section 3: the front proxy uses the host network, so Caddy publishes port 8081 on `127.0.0.1`. In every other case, Caddy publishes no port and you can skip this check. Do it before you deploy the stack. It shows which ports are in use, so the Caddy port does not clash with a port that is in use.
 
 1. On the NAS, run `ss -ltn`. As an alternative, open the container list in Portainer and read the published ports.
-2. Port 8081 must not be in use. If it is, choose another free port and tell the pm. The proxy site file and the Compose file must use the same port.
+2. Port 8081 must not be in use. If it is, choose another free port and ask the human. The proxy site file and the Compose file must use the same port.
 3. Write the result in bead OtherTongue-uei.23. Do not write the NAS address.
 
 #### Router steps
@@ -195,7 +319,7 @@ Do this check only in the fallback of ADR-0013 section 3: the front proxy uses t
 Do these steps on the router admin page. The names of the menus differ by router.
 
 1. Give the NAS a fixed LAN address. Add a DHCP reservation for the NAS, or set a static address that is outside the DHCP range. Write the address in your own notes, not in this repo.
-2. Check for CGNAT. Read the WAN IPv4 address in the router admin page. Open `https://ifconfig.me` on a computer at home. If the two addresses differ, stop and tell the pm (ADR-0005 "Revisit when"). Do the same if the WAN address is in `100.64.0.0/10` (it starts with `100.64` to `100.127`). Do it again if the ISP changes the plan or the router.
+2. Check for CGNAT. Read the WAN IPv4 address in the router admin page. Open `https://ifconfig.me` on a computer at home. If the two addresses differ, stop and ask the human (ADR-0005 "Revisit when"). Do the same if the WAN address is in `100.64.0.0/10` (it starts with `100.64` to `100.127`). Do it again if the ISP changes the plan or the router.
 3. Check that public TCP 80 and 443 are forwarded to the front proxy. Do not change other rules.
 4. Before the first certificate request with HTTP-01, test port 80 from outside. On a phone with Wi-Fi off, open `http://app.othertongue.net/`. The front proxy must answer, for example with a redirect to HTTPS. A timeout means that port 80 does not reach the proxy. Fix that first.
 5. After the stack runs (bead OtherTongue-uei.8), test from outside. On a phone with Wi-Fi off, open `https://app.othertongue.net`.
@@ -231,7 +355,9 @@ Start with IPv4 only. Before you publish an AAAA record, check that the connecti
 
 | Symptom | Likely cause |
 |---|---|
-| A DNS-01 certificate request fails with an authorization error | The `caddy-acme` token of the ACME client is wrong, or the client cannot write the record. Read the client log, without the token. ADR-0013 section 2 gives the fallback. |
+| A DNS-01 certificate request fails with an authorization error | The `caddy-acme` token of the ACME client is wrong, or the client cannot write the record. Read the [job log](#logs-and-errors). ADR-0013 section 2 gives the fallback. |
+| A DNS-01 certificate request fails with `NXDOMAIN` or a wrong TXT value for `_acme-challenge.app` | Not all deSEC nameservers had the new record when Let's Encrypt asked. The client does not check this. It waits for a fixed time ([propagation wait](#certificate-acme-client)). Check that the `compose.yaml` in the job folder is current ([Update the job](#update-the-job)). Then test with the staging commands in [The ACME account and CAA](#the-acme-account-and-caa). They do not change the certificate folder. If the error stays, file a bead to raise the wait. |
+| A DNS-01 certificate request fails before the client writes the TXT record (for example, it cannot find the zone) | The host or the router blocks or redirects outgoing DNS (port 53). The client needs DNS to find the zone. |
 | An HTTP-01 certificate request fails | Public port 80 does not reach the proxy from outside (router steps, step 4). An AAAA record exists, but inbound IPv6 does not work (see [IPv6](#ipv6)). The proxy does not serve `/.well-known/acme-challenge/` for the app host from the webroot folder (ADR-0013 section 2). The CAA record names another ACME account. Read the client log and the proxy log. Use the staging endpoint while you test. |
 | `dig` gives an old home address | The address changed less than about 65 minutes ago, the updater did not run, or its token is wrong. See [Watch the logs](#watch-the-logs). |
 | The page loads on mobile data but not at home | No LAN DNS record, and no NAT loopback. See [LAN DNS record](#lan-dns-record). |
@@ -241,7 +367,7 @@ Start with IPv4 only. Before you publish an AAAA record, check that the connecti
 
 ## DNS updater
 
-The home IP address changes. A small container keeps the `A` record (and the `AAAA` record, if used) of `app.othertongue.net` at the current address. Decision: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 4. Files: `infra/dns/`. The settings are in [building.md](building.md) (DNS updater settings). The records and tokens are in [DNS and network](#dns-and-network).
+The home IP address changes. A small container keeps the `A` record (and the `AAAA` record, if used) of `app.othertongue.net` at the current address. Decision: [ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 4. Files: `infra/dns/`. The settings are in [configuration.md](configuration.md#dns-updater). The records and tokens are in [DNS and network](#dns-and-network).
 
 ### How it works
 
@@ -294,7 +420,7 @@ To update the base image:
 
 ## Email DNS
 
-This part lists the DNS records that let the API send mail, and how to check, tighten and change them. It holds no secrets. The owner keeps the SMTP credentials in the password manager. The API reads the user name from an environment variable and the password from a file (see [building.md, Mail settings](building.md#mail-settings); `configuration.md` will replace that list, bead OtherTongue-uei.7).
+This part lists the DNS records that let the API send mail, and how to check, tighten and change them. It holds no secrets. The owner keeps the SMTP credentials in the password manager. The API reads the user name from an environment variable and the password from a file (see [configuration.md, Mail](configuration.md#mail)).
 
 Decisions: [ADR-0004](adr/0004-authentication-and-sessions.md) (email provider).
 
@@ -400,10 +526,10 @@ Decision (human, 2026-12-06): a front reverse proxy owns public ports 80 and 443
 
 | Item | Value |
 |---|---|
-| File | `infra/caddy/Caddyfile`. It has no settings. |
+| File | `infra/caddy/Caddyfile`. It has one setting, [`OT_FRONT_PROXY_RANGE`](configuration.md#compose-stack). |
 | Listener | Plain HTTP, port 8081 inside the container. |
-| Network | Create a dedicated Docker network by hand, with `internal` set and a small subnet. Both Compose files name it with `external: true`. Only the front proxy and Caddy join it. Give Caddy a unique alias on it (bead OtherTongue-uei.53). The proxy sends requests to `http://<alias>:8081`. Publish no port. Fallback, only if the proxy uses the host network: publish the port on `127.0.0.1`. In any other case, ask the pm. Never forward the port from the router. |
-| Certificate | An ACME client service in our stack gets a separate certificate for the app host only, from Let's Encrypt only (ADR-0013 section 1, bead OtherTongue-6ym). The client runs once a day from the host task scheduler. It writes the full chain and the key into a host folder that the proxy mounts read-only. The proxy reads the files in the site config of the app host. The proxy's current certificate setup does not change. The method is DNS-01 at deSEC, with HTTP-01 as the fallback (ADR-0013 Q3). Caddy has no certificate, no DNS plugin and no token. |
+| Network | Create a dedicated Docker network by hand, with `internal` set and a small subnet. Both Compose files name it with `external: true`. Only the front proxy and Caddy join it. Give Caddy a unique alias on it (bead OtherTongue-uei.53). The proxy sends requests to `http://<alias>:8081`. Publish no port. Fallback, only if the proxy uses the host network: publish the port on `127.0.0.1`. In any other case, ask the human. Never forward the port from the router. |
+| Certificate | An ACME client, in a Compose project of its own, gets a separate certificate for the app host only, from Let's Encrypt only (ADR-0013 section 1, bead OtherTongue-6ym). The client runs once a day from the host task scheduler. It writes the full chain and the key into a host folder that the proxy mounts read-only. The proxy reads the files in the site config of the app host. See [Certificate (ACME client)](#certificate-acme-client). The proxy's current certificate setup does not change. The method is DNS-01 at deSEC, with HTTP-01 as the fallback (ADR-0013 Q3). Caddy has no certificate, no DNS plugin and no token. |
 | CAA | At the apex: `issue` for Let's Encrypt with the ACME account of the client service in `accounturi`, and `issuewild ";"`. Add them right after the first production certificate (ADR-0013 section 4, bead OtherTongue-uei.16). |
 | Image | The official Caddy image, with the built PWA in `/srv`. No plugin is needed. Run it as a non-root user with a read-only root filesystem. See [Caddy image](#caddy-image). |
 | Admin API | Off. |
@@ -413,14 +539,22 @@ What Caddy does:
 - It serves the PWA. A path with no dot in its name gets `index.html` (the SPA fallback) with `Cache-Control: no-cache`.
 - A missing file gets 404, never `index.html`.
 - It caches `/assets/*` for one year (`immutable`). It sets `no-cache` on `sw.js` and the other service worker files.
-- It compresses responses. It adds the security headers of ADR-0004 section 5 and HSTS with `max-age=86400`.
+- It sends `/api/*` to the API (`api:8080` on the `edge` network). It sends the client address to the API in `X-Forwarded-For` ([Client address](#client-address)).
+- It compresses responses. It adds the security headers of ADR-0004 section 5 and HSTS with `max-age=86400` to each response. The API does not set them.
+- It sets `Referrer-Policy: no-referrer` on `/reset-password` and `/verify-email`, and `strict-origin-when-cross-origin` on every other path.
+- It sets no `Cache-Control` on `/api/`. The API sets `Cache-Control: no-store` on each of its responses under `/api/`. So each header comes from one layer ([auth spec](specs/auth.md#511-origin-check-and-headers-bead-othertongue-uei38)).
 
 Set up the front proxy:
 
-1. Make a proxy host for the app host name. Proxy to `http://<alias>:8081`. For this host, offer TLS 1.3, and TLS 1.2 only with ECDHE and AEAD ciphers. If the proxy sets this for the whole listener, do not change it for other names. Tell the pm instead.
-2. Make the certificate folder on the host by hand, outside the stack (ADR-0013 section 1): mode `0750`, owned by the client UID and the dedicated group. It holds only the full chain and the key. Mount it read-only in the proxy. Get a staging certificate first, and check that both files exist. Only then name them in the site config of the app host. Do not change the proxy's current certificate setup.
+1. Make a proxy host for the app host name. Proxy to `http://<alias>:8081`. For this host, offer TLS 1.3, and TLS 1.2 only with ECDHE and AEAD ciphers. If the proxy sets this for the whole listener, do not change it for other names. Ask the human instead.
+2. Get the first certificate from the staging endpoint.
+   - Follow [Certificate (ACME client)](#certificate-acme-client) up to the [first certificate](#first-certificate-staging). It makes the certificate folder and the two files.
+   - Check that both files exist. Only then name them in the site config of the app host.
+   - Do not change the proxy's current certificate setup.
 3. Run the proxy's config test. Then restart the proxy fully, not only a reload, and check that all its sites answer.
-4. Add one daily job to the host task scheduler: run the ACME client once, then reload the proxy (ADR-0013 section 1). The job uses the Docker command on the host. Never mount the Docker socket into the client. With DNS-01, the client keeps the scoped token in a secret file (see [Tokens](#tokens)). If DNS-01 fails, use HTTP-01. Never make the token wider (ADR-0013 section 2). With HTTP-01 only: let the proxy serve `/.well-known/acme-challenge/` for the app host on port 80 from a separate webroot folder, mounted read-only.
+4. Get the production certificate and schedule the daily job.
+   - Follow [Production certificate](#production-certificate).
+   - Then follow [Schedule the daily job](#schedule-the-daily-job). The job runs the ACME client once, then reloads the proxy (ADR-0013 section 1).
 5. Redirect HTTP to HTTPS in the front proxy.
 6. Add no security headers in the front proxy for this host. Caddy adds them. A second header (for example a second CSP) would apply together with the first.
 7. Append the client address to `X-Forwarded-For` and send `X-Forwarded-Proto`. Do not remove the headers that Caddy adds.
@@ -430,26 +564,47 @@ Set up the front proxy:
 11. On the host, check that the proxy access log for this host has no entries older than 14 days. Do this check again after each proxy change.
 12. Check that the outside expiry monitor watches `app.othertongue.net` and alerts at 14 days or fewer (bead OtherTongue-uei.16).
 
-To remove the app, keep this order: remove the app site config from the proxy and reload it, then stop or remove our stack. Never delete the certificate files while a site config names them. Removing the stack does not delete the certificate folder.
+To remove the app, keep this order: remove the app site config from the proxy and reload it, then turn off the daily certificate job, then stop or remove our stack. Never delete the certificate files while a site config names them. Removing the stack does not delete the certificate folder.
 
-If the certificate key is lost, get a new certificate; do not restore an old key. If the key may have leaked, revoke the certificate and get a new one with a new key (ADR-0013 section 1).
+If the certificate key is lost, get a new certificate; do not restore an old key. If the key may have leaked, see [If the key may have leaked](#if-the-key-may-have-leaked).
 
-The `/api` block in the Caddyfile is a comment until Alpha 1. ADR-0013 section 3 sets the rule for the chain of two proxies. Caddy always puts its direct peer (the front proxy) at the right of `X-Forwarded-For`, so the API cannot read the real client address yet. For Alpha 1, add these lines:
+#### Client address
 
-- In the global options: `servers { trusted_proxies static <front proxy address> }` and `trusted_proxies_strict` inside it. If the proxy has no fixed address, use the subnet of the dedicated network (ADR-0013 section 3).
-- In the `/api` block: `header_up X-Forwarded-For {client_ip}`.
+The API limits requests by client address, so the real address must pass both proxies ([ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) section 3):
+
+1. The front proxy appends the client address to `X-Forwarded-For`.
+2. Caddy reads that header only when the request comes from `OT_FRONT_PROXY_RANGE`. It takes the first address from the right that is not in that range.
+3. Caddy sends the API an `X-Forwarded-For` header with that one address. It removes the `Forwarded` and `X-Real-IP` headers.
+4. The API trusts the header only from the fixed address of Caddy on the `edge` network, `OT_TRUSTED_PROXY`. The Compose file sets both addresses.
+
+Some [rate limits](specs/auth.md#62-limits) of the API count by this address. No setting changes a limit or turns it off. The counters are in memory, so a restart of the API clears them. A request over a limit gets `429`. The `Retry-After` header gives the seconds to wait. Each refusal writes a `rate_limited` line in the [security log](specs/auth.md#9-security-log).
+
+To check that the API sees the real client address, do these steps within one minute:
+
+1. From one computer, run this command 11 times. Replace `<app host>`. If `OT_MIN_APP_BUILD` is higher than 999999, use a higher `OT-App-Build` value.
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST 'https://<app host>/api/v1/auth/email/verify' \
+     -H 'Origin: https://<app host>' -H 'OT-App-Build: 999999' \
+     -H 'Content-Type: application/json' -d '{"token":"x"}'
+   ```
+
+2. The first 10 answers are `400`. The 11th answer is `429`.
+3. Run the command once on a computer in another network. The answer must be `400`. The answer `429` means that the API sees one address for both computers.
+
+If the proxy uses the host network and you publish port 8081 on `127.0.0.1` (the fallback above), Caddy cannot tell the proxy from other processes on the host. Ask the human before you use `/api` in that case.
 
 The CSP is the ADR minimum plus `default-src 'self'`. Check the browser console on the first real build. Audio will probably need `media-src 'self' blob:` (bead OtherTongue-uei.51).
 
 ### Caddy image
 
-CI builds the PWA and its content packs, then builds `infra/caddy/Dockerfile` for Linux amd64. It tests the image on each pull request. On `main`, it pushes the same tested image to `ghcr.io/<owner>/<repository>/caddy:sha-<full-commit-sha>`. Replace the placeholders with the lowercase repository owner and name, and the full commit SHA. The image uses the official Caddy image pinned by digest. It has no DNS plugin. It runs as UID and GID 10001 with a read-only root filesystem.
+CI builds the PWA and its content packs, then builds `infra/caddy/Dockerfile` for Linux amd64. It tests the image on each pull request and push to `main`. Only a [release](#make-a-release) publishes it: it pushes the tested image to `ghcr.io/dkt01/othertongue/caddy` with the tags `sha-<full commit SHA>` and the version, for example `v0.1.0`. The image uses the official Caddy image pinned by digest. It has no DNS plugin. It runs as UID and GID 10001 with a read-only root filesystem.
 
-The packs in this image are strict: they have no draft lessons ([building.md](building.md#pack-mode-and-release-check)). Bead OtherTongue-uei.66 adds alpha builds for alpha releases.
+The packs in an image from a pull request or a push are strict: they have no draft lessons. A release builds them in the mode of the release ([Alpha and strict releases](#alpha-and-strict-releases)).
 
 Before deployment, run `uname -m` on the host. If it prints `x86_64`, the host uses amd64. Tell the pm the result. Decide whether the GHCR package is public or private. For a private package, create a read-only package token for the host. Store the token in the password manager. Sign in to GHCR on the host with that token before you pull. Do not put the token in a command line or a repository file.
 
-Set `IMAGE` to the image name with the `sha-<full-commit-sha>` tag. Then pull the image:
+Set `IMAGE` to the image name with the version tag and the digest from the release run, for example `ghcr.io/dkt01/othertongue/caddy:v0.1.0@sha256:<digest>`. Then pull the image:
 
 ```sh
 docker pull "$IMAGE"
@@ -473,16 +628,515 @@ docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a
 docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy fmt --diff /etc/caddy/Caddyfile
 ```
 
-## Alpha 0 Compose stack
+## Compose stack
 
-`infra/compose.yaml` runs Caddy and the DNS updater. It publishes no host ports. Caddy joins the external hop network with the alias `othertongue-app-caddy`; only the front proxy and Caddy may join it. The updater uses a separate network with internet access. The ACME client and its certificate handling are separate work (OtherTongue-6ym).
+`infra/compose.yaml` runs four services. None of them publishes a host port. It needs Docker Compose 2.23.1 or later, also in Portainer, because it has an inline config (`configs` with `content`).
 
-1. Create a dedicated internal Docker network with a small subnet. Set `OT_HOP_NETWORK` to its name. Add the front proxy to this network. Point its app upstream to `http://othertongue-app-caddy:8081`. See [ADR-0013 section 3](adr/0013-tls-at-the-front-reverse-proxy.md#3-trust-boundary-and-the-plain-http-hop).
-2. Select a Caddy release from the published GHCR images. Build `infra/dns/Dockerfile`, tag and push the updater image to a registry that the host can read. Record each image's registry digest. Use the tag and digest together for each image; do not use `latest`. The updater image is not published by CI yet.
+| Service | Networks | What it does |
+|---|---|---|
+| `caddy` | `hop`, `edge` | Serves the web app and sends `/api` to the API. It has the alias `othertongue-app-caddy` on the hop network and the fixed address `172.30.80.2` on `edge` ([`OT_EDGE_SUBNET_PREFIX`](configuration.md#compose-stack)). |
+| `api` | `edge`, `backend`, `mail` | The [API](#api-image). It applies the database migrations at each start. |
+| `postgres` | `backend` | PostgreSQL. Its data is in the volume `postgres_data`. |
+| `updater` | `updater` | The [DNS updater](#dns-updater). |
+
+The hop network is external: only the front proxy and Caddy may join it. Create it as internal, so that `caddy` has no route out. The `edge` and `backend` networks are internal, so `caddy` and `postgres` have no route to the internet or to your local network. `api` and `updater` have one. The `mail` network gives it to `api`, so that the API can reach the SMTP relay. Only `api` is on that network. It exists also when mail is off. The route is not limited to the relay: the API can reach the internet, and the local network through the Docker host. If your host allows it, add a firewall rule that limits the traffic from the `mail` network to the address and port of the relay. The ACME client is not part of this file. It is a Compose project of its own, which a daily job on the host runs: see [Certificate (ACME client)](#certificate-acme-client).
+
+`docker compose down -v` deletes the database. Set up the [database backups](#database-backups) before users add data.
+
+1. Create a dedicated internal Docker network with a small subnet. Set `OT_HOP_NETWORK` to its name. Add the front proxy to this network. Point its app upstream to `http://othertongue-app-caddy:8081`. Set `OT_FRONT_PROXY_RANGE` to the address of the proxy on this network, for example `192.0.2.10/32`. If the proxy has no fixed address, set it to the subnet of this network. See [ADR-0013 section 3](adr/0013-tls-at-the-front-reverse-proxy.md#3-trust-boundary-and-the-plain-http-hop).
+2. Select a [release](#make-a-release) and take the version tags and digests of Caddy and the API from its release run. Build the updater image from `infra/dns/Dockerfile` and give it a tag. Push it to a registry that the host can read. Record its registry digest. Use the tag and digest together for each image; do not use `latest`. A release does not publish the updater image yet (bead OtherTongue-uei.65). The PostgreSQL image is pinned in the Compose file.
 3. Put the updater token in a file outside the repository and outside shared folders. Allow container UID 10001 to read it and restrict other access. Set `OT_DNS_UPDATER_SECRET_PATH` to its absolute host path. The path must exist on the Docker host, including when Portainer runs remotely. Never put the token in the stack environment or the Compose file. Restart the updater after replacing the token file: a file bind mount can retain the old inode.
-4. Copy `infra/.env.example` to `infra/.env` for the Compose CLI, or enter its values in the Portainer stack environment. Replace the image placeholders with the verified tags and digests. Set the token path and network name. The variables are listed in [building.md](building.md#compose-stack-settings).
-5. Run `docker compose --env-file infra/.env -f infra/compose.yaml config --quiet`.
-6. Start the stack in Portainer or run `docker compose --env-file infra/.env -f infra/compose.yaml up -d`.
-7. Check the updater logs. Check the app through the front proxy over HTTPS. Set up the proxy and certificate before users access the app.
+4. Make the [database secret files](#database-secret-files).
+5. Copy `infra/.env.example` to `infra/.env` for the Compose CLI, or enter its values in the Portainer stack environment. Replace the image placeholders with the verified tags and digests. Set the file paths, the network name, the front proxy range and `OT_PUBLIC_ORIGIN`, for example `https://app.othertongue.net`. The stack does not start without it, so add it to `infra/.env` before you start an existing stack again. To send mail, also [turn on mail](#turn-on-mail). The variables are listed in [configuration.md](configuration.md#compose-stack).
+6. Run `docker compose --env-file infra/.env -f infra/compose.yaml config --quiet`.
+7. Start the stack in Portainer or run `docker compose --env-file infra/.env -f infra/compose.yaml up -d`. At the first start, PostgreSQL makes the role `othertongue` and a database of the same name that this role owns. The role is not a superuser. Then the API starts and applies the migrations.
+8. Check the logs of the API (`database ready`, then `listening`) and of the updater. Check the app through the front proxy over HTTPS. `https://<app host>/api/health` must answer `"status":"ok"`. Set up the proxy and certificate before users access the app. A wrong `OT_FRONT_PROXY_RANGE` gives no error. So check that the API sees the real client address, not the address of the front proxy ([Client address](#client-address)).
 
-The Caddy data volume contains no ACME account key. Both services drop all capabilities, prohibit new privileges and rotate logs. The stack does not configure the front proxy or its certificate.
+All services rotate their logs and prohibit new privileges. `caddy`, `api` and `updater` also drop all capabilities and have a read-only root file system. `postgres` does not: its entrypoint starts as root to set the owner of the data, then runs the server as the `postgres` user. The Caddy data volume contains no ACME account key. The stack does not configure the front proxy or its certificate.
+
+### Database secret files
+
+The stack reads three files. Keep them outside the repository and outside shared folders. On the Docker host, run these commands as root. Choose your own folder.
+
+```sh
+umask 077
+mkdir -p /path/to/secrets && cd /path/to/secrets
+openssl rand -hex 32 > postgres-password
+openssl rand -hex 32 > postgres-app-password
+printf 'postgres://othertongue:%s@postgres:5432/othertongue\n' "$(cat postgres-app-password)" > database-url
+chown 70 postgres-app-password   # the postgres user in the PostgreSQL image
+chown 10001 database-url         # the API user
+chmod 400 postgres-password postgres-app-password database-url
+```
+
+Then set the three `_SECRET_PATH` variables to the absolute paths of the files. Use hex passwords as above: other characters can need escapes in the URL.
+
+PostgreSQL reads the two password files only when its data volume is empty. A later change of a file changes no password. If the first start fails (for example, `postgres` cannot read a file), fix the cause. Then delete the database volume and start again: `docker compose --env-file infra/.env -f infra/compose.yaml down`, then `docker volume rm <project>_postgres_data`. Do this only for a new database, because it deletes all data.
+
+### Turn on mail
+
+Mail is off until you set `OT_SMTP_HOST`. The app then runs, but the email endpoints return `503 email_unavailable`. The relay, the sender and the DNS records are in [Email DNS](#email-dns).
+
+1. Make a file for the SMTP password in the folder of the [database secret files](#database-secret-files). On the Docker host, run the commands of this step as root. Run the first command alone: it waits for you. Paste the password and press Enter. The password does not show on the screen and does not go to the shell history.
+
+   ```sh
+   (umask 077; stty -echo; trap 'stty echo' EXIT; head -n 1 > /path/to/secrets/smtp-password)
+   ```
+
+   Then make the API user (UID 10001) the owner of the file:
+
+   ```sh
+   chown 10001 /path/to/secrets/smtp-password
+   chmod 400 /path/to/secrets/smtp-password
+   ```
+
+2. Set these values in `infra/.env` or in the Portainer stack environment. Never put the password there. The variables are listed in [configuration.md](configuration.md#mail).
+
+   | Variable | Value |
+   |---|---|
+   | `OT_SMTP_HOST` | Host name of the relay |
+   | `OT_SMTP_PORT` and `OT_SMTP_TLS` | Leave them out for port 587 with STARTTLS. For port 465, set `OT_SMTP_TLS=tls`. |
+   | `OT_SMTP_USER` | User name from the relay |
+   | `OT_SMTP_PASSWORD_SECRET_PATH` | Absolute path of the file from step 1 |
+   | `OT_MAIL_FROM` | A sender that the relay accepts |
+   | `OT_MAIL_REPLY_TO` | Optional. A mailbox that you read. |
+
+3. Start the stack again: `docker compose --env-file infra/.env -f infra/compose.yaml up -d`, or update the stack in Portainer.
+4. Check the log of the API. It must show `listening`, and not `mail is off`. A wrong or missing value stops the API, and the log names the variable. This check does not connect to the relay.
+
+After you change the password file, restart the API: `docker compose --env-file infra/.env -f infra/compose.yaml restart api`.
+
+### Make an invite code
+
+Sign-up needs an invite code ([sign-in spec](specs/auth.md) section 10). Each code works once and expires. No web page makes codes: you make each one on the Docker host. The stack must be running, and the API must have started at least once.
+
+1. Open a shell on the Docker host (on a NAS, usually with SSH) as a user who can run `docker`. The API image has no shell, so you run the command from the host.
+2. Find the name of the API container:
+
+   ```sh
+   docker ps --filter label=com.docker.compose.service=api --format '{{.Names}}'
+   ```
+
+3. Make the code. Replace `<api container>` with that name:
+
+   ```sh
+   docker exec <api container> /usr/local/bin/othertongue-api invite create
+   ```
+
+4. The command prints the code and the time when it expires, in UTC:
+
+   ```text
+   Invite code: XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XX
+   Expires: <date> <time> UTC
+   ```
+
+5. Send the code to one person in a private message. Do not put it in a file, a ticket or a shared chat.
+
+A code expires after 14 days. To choose another time, add `--days <1 to 90>` at the end of the command. The database keeps only a hash of the code, so no command can show it again. If you lose a code, make a new one.
+
+The command also writes one log line with `invite_created`. It shows in your terminal, not in the container log. The event also goes to the security log in the database ([sign-in spec](specs/auth.md) section 9). If the command prints server log lines and no code, the API image is older than this command: deploy a newer [release](#make-a-release).
+
+### Give and remove the reviewer role
+
+A native speaker reviews content with an account that has the role `reviewer` ([review portal spec](specs/review-portal.md#92-reviewers-bead-othertongue-fx8t17)). No web page gives the role: you give it on the Docker host. The person signs up first, with an [invite code](#make-an-invite-code).
+
+1. Set [`OT_REVIEWER_CONTACT_EMAIL`](configuration.md#api) in `infra/.env` or in the Portainer stack environment. It is the address that reviewers write to. Then start the stack again. `reviewer grant` refuses to run without it.
+2. Find the name of the API container, as for an [invite code](#make-an-invite-code).
+3. Give the role. Use the username of the account and a role ID, for example `ns-1`. The role ID is public: it goes into the content files. Do not use a name of the person. It has lowercase letters and digits in parts joined by `-`, starts with a letter and has at most 32 characters.
+
+   ```sh
+   docker exec <api container> /usr/local/bin/othertongue-api reviewer grant <username> <role ID>
+   ```
+
+4. To remove the role, run this command. It has effect on the next request of the person. The account keeps its role ID, so a later `grant` with the same role ID gives the role again.
+
+   ```sh
+   docker exec <api container> /usr/local/bin/othertongue-api reviewer revoke <username>
+   ```
+
+A role ID belongs to one account, and an account has one role ID. No other person ever gets the role ID, also after the account is deleted. There is one exception. If the same person has a new account because the old one was deleted, add `--rebind` to the `grant` command. First check that it is the same person ([ADR-0016](adr/0016-native-speaker-review-portal.md) section 3, rule 3).
+
+Exit code 0 means success, also when nothing had to change. 1 means an error, and the message says why. 2 means a wrong argument. Each change writes one log line, `reviewer_granted`, `reviewer_rebound` or `reviewer_revoked`, which shows in your terminal. The event also goes to the security log in the database ([sign-in spec](specs/auth.md#9-security-log)). The security log holds the account ID, not the role ID.
+
+### Load a review set
+
+A review set is one JSON file with the open rows of one batch file ([review portal spec](specs/review-portal.md#3-review-set-json)). The tool `npm run review:set -- <batch file>` writes it to `review-email-out/<batch>-set.json`. Bead OtherTongue-fx8t.15 adds this tool, and it does not exist yet. You load it on the Docker host. No web page loads a set. First [give the reviewer role](#give-and-remove-the-reviewer-role) to the account with the role ID of the `**Reviewer:**` line of the batch file.
+
+1. Copy the set file to the Docker host.
+2. Find the name of the API container, as for an [invite code](#make-an-invite-code).
+3. Load the set. `-i` gives the file to the command on standard input, so do not leave it out.
+
+   ```sh
+   docker exec -i <api container> /usr/local/bin/othertongue-api review load < <batch>-set.json
+   ```
+
+4. The command prints the batch number, the number of items and the role ID. The portal view that shows the set to the reviewer does not exist yet. Bead OtherTongue-fx8t.19 adds the routes for it, and beads OtherTongue-fx8t.22 and OtherTongue-fx8t.24 add its pages.
+5. Do this step only if one more reviewer must answer the same set. First give that person the role. Then give that person the set. `<batch>` is the batch number, for example `900`.
+
+   ```sh
+   docker exec <api container> /usr/local/bin/othertongue-api review assign <batch> <role ID>
+   ```
+
+   Only the answers of the role ID of the `**Reviewer:**` line can fill the cells of the batch file. A closed set takes no new reviewer: the command then fails with exit code 1. A repeat for a reviewer that the set has changes nothing, also on a closed set.
+
+Each batch file goes into the portal once. The same file again changes nothing. A changed file of a batch that is loaded is refused, and the loaded set stays. So put a new question in a new batch file. A load also fails when another loaded set has the batch number, or when no account with the role `reviewer` has the role ID. An error names the field of the file and the problem.
+
+Exit codes are as for the [reviewer commands](#give-and-remove-the-reviewer-role). Each change writes one log line, `review_set_loaded` or `review_assigned`, which shows in your terminal. The event also goes to the table `review_audit_events` in the database. It holds the batch number and the role ID, and no account ID.
+
+## Minimum app build
+
+`OT_MIN_APP_BUILD` is the oldest app build that the API accepts ([ADR-0015](adr/0015-api-versioning.md) section 4). A request from a lower build gets `400 update_required`, and the app will show "Update needed" (bead OtherTongue-uei.70). If the variable is not set, the API accepts every build. Raise it only to force users off a build that you cannot support. The format and the check are in [configuration.md](configuration.md#api) and [App build check](building.md#app-build-check).
+
+The [Compose stack](#compose-stack) passes this variable to the API only when `infra/.env` or the Portainer stack environment has it. To remove the minimum, delete the line. Do not leave `OT_MIN_APP_BUILD=` with no value: the API does not start with an empty value.
+
+Use an `infra/compose.yaml` from a release that has this variable. An older Compose file ignores the value without an error. Check the file before you use the steps below: it has the line `OT_MIN_APP_BUILD:` under the `api` service.
+
+Do not raise the minimum before the app has the "Update needed" screen (bead OtherTongue-uei.70). Without it, users see a failed request and no reason.
+
+The minimum must never be higher than the build number of the web app that is deployed. If it is, every user gets "Update needed" and no build exists that they can update to.
+
+### Read the build number of a release
+
+Each release has its build number as the line `App build: <number>` in its GitHub release notes. Use that line as the source. A person adds this line ([Make a release](#steps), step 10). If the line is missing, run `git rev-list --count <tag>` in a full clone ([Build number](building.md#build-number)). A tag that was moved gives a wrong number. The number of the web app that runs now is the number of the release whose Caddy image you deployed.
+
+### Raise the minimum
+
+1. [Make a release](#make-a-release) that has the new web app. Write down its build number from the release notes.
+2. [Deploy](#compose-stack) that release. Run `docker compose --env-file infra/.env -f infra/compose.yaml ps` (or look in Portainer) and check that the Caddy image has the digest of the release. Then check that the web app loads.
+3. Only then set `OT_MIN_APP_BUILD` in `infra/.env` or in the Portainer stack environment. Set it to the oldest build that you still support. It must not be higher than the build number of the release that you deployed. Users who have not loaded the new version yet see "Update needed".
+4. Restart the API: `docker compose --env-file infra/.env -f infra/compose.yaml up -d`, or update the stack in Portainer. The API reads the variable only at start. If the value is not valid, the API does not start, and its log names the variable. To recover, fix or remove the value and run the same command again.
+5. Check that the `api` container has `OT_MIN_APP_BUILD` with your value: open the container in Portainer and look at its environment variables, or run `docker inspect` on it. Then check that the web app loads and works. Users on a lower build now get "Update needed".
+
+### Lower the minimum before you roll back
+
+1. Find the build number of the older release ([above](#read-the-build-number-of-a-release)).
+2. Lower `OT_MIN_APP_BUILD` to a number that is not higher than that build number, or remove the variable.
+3. Restart the API as in step 4 of [Raise the minimum](#raise-the-minimum).
+4. Then [roll back](#roll-back-to-an-earlier-version) to the older release. If you roll back first, the older web app sends a lower build number. Each request to `/api/v1/` then fails with `update_required`. The health check and the OpenAPI document are exempt.
+
+## Database backups
+
+A script on the host dumps the database once each day and encrypts the dump with [`age`](https://age-encryption.org) ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). The host holds only the public key. So it cannot read its own backups, and a person who takes the host or a backup cannot read them.
+
+| Item | Value |
+|---|---|
+| Files in the repository | `infra/backup/backup.sh` (the daily job), `lib.sh`, `restore-test.sh`, `Dockerfile` (`age`) |
+| Dump | `pg_dump --format=custom` of the database `othertongue`, through `docker exec`. No unencrypted copy goes to the disk. |
+| File name | `othertongue-<UTC time>.dump.age`, for example `othertongue-20260131T031500Z.dump.age`. Only root can read it. |
+| Retention | The job keeps the newest dump of each of the last 7 days, 4 weeks (Monday to Sunday) and 6 months that have a dump. One dump can count for more than one of these. It deletes the other dumps only after a new dump succeeds. |
+| 183-day limit | Each run also deletes every dump that is more than 183 days old, by the date in its name. It does this also when the dump fails. It never deletes the newest dump. A run that stops at a check of the job folder, the settings file or the backup folder deletes nothing. |
+| Delete only | `backup.sh --prune` applies both rules and makes no new dump. |
+| Failure | The script prints a `backup: error:` line and exits with an error. If it made no new dump, it deletes no dump that is 183 days old or less. |
+| Settings | `backup.env` in the job folder ([configuration.md](configuration.md#database-backup)) |
+| Job folder | Owned by root. Only root can write it. It holds `backup.sh`, `lib.sh` and `backup.env`. |
+| Backup folder | Owned by root. Only root can write it. The script checks this. |
+
+The host needs Docker, a task scheduler that can run a script as root, and a POSIX shell with `date`, `find`, `head`, `id`, `ls`, `mktemp`, `sort`, `sync` and `tail` (BusyBox has all of them). It does not need `age`: the script runs it from a small image that you build once.
+
+The backup holds the database only. Do not back up the ACME account key or the certificate key: after a loss, make new ones ([ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) sections 1 and 4). The Caddy data volume holds no key. You can make the [database secret files](#database-secret-files) and the DNS tokens again.
+
+A person must do the steps in the next 5 sections. To update the job later, or to fix a failed run, see [operations.md](operations.md#database-backups).
+
+### 1. Make the key pair
+
+Do this on your own computer, **not on the host**. You need Docker and a copy of the repository. In Git Bash on Windows, first run `export MSYS_NO_PATHCONV=1`.
+
+```sh
+docker build -t othertongue-backup-age:local infra/backup
+mkdir -p -m 700 ~/.othertongue
+(umask 077; docker run --rm --network none --entrypoint /age-keygen othertongue-backup-age:local > ~/.othertongue/backup.key)
+grep 'public key' ~/.othertongue/backup.key
+```
+
+The last command prints the public key. It starts with `age1`. The file is the private key.
+
+- Keep two copies of the private key in two safe places, for example a password manager and a USB stick that you keep offline.
+- When the two copies exist, delete the file on your computer: `rm ~/.othertongue/backup.key`. Put it on your computer again only for a restore test.
+- Never copy the private key to the host or into the repository. Never put it with the off-site copy.
+- If you lose the private key, nobody can read the backups. Then make a new key pair and put the new public key in `backup.env`.
+
+### 2. Set up the job on the host
+
+Do these steps as root, from a copy of the repository at the version that you deploy.
+
+1. Choose two absolute paths: the job folder and the backup folder. Do not use a shared network folder or a folder in the repository. Only root may write the job folder and each folder above it.
+2. Make the folders, copy the scripts and build the image. Replace the two paths:
+
+   ```sh
+   JOB=/replace/with/absolute/path/to/backup-job
+   BACKUPS=/replace/with/absolute/path/to/backups
+
+   install -d -o root -g root -m 0700 "$JOB" "$BACKUPS"
+   install -o root -g root -m 0700 infra/backup/backup.sh "$JOB/backup.sh"
+   install -o root -g root -m 0600 infra/backup/lib.sh "$JOB/lib.sh"
+   docker build -t othertongue-backup-age:local infra/backup
+   ```
+
+3. Find the name of the PostgreSQL container:
+
+   ```sh
+   docker ps --filter label=com.docker.compose.service=postgres --format '{{.Names}}'
+   ```
+
+4. Write the settings file. Replace the public key and the container name:
+
+   ```sh
+   (umask 077; cat > "$JOB/backup.env" <<EOF
+   OT_BACKUP_DIR="$BACKUPS"
+   OT_BACKUP_AGE_RECIPIENT=age1replacewithyourpublickey
+   OT_BACKUP_CONTAINER=replace-with-postgres-container-name
+   EOF
+   )
+   ```
+
+   If `docker` is not at `/usr/bin/docker`, add this line to `backup.env`. `command -v docker` prints the path.
+
+   ```sh
+   OT_BACKUP_DOCKER=<absolute path of docker>
+   ```
+
+5. Run the job once with its absolute path: `"$JOB/backup.sh"`. It must print `backup: wrote` and a file name.
+
+### 3. Schedule the daily backup
+
+Add one task to the host task scheduler:
+
+- User: root.
+- Time: once each day, at the same time.
+- Command: the absolute path of `backup.sh` in the job folder.
+- Turn on the notice for a failed run. Without it, you do not learn that the backups stopped.
+
+A task that is deleted or turned off gives no notice. Then no run makes a dump, and no run deletes an old dump. After each system update of the host, check that the task exists and is turned on.
+
+### 4. Choose the off-site copy
+
+A lost disk or a lost host must not lose the backups ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5, question Q5). Choose a second disk or a cloud bucket. Copy the `*.dump.age` files there each day, after the backup. The files are encrypted. The scripts do not make this copy.
+
+The copy must follow these rules:
+
+- Only the backup job, with its copy step, may write the copy. `age` does not prove who made a dump. A person who has the public key and can write the copy can put a false dump there.
+- The copy must delete each dump that the job deletes. A deleted account stays in a backup for up to 6 months, and no copy may keep it longer.
+- No version history, recycle bin or snapshot may keep a dump for more than 183 days. This also applies to snapshots of the backup folder on the host.
+- A cloud provider processes personal data for you. Choose a provider that gives you a data processing agreement. Choose a region that the privacy policy names.
+
+If you lose the backup folder, turn off the copy step before it runs again. A copy step that deletes files can otherwise empty the off-site copy.
+
+### 5. Run the restore test
+
+Do the [restore test](operations.md#run-the-restore-test) on your own computer. Do it after this setup and before gate G2.
+
+## Certificate (ACME client)
+
+The ACME client gets the certificate of `app.othertongue.net` from Let's Encrypt, with DNS-01 at deSEC. The front proxy serves it. Decision: [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) sections 1, 2, 4 and 5. The settings are in [configuration.md](configuration.md#certificate-job).
+
+| Item | Value |
+|---|---|
+| Client | [lego](https://go-acme.github.io/lego/), the image `goacme/lego`, pinned by tag and digest in `infra/acme/compose.yaml` |
+| Files in the repository | `infra/acme/compose.yaml`, `infra/acme/renew-cert.sh` (the daily job), `infra/acme/acme.env.example` |
+| Client user | UID 10002, primary group 10002 |
+| Certificate group | GID **10002**. Only the client and the front proxy are in it. |
+| Certificate folder | Owner 10002, group 10002, mode `0750`. It holds only `fullchain.pem` and `privkey.pem`, both mode `0640`. |
+| Account folder | Owner 10002, mode `0700`. It holds the ACME account key and the client copy of the certificate and key. It is not backed up. |
+| Token file | The path in `OT_ACME_TOKEN_SECRET_PATH`. Owner 10002, mode `0400`. It holds the `caddy-acme` token. In the container it is `/run/secrets/acme_dns_token`. |
+| Propagation wait | 3 minutes (`LEGO_DNS_PROPAGATION_WAIT` in `infra/acme/compose.yaml`). After the client writes the TXT record, it waits this time and then asks Let's Encrypt to check. It does no propagation check of its own. A run with nothing to renew does not wait. |
+| Job folder | Owned by root. Only root can write it. It holds `renew-cert.sh`, `compose.yaml`, `acme.env`, the log and the lock. |
+
+The client is a Compose project of its own (`othertongue-acme`). It is not in `infra/compose.yaml`, so a change or removal of the app stack does not touch it. It runs once and exits. It has its own network, no published port, a read-only root file system and no capabilities. It never gets the Docker socket.
+
+The daily job does these steps:
+
+1. It runs the client once. The client gets a certificate if it has none. It renews when 30 days or fewer are left, or earlier if Let's Encrypt asks for it.
+2. It checks that the stored key matches the stored certificate, and that the certificate has not expired. If not, it changes nothing.
+3. It replaces the two files in the certificate folder. Each file is replaced in one step.
+4. It runs the proxy's config test. If the test fails, it does not reload.
+5. It reloads the proxy. It never restarts it.
+
+If the client fails, the job still does steps 2 to 5 with the stored certificate, and then reports the failure.
+
+### Set up the host
+
+The host needs Docker with Compose (the `docker compose` command), `openssl` and a task scheduler that can run a script as root. The job uses `flock` if the host has it. Do these steps as root, from a copy of the repository at the version that you deploy.
+
+1. Check the host.
+   - Run `docker compose version`. It must print a version. Step 6 checks that this version can read the Compose file.
+   - Run `getent passwd 10002` and `getent group 10002`. Both must print nothing. If the host has no `getent`, run `grep -w 10002 /etc/passwd /etc/group`. If a user or a group already has the number 10002, stop and ask the human. That user or group could read the key.
+2. Choose four absolute paths: the job folder, the account folder, the certificate folder and the token file.
+   - Do not use a shared network folder or a folder in the repository.
+   - Do not use a folder that a container mounts, except as this page says.
+   - Only root may write the job folder and each folder above it.
+   - The job folder and its files must have no access control list (ACL). Step 3 checks this.
+   - Put the certificate folder on a file system that the host mounts before Docker starts. The Docker data folder is on such a file system.
+   - If the folder is missing when the proxy starts, the proxy can fail to start. Its other sites then go down too.
+3. Make the folders. Replace the four paths:
+
+   ```sh
+   JOB=/replace/with/absolute/path/to/job-folder
+   ACCOUNT=/replace/with/absolute/path/to/acme-account
+   CERTS=/replace/with/absolute/path/to/app-cert
+   TOKEN=/replace/with/absolute/path/to/acme-token
+
+   install -d -o root -g root -m 0700 "$JOB"
+   install -d -o 10002 -g 10002 -m 0700 "$ACCOUNT"
+   install -d -o 10002 -g 10002 -m 0750 "$CERTS"
+   install -o root -g root -m 0700 infra/acme/renew-cert.sh "$JOB/renew-cert.sh"
+   install -o root -g root -m 0600 infra/acme/compose.yaml "$JOB/compose.yaml"
+   install -o root -g root -m 0600 infra/acme/acme.env.example "$JOB/acme.env"
+   ```
+
+   Then check the job folder for an ACL with the ACL tool of the host. For POSIX ACLs, this command must print nothing:
+
+   ```sh
+   getfacl -R --skip-base "$JOB"
+   ```
+
+   If the host uses a different type of ACL, use the tool for that type. Do not rely on the job for this check. It sees only an ACL that `ls -l` on the host marks with a `+` after the mode. It refuses to run then.
+
+4. Write the token file. Use bash. The token does not go into the shell history:
+
+   ```bash
+   (umask 077; read -rs -p 'caddy-acme token: ' T && printf '%s' "$T" > "$TOKEN")
+   chown 10002:0 "$TOKEN"
+   chmod 0400 "$TOKEN"
+   ```
+
+5. Give the front proxy read access to the certificate folder.
+   - Mount the folder read-only into the proxy container.
+   - Add the group 10002 to the proxy container (in Compose: `group_add: ['10002']`).
+   - Do not add any other user or container to that group.
+   - Do not name the files in a site config yet.
+6. Edit `$JOB/acme.env`. Set the three paths. Set the name of the proxy container, and its config test command and reload command. Keep `OT_ACME_CA=letsencrypt-staging`. If `docker` or `openssl` is not in `/usr/bin`, set their paths too. The job looks for `flock` in `/usr/sbin`, `/usr/bin`, `/sbin` and `/bin`. If the host has it in a different folder, set `OT_ACME_FLOCK` to its path. Then check that Compose can read the files:
+
+   ```sh
+   docker compose --env-file "$JOB/acme.env" -f "$JOB/compose.yaml" config --quiet
+   ```
+
+   It must print nothing. An error about a property that is not allowed means that Compose is too old. Update Docker before you go on.
+
+The commands in the next sections use this shell function. Define it in your root shell:
+
+```sh
+JOB=/replace/with/absolute/path/to/job-folder
+acme() { docker compose --env-file "$JOB/acme.env" -f "$JOB/compose.yaml" "$@"; }
+```
+
+### First certificate (staging)
+
+A staging certificate tests the token and the setup without the production rate limits. Browsers do not trust it. Bead OtherTongue-2gt records this test.
+
+1. Run the job with its absolute path:
+
+   ```sh
+   "$JOB/renew-cert.sh"
+   cat "$JOB/renew-cert.log"
+   ```
+
+2. Check the folder and the certificate. Use your path for `$CERTS`:
+
+   ```sh
+   ls -ln "$CERTS"
+   openssl x509 -in "$CERTS/fullchain.pem" -noout -issuer -enddate -ext subjectAltName
+   ```
+
+   The folder must hold `fullchain.pem` and `privkey.pem` only. The issuer name has `(STAGING)`. The only name is `app.othertongue.net`.
+3. In the deSEC panel, check that no TXT record at `_acme-challenge.app` is left.
+4. Go back to [the front proxy steps](#caddy-behind-the-front-proxy) (step 2). Name the files in the site config, run the config test and restart the proxy (step 3). Come back here for the production certificate.
+
+If the client cannot write the DNS record, do not make the token wider, and do not use a zone-wide token. Record the error, without the token, in bead OtherTongue-ii2. The fallback is HTTP-01 (ADR-0013 section 2). The files for HTTP-01 do not exist yet, so ask the human first.
+
+### Production certificate
+
+1. In `$JOB/acme.env`, set `OT_ACME_CA=letsencrypt`.
+2. Run `"$JOB/renew-cert.sh"`. The client makes a second account and gets the production certificate. The job replaces the staging files and reloads the proxy.
+3. From outside the home network, open `https://app.othertongue.net`. The browser must accept the certificate.
+4. Add the CAA records now. Get the account URI first ([The ACME account and CAA](#the-acme-account-and-caa)).
+
+After this, do not set `letsencrypt-staging` in `acme.env` again. The job would replace the production certificate with a staging one.
+
+### Schedule the daily job
+
+Add one task to the host task scheduler:
+
+- User: root.
+- Time: once each day. Choose a minute that is not `00`.
+- Command: the absolute path of `renew-cert.sh` in the job folder.
+- Turn on the notice for a failed run, if the scheduler has one. The job exits with an error and prints one line when a step fails.
+
+The outside expiry check of bead OtherTongue-uei.16 is the second alarm.
+
+### After a restart of the host
+
+Restart the host once after the setup, and after each change of the storage. Then run:
+
+```sh
+"$JOB/renew-cert.sh" --check
+```
+
+It checks that both files are in the certificate folder, that they match and that the certificate has not expired. It does not need Docker. Check also that the proxy runs and that its sites answer.
+
+If the check says that a file is missing, check that the file system of the certificate folder is mounted. If the host mounted it after Docker started, do one of these:
+
+- Move the folder to a file system that the host mounts before Docker starts.
+- Or change the host so that it mounts this file system first.
+
+### The ACME account and CAA
+
+The client keeps one account for production and one for staging, in the account folder. The CAA record names the account by its URI. Print the URI of the production account. It is the value of `accountURL`:
+
+```sh
+acme run --rm --no-deps -T --entrypoint cat client /data/accounts/acme-v02.api.letsencrypt.org/othertongue/account.json
+```
+
+Add the CAA records of ADR-0013 section 4 with that URI (bead OtherTongue-uei.16).
+
+**A staging test when CAA is set.** Let's Encrypt staging also checks CAA. The production record does not allow the staging account, so the test fails. Do one of these:
+
+- Add a second `issue` record with the staging account URI. Remove it after the test.
+- Or remove the CAA records for the test, and add them again after it.
+
+Wait for the TTL of the CAA record after each change. These commands make the staging account, print its URI, and then test DNS-01. They do not change the certificate folder:
+
+```sh
+acme run --rm --no-deps -e LEGO_SERVER=letsencrypt-staging client accounts register
+acme run --rm --no-deps -T --entrypoint cat client /data/accounts/acme-staging-v02.api.letsencrypt.org/othertongue/account.json
+acme run --rm --no-deps -e LEGO_SERVER=letsencrypt-staging -e LEGO_CERT_NAME=letsencrypt-staging client run --renew-force
+```
+
+**A lost account, or a new host.** The account key is not backed up. `docker compose down -v` does not delete it, because it is in the account folder. If you lose that folder:
+
+1. Make a new empty account folder (step 3 of [Set up the host](#set-up-the-host)). If its path is new, set `OT_ACME_ACCOUNT_DIR`, then run `docker volume rm othertongue-acme_account`.
+2. Run `acme run --rm --no-deps client accounts register`. Print the new URI with the command above.
+3. Add the new URI to CAA. Wait for the TTL of the CAA record.
+4. Run the job. It gets a certificate with a new key.
+5. Remove the old URI from CAA.
+
+### Replace the token
+
+Make the new token first ([Make the tokens again](#make-the-tokens-again)). Then write it to the file at `OT_ACME_TOKEN_SECRET_PATH` with the commands in step 4 of [Set up the host](#set-up-the-host). No restart is needed: each job run starts a new container. The client uses the token only when it renews, so test it with the staging commands above.
+
+### If the key may have leaked
+
+1. Revoke the certificate: `acme run --rm --no-deps client certificates revoke --reason 1`
+2. Run `"$JOB/renew-cert.sh"`. It gets a new certificate with a new key and reloads the proxy.
+3. Check the certificate transparency monitor.
+
+### Update the job
+
+After a change in `infra/acme/`, copy `renew-cert.sh` and `compose.yaml` to the job folder again, with the `install` commands of [Set up the host](#set-up-the-host). Do not overwrite `acme.env`. Then run the job once and read the log.
+
+### Logs and errors
+
+The log is `renew-cert.log` in the job folder. Only root can read it. It has no token and no key. The job moves it to `renew-cert.log.1` when it is larger than 1 MiB. The job reports these errors:
+
+| Error | What to do |
+|---|---|
+| `... is missing, is a link, has another owner or an ACL, or others can write it` | Check the file or folder that the line names. It must exist, must not be a link and must have root as its owner. Only the owner may write it. It must have no ACL. |
+| `... is a link or not a regular file` (from `--check`) | The job writes only regular files to the certificate folder. Ask the human before you delete or replace the file that the line names. |
+| `the certificate folder is missing` or `the account folder is missing` | Check that the file system is mounted. Check the path in `acme.env`. |
+| `the token file is missing or empty` | Write the token file. |
+| `the ACME client failed` | Read the client lines above the error. Fix the cause before the certificate has 14 days left. The outside monitor alerts at that point. |
+| `no certificate in the client storage` or `no key in the client storage` | The client never got a certificate. Fix the client error first. |
+| `the stored certificate and key do not match, or the certificate has expired` | Run the client again. If the error stays, delete four files in the folder `certificates` of the account folder: `<CA>.crt`, `<CA>.issuer.crt`, `<CA>.key` and `<CA>.json`. `<CA>` is the value of `OT_ACME_CA`, for example `letsencrypt.crt`. Then run the job. |
+| `the proxy config test failed` | Fix the proxy config. The running proxy keeps the old certificate. |
+| `the proxy reload failed` | Check the proxy container name and the reload command. |
+| `another run ... holds the lock` | Wait for the other run. With `flock`, the lock ends with the run, so do not delete `lock.flock`. Without `flock`, if no run is active, delete the folder `lock` in the job folder. |
+| `the lock ... has no PID` | If no run is active, delete the folder `lock` in the job folder. The job also removes a lock folder that is more than 6 hours old. |

@@ -7,14 +7,26 @@
 use axum::{
     Json,
     extract::rejection::{JsonRejection, PathRejection, QueryRejection},
-    http::StatusCode,
+    http::{HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
 use serde::Serialize;
+use utoipa::ToSchema;
+
+use crate::auth::password::{self, HashError, PasswordError};
+use crate::auth::users::CreateUserError;
 
 /// An error that a handler returns to the client.
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
+    /// The app build is too old, or its `OT-App-Build` header is wrong
+    /// (ADR-0015 section 4). The app keeps its data and asks for an update.
+    #[error("update required")]
+    UpdateRequired,
+    /// A state-changing request from another origin, or with no `Origin`
+    /// header (`docs/specs/auth.md` section 5.11).
+    #[error("bad origin")]
+    BadOrigin,
     /// No route has this path.
     #[error("not found")]
     NotFound,
@@ -45,6 +57,57 @@ pub enum ApiError {
     /// SMTP is not configured, so no mail can be sent (ADR-0004 section 3).
     #[error("email unavailable")]
     EmailUnavailable,
+    /// The canonical form or the skeleton of the username is in use.
+    #[error("username taken")]
+    UsernameTaken,
+    /// The invite code is wrong, used or expired, or has a wrong format.
+    #[error("invalid invite")]
+    InvalidInvite,
+    /// The username breaks a rule of `docs/specs/auth.md` section 3.1.
+    #[error("invalid username")]
+    InvalidUsername,
+    /// The new password breaks a rule of `docs/specs/auth.md` section 3.2.
+    #[error("weak password")]
+    WeakPassword,
+    /// The email address breaks a rule of `docs/specs/auth.md` section 3.3.
+    #[error("invalid email")]
+    InvalidEmail,
+    /// The request has no valid session (`docs/specs/auth.md` section 7.2).
+    #[error("unauthenticated")]
+    Unauthenticated,
+    /// Wrong username or password. One answer for both, so a client cannot
+    /// tell whether the account exists.
+    #[error("invalid credentials")]
+    InvalidCredentials,
+    /// The signed-in user does not have the role of the route.
+    #[error("forbidden")]
+    Forbidden,
+    /// The terms version is not the current one
+    /// (`docs/specs/review-portal.md` section 2.6).
+    #[error("invalid terms version")]
+    InvalidTermsVersion,
+    /// A rate limit or a quota is reached. The client keeps its data and
+    /// waits `retry_after` seconds.
+    #[error("rate limited")]
+    RateLimited {
+        /// The name of the limit, for the security log. The client does not get it.
+        limit: &'static str,
+        retry_after: u64,
+    },
+    /// The current password on a step-up route is wrong
+    /// (`docs/specs/auth.md` section 5.6).
+    #[error("step-up failed")]
+    StepUpFailed,
+    /// The recovery code is wrong or used, or has a wrong format, or no
+    /// account has the name. One answer for all.
+    #[error("invalid recovery")]
+    InvalidRecovery,
+    /// The email token is wrong, used or expired, or has a wrong format.
+    #[error("invalid token")]
+    InvalidToken,
+    /// The hash queue is full (`docs/specs/auth.md` section 6.3).
+    #[error("busy")]
+    Busy,
     /// A server fault. The cause goes to the log, never to the client.
     /// The cause must not contain secrets or personal data.
     #[error("internal error")]
@@ -52,14 +115,18 @@ pub enum ApiError {
 }
 
 /// JSON body of every error response.
-#[derive(Debug, Serialize)]
-struct ErrorBody {
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct ErrorBody {
+    /// Stable `snake_case` code.
     error: &'static str,
 }
 
 impl ApiError {
     fn status_and_code(&self) -> (StatusCode, &'static str) {
         match self {
+            // 400, not 410: no client may confuse it with `410 account_deleted`.
+            Self::UpdateRequired => (StatusCode::BAD_REQUEST, "update_required"),
+            Self::BadOrigin => (StatusCode::FORBIDDEN, "bad_origin"),
             Self::NotFound => (StatusCode::NOT_FOUND, "not_found"),
             Self::MethodNotAllowed => (StatusCode::METHOD_NOT_ALLOWED, "method_not_allowed"),
             Self::BadRequest => (StatusCode::BAD_REQUEST, "bad_request"),
@@ -72,6 +139,22 @@ impl ApiError {
                 (StatusCode::UNSUPPORTED_MEDIA_TYPE, "unsupported_media_type")
             }
             Self::EmailUnavailable => (StatusCode::SERVICE_UNAVAILABLE, "email_unavailable"),
+            Self::UsernameTaken => (StatusCode::CONFLICT, "username_taken"),
+            Self::InvalidInvite => (StatusCode::FORBIDDEN, "invalid_invite"),
+            Self::InvalidUsername => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_username"),
+            Self::WeakPassword => (StatusCode::UNPROCESSABLE_ENTITY, "weak_password"),
+            Self::InvalidEmail => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_email"),
+            Self::Unauthenticated => (StatusCode::UNAUTHORIZED, "unauthenticated"),
+            Self::InvalidCredentials => (StatusCode::UNAUTHORIZED, "invalid_credentials"),
+            Self::Forbidden => (StatusCode::FORBIDDEN, "forbidden"),
+            Self::InvalidTermsVersion => {
+                (StatusCode::UNPROCESSABLE_ENTITY, "invalid_terms_version")
+            }
+            Self::RateLimited { .. } => (StatusCode::TOO_MANY_REQUESTS, "rate_limited"),
+            Self::StepUpFailed => (StatusCode::FORBIDDEN, "step_up_failed"),
+            Self::InvalidRecovery => (StatusCode::BAD_REQUEST, "invalid_recovery"),
+            Self::InvalidToken => (StatusCode::BAD_REQUEST, "invalid_token"),
+            Self::Busy => (StatusCode::SERVICE_UNAVAILABLE, "busy"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
     }
@@ -83,7 +166,26 @@ impl IntoResponse for ApiError {
             tracing::error!(%cause, "internal error");
         }
         let (status, error) = self.status_and_code();
-        (status, Json(ErrorBody { error })).into_response()
+        let mut response = (status, Json(ErrorBody { error })).into_response();
+        // A cache could keep this refusal and send it after the app updates.
+        if matches!(self, Self::UpdateRequired) {
+            response
+                .headers_mut()
+                .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        }
+        // The client waits before it sends the work again.
+        if let Self::RateLimited { retry_after, .. } = self {
+            response
+                .headers_mut()
+                .insert(header::RETRY_AFTER, HeaderValue::from(retry_after));
+        }
+        if matches!(self, Self::Busy) {
+            response.headers_mut().insert(
+                header::RETRY_AFTER,
+                HeaderValue::from(password::RETRY_AFTER_SECONDS),
+            );
+        }
+        response
     }
 }
 
@@ -120,6 +222,39 @@ impl From<PathRejection> for ApiError {
     }
 }
 
+impl From<CreateUserError> for ApiError {
+    fn from(error: CreateUserError) -> Self {
+        match error {
+            CreateUserError::UsernameTaken => Self::UsernameTaken,
+            // The text of a database error does not quote the values of the row.
+            CreateUserError::Database(cause) => Self::Internal(Box::new(cause)),
+        }
+    }
+}
+
+impl From<PasswordError> for ApiError {
+    fn from(_: PasswordError) -> Self {
+        Self::WeakPassword
+    }
+}
+
+impl From<HashError> for ApiError {
+    fn from(error: HashError) -> Self {
+        match error {
+            HashError::Busy => Self::Busy,
+            // The text names no password.
+            HashError::Failed(_) => Self::Internal(Box::new(error)),
+        }
+    }
+}
+
+impl From<sqlx::Error> for ApiError {
+    fn from(error: sqlx::Error) -> Self {
+        // The text of a database error does not quote the values of the row.
+        Self::Internal(Box::new(error))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -136,6 +271,8 @@ mod tests {
     #[tokio::test]
     async fn each_error_has_a_status_and_a_code() {
         let cases = [
+            (ApiError::UpdateRequired, 400, "update_required"),
+            (ApiError::BadOrigin, 403, "bad_origin"),
             (ApiError::NotFound, 404, "not_found"),
             (ApiError::MethodNotAllowed, 405, "method_not_allowed"),
             (ApiError::BadRequest, 400, "bad_request"),
@@ -150,6 +287,27 @@ mod tests {
                 "unsupported_media_type",
             ),
             (ApiError::EmailUnavailable, 503, "email_unavailable"),
+            (ApiError::UsernameTaken, 409, "username_taken"),
+            (ApiError::InvalidInvite, 403, "invalid_invite"),
+            (ApiError::InvalidUsername, 422, "invalid_username"),
+            (ApiError::WeakPassword, 422, "weak_password"),
+            (ApiError::InvalidEmail, 422, "invalid_email"),
+            (ApiError::Unauthenticated, 401, "unauthenticated"),
+            (ApiError::InvalidCredentials, 401, "invalid_credentials"),
+            (ApiError::Forbidden, 403, "forbidden"),
+            (ApiError::InvalidTermsVersion, 422, "invalid_terms_version"),
+            (
+                ApiError::RateLimited {
+                    limit: "test",
+                    retry_after: 9,
+                },
+                429,
+                "rate_limited",
+            ),
+            (ApiError::StepUpFailed, 403, "step_up_failed"),
+            (ApiError::InvalidRecovery, 400, "invalid_recovery"),
+            (ApiError::InvalidToken, 400, "invalid_token"),
+            (ApiError::Busy, 503, "busy"),
             (ApiError::Internal("boom".into()), 500, "internal"),
         ];
         for (error, status, code) in cases {
@@ -157,6 +315,32 @@ mod tests {
             assert_eq!(got_status.as_u16(), status);
             assert_eq!(body, serde_json::json!({ "error": code }));
         }
+    }
+
+    #[test]
+    fn update_required_sets_no_store_and_not_found_does_not() {
+        let response = ApiError::UpdateRequired.into_response();
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+        let response = ApiError::NotFound.into_response();
+        assert!(!response.headers().contains_key(header::CACHE_CONTROL));
+    }
+
+    #[test]
+    fn a_rate_limit_says_when_to_try_again() {
+        let response = ApiError::RateLimited {
+            limit: "test",
+            retry_after: 9,
+        }
+        .into_response();
+        assert_eq!(response.headers()[header::RETRY_AFTER], "9");
+    }
+
+    #[test]
+    fn busy_says_when_to_try_again() {
+        let response = ApiError::Busy.into_response();
+        assert_eq!(response.headers()[header::RETRY_AFTER], "5");
+        let response = ApiError::WeakPassword.into_response();
+        assert!(!response.headers().contains_key(header::RETRY_AFTER));
     }
 
     #[tokio::test]

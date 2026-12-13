@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-goodbye",
+  "language": "te",
+  "revision": 1,
+  "text_en": "One common way to say goodbye is vellostaanu. Word for word it means \"I will go and come\". A flat \"I am leaving\" can sound final, so this phrase hints that you will be back. The person who stays can answer sare, jaagratta, which means \"OK, take care\". To say goodbye politely, add andi. The two words join: vellostaanu plus andi becomes vellostaanandi.",
+  "items": ["te-vellostanu", "te-sare", "te-jagratta", "te-andi", "te-ex-leaving-polite"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "meaning"],
+      "note": "For the literal meaning of the goodbye phrase and why people use it. The reply is agent knowledge."
+    },
+    {
+      "source": "te-src-tewikt-andi",
+      "locator": "Meaning section, second sense",
+      "supports": ["existence"],
+      "note": "For the respect word. The joined form is agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-bye-andi", "pending-les-bye-reply"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

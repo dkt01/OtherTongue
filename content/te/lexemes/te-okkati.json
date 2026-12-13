@@ -5,14 +5,24 @@
   "language": "te",
   "script": "ఒక్కటి",
   "romanization_iso15919": "okkaṭi",
-  "romanization_casual": ["okkati"],
+  "romanization_casual": ["okkati", "okkathi"],
   "gloss_en": ["one"],
   "part_of_speech": "numeral",
+  "forms": [
+    {
+      "id": "te-okkati-short",
+      "kind": "short",
+      "script": "ఒక్క",
+      "romanization_iso15919": "okka",
+      "romanization_casual": ["okka"],
+      "gloss_en": ["one single", "only one (before a noun)"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
   "examples": [],
-  "synonyms": [],
+  "synonyms": ["te-okati"],
   "audio": [],
   "tts_text": null,
   "tags": ["numbers"],
@@ -22,16 +32,47 @@
       "locator": "Numbers.md, row 1",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Okkati."
+    },
+    {
+      "source": "te-src-wikt-okati",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Gives ఒక్కటి as an alternative form of ఒకటి."
+    },
+    {
+      "source": "te-src-wikt-oka",
+      "locator": "Telugu section",
+      "supports": ["existence", "form"],
+      "note": "Gives ఒక్క as an alternative form of ఒక."
     }
   ],
-  "questions": [],
-  "note": "Batch 1 C1 (answered): ఒకటి is also used. Add ఒకటి when batch answers are applied (bead i3w.4).",
+  "questions": ["pending-other-before-noun"],
+  "note": "Batch 1 C1: ఒక్కటి and ఒకటి (te-okati) differ only by personal preference or pronunciation. The list has no \"okati\", which romanization spec section 6, row 26, also gives: it is the main spelling of ఒకటి (te-okati). R17b asks about double letters.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "C1",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-okkati", "te-okkati-short"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-okkati-short"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 1
+  "revision": 3
 }

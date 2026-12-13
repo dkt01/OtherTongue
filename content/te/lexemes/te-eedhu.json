@@ -5,7 +5,7 @@
   "language": "te",
   "script": "ఏడు",
   "romanization_iso15919": "ēḍu",
-  "romanization_casual": ["edu"],
+  "romanization_casual": ["edu", "eedu", "yedu"],
   "gloss_en": ["seven"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -22,17 +22,38 @@
       "locator": "Numbers.md, row 7",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Eedhu."
+    },
+    {
+      "source": "te-src-wikt-edu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "The numeral 7."
     }
   ],
   "questions": [],
-  "note": "Batch 1 A10 (answered): the speaker wrote \"Edu\", so edu is the casual form. The seed spelling eedhu is search-only (search_spellings). The script is unchanged.",
+  "note": "Batch 1 A10: the speaker wrote \"Edu\", so edu is the casual spelling. The seed spelling eedhu is search only. The script is unchanged.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "A10",
+        "reviewer": "ns-1",
+        "covers": ["romanization"],
+        "targets": ["te-eedhu"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-eedhu"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 1,
+  "revision": 3,
   "search_spellings": ["eedhu"]
 }

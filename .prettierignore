@@ -15,12 +15,20 @@ Cargo.lock
 .codex/
 .agents/
 
+# The API client: the OpenAPI document and the code that the generator writes from it
+packages/api-client/openapi.json
+packages/api-client/src/generated/
+
 # Source records kept exactly as received
 content/seed/raw/
 content/audio/
 
 # Throwaway spikes are not held to project formatting
 spikes/
+
+# Design mockups are large static references (about 5 MB). Prettier does not
+# check them, because they take about half of the time of a full run.
+design/**/*.html
 
 # Approved design references are kept exactly as the human approved them
 design/keyboard/

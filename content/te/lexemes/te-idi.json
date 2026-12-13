@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-idi",
+  "language": "te",
+  "script": "ఇది",
+  "romanization_iso15919": "idi",
+  "romanization_casual": ["idi", "idhi"],
+  "gloss_en": ["this", "it (near the speaker)", "she (informal, can be rude; near the speaker)"],
+  "part_of_speech": "pronoun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-idi",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The pronoun table on the page ranks it as the most informal word for a woman."
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Story dialogue about a newly planted plant",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story dialogue about a house",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The page gives this and it, for things and animals."
+    }
+  ],
+  "questions": ["pending-wrd-idi-person"],
+  "note": "Core entry list WRD-09. Seen 12 times as a separate word in five Eemaata stories of December 2026. Wiktionary gives she, it and this. Its pronoun table ranks ఇది as the most informal word for a woman who is near. The telugu.cc course gives it for things and animals. That it can be rude is agent knowledge; no cited source says it. The register neutral is for the use for things.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 2
+}

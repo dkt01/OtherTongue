@@ -5,9 +5,22 @@
   "language": "te",
   "script": "అబ్బాయి",
   "romanization_iso15919": "abbāyi",
-  "romanization_casual": ["abbayi"],
+  "romanization_casual": ["abbayi", "abbaayi", "abbai"],
   "gloss_en": ["boy"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-abbayi-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "అబ్బాయిలు",
+      "romanization_iso15919": "abbāyilu",
+      "romanization_casual": ["abbayilu", "abbaayilu", "abbailu"],
+      "gloss_en": ["boys"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -22,16 +35,43 @@
       "locator": "People.md, row Boy",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Abbayi."
+    },
+    {
+      "source": "te-src-wikt-abbayi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "A boy. The page gives the plural అబ్బాయులు, which is not used here (pending-other-plural-boy-girl)."
+    },
+    {
+      "source": "te-src-tewikt-abbayi",
+      "locator": "Plural section",
+      "supports": ["existence", "form"],
+      "note": "Plural అబ్బాయిలు."
     }
   ],
-  "questions": ["pending-te-ammayi-abbayi-meaning"],
+  "questions": [
+    "pending-te-ammayi-abbayi-meaning",
+    "pending-other-plural-boy-girl",
+    "pending-other-call-boy-girl"
+  ],
   "note": "Question: is the word also used for \"young man\", \"son\" and as a call word for a boy? The gloss may be too narrow.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-abbayi", "te-abbayi-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-abbayi-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

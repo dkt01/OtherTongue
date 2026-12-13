@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-pacha",
+  "language": "te",
+  "script": "పచ్చ",
+  "romanization_iso15919": "pacca",
+  "romanization_casual": ["pachcha", "pacha", "paccha"],
+  "gloss_en": ["green"],
+  "part_of_speech": "noun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-pacha",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The page also gives yellowish green, yellow and emerald."
+    },
+    {
+      "source": "te-src-wikt-aakupacha",
+      "locator": "Telugu entry",
+      "supports": ["existence"],
+      "note": "The page gives ఆకుపచ్చ as leaf green, a compound of ఆకు and పచ్చ."
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Description of the paint on a tractor, in the word ఆకుపచ్చ",
+      "supports": ["existence"],
+      "note": "The story has the compound ఆకుపచ్చ, not the word alone."
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Narration, in the form పచ్చటి",
+      "supports": ["existence"],
+      "note": "The story has the adjective form పచ్చటి, not the word alone."
+    }
+  ],
+  "questions": ["pending-wrd-green-word"],
+  "note": "Core entry list WRD-32. Not seen alone in five Eemaata stories of December 2026. One story has ఆకుపచ్చ and one has పచ్చటి; both are cited for existence only. The Wiktionary colour table names ఆకుపచ్చ (aakupachcha) for green, not this word. Draft until the native speaker says which word to teach.",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 2
+}

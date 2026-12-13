@@ -2,10 +2,14 @@
  * Helpers for the lesson player tests. The lesson is the engine fixture, with English text added.
  * It is test data, not course content.
  */
+import { createHash } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { DOUBLE_PRESS_MS } from '../../src/lib/player/press';
+import type { Lesson } from '../../src/lib/lesson/types';
 import type { LoadedLesson, PlayerRecord } from '../../src/lib/player/types';
 import { lesson, records } from '../../src/test/lesson-fixtures';
+import { fakeSpeech, type SpeechMode } from './speech';
+import { E2E_USER_DB } from './signed-in';
 
 const MEANINGS: Record<string, string> = {
   'te-amma': 'mother',
@@ -30,26 +34,148 @@ export const fixture: LoadedLesson = {
 /** Longer than the double-press guard of the player. */
 export const PAUSE_MS = DOUBLE_PRESS_MS + 20;
 
+// Higher than any real pack, so that an update from the preview server cannot replace it. Each
+// install takes the next number, because the app skips a version that it already has.
+let packVersion = 1_000_000;
+
+/** The lesson as `pack.json` has it: no `type` and no `language`. */
+const packLesson = ({ id, strand, title_en, new_items, steps }: Lesson, draft: boolean) => ({
+  id,
+  strand,
+  title_en,
+  new_items,
+  steps,
+  draft,
+});
+
 /**
- * Opens the fixture lesson. `voice` says if the pretend device has a Telugu voice. `data` replaces
- * the fixture, under the same ID.
+ * Serves `data` as a content pack, and lets the app install it in a tab of its own. `earlier` are
+ * more lessons of the pack, with the same draft flag.
  */
-export async function openLesson(page: Page, { voice = true, data = fixture } = {}) {
-  await page.addInitScript(
-    ({ id, data, lang }) => {
-      window.otLessons = { [id]: data };
-      // The test browser has no Telugu voice of its own.
-      Object.defineProperty(window, 'speechSynthesis', {
-        configurable: true,
-        value: {
-          getVoices: () => [{ lang, voiceURI: 'test' }],
-          addEventListener: () => {},
-          removeEventListener: () => {},
-        },
-      });
-    },
-    { id: LESSON_ID, data, lang: voice ? 'te-IN' : 'en-US' },
+async function installLesson(
+  page: Page,
+  { lesson, records, draft = false }: Omit<LoadedLesson, 'dueReviews'>,
+  earlier: Lesson[],
+) {
+  // `pack.json` has no `type` on tracks, units, lessons and notes.
+  const items = records.filter((record) => record.type !== 'note');
+  const version = ++packVersion;
+  const pack = JSON.stringify({
+    packId: 'te-core',
+    version,
+    schemaVersion: 1,
+    items,
+    tracks: [{ id: 'te-track-core', title_en: 'Core', units: ['te-unit-test'] }],
+    units: [
+      { id: 'te-unit-test', title_en: 'Unit', lessons: [...earlier, lesson].map((l) => l.id) },
+    ],
+    lessons: [...earlier, lesson].map((each) => packLesson(each, draft)),
+    notes: records.filter((record) => record.type === 'note'),
+  });
+  const manifest = JSON.stringify({
+    packId: 'te-core',
+    version,
+    schemaVersion: 1,
+    minAppVersion: '0.1.0',
+    byteLength: Buffer.byteLength(pack),
+    sha256: createHash('sha256').update(pack).digest('hex'),
+    itemCount: items.length,
+    files: [],
+  });
+  const tab = await page.context().newPage();
+  await tab.route('**/packs/te-core/**', (route) =>
+    route.fulfill({ body: route.request().url().endsWith('manifest.json') ? manifest : pack }),
   );
+  await tab.goto('/');
+  await expect.poll(() => activeVersion(tab)).toBe(version);
+  await tab.close();
+}
+
+/**
+ * Reads one object store with plain IndexedDB: the row of `key`, or all rows with no key. The read
+ * waits for a write that is in progress.
+ */
+function readStore<T>(page: Page, database: string, store: string, key?: string) {
+  return page.evaluate(
+    async ({ database, store, key }) => {
+      const wait = <R>(request: IDBRequest<R>) =>
+        new Promise<R>((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const db = await wait(indexedDB.open(database));
+      const rows = db.transaction(store).objectStore(store);
+      const result: unknown = await wait(key === undefined ? rows.getAll() : rows.get(key));
+      db.close();
+      return result;
+    },
+    { database, store, key },
+  ) as Promise<T>;
+}
+
+/** The version that the active-pack pointer names. */
+async function activeVersion(page: Page) {
+  // The hook resolves after the app made its pack database.
+  await page.evaluate(async () => void (await window.otPacks!()));
+  const row = await readStore<{ version: number } | undefined>(
+    page,
+    'ot-content',
+    'activePacks',
+    'te-core',
+  );
+  return row?.version;
+}
+
+/**
+ * Writes the answer "Yes" to the voice check for the pretend voice, with plain IndexedDB. Dexie
+ * version 1 is IndexedDB version 10.
+ */
+async function passVoiceCheck(page: Page) {
+  const tab = await page.context().newPage();
+  await tab.goto('/');
+  await tab.evaluate(async () => {
+    const request = indexedDB.open('ot-settings', 10);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore('kv', { keyPath: 'key' });
+    };
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const write = db.transaction('kv', 'readwrite');
+    write
+      .objectStore('kv')
+      .put({ key: 'setting:voiceCheck', value: { voiceURI: 'test', answer: 'yes' } });
+    await new Promise((resolve) => (write.oncomplete = resolve));
+    db.close();
+  });
+  await tab.close();
+}
+
+/**
+ * Installs the fixture lesson and opens it. `voice` says if the pretend device has a Telugu voice,
+ * and `speech` how it speaks. `checked: false` leaves the voice check to do. `data` replaces the
+ * fixture, under the same ID. `earlier` adds more lessons to the pack.
+ */
+export async function openLesson(
+  page: Page,
+  {
+    voice = true,
+    data = fixture,
+    speech = 'works',
+    checked = true,
+    earlier = [],
+  }: {
+    voice?: boolean;
+    data?: LoadedLesson;
+    speech?: SpeechMode;
+    checked?: boolean;
+    earlier?: Lesson[];
+  } = {},
+) {
+  await installLesson(page, data, earlier);
+  if (checked) await passVoiceCheck(page);
+  await fakeSpeech(page, voice ? 'te-IN' : 'en-US', speech);
   await page.goto(`/lesson/${LESSON_ID}`);
 }
 
@@ -67,27 +193,35 @@ export async function expectStep(page: Page, number: number, title: string | Reg
   await expect(heading(page)).toHaveText(title);
 }
 
-/** From the start screen to the end screen, with no answer controls (they are later beads). */
-export async function finishLesson(page: Page) {
+/**
+ * From the start screen to the end screen, with no answer controls (they are later beads).
+ * `onScreen` runs on each step and on the end screen.
+ */
+export async function finishLesson(page: Page, onScreen: () => Promise<void> = async () => {}) {
+  const step = async (number: number, title: string) => {
+    await expectStep(page, number, title);
+    await onScreen();
+  };
   await press(page, 'Start lesson');
-  await expectStep(page, 1, 'New words');
+  await step(1, 'New words');
   await press(page, 'Continue');
-  await expectStep(page, 2, 'Note');
+  await step(2, 'Note');
   await press(page, 'Continue');
-  await expectStep(page, 3, 'Choose the meaning');
+  await step(3, 'Choose the meaning');
   await press(page, 'Show answer');
   await press(page, 'Continue');
-  await expectStep(page, 4, 'Listen, then choose the word');
+  await step(4, 'Listen, then choose the word');
   await press(page, 'Skip this step');
-  await expectStep(page, 5, 'Match the pairs');
+  await step(5, 'Match the pairs');
   await press(page, 'Show answer');
   await press(page, 'Continue');
-  await expectStep(page, 6, 'Type the word');
+  await step(6, 'Type the word');
   await press(page, 'Show answer');
   await press(page, 'Continue');
-  await expectStep(page, 7, 'Trace the letter');
+  await step(7, 'Trace the letter');
   await press(page, 'Done');
   await expect(heading(page)).toHaveText('Lesson complete');
+  await onScreen();
 }
 
 /** Goes from the start screen to step `number`, by the shortest way. */
@@ -108,40 +242,25 @@ export async function goToStep(page: Page, number: number) {
 }
 
 /** The stored events, read with plain IndexedDB. */
-export function storedEvents(page: Page) {
-  return page.evaluate(async () => {
-    const wait = <T>(request: IDBRequest<T>) =>
-      new Promise<T>((resolve, reject) => {
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-    const db = await wait(indexedDB.open('ot-user-local'));
-    const rows = await wait(
-      db.transaction('events').objectStore('events').getAll() as IDBRequest<
-        { id: string; type: string; payload: Record<string, string> }[]
-      >,
-    );
-    db.close();
-    // UUIDv7 IDs sort in the order of the appends.
-    return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
-  });
+export async function storedEvents(page: Page) {
+  const rows = await readStore<{ id: string; type: string; payload: Record<string, string> }[]>(
+    page,
+    E2E_USER_DB,
+    'events',
+  );
+  // UUIDv7 IDs sort in the order of the appends.
+  return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
-/** A stored setting, read with plain IndexedDB. The read waits for a write that is in progress. */
-export function storedSetting(page: Page, name: string) {
-  return page.evaluate(async (key) => {
-    const wait = <T>(request: IDBRequest<T>) =>
-      new Promise<T>((resolve, reject) => {
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-    const db = await wait(indexedDB.open('ot-settings'));
-    const row = await wait(
-      db.transaction('kv').objectStore('kv').get(key) as IDBRequest<{ value: unknown } | undefined>,
-    );
-    db.close();
-    return row?.value;
-  }, `setting:${name}`);
+/** A stored setting, read with plain IndexedDB. */
+export async function storedSetting(page: Page, name: string) {
+  const row = await readStore<{ value: unknown } | undefined>(
+    page,
+    'ot-settings',
+    'kv',
+    `setting:${name}`,
+  );
+  return row?.value;
 }
 
 export const reviews = async (page: Page) =>

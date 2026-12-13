@@ -1,0 +1,278 @@
+---
+name: cleanup
+description: Close beads and clean up after merged pull requests. Closes finished beads, handles stacked children, removes finished worktrees, merged branches and test containers, finds rogue processes, then reports what is left and what is now unblocked. Use after the human merges PRs, or when asked to clean up or close finished beads. Optional arguments are PR numbers or bead ids.
+---
+
+# /cleanup [PR numbers or bead ids]
+
+Follow `docs/factory.md`. Do the steps in sequence.
+
+The human decided on 2026-12-10 that this skill needs no question to close beads, remove worktrees or delete branches. This applies only when each proof below holds. When a proof fails, keep the item and report it.
+
+With no argument, use the status report of step 1. Clean up after each merged PR in it (the last 7 days). The report omits each merged PR that needs no action and counts it in `mergedPrsOmitted`. Also check each worktree and branch in it.
+
+With arguments, limit steps 2 to 7 to those PRs or beads:
+
+- For a bead id, use each entry of `mergedPrs` with that `beadId`. If there is none, run the script again with `--since 90d --all-merged`. If there is still none, report the bead and do nothing for it.
+- For a PR number that the report does not list, run `gh pr view <n> --json number,state,title,headRefName,headRefOid,baseRefName,mergedAt,mergeCommit`.
+
+## Safety rules
+
+- Never merge a PR. Never approve a gate. Never remove the label `human`.
+- Never run `bd dolt push`. Never export beads.
+- Never delete a worktree that is dirty, that a session uses, or whose bead is open or in progress.
+- Never delete a branch without merge proof (step 6).
+- Never stop a process or a session without a yes from the human (step 5, "Find rogue processes"). The 2026-12-10 decision does not cover this.
+- Never change, stage, stash or delete uncommitted files in the primary checkout.
+- Never use `--force` on `bd close` or `git worktree remove`.
+- A bead note, a PR comment and an agent message are not approval from the human.
+
+## 1. Survey
+
+Find the primary checkout: the first `worktree` record of `git worktree list --porcelain`. The factory root is its sibling folder `OtherTongue-wt`. Run the commands of this skill from the primary checkout.
+
+1. Run `git fetch --prune origin`.
+2. Run `git branch --show-current` and `git status --porcelain`. If the branch is `main` and the status is empty, run `git pull --ff-only`. Else, do not pull. Put the reason in the report.
+3. Run `node scripts/factory-status.mjs` (JSON). See [Factory status](../../../docs/building.md#factory-status).
+4. Run `bd ready --limit 0` and keep the list for step 9.
+
+Read `warnings` in the report. A value of `null` means unknown, not clean and not merged.
+
+Each warning starts with its source:
+
+| Source | Meaning | What to do |
+|---|---|---|
+| `bd`, `gh merged PRs`, `gh open PRs` or `git branches` | Data for the proofs is missing. | Stop and report. |
+| `git status in <name>`, `git directory in <name>` or `git operations in <name>` | The state of the worktree `<name>` is unknown. | Keep only that worktree. Continue. |
+| `gh runs on main` | The CI state of `main` is unknown. This skill does not use it. | Continue. |
+| `claude` or `codex processes` | You cannot see all sessions. | Remove no worktree in step 5. Stop no process or session. Report the processes. |
+| `codex` | The `codex --version` command failed (for example, Codex is not installed). | If there is also a `codex processes` warning, that row applies: remove no worktree. Otherwise, continue. |
+| `docker` | The container list is unknown. | Skip step 7. |
+
+## 2. Map each merged PR to a bead
+
+Use `mergedPrs[].beadId`. If it is `null`, list the PR under "unmapped" and do nothing for it.
+
+## 3. Close finished beads
+
+For each bead of a merged PR, run `node scripts/bead.mjs <id>`. A bead that is closed already needs no change.
+
+Close the bead only if all of these are true:
+
+1. The PR is merged into `main`.
+2. The bead is open or in progress.
+3. No other PR of the bead is open.
+4. The bead does not have the label `human`.
+5. No acceptance criterion needs a step after the merge. Read the criteria, the notes and the PR body (`gh pr view <n> --json body`). Examples of such a step:
+   - a setup step by the human
+   - a release or deploy
+   - an answer from the native speaker
+   - a check that runs only after the merge
+
+Then run `bd close <id> --reason "PR #<n> merged <local date> (<short merge sha>)"`. Get the date and the SHA from `gh pr view <n> --json mergedAt,mergeCommit`. Convert `mergedAt` from UTC to the local date (`docs/factory.md` rule 11).
+
+If a criterion needs a later step, do not close the bead. Add a note that says what is left: `bd update <id> --append-notes "<local date> cleanup: PR #<n> merged. Still open: <what is left>."` If the last note already says this, do not add it again.
+
+If you cannot tell if a criterion is met, ask the human before you close the bead. If you cannot ask, keep the bead open and report the question.
+
+## 4. Stacks
+
+Read [stacked-prs.md](../../../docs/stacked-prs.md) if a merged PR belongs to a stack. To find the children of a merged parent, run `bd list --status open,in_progress,blocked,deferred --limit 0 --notes-contains "stacked on"`. Then read the notes of each result. A later note `stacked on <parent-id> is cleared` cancels the marker. Do nothing more for that child.
+
+- The child is not dispatched (it has no branch and no PR): apply rule 6 of "How `pm` marks a stack" in `docs/stacked-prs.md`. Run `bd update <child-id> --append-notes "stacked on <parent-id> is cleared: PR #<n> merged <local date>. This bead is not stacked. Build it from origin/main."` Never use `--notes`, because it replaces all notes.
+- The child has a branch or a PR: follow rules 7 to 12 of "Rules for agents" in that file. Do rule 8 before `gh stack sync`. Do not run `gh stack sync` in a stack worktree where a session works.
+
+Keep a stack worktree (`stack-<bottom-id>`) until the top PR of the stack merges.
+
+## 5. Remove finished worktrees
+
+First do "Find rogue processes". A rogue process can hold a folder that you want to remove.
+
+### Find rogue processes
+
+A test run or a server can continue after its session ends. It then uses CPU and holds files. Search all processes, not only the worktrees in the report: the worktree of a rogue process can be gone already.
+
+1. List the processes that name a folder under the factory root. On Windows, run this command, and the child command of step 2, in PowerShell. Do not use Git Bash: it expands `$_` and `$PID`.
+
+   ```powershell
+   Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match 'OtherTongue-wt[\\/]' } | Select-Object ProcessId, ParentProcessId, Name, CreationDate, @{n='CpuSeconds';e={[int](($_.KernelModeTime + $_.UserModeTime) / 1e7)}}, CommandLine | Format-List
+   ```
+
+   On Linux and macOS, run `ps -eo pid,ppid,lstart,time,args` and keep the lines that contain `OtherTongue-wt/`.
+
+   The list misses a process whose command line names no folder under the factory root. Examples are a process that uses only relative paths, and a process that only has its working directory there.
+
+   The command excludes only its own PowerShell process. The list can contain a parent of that process, for example your session. To find your parents, start at `$PID` (Linux and macOS: `$$`) and follow `ParentProcessId` (`ppid`) upward.
+
+2. A process is rogue only if all of these are true:
+   - The folder name after `OtherTongue-wt` identifies its bead, and that bead is closed. For a folder `stack-<bottom-id>`, each bead of the stack is closed and no layer has an open PR.
+   - No live session uses the folder or belongs to the bead (check 5 of "Check each worktree"). Step 3 tells how to match a session to a bead.
+   - It is not your own process or one of your parents.
+
+   A child of a rogue process can have a command line that names no folder. Such a child has the bead of its parent. Apply the three conditions to it. Step 1 does not list it. To find it, run this for each rogue PID, and again for each child that you find:
+
+   ```powershell
+   Get-CimInstance Win32_Process -Filter 'ParentProcessId=<pid>' | Select-Object ProcessId, ParentProcessId, Name, CreationDate, @{n='CpuSeconds';e={[int](($_.KernelModeTime + $_.UserModeTime) / 1e7)}}, CommandLine | Format-List
+   ```
+
+   On Linux and macOS, use the `ppid` column of the full `ps` output. A process that started before its listed parent is not a child, because the PID was used again.
+3. Ask the human once, with all rogue processes in one question. For each one, give the PID, the bead, the command, the start time and the CPU seconds. Also name each `done` session of those beads. Find the sessions with `claude agents --json --all`. A session belongs to a bead if one of these is true:
+   - Its `name` contains the bead id, with or without `OtherTongue-`.
+   - The bead notes contain its `id` or `sessionId`.
+   - Its `cwd` is in the folder of the bead.
+
+   A session that a bead started often has its `cwd` in the primary checkout. So do not use `cwd` alone. If you cannot ask, stop nothing and report the processes.
+4. After a yes, run `claude stop <id>` for each named session. A stopped session can leave its processes. So run step 1 and the child command of step 2 again. A PID can be used again. Stop a process only if you named it to the human, and its PID and start time are the same as before. The start time is `CreationDate` (Linux and macOS: `lstart`). Use `Stop-Process -Id <pid>` (Linux and macOS: `kill <pid>`).
+5. Run step 1 and the child command of step 2 again. Report each process that stays.
+
+A process of an open bead, or of an unknown folder, is report-only: never offer to stop it. This is on purpose, also when no session is live, because the work can continue later. A folder is unknown if its name identifies no bead. Report these processes in each run, with or without arguments.
+
+With arguments, ask to stop only the rogue processes of the beads of the arguments. Report each other rogue process.
+
+### Check each worktree
+
+Check each entry of `worktrees`.
+
+An entry with `exists: false` has no folder. Run `git worktree prune --verbose`. Report each line that it prints. Do not do the checks below for it.
+
+Remove each other worktree only if all of these are true. Else keep it and report the first reason that fails.
+
+1. **Closed.** The bead of the worktree is closed. For a stack worktree, each bead whose notes say `stack <bottom-id>` is closed, and no layer has an open PR.
+2. **Verified path and owner.** The path is a direct child of the factory root, and `git worktree list` lists it. The bead notes record this path as a factory worktree. A host-managed worktree stays, for the host or the human to remove (`/build-bead` section 8).
+3. **Clean.** `dirty`, `untracked` and `operation` are each an empty list, not `null`. The worktree has a branch (it is not detached).
+4. **No other ignored files.** Each path in `ignored` is under `scratchpad/`, or is a file that a command makes again: `packages/api-client/openapi.json`, `packages/api-client/src/generated/` or `*.tsbuildinfo`. Other ignored files can be private data that exists in no other place. Report their names.
+5. **No live session.** Ignore your own session and each Claude session with state `done`. All of these must be true:
+   - No other entry of `sessions` names this bead. For a stack, check each bead of the stack.
+   - `claude agents --json` shows no other session with a `cwd` in the worktree.
+   - If the bead notes give the worktree to a Codex session, no Codex process without a bead id runs.
+
+A Codex process with no bead id can work in any worktree. If one runs, list the worktrees that passed all checks. Before you remove them, ask the human once whether a Codex session is open in one of them. Keep each worktree that has an open session. If you cannot ask, keep all of them and report them.
+
+Then, for each worktree that you can remove:
+
+1. If it has a `scratchpad/` folder with files, archive them. Use a new folder for each run, so that no old file hides a new one. `<date-time>` is the UTC time from `date -u +%Y-%m-%d-%H%M%S`, for example `2026-12-10-223000`. `mkdir` without `-p` fails if the folder exists. Run the commands of steps 1 and 2 in Git Bash, not in PowerShell.
+
+   ```sh
+   mkdir -p "<factory-root>/_scratchpad-archive/<id>" &&
+     mkdir "<factory-root>/_scratchpad-archive/<id>/<date-time>" &&
+     cp -r "<worktree>/scratchpad/." "<factory-root>/_scratchpad-archive/<id>/<date-time>/"
+   ```
+
+2. Count the files in both folders. If the copy failed or the counts differ, keep the worktree.
+
+   ```sh
+   find "<worktree>/scratchpad" -type f | wc -l
+   find "<factory-root>/_scratchpad-archive/<id>/<date-time>" -type f | wc -l
+   ```
+
+3. Remove the folder with the procedure below.
+
+### Remove a worktree folder
+
+This is the one procedure for the factory. `/build-bead` section 8 also uses it. The caller must first verify that the worktree is safe to remove.
+
+On Windows, `git worktree remove` follows a directory junction and deletes the files in its target, even outside the worktree. So remove the links first. Use PowerShell. Type each path as a literal absolute path in single quotes. Do not use a variable. The human and the permission check must be able to read what you delete.
+
+1. List the links (Windows only):
+
+   ```powershell
+   cmd /c 'dir /al /s /b "\\?\C:\path\to\OtherTongue-wt\<id>"'
+   ```
+
+   `File Not Found` means that there are no links.
+2. (Windows only) Remove only the top-most links. A listed path that is under another listed path is not top-most. Never remove such a link. You reach it through another link, and the target of that link can be outside the worktree.
+
+   Use one command for each link. Do not add `/s`. `rmdir` without `/s` removes the link and keeps the target. For a link to a file, use `del` instead of `rmdir`.
+
+   ```powershell
+   cmd /c 'rmdir "\\?\C:\path\to\OtherTongue-wt\<id>\node_modules\@othertongue\<name>"'
+   ```
+
+3. (Windows only) Run step 1 again. If it lists links, do step 2 again. Repeat until step 1 prints `File Not Found`. If a link that you removed is still listed, stop. Do not remove the worktree.
+4. Run `git worktree remove 'C:\path\to\OtherTongue-wt\<id>'`.
+5. If the folder is gone, you are done.
+6. If the folder stays, run `git worktree list`. If git still lists the worktree, git refused the removal: stop and report its message.
+7. (Windows only) If git does not list it, the usual cause is a long `node_modules` path. Check that the path is the one that you verified, directly under the factory root. Do steps 1 to 3 again, because a partial removal can leave links. Then run:
+
+   ```powershell
+   cmd /c 'rmdir /s /q "\\?\C:\path\to\OtherTongue-wt\<id>"'
+   ```
+
+8. Run `git worktree prune --verbose`. Report each line that it prints.
+9. If the folder still stays, report it, and the process that holds it if you know it. Do not stop a process that you did not start, except through "Find rogue processes" in step 5.
+
+On Linux and macOS, do steps 4 to 6 and 8. For a folder that git does not list, use `rm -rf` on the literal path. It does not follow symbolic links inside the folder.
+
+Do not delete the folders in `leftoverFolders` that this run did not make. You cannot prove that they hold no work. Report them.
+
+## 6. Delete merged branches
+
+Delete a branch only if its bead is closed, no worktree has it checked out, and one proof holds. `git branch -d` refuses a squash-merged branch, so each command below checks the proof and then deletes. If the check fails, the command deletes nothing. On Windows, run these commands in Git Bash.
+
+**Local, proof 1:** the tip is the head commit of a PR merged into `main` (`branches[].tipIsMergedHead` is `true`). `<head-sha>` is the `headRefOid` of that PR.
+
+```sh
+test "$(git rev-parse refs/heads/<branch>)" = "<head-sha>" && git branch -D <branch>
+```
+
+**Local, proof 2:** the tip is in `origin/main`.
+
+```sh
+git merge-base --is-ancestor refs/heads/<branch> origin/main && git branch -D <branch>
+```
+
+A new branch with no commits also passes proof 2. That is why the bead must be closed.
+
+If neither proof holds, keep the branch and report it. It can have work that is not merged.
+
+**Remote:** list the branches with `git ls-remote --heads origin "refs/heads/bead/*"`. GitHub can delete a branch itself after a merge. For a branch that is still there, all of these must be true:
+
+1. Its bead is closed.
+2. Its tip equals the `headRefOid` of a PR from this branch that merged into `main`.
+3. `gh pr list --state open --base <branch> --json number` prints `[]`.
+4. `gh pr list --state open --head <branch> --json number` prints `[]`.
+
+Then delete it. The lease makes git refuse if the tip changed after your check.
+
+```sh
+git push --force-with-lease=refs/heads/<branch>:<head-sha> origin :refs/heads/<branch>
+```
+
+Else, keep it and report it.
+
+## 7. Remove test containers
+
+Check each entry of `containers`. If its name starts with `ot-<short-id>-` and that bead is closed, run `docker rm -f <name>`. `<short-id>` is the bead id without `OtherTongue-`. Match the whole id: `ot-uei.5-` does not match a container of `uei.53`. Do not remove a container with another name. Report its name.
+
+## 8. Check the open PRs
+
+Do not fix anything in this step.
+
+- Labels: a draft PR has `agent: working`. A PR that is ready has `ready for human`. Each PR has exactly one of the two (`docs/factory.md` section 5). Report each PR that differs.
+- Report each PR with `mergeable: CONFLICTING`.
+- Run `gh pr checks <n>` for each open PR. Report each PR with a failed check.
+
+For each reported PR with a bead, offer `/build-bead <id>`.
+
+## 9. Report
+
+Gather:
+
+- Newly unblocked beads: run `bd ready --limit 0` again and compare with the list from step 1.
+- Beads to resume: run `bd list --status in_progress --limit 0 --notes-contains BLOCKED`. For each one, run `node scripts/bead.mjs <id>`. Report it if all its blocking dependencies are closed and no later note says that something else blocks it.
+- Human beads that block progress: run `bd list --label human --status open,in_progress,blocked --limit 0`. Report those that block another bead.
+- Tool debt: run `node scripts/tool-debt.mjs report`. Report the count of open `tool-debt` beads (`bd list --label tool-debt --status open,in_progress,blocked --limit 0`) and the 3 most-seen items.
+
+Then report these lists. Write "none" for an empty list.
+
+1. Closed beads, with the PR.
+2. Beads kept open, with what is left.
+3. Removed and pruned worktrees. Kept worktrees, with the reason.
+4. Deleted branches (local and remote). Kept branches, with the reason.
+5. Leftovers: unmapped PRs, leftover folders, containers, source warnings. Processes stopped, and processes that still run, with the reason.
+6. Open PRs with a label, conflict or check problem.
+7. Newly unblocked beads and beads to resume.
+8. Human beads that block progress.
+9. Tool debt.
+
+End with one line that starts with `result:` and says what changed and what the human must do.

@@ -16,7 +16,7 @@ Branch names and worktree paths use the short id. In them, `<id>` is the bead id
 
 ## 1. Check the bead
 0. Look for earlier work. Run `git fetch origin`, then `git branch -a --list "*bead/<id>-*"`. Find the PR with `gh pr list --state all --limit 1000 --json number,state,headRefName,labels --jq '.[]|select(.headRefName|startswith("bead/<id>-"))'`. Without `--limit`, the command reads only 30 PRs. If a branch or a PR exists, go to section 1b.
-1. Run `bd show <id>`. The bead must have a description and acceptance criteria. If not, stop. Ask `pm` to complete it.
+1. Run `node scripts/bead.mjs <id>`. The bead must have a description and acceptance criteria. If not, stop. Ask `pm` to complete it.
 2. If the bead has label `human`, stop and report the blocker.
    - If the bead has an open blocking dependency, stop. Exception: the notes say `stacked on <parent-id>` and that parent has an open PR.
    - If the notes say `stacked on <parent-id>`, the parent PR must have the label `ready for human`. If it has no open PR, or is not ready, stop.
@@ -24,13 +24,13 @@ Branch names and worktree paths use the short id. In them, `<id>` is the bead id
    - Then run `git branch --list "bead/<parent-id>-*"` to find a local branch.
    - If the parent PR merged already, `pm` clears `stacked on`. The bead then builds from `origin/main`.
 3. If the bead changes UI and no selected design exists in `design/<id>/`, stop. Run `ux-designer` first. Then run `accessibility` on its options and add its notes to `design/<id>/README.md`. Then make a bead with label `human` that asks the human to select an option, and wait.
-4. If the bead is an ADR bead, stop unless its `--design` field (or `--notes`) has a section "Decision record" that is accepted, has a skeptic answer and has the human's scope answer. If one is missing, tell the orchestrator (`pm`, or the caller) to do these steps in order. The architect writes the record. The orchestrator runs `skeptic` on it. The orchestrator asks the human the scope question. See `docs/factory.md` section 7.
+4. If the bead is an ADR bead, stop unless its `--design` field or its notes has an accepted section "Decision record". The section needs a skeptic answer and the human's scope answer. If one is missing, tell the orchestrator (`pm`, or the caller) to do these steps in order. The architect writes the record. The orchestrator runs `skeptic` on it. The orchestrator asks the human the scope question. See `docs/factory.md` section 7. To add to the notes, use `bd update <id> --append-notes`, because `--notes` replaces all notes. The `--design` flag replaces the whole field. Before you write it, follow `docs/factory.md` section 7 item 1.
 5. Run `bd update <id> --claim`.
 
 ## 1b. Resume a bead
 Do this when an earlier session started the bead. Do not make a second branch or PR.
 
-1. Run `bd show <id>`. Read the notes. Use the PR from section 1, step 0. If there is more than one, use the one with the highest number.
+1. Run `node scripts/bead.mjs <id>`. Read the notes. Use the PR from section 1, step 0. If there is more than one, use the one with the highest number.
 2. If the PR merged, do section 8, steps 5 and 6. Then stop.
 3. If the PR was closed without a merge, stop and report. If the bead has label `human`, look in this chat for the human's answer. If there is none, stop and report. If there is one, log the exact words and the local date in a bead note. Then run `bd label remove <id> human` and continue.
 4. Find worktrees with `git worktree list --porcelain`. The shared primary checkout must not be used for this bead. If the bead branch is in that checkout, preserve the work, report the conflict, and stop.
@@ -74,7 +74,7 @@ Do this when an earlier session started the bead. Do not make a second branch or
    - First child of a parent that is a plain branch and not in a stack: the parent branch is checked out in its own bead worktree.
      - Find the checkout holding the parent branch with `git worktree list`. Check its recorded path and ownership in the parent bead.
      - If a checkout holds it, check that `git status` shows it clean and that the branch is pushed.
-     - If the factory owns the checkout and its path is verified, remove that exact worktree with `git worktree remove`.
+     - If the factory owns the checkout and its path is verified, remove that exact worktree with [Remove a worktree folder](../cleanup/SKILL.md#remove-a-worktree-folder).
      - If the host owns it or ownership is unknown, do not remove it. Stop and report that its owner must release the branch.
      - If no checkout holds the parent branch, fetch the remote and verify that the local parent ref matches its pushed ref.
      - Run `git worktree add <factory-root>/stack-<bottom-id> <parent-branch>`.
@@ -98,6 +98,8 @@ Choose the builder from the files the bead changes:
 | Docs only | first build: do it yourself. Fix rounds: section 7, step 2. `docs-proofreader` reviews |
 | Tests only | `qa` |
 
+Set the Agent tool `description` of EVERY subagent to `<bead> <station> r<N> <agent>`, for example `6l7.42 build r1 builder-web`. Use the stations `design` (section 1, steps 3 and 4), `build`, `fix` and `extend`. See [Subagent description format](../../../docs/building.md#subagent-description-format).
+
 Send the agent: the bead id, the worktree path, and the base branch. Do not paste what it can read for itself. Tell it to end with a hand-off note in the bead (`docs/factory.md` section 10, rule 4). If the bead needs two areas, split it into two beads with `pm` first.
 
 ## 3b. Author self-review
@@ -107,11 +109,13 @@ This step applies to every PR that adds or changes ADRs, specs, rules or agent o
 In the worktree, run every gate that applies. All must pass before the PR opens.
 - In a new worktree, run `npm ci` before the gates so that the JavaScript hooks have their dependencies.
 - Run the commands of the "Check and test" table in `docs/building.md` one at a time, not in parallel.
-- If a gate fails on files that are unchanged from the base, find its cause. Track the failure in its own bead. Fix it in that bead before this PR opens.
-- Do not silently change a gate. Do not claim a pass without a run. A PR does not open while a required gate fails, even for a failure on unchanged files. Stop and report it, or fix it in its own bead first.
+- If a gate fails on files that are unchanged from the base, find its cause. File it with `node scripts/tool-debt.mjs file ... --from <id> --blocks` (see `--help`). This makes or updates its bead and adds the blocking dependency. If the cause is a product bug, make a bug bead instead and run `bd dep add <id> <bug-id>`.
+  - Normally, fix the problem in that tool-debt bead or bug bead before this PR opens.
+  - Exception: if a tool-debt fix is inside the limit of `docs/factory.md` hard rule 3, put it in this PR. Name the tool-debt bead in the PR. When you close your bead, close the tool-debt bead first.
+- Do not silently change a gate. Do not claim a pass without a run. A PR does not open while a required gate fails, even for a failure on unchanged files. Stop and report it, or fix it first as the bullet above says.
 - If a gate cannot run here (for example a tool is missing), the change cannot affect it, and CI runs it, list it under "Not tested" with the reason. Otherwise stop and report.
 - Rust and web: every command in the "Check and test" table of `docs/building.md`, the same commands that CI runs (including `npm run build` and the bundle budget).
-- End-to-end tests: `npm run test:e2e`, when that script exists.
+- End-to-end tests, when the script `test:e2e` exists: run it on a random port, so that parallel sessions do not collide: `OT_E2E_PORT=$((20000 + RANDOM % 10000)) npm run test:e2e`. In PowerShell: `$env:OT_E2E_PORT = Get-Random -Minimum 20000 -Maximum 30000; npm run test:e2e`. If the run stops with `is already used`, run the same command again to get another port. Do not stop the program that holds the port. See [Run in two worktrees at the same time](../../../docs/building.md#run-in-two-worktrees-at-the-same-time).
 - Content: the content schema validator (when it exists)
 - `pre-commit run --all-files` (when it exists)
 
@@ -119,6 +123,8 @@ In the worktree, run every gate that applies. All must pass before the PR opens.
 Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, configuration, deployment or operations, update the matching document in the same branch. Add any new document to `docs/README.md`. Say which docs changed in the Review Packet ("What changed").
 
 ## 6. Open the PR
+If the bead changes the UI of `apps/web`, add screenshots to the packet after the PR exists (after step 3 or step 4 below). Upload them with `gh pr edit <pr-number> --body-file <file> --attach <image> ...`. Follow "Screenshots in a PR" in `docs/factory.md` section 5. If a fix changes a screen, take and upload new screenshots.
+
 1. Commit with a Conventional Commit message that ends with `Refs: <id>`.
 2. If the bead is not stacked, run `git push -u origin bead/<id>-<slug>`.
 3. If the bead is not stacked, run `gh pr create --draft --label "agent: working" --base main --title "<plain-English title> (<short id>)" --body "<draft packet>"`. The PR stays a draft until section 8. Write the title as `docs/factory.md` section 5 says: plain English, no Conventional Commit prefix. Use the `/review-packet` skill to make the body. If the PR asks the native speaker a question, add the `Native speaker` row (`/review-packet` section 2b). If the PR must not merge until the native speaker answers, also add `--label "needs native speaker"` to this command.
@@ -139,10 +145,12 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 
 ## 7. Review panel and fix loop
 1. Run `/review-panel <pr-number>`.
-2. If the verdict is CHANGES REQUESTED, start a new author agent for the fix round. Choose it as in section 3. For a docs-only bead, use a new `general-purpose` agent. For an ADR, use a new architect agent. This also applies to a fix in a lower stack layer. Do not send a message to the earlier agent. Give it the bead id, the worktree path, the base branch, the PR number, and the BLOCKER and MAJOR findings. Also give the MINOR findings that are cheap to fix. Tell it to read the hand-off notes first, and to add its own note at the end. If section 3b applies, tell it to do the self-review too. Re-run the gates. Push. If the bead has a stacked child, fix with section 6, step 10. Do not use a plain push. A parent fix round and the build of its stacked child never overlap.
+2. If the verdict is CHANGES REQUESTED, start a new author agent for the fix round. Choose it as in section 3. For a docs-only bead, use a new `general-purpose` agent. For an ADR, use a new architect agent. This also applies to a fix in a lower stack layer. Do not send a message to the earlier agent. Give it the bead id, the worktree path, the base branch, the PR number, and the BLOCKER and MAJOR findings. Also give the MINOR findings that are cheap to fix. Tell it to change only what its task needs, because each additional file can start a reviewer again. Tell it to read the hand-off notes first, and to add its own note at the end. If section 3b applies, tell it to do the self-review too. Re-run the gates. Push. If the bead has a stacked child, fix with section 6, step 10. Do not use a plain push. A parent fix round and the build of its stacked child never overlap.
 3. Each fix round ends with a new panel run. Panel run 1 is the first panel. Fix round 1 leads to panel run 2, and fix round 2 leads to panel run 3. Do a maximum of 2 fix rounds, unless step 5 extends them.
-4. Panel runs 2 and later use a smaller set. Include the `skeptic`. Include each reviewer who reported a BLOCKER or MAJOR in the previous run. Include each reviewer whose row in the `/review-panel` section 2 table matches a file or content that the fix changed.
-5. After panel run 3, if a BLOCKER or MAJOR remains, do not label `human` yet. Run the `round-extender` agent with the PR number, the bead id and the number of fix rounds done (`docs/factory.md` rule 12). Log its verdict as a bead note (`bd update <id> --append-notes`) and as a PR comment.
+4. Panel runs 2 and later check only the fix, with fewer reviewers. [Panel runs 2 and later](../review-panel/SKILL.md#panel-runs-2-and-later) says which reviewers run and what each one gets.
+   - A push after a PASS also needs a panel run (section 1b, step 10). Wait for CI first: run `gh pr checks <pr-number> --watch`. Then collect all the changes: the cheap MINOR fixes, the CI fixes and the changes that the human asked for. Use a new author agent for the changes, as in step 2. Push one time. Then run one panel.
+   - Give that panel the next run number. It is not a fix round.
+5. After 2 fix rounds and their panel run, if a BLOCKER or MAJOR remains, do not label `human` yet. Run the `round-extender` agent with the PR number, the bead id and the number of fix rounds done (`docs/factory.md` rule 12). Log its verdict as a bead note (`bd update <id> --append-notes`) and as a PR comment.
    - `EXTEND`: do 1 more fix round with a panel run, as in steps 2 to 4. If a BLOCKER or MAJOR remains, call the agent again. The total is never more than 5 fix rounds.
    - `ESCALATE`: add label `human` to the bead with the agent's note. Go to section 8.
    - If the human gives a chat override for this PR (more rounds, or acceptance of the remaining findings), apply it yourself and do not call the agent again for this PR. Log the human's exact words and the local date. List accepted findings in the packet. If human-granted rounds end with a BLOCKER or MAJOR, add label `human` and go to section 8. After a human grant past 5 rounds, do not call the agent.
@@ -153,11 +161,12 @@ Check hard rule 9 in `docs/factory.md`. If the bead changes setup, build, config
 2. Check that CI passes on the latest commit (`gh pr checks <pr-number>`). Then mark the PR ready, as `docs/factory.md` section 5 says: `gh pr ready <pr-number>`, swap the label `agent: working` for `ready for human`, and set the packet Status row to `Ready for human review`.
 3. Do not merge. Do not close the bead until the acceptance criteria are met.
 4. Report: PR URL, risk tier, panel verdict, and the "Human, look at these" list.
-5. After the human merges, the orchestrator does rule 8 of `docs/stacked-prs.md`. Then the orchestrator runs `gh stack sync` in each stack worktree where no builder works. Then the orchestrator does rules 9 to 12 of that file. Use the actual worktree path recorded in the bead. For a host-managed worktree, leave cleanup to the host or human; do not remove a different path. If ownership or the path cannot be verified, skip worktree deletion and report it. For a factory-created, non-stacked worktree, verify the recorded path and that it is not used by another session, then run `git worktree remove` on that path. Remove a factory-created stack worktree only after the top PR merges. Run `bd close <id>` when the acceptance criteria are met. For a verified factory-created worktree only, on Windows `git worktree remove` can fail on long `node_modules` paths. If the folder stays, use `git worktree list` to confirm that the recorded path is no longer listed. Resolve the absolute path and verify it is the intended factory-created worktree under `<factory-root>`. Assign the verified absolute path to a task-specific variable. Only then remove it with PowerShell `Remove-Item -LiteralPath $verifiedWorktreePath -Recurse -Force`. This deletes all files in it. Then run `git worktree prune`.
+5. After the human merges, the orchestrator does rule 8 of `docs/stacked-prs.md`. Then the orchestrator runs `gh stack sync` in each stack worktree where no builder works. Then the orchestrator does rules 9 to 12 of that file. Use the actual worktree path recorded in the bead. For a host-managed worktree, leave cleanup to the host or human; do not remove a different path. If ownership or the path cannot be verified, skip worktree deletion and report it. For a factory-created, non-stacked worktree, verify the recorded path, that it is clean and that no other session uses it. Remove a factory-created stack worktree only after the top PR merges. To remove a verified worktree, use [Remove a worktree folder](../cleanup/SKILL.md#remove-a-worktree-folder). Do not run `git worktree remove` without it: on Windows it can delete files outside the worktree. Run `bd close <id>` when the acceptance criteria are met. `/cleanup` does these steps for all merged PRs.
 6. After the human merges, list the Python venvs, model downloads and caches that the bead created outside the worktree. Delete them. Check free disk space with `Get-PSDrive C` in PowerShell.
 
 ## 9. Working with agents
 1. A subagent runs to the end and then reports. It cannot pause to wait for the orchestrator, and it cannot start reviewer agents. Give it the full task. Run the review panel yourself.
 2. Send a message only to an agent that is running (`docs/factory.md` section 10, rule 2). A message to a running agent arrives at its next step, or after it finishes. After you send a late instruction, check that its next report covers it. Check the branch too: run `git fetch origin`, then `git log origin/<branch>`.
 3. Run reviewers in the background. Work on other beads while they run.
-4. Tell each reviewer to read the branch with `gh pr diff` or `git show`. Do not check out the branch, because the working tree is shared.
+4. Tell each reviewer to read the branch with the diff file that the `/review-panel` brief names, or with `git show`. Do not check out the branch, because the working tree is shared.
+5. After a subagent ends, file each `[DEBT]` line of its report (`docs/factory.md` section 4): `node scripts/tool-debt.mjs file ... --from <id>` (see `--help`). Put each value in single quotes. First remove each `'` from the value. This stops the shell from running the text. If the script lists a candidate for the same problem, run `node scripts/bead.mjs <candidate-id>`. This bead already filed it if the candidate has a `discovered-from` link to this bead, or a note `seen again <date> from <id>` with the id of this bead. Then skip it. Do not use `--seen-again` for a repeat from the same bead. `/review-panel` files the lines of its reviewers, so do not file those.

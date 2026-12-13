@@ -14,6 +14,111 @@
     }
   },
   {
+    "id": "te-aame",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-adi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-akkada",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-akshara-a",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
+    "id": "te-akshara-aa",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
+    "id": "te-akshara-ai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 12
+    }
+  },
+  {
+    "id": "te-akshara-au",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 14
+    }
+  },
+  {
+    "id": "te-akshara-e",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 12
+    }
+  },
+  {
+    "id": "te-akshara-ee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 12
+    }
+  },
+  {
+    "id": "te-akshara-i",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
+    "id": "te-akshara-ii",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 11
+    }
+  },
+  {
+    "id": "te-akshara-o",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 14
+    }
+  },
+  {
+    "id": "te-akshara-oo",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 14
+    }
+  },
+  {
+    "id": "te-akshara-u",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 11
+    }
+  },
+  {
+    "id": "te-akshara-uu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 11
+    }
+  },
+  {
     "id": "te-andi",
     "first_pack": {
       "packId": "te-core",
@@ -49,6 +154,13 @@
     }
   },
   {
+    "id": "te-badi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
     "id": "te-bagunnanu",
     "first_pack": {
       "packId": "te-core",
@@ -67,6 +179,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 3
+    }
+  },
+  {
+    "id": "te-chali",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-chinna",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-dabbu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
     }
   },
   {
@@ -154,6 +287,13 @@
     }
   },
   {
+    "id": "te-erupu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
     "id": "te-evaru",
     "first_pack": {
       "packId": "te-core",
@@ -203,6 +343,13 @@
     }
   },
   {
+    "id": "te-ex-leaving-polite",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
     "id": "te-ex-namaste-how-are-you",
     "first_pack": {
       "packId": "te-core",
@@ -217,6 +364,48 @@
     }
   },
   {
+    "id": "te-ex-no-change",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 13
+    }
+  },
+  {
+    "id": "te-ex-no-my-name-lata",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 13
+    }
+  },
+  {
+    "id": "te-ex-no-problem-polite",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 13
+    }
+  },
+  {
+    "id": "te-ex-ok-bye-now",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
+    "id": "te-ex-ok-meet-again",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
+    "id": "te-ex-ok-take-care",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
     "id": "te-ex-ravi-how-are-you",
     "first_pack": {
       "packId": "te-core",
@@ -224,10 +413,24 @@
     }
   },
   {
+    "id": "te-ex-sorry-ravi-garu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 13
+    }
+  },
+  {
     "id": "te-ex-thank-you-polite",
     "first_pack": {
       "packId": "te-core",
       "version": 7
+    }
+  },
+  {
+    "id": "te-ex-welcome-ravi-garu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 13
     }
   },
   {
@@ -245,6 +448,13 @@
     }
   },
   {
+    "id": "te-gadi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
     "id": "te-garu",
     "first_pack": {
       "packId": "te-core",
@@ -259,10 +469,45 @@
     }
   },
   {
+    "id": "te-idi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
     "id": "te-idi-entha",
     "first_pack": {
       "packId": "te-core",
       "version": 3
+    }
+  },
+  {
+    "id": "te-ikkada",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-illu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-ippudu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-ivaala",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
     }
   },
   {
@@ -294,6 +539,13 @@
     }
   },
   {
+    "id": "te-kotta",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
     "id": "te-kshaminchandi",
     "first_pack": {
       "packId": "te-core",
@@ -305,6 +557,27 @@
     "first_pack": {
       "packId": "te-core",
       "version": 3
+    }
+  },
+  {
+    "id": "te-lesson-apology",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 13
+    }
+  },
+  {
+    "id": "te-lesson-bye-for-now",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
+    "id": "te-lesson-goodbye",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
     }
   },
   {
@@ -329,10 +602,45 @@
     }
   },
   {
+    "id": "te-lesson-no-welcome",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 13
+    }
+  },
+  {
     "id": "te-lesson-thanks-respect",
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-lesson-vowel-letters-1",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
+    "id": "te-lesson-vowel-letters-2",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 11
+    }
+  },
+  {
+    "id": "te-lesson-vowel-letters-3",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 12
+    }
+  },
+  {
+    "id": "te-lesson-vowel-letters-4",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 14
     }
   },
   {
@@ -350,10 +658,45 @@
     }
   },
   {
+    "id": "te-manam",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-mancham",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-manchi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
     "id": "te-mee-peru-enti",
     "first_pack": {
       "packId": "te-core",
       "version": 3
+    }
+  },
+  {
+    "id": "te-meeru",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-memu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
     }
   },
   {
@@ -406,6 +749,13 @@
     }
   },
   {
+    "id": "te-nalupu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
     "id": "te-namaskaram",
     "first_pack": {
       "packId": "te-core",
@@ -427,6 +777,27 @@
     }
   },
   {
+    "id": "te-nenu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-ninna",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-note-goodbye",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
     "id": "te-note-how-are-you",
     "first_pack": {
       "packId": "te-core",
@@ -441,10 +812,80 @@
     }
   },
   {
+    "id": "te-note-look-alike-e-ee",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 15
+    }
+  },
+  {
     "id": "te-note-respect-words",
     "first_pack": {
       "packId": "te-core",
       "version": 8
+    }
+  },
+  {
+    "id": "te-note-two-nos",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 13
+    }
+  },
+  {
+    "id": "te-note-vowel-e-ai",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 12
+    }
+  },
+  {
+    "id": "te-note-vowel-length-pairs",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 11
+    }
+  },
+  {
+    "id": "te-note-vowel-letters",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
+    "id": "te-note-vowel-o-au",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 14
+    }
+  },
+  {
+    "id": "te-nuvvu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-ooru",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-paatha",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-pani",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
     }
   },
   {
@@ -459,6 +900,48 @@
     "first_pack": {
       "packId": "te-core",
       "version": 5
+    }
+  },
+  {
+    "id": "te-pasupu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-pedda",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-raatri",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-repu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-roju",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-saayantram",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
     }
   },
   {
@@ -518,10 +1001,24 @@
     }
   },
   {
+    "id": "te-talupu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
     "id": "te-telugu-vachaa",
     "first_pack": {
       "packId": "te-core",
       "version": 3
+    }
+  },
+  {
+    "id": "te-telupu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
     }
   },
   {
@@ -539,6 +1036,20 @@
     }
   },
   {
+    "id": "te-udayam",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-unit-goodbyes",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 9
+    }
+  },
+  {
     "id": "te-unit-hello-name",
     "first_pack": {
       "packId": "te-core",
@@ -546,10 +1057,38 @@
     }
   },
   {
+    "id": "te-unit-vowels-help",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 10
+    }
+  },
+  {
     "id": "te-untanu",
     "first_pack": {
       "packId": "te-core",
       "version": 5
+    }
+  },
+  {
+    "id": "te-vaadu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-vaallu",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
+    }
+  },
+  {
+    "id": "te-vedi",
+    "first_pack": {
+      "packId": "te-core",
+      "version": 16
     }
   },
   {

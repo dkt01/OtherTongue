@@ -3,9 +3,12 @@
 //! Every setting is read here, once, at start-up. A bad value stops the
 //! process with an error that names the variable.
 
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 
 use lettre::message::Mailbox;
+
+use crate::app_build;
+use crate::auth::email::Email;
 
 /// Default listen address for local development.
 pub const DEFAULT_ADDR: &str = "127.0.0.1:8080";
@@ -21,6 +24,18 @@ pub struct Config {
     pub database_url: DatabaseUrl,
     /// Outgoing mail. `None` when `OT_SMTP_HOST` is not set (ADR-0004 section 3).
     pub mail: Option<MailConfig>,
+    /// Oldest app build that the API accepts (`OT_MIN_APP_BUILD`). `None`
+    /// accepts every build (ADR-0015 section 4).
+    pub min_app_build: Option<u64>,
+    /// Public origin of the app (`OT_PUBLIC_ORIGIN`), without a trailing slash.
+    /// Required. It sets the cookie names and attributes, and the links in mail.
+    pub public_origin: String,
+    /// Address of the reverse proxy whose `X-Forwarded-For` gives the client
+    /// address (`OT_TRUSTED_PROXY`).
+    pub trusted_proxy: Option<IpAddr>,
+    /// The contact address that the review portal shows to reviewers
+    /// (`OT_REVIEWER_CONTACT_EMAIL`).
+    pub reviewer_contact_email: Option<Email>,
 }
 
 /// How the SMTP connection is secured (`OT_SMTP_TLS`).
@@ -139,27 +154,129 @@ impl Config {
             reason: format!("{e} (got {raw_addr:?}, expected host:port such as {DEFAULT_ADDR})"),
         })?;
 
-        let json_logs = match lookup("OT_LOG_FORMAT").as_deref() {
-            None | Some("" | "text") => false,
-            Some("json") => true,
-            Some(other) => {
-                return Err(ConfigError {
-                    var: "OT_LOG_FORMAT",
-                    reason: format!("got {other:?}, expected \"text\" or \"json\""),
-                });
-            }
-        };
-
+        let json_logs = read_json_logs(&lookup)?;
         let database_url = read_database_url(&lookup, &read_file)?;
-        let mail = read_mail(&lookup, &read_file)?;
+        let public_origin = read_public_origin(&lookup)?;
+        let mail = read_mail(&lookup, &read_file, &public_origin)?;
+        let min_app_build = read_min_app_build(&lookup)?;
+        let trusted_proxy = read_trusted_proxy(&lookup)?;
+        let reviewer_contact_email = read_reviewer_contact_email(&lookup)?;
 
         Ok(Self {
             addr,
             json_logs,
             database_url,
             mail,
+            min_app_build,
+            public_origin,
+            trusted_proxy,
+            reviewer_contact_email,
         })
     }
+
+    /// True when the app is behind a proxy, as `https` shows, but the API
+    /// does not know it. Then every user has the address of the proxy, and
+    /// all of them share the rate limits (`docs/specs/auth.md` section 6.1,
+    /// rule 1).
+    pub fn lacks_trusted_proxy(&self) -> bool {
+        self.trusted_proxy.is_none() && self.public_origin.starts_with("https://")
+    }
+}
+
+/// The settings of an admin command. It reads no setting of the server only, so
+/// a mistake in one does not stop the command.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommandConfig {
+    /// Emit JSON logs (`OT_LOG_FORMAT=json`).
+    pub json_logs: bool,
+    /// PostgreSQL connection URL, read from the file that `OT_DATABASE_URL_FILE` names.
+    pub database_url: DatabaseUrl,
+}
+
+impl CommandConfig {
+    /// Read the configuration from the process environment.
+    pub fn from_env() -> Result<Self, ConfigError> {
+        Self::from_lookup(
+            |name| std::env::var(name).ok(),
+            |path| std::fs::read_to_string(path),
+        )
+    }
+
+    /// As [`Config::from_lookup`].
+    pub fn from_lookup(
+        lookup: impl Fn(&str) -> Option<String>,
+        read_file: impl Fn(&str) -> std::io::Result<String>,
+    ) -> Result<Self, ConfigError> {
+        Ok(Self {
+            json_logs: read_json_logs(&lookup)?,
+            database_url: read_database_url(&lookup, &read_file)?,
+        })
+    }
+}
+
+/// Read `OT_REVIEWER_CONTACT_EMAIL` from the process environment. `reviewer
+/// grant` reads it and the other commands do not.
+pub fn reviewer_contact_email_from_env() -> Result<Option<Email>, ConfigError> {
+    read_reviewer_contact_email(&|name| std::env::var(name).ok())
+}
+
+/// Read `OT_REVIEWER_CONTACT_EMAIL`: the address rules of the sign-in spec,
+/// section 3.3. A blank value counts as not set. The error does not quote the
+/// value.
+fn read_reviewer_contact_email(
+    lookup: &impl Fn(&str) -> Option<String>,
+) -> Result<Option<Email>, ConfigError> {
+    lookup("OT_REVIEWER_CONTACT_EMAIL")
+        .filter(|v| !v.trim().is_empty())
+        .map(|raw| Email::parse(&raw))
+        .transpose()
+        .map_err(|_| ConfigError {
+            var: "OT_REVIEWER_CONTACT_EMAIL",
+            reason: "expected an ASCII address such as reviews@example.net".into(),
+        })
+}
+
+/// Read `OT_LOG_FORMAT`.
+fn read_json_logs(lookup: &impl Fn(&str) -> Option<String>) -> Result<bool, ConfigError> {
+    match lookup("OT_LOG_FORMAT").as_deref() {
+        None | Some("" | "text") => Ok(false),
+        Some("json") => Ok(true),
+        Some(other) => Err(ConfigError {
+            var: "OT_LOG_FORMAT",
+            reason: format!("got {other:?}, expected \"text\" or \"json\""),
+        }),
+    }
+}
+
+/// Read `OT_MIN_APP_BUILD`. An empty value is not valid: a wrong value must
+/// never turn the minimum off without an error.
+fn read_min_app_build(
+    lookup: &impl Fn(&str) -> Option<String>,
+) -> Result<Option<u64>, ConfigError> {
+    let Some(raw) = lookup("OT_MIN_APP_BUILD") else {
+        return Ok(None);
+    };
+    app_build::parse(raw.as_bytes())
+        .map(Some)
+        .ok_or_else(|| ConfigError {
+            var: "OT_MIN_APP_BUILD",
+            reason: format!(
+                "got {raw:?}, expected a build number: 1 to 15 digits, no leading zero, no sign"
+            ),
+        })
+}
+
+/// Read `OT_TRUSTED_PROXY`: one IP address. A blank value counts as not set.
+fn read_trusted_proxy(
+    lookup: &impl Fn(&str) -> Option<String>,
+) -> Result<Option<IpAddr>, ConfigError> {
+    let Some(raw) = lookup("OT_TRUSTED_PROXY").filter(|v| !v.trim().is_empty()) else {
+        return Ok(None);
+    };
+    raw.trim().parse().map(Some).map_err(|_| ConfigError {
+        var: "OT_TRUSTED_PROXY",
+        reason: format!("got {raw:?}, expected one IP address, without a port or a prefix length"),
+    })
 }
 
 /// Read the database URL from its secret file (ADR-0005 section 7). The error
@@ -198,6 +315,19 @@ fn read_secret_file(
     })?;
     let value = content.strip_prefix('\u{feff}').unwrap_or(&content);
     Ok(value.trim_end_matches(['\r', '\n']).to_string())
+}
+
+/// Read `OT_PUBLIC_ORIGIN`. It is required for every start
+/// (`docs/specs/auth.md` section 7.1).
+fn read_public_origin(lookup: &impl Fn(&str) -> Option<String>) -> Result<String, ConfigError> {
+    match lookup("OT_PUBLIC_ORIGIN").filter(|v| !v.trim().is_empty()) {
+        Some(raw) => parse_public_origin(&raw),
+        None => Err(ConfigError {
+            var: "OT_PUBLIC_ORIGIN",
+            reason: "not set; the cookies and the links in mail need the public origin of the app"
+                .into(),
+        }),
+    }
 }
 
 /// Check `OT_PUBLIC_ORIGIN` and return it without a trailing slash. It must be
@@ -250,6 +380,7 @@ fn is_loopback_host(host: &str) -> bool {
 fn read_mail(
     lookup: &impl Fn(&str) -> Option<String>,
     read_file: &impl Fn(&str) -> std::io::Result<String>,
+    public_origin: &str,
 ) -> Result<Option<MailConfig>, ConfigError> {
     let get = |name: &str| lookup(name).filter(|v| !v.trim().is_empty());
     let Some(host) = get("OT_SMTP_HOST") else {
@@ -348,16 +479,6 @@ fn read_mail(
         .map(|raw| mailbox("OT_MAIL_REPLY_TO", &raw))
         .transpose()?;
 
-    let public_origin = match get("OT_PUBLIC_ORIGIN") {
-        Some(raw) => parse_public_origin(&raw)?,
-        None => {
-            return Err(ConfigError {
-                var: "OT_PUBLIC_ORIGIN",
-                reason: "not set; mail links need the public origin of the app".into(),
-            });
-        }
-    };
-
     Ok(Some(MailConfig {
         host,
         port,
@@ -365,7 +486,7 @@ fn read_mail(
         credentials,
         from,
         reply_to,
-        public_origin,
+        public_origin: public_origin.to_owned(),
     }))
 }
 
@@ -393,7 +514,10 @@ mod tests {
 
     /// `vars` plus a valid database URL file.
     fn with(vars: &[(&str, &str)]) -> Result<Config, ConfigError> {
-        let mut all = vec![("OT_DATABASE_URL_FILE", "url-file")];
+        let mut all = vec![
+            ("OT_DATABASE_URL_FILE", "url-file"),
+            ("OT_PUBLIC_ORIGIN", "https://app.example.test"),
+        ];
         all.extend_from_slice(vars);
         load(&all, URL)
     }
@@ -403,6 +527,96 @@ mod tests {
         let c = with(&[]).unwrap();
         assert_eq!(c.addr, DEFAULT_ADDR.parse().unwrap());
         assert!(!c.json_logs);
+        assert_eq!(c.min_app_build, None);
+    }
+
+    #[test]
+    fn reads_the_reviewer_contact_address() {
+        assert_eq!(with(&[]).unwrap().reviewer_contact_email, None);
+        for blank in ["", "  "] {
+            let c = with(&[("OT_REVIEWER_CONTACT_EMAIL", blank)]).unwrap();
+            assert_eq!(c.reviewer_contact_email, None, "{blank:?}");
+        }
+        let c = with(&[("OT_REVIEWER_CONTACT_EMAIL", " Reviews@Example.net ")]).unwrap();
+        assert_eq!(
+            c.reviewer_contact_email.unwrap().as_str(),
+            "reviews@example.net"
+        );
+    }
+
+    #[test]
+    fn a_bad_reviewer_contact_address_names_the_variable_only() {
+        let long = format!("{}@example.net", "a".repeat(250));
+        for bad in ["nobody", "a@b@example.net", "r\u{e9}@example.net", &long] {
+            let err = with(&[("OT_REVIEWER_CONTACT_EMAIL", bad)]).unwrap_err();
+            assert_eq!(err.var, "OT_REVIEWER_CONTACT_EMAIL", "{bad:?}");
+            assert!(!err.to_string().contains(bad), "{err}");
+        }
+    }
+
+    #[test]
+    fn reads_the_trusted_proxy() {
+        assert_eq!(with(&[]).unwrap().trusted_proxy, None);
+        for blank in ["", "  "] {
+            let c = with(&[("OT_TRUSTED_PROXY", blank)]).unwrap();
+            assert_eq!(c.trusted_proxy, None, "{blank:?}");
+        }
+        for (value, address) in [
+            ("172.30.80.2", "172.30.80.2"),
+            (" 172.30.80.2 ", "172.30.80.2"),
+            ("fd00::2", "fd00::2"),
+        ] {
+            let c = with(&[("OT_TRUSTED_PROXY", value)]).unwrap();
+            assert_eq!(c.trusted_proxy, Some(address.parse().unwrap()));
+        }
+    }
+
+    #[test]
+    fn a_bad_trusted_proxy_names_the_variable() {
+        for bad in [
+            "caddy",
+            "172.30.80.0/24",
+            "172.30.80.2:80",
+            "172.30.80.2,172.30.80.3",
+        ] {
+            let err = with(&[("OT_TRUSTED_PROXY", bad)]).unwrap_err();
+            assert_eq!(err.var, "OT_TRUSTED_PROXY", "{bad:?}");
+        }
+    }
+
+    /// `docs/specs/auth.md` section 6.1, rule 1: the server warns about this.
+    #[test]
+    fn https_without_a_trusted_proxy_is_reported() {
+        assert!(with(&[]).unwrap().lacks_trusted_proxy());
+        let proxy = with(&[("OT_TRUSTED_PROXY", "172.30.80.2")]).unwrap();
+        assert!(!proxy.lacks_trusted_proxy());
+        let local = with(&[("OT_PUBLIC_ORIGIN", "http://localhost:5173")]);
+        assert!(!local.unwrap().lacks_trusted_proxy());
+    }
+
+    #[test]
+    fn reads_the_minimum_app_build() {
+        let c = with(&[("OT_MIN_APP_BUILD", "420")]).unwrap();
+        assert_eq!(c.min_app_build, Some(420));
+    }
+
+    #[test]
+    fn a_bad_minimum_app_build_names_the_variable() {
+        for bad in [
+            "",
+            " ",
+            "0",
+            "007",
+            "+1",
+            "-1",
+            "1.5",
+            "420\n",
+            "v420",
+            "1000000000000000",
+        ] {
+            let err = with(&[("OT_MIN_APP_BUILD", bad)]).unwrap_err();
+            assert_eq!(err.var, "OT_MIN_APP_BUILD", "{bad:?}");
+        }
     }
 
     #[test]
@@ -427,7 +641,10 @@ mod tests {
 
     #[test]
     fn database_url_comes_from_the_file_without_the_newline() {
-        let vars = [("OT_DATABASE_URL_FILE", "url-file")];
+        let vars = [
+            ("OT_DATABASE_URL_FILE", "url-file"),
+            ("OT_PUBLIC_ORIGIN", "https://app.example.test"),
+        ];
         let c = load(&vars, &format!("{URL}\r\n")).unwrap();
         assert_eq!(c.database_url.expose(), URL);
         let other = "postgresql://localhost/db";
@@ -436,7 +653,10 @@ mod tests {
 
     #[test]
     fn database_url_file_can_start_with_a_byte_order_mark() {
-        let vars = [("OT_DATABASE_URL_FILE", "url-file")];
+        let vars = [
+            ("OT_DATABASE_URL_FILE", "url-file"),
+            ("OT_PUBLIC_ORIGIN", "https://app.example.test"),
+        ];
         let c = load(&vars, &format!("\u{feff}{URL}\n")).unwrap();
         assert_eq!(c.database_url.expose(), URL);
     }
@@ -478,10 +698,22 @@ mod tests {
             .iter()
             .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
             .collect();
-        read_mail(&|k| map.get(k).cloned(), &|path| match path {
-            "pw-file" => Ok(password.to_string()),
-            _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
-        })
+        let lookup = |k: &str| map.get(k).cloned();
+        // The server reads the origin first and passes it on. A test without
+        // an origin gets a valid one.
+        let origin = if map.contains_key("OT_PUBLIC_ORIGIN") {
+            read_public_origin(&lookup)?
+        } else {
+            "https://app.example.test".to_string()
+        };
+        read_mail(
+            &lookup,
+            &|path| match path {
+                "pw-file" => Ok(password.to_string()),
+                _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
+            },
+            &origin,
+        )
     }
 
     const MAIL_BASE: [(&str, &str); 3] = [
@@ -556,9 +788,22 @@ mod tests {
         let mut vars = MAIL_BASE.to_vec();
         vars.retain(|(k, _)| *k != "OT_MAIL_FROM");
         assert_eq!(mail(&vars, "").unwrap_err().var, "OT_MAIL_FROM");
-        let mut vars = MAIL_BASE.to_vec();
-        vars.retain(|(k, _)| *k != "OT_PUBLIC_ORIGIN");
-        assert_eq!(mail(&vars, "").unwrap_err().var, "OT_PUBLIC_ORIGIN");
+    }
+
+    #[test]
+    fn the_public_origin_is_required_also_without_mail() {
+        let vars = [("OT_DATABASE_URL_FILE", "url-file")];
+        let err = load(&vars, URL).unwrap_err();
+        assert_eq!(err.var, "OT_PUBLIC_ORIGIN");
+        assert!(err.to_string().contains("not set"), "{err}");
+        // A blank value counts as not set.
+        let vars = [
+            ("OT_DATABASE_URL_FILE", "url-file"),
+            ("OT_PUBLIC_ORIGIN", " "),
+        ];
+        assert_eq!(load(&vars, URL).unwrap_err().var, "OT_PUBLIC_ORIGIN");
+        let c = with(&[("OT_PUBLIC_ORIGIN", "http://localhost:5173/")]).unwrap();
+        assert_eq!(c.public_origin, "http://localhost:5173");
     }
 
     #[test]
@@ -645,6 +890,31 @@ mod tests {
             let err = parse_public_origin(bad).unwrap_err();
             assert_eq!(err.var, "OT_PUBLIC_ORIGIN", "{bad}");
         }
+    }
+
+    #[test]
+    fn an_admin_command_reads_only_the_database_and_log_settings() {
+        let asked = std::cell::RefCell::new(Vec::new());
+        let config = CommandConfig::from_lookup(
+            |name| {
+                asked.borrow_mut().push(name.to_string());
+                (name == "OT_DATABASE_URL_FILE").then(|| "url-file".to_string())
+            },
+            |_| Ok(URL.to_string()),
+        )
+        .unwrap();
+        assert_eq!(config.database_url.expose(), URL);
+        assert!(!config.json_logs);
+        assert_eq!(
+            asked.into_inner(),
+            ["OT_LOG_FORMAT", "OT_DATABASE_URL_FILE"]
+        );
+    }
+
+    #[test]
+    fn an_admin_command_needs_the_database_url_file() {
+        let error = CommandConfig::from_lookup(|_| None, |_| Ok(String::new())).unwrap_err();
+        assert_eq!(error.var, "OT_DATABASE_URL_FILE");
     }
 
     #[test]

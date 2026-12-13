@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-adi",
+  "language": "te",
+  "script": "అది",
+  "romanization_iso15919": "adi",
+  "romanization_casual": ["adi", "adhi"],
+  "gloss_en": [
+    "that",
+    "it (away from the speaker)",
+    "she (informal, can be rude; away from the speaker)"
+  ],
+  "part_of_speech": "pronoun",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-wikt-adi",
+      "locator": "Telugu entry",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The pronoun table on the page ranks it as the most informal word for a woman."
+    },
+    {
+      "source": "te-src-eemaata-four-flowers",
+      "locator": "Narration about a poem",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-eemaata-poorveekula-gurtulu",
+      "locator": "Story dialogue about what someone means",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The page gives that and it, for things and animals."
+    }
+  ],
+  "questions": ["pending-wrd-adi-person"],
+  "note": "Core entry list WRD-10. Seen 21 times as a separate word in five Eemaata stories of December 2026. Wiktionary gives it and she. Its pronoun table ranks అది as the most informal word for a woman who is away. The telugu.cc course gives it for things and animals. That it can be rude is agent knowledge; no cited source says it. The register neutral is for the use for things.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 2
+}

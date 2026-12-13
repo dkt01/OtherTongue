@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-akshara-uu",
+  "language": "te",
+  "script": "ఊ",
+  "romanization_iso15919": "ū",
+  "romanization_casual": ["oo", "uu"],
+  "gloss_en": ["the letter oo"],
+  "part_of_speech": "akshara",
+  "akshara_kind": "vowel",
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "sources": [
+    {
+      "source": "te-src-unicode-telugu-chart",
+      "locator": "Independent vowels, U+0C0A",
+      "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Vowel table, long vowel uu",
+      "supports": ["existence", "form", "meaning"]
+    }
+  ],
+  "questions": [
+    "pending-scr-vowel-name",
+    "pending-scr-vowel-clip-word",
+    "pending-scr-vowel-long-typing"
+  ],
+  "note": "No tts_text: the clip frame needs a native-verified word and none exists. Candidate word: ఊరు. The casual list leaves out \"u\", which would show the same as the short letter.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

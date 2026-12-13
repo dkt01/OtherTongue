@@ -1,0 +1,90 @@
+/** Which aspects a change touches (ADR-0008 section 10, aspect table and Amendment 1). */
+import { isDeepStrictEqual } from 'node:util';
+
+type Json = Record<string, unknown>;
+
+export interface AspectChange {
+  aspect: string;
+  /** The lexeme ID, form ID or kin path of a per-target aspect. Null for the other aspects. */
+  target: string | null;
+}
+
+const differs = (a: Json, b: Json, fields: string[]): boolean =>
+  fields.some((field) => !isDeepStrictEqual(a[field], b[field]));
+
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+
+const objects = (value: unknown): Json[] =>
+  list(value).filter((x): x is Json => typeof x === 'object' && x !== null);
+
+const FORM_FIELDS = ['kind', 'features', 'script', 'accepted_spellings', 'gloss_en'];
+
+function lexemeChanges(base: Json, head: Json): AspectChange[] {
+  const out: AspectChange[] = [];
+  const whole = (aspect: string) => out.push({ aspect, target: null });
+  if (differs(base, head, ['script', 'accepted_spellings'])) whole('script');
+  if (differs(base, head, ['gloss_en', 'part_of_speech'])) whole('meaning');
+  if (differs(base, head, ['romanization_casual'])) {
+    out.push({ aspect: 'romanization', target: String(head.id) });
+  }
+  let register = differs(base, head, ['register']);
+  const oldForms = new Map(objects(base.forms).map((form) => [form.id, form]));
+  for (const form of objects(head.forms)) {
+    const target = String(form.id);
+    const old = oldForms.get(form.id);
+    // A new form is a new target. Its own `register`, if it has one, is also new.
+    register ||= old ? differs(old, form, ['register']) : form.register !== undefined;
+    if (!old || differs(old, form, ['romanization_casual'])) {
+      out.push({ aspect: 'romanization', target });
+    }
+    if (!old || differs(old, form, FORM_FIELDS)) out.push({ aspect: 'forms', target });
+  }
+  if (register) whole('register');
+  return out;
+}
+
+function kinChanges(base: Json, head: Json): AspectChange[] {
+  const terms = (rec: Json) => objects(rec.terms);
+  const ids = (rec: Json) => terms(rec).map((term) => term.id);
+  const termChanged = !isDeepStrictEqual(ids(base), ids(head));
+  // A `use` value that the base does not have for that term. A new term has a new value. A new
+  // order or a removed term gives no new value.
+  const oldUses = new Set(terms(base).map((term) => JSON.stringify([term.id, term.use])));
+  const useChanged = terms(head).some((term) => !oldUses.has(JSON.stringify([term.id, term.use])));
+  const conditionChanged = differs(base, head, ['speaker', 'rel_age_to_speaker']);
+  const oldPaths = new Set(list(base.paths));
+  return list(head.paths).flatMap((path) => {
+    const added = !oldPaths.has(path);
+    const target = String(path);
+    return [
+      ...(added || termChanged ? [{ aspect: 'kin-term', target }] : []),
+      ...(added || useChanged ? [{ aspect: 'kin-use', target }] : []),
+      ...(added || conditionChanged ? [{ aspect: 'kin-path', target }] : []),
+    ];
+  });
+}
+
+/**
+ * Each aspect, and each target that the head still has, whose fields differ between `base` and
+ * `head`. A target that only the head has counts as changed in each of its per-target aspects. A
+ * removed target gives nothing.
+ */
+export function changedAspects(base: Json, head: Json): AspectChange[] {
+  const whole = (aspect: string, fields: string[]) =>
+    differs(base, head, fields) ? [{ aspect, target: null }] : [];
+  switch (head.type) {
+    case 'lexeme':
+      return lexemeChanges(base, head);
+    case 'example':
+      return [
+        ...whole('text', ['script', 'romanization_casual', 'translation_en', 'literal_en']),
+        ...whole('register', ['register']),
+      ];
+    case 'kin-rule':
+      return kinChanges(base, head);
+    case 'note':
+      return whole('note', ['text_en', 'items']);
+    default:
+      return [];
+  }
+}

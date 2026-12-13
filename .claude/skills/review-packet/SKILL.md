@@ -9,8 +9,8 @@ The packet saves the human's time. Be accurate and short. Do not sell the change
 
 ## 1. Gather
 - `gh pr view <n> --json title,body,baseRefName,headRefName,files,additions,deletions,comments`
-- `gh pr diff <n>`
-- The bead: find `Refs: <id>` in commits, then `bd show <id>`.
+- The diff: run `gh pr diff <n> > <file in your folder>`. Read it per changed file (`docs/factory.md`, "Large files and outputs").
+- The bead: find `Refs: <id>` in commits, then `node scripts/bead.mjs <id>`.
 - The latest "## Review panel" comment on the PR, if one exists.
 - Test and CI status: `gh pr checks <n>`.
 - Token and cost totals: after the panel, run `python -I scripts/factory-usage.py --output scratchpad/<id>/usage.csv --bead OtherTongue-<id>`. In this command, `<id>` has no `OtherTongue-` prefix. Add `--session <session-id>` for each session of the bead that the command does not find: a session started with `/review-panel <pr-number>`, or a session that worked on more than one bead. See [Factory usage](../../../docs/building.md#factory-usage).
@@ -42,6 +42,14 @@ Check off an acceptance criterion only if there is evidence (a test name, a scre
 
 Keep any line that the existing body has above the packet. For a stacked PR above the bottom layer, the first line is `Stacked on #N (merge #N first)`. The bottom PR has no such line (`docs/stacked-prs.md`). For a stacked PR, record the reviewed head commit in the `Head SHA` row of the packet table. Put these lines first, then a blank line, then the packet.
 
+### Screenshots
+
+For a PR that changes the UI of `apps/web`, the Screenshots section has one table for each screen: rows Light and Dark, columns Phone and Desktop, with alt text on each image. To make and upload the images, follow "Screenshots in a PR" in `docs/factory.md` section 5, with its privacy rule.
+
+- When you refresh the packet, keep the uploaded image links of the live body. Upload again only if the screens changed.
+- Do not write that screenshots are "not attached" or are on the build machine. If the upload failed, write the exact error instead.
+- Delete the section for a PR with no UI change.
+
 ### Layout rules (GitHub markdown)
 
 GitHub joins lines that have no blank line between them, and it adds a plain line that follows a list item to that item. So:
@@ -72,4 +80,4 @@ Read the body as plain text. Confirm that:
 - the line after the last item of each list is blank.
 
 ## 5. Update
-Write the new body to a temporary file in the scratchpad. Run `gh pr edit <n> --body-file <file>`. Report the risk tier and the "Human, look at these" list.
+Write the new body to a temporary file in the scratchpad. Run `gh pr edit <n> --body-file <file>`. To upload new screenshots, add `--attach <image>` for each one and run it from the worktree root. Report the risk tier and the "Human, look at these" list.

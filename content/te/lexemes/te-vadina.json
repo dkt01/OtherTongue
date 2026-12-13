@@ -5,13 +5,46 @@
   "language": "te",
   "script": "వదిన",
   "romanization_iso15919": "vadina",
-  "romanization_casual": ["vadina"],
+  "romanization_casual": ["vadina", "vadhina", "wadina", "wadhina"],
   "gloss_en": [
-    "sister-in-law (older)",
-    "maternal uncle's daughter (older cousin)",
-    "wife's older sister"
+    "older brother's wife",
+    "older female cousin (daughter of mamayya or athayya)",
+    "wife's older sister (man speaking)",
+    "husband's older sister (woman speaking)"
   ],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-vadina-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "వదినలు",
+      "romanization_iso15919": "vadinalu",
+      "romanization_casual": ["vadinalu", "vadhinalu", "wadinalu", "wadhinalu"]
+    },
+    {
+      "id": "te-vadina-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "వదినా",
+      "romanization_iso15919": "vadinā",
+      "romanization_casual": [
+        "vadinaa",
+        "vadhinaa",
+        "wadinaa",
+        "wadhinaa",
+        "vadina",
+        "vadhina",
+        "wadina",
+        "wadhina"
+      ]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -22,16 +55,45 @@
       "locator": "Relationships.md, row Sister-in-law (older)",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Sister-in-law (older)/ Maternal uncle's daughter (older cousin)/ Wife's sister (older)\". Seed Telugu: వదిన. Seed romanization: Vadina."
+    },
+    {
+      "source": "te-src-wikt-vadina",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives the elder sister-in-law and older cross-cousin senses, and the plural వదినలు."
     }
   ],
   "questions": ["B2-01a", "B2-01d", "B2-01e", "B2-01h", "B2-01i"],
-  "note": "Seed gloss copied as received. It says only \"Maternal uncle's daughter\" for the cousin; batch 1 D7 gives the daughter of మామయ్య or అత్తయ్య and more meanings; bead i3w.4 applies it.",
+  "note": "Batch 1 D7 confirmed the meanings. The seed gloss names only the maternal uncle's daughter for the cousin; D7 gives the daughter of మామయ్య or అత్తయ్య.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D7",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-vadina", "te-vadina-plural", "te-vadina-vocative"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-vadina-plural", "te-vadina-vocative"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 1
+  "revision": 3
 }

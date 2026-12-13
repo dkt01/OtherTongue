@@ -1,0 +1,416 @@
+// The sign-in state with the real device and user databases, and a pretend API.
+import 'fake-indexeddb/auto';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { SessionInfo } from '../api/client';
+import { openUserDb, userDbName } from '../events/db';
+import { getEventLog, OPEN_TIMEOUT_MS, setEventLogUser } from '../events/log';
+import { failed, type AuthApi, type Result } from './api';
+import { createAuth, RETRY_MS } from './auth.svelte';
+import { readDevice, writeDevice } from './device';
+import { userData } from './user-data';
+
+const session = (n: number, more: Partial<SessionInfo> = {}): SessionInfo => ({
+  user_id: `00000000-0000-4000-8000-00000000000${n}`,
+  username: `user${n}`,
+  roles: ['student'],
+  recovery_codes_left: 10,
+  deletion_notice: false,
+  ...more,
+});
+const ASHA = session(1, { username: 'Asha', deletion_notice: true });
+const RAVI = session(2, { username: 'రవి' });
+
+const ok = <T>(value: T): Result<T> => ({ ok: true, value });
+const done = ok<true>(true);
+const CODES = ['AAAA-BBBB-CCCC-DDDD', 'EEEE-FFFF-GGGG-HHHH'];
+const made = ok(CODES);
+const started = { type: 'lesson.started', payload: { lessonId: 'l1' } } as const;
+
+/** Offline until a test says what a route answers. */
+function setup(routes: Partial<AuthApi> = {}, { reload = () => {} } = {}) {
+  const api = {
+    session: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
+    login: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
+    signup: vi.fn(async (): Promise<Result<string[]>> => failed('network')),
+    recover: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
+    resetRequest: vi.fn(async (): Promise<Result<true>> => failed('network')),
+    resetConfirm: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
+    logout: vi.fn(async (): Promise<Result<true>> => failed('network')),
+  };
+  Object.assign(api, routes);
+  const announce = vi.fn();
+  const auth = createAuth({
+    api,
+    device: { read: readDevice, write: writeDevice },
+    users: userData,
+    announce,
+    reload,
+  });
+  return { api, auth, announce };
+}
+
+const userDbs = async () =>
+  (await indexedDB.databases()).map((db) => db.name).filter((name) => name?.startsWith('ot-user-'));
+
+async function stored(userId: string) {
+  const db = await openUserDb(userId);
+  const out = { events: await db.events.toArray(), outbox: await db.outbox.toArray() };
+  db.close();
+  return out;
+}
+
+afterEach(async () => {
+  vi.useRealTimers();
+  await setEventLogUser(null);
+  for (const { name } of await indexedDB.databases()) indexedDB.deleteDatabase(name!);
+  vi.restoreAllMocks();
+});
+
+describe('start', () => {
+  it('is signed out on a new device, with no event log', async () => {
+    const { auth, api } = setup();
+    await auth.start();
+    expect(auth.status).toBe('signedOut');
+    expect(() => getEventLog()).toThrow();
+    expect(api.session).not.toHaveBeenCalled();
+    expect(await userDbs()).toEqual([]);
+  });
+
+  it('keeps the last user with no network', async () => {
+    await setup({ login: async () => ok(ASHA) }).auth.signIn('Asha', 'pw');
+    await setEventLogUser(null);
+
+    const { auth } = setup();
+    await auth.start();
+    expect(auth.status).toBe('signedIn');
+    expect(auth.user).toEqual({ userId: ASHA.user_id, username: 'Asha' });
+    expect(auth.expired).toBe(false);
+    expect((await getEventLog().appendEvent(started)).userId).toBe(ASHA.user_id);
+  });
+
+  it.each([
+    ['a 401', failed('unauthenticated')],
+    ['a session of another user', ok(RAVI)],
+  ])('keeps the user, and asks for a new sign-in, after %s', async (_name, answer) => {
+    await setup({ login: async () => ok(ASHA) }).auth.signIn('Asha', 'pw');
+    const { auth } = setup({ session: async () => answer });
+    await auth.start();
+    await vi.waitFor(() => expect(auth.expired).toBe(true));
+    expect(auth.status).toBe('signedIn');
+    expect(auth.user?.userId).toBe(ASHA.user_id);
+  });
+});
+
+describe('sign in and sign up', () => {
+  it('saves the user for the next start, and shows the deletion notice once', async () => {
+    const { auth, announce } = setup({ login: async () => ok(ASHA) });
+    await auth.start();
+    expect(await auth.signIn('Asha', 'pw')).toEqual(done);
+    expect(await readDevice()).toEqual({
+      userId: ASHA.user_id,
+      pendingLogout: false,
+      cleanUps: [],
+    });
+    expect(auth.deletionNotice).toBe(true);
+    auth.dismissNotice();
+    expect(auth.deletionNotice).toBe(false);
+    expect(announce).toHaveBeenCalledExactlyOnceWith('user');
+  });
+
+  // Other tabs load again only when the user of the device changes.
+  it('tells the other tabs of a new session when the user is the same', async () => {
+    const { auth, announce } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    await auth.signIn('Asha', 'pw');
+    expect(announce.mock.calls).toEqual([['user'], ['session']]);
+  });
+
+  it('stays signed out when the sign-in fails', async () => {
+    const { auth } = setup({ login: async () => failed('invalid_credentials') });
+    await auth.start();
+    expect(await auth.signIn('Asha', 'no')).toEqual(failed('invalid_credentials'));
+    expect(auth.status).toBe('signedOut');
+  });
+
+  it('signs in after a sign-up only when there is a session', async () => {
+    const body = { invite_code: 'x', username: 'Asha', password: 'pw' };
+    const without = setup({ signup: async () => made });
+    await without.auth.start();
+    expect(await without.auth.signUp(body)).toEqual(failed('sign_in_needed'));
+    expect(without.auth.status).toBe('signedOut');
+
+    const with_ = setup({ signup: async () => made, session: async () => ok(ASHA) });
+    expect(await with_.auth.signUp(body)).toEqual(done);
+    expect(with_.auth.user?.username).toBe('Asha');
+  });
+
+  it('drops an earlier sign-out after a sign-up with no session', async () => {
+    await writeDevice({ pendingLogout: true });
+    const { auth, api } = setup({ signup: async () => made });
+    await auth.signUp({ invite_code: 'x', username: 'Asha', password: 'pw' });
+    // The server answered the sign-up with a new session cookie. A late sign-out would end it.
+    expect((await readDevice()).pendingLogout).toBe(false);
+    expect(api.logout).toHaveBeenCalledOnce();
+  });
+
+  it('sends no sign-out while a sign-in runs', async () => {
+    let answer: (result: Result<SessionInfo>) => void = () => {};
+    const login = vi.fn(() => new Promise<Result<SessionInfo>>((resolve) => (answer = resolve)));
+    const { auth, api } = setup({ login });
+    const signingIn = auth.signIn('Asha', 'pw');
+    await vi.waitFor(() => expect(login).toHaveBeenCalled());
+    await writeDevice({ pendingLogout: true });
+    await auth.flushLogout();
+    expect(api.logout).not.toHaveBeenCalled();
+    answer(ok(ASHA));
+    await signingIn;
+    expect((await readDevice()).pendingLogout).toBe(false);
+  });
+
+  it('tries to clear the earlier user again at the next start', async () => {
+    const login = vi.fn().mockResolvedValueOnce(ok(ASHA)).mockResolvedValue(ok(RAVI));
+    const { auth } = setup({ login });
+    await auth.signIn('Asha', 'pw');
+    const fail = vi.spyOn(userData, 'keepOnlyUnsent').mockRejectedValue(new Error('blocked'));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await auth.signIn('రవి', 'pw')).toEqual(done);
+    expect((await readDevice()).cleanUps).toEqual([{ userId: ASHA.user_id, keepUnsent: true }]);
+
+    fail.mockRestore();
+    await setEventLogUser(null);
+    await setup().auth.start();
+    await vi.waitFor(async () => expect((await readDevice()).cleanUps).toEqual([]));
+    expect(await userDbs()).toEqual([userDbName(RAVI.user_id)]);
+  });
+
+  it('does not clear a user who signed in again', async () => {
+    const login = vi.fn().mockResolvedValueOnce(ok(ASHA)).mockResolvedValue(ok(ASHA));
+    const { auth } = setup({ login });
+    await writeDevice({ cleanUp: { userId: ASHA.user_id, keepUnsent: false } });
+    await auth.signIn('Asha', 'pw');
+    expect((await readDevice()).cleanUps).toEqual([]);
+    expect(await userDbs()).toEqual([userDbName(ASHA.user_id)]);
+  });
+
+  it('deletes the earlier user with an empty outbox', async () => {
+    const { auth } = setup({
+      login: vi.fn().mockResolvedValueOnce(ok(ASHA)).mockResolvedValue(ok(RAVI)),
+    });
+    await auth.signIn('Asha', 'pw');
+    await auth.signIn('రవి', 'pw');
+    expect(await userDbs()).toEqual([userDbName(RAVI.user_id)]);
+  });
+
+  it('keeps only the unsent events of the earlier user', async () => {
+    const { auth } = setup({
+      login: vi.fn().mockResolvedValueOnce(ok(ASHA)).mockResolvedValue(ok(RAVI)),
+    });
+    await auth.signIn('Asha', 'pw');
+    const sent = await getEventLog().appendEvent(started);
+    const unsent = await getEventLog().appendEvent(started);
+    const db = await openUserDb(ASHA.user_id);
+    await db.outbox.delete(sent.id);
+    db.close();
+
+    await auth.signIn('రవి', 'pw');
+    expect((await stored(ASHA.user_id)).events).toEqual([unsent]);
+    expect((await stored(RAVI.user_id)).events).toEqual([]);
+    expect((await getEventLog().appendEvent(started)).userId).toBe(RAVI.user_id);
+  });
+});
+
+describe('recovery codes and password reset', () => {
+  const body = { invite_code: 'x', username: ' Asha ', password: 'pw' };
+  const account = { username: 'Asha', codes: CODES };
+
+  it('keeps the codes of a new account until the learner leaves them', async () => {
+    const { auth } = setup({ signup: async () => made, session: async () => ok(ASHA) });
+    await auth.start();
+    expect(await auth.signUp(body)).toEqual(done);
+    expect(auth.status).toBe('signedIn');
+    expect(auth.newAccount).toEqual(account);
+    auth.dismissCodes();
+    expect(auth.newAccount).toBeNull();
+  });
+
+  // The account exists, and no later response shows its codes.
+  it('keeps the codes and the reason when the new account got no session', async () => {
+    const { auth } = setup({ signup: async () => made });
+    await auth.start();
+    await auth.signUp(body);
+    expect(auth.status).toBe('signedOut');
+    expect(auth.newAccount).toEqual({ ...account, problem: { code: 'sign_in_needed' } });
+  });
+
+  it('loads the page for a user change in another tab only after the codes', async () => {
+    const reload = vi.fn();
+    const { auth } = setup({ signup: async () => made, session: async () => ok(ASHA) }, { reload });
+    await auth.start();
+    await auth.signUp(body);
+    auth.hear('user');
+    expect(reload).not.toHaveBeenCalled();
+    expect(auth.newAccount).toEqual(account);
+    auth.dismissCodes();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('loads the page at once for a user change with no codes, not for a session', async () => {
+    const reload = vi.fn();
+    const { auth } = setup({}, { reload });
+    await auth.start();
+    auth.hear('session');
+    expect(reload).not.toHaveBeenCalled();
+    auth.hear('user');
+    expect(reload).toHaveBeenCalledOnce();
+    auth.dismissCodes();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('has no codes screen after a failed sign-up, a sign-in or a sign-out', async () => {
+    const failing = setup({ signup: async () => failed('username_taken') });
+    await failing.auth.signUp(body);
+    expect(failing.auth.newAccount).toBeNull();
+
+    const { auth } = setup({
+      signup: async () => made,
+      session: async () => ok(ASHA),
+      login: async () => ok(ASHA),
+    });
+    await auth.signUp(body);
+    await auth.signIn('Asha', 'pw');
+    expect(auth.newAccount).toBeNull();
+    await auth.signUp(body);
+    await auth.signOut();
+    expect(auth.newAccount).toBeNull();
+  });
+
+  it.each([
+    ['a recovery code', 'recover'],
+    ['a mailed link', 'resetPassword'],
+  ] as const)('signs in with a new password from %s', async (_name, method) => {
+    const { auth } = setup({
+      recover: async () => ok(ASHA),
+      resetConfirm: async () => ok(ASHA),
+    });
+    await auth.start();
+    const reset = { username: 'Asha', code: 'c', token: 't', new_password: 'pw' };
+    expect(await auth[method](reset)).toEqual(done);
+    expect(auth.user?.userId).toBe(ASHA.user_id);
+    expect((await readDevice()).userId).toBe(ASHA.user_id);
+  });
+
+  it('stays signed out when the code is wrong', async () => {
+    const { auth } = setup({ recover: async () => failed('invalid_recovery') });
+    await auth.start();
+    expect(await auth.recover({ username: 'Asha', code: 'c', new_password: 'pw' })).toEqual(
+      failed('invalid_recovery'),
+    );
+    expect(auth.status).toBe('signedOut');
+  });
+});
+
+describe('sign out', () => {
+  it('counts the unsynced changes', async () => {
+    const { auth } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    expect(await auth.unsynced()).toBe(0);
+    await getEventLog().appendEvent(started);
+    expect(await auth.unsynced()).toBe(1);
+  });
+
+  it('deletes the data of the user and tells the server', async () => {
+    const { auth, api } = setup({ login: async () => ok(ASHA), logout: vi.fn(async () => done) });
+    await auth.signIn('Asha', 'pw');
+    await getEventLog().appendEvent(started);
+
+    expect(await auth.signOut()).toBe(true);
+    expect(auth.status).toBe('signedOut');
+    expect(await userDbs()).toEqual([]);
+    expect(() => getEventLog()).toThrow();
+    await vi.waitFor(async () =>
+      expect(await readDevice()).toEqual({ userId: null, pendingLogout: false, cleanUps: [] }),
+    );
+    expect(api.logout).toHaveBeenCalledOnce();
+  });
+
+  it('sends a sign-out made offline at the next start, before a new sign-in', async () => {
+    const first = setup({ login: async () => ok(ASHA) });
+    await first.auth.signIn('Asha', 'pw');
+    await first.auth.signOut();
+    await first.auth.flushLogout();
+    expect((await readDevice()).pendingLogout).toBe(true);
+
+    const calls: string[] = [];
+    const next = setup({
+      logout: async () => (calls.push('logout'), failed('unauthenticated')),
+      login: async () => (calls.push('login'), ok(RAVI)),
+    });
+    await next.auth.start();
+    await next.auth.signIn('రవి', 'pw');
+    expect(calls).toEqual(['logout', 'login']);
+    expect((await readDevice()).pendingLogout).toBe(false);
+  });
+
+  it('signs out when the data cannot be deleted, and deletes it at the next start', async () => {
+    const { auth } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    const fail = vi.spyOn(userData, 'removeUser').mockRejectedValue(new Error('blocked'));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await auth.signOut()).toBe(true);
+    // Never a signed-in state with no data.
+    expect(auth.status).toBe('signedOut');
+    expect((await readDevice()).userId).toBeNull();
+
+    fail.mockRestore();
+    await setup().auth.start();
+    await vi.waitFor(async () => expect(await userDbs()).toEqual([]));
+  });
+
+  it('does not wait for ever for the delete', async () => {
+    const { auth } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    const hang = vi.spyOn(userData, 'removeUser').mockReturnValue(new Promise(() => undefined));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const signingOut = auth.signOut();
+    await vi.waitFor(() => expect(hang).toHaveBeenCalled());
+    await vi.advanceTimersByTimeAsync(OPEN_TIMEOUT_MS);
+    expect(await signingOut).toBe(true);
+    expect(auth.status).toBe('signedOut');
+  });
+
+  it('keeps the user signed in when the sign-out cannot be saved', async () => {
+    const write = vi.fn(writeDevice);
+    const auth = createAuth({
+      api: { ...setup().api, login: async () => ok(ASHA) },
+      device: { read: readDevice, write },
+      users: userData,
+      announce: () => undefined,
+      reload: () => undefined,
+    });
+    await auth.signIn('Asha', 'pw');
+    await getEventLog().appendEvent(started);
+    write.mockRejectedValue(new Error('full'));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await auth.signOut()).toBe(false);
+    expect(auth.status).toBe('signedIn');
+    expect((await stored(ASHA.user_id)).events).toHaveLength(1);
+    expect((await getEventLog().appendEvent(started)).userId).toBe(ASHA.user_id);
+  });
+
+  it('tries the sign-out again while the app is open', async () => {
+    const logout = vi.fn(async (): Promise<Result<true>> => failed('network'));
+    const { auth } = setup({ login: async () => ok(ASHA), logout });
+    await auth.signIn('Asha', 'pw');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await auth.signOut();
+    await auth.flushLogout();
+    const tries = logout.mock.calls.length;
+
+    logout.mockResolvedValue(done);
+    // The wait doubles after each failure.
+    await vi.advanceTimersByTimeAsync(RETRY_MS * 2 ** tries);
+    await vi.waitFor(async () => expect((await readDevice()).pendingLogout).toBe(false));
+    expect(logout).toHaveBeenCalledTimes(tries + 1);
+  });
+});

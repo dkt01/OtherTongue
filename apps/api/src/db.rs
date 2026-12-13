@@ -21,6 +21,17 @@ const MAX_CONNECTIONS: u32 = 5;
 /// How long to wait for a connection, at start-up and for each request.
 const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// True when the database has no such table: no server has applied the
+/// migrations. An admin command runs none.
+pub(crate) fn is_missing_table(error: &sqlx::Error) -> bool {
+    // `undefined_table` of PostgreSQL.
+    error
+        .as_database_error()
+        .and_then(|db| db.code())
+        .as_deref()
+        == Some("42P01")
+}
+
 /// The database is not ready for the API. No message contains the connection URL.
 #[derive(Debug, thiserror::Error)]
 pub enum DbError {
@@ -44,10 +55,18 @@ pub enum DbError {
 /// Connect, check the server version and apply the pending migrations
 /// (ADR-0005 section 5: the API runs migrations at start).
 pub async fn connect_and_migrate(url: &DatabaseUrl) -> Result<PgPool, DbError> {
+    let pool = connect(url).await?;
+    MIGRATOR.run(&pool).await.map_err(DbError::Migrate)?;
+    Ok(pool)
+}
+
+/// Connect and check the server version, with no change to the schema. For the
+/// admin commands: only the server applies migrations.
+pub async fn connect(url: &DatabaseUrl) -> Result<PgPool, DbError> {
     connect_with_timeout(url, ACQUIRE_TIMEOUT).await
 }
 
-/// [`connect_and_migrate`] with a chosen wait, so a test does not take the full one.
+/// [`connect`] with a chosen wait, so a test does not take the full one.
 async fn connect_with_timeout(
     url: &DatabaseUrl,
     acquire_timeout: Duration,
@@ -60,7 +79,6 @@ async fn connect_with_timeout(
         .await
         .map_err(DbError::Connect)?;
     check_version(server_version(&pool).await?)?;
-    MIGRATOR.run(&pool).await.map_err(DbError::Migrate)?;
     Ok(pool)
 }
 

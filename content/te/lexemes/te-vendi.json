@@ -5,7 +5,7 @@
   "language": "te",
   "script": "వెండి",
   "romanization_iso15919": "veṁḍi",
-  "romanization_casual": ["vendi"],
+  "romanization_casual": ["vendi", "wendi"],
   "gloss_en": ["silver"],
   "part_of_speech": "noun",
   "register": "neutral",
@@ -22,6 +22,18 @@
       "locator": "Things.md, row Silver",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Vendi."
+    },
+    {
+      "source": "te-src-wikt-vendi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Silver. Singular only."
+    },
+    {
+      "source": "te-src-tewikt-vendi",
+      "locator": "Meaning section",
+      "supports": ["existence", "meaning"],
+      "note": "The metal."
     }
   ],
   "questions": [],
@@ -30,7 +42,13 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-vendi"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

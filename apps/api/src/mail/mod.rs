@@ -213,6 +213,15 @@ impl Mailer {
         });
         Ok(Outcome::Queued)
     }
+
+    /// [`Mailer::send`] for a mail about a change that is already stored. A
+    /// refusal or a failure does not change the answer of the request.
+    pub fn send_after_commit(&self, user: UserId, to: &str, mail: Mail<'_>) {
+        // The error names no address and no token.
+        if let Err(err) = self.send(user, to, mail) {
+            tracing::error!(%user, %err, "cannot send a mail");
+        }
+    }
 }
 
 /// Lock `mutex`. A panic elsewhere must not stop all mail: the counters stay usable.

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ok-meet-again",
+  "language": "te",
+  "script": "సరే, మళ్ళీ కలుద్దాం.",
+  "romanization_iso15919": "sarē, maḷḷī kaluddāṁ.",
+  "romanization_casual": ["sare mallee kaluddaam", "sare malli kaluddam"],
+  "translation_en": "OK, let's meet again.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-kaalarekha",
+      "locator": "Story dialogue: a friend takes leave at an airport",
+      "supports": ["existence"],
+      "note": "For the phrase as a goodbye. The line with the OK word is agent knowledge."
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings, and Courtesy & apologies",
+      "supports": ["existence"],
+      "note": "For the phrase and the OK word."
+    }
+  ],
+  "questions": ["pending-les-ok-bye"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,31 +1,49 @@
 import { mount } from 'svelte';
 import App from './App.svelte';
 import './app.css';
+import { getAuth } from './lib/auth/auth.svelte';
 import { getEventLog } from './lib/events/log';
+import { packsReady, updatePack } from './lib/packs/startup';
+import { appUpdate } from './lib/pwa/update.svelte';
+import { getThemeChoice } from './lib/settings/theme.svelte';
 
 const target = document.getElementById('app');
 if (!target) throw new Error('Missing #app element');
 
-// Rebuild progress from the event log at app start (ADR-0002). Dexie loads on demand.
-const eventLog = getEventLog();
-// Recovery shares a Web Lock with installs in other tabs.
-const packsReady = import('./lib/packs/packs').then(async (packs) => {
-  await packs.initializePacks();
-  return packs;
-});
-// The app shell works offline. A failed update leaves the installed pack active.
-void packsReady.then(
-  (packs) =>
-    packs
-      .installLatestPack('te-core')
-      .catch((error: unknown) => console.warn('content packs: update failed', error)),
-  (error: unknown) => console.warn('content packs: recovery failed', error),
+// Who is signed in (ADR-0002). It makes the event log of that user, which rebuilds progress from
+// the events. Dexie loads on demand.
+const auth = getAuth();
+void auth.start(
+  import.meta.env.MODE === 'e2e'
+    ? async () => (await import('./lib/auth/e2e-user')).seedE2eUser()
+    : undefined,
 );
+// A sign-out that the server did not get, and a session that the app did not check yet.
+window.addEventListener('online', () => void (auth.user ? auth.refresh() : auth.flushLogout()));
+// public/theme.js showed the colors of its copy. The stored setting wins.
+void getThemeChoice().load();
+// The app shell works offline. A failed update leaves the installed pack active.
+void updatePack();
+// The service worker. The dev server has none.
+if (import.meta.env.PROD) {
+  // After the page load, so that the precache download does not slow the first screen.
+  window.addEventListener('load', () => {
+    void appUpdate.start(() => {
+      // A new version removes the files of this one from the cache, and the server has them no
+      // more. If another tab applies it, this tab must still open a lesson: load that code now.
+      void Promise.all([
+        import('./lib/player/LessonPlayer.svelte'),
+        import('./lib/path/load'),
+      ]).catch((error: unknown) => console.warn('update: cannot load the app code', error));
+    });
+  });
+}
 // The end-to-end tests add events through this hook.
 // Only `vite build --mode e2e` keeps this line.
 if (import.meta.env.MODE === 'e2e') {
-  window.otPacks = () => packsReady;
-  window.otEventLog = eventLog;
+  window.otPacks = () => packsReady();
+  // The log of the signed-in user, so a test sees what the app uses. It throws with no user.
+  Object.defineProperty(window, 'otEventLog', { get: getEventLog, configurable: true });
   // The full rebuild of docs/specs/progress.md section 7, for the CI time guard.
   // Async so that the fold and the scheduler load on demand: the call site awaits the import and
   // then times only the fold, not the module load.

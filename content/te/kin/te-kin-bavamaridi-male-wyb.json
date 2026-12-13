@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-bavamaridi-male-wyb",
+  "language": "te",
+  "paths": ["W.yB"],
+  "speaker": "male",
+  "rel_age_to_speaker": "any",
+  "terms": [
+    {
+      "id": "te-bavamaridi",
+      "use": "both"
+    }
+  ],
+  "basis": "agent-inferred",
+  "sources": [],
+  "questions": ["B2-01", "B2-02"],
+  "note": "D11: for a man, the wife's younger brother; the word is still used. Whether a woman or the younger sister's husband can use it is B2-02. The age prefix after W or H is provisional: it compares with the spouse (B2-01). The evidence covers kin-term only. The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D11",
+        "reviewer": "ns-1",
+        "covers": ["kin-term"],
+        "targets": ["W.yB"],
+        "revision": 1
+      }
+    ],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-wikt-idi",
+  "language": "te",
+  "source_type": "dictionary",
+  "title": "Wiktionary: ఇది, Telugu entry",
+  "url": "https://en.wiktionary.org/w/index.php?title=%E0%B0%87%E0%B0%A6%E0%B0%BF&oldid=92702033",
+  "accessed": "2026-12-11",
+  "author": "Wiktionary contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read through the MediaWiki API on 2026-12-11. No quotation or usage example is imported."
+}

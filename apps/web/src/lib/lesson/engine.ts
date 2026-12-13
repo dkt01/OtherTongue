@@ -177,7 +177,13 @@ export function startLesson(input: LessonInput): EngineResult {
   const { lesson, records, dueReviews, seed } = input;
   const steps: Step[] = [...dueReviews, ...lesson.steps];
   const index = indexRecords(records);
-  const missing = [...new Set(steps.flatMap((step) => missingRefs(step, index)))];
+  // The end screen lists the new items, so they need records also when no step uses them.
+  const missing = [
+    ...new Set([
+      ...steps.flatMap((step) => missingRefs(step, index)),
+      ...lesson.new_items.filter((ref) => !index.items.has(ref)),
+    ]),
+  ];
   if (missing.length > 0) {
     throw new LessonInputError(`Lesson ${lesson.id} has missing refs`, missing);
   }
@@ -207,7 +213,11 @@ function nextStep(state: EngineState): EngineResult {
   };
 }
 
-function facets(quiz: Exclude<Quiz, { type: 'tracing' }>): { prompt: Facet; answer: Facet } {
+/** The prompt and answer facets of a scored quiz, as the review record keeps them. */
+export function quizFacets(quiz: Exclude<Quiz, { type: 'tracing' }>): {
+  prompt: Facet;
+  answer: Facet;
+} {
   switch (quiz.type) {
     case 'recognition':
       return { prompt: quiz.prompt, answer: quiz.answer };
@@ -236,7 +246,7 @@ function settle(
       lessonId: state.lessonId,
       item,
       quizType: step.quiz.type,
-      ...facets(step.quiz),
+      ...quizFacets(step.quiz),
       outcome,
     });
   }

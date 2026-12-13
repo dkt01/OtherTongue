@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-welcome-ravi-garu",
+  "language": "te",
+  "script": "స్వాగతం రవిగారు.",
+  "romanization_iso15919": "svāgataṁ ravigāru.",
+  "romanization_casual": ["swagatham ravigaaru", "swagatam ravigaru", "svaagatam ravigaaru"],
+  "translation_en": "Welcome, Ravi (formal).",
+  "register": "formal",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Greetings",
+      "supports": ["existence", "meaning"],
+      "note": "For the welcome word, said to a guest."
+    },
+    {
+      "source": "te-src-wikt-garu",
+      "locator": "Telugu entry",
+      "supports": ["existence"],
+      "note": "For the respect word after a name. The whole line and the register are agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-welcome-spoken", "pending-les-garu-name"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

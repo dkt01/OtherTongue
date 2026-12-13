@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO reviewer_terms_acceptances (user_id, terms_version) VALUES ($1, $2)\n         ON CONFLICT (user_id, terms_version) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4697f0b5d3ccb1d634d8562e25ac13a1c6ba3228897c5468da01ba507e81f28c"
+}

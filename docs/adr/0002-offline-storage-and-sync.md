@@ -61,9 +61,13 @@ Use these Dexie databases:
 |---|---|---|
 | `ot-content` (one for each device) | `packs`, `packItems`, `activePacks`, `device` | Pack versions with their state: `staging`, `ready` or `retired`. Content items keyed by pack version and stable item ID. The pointer from each pack ID to its active version. The `device` table holds the current user pointer. |
 | `ot-user-<userId>` (one for each user who signed in on the device) | `events`, `outbox`, `kv` | The local copy of the user's event log; IDs of events that the server has not acknowledged; device ID, sync cursor, last sync time, `persist()` result and personal app settings |
-| `ot-settings` (one for each device) | `kv` | Device and keyboard preferences only (keyboard mode, panel hidden, hint seen). It survives sign-out. It holds no personal data. Personal settings go in `kv` of `ot-user-<userId>`. Keys use the prefix `setting:`. |
+| `ot-settings` (one for each device) | `kv` | Device and keyboard preferences only (keyboard mode, panel hidden, hint seen, color choice). It survives sign-out. It holds no personal data. Personal settings go in `kv` of `ot-user-<userId>`. Keys use the prefix `setting:`. |
 
 Amended 2026-12-06 (uei.11). The human approved this in chat on 2026-12-06. The amendment adds the `ot-settings` row, adds sentences to sign-out rule 5, rewords the `ot-user-<userId>` row and rule 2, and changes the table lead-in from "Use two kinds of Dexie database:" to "Use these Dexie databases:".
+
+The app also keeps one value in `localStorage`: the key `otTheme`. It is a copy of the color choice in `ot-settings`, so that the first paint has the chosen colors. It holds only `light` or `dark` (the choice "System" removes it), so it holds no personal data. It survives sign-out, and every user of the device shares it.
+
+Amended 2026-12-12 (gi70). The human approved this in chat on 2026-12-12. The amendment adds the `otTheme` paragraph above, adds the color choice to the `ot-settings` row and to sign-out rule 5, and adds `otTheme` to rule 5.
 
 Rules:
 
@@ -152,7 +156,7 @@ Rules:
 | Busy (HTTP 429 or 503) | Keep the outbox. If the response has `Retry-After`, wait at least that time. If it does not, back off as for HTTP 5xx. This matches [ADR-0004](0004-authentication-and-sessions.md) (PR #22). |
 | Sign-in expired (HTTP 401) | Stop sync. Keep the outbox. Ask the user to sign in. |
 | Deleted account (HTTP 410 `account_deleted`) | Stop sync. Delete the database of that user on the device. See "Account deletion". |
-| App too old | The server can refuse an app version that is too old. The app then shows "Update needed". The hosting or API ADR gives the mechanism. |
+| App too old | The server can refuse an app version that is too old. The app then shows "Update needed". The hosting or API ADR gives the mechanism: [ADR-0015](0015-api-versioning.md) section 4 (`400 update_required`). |
 | Triggers | App start; the `online` event; 5 s after a new event (debounced); every 5 min while the page is visible. |
 | One sync at a time | Wrap `sync` in `navigator.locks.request('sync', ...)`. The protocol is correct without the lock. The lock only saves work. |
 | Background Sync API | Do not depend on it. It is not on iOS. |
@@ -201,7 +205,7 @@ Rules:
 2. **Maximum age.** A database that waits for its user has a maximum age. After that age, the app deletes it. The value is 18 months (Q6).
 3. **Sign-out.** If the outbox is empty, delete the database of the user. If the outbox is not empty, ask the user to confirm the loss of unsynced events. Delete the database only after the user confirms.
 4. **Cancelled sign-out.** If the user cancels, the user stays signed in. Nothing is deleted.
-5. **What sign-out deletes.** The user database, including `kv`. No Cache Storage cache holds personal data now (see "Service worker caching"). If a later feature adds one, sign-out deletes it too. Content packs and their caches stay, because they hold no personal data. `ot-settings` stays too. It holds only device and keyboard preferences (mode, panel hidden, hint seen). Every user of the device shares it.
+5. **What sign-out deletes.** The user database, including `kv`. No Cache Storage cache holds personal data now (see "Service worker caching"). If a later feature adds one, sign-out deletes it too. Content packs and their caches stay, because they hold no personal data. `ot-settings` stays too. It holds only device and keyboard preferences (mode, panel hidden, hint seen, color choice). Every user of the device shares it. The `localStorage` key `otTheme` stays too.
 6. **Limit.** A database that waits for a sign-in stays on the device. A person with access to the browser developer tools can read it. The UI never shows it to another user.
 
 ### Account deletion
@@ -291,7 +295,7 @@ Each question has a recommendation. The human answered all of them on 2026-12-05
 | # | Question | Recommendation | Human decision (2026-12-05) |
 |---|---|---|---|
 | Q1 | Client clock skew. A device with a wrong clock puts its events in the wrong place in the `(occurredAt, id)` order. Options: (a) accept it; (b) the server limits `occurredAt` and stores both values; (c) hybrid logical clock. | (b), as spike 0004 section 5.2 recommends. Upper limit: `received_at` + 5 min. Lower limit (new in this ADR, not in the spike): the account creation time minus 1 day. Keep the value that the client sent for the idempotency check. | Agreed. |
-| Q2 | Signing key for content packs. Who holds the Ed25519 private key? Where does CI sign? How do we rotate and revoke the key? | Keep the private key as a GitHub Actions secret in a protected environment. The environment needs a required reviewer (the human) and runs only on `main`. Never expose the key to pull request workflows. Keep an offline, encrypted backup of the key. To revoke a key, remove its public key from the app shell list and ship a new release. | Agreed. |
+| Q2 | Signing key for content packs. Who holds the Ed25519 private key? Where does CI sign? How do we rotate and revoke the key? | Keep the private key as a GitHub Actions secret in a protected environment. The environment needs a required reviewer (the human) and runs only on `main`. Never expose the key to pull request workflows. Keep an offline, encrypted backup of the key. To revoke a key, remove its public key from the app shell list and ship a new release. | Agreed. [ADR-0014](0014-publish-only-from-a-github-release.md) section 7 replaces "runs only on `main`": the environment is `release`, and it allows tags `v*` only. |
 | Q3 | `persist()` timing. Bead OtherTongue-6l7.1 calls it after install. Spike 0004 also says "or after the first lesson". Do we also call it after the first lesson for users who do not install (for example desktop Chrome)? Is Firefox a target browser? | Yes, call it after the first lesson and again on the first start as an installed app. Chrome and Safari show no prompt. Firefox can show a permission prompt (not verified). If Firefox is a target, call it only after install on Firefox. | Agreed. Firefox, Chrome and mobile Safari are target browsers. Call `persist()` after the first lesson and on the first start as an installed app. On Firefox, call it only after install. |
 | Q4 | Rebuild time budget. When do we add snapshots of derived state? | Add snapshots when a full rebuild takes more than 100 ms on the reference phone. Measure in Playwright with CPU throttling. | Agreed. |
 | Q5 | Pack file size limit. Is 2 MiB for each pack file correct for the reference phone? | Keep 2 MiB now. Change it after the memory measurement on the reference phone. | Agreed. |

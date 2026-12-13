@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-peddananna-feb-mezh",
+  "language": "te",
+  "paths": ["F.eB", "M.eZ.H"],
+  "speaker": "any",
+  "rel_age_to_speaker": "any",
+  "terms": [
+    {
+      "id": "te-peddananna",
+      "use": "both"
+    }
+  ],
+  "basis": "native-answer",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Father's brother (older)",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": ["B2-13"],
+  "note": "P2 and P5: the age prefix compares with the parent (B2-13). The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D3",
+        "reviewer": "ns-1",
+        "covers": ["kin-term"],
+        "targets": ["F.eB", "M.eZ.H"],
+        "revision": 1
+      }
+    ],
+    "reopened": []
+  },
+  "revision": 1
+}

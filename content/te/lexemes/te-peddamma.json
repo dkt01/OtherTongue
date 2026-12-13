@@ -8,6 +8,29 @@
   "romanization_casual": ["peddamma", "pedhamma"],
   "gloss_en": ["mother's older sister", "father's older brother's wife"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-peddamma-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "పెద్దమ్మలు",
+      "romanization_iso15919": "peddammalu",
+      "romanization_casual": ["peddammalu", "pedhammalu"]
+    },
+    {
+      "id": "te-peddamma-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "పెద్దమ్మా",
+      "romanization_iso15919": "peddammā",
+      "romanization_casual": ["peddammaa", "pedhammaa", "peddamma", "pedhamma"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,15 +41,40 @@
       "locator": "Relationships.md, row Father's sister-in-law",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Father's sister-in-law/ Mother's sister (older)\". Seed Telugu: పెద్దమ్మ. Seed romanization: Pedhamma."
+    },
+    {
+      "source": "te-src-wikt-peddamma",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives mother's elder sister or father's elder brother's wife, and the plural పెద్దమ్మలు."
     }
   ],
-  "note": "Reading of the seed gloss; D4 confirms.",
+  "note": "Batch 1 D4 confirmed the meanings.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D4",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-peddamma-plural", "te-peddamma-vocative"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-peddamma-plural", "te-peddamma-vocative"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 1
+  "revision": 3
 }

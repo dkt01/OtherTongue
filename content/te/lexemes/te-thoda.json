@@ -5,9 +5,22 @@
   "language": "te",
   "script": "తొడ",
   "romanization_iso15919": "toḍa",
-  "romanization_casual": ["thoda"],
+  "romanization_casual": ["thoda", "toda"],
   "gloss_en": ["thigh"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-thoda-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "తొడలు",
+      "romanization_iso15919": "toḍalu",
+      "romanization_casual": ["thodalu", "todalu"],
+      "gloss_en": ["thighs"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,6 +31,18 @@
       "locator": "Body Parts.md, row Thigh",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Thoda."
+    },
+    {
+      "source": "te-src-wikt-thoda",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Thigh. Plural తొడలు."
+    },
+    {
+      "source": "te-src-tewikt-thoda",
+      "locator": "Meaning and plural sections",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Thigh. Plural తొడలు."
     }
   ],
   "verification": {
@@ -25,7 +50,18 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-thoda", "te-thoda-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-thoda-plural"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

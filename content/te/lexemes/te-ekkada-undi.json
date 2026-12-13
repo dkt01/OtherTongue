@@ -14,12 +14,18 @@
   "tags": ["phrases"],
   "sources": [
     {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Directions & travel",
+      "supports": ["existence", "meaning", "form"],
+      "note": "The source has the phrase after ఇది (this)."
+    },
+    {
       "source": "te-src-ling-conversation",
       "locator": "Useful Phrases For Shopping",
       "supports": ["existence", "meaning", "form"]
     }
   ],
-  "note": "Core entry list PHR-11. The cited example asks where a QR code is.",
+  "note": "Core entry list PHR-11. A noun or ఇది can come before the phrase.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
@@ -27,5 +33,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 2
+  "revision": 3
 }

@@ -11,7 +11,8 @@ export interface PersistRecord {
   at: string;
 }
 
-function isInstalled(): boolean {
+/** True if the app runs as an installed app. The voice check page uses it too. */
+export function isInstalled(): boolean {
   return (
     globalThis.matchMedia?.('(display-mode: standalone)').matches === true ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true // iOS

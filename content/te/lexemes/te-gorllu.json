@@ -3,12 +3,50 @@
   "type": "lexeme",
   "id": "te-gorllu",
   "language": "te",
-  "script": "గోర్లు",
-  "romanization_iso15919": "gōrlu",
-  "romanization_casual": ["gorlu"],
-  "search_spellings": ["gorllu"],
-  "gloss_en": ["nails"],
+  "script": "గోరు",
+  "romanization_iso15919": "gōru",
+  "romanization_casual": ["goru", "gooru"],
+  "gloss_en": ["nail"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-gorllu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "గోర్లు",
+      "romanization_iso15919": "gōrlu",
+      "romanization_casual": ["gorlu", "goorlu"],
+      "search_spellings": ["gorllu"],
+      "gloss_en": ["nails"],
+      "register": "colloquial"
+    },
+    {
+      "id": "te-gorllu-plural-gollu",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "గోళ్ళు",
+      "romanization_iso15919": "gōḷḷu",
+      "romanization_casual": ["gollu", "goollu"],
+      "accepted_spellings": ["గోళ్లు"],
+      "gloss_en": ["nails"]
+    },
+    {
+      "id": "te-gorllu-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "గోటి",
+      "romanization_iso15919": "gōṭi",
+      "romanization_casual": ["goti", "gooti"],
+      "gloss_en": ["nail (before another noun or an ending)"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -19,15 +57,83 @@
       "locator": "Body Parts.md, row Nail",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Gorllu."
+    },
+    {
+      "source": "te-src-wikt-goru",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Nail; claw. Plural గోళ్ళు."
+    },
+    {
+      "source": "te-src-tewikt-goru",
+      "locator": "Meaning and plural sections",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Plural గోళ్ళు."
     }
   ],
-  "note": "Seed script is the plural (nails). Batch 1 A11 and B3 were answered; i3w.4 applies them. The seed romanization has a double l that the script does not have.",
+  "note": "Batch 1 B3: one nail is గోరు and గోర్లు is the plural. A11: the speaker confirmed gorlu. The seed spelling gorllu is search only. The dictionaries give only గోళ్ళు. Both plurals stay (romanization spec R16).",
+  "questions": ["spec-rom-R16"],
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "A11",
+        "reviewer": "ns-1",
+        "covers": ["romanization"],
+        "targets": ["te-gorllu-plural"],
+        "revision": 2
+      },
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "B3",
+        "reviewer": "ns-1",
+        "covers": ["script", "meaning", "forms"],
+        "targets": ["te-gorllu-plural"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "meaning",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-gorllu"],
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-gorllu-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-gorllu-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-gorllu", "te-gorllu-plural", "te-gorllu-plural-gollu", "te-gorllu-oblique"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-gorllu-plural-gollu", "te-gorllu-oblique"],
+        "revision": 3
+      },
+      {
+        "aspect": "register",
+        "revision": 3
+      }
+    ]
   },
-  "revision": 1
+  "revision": 3
 }

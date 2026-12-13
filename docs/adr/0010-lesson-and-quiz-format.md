@@ -202,7 +202,10 @@ Rules:
 9. **Tracing (Q1).** The player shows the letter in the primary font as a guide and owns the drawing canvas. For a vowel-sign item, the guide is the whole carrier syllable. v1 has no stroke check, no score, no review record and no SRS entry. "Done" works with no tracing, so a learner who cannot trace is not blocked (curriculum A13). A later ADR adds stroke grading.
 10. A type that is not in v1 is not in the schema enum. The validator rejects it.
 11. Speaking is not a quiz type. `say_aloud` steps are not scored.
-12. **Audio choices.** In a `recognition` step with an `audio` answer facet, a choice is the learner's answer only after the learner listened to it. The learner does not need to listen to the other choices. The player applies this rule (bead OtherTongue-6l7.56). Added 2026-12-08. The human's words (PR #96): "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options".
+12. **Listen first.** The player applies this rule to audio choices and to audio tiles. A tile is one side of one pair on the screen of a `matching` step.
+    - **Audio choices.** In a `recognition` step with an `audio` answer facet, a choice is the learner's answer only after the learner listened to it. The learner does not need to listen to the other choices (bead OtherTongue-6l7.56). Added 2026-12-08. The human's words (PR #96): "OQ2 - No, the user must listen to the option they choose, but if they decide that's the answer they do not need to continue listening to options".
+    - **Matching tiles.** In a `matching` step, the learner must listen to an audio-only tile before they can select it. A tile with both written and spoken parts needs no listening. v1 cannot make a tile with both parts: a tile shows one facet, so only a tile of an `audio` side is audio-only (bead OtherTongue-6l7.60). Added 2026-12-10. The human's words, in chat: "if the tile has both written and spoken components, the user does not have to listen to the audio to choose it" (2026-12-09) and "yes, user must listen to audio before selecting" (2026-12-10).
+    - **Audio tile on the left side.** This is the agent's reading of those answers, not the human's words. The learner does not select a left tile: they choose a match in its row. So the player disables the select of that row until the learner plays the sound. For an audio tile on the right side, the player disables its option in each select.
 
 ## 6. Verified state and strict mode
 
@@ -221,9 +224,12 @@ Otherwise the lesson is **draft**. The state is not a field in the lesson file, 
 4. The validator (`npm run content:validate`) and the pack build print each left-out lesson, with the refs and clips that make it draft. This is a report, not a failure, so lessons with `agent-checked` items can merge. Native speaker batch beads use the list, lowest confidence first ([factory.md](../factory.md) section 5, human decision 2026-12-06).
 5. The pack manifest records the mode (field name in the spec). The release workflow refuses a manifest whose mode is `alpha`.
 6. The release workflow fails when strict mode leaves out a lesson of the last released manifest. After G3, it also fails when strict mode leaves out any lesson of units 1 to 9. A shipped lesson ID that no unit lists is retired and does not count. The human can override with a workflow input that names the lesson IDs. The workflow log and the release manifest record the override. Bead OtherTongue-6l7.49 builds it.
+   - [ADR-0014](0014-publish-only-from-a-github-release.md) section 8: v1 has no override and no workflow input. The human fixes or removes the lesson in a PR and publishes a new version. Version order compares with the last release of either mode; lesson coverage compares with the last strict release.
 7. Before G3, the human checks that the strict build leaves out no lesson of units 1 to 9 (ADR-H3).
 
 **Alpha mode.** Bead OtherTongue-6l7.157 designs the alpha mode. It decides the draft flag for each lesson and each clip. It decides the banner "Draft lesson, not yet checked by a native speaker". It also decides how the build selects the mode, the alpha release path and the label rule of [factory.md](../factory.md) section 5. Alpha 0 does not use the strict release workflow.
+
+[ADR-0014](0014-publish-only-from-a-github-release.md) section 3: alpha and strict releases use one release workflow. The tag suffix and the pre-release flag select the mode.
 
 [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) gives the alpha mode and answers the question below (section 10, row A8).
 
@@ -377,7 +383,7 @@ Rules:
   - New bead (pm creates it): the tracing step UI (section 5, rule 9). The spec lists its criteria.
   - New bead: the curriculum, plan, romanization, keyboard and ADR-0006 D12 rule 2 amendments above.
   - Bead edits for the orchestrator:
-    - OtherTongue-6l7.49: strict mode in the pack build and the manifest mode field. Also the release check, the override input, and the removal of left-out lessons and empty units.
+    - OtherTongue-6l7.49: strict mode in the pack build and the manifest mode field. Also the release check, the override input, and the removal of left-out lessons and empty units. ([ADR-0014](0014-publish-only-from-a-github-release.md) section 8: the release workflow passes no override in v1.)
     - OtherTongue-6l7.157: the alpha mode, the alpha release path and the alpha-case amendments.
     - OtherTongue-6l7.153: the scope becomes refresher lessons that authors write (section 8), with pool tests. No run-time sampling.
     - OtherTongue-6l7.55: the acceptance item now says "Exit; a restart begins the lesson again". It was "Exit and resume keep the position" (changed 2026-12-06). The title and the description still say "resume".

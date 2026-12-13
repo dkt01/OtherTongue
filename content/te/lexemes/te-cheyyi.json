@@ -3,11 +3,38 @@
   "type": "lexeme",
   "id": "te-cheyyi",
   "language": "te",
-  "script": "చెయ్య",
-  "romanization_iso15919": "ceyya",
-  "romanization_casual": ["cheyyi"],
-  "gloss_en": ["hand"],
+  "script": "చెయ్యి",
+  "romanization_iso15919": "ceyyi",
+  "romanization_casual": ["cheyyi", "cheyi", "cheeyi"],
+  "search_spellings": ["చెయ్య"],
+  "accepted_spellings": ["చేయి"],
+  "gloss_en": ["hand", "arm"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-cheyyi-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "చేతులు",
+      "romanization_iso15919": "cētulu",
+      "romanization_casual": ["chethulu", "chetulu"],
+      "gloss_en": ["hands", "arms"]
+    },
+    {
+      "id": "te-cheyyi-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "చేతి",
+      "romanization_iso15919": "cēti",
+      "romanization_casual": ["chethi", "cheti"],
+      "gloss_en": ["hand (before another noun or an ending)"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,16 +45,65 @@
       "locator": "Body Parts.md, row Hand",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Cheyyi."
+    },
+    {
+      "source": "te-src-wikt-cheyyi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Hand. Alternative form చేయి. The page gives the plural చెయ్యులు, which is not used here (pending-other-plural-hand)."
+    },
+    {
+      "source": "te-src-wikt-cheyi",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Hand, arm. Plural చేతులు. Derived words start with చేతి."
+    },
+    {
+      "source": "te-src-tewikt-cheyyi",
+      "locator": "Plural section",
+      "supports": ["existence", "form"],
+      "note": "Plural చేతులు."
     }
   ],
-  "questions": ["spec-rom-R13"],
-  "note": "A4 answered: the seed script చెయ్య is a typo for చెయ్యి; the romanization Cheyyi is right; bead i3w.4 applies it. spec-rom-R13 asks only whether చేయి is also used and how people type it.",
+  "questions": ["spec-rom-R13", "pending-other-plural-hand", "pending-other-gloss-wide"],
+  "note": "Batch 1 A4: the speaker confirmed చెయ్యి. The seed script చెయ్య was a typo. It is search only. The answer does not say if చేయి is also used (spec-rom-R13). చేయి is in accepted_spellings while spec-rom-R13 is open.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "A4",
+        "reviewer": "ns-1",
+        "covers": ["script"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "script",
+        "revision": 3
+      },
+      {
+        "aspect": "meaning",
+        "revision": 3
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-cheyyi", "te-cheyyi-plural", "te-cheyyi-oblique"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-cheyyi-plural", "te-cheyyi-oblique"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 1
+  "revision": 3
 }

@@ -8,6 +8,7 @@
   import Icon from './Icon.svelte';
   import PlayControl from './PlayControl.svelte';
   import type { QuizItemProps } from './quiz-items';
+  import VoiceNote from './VoiceNote.svelte';
 
   let { step, items, readOnly, draft, ondraft, number, onplayed, onfail }: QuizItemProps = $props();
 
@@ -27,6 +28,9 @@
 
 {#if step.kind === 'choice'}
   {@const { quiz, options, chosen } = step}
+  {#if quiz.answer === 'audio'}
+    <VoiceNote />
+  {/if}
   {#if readOnly}
     <ul class="opts" aria-label="Choices">
       {#each options as ref, i (ref)}
@@ -46,6 +50,13 @@
               <Icon name={mark.tone === 'ok' ? 'check' : 'cross'} />
               {mark.labels.join(', ')}
             </span>
+          {/if}
+          {#if quiz.answer === 'audio'}
+            <PlayControl
+              choice={{ number: i + 1, item: items.item(ref) }}
+              onplayed={() => onplayed(ref)}
+              {onfail}
+            />
           {/if}
         </li>
       {/each}
@@ -84,7 +95,11 @@
             </span>
           </label>
           {#if quiz.answer === 'audio'}
-            <PlayControl choice={{ ref, number: i + 1 }} onplayed={() => onplayed(ref)} {onfail} />
+            <PlayControl
+              choice={{ number: i + 1, item: items.item(ref) }}
+              onplayed={() => onplayed(ref)}
+              {onfail}
+            />
           {/if}
         </div>
       {/each}

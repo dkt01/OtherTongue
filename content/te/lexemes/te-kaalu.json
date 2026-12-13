@@ -5,9 +5,35 @@
   "language": "te",
   "script": "కాలు",
   "romanization_iso15919": "kālu",
-  "romanization_casual": ["kaalu"],
-  "gloss_en": ["leg"],
+  "romanization_casual": ["kaalu", "kalu"],
+  "gloss_en": ["leg", "foot"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-kaalu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "కాళ్ళు",
+      "romanization_iso15919": "kāḷḷu",
+      "romanization_casual": ["kaallu"],
+      "accepted_spellings": ["కాళ్లు"],
+      "gloss_en": ["legs", "feet"]
+    },
+    {
+      "id": "te-kaalu-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "కాలి",
+      "romanization_iso15919": "kāli",
+      "romanization_casual": ["kaali", "kali"],
+      "gloss_en": ["leg (before another noun or an ending)"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,14 +44,37 @@
       "locator": "Body Parts.md, row Leg",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Kaalu."
+    },
+    {
+      "source": "te-src-wikt-kaalu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Leg; foot. Plural కాళ్లు. Derived words start with కాలి."
     }
   ],
+  "questions": ["pending-other-gloss-wide", "pending-kaalu-kallu"],
+  "note": "The plural has no spelling \"kallu\", because that is a spelling of కళ్ళు (eyes). The speaker is asked if people type \"kallu\" for \"legs\" (pending-kaalu-kallu).",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-kaalu", "te-kaalu-plural", "te-kaalu-oblique"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-kaalu-plural", "te-kaalu-oblique"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

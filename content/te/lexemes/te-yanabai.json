@@ -5,7 +5,26 @@
   "language": "te",
   "script": "ఎనభై",
   "romanization_iso15919": "enabhai",
-  "romanization_casual": ["yanabai"],
+  "romanization_casual": [
+    "yanabai",
+    "yanabayi",
+    "yanabay",
+    "yanabhai",
+    "yanabhayi",
+    "yanabhay",
+    "enabai",
+    "enabayi",
+    "enabay",
+    "enabhai",
+    "enabhayi",
+    "enabhay",
+    "yenabai",
+    "yenabayi",
+    "yenabay",
+    "yenabhai",
+    "yenabhayi",
+    "yenabhay"
+  ],
   "gloss_en": ["eighty"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -22,16 +41,36 @@
       "locator": "Numbers.md, row 80",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Yanabai."
+    },
+    {
+      "source": "te-src-wikt-enabhai",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "Eighty."
     }
   ],
-  "questions": ["pending-te-yanabai-rom"],
-  "note": "The script starts with ఎ (e), but the seed romanization starts with \"Ya\". Script has భ (bh); the seed romanization has b. Batch 1 A12 (answered): the speaker agreed with ఎనభై.",
+  "questions": ["pending-te-yanabai-rom", "pending-te-casual-dh-bh"],
+  "note": "The script starts with ఎ (e), but the seed romanization starts with \"Ya\". Script has భ (bh); the seed romanization has b. Batch 1 A12: the speaker confirmed ఎనభై. The casual spelling was not asked.",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "A12",
+        "reviewer": "ns-1",
+        "covers": ["script"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-yanabai"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 1
+  "revision": 3
 }

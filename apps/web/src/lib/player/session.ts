@@ -5,6 +5,7 @@
  */
 import { canContinue, hasAudioFacet, isOpen, type LessonEngine } from '../lesson/engine';
 import type { Action, EngineEvent, EngineState, LessonInput, StepState } from '../lesson/types';
+import { allPicked, inSendOrder, usesUnheardTile } from './matching';
 
 export type AnswerValue = Extract<Action, { type: 'answer' }>['value'];
 
@@ -30,7 +31,7 @@ export interface Session {
   readonly failed: Readonly<Record<number, boolean>>;
   /** Answers that the learner has not checked yet, by position. */
   readonly drafts: Readonly<Record<number, AnswerValue[]>>;
-  /** Audio choices that the learner listened to, by position. */
+  /** Audio choices and audio tiles that the learner listened to, by position. */
   readonly played: Readonly<Record<number, readonly string[]>>;
 }
 
@@ -41,6 +42,14 @@ export interface Change {
 
 export function needsSound(step: StepState | null): boolean {
   return !!step && 'quiz' in step && hasAudioFacet(step.quiz);
+}
+
+/** True for a step that the learner skipped: it has no answer to show. */
+export function isSkipped(step: StepState): boolean {
+  if (step.kind === 'matching') {
+    return step.closed && Object.values(step.outcomes).every((o) => o === 'skipped');
+  }
+  return 'outcome' in step && step.outcome === 'skipped';
 }
 
 function isHinted(step: StepState | null): boolean {
@@ -91,29 +100,36 @@ export function act(engine: LessonEngine, session: Session, action: Action, soun
 }
 
 /**
- * True if the drafted choice is audio that the learner has not listened to. Such a choice is not
- * their answer yet. The other choices need no listening (ADR-0010 section 5, rule 12).
+ * True if the draft uses audio that the learner has not listened to: the drafted choice, or an
+ * audio tile of a matching step. It is not their answer yet. The other choices need no listening
+ * (ADR-0010 section 5, rule 12).
  */
 export function needsListen(session: Session): boolean {
   const { position, step } = session.engine;
+  const draft = session.drafts[position] ?? [];
+  const played = session.played[position] ?? [];
+  if (step?.kind === 'matching') return usesUnheardTile(step.quiz, draft, played);
   if (step?.kind !== 'choice' || step.quiz.type !== 'recognition') return false;
   if (step.quiz.answer !== 'audio') return false;
-  const choice = session.drafts[position]?.[0];
-  return typeof choice === 'string' && !session.played[position]?.includes(choice);
+  const choice = draft[0];
+  return typeof choice === 'string' && !played.includes(choice);
 }
 
-/** The learner listened to one choice of the current step. */
+/** The learner listened to one choice or one audio tile of the current step. */
 export function markPlayed(session: Session, ref: string): Session {
   const { position, step } = session.engine;
-  if (step?.kind !== 'choice' || !step.options.includes(ref)) return session;
+  const refs =
+    step?.kind === 'choice' ? step.options : step?.kind === 'matching' ? step.quiz.pairs : [];
+  if (!refs.includes(ref)) return session;
   const before = session.played[position] ?? [];
   if (before.includes(ref)) return session;
   return { ...session, played: { ...session.played, [position]: [...before, ref] } };
 }
 
 /**
- * "Check": sends each drafted answer. `changed` is false for no answer, a blank one or an audio
- * choice that the learner has not listened to, so the player can ask for one.
+ * "Check": sends each drafted answer. `changed` is false for no answer, a blank one, a matching step
+ * with a row that has no pick, or audio that the learner has not listened to, so the player can ask
+ * for it.
  */
 export function check(
   engine: LessonEngine,
@@ -122,13 +138,45 @@ export function check(
 ): Change & { changed: boolean } {
   let current = session;
   const events: EngineEvent[] = [];
-  if (needsListen(session)) return { session, events, changed: false };
-  for (const value of session.drafts[session.engine.position] ?? []) {
-    const result = act(engine, current, { type: 'answer', value }, sound);
+  const unchanged = { session, events, changed: false };
+  const { position, step } = session.engine;
+  let values = session.drafts[position] ?? [];
+  if (needsListen(session)) return unchanged;
+  if (step?.kind === 'matching') {
+    if (!allPicked(step, values)) return unchanged;
+    values = inSendOrder(values);
+  }
+  const send = (action: Action) => {
+    const result = act(engine, current, action, sound);
     current = result.session;
     events.push(...result.events);
+  };
+  for (const value of values) send({ type: 'answer', value });
+  // One "Check" ends a matching step (design screen 12). The engine keeps a step with a wrong pair
+  // open, so `reveal` closes it. Only if every pair has its outcome: then `reveal` adds no record.
+  const after = current.engine.step;
+  if (
+    after?.kind === 'matching' &&
+    !after.closed &&
+    after.left.every((ref) => after.outcomes[ref])
+  ) {
+    send({ type: 'reveal' });
   }
   return { session: current, events, changed: current !== session };
+}
+
+/**
+ * Drops the picks of an open matching step. "Show answer" and a skip do this, so that the result
+ * does not mark a pick that the learner did not check.
+ */
+function dropUncheckedPicks(session: Session): Session {
+  const { step } = session.engine;
+  return step?.kind === 'matching' && !step.closed ? setDraft(session, []) : session;
+}
+
+/** "Show answer". */
+export function reveal(engine: LessonEngine, session: Session, sound: Sound): Change {
+  return act(engine, dropUncheckedPicks(session), { type: 'reveal' }, sound);
 }
 
 /**
@@ -140,7 +188,7 @@ export function leaveStep(engine: LessonEngine, session: Session, sound: Sound):
   if (!step) return { session, events: [] };
   if (step.kind === 'tracing') return act(engine, session, { type: 'done' }, sound);
   if (canContinue(step)) return act(engine, session, { type: 'continue' }, sound);
-  const skipped = act(engine, session, { type: 'skip' }, sound);
+  const skipped = act(engine, dropUncheckedPicks(session), { type: 'skip' }, sound);
   const moved = act(engine, skipped.session, { type: 'continue' }, sound);
   return { session: moved.session, events: [...skipped.events, ...moved.events] };
 }
@@ -207,7 +255,14 @@ export function playbackFailed(session: Session): Session {
   return { ...session, failed: { ...session.failed, [position]: true } };
 }
 
-/** The learner takes the reading version after a playback failure. */
+/** Audio played after a failure, so the learner can answer again. */
+export function playbackWorked(session: Session): Session {
+  const { position } = session.engine;
+  if (!session.failed[position]) return session;
+  return { ...session, failed: { ...session.failed, [position]: false } };
+}
+
+/** The learner takes the reading version: after a playback failure, or for a rejected voice. */
 export function showReading(session: Session): Session {
   const { position, step } = session.engine;
   if (!isOpen(step) || !needsSound(step)) return session;

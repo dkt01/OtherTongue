@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-eemaata-poorveekula-gurtulu",
+  "language": "te",
+  "source_type": "website",
+  "title": "పూర్వీకులు విడిచి వెళ్ళిన గుర్తులు",
+  "url": "https://eemaata.com/em/issues/202612/45746.html",
+  "accessed": "2026-12-11",
+  "published": "2026-12",
+  "author": "అవినేని భాస్కర్, సుజాత.ఎమ్",
+  "licence": "all-rights-reserved",
+  "note": "Published by Eemaata. Fetched with curl on 2026-12-11. A Telugu translation, by people, of a chapter of a memoir that Jayamohan wrote in Malayalam. The page says that it was translated from the English version and then checked against the Malayalam. Used as evidence; no source examples are copied."
+}

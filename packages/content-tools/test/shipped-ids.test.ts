@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { validateContent } from '../src/validate.ts';
-import { FILES, rec, schemaDir, validTree, writeTree } from './helpers.ts';
+import { FILES, rec, reusedTree, schemaDir, validTree } from './helpers.ts';
 import type { Tree } from './helpers.ts';
 
 const entry = { id: 'te-no-such-item', first_pack: { packId: 'te-core', version: 1 } };
@@ -11,7 +11,7 @@ function problems(content: unknown, edit: (tree: Tree) => void = () => {}): stri
   const tree = validTree();
   edit(tree);
   tree.set('shipped-ids.json', typeof content === 'string' ? content : JSON.stringify(content));
-  const { errors } = validateContent({ root: writeTree(tree), schemaDir });
+  const { errors } = validateContent({ root: reusedTree(tree), schemaDir });
   return errors.map((error) => error.problem);
 }
 

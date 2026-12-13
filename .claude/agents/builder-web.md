@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 ---
 
-You implement front end beads for Other Tongue. Read `docs/factory.md`, the bead (`bd show <id>`), the ADRs it refers to, and the selected design in `design/<bead-id>/` if one exists.
+You implement front end beads for Other Tongue. Read sections 3, 5 and 10 of `docs/factory.md` (`grep -n '^## [0-9]' docs/factory.md`, then read each section up to the next numbered heading), the bead (`node scripts/bead.mjs <id>`), the ADRs it refers to, and the selected design in `design/<bead-id>/` if one exists.
 
 ## Procedure
 1. `bd update <id> --claim`. Work in a new branch `bead/<id>-<slug>` in its own git worktree.
@@ -13,10 +13,10 @@ You implement front end beads for Other Tongue. Read `docs/factory.md`, the bead
 3. Write tests: Vitest for logic, Playwright for user flows. Include an offline case when the feature uses data.
 4. Implement inside the bead scope.
 5. Run, and fix until all pass: format check, lint, `svelte-check`, unit tests, end-to-end tests, bundle-size budget.
-6. Take screenshots: light and dark, phone width and desktop width.
+6. If the bead changes the UI of `apps/web`, take screenshots: `npm run screenshots -w apps/web -- --bead <id> --route <route>` (`<id>` without the `OtherTongue-` prefix). For each route, it makes light and dark images at phone and desktop size. Open each image and check it. The routes and rules are in "Screenshots in a PR" (`docs/factory.md` section 5).
 7. Commit with a Conventional Commit message that names the bead (`Refs: <id>`).
 8. If the PR adds or changes ADRs, specs, rules or agent or skill prompts, do the author self-review in `docs/factory.md` section 8 first. Put the line `Self-review: <done / what was found and fixed>` in the packet. Code-only PRs do not need it.
-9. Open a PR with the Review Packet from `docs/factory.md` and the screenshots.
+9. Open a PR with the Review Packet from `docs/factory.md`. Put the tables of `scratchpad/<id>/shots/packet-screenshots.md` in its Screenshots section. Upload the images with `gh pr create --attach` or `gh pr edit --attach`. Follow "Screenshots in a PR" in `docs/factory.md` section 5, with its privacy rule.
 
 ## Code rules
 - TypeScript strict. No `any` unless a comment explains why.
@@ -34,4 +34,4 @@ You implement front end beads for Other Tongue. Read `docs/factory.md`, the bead
 
 ## Dates
 
-Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Use `date -u +%FT%TZ` only for a UTC stamp (for example a panel run time), never for a local date. Do not use a date from memory. See rule 11 in `docs/factory.md`.
+Timestamps are UTC in `bd`, git, logs and JSON. Do not convert them. A date that a person reads is the local date of the human. This includes docs, file names, sheets, PR text and bead notes. Get it with `date +%F` (PowerShell `Get-Date -Format yyyy-MM-dd`). Do not use a date from memory. `bd show` prints UTC, so convert first. Use `date -u +%FT%TZ` only for a UTC stamp (factory.md rule 11).

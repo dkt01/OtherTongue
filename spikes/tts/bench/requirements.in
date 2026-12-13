@@ -1,0 +1,39 @@
+# Input of requirements.lock (see README.md, "Change the versions"). Versions of
+# ADR-0006 D1. parler-tts, descript-audiotools and descript-audio-codec are in
+# nodeps.lock: their own metadata points at an unpinned git branch.
+torch==2.5.1+cpu
+torchaudio==2.5.1+cpu
+transformers==4.46.1
+huggingface-hub==0.36.2
+numpy==2.4.6
+soundfile==0.14.0
+imageio-ffmpeg==0.8.2
+# The pins that the spike ran with on 2026-12-05.
+sentencepiece==0.2.0
+protobuf==4.25.9
+# Only to convert the ASR weights to safetensors (ADR-0009 section 7.6).
+flax==0.10.1
+jax==0.4.35
+jaxlib==0.4.35
+# Dependencies of descript-audio-codec and descript-audiotools.
+argbind
+einops
+tqdm
+pyloudnorm
+importlib-resources
+scipy
+julius
+ffmpy
+ipython
+rich
+matplotlib
+librosa
+pystoi
+torch-stoi
+flatten-dict
+markdown2
+randomname
+tensorboard
+# Build backend for the two source archives in nodeps.lock.
+setuptools
+wheel

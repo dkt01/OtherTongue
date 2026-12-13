@@ -54,6 +54,7 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 1. The pack build takes the option `--mode`, with the value `strict` or `alpha`. With no option, the mode is `strict`. Any other value stops the build with an error.
 2. The manifest records the mode in the field `mode` ([ADR-0002](0002-offline-storage-and-sync.md) content packs, rule 1). This is the field of ADR-0010 section 6, rule 5.
 3. Only the alpha deploy jobs pass `--mode alpha` (section 7). The strict release workflow always uses strict mode. It refuses a manifest whose `mode` is `alpha` (ADR-0010 section 6, rule 5).
+   - [ADR-0014](0014-publish-only-from-a-github-release.md) section 3: one release workflow builds both modes. An alpha release (pre-release, tag `vX.Y.Z-alpha.N`) passes `--mode alpha`. A strict release passes `--mode strict`.
 4. Do not select the mode from an environment variable, a branch name or a file in `content/`. The option on the command line is the only input.
 5. **The validator has no mode.** `npm run content:validate` runs one set of checks. For each lesson, its report gives the state in each mode: `verified`, `draft` or `left out`. A `draft` or `left out` lesson is a report line, not a failure (ADR-0010 section 6, rule 4). This applies scope cut 1 of the decision record.
 6. The app reads the lesson flags (section 3). It reads `mode` only for the check in section 7, rule 4.
@@ -67,6 +68,7 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 4. **Clips on lesson items.** Only a clip in state `approved` ships, as in strict mode ([ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D4 rule 6; AH6). A clip in any other state does not ship. Its item ships with no clip.
 5. **No-audio limit.** ADR-0006 D6 rule 4 does not apply to an alpha pack. This covers the 5 % limit and the rule that every dialogue line has audio. The build still prints the counts of ADR-0006 D6 rule 5. ADR-0006 D6 rule 3 stays: no known-bad clip ships.
 6. **Dictionary.** Alpha mode does not change the dictionary. `agent-checked` items and `screened` clips ship with the "unverified" label (ADR-0006 D4, Q2), in both modes.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) section 5: in v1 no `screened` clip ships, in either mode. `agent-checked` items still ship with the label.
 7. **Report.** The build prints each draft lesson with the refs and clips that make it draft, as in ADR-0010 section 6, rule 4. The build does not fail on a draft lesson.
 
 ## 3. The lesson draft flag
@@ -86,6 +88,7 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 4. When the last record and the last clip of a lesson pass, the next pack build writes `draft: false`. The app installs the new pack version ([ADR-0002](0002-offline-storage-and-sync.md) content packs, rules 6 to 8). The banner goes away. The lesson ID and the learner's progress do not change.
 5. "The speaker approves the lesson" (AH1) means this: the speaker approved every record and every clip of the lesson. No lesson-level approval exists (ADR-0010 section 6).
 6. The flag can come back. If a record is reopened (ADR-0008), the next alpha pack shows the banner again. A strict pack leaves the lesson out. Then the release check of ADR-0010 section 6, rule 6 fails, unless the human names the lesson in the override input.
+   - [ADR-0014](0014-publish-only-from-a-github-release.md) section 8: no override input exists in v1. The human fixes or removes the lesson in a PR.
 7. **Withdrawn clip.** The PR that withdraws a clip also moves or clears its audio key (ADR-0009 section 6, rule 11). If the key now names a new entry that is not `approved`, the banner comes back. If the key is cleared, the banner does not come back. In an alpha pack, the item then plays with the device voice and the label "Draft audio".
 
 ## 5. Banner and labels in the app
@@ -112,7 +115,7 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
      - The header button has the fixed name "Sound". Its pressed state shows on or off. This replaces the names "Sound on" and "Sound off".
      - If the current step already shows a reading version or has an answer, a change applies from the next step.
      - A step that counts as a hint (ADR-0010 section 10, rule 5) can change to the reading version. It keeps the outcome `hint`. Rule 8 does not make it `skipped`.
-7. **Reading version.** A step with an audio facet shows as a reading version in two cases. Case 1: "Sound steps" is off. Case 2: the item has no shipped clip, and the device has no Telugu voice or the voice-check answer is "No". The reading version shows the word in script (`lang="te"`), its romanization and its meaning. It is not scored. Its heading is "Reading version: sound is off" in case 1 and "Reading version: no Telugu voice on this device" in case 2.
+7. **Reading version.** A step with an audio facet shows as a reading version in two cases. Case 1: "Sound steps" is off. Case 2: the item has no shipped clip, and the device has no Telugu voice or the voice-check answer for that voice is "No". The reading version shows the word in script (`lang="te"`), its romanization and its meaning. It is not scored. Its heading is "Reading version: sound is off" in case 1 and "Reading version: no Telugu voice on this device" in case 2.
 8. On "Continue", the player sends `skip` to the engine. So the outcome is `skipped`, and no review record is made (ADR-0010 section 10, rules 5 and 6). This is the text-only version of ADR-0006 D12 rule 1. When the step has no play control, the focus goes to the step heading.
 9. **Skip rules.** If playback fails on a device that passed the check, the step shows "Audio is not available on this device" (ADR-0006 D12 rule 7) and offers the skip. A skipped step or a reading version never blocks lesson completion. The skip control has a target of 44 by 44 CSS pixels or more. The message is in a polite status region. The focus stays on the play control.
 10. **No other skips.** Only a step with an audio facet offers a skip (ADR-0010 section 5, rule 8; AH8). Other quiz steps have no skip (AH7).
@@ -127,10 +130,14 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 | Alpha 1 | About 5 users (AH3) | `alpha` | Yes | `approved` clips, device voice for the rest | Alpha deploy job from `main` that signs in the protected environment (ADR-0002 Q2) |
 | G3 and later | All users | `strict` | Yes | `approved` clips only | Strict release workflow (ADR-0010 section 6, rules 5 to 7) |
 
+[ADR-0014](0014-publish-only-from-a-github-release.md) amends this table and rules 3 and 4. Alpha 0 and Alpha 1 ship as alpha releases of the one release workflow (its section 3). That workflow signs in the `release` environment, not from `main` (its section 7). At G3, the release workflow refuses `-alpha.N` tags instead of removing a separate job.
+
 1. **One origin.** Alpha 0, Alpha 1 and production use the same origin for the app shell, the manifest and the packs (AH6; [ADR-0005](0005-hosting-deployment-and-tls.md)).
 2. **One version sequence.** Each pack ID has one version sequence for both modes. Each new pack has a higher version than every earlier pack of that ID. So the G3 strict pack replaces the last alpha pack (ADR-0002 content packs, rule 14).
 3. Alpha 0 does not use the strict release workflow. Its deploy job builds the pack with `--mode alpha`. The bead that builds the Alpha 0 deploy describes the job in [deploy.md](../deploy.md) (factory.md hard rule 9).
+   - [ADR-0014](0014-publish-only-from-a-github-release.md) section 3: Alpha 0 ships as an alpha release (pre-release, tag `vX.Y.Z-alpha.N`) of the one release workflow. No separate deploy job exists.
 4. **At G3.** The G3 app refuses a manifest whose `mode` is `alpha`. The alpha deploy job is removed in the same release.
+   - [ADR-0014](0014-publish-only-from-a-github-release.md) section 3, rule 5: the release workflow refuses `-alpha.N` tags instead. The G3 release bead adds this.
 5. Gate G3 needs speaker approval of all lesson text and audio of units 1 to 9 ([plan](../plan.md) Phase 3). The G3 build is a strict pack. The human checks that it leaves out no lesson of units 1 to 9 (ADR-0010 section 6, rule 7).
 6. **From alpha to strict.** Lesson IDs do not change, so progress events stay valid. If strict mode leaves out a lesson, the path screen does not show it. Its events stay in the log, and the path screen ignores them (ADR-0010 section 2, rule 4).
 
@@ -196,13 +203,13 @@ Each accepted ADR gets a one-line pointer at the rule. The rule text does not ch
 - **Follow-up:**
   - Bead OtherTongue-6l7.48: the validator report for both modes (section 1, rule 5). Its acceptance criterion "In release mode, a lesson with an agent-checked item fails validation" conflicts with ADR-0010 section 6, rule 4 and with this ADR. The orchestrator edits it.
   - Bead OtherTongue-6l7.49: `--mode`, the manifest field `mode`, the lesson flag and the strict invariant.
-  - Bead OtherTongue-6l7.49: `content/pack-version.json` keeps one version for each pack ID and one SHA-256 for each mode. The web build script passes `--mode` to the pack build: CI runs strict (no option), and the Alpha 0 deploy job passes `--mode alpha`.
+  - Bead OtherTongue-6l7.49: `content/pack-version.json` keeps one version for each pack ID and one SHA-256 for each mode. The web build script passes `--mode` to the pack build: CI runs strict (no option), and the Alpha 0 deploy job passes `--mode alpha`. ([ADR-0014](0014-publish-only-from-a-github-release.md) section 3: an alpha release passes `--mode alpha`.)
   - Bead OtherTongue-6l7.50: no clip flag (section 3, rule 6). The orchestrator edits its notes.
   - Bead OtherTongue-6l7.160: the label now applies to device-voice controls only. The orchestrator edits it.
   - Beads OtherTongue-6l7.158 and OtherTongue-6l7.159: the device voice, the "Sound steps" setting, the header button, the reading version and the banner (design option C of bead OtherTongue-6l7.30).
   - The Alpha 0 deploy bead: the alpha deploy job, with no signature, and its section in deploy.md.
   - The Alpha 1 sync bead: the signature check, the signing job and the reinstall of unsigned packs.
-  - The G3 release bead: refuse `mode: alpha` and remove the alpha deploy job.
+  - The G3 release bead: refuse `mode: alpha` and remove the alpha deploy job. ([ADR-0014](0014-publish-only-from-a-github-release.md): refuse `-alpha.N` release tags instead.)
 
 ## Revisit when
 

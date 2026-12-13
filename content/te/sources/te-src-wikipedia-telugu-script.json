@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-wikipedia-telugu-script",
+  "language": "te",
+  "source_type": "website",
+  "title": "Wikipedia: Telugu script",
+  "url": "https://en.wikipedia.org/w/index.php?title=Telugu_script&oldid=1386902690",
+  "accessed": "2026-12-09",
+  "author": "Wikipedia contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Fetched on 2026-12-09. Facts are written in our own words."
+}

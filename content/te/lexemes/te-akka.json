@@ -6,8 +6,34 @@
   "script": "అక్క",
   "romanization_iso15919": "akka",
   "romanization_casual": ["akka"],
-  "gloss_en": ["older sister"],
+  "gloss_en": [
+    "older sister",
+    "older female cousin (daughter of a father's brother or a mother's sister)"
+  ],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-akka-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "అక్కలు",
+      "romanization_iso15919": "akkalu",
+      "romanization_casual": ["akkalu"]
+    },
+    {
+      "id": "te-akka-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "అక్కా",
+      "romanization_iso15919": "akkā",
+      "romanization_casual": ["akkaa", "akka"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,14 +44,44 @@
       "locator": "Relationships.md, row Sister (older)",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed English: \"Sister (older)\". Seed Telugu: అక్క. Seed romanization: Akka."
+    },
+    {
+      "source": "te-src-wikt-akka",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Gives elder sister and the plural అక్కలు."
     }
   ],
+  "questions": ["pending-kin-address-nonrelative"],
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D15",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-akka-plural", "te-akka-vocative"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-akka-plural", "te-akka-vocative"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 1
+  "revision": 3
 }

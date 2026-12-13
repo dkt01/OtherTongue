@@ -30,7 +30,12 @@ test('the web build passes the mode to the pack build', () => {
 });
 
 test('the web build rejects other arguments with exit code 2', () => {
-  for (const args of [['--mode'], ['--mode', 'beta'], ['--bump']]) {
+  for (const args of [
+    ['--mode'],
+    ['--mode', 'beta'],
+    ['--bump'],
+    ['--previous-manifest', 'relative.json'],
+  ]) {
     const result = run(...args);
     assert.equal(result.status, 2, args.join(' '));
     assert.equal(result.stdout, '');

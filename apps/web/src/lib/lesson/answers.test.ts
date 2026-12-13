@@ -111,7 +111,7 @@ describe('recall compare arguments', () => {
     expect(extra).toMatchObject({ expected: 'అక్క', opts: { romanizations: ['akka'] } });
   });
 
-  it('counts an accepts spelling with no forms of the other word in the feedback', () => {
+  it('shows the forms of the target, not of the other word, for an accepts spelling', () => {
     const calls = recallCompareCalls(recall('te-anna', ['te-kaalu']), session, index);
     // Like the real compare: a spelling that is not the main form names the other forms.
     const compare = vi.fn<CompareAnswer>((input, expected, accepted, opts) => {
@@ -119,7 +119,12 @@ describe('recall compare arguments', () => {
       return result.kind === 'variant' ? { ...result, otherForms: opts.romanizations } : result;
     });
 
-    expect(compareRecall(compare, 'kalu', calls)).toEqual({ kind: 'variant', matched: 'kalu' });
+    expect(compareRecall(compare, 'kalu', calls)).toEqual({
+      kind: 'variant',
+      matched: 'kalu',
+      otherForms: ['anna'],
+      alternate: true,
+    });
     expect(compareRecall(compare, 'కాలు', calls)).toMatchObject({ kind: 'variant' });
     expect(compareRecall(compare, 'anna', calls)).toMatchObject({ otherForms: ['anna'] });
     expect(compareRecall(compare, 'nope', calls)).toMatchObject({

@@ -8,10 +8,18 @@
   import Icon from './Icon.svelte';
   import type { Items } from './items';
   import ItemList from './ItemList.svelte';
+  import MatchingResult from './MatchingResult.svelte';
   import { OUTCOME_TITLE } from './messages';
   import type { QuizStepState } from './quiz-items';
+  import RecallAskAgain from './RecallAskAgain.svelte';
+  import { typedText } from './recall';
+  import RecallResult from './RecallResult.svelte';
+  import type { AnswerValue } from './session';
 
-  let { step, items }: { step: QuizStepState; items: Items } = $props();
+  let { step, items, draft }: { step: QuizStepState; items: Items; draft?: AnswerValue[] } =
+    $props();
+
+  const typed = $derived(typedText(draft));
 
   const outcome = $derived<Outcome | null>(
     step.kind === 'choice' || step.kind === 'recall' ? step.outcome : null,
@@ -32,7 +40,9 @@
 {#if (step.kind === 'choice' || step.kind === 'recall') && outcome}
   <div class="feedback {tone(outcome)}">
     {@render title(outcome)}
-    {#if outcome !== 'skipped'}
+    {#if step.kind === 'recall' && outcome !== 'skipped'}
+      <RecallResult {step} {items} {typed} />
+    {:else if outcome !== 'skipped'}
       {#if step.kind === 'choice' && step.chosen === step.quiz.target}
         <p>You chose the right answer:</p>
       {:else if step.kind === 'choice' && step.chosen}
@@ -49,22 +59,19 @@
     {/if}
   </div>
 {:else if step.kind === 'recall' && step.lastResult?.kind === 'ambiguous'}
-  <div class="feedback plain">
-    <p>That spelling fits more than one word. Type it again, or use Telugu letters.</p>
+  <!-- The id also describes the answer field. -->
+  <div class="feedback plain" id="recall-ask-again">
+    <RecallAskAgain
+      {items}
+      target={step.quiz.target}
+      siblings={step.lastResult.siblings}
+      inTarget={step.lastResult.inTarget}
+    />
   </div>
 {:else if step.kind === 'recall' && step.lastResult?.kind === 'wrong-script'}
-  <div class="feedback plain"><p>Type the word in Telugu letters or English letters.</p></div>
+  <div class="feedback plain" id="recall-ask-again">
+    <p>Type the word in Telugu letters or English letters.</p>
+  </div>
 {:else if step.kind === 'matching' && step.closed}
-  <ul class="pairs">
-    {#each step.quiz.pairs as ref (ref)}
-      {@const result = step.outcomes[ref] ?? 'skipped'}
-      <li class="feedback {tone(result)}">
-        {@render title(result)}
-        <ItemList items={[items.item(ref)]} />
-      </li>
-    {/each}
-  </ul>
-{:else if step.kind === 'matching' && step.lastAttempt}
-  {@const result = step.lastAttempt.correct ? 'correct' : 'wrong'}
-  <div class="feedback {tone(result)}">{@render title(result)}</div>
+  <MatchingResult {step} {items} {draft} />
 {/if}

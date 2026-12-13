@@ -5,9 +5,32 @@
   "language": "te",
   "script": "నానమ్మ",
   "romanization_iso15919": "nānamma",
-  "romanization_casual": ["nanamma"],
+  "romanization_casual": ["nanamma", "naanamma"],
   "gloss_en": ["paternal grandmother", "father's mother"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-nanamma-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "నానమ్మలు",
+      "romanization_iso15919": "nānammalu",
+      "romanization_casual": ["nanammalu", "naanammalu"]
+    },
+    {
+      "id": "te-nanamma-vocative",
+      "kind": "vocative",
+      "features": {
+        "case": "voc",
+        "number": "sg"
+      },
+      "script": "నానమ్మా",
+      "romanization_iso15919": "nānammā",
+      "romanization_casual": ["nanammaa", "naanammaa", "nanamma", "naanamma"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -25,7 +48,18 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-nanamma", "te-nanamma-plural", "te-nanamma-vocative"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-nanamma-plural", "te-nanamma-vocative"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

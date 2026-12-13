@@ -111,14 +111,15 @@ MODELS = {
 # ---------------------------------------------------------------- synthesis
 
 
-def load_parler(repo: str, revision: str | None):
+def load_parler(repo: str, revision: str | None, desc_repo: str | None = None, **model_args):
+    """desc_repo and model_args let bench/ load from local pinned files."""
     import torch
     from parler_tts import ParlerTTSForConditionalGeneration
     from transformers import AutoTokenizer
 
-    model = ParlerTTSForConditionalGeneration.from_pretrained(repo, revision=revision).to("cpu").eval()
+    model = ParlerTTSForConditionalGeneration.from_pretrained(repo, revision=revision, **model_args).to("cpu").eval()
     tok = AutoTokenizer.from_pretrained(repo, revision=revision)
-    desc_tok = AutoTokenizer.from_pretrained(model.config.text_encoder._name_or_path)
+    desc_tok = AutoTokenizer.from_pretrained(desc_repo or model.config.text_encoder._name_or_path)
     speaker = os.environ.get("PARLER_SPEAKER", "Lalitha")
     desc = desc_tok(PARLER_DESC.format(speaker=speaker), return_tensors="pt")
 
@@ -199,6 +200,11 @@ def ffmpeg_exe() -> str:
         return "ffmpeg"
 
 
+# ffmpeg output options of an Opus clip (ADR-0009 section 2). bench/ uses them too.
+OPUS_ARGS = ["-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", "32k",
+             "-application", "voip", "-map_metadata", "-1"]
+
+
 def to_opus(wav, sr: int, dest: Path) -> None:
     import numpy as np
     import soundfile as sf
@@ -208,9 +214,7 @@ def to_opus(wav, sr: int, dest: Path) -> None:
         src = Path(tmp) / "in.wav"
         sf.write(src, wav.astype(np.float32), sr, subtype="PCM_16")
         subprocess.run(
-            [ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(src),
-             "-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", "32k",
-             "-application", "voip", "-map_metadata", "-1", str(dest)],
+            [ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(src), *OPUS_ARGS, str(dest)],
             check=True,
         )
 
@@ -442,6 +446,20 @@ def cmd_asr() -> None:
     ASR_JSON.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
 
+def signal_b(flags, ratio: float) -> list[str]:
+    """The reasons for signal B. An empty list means that the signal did not fire."""
+    b = [f for f in B_FLAGS if f in flags]
+    if not DUR_RATIO_LOW <= ratio <= DUR_RATIO_HIGH:
+        b.append(f"duration-ratio {ratio:.2f}")
+    return b
+
+
+def verdict_of(cer_value: float, b: list[str]) -> str:
+    """Screening rule: removed only if signal A and signal B agree."""
+    sig_a = cer_value > CER_HIGH
+    return "removed" if sig_a and b else ("borderline" if sig_a or b else "keep")
+
+
 def screening() -> dict:
     """Return {model: {item: verdict}} from metrics.json and asr.json. Empty if no ASR data."""
     import statistics
@@ -464,11 +482,8 @@ def screening() -> dict:
         c = metrics[m]["clips"][iid]
         a = asr[m][iid]
         ratio = sp / (len(aksharas(by_id[iid]["te"])) * spa) if spa else 1.0
-        b = [f for f in B_FLAGS if f in c["flags"] or f in c.get("flags_raw", [])]
-        if not DUR_RATIO_LOW <= ratio <= DUR_RATIO_HIGH:
-            b.append(f"duration-ratio {ratio:.2f}")
-        sig_a = a["cer"] > CER_HIGH
-        verdict = "removed" if sig_a and b else ("borderline" if sig_a or b else "keep")
+        b = signal_b({*c["flags"], *c.get("flags_raw", [])}, ratio)
+        verdict = verdict_of(a["cer"], b)
         out.setdefault(m, {})[iid] = {"verdict": verdict, "cer": a["cer"], "transcript": a["transcript"],
                                       "signal_b": b, "ratio": round(ratio, 2), "sec_per_akshara": round(spa, 3)}
     return out

@@ -5,7 +5,17 @@
   "language": "te",
   "script": "తొంబై",
   "romanization_iso15919": "toṁbai",
-  "romanization_casual": ["thombai"],
+  "romanization_casual": [
+    "thombai",
+    "tombai",
+    "thombayi",
+    "tombayi",
+    "thombay",
+    "tombay",
+    "thombhai",
+    "tombhai"
+  ],
+  "accepted_spellings": ["తొంభై"],
   "gloss_en": ["ninety"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -22,16 +32,32 @@
       "locator": "Numbers.md, row 90",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Thombai."
+    },
+    {
+      "source": "te-src-wikt-thombai",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "The numeral 90, spelled తొంభై with భ. It does not have the spelling తొంబై. No Telugu entry for తొంబై was found."
     }
   ],
   "questions": ["pending-te-thombai-variant"],
-  "note": "Question: is తొంభై also used? The script has బ; the seed romanization has \"mb\".",
+  "note": "The script has బ, from the seed list. The one dictionary page that we read has only తొంభై, with భ. Question: which spelling do people write (pending-te-thombai-variant)?",
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-thombai"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

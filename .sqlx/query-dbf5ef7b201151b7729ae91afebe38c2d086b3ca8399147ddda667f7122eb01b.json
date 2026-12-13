@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE known_devices SET last_sign_in_at = now() - interval '30 days'\n             WHERE token_hash = (SELECT token_hash FROM known_devices LIMIT 1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "dbf5ef7b201151b7729ae91afebe38c2d086b3ca8399147ddda667f7122eb01b"
+}

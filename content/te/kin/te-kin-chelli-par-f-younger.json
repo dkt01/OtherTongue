@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-chelli-par-f-younger",
+  "language": "te",
+  "paths": ["F.B.D", "M.Z.D"],
+  "speaker": "any",
+  "rel_age_to_speaker": "younger",
+  "terms": [
+    {
+      "id": "te-chelli",
+      "use": "both"
+    }
+  ],
+  "basis": "native-answer",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Sister (younger)",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": ["B2-13"],
+  "note": "P1: a parallel cousin has the sibling term; the cousin's age compared with the ego chooses it. D15 confirmed the table; whether the age compares with the speaker is B2-13. Speaker \"any\" is not asked for a woman (B2-08). The use value of each term is a working value: no batch has asked about it yet, so no evidence covers kin-use (B2-16).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "D15",
+        "reviewer": "ns-1",
+        "covers": ["kin-term"],
+        "targets": ["F.B.D", "M.Z.D"],
+        "revision": 1
+      }
+    ],
+    "reopened": []
+  },
+  "revision": 1
+}

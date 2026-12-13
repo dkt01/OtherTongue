@@ -8,8 +8,8 @@ description: Collect evidence for a phase gate (G0–G6), get the skeptic's case
 The human decides the gate. This skill gives the human the evidence in one page.
 
 ## 1. Find the gate and its phase
-1. `bd list --label gate --label phase-<n> --json` → the gate bead. `bd show <gate-id>` → acceptance criteria.
-2. Find the phase epic (the bead the gate depends on). `bd show <epic-id>`.
+1. `bd list --label gate --label phase-<n> --json` → the gate bead. `node scripts/bead.mjs <gate-id>` → acceptance criteria.
+2. Find the phase epic (the bead the gate depends on). `node scripts/bead.mjs <epic-id>`.
 3. List the epic's children and their status: `bd list --parent <epic-id> --all`.
 
 ## 2. Collect evidence for each criterion
@@ -18,7 +18,7 @@ For each acceptance criterion of the gate, find hard evidence:
 - passing CI on `main` (`gh run list --branch main --limit 5`),
 - documents (ADRs with status Accepted, spike reports, review sheets with answers),
 - test results, screenshots, measured numbers (performance, bundle size),
-- human answers recorded in beads (`bd show`) or files.
+- human answers recorded in beads (`node scripts/bead.mjs <id>`) or files.
 
 Mark each criterion **MET** (with links), **NOT MET** (with what is missing), or **PARTLY MET**.
 
@@ -30,7 +30,7 @@ Also list:
 Check the docs. Use the table under hard rule 9 in `docs/factory.md`. Each document due by this gate or an earlier gate must exist. It must match the current commands, settings and CI jobs. If a due document is missing or out of date, mark it **NOT MET**. Put the result in a "Documentation" section of the report.
 
 ## 3. Case against advancing
-Run the `skeptic` agent:
+Run the `skeptic` agent. Set the Agent tool `description` to `<gate-bead> gate r<N> skeptic` ([format](../../../docs/building.md#subagent-description-format)):
 
 ```
 Gate G<n> check. Read docs/gates/G<n>-report.md (draft) and the beads it lists.

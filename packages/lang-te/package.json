@@ -6,7 +6,9 @@
   "type": "module",
   "exports": {
     "./text": "./src/text.ts",
-    "./akshara": "./src/akshara.ts"
+    "./akshara": "./src/akshara.ts",
+    "./kinpath": "./src/kinpath.ts",
+    "./kinship": "./src/kinship.ts"
   },
   "scripts": {
     "check": "tsc -p . && tsc -p tsconfig.test.json",
@@ -14,7 +16,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "rolldown": "^1.3.4",
+    "rolldown": "^1.4.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },

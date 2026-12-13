@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-sorry-ravi-garu",
+  "language": "te",
+  "script": "క్షమించండి రవిగారు.",
+  "romanization_iso15919": "kṣamiṁcaṁḍi ravigāru.",
+  "romanization_casual": ["kshaminchandi ravigaaru", "kshaminchandi ravigaru"],
+  "translation_en": "I'm sorry, Ravi (said with respect).",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Courtesy & apologies",
+      "supports": ["existence", "meaning"],
+      "note": "For the apology word."
+    },
+    {
+      "source": "te-src-wikt-garu",
+      "locator": "Telugu entry",
+      "supports": ["existence"],
+      "note": "For the respect word after a name. The whole line and the register are agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-sorry-line", "pending-les-garu-name"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

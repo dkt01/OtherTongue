@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-vowel-length-pairs",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Here are two pairs of short and long vowels. The letter ee is the long partner of the letter i from the last lesson. The letter oo is the long partner of the letter u. Hold a long vowel longer than its short partner. A phone voice that says one letter alone may not make the length clear. So no question about these new letters asks you to choose between a short vowel and its long partner by sound.",
+  "items": ["te-akshara-i", "te-akshara-ii", "te-akshara-u", "te-akshara-uu"],
+  "sources": [
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Vowels: short and long vowels",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-vowel-length-note"],
+  "note": "The sentences about the phone voice come from a device test, not from the source (bead OtherTongue-6l7.199). Change them when letter audio makes length audible.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

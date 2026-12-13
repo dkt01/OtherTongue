@@ -11,6 +11,14 @@ export const PACK_SCHEMA_VERSION = 1;
 export const MIN_APP_VERSION = '0.1.0';
 /** A pack file must be smaller than this (ADR-0002 "Content packs" item 16). */
 export const MAX_PACK_BYTES = 2 * 1024 * 1024;
+/**
+ * The limits of the manifest and of its file list. A pack can be this large, but not larger. The
+ * app has the same numbers (`apps/web/src/lib/packs/limits.ts`, which says where they come from),
+ * and a test compares them.
+ */
+export const MAX_MANIFEST_BYTES = 2 * 1024 * 1024;
+export const MAX_PACK_FILES = 4096;
+export const MAX_ASSET_BYTES = 64 * 1024 * 1024;
 /** ADR-0002 "Content packs" item 15. */
 export const ITEM_ID = /^[a-z0-9-]{1,64}$/;
 

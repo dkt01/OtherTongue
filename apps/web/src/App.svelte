@@ -1,51 +1,217 @@
 <script lang="ts">
-  import { tick } from 'svelte';
-  import { graphemes } from './lib/telugu';
+  import { untrack } from 'svelte';
+  import type { Failure } from './lib/auth/api';
+  import { getAuth } from './lib/auth/auth.svelte';
+  import ForgotPassword from './lib/auth/ForgotPassword.svelte';
+  import Recover from './lib/auth/Recover.svelte';
+  import RecoveryCodes from './lib/auth/RecoveryCodes.svelte';
+  import { takeResetToken } from './lib/auth/reset';
+  import ResetPassword from './lib/auth/ResetPassword.svelte';
+  import { accountScreen, isAccountPath } from './lib/auth/screens';
+  import SignIn from './lib/auth/SignIn.svelte';
+  import SignUp from './lib/auth/SignUp.svelte';
+  import Home from './lib/path/Home.svelte';
+  import {
+    homePath,
+    lessonPath,
+    parseHomePath,
+    RESET_PATH,
+    SETTINGS_PATH,
+    SIGN_IN_PATH,
+    type HomeRoute,
+    type Tab,
+  } from './lib/path/routes';
+  import SettingsScreen from './lib/settings/SettingsScreen.svelte';
 
-  const word = 'అమ్మ';
-  const parts = graphemes(word);
-
-  // The only route besides home. The learning path (bead OtherTongue-6l7.68) will link to it.
   const LESSON_PATH = /^\/lesson\/([a-z0-9-]{1,64})\/?$/;
   const lessonInPath = () => LESSON_PATH.exec(location.pathname)?.[1] ?? null;
+  const auth = getAuth();
+  let path = $state(location.pathname);
   let lessonId = $state(lessonInPath());
-  let homeHeading = $state<HTMLElement>();
+  /** The home page now, or the one that a lesson goes back to. */
+  let route = $state.raw(parseHomePath(location.pathname));
+  /** The page before goes away with the focused control, so the new one must take the focus. */
+  let returned = $state(false);
+  /** The username that the sign-in form starts with, from the sign-up form. */
+  let prefill = $state('');
+  /** Why the learner must sign in after a sign-up. The sign-in page says it. */
+  let problem = $state.raw<Failure | undefined>(undefined);
+  /** The token of a mailed reset link. It leaves the address before the app shows a page. */
+  const tokenFromAddress = () => (location.pathname === RESET_PATH ? takeResetToken() : null);
+  let resetToken = $state(tokenFromAddress());
 
-  /** The lesson goes away with the focused control, so the focus moves to the home heading. */
-  async function showHome() {
+  /** The form that shows in place of the page, or `null`. */
+  const authForm = $derived(accountScreen(path, auth.status, auth.expired));
+
+  // A signed-in person with a session has nothing to do on the account form paths, except the
+  // mailed link. After a sign-out on Settings, the next person starts at home.
+  $effect(() => {
+    const signedIn = auth.status === 'signedIn' && !authForm;
+    const leave =
+      (signedIn && isAccountPath(path)) || (auth.status === 'signedOut' && path === SETTINGS_PATH);
+    if (leave) untrack(() => goHome());
+  });
+
+  /** Marks a history entry that has the list before it. */
+  const FROM_LIST = 'otFromList';
+
+  /** To a page that is not a home page or a lesson. */
+  function go(to: string, username = '', why?: Failure) {
+    returned = true;
+    prefill = username;
+    problem = why;
+    // "Back to the app" goes to the lesson list.
+    if (to === '/') route = parseHomePath(to);
+    history.pushState(null, '', to);
+    path = to;
     lessonId = null;
-    await tick();
-    homeHeading?.focus();
+  }
+
+  /** Replaces the history entry: "Back" must not come to a page that sends the learner here. */
+  function goHome() {
+    returned = true;
+    route = { tab: 'lessons', selected: null };
+    history.replaceState(null, '', homePath(route));
+    path = location.pathname;
+  }
+
+  function openTab(tab: Tab) {
+    navigate({ tab, selected: null });
+    returned = true;
+  }
+
+  /**
+   * After a sign-in or a sign-up. A path to a page stays, for example a lesson. The effect above
+   * leaves the sign-in and sign-up paths.
+   */
+  function signedIn() {
+    returned = true;
+    prefill = '';
+    problem = undefined;
+    lessonId = lessonInPath();
+    route = parseHomePath(location.pathname);
+  }
+
+  function navigate(to: HomeRoute) {
+    const fromList = to.selected !== null && route.selected === null;
+    history.pushState(fromList ? { [FROM_LIST]: true } : null, '', homePath(to));
+    path = location.pathname;
+    route = to;
+  }
+
+  /** "Back to list" on a phone. It goes back in the history if the list is there. */
+  function backToList() {
+    if (history.state?.[FROM_LIST]) {
+      history.back();
+      return;
+    }
+    const to = { tab: route.tab, selected: null };
+    history.replaceState(null, '', homePath(to));
+    route = to;
+  }
+
+  function openLesson(id: string) {
+    history.pushState(null, '', lessonPath(id));
+    path = location.pathname;
+    lessonId = id;
+  }
+
+  function showHome() {
+    returned = true;
+    lessonId = null;
   }
 
   function closeLesson() {
-    history.replaceState(null, '', '/');
-    void showHome();
+    history.replaceState(null, '', homePath(route));
+    path = location.pathname;
+    showHome();
+  }
+
+  /** After the codes of a new account. With no session, the learner signs in first. */
+  function leaveCodes() {
+    const account = auth.newAccount;
+    auth.dismissCodes();
+    if (auth.status === 'signedIn') signedIn();
+    else go(SIGN_IN_PATH, account?.username, account?.problem);
+  }
+
+  /** After a new password from the mailed link: the link is spent. */
+  function passwordSet() {
+    resetToken = null;
+    goHome();
   }
 
   /** Back and forward between the home screen and a lesson. The player handles its own steps. */
   function followAddress() {
+    const before = path;
+    problem = undefined;
+    // A second mailed link in the same tab changes only the fragment.
+    resetToken = tokenFromAddress() ?? resetToken;
+    path = location.pathname;
+    if (path === SETTINGS_PATH || isAccountPath(path)) {
+      returned = true;
+      lessonId = null;
+      return;
+    }
     const id = lessonInPath();
-    if (id === lessonId) return;
-    if (id) lessonId = id;
-    else void showHome();
+    if (id) {
+      lessonId = id;
+      return;
+    }
+    route = parseHomePath(location.pathname);
+    if (lessonId || before !== path) showHome();
   }
 
-  const focusOnShow = (node: HTMLElement) => node.focus();
+  /** The error screen of the player file: it names the page and takes the focus. */
+  function showLoadError(heading: HTMLElement) {
+    document.title = 'We could not load this lesson - Other Tongue';
+    heading.focus();
+  }
 </script>
 
 <svelte:window onpopstate={followAddress} />
 
-{#if lessonId}
+{#if auth.status === 'loading'}
+  <main class="fallback"><p role="status">Loading…</p></main>
+{:else if auth.status === 'error'}
+  <main class="fallback">
+    <h1>We could not open the app.</h1>
+    <p role="alert">The browser did not give the app its saved data. Try again.</p>
+    <div class="actions">
+      <button type="button" onclick={() => location.reload()}>Try again</button>
+    </div>
+  </main>
+{:else if auth.newAccount}
+  <RecoveryCodes codes={auth.newAccount.codes} ondone={leaveCodes} />
+{:else if authForm === 'signUp'}
+  <SignUp focusOnShow={returned} onnavigate={go} ondone={signedIn} />
+{:else if authForm === 'signIn'}
+  <SignIn {prefill} {problem} focusOnShow={returned} onnavigate={go} ondone={signedIn} />
+{:else if authForm === 'recover'}
+  <Recover focusOnShow={returned} onnavigate={go} ondone={signedIn} />
+{:else if authForm === 'forgot'}
+  <ForgotPassword focusOnShow={returned} onnavigate={go} />
+{:else if authForm === 'reset'}
+  {#key resetToken}
+    <ResetPassword token={resetToken} focusOnShow={returned} onnavigate={go} ondone={passwordSet} />
+  {/key}
+{:else if path === SETTINGS_PATH}
+  <SettingsScreen
+    focusOnShow={returned}
+    onnavigate={go}
+    ontab={openTab}
+    onsignout={() => (returned = true)}
+  />
+{:else if lessonId}
   <!-- The player, the engine and the Telugu answer rules load only for a lesson. -->
   {#key lessonId}
     {#await import('./lib/player/LessonPlayer.svelte')}
-      <main><p role="status">Loading lesson…</p></main>
+      <main class="fallback"><p role="status">Loading lesson…</p></main>
     {:then { default: LessonPlayer }}
       <LessonPlayer {lessonId} onexit={closeLesson} />
     {:catch}
-      <main>
-        <h1 tabindex="-1" use:focusOnShow>We could not load this lesson.</h1>
+      <main class="fallback">
+        <h1 tabindex="-1" use:showLoadError>We could not load this lesson.</h1>
         <p role="alert">Connect to the internet, then try again.</p>
         <div class="actions">
           <button type="button" onclick={() => location.reload()}>Try again</button>
@@ -55,20 +221,18 @@
     {/await}
   {/key}
 {:else}
-  <main>
-    <h1 tabindex="-1" bind:this={homeHeading}>Other Tongue</h1>
-    <p>Learn real-world Telugu. This is the Phase 0 app shell.</p>
-    <p>
-      <span lang="te">{word}</span> (amma, "mother") has {parts.length} written units:
-      {#each parts as part, i (i)}
-        <span lang="te" class="unit">{part}</span>
-      {/each}
-    </p>
-  </main>
+  <Home
+    {route}
+    focusOnShow={returned}
+    onnavigate={navigate}
+    onback={backToList}
+    onopen={openLesson}
+    onsettings={() => go(SETTINGS_PATH)}
+  />
 {/if}
 
 <style>
-  main {
+  .fallback {
     max-width: 40rem;
     margin: 0 auto;
     padding: 1.5rem;
@@ -88,13 +252,8 @@
     background: var(--bg);
     min-height: 44px;
     padding: 0.375rem 0.875rem;
-    border: 1px solid currentColor;
-    border-radius: 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
     cursor: pointer;
-  }
-  .unit {
-    padding: 0 0.25rem;
-    border-bottom: 2px solid currentColor;
-    margin-right: 0.25rem;
   }
 </style>

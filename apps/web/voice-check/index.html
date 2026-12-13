@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- connect-src 'none': this page cannot send data with fetch, XHR, beacons or sockets. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="stylesheet" href="./style.css" />
+    <title>Telugu voice check (Other Tongue test page)</title>
+  </head>
+  <body>
+    <main>
+      <h1>Telugu device voice check</h1>
+      <p>
+        A test page for the Other Tongue project. It checks if this phone can speak Telugu. It sends
+        no data. A voice marked "online" can send the test words to the company that makes the
+        voice.
+      </p>
+      <noscript><p>This page needs JavaScript.</p></noscript>
+      <p id="mode"></p>
+      <p id="offline-status" role="status">Saving this page for offline use…</p>
+
+      <section aria-labelledby="voices-heading">
+        <h2 id="voices-heading">1. Voices</h2>
+        <p id="voice-status" class="notice" role="status">Looking for voices…</p>
+        <p id="voice-choice" hidden>
+          <label for="voice-select">Telugu voice to use</label>
+          <select id="voice-select"></select>
+        </p>
+        <p><button type="button" id="check-voices">Check voices again</button></p>
+        <h3 id="voice-count">All voices on this device</h3>
+        <div class="scroll" role="region" aria-labelledby="voice-count" tabindex="0">
+          <table aria-labelledby="voice-count">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Language</th>
+                <th scope="col">On device (localService)</th>
+                <th scope="col">Default</th>
+                <th scope="col">Telugu</th>
+              </tr>
+            </thead>
+            <tbody id="voice-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="items-heading">
+        <h2 id="items-heading">2. Listen</h2>
+        <p>Turn the sound up. On an iPhone, also turn silent mode off.</p>
+        <div class="controls">
+          <button type="button" id="speak-all">Speak all</button>
+          <button type="button" id="stop">Stop</button>
+          <p id="speak-status" role="status"></p>
+        </div>
+        <h3>Letters</h3>
+        <ul id="letters"></ul>
+        <h3>Words</h3>
+        <ul id="words"></ul>
+        <h3>Lines</h3>
+        <ul id="lines"></ul>
+      </section>
+
+      <section aria-labelledby="report-heading">
+        <h2 id="report-heading">3. Report</h2>
+        <p>
+          <label for="os-version">Phone OS version. Please type it from the phone settings.</label>
+          <input id="os-version" type="text" autocomplete="off" />
+        </p>
+        <p><button type="button" id="copy">Copy report</button></p>
+        <p id="copy-status" role="status"></p>
+        <p id="report-box" hidden>
+          <label for="report">Report text</label>
+          <textarea id="report" rows="12" readonly></textarea>
+        </p>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

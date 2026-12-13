@@ -5,7 +5,7 @@
   "language": "te",
   "script": "పదకొండు",
   "romanization_iso15919": "padakoṁḍu",
-  "romanization_casual": ["padakondu"],
+  "romanization_casual": ["padakondu", "padhakondu"],
   "gloss_en": ["eleven"],
   "part_of_speech": "numeral",
   "register": "neutral",
@@ -22,6 +22,12 @@
       "locator": "Numbers.md, row 11",
       "supports": ["existence", "meaning", "form"],
       "note": "Seed spelling: Padakondu."
+    },
+    {
+      "source": "te-src-wikt-padakondu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "The numeral 11."
     }
   ],
   "questions": [],
@@ -30,7 +36,13 @@
     "reviewer": null,
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-padakondu"],
+        "revision": 2
+      }
+    ]
   },
-  "revision": 1
+  "revision": 2
 }

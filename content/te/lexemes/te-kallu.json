@@ -3,11 +3,38 @@
   "type": "lexeme",
   "id": "te-kallu",
   "language": "te",
-  "script": "కళ్ళు",
-  "romanization_iso15919": "kaḷḷu",
-  "romanization_casual": ["kallu"],
-  "gloss_en": ["eyes"],
+  "script": "కన్ను",
+  "romanization_iso15919": "kannu",
+  "romanization_casual": ["kannu"],
+  "search_spellings": ["kanu"],
+  "gloss_en": ["eye"],
   "part_of_speech": "noun",
+  "forms": [
+    {
+      "id": "te-kallu-plural",
+      "kind": "plural",
+      "features": {
+        "number": "pl"
+      },
+      "script": "కళ్ళు",
+      "romanization_iso15919": "kaḷḷu",
+      "romanization_casual": ["kallu"],
+      "gloss_en": ["eyes"],
+      "accepted_spellings": ["కళ్లు"]
+    },
+    {
+      "id": "te-kallu-oblique",
+      "kind": "oblique",
+      "features": {
+        "case": "obl",
+        "number": "sg"
+      },
+      "script": "కంటి",
+      "romanization_iso15919": "kaṁṭi",
+      "romanization_casual": ["kanti"],
+      "gloss_en": ["eye (before another noun or an ending)"]
+    }
+  ],
   "register": "neutral",
   "regions": [],
   "region_notes": null,
@@ -18,15 +45,71 @@
       "locator": "Body Parts.md, row Eye",
       "supports": ["existence", "form", "meaning"],
       "note": "Copied as received. Seed spelling: Kallu."
+    },
+    {
+      "source": "te-src-wikt-kannu",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Eye. Plurals కన్నులు, కండ్లు, కళ్ళు and కళ్లు. Derived words start with కంటి."
+    },
+    {
+      "source": "te-src-tewikt-kannu",
+      "locator": "Meaning and plural sections",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Plurals కండ్లు, కళ్ళు and కనులు."
     }
   ],
-  "note": "Seed script is the plural (eyes). Batch 1 B1 confirmed: one eye is కన్ను. Bead i3w.4 adds the singular and moves this plural to a form.",
+  "note": "Batch 1 B1: one eye is కన్ను and కళ్ళు is the plural. The seed row has the plural only. \"kanu\" is search only, because it is also a spelling of the verb కను (ADR-0008 section 15.1).",
+  "questions": ["pending-other-plural-eye"],
   "verification": {
     "state": "draft",
     "reviewer": null,
     "promoted_by": null,
-    "evidence": [],
-    "reopened": []
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "B1",
+        "reviewer": "ns-1",
+        "covers": ["script", "meaning", "forms"],
+        "targets": ["te-kallu-plural"],
+        "revision": 2
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "script",
+        "revision": 2
+      },
+      {
+        "aspect": "meaning",
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-kallu"],
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-kallu-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-kallu-plural"],
+        "revision": 2
+      },
+      {
+        "aspect": "romanization",
+        "targets": ["te-kallu-oblique"],
+        "revision": 3
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-kallu-plural", "te-kallu-oblique"],
+        "revision": 3
+      }
+    ]
   },
-  "revision": 1
+  "revision": 3
 }

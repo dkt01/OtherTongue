@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "kin-rule",
+  "id": "te-kin-open-female-ybw",
+  "language": "te",
+  "paths": ["yB.W"],
+  "speaker": "female",
+  "rel_age_to_speaker": "any",
+  "terms": [],
+  "candidates": ["te-maradhalu"],
+  "basis": "open",
+  "sources": [
+    {
+      "source": "te-src-seed-relationships",
+      "locator": "Relationships.md, row Sister-in-law (younger)",
+      "supports": ["existence"]
+    }
+  ],
+  "questions": ["B2-07"],
+  "note": "D9 gives మరదలు for a man. A woman's term is open (B2-07).",
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

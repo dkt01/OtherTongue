@@ -9,3 +9,7 @@ const segmenter = new Intl.Segmenter('te', { granularity: 'grapheme' });
 export function graphemes(text: string): string[] {
   return Array.from(segmenter.segment(text), (s) => s.segment);
 }
+
+/** The `lang` of a text that can be in Telugu script, for example a username. */
+export const teluguLang = (text: string): 'te' | undefined =>
+  /\p{Script=Telugu}/u.test(text) ? 'te' : undefined;

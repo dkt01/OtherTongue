@@ -25,11 +25,11 @@ cd OtherTongue
 npm install
 pre-commit install
 npm run doctor                  # checks that your tools are ready
-cargo run -p othertongue-api    # API on http://127.0.0.1:8080 (needs PostgreSQL first, see below)
+cargo run -p othertongue-api    # API on http://127.0.0.1:8080 (needs PostgreSQL, OT_DATABASE_URL_FILE and OT_PUBLIC_ORIGIN)
 npm run dev:web                 # web app on http://localhost:5173 (in a second terminal)
 ```
 
-The API needs a PostgreSQL database: [docs/building.md, "Database"](docs/building.md#database).
+The API needs a PostgreSQL database and two settings, `OT_DATABASE_URL_FILE` and `OT_PUBLIC_ORIGIN`: [docs/building.md, "Database"](docs/building.md#database).
 
 | To do this | Read |
 |---|---|
@@ -56,4 +56,4 @@ AI agents do most of the work. Each agent has one role (builder, reviewer, desig
 
 ## License
 
-Code: [BSD 3-Clause](LICENSE). Language content in `content/`: [CC BY-SA 4.0](content/LICENSE), with the credit text and exceptions in [`content/NOTICE.md`](content/NOTICE.md) ([ADR-0007](docs/adr/0007-content-licence-and-source-use.md)). The raw seed lists in `content/seed/raw/` are under CC BY-SA 4.0 with the speaker's written permission; see [`content/seed/raw/README.txt`](content/seed/raw/README.txt). Fonts in `apps/web/public/fonts/`: SIL Open Font License 1.1, not BSD; see the `NOTICE.txt` and `OFL.txt` next to each font ([ADR-0003](docs/adr/0003-telugu-fonts.md)).
+Code: [BSD 3-Clause](LICENSE). Language content in `content/`: [CC BY-SA 4.0](content/LICENSE), with the credit text and exceptions in [`content/NOTICE.md`](content/NOTICE.md) ([ADR-0007](docs/adr/0007-content-licence-and-source-use.md)). The raw seed lists in `content/seed/raw/` are under CC BY-SA 4.0 with the speaker's written permission; see [`content/seed/raw/README.txt`](content/seed/raw/README.txt). Fonts in `apps/web/public/fonts/`: SIL Open Font License 1.1, not BSD; see the `NOTICE.txt` and `OFL.txt` next to each font ([ADR-0003](docs/adr/0003-telugu-fonts.md)). The breached-password list in `apps/api/data/` is made from a SecLists file under the MIT licence, not the BSD 3-Clause licence of the code; see [`apps/api/data/NOTICE.txt`](apps/api/data/NOTICE.txt).

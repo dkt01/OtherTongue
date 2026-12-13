@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-ok-bye-now",
+  "language": "te",
+  "script": "సరే, ఉంటాను.",
+  "romanization_iso15919": "sarē, uṁṭānu.",
+  "romanization_casual": ["sare untaanu", "sare untanu"],
+  "translation_en": "OK, I'll be going now. Bye.",
+  "register": "colloquial",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-eemaata-kaalarekha",
+      "locator": "Story dialogue: a friend takes leave at an airport",
+      "supports": ["existence"],
+      "note": "For the leave-taking word. The story puts other words around it. The line with the OK word is agent knowledge."
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Courtesy & apologies",
+      "supports": ["existence"],
+      "note": "For the OK word."
+    }
+  ],
+  "questions": ["pending-les-ok-bye", "pending-grt-untanu-phone"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

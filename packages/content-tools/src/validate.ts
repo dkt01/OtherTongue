@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { readBase } from './base.ts';
 import { loadBatches } from './batches.ts';
+import { checkBatchFiles } from './check-batch-files.ts';
 import { checkChanges } from './check-changes.ts';
 import { checkIds } from './check-ids.ts';
 import { checkKin } from './check-kin.ts';
+import { checkQuestions } from './check-questions.ts';
 import { checkRefs } from './check-refs.ts';
 import { checkSources, findQuoteKey } from './check-sources.ts';
 import { checkText } from './check-text.ts';
@@ -31,6 +34,7 @@ import type {
   Track,
   Unit,
 } from './records.ts';
+import { checkAudio } from './audio/check-audio.ts';
 import { checkAkshara } from './check-akshara.ts';
 import { checkCourse } from './check-course.ts';
 import { checkLessons } from './check-lessons.ts';
@@ -53,8 +57,15 @@ export interface ValidateOptions {
   base?: string;
   /** The git working folder in which `base` is read. Default: `root`. */
   gitDir?: string;
+  /**
+   * The git working folder in which rule 4.8.7 of ADR-0009 looks for audio files outside `spikes/`.
+   * Without it, that rule is skipped.
+   */
+  repoDir?: string;
   /** Folder of the schema migration scripts. Default: `packages/content-tools/migrations`. */
   migrationsDir?: string;
+  /** Folder of the spec documents that question IDs name. Default: `docs/specs` of this repository. */
+  specsDir?: string;
 }
 
 export interface ValidateResult {
@@ -70,6 +81,8 @@ export interface ValidateResult {
   /** The commit of `base`, if the base rules ran. */
   baseCommit?: string;
 }
+
+const SPECS_DIR = fileURLToPath(new URL('../../../docs/specs', import.meta.url));
 
 /** Find `\uXXXX` escapes of code points above U+007F in raw JSON text (ADR-0008 section 1, rule 3). */
 export function findUnicodeEscapes(raw: string): string[] {
@@ -335,11 +348,14 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
   checkText(corpus, report);
   checkKin(corpus, report);
   checkVerification(corpus, report);
+  checkQuestions(corpus, opts.specsDir ?? SPECS_DIR, report);
   checkSources(corpus, report);
   checkAkshara(corpus, report);
   checkCourse(corpus, report);
   checkLessons(corpus, report);
   if (base) checkChanges(corpus, shipped, base, report, opts.migrationsDir);
+  if (base) checkBatchFiles(opts.root, set, base, report);
+  checkAudio({ root: opts.root, corpus, batches: set, report, base, repoDir: opts.repoDir });
   errors.push(...report.errors);
 
   return {

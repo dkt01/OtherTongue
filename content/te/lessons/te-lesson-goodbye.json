@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "type": "lesson",
+  "id": "te-lesson-goodbye",
+  "language": "te",
+  "strand": "speech",
+  "title_en": "Goodbye and take care",
+  "new_items": ["te-vellostanu", "te-sare", "te-jagratta"],
+  "steps": [
+    {
+      "kind": "present",
+      "items": ["te-vellostanu", "te-sare", "te-jagratta"],
+      "say_aloud": true
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-vellostanu",
+        "answer": "gloss",
+        "choices": ["te-sare", "te-jagratta"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-sare",
+        "prompt": "romanization",
+        "answer": "gloss",
+        "choices": ["te-jagratta", "te-vellostanu"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "recognition",
+        "target": "te-jagratta",
+        "prompt": "gloss",
+        "answer": "romanization",
+        "choices": ["te-vellostanu", "te-sare"]
+      }
+    },
+    {
+      "kind": "present",
+      "items": ["te-ex-leaving-polite", "te-ex-ok-take-care"],
+      "say_aloud": true
+    },
+    { "kind": "note", "note": "te-note-goodbye" },
+    {
+      "kind": "quiz",
+      "quiz": {
+        "type": "listening",
+        "target": "te-ex-ok-take-care",
+        "answer": "gloss",
+        "choices": ["te-ex-leaving-polite", "te-ex-thank-you-polite"]
+      }
+    },
+    {
+      "kind": "quiz",
+      "quiz": { "type": "recall", "target": "te-vellostanu", "prompt": "gloss" }
+    },
+    { "kind": "quiz", "quiz": { "type": "recall", "target": "te-sare", "prompt": "gloss" } },
+    { "kind": "quiz", "quiz": { "type": "recall", "target": "te-jagratta", "prompt": "gloss" } }
+  ]
+}

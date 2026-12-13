@@ -3,21 +3,33 @@
 //! The router lives here, separate from `main.rs`, so tests can call it
 //! in memory without a network socket.
 
+pub mod app_build;
+pub mod auth;
+pub mod cli;
+pub mod client_ip;
 pub mod config;
 pub mod db;
 pub mod error;
 pub mod extract;
 pub mod mail;
+mod origin;
+pub mod review;
 mod routes;
 pub mod state;
+pub mod sync;
+mod window;
 
 use std::any::Any;
+use std::net::SocketAddr;
 
 use axum::{
     Router,
     extract::{DefaultBodyLimit, Request},
+    http::{HeaderValue, header},
+    middleware::{self, Next},
     response::{IntoResponse, Response},
 };
+use tokio::net::TcpListener;
 use tower_http::{catch_panic::CatchPanicLayer, trace::TraceLayer};
 
 use crate::error::ApiError;
@@ -32,16 +44,64 @@ pub fn app(state: AppState) -> Router {
     finish(router, state)
 }
 
+/// Serve the application on `listener` until `shutdown` resolves. Each
+/// request gets the address of its TCP peer, which the rate limits need
+/// (`docs/specs/auth.md` section 6.1).
+pub async fn serve(
+    listener: TcpListener,
+    state: AppState,
+    shutdown: impl Future<Output = ()> + Send + 'static,
+) -> std::io::Result<()> {
+    let service = app(state).into_make_service_with_connect_info::<SocketAddr>();
+    axum::serve(listener, service)
+        .with_graceful_shutdown(shutdown)
+        .await
+}
+
 /// Add the fallbacks, the layers and the state that every route gets.
 fn finish(router: Router<AppState>, state: AppState) -> Router {
     router
         .fallback(|| async { ApiError::NotFound })
         .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
+        // A later layer is outside an earlier one, so it runs first. The panic
+        // and trace layers are outside the `Origin` check, so a panic or a log
+        // line in it is handled like one in a handler. Add other request checks
+        // here for the same reason.
+        .layer(middleware::from_fn_with_state(
+            state.public_origin.clone(),
+            origin::require_same_origin,
+        ))
         // Inside the trace layer, so the log of a panic has the request span.
         .layer(CatchPanicLayer::custom(panic_response))
         .layer(TraceLayer::new_for_http().make_span_with(path_only_span))
+        // Outside the panic layer, so a `500` gets the header too. The app
+        // build refusal does not reach it and sets the header itself.
+        .layer(middleware::from_fn(no_store_under_api))
+        // The app build check is the last layer, so it runs before
+        // authentication, the `Origin` check and body parsing (ADR-0015
+        // section 4, rule 6). It is outside the trace layer on purpose: no
+        // request span exists here, so its log line cannot hold the method or
+        // the path (rule 7). Do not add a layer after it.
+        .layer(middleware::from_fn_with_state(
+            state.min_app_build,
+            app_build::require_current_build,
+        ))
         .with_state(state)
+}
+
+/// `Cache-Control: no-store` on each response under `/api/`, also an error
+/// (`docs/specs/auth.md` section 5.11, rule 2). It replaces a value of the
+/// handler, so the response has one. Caddy adds the security headers (rule 3).
+async fn no_store_under_api(request: Request, next: Next) -> Response {
+    let under_api = request.uri().path().starts_with("/api/");
+    let mut response = next.run(request).await;
+    if under_api {
+        response
+            .headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    response
 }
 
 /// Replace the default panic hook, which writes the panic message to stderr.
@@ -81,9 +141,13 @@ pub(crate) mod tests {
     use http_body_util::BodyExt;
     use tower::ServiceExt;
 
+    /// The origin of the app in tests.
+    pub(crate) const ORIGIN: &str = "https://app.example.test";
+
     /// State with a pool that never connects, for routes that do not use the database.
     pub(crate) fn state() -> AppState {
         AppState::new(sqlx::PgPool::connect_lazy("postgres://localhost/unused").unwrap())
+            .with_public_origin(ORIGIN)
     }
 
     async fn send(state: AppState, method: Method, path: &str) -> Response {
@@ -131,7 +195,25 @@ pub(crate) mod tests {
         assert_eq!(document["info"]["title"], "Other Tongue API");
         assert_eq!(document["info"]["version"], env!("CARGO_PKG_VERSION"));
         let paths: Vec<&String> = document["paths"].as_object().unwrap().keys().collect();
-        assert_eq!(paths, ["/api/health", "/api/openapi.json"]);
+        assert_eq!(
+            paths,
+            [
+                "/api/health",
+                "/api/openapi.json",
+                "/api/v1/auth/email",
+                "/api/v1/auth/email/verify",
+                "/api/v1/auth/login",
+                "/api/v1/auth/logout",
+                "/api/v1/auth/recover",
+                "/api/v1/auth/recovery-codes",
+                "/api/v1/auth/reset/confirm",
+                "/api/v1/auth/reset/request",
+                "/api/v1/auth/session",
+                "/api/v1/auth/signup",
+                "/api/v1/review/terms",
+                "/api/v1/sync/events"
+            ]
+        );
     }
 
     #[tokio::test]

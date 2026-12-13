@@ -1,15 +1,19 @@
+import { fileURLToPath } from 'node:url';
 import { defaultClientConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
+import { buildNumber } from './build-number.ts';
 import { workboxOptions } from './src/lib/pwa/workbox';
 
 export default defineConfig({
   plugins: [
     svelte(),
     VitePWA({
-      // Until the app has an update prompt, update silently on next load.
-      registerType: 'autoUpdate',
+      // A new version waits until the user taps "Reload" (ADR-0002). The app registers the
+      // service worker itself: src/lib/pwa/update.svelte.ts.
+      registerType: 'prompt',
+      injectRegister: false,
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Other Tongue',
@@ -39,6 +43,11 @@ export default defineConfig({
       workbox: workboxOptions,
     }),
   ],
+  // The API client sends it as OT-App-Build (packages/api-client/src/runtime-config.ts). The
+  // dev server and the tests need it too. It fails in a shallow clone.
+  define: {
+    __APP_BUILD__: JSON.stringify(buildNumber(fileURLToPath(new URL('.', import.meta.url)))),
+  },
   build: {
     // scripts/check-bundle-size.mjs reads the manifest to find the initial chunks.
     manifest: true,
@@ -50,7 +59,7 @@ export default defineConfig({
     proxy: { '/api': process.env.OT_API_URL ?? 'http://127.0.0.1:8080' },
   },
   test: {
-    include: ['src/**/*.test.ts', 'e2e/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'e2e/**/*.test.ts', 'voice-check/*.test.ts'],
     // Tests run in happy-dom, which provides the DOM.
     environment: 'happy-dom',
   },

@@ -16,6 +16,10 @@ export const workboxOptions = {
   // These file names have a content hash. With no cache-busting, the precache can reuse the
   // browser's HTTP cache and does not download the font a second time on the first visit.
   dontCacheBustURLsMatching: /^assets\/|\.[0-9a-f]{8}\.woff2$/,
+  // The worker of a first visit takes the open page at once, so that a lesson also opens if the
+  // network goes away. A later version waits for the "Reload" button (update.svelte.ts), so
+  // `skipWaiting` is not set.
+  clientsClaim: true,
   // A navigation to any app path gets the app shell, also with no network.
   navigateFallback: 'index.html',
   // The API is not the app: a navigation there must reach the server. Matched against path + query.

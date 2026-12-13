@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "type": "lexeme",
+  "id": "te-okati",
+  "language": "te",
+  "script": "ఒకటి",
+  "romanization_iso15919": "okaṭi",
+  "romanization_casual": ["okati", "okathi"],
+  "gloss_en": ["one"],
+  "part_of_speech": "numeral",
+  "forms": [
+    {
+      "id": "te-okati-short",
+      "kind": "short",
+      "script": "ఒక",
+      "romanization_iso15919": "oka",
+      "romanization_casual": ["oka"],
+      "gloss_en": ["one", "a (before a noun)"]
+    }
+  ],
+  "register": "neutral",
+  "regions": [],
+  "region_notes": null,
+  "synonyms": ["te-okkati"],
+  "tags": ["numbers"],
+  "sources": [
+    {
+      "source": "te-src-wikt-okati",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning"],
+      "note": "One. Alternative form ఒక్కటి. Synonym of the adjective: ఒక."
+    },
+    {
+      "source": "te-src-wikt-oka",
+      "locator": "Telugu section",
+      "supports": ["existence", "meaning", "form"],
+      "note": "Adjective of ఒకటి. Alternative form ఒక్క."
+    }
+  ],
+  "note": "Not in the seed list, which has ఒక్కటి (te-okkati). Batch 1 C1: the two differ only by personal preference or pronunciation. Register is the default, not from the speaker. It is annotated with the seed numerals because batch 1 C1 pairs it with ఒక్కటి.",
+  "questions": ["pending-other-before-noun"],
+  "verification": {
+    "state": "draft",
+    "reviewer": null,
+    "promoted_by": null,
+    "evidence": [
+      {
+        "batch": "2026-12-05-seed-batch",
+        "item": "C1",
+        "reviewer": "ns-1",
+        "covers": ["meaning"],
+        "revision": 1
+      }
+    ],
+    "reopened": [
+      {
+        "aspect": "romanization",
+        "targets": ["te-okati", "te-okati-short"],
+        "revision": 2
+      },
+      {
+        "aspect": "forms",
+        "targets": ["te-okati-short"],
+        "revision": 2
+      }
+    ]
+  },
+  "revision": 2
+}

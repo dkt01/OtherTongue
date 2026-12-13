@@ -10,6 +10,7 @@
 | Dependency updates and advisories | [dependencies.md](dependencies.md) |
 | How to contribute | [../CONTRIBUTING.md](../CONTRIBUTING.md) |
 | Writing style (STE100) | [writing-guide.md](writing-guide.md) |
+| Write a review batch for the portal and email (columns, categories, answer texts, example rows) | [../.claude/skills/content-batch/SKILL.md](../.claude/skills/content-batch/SKILL.md) |
 | Send a review batch to the native speaker by email and read her reply | [review-email.md](review-email.md) |
 | Telugu romanization rules (ISO 15919 and casual spellings) | [specs/romanization.md](specs/romanization.md) |
 
@@ -17,10 +18,11 @@
 
 | Topic | Document |
 |---|---|
-| Configuration (all settings) | `configuration.md` (planned: bead OtherTongue-uei.7) |
-| Sign-in, sessions, email reset and roles | Decisions: [ADR-0004](adr/0004-authentication-and-sessions.md). Mail settings, limits and alerts: [building.md, Mail settings](building.md#mail-settings). All settings: `configuration.md` (planned: bead OtherTongue-uei.7) |
-| Deployment (Docker Compose, Caddy, TLS, backups) | [deploy.md](deploy.md) (a stub with the API image, DNS and network, DNS updater, email DNS and Caddy parts; the full guide is beads OtherTongue-uei.8 and OtherTongue-uei.59). Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md), [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (TLS at the front reverse proxy) |
-| Operations (upgrades, restore, certificates, incidents) | `operations.md` (planned: bead OtherTongue-tqm.1) |
+| Configuration (all settings) | [configuration.md](configuration.md) |
+| Sign-in, sessions, email reset and roles | Decisions: [ADR-0004](adr/0004-authentication-and-sessions.md). Alpha 1 tables, routes, error codes and rate limits: [specs/auth.md](specs/auth.md). Mail settings: [configuration.md, Mail](configuration.md#mail). Mail limits and alerts: [building.md, Mail limits and operations](building.md#mail-limits-and-operations). Breached-password list (source, licence, how to rebuild): [apps/api/data/README.md](../apps/api/data/README.md) |
+| Event sync API: the routes, the form of an event, rejection reasons, status codes and limits | Decisions: [ADR-0002](adr/0002-offline-storage-and-sync.md). Details: [specs/sync.md](specs/sync.md) |
+| Deployment (Docker Compose, Caddy, TLS, backups) | [deploy.md](deploy.md) (a stub with the API image, DNS and network, DNS updater, email DNS, Caddy, Compose stack and certificate (ACME client) parts; the full guide is beads OtherTongue-uei.8 and OtherTongue-uei.59). Decisions: [ADR-0005](adr/0005-hosting-deployment-and-tls.md), [ADR-0013](adr/0013-tls-at-the-front-reverse-proxy.md) (TLS at the front reverse proxy), [ADR-0014](adr/0014-publish-only-from-a-github-release.md) (publish images only from a GitHub release) |
+| Operations (upgrades, restore, certificates, incidents) | [operations.md](operations.md) (a stub with the database backup part (restore test, job update and errors) and notes on database migrations; the full runbook is bead OtherTongue-tqm.1) |
 
 ## Project and decisions
 
@@ -30,17 +32,25 @@
 | Architecture decisions | [adr/](adr/README.md) |
 | One-page decision record that comes before an ADR | [adr/decision-record-template.md](adr/decision-record-template.md) |
 | Spike reports | [spikes/](spikes/) |
+| Device voice check page: publish it and test the Telugu voice of a phone | [../apps/web/voice-check/README.md](../apps/web/voice-check/README.md) |
 | KB-0 keyboard device check: run steps and Android results (throwaway spike) | [../spikes/keyboard-input/README.md](../spikes/keyboard-input/README.md) |
+| TTS benchmark stack for Portainer: run steps (throwaway spike) | [../spikes/tts/bench/README.md](../spikes/tts/bench/README.md) |
 | Kinship: path notation, term rules, open questions | [specs/kinship.md](specs/kinship.md) |
 | Content files: layout, fields, item IDs, verification, validator (proposed) | [ADR-0008](adr/0008-content-schema.md) |
 | Language-teaching research and curriculum principles | [pedagogy.md](pedagogy.md) |
 | Curriculum outline | [curriculum.md](curriculum.md) |
 | Lessons, quizzes, script items, the strict lesson mode, refreshers and the lesson engine | Decisions: [ADR-0010](adr/0010-lesson-and-quiz-format.md). Details: [specs/lessons.md](specs/lessons.md) (record fields, validator checks and the engine API) |
 | Spaced repetition: the unit of review, the scheduler, the `srs.reviewed` event and due reviews in lessons | Decisions: [ADR-0011](adr/0011-spaced-repetition-scheduler.md). Details: [specs/spaced-repetition.md](specs/spaced-repetition.md) |
+| Telugu audio: render on a local machine, the release store, the host copy, takedown, and what ships (accepted 2026-12-12) | Decisions: [ADR-0017](adr/0017-render-audio-on-a-local-machine.md), which amends [ADR-0009](adr/0009-generated-audio-build-storage-and-pinning.md) |
 | Alpha mode: draft lessons, draft audio, the draft banner, Alpha 0 and Alpha 1 packs | Decisions: [ADR-0012](adr/0012-alpha-mode-draft-lessons-and-draft-audio.md). Details: [specs/lessons.md](specs/lessons.md), section "Alpha mode" |
-| Learner progress: the Phase 3 event types, the progress fold, learned words, redo and the fold time budget | Decisions: [ADR-0002](adr/0002-offline-storage-and-sync.md), [ADR-0010](adr/0010-lesson-and-quiz-format.md), [ADR-0011](adr/0011-spaced-repetition-scheduler.md). Details: [specs/progress.md](specs/progress.md) |
+| Dictionary: entries, the search index, match ranks and result order, digits and number words, categories, the entry page, the "unverified" label, the learned-words filter and the index budgets | Details: [specs/dictionary.md](specs/dictionary.md). Decisions: [ADR-0008](adr/0008-content-schema.md), [ADR-0010](adr/0010-lesson-and-quiz-format.md) section 4 |
+| Learner progress: the Phase 3 event types, the progress fold, learned words, redo, the fold time budget and the reset of Alpha 0 progress in Alpha 1 | Decisions: [ADR-0002](adr/0002-offline-storage-and-sync.md), [ADR-0010](adr/0010-lesson-and-quiz-format.md), [ADR-0011](adr/0011-spaced-repetition-scheduler.md). Details: [specs/progress.md](specs/progress.md) |
 | Evidence: is the 1903 edition of Brown's dictionary public domain? (result: proof fails; use the 1852 edition) | [legal/brown-1903-public-domain.md](legal/brown-1903-public-domain.md) |
+| Reviewer notice, contribution terms and privacy note for native speaker reviewers in the review portal (draft, lawyer check open) | [legal/reviewer-notice.md](legal/reviewer-notice.md) |
+| Native speaker review portal: the `/review` page, answer export, how answers reach the batch files and retention (accepted 2026-12-12) | Decisions: [ADR-0016](adr/0016-native-speaker-review-portal.md). Details: [specs/review-portal.md](specs/review-portal.md). JSON Schemas of the review set and the export: [content/schema/review/v1/](../content/schema/review/v1/), with examples in [content/fixtures/review-portal/](../content/fixtures/review-portal/) |
 | Software factory rules (agents) | [factory.md](factory.md) |
+| Orchestrator rules (main session) | [orchestrator.md](orchestrator.md) |
+| Short rules for reviewer and specialist agents | [review-rules.md](review-rules.md) |
 | Run factory sessions, also in parallel | [factory.md, section 10](factory.md#10-sessions-and-agent-contexts) |
 | Stacked PR rules (agents) | [stacked-prs.md](stacked-prs.md) |
 | Use Codex with the project and the factory | [codex.md](codex.md) |

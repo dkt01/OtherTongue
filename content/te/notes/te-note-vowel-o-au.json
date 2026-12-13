@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-vowel-o-au",
+  "language": "te",
+  "revision": 1,
+  "text_en": "This lesson teaches the last three vowel letters of this unit: o, long o and au. Long o is the long partner of o. Say long o for more time than o. People often type both as o, so use the letter shape or the letter name to tell them apart. The letter au is one smooth sound that starts like a and ends like u. When your device reads one letter alone, you may not hear if the vowel is short or long. So no question in this lesson asks you to choose between o and long o by sound.",
+  "items": ["te-akshara-o", "te-akshara-oo", "te-akshara-au", "te-akshara-a", "te-akshara-u"],
+  "sources": [
+    {
+      "source": "te-src-wikipedia-telugu-script",
+      "locator": "Vowels: short and long vowels, and the vowel table",
+      "supports": ["existence", "meaning"]
+    }
+  ],
+  "questions": ["pending-scr-vowel-o-au-note"],
+  "note": "The typing sentence comes from the project romanization spec (section 4.4, rule 3), not from the source. The description of the au sound is agent wording. The sentences about the device voice come from a device test (bead OtherTongue-6l7.199). Change them when letter audio makes length audible.",
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

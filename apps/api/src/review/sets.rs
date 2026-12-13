@@ -1,0 +1,250 @@
+//! Review sets and their assignments: the admin commands `review load` and
+//! `review assign` (`docs/specs/review-portal.md` sections 1.3 and 9.3). No
+//! HTTP route does this work.
+
+use sqlx::{PgPool, Postgres, Transaction};
+use uuid::Uuid;
+
+use crate::auth::role::Role;
+use crate::auth::users;
+use crate::db::is_missing_table;
+use crate::review::audit::{self, Event};
+use crate::review::file::ReviewSet;
+use crate::review::reviewers::RoleId;
+
+/// The key of the lock that runs two `review load` commands one after the
+/// other.
+const LOAD_LOCK: i64 = 0x6f74_7265_766c_6f61;
+
+/// What a command changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SetChange {
+    /// The command stored its rows and one event.
+    Stored,
+    /// The database already was as the command asks. No event is recorded.
+    Unchanged,
+}
+
+/// Why a command changed nothing and failed. No message names an account.
+#[derive(Debug, thiserror::Error)]
+pub enum SetsError {
+    /// The batch is loaded from other bytes (rule P6).
+    #[error(
+        "this batch file is loaded already, from a set file with other content. Nothing changed: the loaded set stays. To ask a new question, put it in a new batch file"
+    )]
+    OtherSet,
+    /// Another batch file has this batch number.
+    #[error("another loaded set has the batch number {0}")]
+    BatchNumberTaken(String),
+    /// Nobody can answer for the role ID.
+    #[error("no account with the reviewer role has the role ID {0}. Run \"reviewer grant\" first")]
+    NoReviewer(String),
+    /// No set has the batch number.
+    #[error("no loaded set has this batch number")]
+    UnknownBatch,
+    /// A closed set takes no new reviewer.
+    #[error("the set of this batch number is closed, so it takes no more reviewers")]
+    Closed,
+    /// The migrations have not run on this database.
+    #[error(
+        "the database has no table for review sets. Start the API once, so that it applies the migrations. Then run this command again."
+    )]
+    NoTable,
+    /// The database failed. The text does not quote the values of a row.
+    #[error("the database failed: {0}")]
+    Database(#[source] sqlx::Error),
+}
+
+impl From<sqlx::Error> for SetsError {
+    fn from(error: sqlx::Error) -> Self {
+        if is_missing_table(&error) {
+            Self::NoTable
+        } else {
+            Self::Database(error)
+        }
+    }
+}
+
+/// The account that has the role ID and the `reviewer` role. Its row stays
+/// locked, so a revoke runs before or after this transaction.
+async fn lock_reviewer(
+    tx: &mut Transaction<'_, Postgres>,
+    role_id: &RoleId,
+) -> Result<Uuid, SetsError> {
+    let none = || SetsError::NoReviewer(role_id.as_str().to_owned());
+    let user_id = sqlx::query_scalar!(
+        "SELECT user_id FROM reviewer_profiles WHERE role_id = $1",
+        role_id.as_str(),
+    )
+    .fetch_optional(&mut **tx)
+    .await?
+    .flatten()
+    .ok_or_else(none)?;
+    users::lock(tx, user_id).await?;
+    let has_role = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM user_roles WHERE user_id = $1 AND role = $2) AS "exists!""#,
+        user_id,
+        Role::Reviewer.name(),
+    )
+    .fetch_one(&mut **tx)
+    .await?;
+    if has_role { Ok(user_id) } else { Err(none()) }
+}
+
+/// Add the assignment of the role ID, unless the set has it.
+async fn add_assignment(
+    tx: &mut Transaction<'_, Postgres>,
+    set_id: Uuid,
+    user_id: Uuid,
+    role_id: &RoleId,
+) -> Result<SetChange, sqlx::Error> {
+    let added = sqlx::query!(
+        "INSERT INTO review_assignments (set_id, user_id, role_id) VALUES ($1, $2, $3)
+         ON CONFLICT (set_id, role_id) DO NOTHING",
+        set_id,
+        user_id,
+        role_id.as_str(),
+    )
+    .execute(&mut **tx)
+    .await?;
+    Ok(if added.rows_affected() == 1 {
+        SetChange::Stored
+    } else {
+        SetChange::Unchanged
+    })
+}
+
+/// Store a set, its items and one assignment for the reviewer of the batch, in
+/// one transaction with the audit event. `set_sha256` is of the bytes that
+/// `set` came from: the same value again changes nothing.
+pub async fn load(
+    pool: &PgPool,
+    set: &ReviewSet,
+    set_sha256: &str,
+) -> Result<SetChange, SetsError> {
+    let mut tx = pool.begin().await?;
+    sqlx::query!("SELECT pg_advisory_xact_lock($1)", LOAD_LOCK)
+        .execute(&mut *tx)
+        .await?;
+
+    let loaded = sqlx::query_scalar!(
+        "SELECT set_sha256 FROM review_sets WHERE batch = $1",
+        set.batch,
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some(loaded) = loaded {
+        return if loaded == set_sha256 {
+            Ok(SetChange::Unchanged)
+        } else {
+            Err(SetsError::OtherSet)
+        };
+    }
+    let taken = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM review_sets WHERE batch_number = $1) AS "exists!""#,
+        set.batch_number,
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if taken {
+        return Err(SetsError::BatchNumberTaken(set.batch_number.clone()));
+    }
+    let user_id = lock_reviewer(&mut tx, &set.reviewer).await?;
+
+    let set_id = sqlx::query_scalar!(
+        "INSERT INTO review_sets (language_id, batch, batch_number, reviewer_role_id, title,
+             intro, source_path, source_sha256, source_commit, set_sha256)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         RETURNING id",
+        set.language,
+        set.batch,
+        set.batch_number,
+        set.reviewer.as_str(),
+        set.title,
+        set.intro,
+        set.source_path,
+        set.source_sha256,
+        set.source_commit,
+        set_sha256,
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    // At most 500 rows, so one statement for each is enough.
+    for item in &set.items {
+        sqlx::query!(
+            "INSERT INTO review_items (set_id, language_id, row_id, group_id, position,
+                 category, heading, instructions, question, choices, reason, context)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+            set_id,
+            set.language,
+            item.row_id,
+            item.group,
+            item.position,
+            item.category,
+            item.heading,
+            item.instructions,
+            item.question,
+            &item.choices,
+            item.reason,
+            item.context,
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+    add_assignment(&mut tx, set_id, user_id, &set.reviewer).await?;
+    let event = Event::SetLoaded {
+        batch_number: &set.batch_number,
+        role_id: set.reviewer.as_str(),
+        // A set has at most 500 items.
+        items: i32::try_from(set.items.len()).unwrap_or(i32::MAX),
+    };
+    audit::commit_with_event(tx, event).await?;
+    Ok(SetChange::Stored)
+}
+
+/// Give the set of `batch_number` to the reviewer of `role_id` too. Each
+/// assignment has its own answers. If the set has the assignment, nothing
+/// changes, also when the set is closed. A closed set refuses a new one. The
+/// set row stays locked, so a close runs before or after this transaction.
+pub async fn assign(
+    pool: &PgPool,
+    batch_number: &str,
+    role_id: &RoleId,
+) -> Result<SetChange, SetsError> {
+    let mut tx = pool.begin().await?;
+    let set = sqlx::query!(
+        "SELECT id, closed_at IS NOT NULL AS \"closed!\" FROM review_sets
+         WHERE batch_number = $1 FOR UPDATE",
+        batch_number,
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(SetsError::UnknownBatch)?;
+    // A statement of its own, so that it sees what the last holder of the lock
+    // committed.
+    let assigned = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM review_assignments WHERE set_id = $1 AND role_id = $2)
+               AS "exists!""#,
+        set.id,
+        role_id.as_str(),
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if assigned || set.closed {
+        // Release the row lock now, not when the pool takes the connection back.
+        tx.rollback().await?;
+        return if assigned {
+            Ok(SetChange::Unchanged)
+        } else {
+            Err(SetsError::Closed)
+        };
+    }
+    let user_id = lock_reviewer(&mut tx, role_id).await?;
+    add_assignment(&mut tx, set.id, user_id, role_id).await?;
+    let event = Event::Assigned {
+        batch_number,
+        role_id: role_id.as_str(),
+    };
+    audit::commit_with_event(tx, event).await?;
+    Ok(SetChange::Stored)
+}

@@ -172,3 +172,12 @@ export function rebuildProgress(events: Iterable<UserEvent>): Progress {
     featureNotices: [...features].sort(),
   };
 }
+
+/** Lessons that were ever completed, also before a reset (progress spec section 4, rule 3). */
+export function completedLessons(lessons: Progress['lessons']): Set<string> {
+  return new Set(
+    Object.values(lessons)
+      .filter((p) => p.everCompleted)
+      .map((p) => p.lessonId),
+  );
+}

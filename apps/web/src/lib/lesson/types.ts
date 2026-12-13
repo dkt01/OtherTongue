@@ -124,7 +124,9 @@ export type ContentRecord = LexemeRecord | ExampleRecord | NoteRecord;
 
 export type AnswerResult =
   | { kind: 'exact' }
-  | { kind: 'variant'; matched: string; otherForms?: string[] }
+  // `alternate`: a romanized answer matched a short or colloquial form, or a word in `accepts`.
+  // A Telugu answer never sets it, because the target takes every accepted script spelling.
+  | { kind: 'variant'; matched: string; otherForms?: string[]; alternate?: true }
   | { kind: 'ambiguous'; siblings: string[]; inTarget: boolean }
   // The engine does not read `diff`. It keeps it for the player.
   | { kind: 'near'; expected: string; diff: unknown[] }

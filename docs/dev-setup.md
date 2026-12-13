@@ -6,16 +6,18 @@ This guide works on Windows, macOS and Linux.
 
 | Tool | Version | Install |
 |---|---|---|
-| Git | any recent | <https://git-scm.com/downloads> |
+| Git | any recent. Clone with the full history: the web app does not build in a shallow clone ([building.md, "Build number"](building.md#build-number)). | <https://git-scm.com/downloads> |
 | Node.js | 22.23.4+ or 24+ (`engines` in `package.json`; `.nvmrc` = 24, used by CI) | <https://nodejs.org/> or a version manager (fnm, nvm) |
 | Rust (rustup) | `rust-toolchain.toml` pins the version | Windows: `winget install Rustlang.Rustup`. macOS/Linux: <https://rustup.rs/> |
 | Python 3 + pre-commit | any recent (required) | `pip install pre-commit` |
-| `sh` and `curl` | any recent. Needed by `npm test` (DNS updater tests). Git Bash on Windows has both. macOS and Linux have both. | Windows: install Git for Windows. Run `npm test` in Git Bash, or put the Git `bin` folder on `PATH`. |
-| Docker | any recent. Needed for the PostgreSQL database of the API and its tests, unless you have PostgreSQL 16 or later. | Docker Desktop (Windows, macOS) or Docker Engine (Linux). |
+| `sh`, `curl` and `openssl` | any recent. Needed by `npm test` (tests of the DNS updater, the certificate job and the database backup). Git Bash on Windows has all three. On macOS and Linux, `node scripts/doctor.mjs` shows if one is missing. | Windows: install Git for Windows. Run `npm test` in Git Bash, or put the Git `bin` and `usr\bin` folders on `PATH`. |
+| Docker | any recent. Needed for the PostgreSQL database of the API and its tests, unless you have PostgreSQL 16 or later. Also needed by the backup and restore test (`sh infra/backup/test.sh`, [building.md](building.md)). | Docker Desktop (Windows, macOS) or Docker Engine (Linux). |
 | `sqlx-cli` | the version of the `sqlx` crate. Needed only to change queries or migrations. | [building.md, "Migrations and query data"](building.md#migrations-and-query-data) |
 | GitHub CLI (`gh`) | optional | <https://cli.github.com/> |
 | `gh stack` extension | optional; needed for stacked PRs (`docs/stacked-prs.md`) | `gh extension install github/gh-stack` |
 | beads (`bd`) | optional | <https://github.com/gastownhall/beads> |
+
+The project already has the bd hooks for Claude Code and Codex. Do not run `bd setup claude` or `bd setup codex` to add them: see [the beads context hook](../.claude/hooks/README.md#the-beads-context-hook).
 
 For stacked PRs, run these two commands once in each clone:
 
@@ -40,6 +42,8 @@ node scripts/doctor.mjs
 
 Each line shows `OK`, `WARN` (optional tool missing) or `FAIL` (required tool missing).
 
+If you have a Claude Code settings folder, the last line is `Dispatch`. It compares your default model and effort with the [dispatch pin](factory.md#6-model-tiers). On this line, `OK` shows that they are the same. `WARN` shows a difference, a variable that overrides the pinned effort, or a settings file that the script cannot read. This line never causes a failure.
+
 ## 3. Install dependencies and hooks
 
 ```sh
@@ -49,26 +53,29 @@ pre-commit install
 
 ## 4. Build, run and test
 
-Every command, the API settings and what CI runs are in [building.md](building.md).
+Every command and what CI runs are in [building.md](building.md). Every setting is in [configuration.md](configuration.md).
 
 Quick start:
 
 - Start a database first ([building.md, "Database"](building.md#database)). The API and `cargo test` need it.
+- Set `OT_DATABASE_URL_FILE` and `OT_PUBLIC_ORIGIN=http://localhost:5173` ([building.md, "Database"](building.md#database)). The API does not start without them.
 - `cargo run -p othertongue-api` starts the API on <http://127.0.0.1:8080>.
-- `npm run dev:web` starts the web app on <http://localhost:5173>. It sends `/api` to the API.
+- `npm run dev:web` starts the web app on <http://localhost:5173>. It sends `/api` to the API. Open it at that address, not at `127.0.0.1`: the API refuses a change from another origin than `OT_PUBLIC_ORIGIN` (`403 bad_origin`).
 - `pre-commit run --all-files` runs the fast checks. CI runs more checks.
 
-Never commit real setting values. Git ignores `.env` and `.env.*` files. If you add an example file, name it `.env.example` and use placeholder values only.
+Never commit real setting values. Git ignores `.env` and `.env.*` files. The example files are `.env.example` and `infra/.env.example`. They hold placeholder values only ([configuration.md](configuration.md#example-files)).
 
 ### End-to-end tests
 
-To run the end-to-end tests, also download the Chromium build for Playwright once. Do it again after a Playwright update.
+To run the end-to-end tests, also download the Chromium and Firefox builds for Playwright once. Do it again after a Playwright update.
 
 ```sh
-npx playwright install chromium
+npx playwright install chromium firefox
 ```
 
 On Linux, add `--with-deps` to install the system libraries too.
+
+`npm run test:e2e:api` also needs PostgreSQL, Mailpit and Rust ([building.md, "Tests against the real API"](building.md#tests-against-the-real-api)).
 
 ## 5. Optional: Playwright browser for research agents
 
@@ -82,3 +89,20 @@ claude mcp add --scope local playwright -- npx -y @playwright/mcp@0.0.86 --isola
 - `--isolated` keeps the browser profile in memory, so no cookies stay on disk.
 - `--blocked-origins` stops the browser from opening your local servers. It does not cover private network addresses such as your router. The agents are told never to open them.
 - Without this server, the agents stop after the curl step and list the pages they could not read.
+
+## 6. Bead session start context
+
+[`/dispatch`](../.claude/skills/dispatch/SKILL.md) starts each Claude Code bead session with `--no-chrome` and `--settings .claude/bead-session.settings.json`. An interactive session does not use them. In a dispatched session, these are off:
+
+- the claude.ai connectors and the artifact tools
+- Claude in Chrome (Playwright stays)
+- the bundled Claude Code skills, and the user and synced skills that the factory does not use
+- the `EnterWorktree` tool, which `CLAUDE.md` forbids in a background session
+
+The project skills, the `gh-stack` and `asd-ste100` skills, and all project hooks stay. If you install a new user skill, bead sessions list it until you add it to `skillOverrides` in `.claude/bead-session.settings.json`.
+
+To give bead sessions an item again:
+
+- Claude in Chrome: remove the `--no-chrome` flag from the launch command in the [dispatch skill](../.claude/skills/dispatch/SKILL.md) and from the flag check in `scripts/doctor.test.mjs`.
+- The bundled skills: remove `disableBundledSkills` from the settings file. They come back only as one group.
+- A different item: remove or change its key in the settings file.

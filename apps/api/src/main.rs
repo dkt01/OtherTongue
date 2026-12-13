@@ -1,30 +1,137 @@
-//! Other Tongue API server entry point.
+//! Other Tongue API entry point: the server, and the admin commands.
 
-use othertongue_api::config::Config;
+use std::io::IsTerminal;
+use std::process::ExitCode;
+
+use othertongue_api::auth::cookie::CookieConfig;
+use othertongue_api::auth::invite::ValidDays;
+use othertongue_api::auth::rate_limits::{Clock, RateLimits};
+use othertongue_api::cli::{self, Command};
+use othertongue_api::config::{CommandConfig, Config, reviewer_contact_email_from_env};
 use othertongue_api::db;
 use othertongue_api::mail::Mailer;
 use othertongue_api::state::AppState;
+use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::{EnvFilter, fmt};
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let config = Config::from_env()?;
+async fn main() -> ExitCode {
+    let command = match cli::parse(std::env::args_os().skip(1)) {
+        Ok(command) => command,
+        Err(err) => {
+            eprintln!("Error: {err}\n{}", cli::USAGE);
+            return ExitCode::from(2);
+        }
+    };
+    let result = match command {
+        Command::Serve => serve().await,
+        Command::InviteCreate { days } => create_invite(days).await,
+        Command::ReviewerGrant {
+            username,
+            role_id,
+            rebind,
+        } => grant_reviewer(&username, &role_id, rebind).await,
+        Command::ReviewerRevoke { username } => revoke_reviewer(&username).await,
+        Command::ReviewLoad => load_review_set().await,
+        Command::ReviewAssign { batch, role_id } => assign_reviewer(&batch, &role_id).await,
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("Error: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
 
+/// Run `invite create`. Standard output holds the code only, so the log goes
+/// to standard error.
+async fn create_invite(days: ValidDays) -> Result<(), Box<dyn std::error::Error>> {
+    let config = CommandConfig::from_env()?;
+    init_logs(config.json_logs, std::io::stderr);
+    let pool = db::connect(&config.database_url).await?;
+    cli::create_invite(&pool, days, &mut std::io::stdout()).await?;
+    pool.close().await;
+    Ok(())
+}
+
+/// Run `reviewer grant`. The message and the log go to standard error.
+async fn grant_reviewer(
+    username: &str,
+    role_id: &str,
+    rebind: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let config = CommandConfig::from_env()?;
+    let contact = reviewer_contact_email_from_env()?;
+    init_logs(config.json_logs, std::io::stderr);
+    let pool = db::connect(&config.database_url).await?;
+    let message = cli::grant_reviewer(&pool, contact.as_ref(), username, role_id, rebind).await?;
+    pool.close().await;
+    eprintln!("{message}");
+    Ok(())
+}
+
+/// Run `reviewer revoke`.
+async fn revoke_reviewer(username: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let config = CommandConfig::from_env()?;
+    init_logs(config.json_logs, std::io::stderr);
+    let pool = db::connect(&config.database_url).await?;
+    let message = cli::revoke_reviewer(&pool, username).await?;
+    pool.close().await;
+    eprintln!("{message}");
+    Ok(())
+}
+
+/// Run `review load`. The set comes on standard input.
+async fn load_review_set() -> Result<(), Box<dyn std::error::Error>> {
+    cli::refuse_terminal(std::io::stdin().is_terminal())?;
+    let config = CommandConfig::from_env()?;
+    init_logs(config.json_logs, std::io::stderr);
+    let pool = db::connect(&config.database_url).await?;
+    let message = cli::load_review_set(&pool, std::io::stdin().lock()).await?;
+    pool.close().await;
+    eprintln!("{message}");
+    Ok(())
+}
+
+/// Run `review assign`.
+async fn assign_reviewer(batch: &str, role_id: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let config = CommandConfig::from_env()?;
+    init_logs(config.json_logs, std::io::stderr);
+    let pool = db::connect(&config.database_url).await?;
+    let message = cli::assign_reviewer(&pool, batch, role_id).await?;
+    pool.close().await;
+    eprintln!("{message}");
+    Ok(())
+}
+
+/// Set up the log and the panic hook.
+fn init_logs<W>(json: bool, writer: W)
+where
+    W: for<'a> MakeWriter<'a> + Send + Sync + 'static,
+{
     // An invalid RUST_LOG falls back to "info"; a warning is logged below.
     let (filter, bad_filter) = match EnvFilter::try_from_default_env() {
         Ok(f) => (f, None),
         Err(e) if std::env::var_os("RUST_LOG").is_some() => (EnvFilter::new("info"), Some(e)),
         Err(_) => (EnvFilter::new("info"), None),
     };
-    if config.json_logs {
-        fmt().json().with_env_filter(filter).init();
+    let logs = fmt().with_env_filter(filter).with_writer(writer);
+    if json {
+        logs.json().init();
     } else {
-        fmt().with_env_filter(filter).init();
+        logs.init();
     }
     othertongue_api::install_panic_hook();
     if let Some(err) = bad_filter {
         tracing::warn!(%err, "invalid RUST_LOG; using \"info\"");
     }
+}
+
+/// Run the API server.
+async fn serve() -> Result<(), Box<dyn std::error::Error>> {
+    let config = Config::from_env()?;
+    init_logs(config.json_logs, std::io::stdout);
 
     // Fail before the port opens, so a client never reaches an API without its database.
     let pool = db::connect_and_migrate(&config.database_url)
@@ -44,14 +151,34 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     };
 
+    if config.lacks_trusted_proxy() {
+        tracing::warn!(
+            "OT_TRUSTED_PROXY is not set. Behind a reverse proxy, all users then have the address of the proxy and share its rate limits"
+        );
+    }
+
+    if config.reviewer_contact_email.is_none() {
+        tracing::warn!(
+            "OT_REVIEWER_CONTACT_EMAIL is not set. The review portal shows no contact address, and reviewer grant refuses to run"
+        );
+    }
+
     let listener = tokio::net::TcpListener::bind(config.addr).await?;
     tracing::info!(addr = %config.addr, "listening");
-    axum::serve(
-        listener,
-        othertongue_api::app(AppState::new(pool).with_mail(mail)),
-    )
-    .with_graceful_shutdown(shutdown_signal())
-    .await?;
+    // Make the dummy password hash now, so no sign-in pays for it. Without it
+    // a sign-in for an unknown name would fail in a way that shows the name
+    // is unknown, so the server does not start.
+    othertongue_api::auth::password::warm_up()
+        .inspect_err(|err| tracing::error!(%err, "password hashing not ready"))?;
+    othertongue_api::auth::session::spawn_cleanup(pool.clone());
+    let state = AppState::new(pool)
+        .with_cookies(CookieConfig::from_origin(&config.public_origin))
+        .with_public_origin(config.public_origin.clone())
+        .with_mail(mail)
+        .with_min_app_build(config.min_app_build)
+        .with_trusted_proxy(config.trusted_proxy)
+        .with_rate_limits(RateLimits::alpha1(), Clock::system());
+    othertongue_api::serve(listener, state, shutdown_signal()).await?;
     Ok(())
 }
 

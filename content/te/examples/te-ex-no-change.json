@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-no-change",
+  "language": "te",
+  "script": "చిల్లర లేదు.",
+  "romanization_iso15919": "cillara lēdu.",
+  "romanization_casual": ["chillara ledu", "chillara ledhu"],
+  "translation_en": "I don't have any change.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Shopping & money, and Question words & answers",
+      "supports": ["existence"],
+      "note": "For the word for small change, in a question, and the word for there is not. The sentence is agent knowledge."
+    }
+  ],
+  "questions": ["pending-les-no-change"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

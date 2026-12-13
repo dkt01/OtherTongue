@@ -26,8 +26,13 @@ export interface SchemaSet {
 // Ajv ships CommonJS. Under Node ESM the default import is the class itself.
 const AjvClass = Ajv2020 as unknown as typeof Ajv2020.default;
 
+/** The Ajv options of every schema check: the content schemas and the review portal schemas. */
+export function newAjv(): InstanceType<typeof AjvClass> {
+  return new AjvClass({ allErrors: true, strict: true, strictRequired: false });
+}
+
 export function loadSchemas(schemaDir: string): SchemaSet {
-  const ajv = new AjvClass({ allErrors: true, strict: true, strictRequired: false });
+  const ajv = newAjv();
   for (const f of readdirSync(schemaDir).filter((n) => n.endsWith('.json'))) {
     ajv.addSchema(JSON.parse(readFileSync(join(schemaDir, f), 'utf8')) as object);
   }

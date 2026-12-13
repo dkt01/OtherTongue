@@ -36,19 +36,28 @@ export function commandText(raw) {
 export const PROTECTED_BRANCHES = new Set(['main', 'master']);
 
 /**
- * Current git branch in `cwd`.
+ * Current git branch in `cwd`. Empty if `cwd` is not a repository.
+ * A new repository with no commit has an unborn branch: `symbolic-ref` reads
+ * its name, where `rev-parse --abbrev-ref HEAD` fails. A detached HEAD gives "HEAD".
  * Test-only override: OT_HOOK_BRANCH is used only when NODE_ENV=test.
  */
 export function currentBranch(cwd) {
   if (process.env.NODE_ENV === 'test' && process.env.OT_HOOK_BRANCH)
     return process.env.OT_HOOK_BRANCH;
-  try {
-    return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
+  const read = (args) =>
+    execFileSync('git', args, {
       cwd,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
       timeout: 5000,
     }).trim();
+  try {
+    return read(['symbolic-ref', '--short', '-q', 'HEAD']);
+  } catch {
+    // Detached HEAD, or not a repository.
+  }
+  try {
+    return read(['rev-parse', '--abbrev-ref', 'HEAD']);
   } catch {
     return '';
   }

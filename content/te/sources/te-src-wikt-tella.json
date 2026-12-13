@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-wikt-tella",
+  "language": "te",
+  "source_type": "dictionary",
+  "title": "Wiktionary: తెల్ల, Telugu entry",
+  "url": "https://en.wiktionary.org/w/index.php?title=%E0%B0%A4%E0%B1%86%E0%B0%B2%E0%B1%8D%E0%B0%B2&oldid=91218422",
+  "accessed": "2026-12-11",
+  "author": "Wiktionary contributors",
+  "licence": "CC-BY-SA-4.0",
+  "note": "Read through the MediaWiki API on 2026-12-11. No quotation or usage example is imported."
+}

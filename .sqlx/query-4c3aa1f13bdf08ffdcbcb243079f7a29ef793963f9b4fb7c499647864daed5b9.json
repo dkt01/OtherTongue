@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_events\n             (user_id, id, server_seq, device_id, type, v, client_occurred_at, occurred_at, payload)\n         SELECT u.id, n.id, $2 + n.ord, n.device_id, n.type, n.v, n.occurred_at,\n                date_trunc('milliseconds', GREATEST(\n                    LEAST(n.occurred_at::timestamptz, now() + interval '5 minutes'),\n                    u.created_at - interval '1 day')),\n                n.payload\n         FROM users u\n         CROSS JOIN UNNEST($3::uuid[], $4::uuid[], $5::text[], $6::int2[], $7::text[], $8::jsonb[])\n                    WITH ORDINALITY AS n(id, device_id, type, v, occurred_at, payload, ord)\n         WHERE u.id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "UuidArray",
+        "UuidArray",
+        "TextArray",
+        "Int2Array",
+        "TextArray",
+        "JsonbArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4c3aa1f13bdf08ffdcbcb243079f7a29ef793963f9b4fb7c499647864daed5b9"
+}

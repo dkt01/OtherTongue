@@ -6,7 +6,6 @@ import type { Facet } from '../lesson/types';
 import { fixtureInput, lesson, records, stubCompare } from '../../test/lesson-fixtures';
 import { choiceForKey, choiceMark, facetText } from './choices';
 import { createItems } from './items';
-import { playItem } from './playback';
 import { quizItemFor } from './quiz-items';
 import ChoiceItem from './ChoiceItem.svelte';
 import { check, markPlayed, needsListen, setDraft, startSession } from './session';
@@ -118,9 +117,5 @@ describe('the recognition item', () => {
   it('needs no listening for a text choice or with no choice', () => {
     expect(needsListen(setDraft(start('gloss'), ['te-akka']))).toBe(false);
     expect(needsListen(start('audio'))).toBe(false);
-  });
-
-  it('has no voice yet, so audio does not play', async () => {
-    await expect(playItem('te-amma')).resolves.toBe(false);
   });
 });

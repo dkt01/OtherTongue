@@ -1,0 +1,115 @@
+{
+  "parler": {
+    "repo": "ai4bharat/indic-parler-tts",
+    "revision": "660bc53c64ae83150613264111708a0465211237",
+    "gated": true,
+    "files": {
+      "config.json": {
+        "size": 7338,
+        "git_sha1": "16b7203d25b7827bf0d3cd2eca43f687638866f1"
+      },
+      "generation_config.json": {
+        "size": 223,
+        "git_sha1": "317ab0c2dcb070d9c6b6de9a8bfaea506311c49f"
+      },
+      "model.safetensors": {
+        "size": 3751321772,
+        "sha256": "c68daecb60f80c8f1faf0a6d2e6ddd6de8e224fb19750f3e9a33bca43c552c90"
+      },
+      "preprocessor_config.json": {
+        "size": 206,
+        "git_sha1": "6a86814ebf860588057d969d67d7a3e1adacf636"
+      },
+      "special_tokens_map.json": {
+        "size": 552,
+        "git_sha1": "8bedc05a6476080d7f473a9da72394f2cee48340"
+      },
+      "tokenizer.json": {
+        "size": 10272460,
+        "git_sha1": "4e69255622d209ad444a019a340bfbab4a602fb5"
+      },
+      "tokenizer.model": {
+        "size": 1795391,
+        "sha256": "bc8fa773221597d09cfadb23a2b1bd717488a0481505469ea56d42cb044de9b5"
+      },
+      "tokenizer_config.json": {
+        "size": 990,
+        "git_sha1": "77573bd5e710bb4ceca8d2947788a9bd6d4d75de"
+      }
+    }
+  },
+  "desc": {
+    "repo": "google/flan-t5-large",
+    "revision": "0613663d0d48ea86ba8cb3d7a44f0f65dc596a2a",
+    "gated": false,
+    "files": {
+      "config.json": {
+        "size": 662,
+        "git_sha1": "52d6c53a0bc88c7d1fe251e9643ce8aaf1c13e2e"
+      },
+      "special_tokens_map.json": {
+        "size": 2201,
+        "git_sha1": "2c19eb6e3b583f52d34b903b5978d3d30b6b7682"
+      },
+      "spiece.model": {
+        "size": 791656,
+        "sha256": "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
+      },
+      "tokenizer.json": {
+        "size": 2424064,
+        "git_sha1": "fc669fbad1a6a82119ca3e1fa75db33ee22ca47d"
+      },
+      "tokenizer_config.json": {
+        "size": 2539,
+        "git_sha1": "031ce30f2198693aabefeac9588257b81658d7f4"
+      }
+    }
+  },
+  "asr": {
+    "repo": "vasista22/whisper-telugu-medium",
+    "revision": "bc8626d162a43fd3c9febcc34c27e5780815014e",
+    "gated": false,
+    "files": {
+      "added_tokens.json": {
+        "size": 2108,
+        "git_sha1": "47e9dd31523ecea227504afad3870da1cfe5ad81"
+      },
+      "config.json": {
+        "size": 1292,
+        "git_sha1": "271c8b250244c45ba4eb4d328cdcdb8f9cfe639e"
+      },
+      "flax_model.msgpack": {
+        "size": 3055465603,
+        "sha256": "3e1e59fe706bb5796ff15c9f2ebe7c634dd813ca8c33e5ec5adcb78b969f34b3"
+      },
+      "generation_config.json": {
+        "size": 300,
+        "git_sha1": "70a67e30994fe22deb84724f663ea82b94be289e"
+      },
+      "merges.txt": {
+        "size": 493864,
+        "git_sha1": "3a00c89ee5e8ae0cb159a6ec838843fb2266fac6"
+      },
+      "normalizer.json": {
+        "size": 52666,
+        "git_sha1": "dd6ae819ad738ac1a546e9f9282ef325c33b9ea0"
+      },
+      "preprocessor_config.json": {
+        "size": 184990,
+        "git_sha1": "c2048dfa9fd94a052e62e908d2c4dfb18534b4d2"
+      },
+      "special_tokens_map.json": {
+        "size": 2064,
+        "git_sha1": "9115b6806f75d5122486b0e1ae0279a0207199c2"
+      },
+      "tokenizer_config.json": {
+        "size": 830,
+        "git_sha1": "5e6c8377adf6019428b34a1ad906fb43de71d387"
+      },
+      "vocab.json": {
+        "size": 1036558,
+        "git_sha1": "0f3456460629e21d559c6daa23ab6ce3644e8271"
+      }
+    }
+  }
+}

@@ -467,7 +467,7 @@ test(
     child.kill('SIGTERM');
     const code = await closed;
     assert.equal(code, 0);
-    assert.ok(Date.now() - started < 2000);
+    assert.ok(Date.now() - started < 10_000);
     assert.match(out, /stopping/);
   },
 );

@@ -1,0 +1,217 @@
+# Reviewer notice, contribution terms and privacy note
+
+- **Bead:** OtherTongue-fx8t.11 (epic OtherTongue-fx8t, native speaker review portal)
+- **Author:** legal-privacy agent
+- **Status:** Draft. The human approved the text at commit `27f5c3a` (bead OtherTongue-fx8t.12, 2026-12-12). The human approves later changes when the human merges them. A lawyer checks the grant before gate G6 (see [Lawyer check](#lawyer-check-before-g6)).
+- **Policy:** [ADR-0007](../adr/0007-content-licence-and-source-use.md) (licence, anonymous credit), [ADR-0004](../adr/0004-authentication-and-sessions.md) (accounts, 18-month deletion), [ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md) (proxy log, 14 days)
+
+> **Not legal advice.** The legal-privacy agent wrote this text. It is not a lawyer. A lawyer must check it before gate G6.
+
+## How the web bead uses this file
+
+The web bead (OtherTongue-fx8t.22) shows the text in [Part 1](#part-1-first-sign-in-screen). It already points to this file as the source of the strings. The API stores the terms version and the time of each acceptance for each reviewer. It keeps every acceptance. It does not overwrite an earlier one.
+
+- **Terms version:** `reviewer-terms-2026-12-11-1`. Change this string when Part 1 or Part 2 changes in meaning. A new version makes each reviewer accept again. Nobody has accepted this text yet, so keep the string for release.
+- The screen shows Part 1 in full. The link "How we keep your data" opens Part 2.
+- The tick box is empty at first. The reviewer must tick it. The button does not work until then.
+- Each text block below is one paragraph or one list item on the screen. Keep the order.
+- Screen text is Part 1 and the Part 2 words from "Who is responsible" to "Changes". Do not show bead ids or ADR links on the screen. Nothing else in this file is screen text.
+- **Contact address:** it is not in this file or in the release. The server reads it from configuration. The API bead (OtherTongue-fx8t.8) provides the value. The web bead (OtherTongue-fx8t.22) shows it on the Part 2 page.
+- **Reviewers in v1:** the portal has reviewer "ns-1" only. More reviewers need a review of the credit line first ([ADR-0007](../adr/0007-content-licence-and-source-use.md) section 5).
+- Fill the placeholder in square brackets in Part 2 before release. Do not change the button labels in Part 1. The open points at the end say who decides.
+- **Public** means: the admin publishes the answers on GitHub. Use it only for the licence and for the rule that public text is not deleted.
+- **Export** means: the admin collects your answers and comments from the portal into one file. From then on you cannot change them. The screen says "until the admin collects your answers".
+- **Archived answers** means: your answers in the portal after the export. The admin deletes them 90 days after the admin adds your answers to the content on GitHub. The exact trigger for the 90 days is the merge of the answers into main on GitHub (human decision in bead OtherTongue-fx8t.4). Keep this trigger in notes only. Do not put it in screen text.
+- **Collected marks** means: the marks of [ADR-0016](../adr/0016-native-speaker-review-portal.md) section 4, rule 7 (the spec calls them exported marks). The screen says "collected" for these marks. **Question groups** given to a reviewer are the assignments. The security log row also covers the audit events of the admin commands (section 8, rule 1, and [review portal spec](../specs/review-portal.md#91-common-rules-and-audit-events) section 9.1). The **Copy** right in Part 2 also includes the list of question groups. ADR-0016 section 10, rule 7 does not name this list. [Review portal spec](../specs/review-portal.md#106-copy-for-the-reviewer) section 10.6 has its query.
+- **Delete an export:** Part 2 promises that the admin removes your answers from an export before publication. The API bead (OtherTongue-fx8t.8) must provide a way to cancel an export, delete answers and export again.
+- **Delete older versions:** Part 2 promises that the admin deletes older versions of an answer at the same time as the archived answer. The API bead (OtherTongue-fx8t.8) must provide this. It must also provide the 90-day deletion of replaced versions while a question group is open and not collected.
+- The strings are English. A Telugu version needs a native speaker check and a new terms version. Do not machine-translate it.
+
+## Part 1: first-sign-in screen
+
+### Title
+
+Before you start
+
+### Body
+
+Thank you for helping with Other Tongue. You check Telugu words and phrases. Your answers make the app better.
+
+**What we keep**
+
+- Your account: your user name, and your email address if you gave one.
+- Your answers, the free text and the comments that you write.
+- The time of each answer and of each change.
+- The export: the file in which the admin collects your answers.
+
+**Why**
+
+- We keep them to put your answers into the Telugu content of the app.
+- We do not use them for anything else. We do not sell them. We do not show advertisements.
+- You agree to this. You can take back your agreement for the future. Ask the admin.
+
+**Who sees it**
+
+- Only the admin of the project sees your answers while they are in the portal.
+- Your name is never published. The content uses a code, such as "ns-1", not your name. The code stays the same for you.
+
+**What you agree to**
+
+- You are 18 years old or older.
+- You wrote your answers, free text and comments yourself.
+- You license your answers, free text and comments under CC BY-SA 4.0. The licence starts when the admin publishes them on GitHub. It lets other people copy and change them, also for money. They must give credit and use the same licence.
+- You agree that we give credit without your name. The credit reads "Seed vocabulary and review by a native Telugu speaker, who asked not to be named."
+
+**Keep in mind**
+
+- Do not write personal data in free text or comments. For example, do not write your address, a phone number, or another person's name. The free text and comments can become public.
+- Your answers are public when the admin publishes them on GitHub. You cannot take the licence back after that. You can ask us to stop future use of your answers. Then the project does not use them in new content or to check new content.
+
+**Your rights**
+
+- You can see your answers in "My answers".
+- You can change an answer until the admin collects your answers.
+- You can ask the admin for a copy of your data.
+- You can ask the admin to delete your account and your answers in the portal.
+- You can complain to a data protection authority. In India this is the Data Protection Board of India.
+
+[How we keep your data]
+
+[ ] I am 18 or older. I read this and I agree.
+
+[Agree and start]
+
+### Messages
+
+| Where | Text |
+|---|---|
+| Button, before the box is ticked | Tick the box to continue. |
+| Save of the agreement fails | We could not save your agreement. Check your connection and try again. |
+| New terms version | We changed our terms. Read them and agree again to continue. |
+
+## Part 2: privacy note
+
+This is the "How we keep your data" page. It is the first privacy text of the project. The general privacy policy for all users comes later (bead OtherTongue-uei.25 and gate G6). It must include the points of this note.
+
+### Who is responsible
+
+The Other Tongue project runs the portal. The admin of the project handles your requests. Write to the contact address shown in the portal to ask for a copy or a deletion.
+
+### What the portal keeps
+
+| Data | Detail |
+|---|---|
+| Account | User name, a scrambled form of your password (never the password itself), email address (optional), scrambled forms of your recovery codes, time of creation, time of last sign-in ([ADR-0004](../adr/0004-authentication-and-sessions.md)). |
+| Invite | Which invite you used, and when. |
+| Reviewer link | An internal link from your account to your code (for example "ns-1"). |
+| Answers | The item, the choice you made, the free text that you write, and your comments on items. |
+| Times | The time of each answer, and of each change. |
+| Export | A record in the portal, and a file on the admin's computer. The admin collects your answers and comments in this file. |
+| Question groups | A question group is a set of questions. We keep a list of the groups that the admin gave to you. |
+| Collected marks | For each item that the admin collected from you, the portal keeps a mark. The mark names the question group, the item and the export. It holds no answer text. With this mark, the portal does not accept a new answer for that item in that question group. |
+| Terms | Each terms version that you accepted, and the time of each acceptance. We keep all of them. |
+| Sessions | A sign-in session in a cookie, with a short summary of your browser. The cookie has no tracking use. |
+| Device cookie | A cookie that marks your device. It lasts 30 days. |
+| Security log | A log of sign-in and account events, for the safety of the service. It also records the admin's work in the review portal. For example, the admin adds a question group, collects answers or deletes old answers. An entry can hold your code (for example "ns-1"). It holds no answer text and no comment text. |
+| One-time email codes | One-time codes in the emails that we send you. |
+| Proxy log | The server that receives your requests keeps a log of requests. The log holds details such as the IP address, the time, the page requested and your browser. It holds no request body and no cookie. It keeps the log for at most 14 days ([ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md)). |
+| Backups | The service that runs the portal makes an encrypted copy of the database each day. It keeps each copy for at most 183 days. If the daily copy stops, the newest copy stays until a newer one exists. |
+
+The portal keeps no analytics and no advertising data. It does not use the answers to learn anything about you.
+
+### Why, and on what basis
+
+| Purpose | Data | Basis |
+|---|---|---|
+| Let you sign in and keep your answers safe | Account, invite, sessions, device cookie, security log, proxy log | Needed to give the service you asked for. Security of the service. |
+| Record your answers to check the Telugu content | Answers, free text, comments, times, export, question groups, collected marks | Your consent (the terms above). You can take it back for the future. Ask the admin. |
+| Prove that you agreed | Terms versions and times | Our need to show that the licence is valid. |
+
+### Where it goes
+
+- While the answers are in the portal, only the admin sees them.
+- When the admin publishes answers on GitHub, they carry your code (for example "ns-1"). They never carry your user name or email. GitHub shows the code and the credit line only.
+- Account emails (sign-in, reset, notices and warnings) go through the email provider of the project (Zoho ZeptoMail, US data centre, [ADR-0004](../adr/0004-authentication-and-sessions.md) D5). The provider sees your email address and the text of the message. It does not see your answers.
+- The service that runs the portal keeps its encrypted backups at [off-site backup location and region].
+- The data can be stored and processed outside India.
+
+### How long it is kept
+
+| Data | Time |
+|---|---|
+| Answers in the portal | You can change them until the admin collects them in the export. After that we call them archived answers. The admin deletes older versions of an answer at the same time as the archived answer, or earlier (see the next row). |
+| Older versions of an answer, in a question group that is open and that the admin has not collected | 90 days after a newer answer replaces the older version. Then the admin deletes the older version. |
+| Archived answers | 90 days after the admin adds your answers to the content on GitHub. Then the admin deletes them. |
+| Archived answers, if the admin never adds them to the content | 90 days after the admin collects your answers. Then the admin deletes them. |
+| Answers that the admin never collects, in a question group that the project cancels or closes | 90 days after the project cancels or closes the question group. Then the admin deletes them. |
+| Answers on GitHub | For ever. These are public content. See "The licence cannot be taken back". |
+| Account | Until you ask to delete it, or 18 months after your last sign-in ([ADR-0004](../adr/0004-authentication-and-sessions.md) D8). The system sends warning emails first if you gave a verified email address. |
+| Invite use and terms acceptances | As long as the account. The admin deletes them with the account. |
+| Reviewer link | As long as the account. The admin deletes it with the account. Your code stays reserved, with no link to an account, so no other person gets it. |
+| Question groups | As long as the account. The admin deletes them with the account. |
+| Collected marks | As long as the account. They stay after the admin deletes your archived answers. The admin deletes them with the account. If the admin cancels an export, the admin deletes its marks. |
+| Sessions | 30 days with no use, and 90 days at most ([ADR-0004](../adr/0004-authentication-and-sessions.md)). |
+| Device cookie | 30 days. |
+| Export record in the portal | The admin deletes it with the archived answers. |
+| Export files on the admin's computer | The admin deletes them when the admin adds your answers to the content on GitHub. If the admin never adds your answers, the admin deletes the files 90 days after the admin collects your answers. |
+| One-time email codes | 30 minutes ([ADR-0004](../adr/0004-authentication-and-sessions.md)). |
+| Security log | 90 days. The system deletes entries about sign-in, your account and your reviewer role after 90 days. The admin deletes entries about question groups and answers after 90 days. If you delete your account, each entry still stays for its 90 days. An entry about your account then has no link to you. An entry about question groups or answers can still hold your code. |
+| Proxy log | At most 14 days. |
+| Backups | At most 183 days. If the daily copy stops, the newest copy stays until a newer one exists. A deleted answer stays in the backups until the system deletes the copies that hold it. |
+
+### Your rights
+
+The admin does each of these by hand.
+
+| Right | How |
+|---|---|
+| See | "My answers" in the portal shows your answers in the portal. |
+| Copy | Ask the admin. The admin sends your account data, your answers, your comments, the terms versions that you accepted, your list of question groups and your collected marks in one file. |
+| Correct | Change an answer in the portal until the admin collects your answers. After that, write a comment on the item in the portal, or tell the admin. The project then asks the question again. |
+| Delete | Ask the admin. The admin deletes your account, your answers and comments in the portal, and your archived answers. The admin also deletes your list of question groups and your collected marks. Before the admin publishes your answers, the admin also removes them from the export and from the export files. The admin does not delete text that is already on GitHub, because the licence below covers it. Backups keep a copy until the system deletes the copies that hold it (at most 183 days). There is one exception. If the daily copy stops, the newest copy stays until a newer one exists. The admin does not delete security log entries when you delete your account. They stay for the time in "How long it is kept". |
+| Stop future use | Ask the admin. Then the project does not use your answers in new content or to check new content. |
+| Take back your agreement | Ask the admin. This works for the future only. |
+| Complain | Ask the admin first. You can also complain to a data protection authority. In India this is the Data Protection Board of India. In the EU or the UK, use the authority of your country. |
+
+The admin answers within 30 days.
+
+### The licence cannot be taken back
+
+CC BY-SA 4.0 is a licence for everyone and for ever. The licence starts when the admin publishes your answers on GitHub. You cannot take it back for an answer that is public. Other people may have copied it by then. We can remove it from future versions of the content. We cannot remove the copies that other people hold.
+
+### Children
+
+The portal is for adults. Do not create an account if you are under 18.
+
+### Changes
+
+A change in meaning gets a new terms version. You must agree again to continue.
+
+## Lawyer check before G6
+
+These points are open. The legal-privacy agent is not a lawyer. A lawyer must answer them before gate G6. None of them blocks the portal pilot, because the pilot has one known reviewer.
+
+| # | Question | Why it matters |
+|---|---|---|
+| L1 | Does the grant "You license your answers, free text and comments under CC BY-SA 4.0, you wrote them yourself, and you agree to credit without your name" hold in India? Does the licence start at the right moment (the moment of publication on GitHub)? | A short answer or a choice may have no copyright. A longer free-text answer may. The Indian Copyright Act 1957 has rules for licences. Section 30 covers a licence by the owner. It must be in writing and signed. Section 30A applies section 19 (duration, area and rights) to it. Section 19(5) and (6) say five years and India if the text says nothing. The CC licence says "for ever" and "everyone". A lawyer must confirm that a tick-box on a screen is a signed writing (Information Technology Act 2000 section 10A). |
+| L2 | Does the moral right of the author (section 57) clash with credit without a name? | The author has the right to be named or to ask not to be. CC 4.0 section 3(a)(3) allows a pseudonym or no name. A lawyer should confirm this works in India. |
+| L3 | Is a reviewer in India covered by the Digital Personal Data Protection Act 2023? Is the owner a "data fiduciary" with a duty of notice and consent? Is the complaint line (Data Protection Board of India) right? | The notice of Part 1 and Part 2 is written to be close to the notice and consent duties. The DPDP Rules 2025 (Rule 3, notice) apply from 13 May 2027. They may add exact wording, a consent manager and a breach duty. |
+| L4 | Does GDPR or UK GDPR apply if a reviewer lives in the EU or the UK? | The right to erase would then be stronger. The 90-day rule for archived answers and the "public content" exception need a check. |
+| L5 | Is the deletion right (Part 2) compatible with GitHub? | The text says the admin does not delete text that is already public. A lawyer should confirm the text is enough. Backups keep deleted data for at most 183 days. If the daily copy stops, the newest copy stays longer. Confirm that this is acceptable. |
+| L6 | The text allows data to leave India (US email provider). Is a notice enough? | See L3. |
+| L7 | Is a minimum age of 18 right? Under the DPDP Act a child is a person under 18. Consent of a parent is then needed. | The tick box in Part 1 states the age. The invite process also limits who signs up. |
+
+The same lawyer check covers the contributor clause for the repository ([ADR-0007](../adr/0007-content-licence-and-source-use.md) section 1) because the grant is the same. `CONTRIBUTING.md` has no such clause yet.
+
+## Open points for the human (bead OtherTongue-fx8t.12)
+
+1. **Responsible entity and contact address.** Decided: the responsible entity is "The Other Tongue project", with no personal name. The contact address is a server configuration value. It is not in the release or in this file. Do not put a home address or personal phone number in a committed file.
+2. **Reviewer rights wording.** Decided: the admin answers reviewer requests within 30 days. The admin does copy, delete and stop future use by hand. The retention of archived answers (90 days after the admin adds your answers to the content on GitHub) is decided in bead OtherTongue-fx8t.4.
+3. **Age limit.** Decided: 18. The DPDP Act sets 18 as the age of a child.
+4. **Telugu text.** Decided: English only for the pilot. A Telugu version comes later, after a native speaker check.
+5. **Answers that are never exported or never added to the content.** Decided: for an export that the admin never adds to the content, 90 days after the admin collects the answers. Decided: for cancelled or closed question groups, 90 days after the cancel or close. Decided (2026-12-12): in a question group that stays open and is never collected, the admin deletes an older version of an answer 90 days after a newer answer replaces it.
+6. **Security log.** Decided: 90 days.
+7. **Export files.** Decided: the admin deletes export files on the admin's computer when the content update with the answers merges. If it never merges, the admin deletes them 90 days after collection. The export record in the portal is deleted with the archived answers.
+8. **Off-site backup.** Open. The human did not decide it yet (bead OtherTongue-fx8t.41, 2026-12-12). This is the only open point in this list. Part 2 has a placeholder for the location and region of the encrypted backups. Fill it in. Do not put home-network detail in a committed file.
+
+Also decided: the portal has reviewer "ns-1" only in v1, and nobody has accepted the terms yet.

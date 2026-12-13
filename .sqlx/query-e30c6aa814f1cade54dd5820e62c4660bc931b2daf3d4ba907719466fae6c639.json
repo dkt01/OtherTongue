@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.username_display,\n                  COALESCE(array_agg(r.role ORDER BY r.role) FILTER (WHERE r.role IS NOT NULL),\n                           ARRAY[]::text[]) AS \"roles!\"\n           FROM users u\n           LEFT JOIN user_roles r ON r.user_id = u.id\n           WHERE u.id = $1\n           GROUP BY u.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "username_display",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username_display"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "roles!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "e30c6aa814f1cade54dd5820e62c4660bc931b2daf3d4ba907719466fae6c639"
+}

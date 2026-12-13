@@ -1,0 +1,83 @@
+/**
+ * Two releases of the app on one origin, for the update tests. Release 1 is the build of the
+ * Playwright server (dist-e2e). Release 2 is a second real build: its files have other names, and
+ * its index.html has a mark. `deploy()` swaps the files that the server has, as a release does.
+ */
+import { readFile, stat } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'vite';
+
+const app = fileURLToPath(new URL('../..', import.meta.url));
+export const FIRST_RELEASE = join(app, 'dist-e2e');
+export const MARK = 'meta[name="ot-test-release"]';
+
+export async function buildSecondRelease(outDir: string): Promise<void> {
+  await build({
+    root: app,
+    configFile: join(app, 'vite.config.ts'),
+    mode: 'e2e',
+    logLevel: 'error',
+    build: {
+      outDir,
+      emptyOutDir: true,
+      rolldownOptions: {
+        output: {
+          entryFileNames: 'assets/v2-[name]-[hash].js',
+          chunkFileNames: 'assets/v2-[name]-[hash].js',
+        },
+      },
+    },
+    plugins: [
+      {
+        name: 'ot-test-release',
+        transformIndexHtml: () => [
+          { tag: 'meta', attrs: { name: 'ot-test-release', content: '2' }, injectTo: 'head' },
+        ],
+      },
+    ],
+  });
+}
+
+const TYPES: Record<string, string> = {
+  '.css': 'text/css',
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.json': 'application/json',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2',
+};
+
+/** A static server on a free port. A path with no extension gets index.html. */
+export async function serveReleases(second: string) {
+  let root = FIRST_RELEASE;
+  const server = createServer(async (request, response) => {
+    const path = new URL(request.url!, 'http://localhost').pathname;
+    // `normalize` of a path that starts at "/" cannot go above it.
+    const file = join(root, normalize(extname(path) ? path : '/index.html'));
+    try {
+      await stat(file);
+      response.writeHead(200, {
+        'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
+        'Cache-Control': 'no-cache',
+      });
+      response.end(await readFile(file));
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    url: `http://localhost:${(server.address() as AddressInfo).port}`,
+    deploy: () => void (root = second),
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.closeAllConnections();
+        server.close(() => resolve());
+      }),
+  };
+}
