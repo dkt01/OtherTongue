@@ -20,7 +20,7 @@
     "lint:ungated": "eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
     "check": "node scripts/gate.mjs npm run check --workspaces --if-present",
     "test": "node scripts/gate.mjs npm run test:ungated",
-    "test:ungated": "node scripts/run-all.mjs test:workspaces test:hooks test:infra test:config test:release test:scripts",
+    "test:ungated": "node scripts/run-all.mjs test:hooks --then test:workspaces test:infra test:config test:release test:scripts",
     "test:workspaces": "npm run test --workspaces --if-present",
     "test:e2e": "npm run test:e2e -w apps/web --",
     "test:e2e:api": "npm run test:e2e:api -w apps/web",
