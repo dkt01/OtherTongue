@@ -16,10 +16,10 @@ On 2026-12-09 the human asked: "explore whether it would be better to generate t
 
 These are the forces:
 
-1. **All options are CPU only.** No project machine has a GPU. The spike measured a mean of 12 s for each Parler clip on 4 CPU threads ([spike README](../../spikes/tts/README.md)). The ASR screening takes about 22 s for each clip (ADR-0009 context 2). So one clip takes about 34 s, and 3 000 clips (words, examples and lesson lines) take about 28 hours of CPU. Speed does not favor any option.
-2. **The render has not run on the deployment host.** Bead OtherTongue-6l7.168 did not run the benchmark there. The render stack needs at least 8 GB of free memory and uses no swap ([bench README](../../spikes/tts/bench/README.md)).
+1. **CPU time.** This ADR plans on CPU rendering for every option. The spike measured a mean of 12 s for each Parler clip on 4 CPU threads ([spike README](../../spikes/tts/README.md)). The ASR screening takes about 22 s for each clip (ADR-0009 context 2). So one clip takes about 34 s, and 3 000 clips (words, examples and lesson lines) take about 28 hours of CPU. Speed does not favor any option.
+2. **The render has not run on the deployment host.** Bead OtherTongue-6l7.168 did not run the benchmark there.
 3. **Bytes are not repeatable across machines** (ADR-0009 context 3). An approval binds the exact bytes that the speaker heard (ADR-0009 D3). So the project keeps the bytes. It never renders an approved clip again.
-4. **Sizes.** The render image is about 3.3 GB. The model files are about 6.8 GB after the download, and about 10 GB during it. Audio output for 3 000 clips is about 14 MiB of Opus and about 250 MB of FLAC masters (ADR-0009 context 11).
+4. **Sizes.** The render stack needs at least 8 GB of free memory and uses no swap ([bench README](../../spikes/tts/bench/README.md)). The render image is about 3.3 GB. The model files are about 6.8 GB after the download, and about 10 GB during it. Audio output for 3 000 clips is about 14 MiB of Opus and about 250 MB of FLAC masters (ADR-0009 context 11).
 5. **One person runs everything.** The priorities are security, correctness, data integrity, simple operation, performance, then scale.
 
 Human decisions that this ADR applies. Do not change them here.
@@ -43,17 +43,17 @@ A person renders audio on a local machine with the `tools/tts` container. The hu
 | D3 | One release for each import, at most 900 assets. Only the human uploads, publishes and takes a release down. The PR comes after the publication. | 3 |
 | D4 | CI checks each new `stores/` file against the release, also by the GitHub asset digest, and checks the format of each asset. No provenance rule. | 4 |
 | D5 | Only `approved` clips ship, in lessons and in the dictionary, in both pack modes. | 5 |
-| D6 | The host mirror runs after each merged import or restore PR. The human restores by hand. The model copy stays on the local machine. | 6 |
+| D6 | The host mirror runs after each merged import or restore PR. The human restores by hand. A takedown lists SHA-256 values, and the entries stay. The model copy stays on the local machine. | 6 |
 
 ## 1. Local render
 
 1. **Tool.** The person runs the `tools/tts` container (bead OtherTongue-6l7.171) on a local machine. The image, the code, the profile and the lock file come from one named commit of `main` (the **tool commit**). The person builds the image from a clean checkout of that commit. The person does not build it from a working branch.
-2. **Data.** The tool reads the requested content from one PR. ADR-0009 section 7.2, rule 1 applies: the head is a branch of this repository (no fork), the base is `main`, the head is not `main`, and the tool checks out the named head SHA. It mounts that checkout read-only, as data. It reads only JSON under `content/`. ADR-0009 section 7.2, rules 3 to 6 apply to it: no symbolic links, the `language_id` check, NFC, the length limit and the allowed characters.
+2. **Data.** The tool reads the requested content from one PR. ADR-0009 section 7.2, rule 1 applies. The head is a branch of this repository (no fork), the base is `main`, and the head is not `main`. The tool checks out the named head SHA. It mounts that checkout read-only, as data. It reads only JSON under `content/`. ADR-0009 section 7.2, rules 3 to 6 apply to it: no symbolic links, the `language_id` check, NFC, the length limit and the allowed characters.
 3. **Download step.** Only this step has network access. The human runs it. It downloads and hash-checks the pinned model and tokenizer files (ADR-0009 section 7.6, rules 1, 4 and 5). The token comes from the project account of bead OtherTongue-kcg. The human keeps it in a password manager. For the step, the human writes it to one file outside the checkout and outside the model folder, readable by the human only. The container gets this file as a read-only mount. The human deletes the file after the step. The step never runs `huggingface-cli login`. After the step, the tool checks that the model folder holds no file named `token`. No other step and no output folder gets the token. ADR-0009 section 9, rows "Secret", "Account", "Logs" and "Rotation" stay.
 4. **Render and screen steps.** These steps run with no network, as a non-root user, on a read-only root file system, with no added capabilities. They load safetensors only, with `local_files_only=True` and `trust_remote_code=False`. They mount the model folder read-only and write only to the output folder. They never mount the home folder, git credentials or the GitHub CLI configuration.
-5. **ASR conversion.** The tool converts the ASR weights to safetensors on the local machine, once, with the checks of ADR-0009 section 7.6, rule 6, steps 1 and 2. No conversion workflow and no `model-asr-*` release exist. The profile on `main` records the SHA-256 of the result.
+5. **ASR conversion.** The tool converts the ASR weights to safetensors on the local machine, once. It uses the checks of ADR-0009 section 7.6, rule 6, steps 1 and 2. No conversion workflow and no `model-asr-*` release exist. The profile on `main` records the SHA-256 of the result.
 6. **Which keys.** The tool renders only keys that the branch requests (holders and `requests.json`) and that have no entry on `main` or on the branch. It rebuilds each recipe with the key tool of the tool commit. It never renders a key again (ADR-0009 section 6, rule 10).
-7. **Plan.** Before the render, the tool prints the plan, as the `plan` job of ADR-0009 section 7.3 does: the number of keys first, then each text, `tts_text`, seed, preset ID and key. It stops above 450 keys. The human reads each text and confirms the plan. The tool writes the plan into the output folder. It renders only the keys of the plan.
+7. **Plan.** Before the render, the tool prints the plan, as the `plan` job of ADR-0009 section 7.3 does. The plan gives the number of keys first. Then it gives each text, `tts_text`, seed, preset ID and key. It stops above 450 keys. The human reads each text and confirms the plan. The tool writes the plan into the output folder. It renders only the keys of the plan.
 8. **Modes.** `render`, `screen-only` and `add-rendition`, as in ADR-0009 section 7.5, with no attestation step. The entry check of ADR-0009 section 7.5, rule 2 keeps its first two items. For the last two modes, the tool gets each master from a live `stores/` file or from the host copy, and checks its SHA-256 first. A screen-only import makes no release. Its PR changes only `screening` and `status`.
 9. **Output.** The output folder holds the masters, the renditions, the new or changed entries, a draft `stores/` file, the plan and a SHA-256 list. The time budget of ADR-0009 section 7.5 does not apply. One import holds at most 450 keys (section 3).
 
@@ -69,19 +69,19 @@ No product entry exists yet, so these changes need no migration.
    - The file parses to its last byte. No bytes follow the last element.
    - No element or block is malformed or of an unknown type.
    - The file has one audio stream with the codec of its profile.
-   - The file has no attachment, no picture and no metadata field that the profile on `main` does not list.
+   - The file has no attachment, no picture and no metadata field that its profile does not list.
 
-   The import tool runs it before the upload (section 3, step 1). The content CI job runs it on each asset of each new live `stores/` file (section 4, rule 3). The pack build runs it on each shipped rendition (section 4, rule 5).
+   The profile is `post.master` for a master and `profile` for a rendition, for example `webm-opus-32k-v1`. The list of a profile ID never changes. A new list needs a new profile ID. So a file that passed once always passes. Bead OtherTongue-6l7.174 builds the function and chooses its parser. The import tool runs it before the upload (section 3, step 1). The content CI job runs it on each asset of each new live `stores/` file (section 4, rule 3). The pack build runs it on each shipped rendition (section 4, rule 5).
 
 ## 3. Import and upload
 
 An **import** is one render run and its release. Steps:
 
-1. The person renders (section 1). The import tool (bead OtherTongue-6l7.174) checks the output folder with the checks of ADR-0009 section 7.4, step 1. These are the SHA-256 list, the sizes, the magic bytes, each key against its rebuilt recipe, the entry schema, empty `reviews` and the status against the screening verdict. No new master SHA-256 is already in an entry. The import tool also checks that each key is in the plan (section 1, rule 7), and runs the format check (section 2, rule 5).
+1. The person renders (section 1). The import tool (bead OtherTongue-6l7.174) checks the output folder with the checks of ADR-0009 section 7.4, step 1. These are the SHA-256 list, the sizes, the magic bytes and each key against its rebuilt recipe. They also check the entry schema, empty `reviews` and the status against the screening verdict. No new master SHA-256 is already in an entry. The import tool also checks that each key is in the plan (section 1, rule 7), and runs the format check (section 2, rule 5).
 2. The import tool checks that the tool commit is on `main` on GitHub. Then it prints the tag and the commands. The tag is `audio-<language_id>-<YYYYMMDD>-<n>` (ADR-0009 section 5, rule 1), with the next free `<n>`. The release target is the tool commit. The release is not "latest". Its notes say "Audio store. Data only. See ADR-0017."
 3. **Only the human uploads.** The human creates a draft release and uploads the files, with the human's own GitHub credentials. The human runs steps 3 to 5 in a terminal outside an agent session. Agents prepare the folder and the commands. They never upload, publish or delete a release.
 4. **Compare before publication.** The import tool reads the draft through the REST API. Its `target_commitish` must equal the tool commit. The asset names must equal the list, with no missing or extra asset. For each asset, `size` must equal the file size, and `digest` must equal `sha256:` plus the SHA-256 of the list. GitHub Docs do not say that a draft asset has a `digest`. If a `digest` is `null`, the import tool downloads that asset with the human's credentials and computes its SHA-256. If a check fails, the human deletes the draft and starts again. A draft is not immutable.
-5. The human publishes the release. The import tool checks that the release has `immutable: true`, that the tag points at the tool commit, and that the tool commit is still on `main`.
+5. The human publishes the release. The import tool checks that the release has `immutable: true` and that the tag points at the tool commit. It checks that the tool commit is still on `main`.
 6. A PR adds the entries and the `stores/` file. CI runs rule 4.8.8 and the format check (section 4). The human merges it.
 7. The human runs the host mirror (section 6). The person keeps the local output folder until the PR merges and the mirror holds every file.
 
@@ -91,21 +91,15 @@ Rules:
 - **Tags.** Immutable releases lock the tag. Nobody can move or delete it while the release exists. So this ADR adds no tag ruleset for `audio-*`.
 - **No clean-up job.** No job deletes an audio release. A release whose PR never merges stays as an orphan. The human can delete it by hand if no `stores/` file names it.
 - **No bot drafts.** ADR-0009 section 5, rule 3 (a clean-up job for bot drafts) does not apply. The human deletes an abandoned draft by hand.
-- **Takedown.** Only the human takes down a release that a `stores/` file names, and only for abusive or unlawful content. Steps:
-  1. The human deletes the release.
-  2. The human publishes the other assets of that release in a new release, with the restore steps of section 6, rule 3.
-  3. One PR adds the `stores/` file of the new release and deletes the old `stores/` file. The same PR deletes the entries of the taken-down files, and removes their keys from holders and from `requests.json`.
-  4. The human deletes the taken-down files from the host copy and the off-host copy by hand.
-
-  If a review record or a batch row names such an entry (ADR-0009 section 6, rule 14), the PR cannot delete it. Then a new ADR decides. A takedown does not remove text from the git history.
-- **CI noise.** [ADR-0014](0014-publish-only-from-a-github-release.md) section 1, rules 1 and 2: a release that a person publishes starts the release run. Rule 4: the run skips every publish job, because the tag does not start with `v`. The run still runs the build and test jobs once for each import.
+- **Takedown.** Only the human takes down a release that a `stores/` file names (section 6, rule 5).
+- **CI noise.** [ADR-0014](0014-publish-only-from-a-github-release.md) section 1, rules 1 and 2: a release that a person publishes starts the release run. Section 1, rule 4 and section 2, rule 2: the run skips every publish job, because the tag does not start with `v`. The run still runs the build and test jobs once for each import.
 
 ## 4. CI checks
 
-1. **Rule 4.8.8, new text.** For each new or changed live `stores/` file: the release with that tag exists, is not a draft, and has `immutable: true`. Its assets equal the `assets` list of the `stores/` file by name. For each asset, `size` equals `bytes`, and `digest` equals `sha256:` plus `sha256`. A `null` digest is an error. Each `name` has the form of section 2, rule 3. The rule for a `stores/` file that changes from live to replaced stays.
+1. **Rule 4.8.8, new text.** For each new or changed live `stores/` file: the release with that tag exists, is not a draft, and has `immutable: true`. Its assets equal the `assets` list of the `stores/` file by name. For each asset, `size` equals `bytes`, and `digest` equals `sha256:` plus `sha256`. A `null` digest is an error. Each `name` has the form of section 2, rule 3. The rule for a `stores/` file that changes from live to replaced stays, with the takedown exception (section 6, rule 5).
 2. **Rule 4.8.9 (provenance) drops.** No rule checks attestations.
 3. **Network and format check.** Rule 4.8.8 needs one REST call for each new or changed `stores/` file. For each new live `stores/` file, the content CI job also downloads each asset and runs the format check (section 2, rule 5). These are public downloads, not REST calls. A failed download is an error.
-4. **Weekly check.** The weekly CI check of ADR-0009 section 11.5 stays. It also uses the asset digest, so it needs no download.
+4. **Weekly check.** The weekly CI check of ADR-0009 section 11.5 stays. It also uses the asset digest, so it needs no download. It skips taken-down files (section 6, rule 5). Bead OtherTongue-6l7.174 builds it.
 5. **Pack build.** The pack build runs every validator rule that needs no base (ADR-0009 section 4.9). It ships a rendition of an `approved` entry only if an `approve` record names its SHA-256 (ADR-0009 section 6, rule 13). It downloads the file from a live `stores/` file and stops on a wrong size or SHA-256 (ADR-0009 section 10.4). It runs the format check on the file and stops on a failure. ADR-0009 section 10.3 (provenance check) drops.
 
 ## 5. Trust and what ships
@@ -119,12 +113,26 @@ Rules:
 4. **What a bad upload can do.** A file whose bytes differ from the approved bytes cannot ship. The pack build ships only the bytes that an `approve` record names, and the speaker heard those bytes. An approved file can still hold data that the speaker cannot hear, for example tags, attachments or trailing bytes. The format check (section 2, rule 5) stops such a file.
 5. **A return** of `screened` clips or of attestations needs a new ADR.
 
-## 6. Second copy, restore and model files
+## 6. Second copy, restore, model files and takedown
 
 1. **Host mirror.** The mirror of ADR-0009 section 11.3 runs on the deployment host. It runs as its own non-root user, with write access to the mirror folder only. The human runs it after each merged import PR and each merged restore PR. It has no timer. It pulls every asset of every live `stores/` file on `main` and checks each SHA-256. It checks each name (section 2, rule 3) before it uses it in a path. It holds no GitHub credential. It never deletes a file of an approved entry. Its folder goes into the off-host copy (ADR-0005 section 5).
 2. **Review reads the host copy.** The review portal reads clips from the mirror folder, read-only (bead OtherTongue-fx8t.31). So review of an import starts after its PR merges and the mirror runs.
 3. **Restore.** If a release is lost, the human makes a new release with a new tag from the host copy. The human uses steps 2 to 7 of section 3. Step 1 does not apply, because the keys already have entries. In its place, the import tool checks each file against the name, size and SHA-256 in the old `stores/` file, and runs the format check. A PR adds a `stores/` file for the new tag and sets `replaced_by` in the old `stores/` file. The entries do not change, so approvals stay valid. No restore workflow exists.
 4. **Model files.** The model, tokenizer and converted ASR files (ADR-0006 D1, rule 3; ADR-0009 section 11.4) stay on the local machine only, in the model folder of the container. They are never published. The deployment host keeps no copy. So v1 keeps one copy and no backup of these files (C12). Risk R3 covers a loss.
+5. **Takedown.** Only the human takes down audio, and only for abusive or unlawful content. Bead OtherTongue-6l7.174 builds the list, its CI checks and the steps in `docs/operations.md`. Beads OtherTongue-6l7.173 and OtherTongue-6l7.50 add the list to the mirror and the pack build.
+   - **The list.** `content/audio/<language_id>/takedowns.json` holds `language_id` and `takedowns`, a sorted list of SHA-256 values. It has the canonical form of ADR-0009 section 3, rule 3. It holds no reason. CI compares it with the base, and a value is never removed.
+   - **No file is deleted from git.** The entry and the old `stores/` file stay. So ADR-0009 section 6, rule 14 holds, also for an entry that a review record or a batch row names. `replaced_by` alone cannot drop a file, because its target must hold every SHA-256 of the old file. The list says which values are exempt.
+   - **A listed SHA-256 counts as absent from every store.** ADR-0009 section 3, rule 7 skips it. The `replaced_by` check of rule 4.8.8 and the weekly check skip it too. A live `stores/` file whose assets are all listed needs no release. A new live `stores/` file must not list it. The import tool and the host mirror refuse it.
+   - **It never ships.** If one file of an entry is listed, all files of that entry are listed. No holder holds its key, no request matches its recipe, and no new batch row names it. These checks need no base, so the pack build runs them too (ADR-0009 section 4.9). The pack build also stops on a listed file. ADR-0009 section 6, rules 13 and 14 do not change.
+   - **Cost.** For an `approved` entry, rule 4.8.10 then allows no holder in its text group. So the PR deletes those holders. The text gets audio again only by the supersede steps of ADR-0009 rule 4.6. The human abandons an open batch that names a listed file (ADR-0009 section 3, rule 10).
+   - **Steps, in this order.** Do steps 1 to 3 for each release that a `stores/` file names and that holds a listed file. Delete an orphan release that holds one at once (section 3).
+     1. Publish the other assets of the release in a new release, with the restore steps (rule 3). If all assets are listed, skip this step.
+     2. Merge one PR. It adds the values to the list and removes the keys from holders and `requests.json`. It adds the new `stores/` file and sets `replaced_by` in the old one. If step 1 was skipped, the old `stores/` file stays live.
+     3. Delete the old release.
+     4. Delete the listed files from the mirror folder. Delete them from the off-host copy where the backup tool allows it.
+   - **Weekly check.** In this order, it passes after each step. Before step 2 the old release exists. After step 2 the old `stores/` file is replaced, or all its assets are listed.
+   - **Urgent removal.** The human can do step 3 first, at once. Then the weekly check and each pack build that needs a file of that release fail until the PR of step 2 merges. This is accepted, because the removal comes first and the human knows the cause. CI of other PRs does not fail, because rule 4.8.8 checks only new or changed `stores/` files.
+   - **Git history.** A takedown does not remove text from the git history. For personal data, the human follows the GitHub Docs page "Removing sensitive data from a repository": `git-filter-repo`, then GitHub Support.
 
 ## 7. Rejected keys and re-renders
 
@@ -136,7 +144,7 @@ Rules:
 
 The count is the number of imports. It is at least the number of keys divided by 450, rounded up.
 
-**Assumption.** 3 000 first renders go in 7 full imports. The share of clips that need a new render is not known (ADR-0006 Q1). The spike gave 11 % bad clips on words. Assume that 30 % of keys need new renders, with 2 candidates on average: about 1 800 more keys. These come in one small import after each weekly review batch. Assume 25 review weeks up to G3. Then the count is about 7 + 25 = 32 releases. ADR-0009 needed one release for each 50 keys: about 60 for the first renders and about 36 more for the re-renders.
+**Assumption.** 3 000 first renders go in 7 imports: 6 full imports of 450 keys and one of 300 keys. The share of clips that need a new render is not known (ADR-0006 Q1). The spike gave 11 % bad clips on words. Assume that 30 % of keys need new renders, with 2 candidates on average: about 1 800 more keys. These come in one small import after each weekly review batch. Assume 25 review weeks up to G3. Then the count is about 7 + 25 = 32 releases. ADR-0009 needed one release for each 50 keys: about 60 for the first renders and about 36 more for the re-renders.
 
 ## 9. Changes to accepted rules
 
@@ -145,7 +153,7 @@ The count is the number of imports. It is at least the number of keys divided by
 | C1 | ADR-0009 context 8; Decision items 5, 6 and 8; D7 | No unreviewed audio ships. A local machine renders (section 1). No attestations. The mirror runs after each import (section 6). |
 | C2 | ADR-0009 section 3, rules 1, 3, 4, 5, 7 and 8 | The tool and a PR write the files. `rendered` and `stores/` change (section 2). Rule 8 stays, with no attestation. |
 | C3 | ADR-0009 rules 4.8.8, 4.8.9, 4.8.13, 4.8.14 and 4.9 | Rule 4.8.8 adds the digest, the immutable flag and the asset name form. The format check runs in CI. Rule 4.8.9 drops, and its warning phase too. Rules 4.8.13 and 4.8.14 stay (sections 2 and 4). |
-| C4 | ADR-0009 section 5, rules 1, 3, 4, 7 and 8 | One release for each import, at most 900 assets. No bot drafts, no bundles, no `model-asr-*` release, no clean-up job. A takedown by the human only (section 3). |
+| C4 | ADR-0009 section 5, rules 1, 3, 4, 7 and 8 | One release for each import, at most 900 assets. No bot drafts, no bundles, no `model-asr-*` release, no clean-up job. A takedown by the human only (section 6, rule 5). |
 | C5 | ADR-0009 section 6, table row `screened`, and rules 1 and 10 | `screened` does not ship in v1. The local tool does the work of the publish job and of screen-only runs. It skips existing keys (sections 1, 2 and 5). |
 | C6 | ADR-0009 section 7 | Superseded as a workflow. The local container and the import tool keep the checks that this ADR cites: 7.2.1, 7.2.3 to 7.2.6, the plan of 7.3, 7.4 step 1, the modes of 7.5 with no attestation step, 7.6.1, 7.6.4, 7.6.5 and 7.6.7. Rule 7.6.6: convert locally. Rule 7.7.3 (required check) stays. Rule 7.7.4 is replaced (sections 1 and 3). |
 | C7 | ADR-0009 section 9 | No `audio-render` environment, no GitHub secret, no restore workflow, no clean-up jobs, no tag ruleset. The rows "Secret", "Account", "Logs" and "Rotation" stay. The token stays in the human's password manager (section 1). |
@@ -154,6 +162,7 @@ The count is the number of imports. It is at least the number of keys divided by
 | C10 | ADR-0006 D4, row `screened`, and Q2 | A `screened` clip does not ship in v1 (section 5). |
 | C11 | ADR-0012 section 2, rule 6 | `screened` clips do not ship in the dictionary in v1 (section 5). `agent-checked` items still ship with the "unverified" label. |
 | C12 | ADR-0006 D1, rule 3 | The kept model copy is on the local machine only, with no backup (section 6, rule 4; risk R3). |
+| C13 | ADR-0009 section 3, rules 1 and 7; rule 4.8.8; sections 10.4, 11.3 and 11.5 | A takedown list. A listed SHA-256 counts as absent from every store, and it never ships (section 6, rule 5). |
 
 ADR-0006 D9 rule 6 and ADR-0012 section 6, rules 2 and 12 do not change. A dictionary item with no approved clip has no clip, in both modes. It shows "No audio for this word" (ADR-0006 D12, rule 3). Bead OtherTongue-a2gs decides if the device voice can speak it.
 
@@ -175,14 +184,14 @@ O1 keeps ADR-0009 (CI runner). O2 renders at each deploy. O3 is a separate rende
 | Failure on deploy | Deploy never renders | Deploy waits on and fails with rendering | Deploy never renders | Deploy never renders. An item with no approved clip has no clip: in an alpha lesson the device voice with "Draft audio" (ADR-0012 section 6), else "No audio for this word" (ADR-0006 D12) | As O4 |
 | Rollback and backup | Releases, host mirror, weekly check | Rollback renders again; no backup of approved bytes | Host is the only store unless the off-host copy holds it | Releases are the main store; host mirror and off-host copy; rollback deploys older packs with their clips | O5a: bucket and host |
 | Releases (to G3) | About 96 (section 8) | None | None, or as O4 for a second copy | About 32 (section 8) | As O4 |
-| Operation for one person | Approve each run, approve the CI run on the job's commit | Nothing, but approvals break | Maintain a render service on the host | About 20 to 30 minutes for each import: plan, render, upload, compare, publish, PR, mirror (estimate) | O5c: one more workflow and environment |
+| Operation for one person | Approve each run, approve the CI run on the job's commit | Nothing, but approvals break | Maintain a render service on the host | About 20 to 30 minutes for each import: start the render, upload, compare, publish, PR, mirror. Plus the plan: about 3 s to read each text, so about 25 minutes for 450 keys (estimates) | O5c: one more workflow and environment |
 
 ## For the human at gate OtherTongue-6l7.170
 
 The scope answers are scope input. The human confirms these items at the gate:
 
 1. **Approvals before G3.** Only approved clips count as audio. ADR-0006 D6 rule 4 allows at most 5 % of the audio holders of a strict pack with no audio. Every lesson dialogue line must have audio. So the speaker approves every dialogue line and about 95 % of the other holders before G3: up to about 2 850 of 3 000. With the assumption of section 8, the speaker hears about 4 800 renders, plus the repeat pairs. The human can ship G3 with a gap in the 5 % part only (D6 rule 4 already gives this choice). A dialogue line with no approved clip is rewritten.
-2. **Public and permanent.** Each release is public and immutable. Every render of an import stays public. This includes a render that the speaker never heard or rejected (section 7, rule 3). v1 deletes no audio release that a `stores/` file names, except a takedown by the human (section 3).
+2. **Public and permanent.** Each release is public and immutable. Every render of an import stays public. This includes a render that the speaker never heard or rejected (section 7, rule 3). v1 deletes no audio release that a `stores/` file names, except a takedown by the human (section 6, rule 5).
 3. **Rejected keys.** A rejected key never renders again. A new key comes from the ladder (section 7).
 4. **Release count.** About 32 releases up to G3, on the assumption of section 8.
 5. **Dictionary device voice.** Not in this ADR. Bead OtherTongue-a2gs decides it. Until then, a dictionary item with no approved clip has no clip.
@@ -197,17 +206,17 @@ The scope answers are scope input. The human confirms these items at the gate:
   - An approval still binds exact bytes. The pack build still checks every file, also its format.
 - **Bad:**
   - The dictionary has less audio until the speaker catches up. G3 needs about 95 % approved clips, or a gap.
-  - A person runs each import: machine time on a local machine and about 20 to 30 minutes of human time.
+  - A person runs each import: machine time on a local machine and about 20 to 30 minutes of human time. Reading the plan adds about 3 s for each text.
   - Unapproved and rejected renders stay public in releases.
   - The model files have one copy only (risk R3).
   - The machine part of an entry is not proven. A hand-written entry passes CI. It cannot ship without an approval.
   - The `synthetic` and `generator` labels and the Parler credit line rest on the renderer's claim. The speaker checks the sound, not the model.
 - **Follow-up** (the `pm` changes these beads after the gate):
   - OtherTongue-6l7.171: the local container of section 1, with the plan, the three modes and the new `rendered` fields.
-  - OtherTongue-6l7.174: the import tool (section 3), the format check function (section 2, rule 5), rule 4.8.8 and the CI format check (section 4), the change of `shape.ts` (section 2), and the import and takedown steps in `docs/operations.md`.
-  - OtherTongue-6l7.173: the host mirror folder and script (section 6), with the non-root user and the name check. Caddy does not serve clips.
+  - OtherTongue-6l7.174: the import tool (section 3) and the format check function (section 2, rule 5). Rule 4.8.8, the CI format check and the weekly check (section 4). The change of `shape.ts` (section 2). The takedown list and its CI checks (section 6, rule 5). The import and takedown steps in `docs/operations.md`.
+  - OtherTongue-6l7.173: the host mirror folder and script (section 6), with the non-root user, the name check and the takedown list. Caddy does not serve clips.
   - OtherTongue-6l7.41: turn on immutable releases and the required check only. No environment and no secret.
-  - OtherTongue-6l7.50: drop the provenance step from the pack build, and call the format check.
+  - OtherTongue-6l7.50: drop the provenance step from the pack build, call the format check, and stop on a listed file.
   - OtherTongue-fx8t.31: the portal reads the mirror folder.
   - OtherTongue-6l7.44 (O1) and OtherTongue-6l7.172 (O3): the `pm` closes them or keeps them for a later ADR.
   - OtherTongue-6l7.168: the benchmark on the deployment host, as input for a later O3 ADR.
@@ -223,7 +232,7 @@ The scope answers are scope input. The human confirms these items at the gate:
 | R4 | An agent on the local machine uses the human's GitHub login to upload. GitHub cannot tell the two apart. "Agents never upload" is a process rule. | The human runs the upload outside an agent session. A wrong file cannot ship (section 5, rule 4). The human merges every PR. |
 | R5 | A person renders again and again until a clip passes screening. | Screening only sorts. Only approved clips ship. |
 | R6 | GitHub stops the asset digest or immutable releases. | Rule 4.8.8 fails, and the weekly check fails. The store is replaceable through `stores/` files (ADR-0009 section 12). |
-| R7 | A requested text is abusive, and its render becomes a permanent public asset. | Only a PR of this repository gives texts. The human reads each text in the plan (section 1, rule 7). The human merges every PR. Takedown (section 3). |
+| R7 | A requested text is abusive, and its render becomes a permanent public asset. | Only a PR of this repository gives texts. The human reads each text in the plan (section 1, rule 7). The human merges every PR. Takedown (section 6, rule 5). |
 
 ## Revisit when
 
@@ -241,6 +250,7 @@ The scope answers are scope input. The human confirms these items at the gate:
 | [GitHub Docs: About releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases): up to 1 000 assets in one release; each file under 2 GiB; no total size or bandwidth limit; people with write access manage releases | checked by opening the page, 2026-12-12 |
 | [GitHub REST API: Release assets](https://docs.github.com/en/rest/releases/assets): the asset object has `digest` (string or null), `size` and `state`. The page does not say when `digest` is `null`, and says nothing about drafts | checked by opening the page, 2026-12-12 |
 | [GitHub changelog, 2025-06-03: Releases now expose digests for release assets](https://github.blog/changelog/2025-06-03-releases-now-expose-digests-for-release-assets/): SHA-256, generated at upload time, in the REST API, GraphQL and `gh`. It says nothing about drafts | checked by opening the page, 2026-12-12 |
+| [GitHub Docs: Removing sensitive data from a repository](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository): rewrite the history with `git-filter-repo`, then contact GitHub Support for data that cannot be made harmless | checked by opening the page, 2026-12-12 |
 | GitHub REST API, latest release of a public repository: `digest` has the form `sha256:<64 hex>`; the release object has `immutable: true` | checked with the API, 2026-12-12 |
 | [Spike README](../../spikes/tts/README.md) and [bench README](../../spikes/tts/bench/README.md): Parler CPU time, image and model sizes, memory need | read 2026-12-12 |
 | Bead OtherTongue-6l7.168: benchmark not run on the deployment host | read 2026-12-12 |
