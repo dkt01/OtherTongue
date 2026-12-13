@@ -20,9 +20,9 @@ The web bead (OtherTongue-fx8t.22) shows the text in [Part 1](#part-1-first-sign
 - **Reviewers in v1:** the portal has reviewer "ns-1" only. More reviewers need a review of the credit line first ([ADR-0007](../adr/0007-content-licence-and-source-use.md) section 5).
 - Fill the placeholder in square brackets in Part 2 before release. Do not change the button labels in Part 1. The open points at the end say who decides.
 - **Public** means: the admin publishes the answers on GitHub. Use it only for the licence and for the rule that public text is not deleted.
-- **Export** means: the admin collects your answers from the portal into one file. From then on you cannot change them. The screen says "until the admin collects your answers".
+- **Export** means: the admin collects your answers and comments from the portal into one file. From then on you cannot change them. The screen says "until the admin collects your answers".
 - **Archived answers** means: your answers in the portal after the export. The admin deletes them 90 days after the admin adds your answers to the content on GitHub. The exact trigger for the 90 days is the merge of the answers into main on GitHub (human decision in bead OtherTongue-fx8t.4). Keep this trigger in notes only. Do not put it in screen text.
-- **Collected marks** means: the exported marks of [ADR-0016](../adr/0016-native-speaker-review-portal.md) section 4, rule 7. The screen uses "collected" because it does not use the word "export" for this step. **Question groups** given to a reviewer are the assignments. The security log row also covers the audit events of the admin commands (section 8, rule 1, and [review portal spec](../specs/review-portal.md#91-common-rules-and-audit-events) section 9.1).
+- **Collected marks** means: the exported marks of [ADR-0016](../adr/0016-native-speaker-review-portal.md) section 4, rule 7. The screen says "collected" for these marks. The word "export" names the file and its record. **Question groups** given to a reviewer are the assignments. The security log row also covers the audit events of the admin commands (section 8, rule 1, and [review portal spec](../specs/review-portal.md#91-common-rules-and-audit-events) section 9.1).
 - **Delete an export:** Part 2 promises that the admin removes your answers from an export before publication. The API bead (OtherTongue-fx8t.8) must provide a way to cancel an export, delete answers and export again.
 - **Delete older versions:** Part 2 promises that the admin deletes older versions of an answer at the same time as the archived answer. The API bead (OtherTongue-fx8t.8) must provide this. It must also provide the 90-day deletion of replaced versions while a question group is open and not collected.
 - The strings are English. A Telugu version needs a native speaker check and a new terms version. Do not machine-translate it.
@@ -107,12 +107,12 @@ The Other Tongue project runs the portal. The admin of the project handles your 
 | Answers | The item, the choice you made, the free text that you write, and your comments on items. |
 | Times | The time of each answer, and of each change. |
 | Export | A record in the portal, and a file on the admin's computer. The admin collects your answers and comments in this file. |
-| Question groups | Which question groups the admin gave to you. |
-| Collected marks | For each item that the admin collected from you, a mark with the question group, the item and the export. It holds no answer text. The portal uses it to refuse a new answer for that item. |
+| Question groups | A question group is a set of questions. We keep which groups the admin gave to you. |
+| Collected marks | For each item that the admin collected from you, the portal keeps a mark. The mark names the question group, the item and the export. It holds no answer text. With this mark, the portal does not accept a new answer for that item in that question group. |
 | Terms | Each terms version that you accepted, and the time of each acceptance. We keep all of them. |
 | Sessions | A sign-in session in a cookie, with a short summary of your browser. The cookie has no tracking use. |
 | Device cookie | A cookie that marks your device. It lasts 30 days. |
-| Security log | A log of sign-in and account events, for the safety of the service. It also records what the admin does in the review portal, for example when the admin adds a question group, collects answers or deletes old ones. An entry can hold your code (for example "ns-1"). It holds no answer text and no comment text. |
+| Security log | A log of sign-in and account events, for the safety of the service and of your answers. It also records the admin's work in the review portal. Examples: the admin adds a question group, collects answers or deletes old answers. An entry can hold your code (for example "ns-1"). It holds no answer text and no comment text. |
 | One-time email codes | One-time codes in the emails that we send you. |
 | Proxy log | The server that receives your requests keeps a log of requests. The log holds details such as the IP address, the time, the page requested and your browser. It holds no request body and no cookie. It keeps the log for at most 14 days ([ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md)). |
 | Backups | The service that runs the portal makes an encrypted copy of the database each day. It keeps each copy for at most 183 days. If the daily copy stops, the newest copy stays until a newer one exists. |
@@ -155,7 +155,7 @@ The portal keeps no analytics and no advertising data. It does not use the answe
 | Export record in the portal | The admin deletes it with the archived answers. |
 | Export files on the admin's computer | The admin deletes them when the admin adds your answers to the content on GitHub. If the admin never adds your answers, the admin deletes the files 90 days after the admin collects your answers. |
 | One-time email codes | 30 minutes ([ADR-0004](../adr/0004-authentication-and-sessions.md)). |
-| Security log | 90 days. The entries stay for this time also if you delete your account. An entry about your account then has no link to it. An entry about an admin action can still hold your code. |
+| Security log | 90 days. The system deletes sign-in and account entries. The admin deletes the entries about the admin's work. If you delete your account, the entries stay until then. An entry about your account then has no link to you. An entry about the admin's work can still hold your code. |
 | Proxy log | At most 14 days. |
 | Backups | At most 183 days. If the daily copy stops, the newest copy stays until a newer one exists. A deleted answer stays in the backups until the system deletes the copies that hold it. |
 
@@ -166,9 +166,9 @@ The admin does each of these by hand.
 | Right | How |
 |---|---|
 | See | "My answers" in the portal shows your answers in the portal. |
-| Copy | Ask the admin. The admin sends your account data, your answers, your comments, the terms versions that you accepted and your collected marks in one file. |
+| Copy | Ask the admin. The admin sends your account data, your answers, your comments, the terms versions that you accepted, your list of question groups and your collected marks in one file. |
 | Correct | Change an answer in the portal until the admin collects your answers. After that, write a comment on the item in the portal, or tell the admin. The project then asks the question again. |
-| Delete | Ask the admin. The admin deletes your account, your answers and comments in the portal, your archived answers, your list of question groups and your collected marks. Before the admin publishes your answers, the admin also removes them from the export and from the export files. The admin does not delete text that is already on GitHub, because the licence below covers it. Backups keep a copy until the system deletes the copies that hold it (at most 183 days). There is one exception. If the daily copy stops, the newest copy stays until a newer one exists. The security log keeps its entries for 90 days. |
+| Delete | Ask the admin. The admin deletes your account, your answers and comments in the portal, and your archived answers. The admin also deletes your list of question groups and your collected marks. The security log is not deleted then. It keeps each entry for 90 days. Before the admin publishes your answers, the admin also removes them from the export and from the export files. The admin does not delete text that is already on GitHub, because the licence below covers it. Backups keep a copy until the system deletes the copies that hold it (at most 183 days). There is one exception. If the daily copy stops, the newest copy stays until a newer one exists. |
 | Stop future use | Ask the admin. Then the project does not use your answers in new content or to check new content. |
 | Take back your agreement | Ask the admin. This works for the future only. |
 | Complain | Ask the admin first. You can also complain to a data protection authority. In India this is the Data Protection Board of India. In the EU or the UK, use the authority of your country. |
