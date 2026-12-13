@@ -206,7 +206,7 @@ the installed workspace dependencies.
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix; it lists only the files that it changes. Markdown is not formatted. It skips `packages/api-client/openapi.json` and `packages/api-client/src/generated/`. |
 | `npm run lint` | ESLint. It stops an import of the [API client](#api-client) in `apps/web` outside `src/lib/api/client.ts`. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). It skips `scratchpad/` and `.claude/worktrees/`. It keeps a cache in `node_modules/.cache/eslint/`, so a second run checks only the changed files. `npm ci` removes the cache. |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
-| `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater, certificate job and database backup tests (`npm run test:infra`), the configuration check (`npm run test:config`), the release script tests (`npm run test:release`) and the factory script tests (`npm run test:scripts`). It runs every part, also after one fails, and then fails (`scripts/run-all.mjs`). The script `test:ungated` is the same without [gate output](#gate-output). |
+| `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater, certificate job and database backup tests (`npm run test:infra`), the configuration check (`npm run test:config`), the release script tests (`npm run test:release`) and the factory script tests (`npm run test:scripts`). It runs the agent hook tests first, because some of them have time limits that a busy computer can break. Then it runs the other parts at the same time. It prints the output of each part when that part ends (`scripts/run-all.mjs`). A part that fails does not stop the others, and then the command fails. See [Test time and shorter runs](#test-time-and-shorter-runs). The script `test:ungated` is the same without [gate output](#gate-output). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Also tests the certificate job (`infra/acme/renew-cert.sh`) and the [database backup scripts](deploy.md#database-backups) (`infra/backup/`) with a fake `docker` command. The backup tests use fake dates for the retention rule and the 183-day limit. Needs `sh`, `curl` and `openssl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test, and the tests of file modes and links, are skipped on Windows. |
 | `sh infra/acme/test.sh` | Runs the certificate job with the real ACME client against a local ACME test server (Pebble) and a fake deSEC API. The test network has no internet route. Needs Docker, `openssl` and a POSIX shell. Do not run it on the deploy host. CI runs it in `Caddy image (amd64)`. |
 | `sh infra/backup/test.sh` | Runs the database backup and the restore test with the `postgres` service of `infra/compose.yaml` and the real `age`. It makes a throwaway key pair and removes it at the end. It builds the `age` image, so it needs network access. Needs Docker with Compose and a POSIX shell. To give its containers, volume and image other names, set `BACKUP_TEST_PREFIX` (default `ot-backup-test`). CI runs it in `Caddy image (amd64)`. |
@@ -246,7 +246,7 @@ Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test fil
 | Failure, log of 25,000 characters or less | The `runs` line, then the whole output, then `gate: <name> FAILED (exit code <n>). Full log: <path>`. |
 | Failure, longer log | The `runs` line, one line that says that passing lines are left out, then the output without them, then the `FAILED` line. Every other line stays as it is, so you do not need a second run. |
 
-A long run, such as `npm test`, needs a longer timeout in an agent tool, or a run in the background. The first line that it prints gives the log path.
+A long run, such as `npm test`, needs a longer timeout in an agent tool, or a run in the background ([Test time and shorter runs](#test-time-and-shorter-runs)). The first line that it prints gives the log path.
 
 A pass hides these lines:
 
@@ -274,6 +274,25 @@ The exit code is the one of the tool. To give an option to Playwright, put it af
 A command that does not run through the script prints all its output, for example `npm test -w apps/web` or `npm run test:e2e:api`. In `package.json`, each gate command gives the script an `npm run` command, so that npm finds the tools. A script that exists only for this has a name that ends in `:ungated`. For a new passing-item line, add a pattern to `PASSING` in `scripts/gate.mjs`, with a test.
 
 `pre-commit run --all-files` needs no script: on a pass it prints one line for each hook.
+
+### Test time and shorter runs
+
+On a Windows computer with 8 logical processors, `npm test` takes about 5 minutes. It takes longer when other work runs on the computer. That is more than the 2-minute default limit of an agent shell. Give the command a timeout of 10 minutes (`600000` ms), or run it in the background.
+
+While you work, run only the part that your change touches. The full `npm test` stays the gate before a PR. The times are for one part alone on the same computer.
+
+| Change | Command | Time |
+|---|---|---|
+| `apps/web/` | `npm test -w apps/web` | 30 s |
+| `packages/lang-te/` | `npm test -w packages/lang-te` | 5 s |
+| `packages/api-client/` | `npm test -w packages/api-client` | 5 s |
+| `packages/content-tools/` or `content/` | `npm test -w packages/content-tools` | 3 to 4 minutes |
+| One content tool test file | `node --test packages/content-tools/test/<name>.test.ts` | to 70 s |
+| `.claude/hooks/`, agent or skill files | `npm run test:hooks` | 100 s |
+| `infra/` | `npm run test:infra` | 2 to 3 minutes |
+| `scripts/` | `npm run test:scripts`, `test:config` or `test:release` | 10 s each |
+
+These commands do not use [gate output](#gate-output), so they print all their output.
 
 ### End-to-end tests
 
