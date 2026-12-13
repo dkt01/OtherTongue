@@ -21,6 +21,8 @@ const OWN_TEST = 'scripts/check-config-docs.test.mjs';
 // Names that are not settings of this project: the system, a tool or a test sets them.
 const NOT_SETTINGS = new Set([
   'CI', // set by the CI system
+  'npm_execpath', // set by npm: the path of its own program
+  'npm_lifecycle_event', // set by npm: the name of the script that runs
   'PATH',
   'ComSpec', // set by Windows: the path of cmd.exe
   'CARGO_MANIFEST_DIR', // set by Cargo at compile time
