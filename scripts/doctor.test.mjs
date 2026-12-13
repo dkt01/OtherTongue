@@ -1,7 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,6 +24,50 @@ test('the dispatch launch command passes the pinned model and effort', () => {
   assert.equal(launches.length, 1);
   const flags = `--model ${DISPATCH_PIN.model} --effort ${DISPATCH_PIN.effort} `;
   assert.ok(launches[0].includes(flags), launches[0]);
+  assert.ok(
+    launches[0].includes('--no-chrome --settings .claude/bead-session.settings.json '),
+    launches[0],
+  );
+});
+
+const beadSettings = () =>
+  JSON.parse(
+    readFileSync(new URL('../.claude/bead-session.settings.json', import.meta.url), 'utf8'),
+  );
+
+test('the bead session settings only narrow what a session can do', () => {
+  const settings = beadSettings();
+  const allowed = [
+    'disableClaudeAiConnectors',
+    'disableArtifact',
+    'disableBundledSkills',
+    'enabledPlugins',
+    'skillOverrides',
+    'permissions',
+  ];
+  for (const key of Object.keys(settings)) {
+    assert.ok(allowed.includes(key), key);
+  }
+  assert.deepEqual(Object.keys(settings.permissions), ['deny']);
+  for (const [plugin, value] of Object.entries(settings.enabledPlugins)) {
+    assert.equal(value, false, plugin);
+  }
+  for (const [skill, value] of Object.entries(settings.skillOverrides)) {
+    assert.equal(value, 'off', skill);
+  }
+});
+
+test('the bead session settings keep the skills that the factory uses', () => {
+  const settings = beadSettings();
+  const project = readdirSync(new URL('../.claude/skills/', import.meta.url));
+  for (const skill of [...project, 'gh-stack', 'asd-ste100']) {
+    for (const key of Object.keys(settings.skillOverrides)) {
+      assert.ok(key !== skill && !key.endsWith(`:${skill}`), key);
+    }
+    for (const [plugin, enabled] of Object.entries(settings.enabledPlugins)) {
+      assert.ok(enabled || !plugin.startsWith(`${skill}@`), plugin);
+    }
+  }
 });
 
 test('OK when the user default is the pin', () => {
