@@ -25,6 +25,9 @@ services:
       LEGO_CERT_NAME: ${OT_ACME_CA}
       LEGO_DOMAINS: app.othertongue.net
       LEGO_DNS: desec
+      # A fixed wait replaces all propagation checks of lego. With the checks, a staging test failed:
+      # the resolver kept an old NXDOMAIN answer, and not all deSEC nameservers had the new record.
+      LEGO_DNS_PROPAGATION_WAIT: 3m
       LEGO_PATH: /data
       LEGO_RENEW_DAYS: '30'
       # The default waits up to 8 minutes before a renewal. The host scheduler picks the time.

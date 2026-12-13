@@ -115,6 +115,8 @@ d run --rm -i --network none "$node_image" node -e '
     assert.ok(!JSON.stringify(service).includes("docker.sock"));
   }
   assert.deepEqual(Object.keys(config.services.client.networks), ["acme"]);
+  // Without the wait, the DNS-01 check fails at deSEC. The test run below overrides the value.
+  assert.equal(config.services.client.environment.LEGO_DNS_PROPAGATION_WAIT, "3m");
   assert.equal(config.services.publish.network_mode, "none");
   assert.equal(config.services.publish.secrets, undefined);
 ' <"$tmp/config.json"
