@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "type": "source",
+  "id": "te-src-eemaata-ekanta-kokila",
+  "language": "te",
+  "source_type": "website",
+  "title": "ఎన్నో రాగాలు పంచిన ఏకాంత కోకిల",
+  "url": "https://eemaata.com/em/issues/201909/20642.html",
+  "accessed": "2026-12-12",
+  "published": "2019-09",
+  "author": "Eemaata",
+  "note": "Fetched with curl on 2026-12-12. Used as evidence; no source examples are copied."
+}
