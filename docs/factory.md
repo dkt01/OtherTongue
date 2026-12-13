@@ -252,7 +252,7 @@ Each agent in `.claude/agents/` names its model, so the session model does not c
 
 Hard rule 13 points to this section. It applies to every ADR.
 
-1. **Decision record first.** Before the rule text, the architect writes a one-page decision record from [docs/adr/decision-record-template.md](adr/decision-record-template.md). It holds the decision, the 5 most important rules, the options not chosen and the scope question (item 4). Store it in a section named "Decision record" of the bead `--design` field (or in the notes). The `--design` and `--design-file` flags replace the whole field. Before you change the field, read it with `bd show <id> --json`. Write the old text and your change to a file. Pass the file with `bd update <id> --design-file <path>`, so that the shell does not run text in backticks. To add to the notes, use `bd update <id> --append-notes`, because `--notes` replaces all notes.
+1. **Decision record first.** Before the rule text, the architect writes a one-page decision record from [docs/adr/decision-record-template.md](adr/decision-record-template.md). It holds the decision, the 5 most important rules, the options not chosen and the scope question (item 4). Store it in a section named "Decision record" of the bead `--design` field (or in the notes). The `--design` and `--design-file` flags replace the whole field. Before you change the field, read it with `bd show <id> --json --brief-deps`. Do not use `scripts/bead.mjs` for this read, because it changes whitespace ([Beads](#beads), rule 2). Write the old text and your change to a file. Pass the file with `bd update <id> --design-file <path>`, so that the shell does not run text in backticks. To add to the notes, use `bd update <id> --append-notes`, because `--notes` replaces all notes.
 2. **Simplicity check.** The orchestrator (`pm`, or the caller of `/build-bead`) calls the `skeptic` on the record. The skeptic reads only the record. It answers one question: "What can we cut?" It does not review rule text yet.
 3. **Acceptance.** The human or `pm` accepts the record after the skeptic answer and the human's scope answer (item 4). Then the architect writes the detailed rule text. The text follows the record. If the text must change the decision or one of the 5 rules, update the record and ask for acceptance again.
 4. **Scope question.** The record asks the human: "Can v1 be simpler?" (for example one row for each clip, or no sets). The question goes to the human with the record, not in a late panel run. `pm` labels the bead `human` until the human answers. `pm` cannot answer it. The human answers in chat or on the bead. Log the human's exact words and the local date (as in rule 12). The orchestrator writes the human's answer into the record and removes the `human` label.
@@ -302,10 +302,22 @@ A temporary file for rules 2 and 4 is not a change to the project (hard rules 5 
 
 These rules apply to every agent and to the main session.
 
-1. Read a bead with `node scripts/bead.mjs <id>...`. It prints every text field in full, without padding, and the linked beads. A closed linked bead shows as its id only. Give all the ids in one command, not in a loop. Do not read a bead again while its text is in your context, unless another agent or session can have changed it.
-2. Use `bd show` only for data that the script does not print, for example the history of a bead (`--as-of`) or the dispatch lines that the script omits. Do not read a bead with `bd show --json`. Without `--brief-deps`, it prints the full text of each linked bead.
-3. A note holds what a later agent or the human needs and cannot read elsewhere: a human decision (exact words and local date), a hand-off, a blocker, a session or worktree line, and the run times that section 5 asks for. Do not copy into a note a diff, test output or review findings that the PR holds. Give the PR and the run number.
-4. Do not rewrite, shorten or delete old notes, because `--notes` replaces all notes. The script summarizes old session lines: of the lines `dispatched <time> <tool> session <id>`, it prints only the last one, and the number that it omitted.
+1. Read a bead with `node scripts/bead.mjs <id>...`. It prints every text field in full, without padding. It also prints the linked beads. A closed linked bead shows as its id only. Give all the ids in one command, not in a loop. Do not read a bead again while its text is in your context. Read it again only if another agent or session can have changed it, or in the first case of rule 2.
+2. Use `bd show` only in these two cases:
+   - You read a field before you replace it (section 7, item 1). Run `bd show <id> --json --brief-deps`. The script changes whitespace, so do not write its output back to a field.
+   - You need data that the script does not print. Examples are the history of a bead (`--as-of`) and the dispatch lines that the script omits.
+
+   Do not use `bd show --json` without `--brief-deps`. It prints the full text of each linked bead.
+
+3. A note holds only what a later agent or the human needs and cannot read elsewhere. Examples:
+   - a human decision (exact words and local date)
+   - a hand-off or a blocker
+   - a session line or a worktree line
+   - the run times that section 5 asks for
+
+   Do not copy a diff, test output or review findings into a note if the PR holds them. Give the PR number and the run number.
+
+4. Do not rewrite, shorten or delete old notes, because `--notes` replaces all notes. The script summarizes old session lines. These are the lines `dispatched <time> <tool> session <id>`. The script prints only the last one. It also prints the number of lines that it omitted.
 
 ### How the human runs sessions
 

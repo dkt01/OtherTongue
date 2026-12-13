@@ -420,7 +420,9 @@ function file({ bd, values, now, out, roots }) {
     if (candidates.length) {
       out(`Open ${LABEL} beads that can be the same problem as ${target}:\n`);
       out(`${formatCandidates(candidates)}\n`);
-      out('Nothing is written. Read them (bd show <id>), then run the command again with\n');
+      out(
+        'Nothing is written. Read them (node scripts/bead.mjs <id>), then run the command again with\n',
+      );
       out('--seen-again <id> (same problem) or --new (different problem).\n');
       return EXIT.candidates;
     }

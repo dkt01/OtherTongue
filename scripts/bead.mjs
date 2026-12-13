@@ -36,7 +36,7 @@ const SKIP = new Set([
 
 const LINKS = {
   dependencies: { blocks: 'depends on', 'parent-child': 'parent' },
-  dependents: { blocks: 'blocks', 'parent-child': 'child' },
+  dependents: { blocks: 'blocks', 'parent-child': 'child', 'discovered-from': 'discovered here' },
 };
 
 const DISPATCH = /^dispatched \S+ (?:claude|codex) session \S+[ \t]*$/;
@@ -76,14 +76,18 @@ function links(bead) {
   ]);
 }
 
+function formatValue(value) {
+  if (typeof value !== 'object') return String(value);
+  const list = Array.isArray(value) && value.every((item) => typeof item !== 'object');
+  return list ? value.join(', ') : JSON.stringify(value);
+}
+
 export function formatBead(bead) {
   const head = [bead.id, bead.status, `P${bead.priority}`, bead.issue_type].join(' | ');
   const out = [`# ${head}`, bead.title];
   for (const [key, value] of Object.entries(bead)) {
     if (SKIP.has(key) || value === null || value === '') continue;
-    const plain = typeof value !== 'object';
-    const list = Array.isArray(value) && value.every((item) => typeof item !== 'object');
-    out.push(`${key}: ${plain ? value : list ? value.join(', ') : JSON.stringify(value)}`);
+    out.push(`${key}: ${formatValue(value)}`);
   }
   out.push(...links(bead));
   for (const [key, title] of TEXT) {
@@ -126,7 +130,13 @@ export function main(ids, { run = runBd, out = console.log, err = console.error 
     if (!result.stderr?.trim()) err(result.stdout?.trim() || `bead: bd exit ${result.status}`);
     return 1;
   }
-  const beads = JSON.parse(result.stdout);
+  let beads;
+  try {
+    beads = JSON.parse(result.stdout);
+  } catch {
+    err(`bead: bd did not print valid JSON. Run bd show ${ids.join(' ')} to see the problem.`);
+    return 1;
+  }
   out(beads.map(formatBead).join('\n\n'));
   return beads.length < ids.length ? 1 : 0;
 }

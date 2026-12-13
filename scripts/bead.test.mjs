@@ -14,6 +14,7 @@ const bead = {
   design: 'Decision record',
   acceptance_criteria: '- criterion',
   notes: [
+    'dispatched 2026-11-30T00:00:00Z claude session ccc (stacked on OtherTongue-z)',
     'dispatched 2026-12-01T00:00:00Z claude session aaa',
     'Human 2026-12-01: "yes"',
     'dispatched 2026-12-02T00:00:00Z codex session bbb',
@@ -45,7 +46,7 @@ test('shows the title of an open link and only the id of a closed one', () => {
   assert.match(text, /^parent: OtherTongue-e \[open\] Epic$/m);
   assert.match(text, /^depends on: OtherTongue-b \[open\] Open blocker$/m);
   assert.match(text, /^depends on \(closed\): OtherTongue-a$/m);
-  assert.match(text, /^discovered-from \(from\) \(closed\): OtherTongue-c$/m);
+  assert.match(text, /^discovered here \(closed\): OtherTongue-c$/m);
   assert.doesNotMatch(text, /Done work|Later/);
 });
 
@@ -53,13 +54,18 @@ test('shows only the last dispatch line', () => {
   const text = formatBead(bead);
   assert.doesNotMatch(text, /session aaa/);
   assert.match(text, /codex session bbb/);
+  // A dispatch line with more text can hold a fact, so it stays.
+  assert.match(text, /session ccc \(stacked on OtherTongue-z\)/);
   assert.match(text, /\(1 earlier dispatch lines not shown: bd show OtherTongue-x\)/);
 });
 
 function run(ids, result) {
-  const lines = { out: [], err: [] };
+  const lines = { args: [], out: [], err: [] };
   const code = main(ids, {
-    run: () => result,
+    run: (args) => {
+      lines.args.push(args);
+      return result;
+    },
     out: (text) => lines.out.push(text),
     err: (text) => lines.err.push(text),
   });
@@ -79,6 +85,19 @@ test('fails and keeps the error text of bd when an id is missing', () => {
   const none = run(['nope'], { status: 1, stdout: '{"error":"no issues"}', stderr: '' });
   assert.equal(none.code, 1);
   assert.deepEqual(none.err, ['{"error":"no issues"}']);
+});
+
+test('asks bd for the dependents and the comments', () => {
+  const { code, args } = run(['x'], { status: 0, stdout: JSON.stringify([bead]), stderr: '' });
+  assert.equal(code, 0);
+  assert.deepEqual(args, [['show', 'x', '--json', '--include-dependents', '--include-comments']]);
+});
+
+test('gives a clear error when bd prints no JSON', () => {
+  const empty = run(['x'], { status: 0, stdout: '', stderr: '' });
+  assert.equal(empty.code, 1);
+  assert.deepEqual(empty.out, []);
+  assert.match(empty.err[0], /^bead: bd did not print valid JSON\. Run bd show x /);
 });
 
 test('gives help and refuses a flag', () => {
