@@ -22,6 +22,8 @@ const RAVI = session(2, { username: 'రవి' });
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const done = ok<true>(true);
+const CODES = ['AAAA-BBBB-CCCC-DDDD', 'EEEE-FFFF-GGGG-HHHH'];
+const made = ok(CODES);
 const started = { type: 'lesson.started', payload: { lessonId: 'l1' } } as const;
 
 /** Offline until a test says what a route answers. */
@@ -29,7 +31,10 @@ function setup(routes: Partial<AuthApi> = {}) {
   const api = {
     session: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
     login: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
-    signup: vi.fn(async (): Promise<Result<true>> => failed('network')),
+    signup: vi.fn(async (): Promise<Result<string[]>> => failed('network')),
+    recover: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
+    resetRequest: vi.fn(async (): Promise<Result<true>> => failed('network')),
+    resetConfirm: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
     logout: vi.fn(async (): Promise<Result<true>> => failed('network')),
   };
   Object.assign(api, routes);
@@ -128,19 +133,19 @@ describe('sign in and sign up', () => {
 
   it('signs in after a sign-up only when there is a session', async () => {
     const body = { invite_code: 'x', username: 'Asha', password: 'pw' };
-    const without = setup({ signup: async () => done });
+    const without = setup({ signup: async () => made });
     await without.auth.start();
     expect(await without.auth.signUp(body)).toEqual(failed('sign_in_needed'));
     expect(without.auth.status).toBe('signedOut');
 
-    const with_ = setup({ signup: async () => done, session: async () => ok(ASHA) });
+    const with_ = setup({ signup: async () => made, session: async () => ok(ASHA) });
     expect(await with_.auth.signUp(body)).toEqual(done);
     expect(with_.auth.user?.username).toBe('Asha');
   });
 
   it('drops an earlier sign-out after a sign-up with no session', async () => {
     await writeDevice({ pendingLogout: true });
-    const { auth, api } = setup({ signup: async () => done });
+    const { auth, api } = setup({ signup: async () => made });
     await auth.signUp({ invite_code: 'x', username: 'Asha', password: 'pw' });
     // The server answered the sign-up with a new session cookie. A late sign-out would end it.
     expect((await readDevice()).pendingLogout).toBe(false);
@@ -210,6 +215,71 @@ describe('sign in and sign up', () => {
     expect((await stored(ASHA.user_id)).events).toEqual([unsent]);
     expect((await stored(RAVI.user_id)).events).toEqual([]);
     expect((await getEventLog().appendEvent(started)).userId).toBe(RAVI.user_id);
+  });
+});
+
+describe('recovery codes and password reset', () => {
+  const body = { invite_code: 'x', username: ' Asha ', password: 'pw' };
+  const account = { username: 'Asha', codes: CODES };
+
+  it('keeps the codes of a new account until the learner leaves them', async () => {
+    const { auth } = setup({ signup: async () => made, session: async () => ok(ASHA) });
+    await auth.start();
+    expect(await auth.signUp(body)).toEqual(done);
+    expect(auth.status).toBe('signedIn');
+    expect(auth.newAccount).toEqual(account);
+    auth.dismissCodes();
+    expect(auth.newAccount).toBeNull();
+  });
+
+  // The account exists, and no later response shows its codes.
+  it('keeps the codes also when the new account got no session', async () => {
+    const { auth } = setup({ signup: async () => made });
+    await auth.signUp(body);
+    expect(auth.status).toBe('loading');
+    expect(auth.newAccount).toEqual(account);
+  });
+
+  it('has no codes screen after a failed sign-up, a sign-in or a sign-out', async () => {
+    const failing = setup({ signup: async () => failed('username_taken') });
+    await failing.auth.signUp(body);
+    expect(failing.auth.newAccount).toBeNull();
+
+    const { auth } = setup({
+      signup: async () => made,
+      session: async () => ok(ASHA),
+      login: async () => ok(ASHA),
+    });
+    await auth.signUp(body);
+    await auth.signIn('Asha', 'pw');
+    expect(auth.newAccount).toBeNull();
+    await auth.signUp(body);
+    await auth.signOut();
+    expect(auth.newAccount).toBeNull();
+  });
+
+  it.each([
+    ['a recovery code', 'recover'],
+    ['a mailed link', 'resetPassword'],
+  ] as const)('signs in with a new password from %s', async (_name, method) => {
+    const { auth } = setup({
+      recover: async () => ok(ASHA),
+      resetConfirm: async () => ok(ASHA),
+    });
+    await auth.start();
+    const reset = { username: 'Asha', code: 'c', token: 't', new_password: 'pw' };
+    expect(await auth[method](reset)).toEqual(done);
+    expect(auth.user?.userId).toBe(ASHA.user_id);
+    expect((await readDevice()).userId).toBe(ASHA.user_id);
+  });
+
+  it('stays signed out when the code is wrong', async () => {
+    const { auth } = setup({ recover: async () => failed('invalid_recovery') });
+    await auth.start();
+    expect(await auth.recover({ username: 'Asha', code: 'c', new_password: 'pw' })).toEqual(
+      failed('invalid_recovery'),
+    );
+    expect(auth.status).toBe('signedOut');
   });
 });
 

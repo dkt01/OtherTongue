@@ -4,11 +4,13 @@
 
   let {
     value = $bindable(),
+    label = 'Password',
     autocomplete,
     hint,
     error,
   }: {
     value: string;
+    label?: string;
     autocomplete: 'current-password' | 'new-password';
     hint?: string;
     error?: string;
@@ -19,7 +21,7 @@
 
 <Field
   id="password"
-  label="Password"
+  {label}
   type={shown ? 'text' : 'password'}
   {autocomplete}
   required

@@ -1,6 +1,19 @@
 /** The sign-in routes (docs/specs/auth.md section 5), with one result shape for every failure. */
-import { currentSession, login, logout, signup, type SessionInfo } from '../api/client';
-import type { SignupRequest } from '../api/client';
+import {
+  confirmReset,
+  currentSession,
+  login,
+  logout,
+  recover,
+  requestReset,
+  signup,
+  type RecoverRequest,
+  type ResetConfirmRequest,
+  type ResetRequest,
+  type SessionInfo,
+  type SignupRequest,
+  type SignupResponse,
+} from '../api/client';
 import { UpdateNeededError } from '../pwa/update-needed.svelte';
 
 /** A request that takes longer counts as "no connection", so no button waits for ever. */
@@ -27,6 +40,12 @@ function sessionInfo(data: unknown): SessionInfo | null {
     typeof info.username === 'string'
     ? (info as SessionInfo)
     : null;
+}
+
+/** The codes of a new account. Empty if the body has none: the account exists all the same. */
+function recoveryCodes(data: unknown): string[] {
+  const codes: unknown = (data as Partial<SignupResponse> | null | undefined)?.recovery_codes;
+  return Array.isArray(codes) && codes.every((code) => typeof code === 'string') ? codes : [];
 }
 
 interface Answer {
@@ -57,12 +76,20 @@ export const authApi = {
   session: () => call((signal) => currentSession({ signal }), sessionInfo),
   login: (username: string, password: string) =>
     call((signal) => login({ body: { username, password }, signal }), sessionInfo),
-  /** The new account is not signed in until `session` says so (bead OtherTongue-uei.44). */
-  signup: (body: SignupRequest) =>
+  /**
+   * The value is the recovery codes, which no later response shows again. The new account is not
+   * signed in until `session` says so (bead OtherTongue-uei.44).
+   */
+  signup: (body: SignupRequest) => call((signal) => signup({ body, signal }), recoveryCodes),
+  recover: (body: RecoverRequest) => call((signal) => recover({ body, signal }), sessionInfo),
+  /** The answer is the same whether or not an account matches. */
+  resetRequest: (body: ResetRequest) =>
     call(
-      (signal) => signup({ body, signal }),
+      (signal) => requestReset({ body, signal }),
       () => true,
     ),
+  resetConfirm: (body: ResetConfirmRequest) =>
+    call((signal) => confirmReset({ body, signal }), sessionInfo),
   logout: () =>
     call(
       (signal) => logout({ body: {}, signal }),

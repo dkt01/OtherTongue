@@ -1,6 +1,12 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { getAuth } from './lib/auth/auth.svelte';
+  import ForgotPassword from './lib/auth/ForgotPassword.svelte';
+  import Recover from './lib/auth/Recover.svelte';
+  import RecoveryCodes from './lib/auth/RecoveryCodes.svelte';
+  import { takeResetToken } from './lib/auth/reset';
+  import ResetPassword from './lib/auth/ResetPassword.svelte';
+  import { accountScreen, isAccountPath } from './lib/auth/screens';
   import SignIn from './lib/auth/SignIn.svelte';
   import SignUp from './lib/auth/SignUp.svelte';
   import Home from './lib/path/Home.svelte';
@@ -8,9 +14,9 @@
     homePath,
     lessonPath,
     parseHomePath,
+    RESET_PATH,
     SETTINGS_PATH,
     SIGN_IN_PATH,
-    SIGN_UP_PATH,
     type HomeRoute,
     type Tab,
   } from './lib/path/routes';
@@ -27,20 +33,19 @@
   let returned = $state(false);
   /** The username that the sign-in form starts with, from the sign-up form. */
   let prefill = $state('');
+  /** The token of a mailed reset link. It leaves the address before the app shows a page. */
+  const readToken = () => (location.pathname === RESET_PATH ? takeResetToken() : null);
+  let resetToken = $state(readToken());
 
-  /** The form that shows in place of the page, or `null`. With no user, every path shows one. */
-  const authForm = $derived.by(() => {
-    if (auth.status === 'signedOut') return path === SIGN_UP_PATH ? 'signUp' : 'signIn';
-    return auth.expired && path === SIGN_IN_PATH ? 'signIn' : null;
-  });
+  /** The form that shows in place of the page, or `null`. */
+  const authForm = $derived(accountScreen(path, auth.status, auth.expired));
 
-  // A signed-in person with a session has nothing to do on the sign-in and sign-up paths. After a
-  // sign-out on Settings, the next person starts at home.
+  // A signed-in person with a session has nothing to do on the account form paths, except the
+  // mailed link. After a sign-out on Settings, the next person starts at home.
   $effect(() => {
     const signedIn = auth.status === 'signedIn' && !authForm;
     const leave =
-      (signedIn && (path === SIGN_IN_PATH || path === SIGN_UP_PATH)) ||
-      (auth.status === 'signedOut' && path === SETTINGS_PATH);
+      (signedIn && isAccountPath(path)) || (auth.status === 'signedOut' && path === SETTINGS_PATH);
     if (leave) untrack(() => goHome());
   });
 
@@ -115,11 +120,27 @@
     showHome();
   }
 
+  /** After the codes of a new account. With no session, the learner signs in first. */
+  function leaveCodes() {
+    const username = auth.newAccount?.username;
+    auth.dismissCodes();
+    if (auth.status === 'signedIn') signedIn();
+    else go(SIGN_IN_PATH, username);
+  }
+
+  /** After a new password from the mailed link: the link is spent. */
+  function passwordSet() {
+    resetToken = null;
+    goHome();
+  }
+
   /** Back and forward between the home screen and a lesson. The player handles its own steps. */
   function followAddress() {
     const before = path;
+    // A second mailed link in the same tab changes only the fragment.
+    resetToken = readToken() ?? resetToken;
     path = location.pathname;
-    if (path === SETTINGS_PATH || path === SIGN_IN_PATH || path === SIGN_UP_PATH) {
+    if (path === SETTINGS_PATH || isAccountPath(path)) {
       returned = true;
       lessonId = null;
       return;
@@ -152,10 +173,20 @@
       <button type="button" onclick={() => location.reload()}>Try again</button>
     </div>
   </main>
+{:else if auth.newAccount}
+  <RecoveryCodes codes={auth.newAccount.codes} ondone={leaveCodes} />
 {:else if authForm === 'signUp'}
   <SignUp focusOnShow={returned} onnavigate={go} ondone={signedIn} />
 {:else if authForm === 'signIn'}
   <SignIn {prefill} focusOnShow={returned} onnavigate={go} ondone={signedIn} />
+{:else if authForm === 'recover'}
+  <Recover focusOnShow={returned} onnavigate={go} ondone={signedIn} />
+{:else if authForm === 'forgot'}
+  <ForgotPassword focusOnShow={returned} onnavigate={go} />
+{:else if authForm === 'reset'}
+  {#key resetToken}
+    <ResetPassword token={resetToken} focusOnShow={returned} onnavigate={go} ondone={passwordSet} />
+  {/key}
 {:else if path === SETTINGS_PATH}
   <SettingsScreen
     focusOnShow={returned}

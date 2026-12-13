@@ -1,11 +1,8 @@
-<!--
-  Sign in (design/OtherTongue-uei.42, screen 7). The links for a forgotten password come with
-  bead OtherTongue-uei.45.
--->
+<!-- Sign in (design/OtherTongue-uei.42, screen 7). -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import { plainClick } from '../path/plain-click';
-  import { SETTINGS_PATH, SIGN_UP_PATH } from '../path/routes';
+  import { FORGOT_PATH, RECOVER_PATH, SETTINGS_PATH, SIGN_UP_PATH } from '../path/routes';
   import { getAuth } from './auth.svelte';
   import AuthForm from './AuthForm.svelte';
   import AuthLayout from './AuthLayout.svelte';
@@ -65,6 +62,14 @@
       />
     {/snippet}
   </AuthForm>
+  <p class="links">
+    <a class="button link" href={RECOVER_PATH} onclick={plainClick(() => onnavigate(RECOVER_PATH))}>
+      Forgot password? Use a recovery code
+    </a>
+    <a class="button link" href={FORGOT_PATH} onclick={plainClick(() => onnavigate(FORGOT_PATH))}>
+      Forgot password? Reset it by email
+    </a>
+  </p>
   <p>
     {#if again}
       <a

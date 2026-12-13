@@ -33,6 +33,9 @@ test('a new person signs up, signs out and signs in again', async ({ page }) => 
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(h1(page)).toHaveText('Save your recovery codes');
+  await page.getByLabel('I saved these codes').check();
+  await page.getByRole('button', { name: 'Continue' }).click();
 
   await expect(page).toHaveURL('/');
   await expect(h1(page)).toHaveText('Welcome');
