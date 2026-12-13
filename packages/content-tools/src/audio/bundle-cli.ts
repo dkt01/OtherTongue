@@ -1,7 +1,7 @@
 // npm run content:audio-bundle -- --language <id> --store <folder> (<key>... | --keys-file <file>)
 // Writes a review batch into content/review/, and the listening list and private map into a
 // git-ignored folder.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { DEFAULT_OUT, repoRoot } from '../review/map.ts';
 import { makeBundle } from './bundle.ts';
@@ -37,7 +37,10 @@ try {
     else throw new Error(`Unknown argument: ${a}\n${USAGE}`);
   }
   const keysFile = flags.get('keys-file');
-  if (keysFile) keys.push(...readFileSync(resolve(keysFile), 'utf8').split(/\s+/).filter(Boolean));
+  if (keysFile) {
+    if (!existsSync(resolve(keysFile))) throw new Error(`No keys file: ${resolve(keysFile)}`);
+    keys.push(...readFileSync(resolve(keysFile), 'utf8').split(/\s+/).filter(Boolean));
+  }
   const language = flags.get('language');
   const store = flags.get('store');
   if (!language || !store || !keys.length) throw new Error(USAGE);
@@ -47,6 +50,8 @@ try {
     const dir = out ? resolve(out) : join(DEFAULT_OUT, name);
     // The private map must not get into git.
     if (inside(dir, root)) throw new Error('Do not write the bundle into the content folder.');
+    if (inside(dir, repoRoot) && !inside(dir, DEFAULT_OUT))
+      throw new Error(`In the repository, write the bundle only under ${DEFAULT_OUT}.`);
     return dir;
   };
   const bundle = makeBundle({

@@ -5,11 +5,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { parseBatch } from '../src/audio/batch.ts';
-import { makeBundle } from '../src/audio/bundle.ts';
-import type { BundleOptions } from '../src/audio/bundle.ts';
+import { listeningOrder, makeBundle } from '../src/audio/bundle.ts';
+import type { BundleOptions, OrderRow } from '../src/audio/bundle.ts';
+import { checkBatchChanges } from '../src/audio/check-batch-changes.ts';
+import { checkBatches, loadAudioBatches } from '../src/audio/check-batches.ts';
+import type { Manifest } from '../src/audio/manifest.ts';
 import { AudioTool } from '../src/audio/tool.ts';
 import { loadBatches } from '../src/batches.ts';
 import { sha256 } from '../src/hash.ts';
+import { Report } from '../src/report.ts';
 import { tempFolder } from './helpers.ts';
 
 const TEXTS = ['అమ్మ', 'నాన్న', 'అక్క', 'అన్న', 'చెల్లి'];
@@ -94,6 +98,107 @@ function answer(
   writeFileSync(batchFile, source);
 }
 
+/** The batch checks of the validator, with each audio batch file of the folder as a new file. */
+function validate(root: string, keys: string[]) {
+  const report = new Report();
+  const manifest = {
+    entries: new Map(keys.map((key) => [key, { file: key, entry: entry(root, key) }])),
+    broken: new Set<string>(),
+    requests: [],
+  } as unknown as Manifest;
+  const roles = [{ id: 'ns-1', kind: 'native-speaker', languages: ['te'] }];
+  const batches = loadBatches(root).set;
+  const { parsed, texts } = loadAudioBatches(root, batches, manifest, report);
+  checkBatches(parsed, manifest, roles as Parameters<typeof checkBatches>[2], report);
+  const corpus = { lexemes: [], examples: [], kinRules: [], notes: [], roles };
+  const base = {
+    records: new Map(),
+    batches: { files: new Map() },
+    batchTexts: new Map(),
+    audio: new Map(),
+  };
+  checkBatchChanges(
+    { texts, parsed, manifest, corpus, base, batches } as unknown as Parameters<
+      typeof checkBatchChanges
+    >[0],
+    report,
+  );
+  return { errors: report.errors, parsed: parsed.length };
+}
+
+/** A repeatable random source (mulberry32). */
+function seeded(seed: number): (n: number) => number {
+  let a = seed;
+  return (n) => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n);
+  };
+}
+
+/** Three pairs, some single rows and some sets, in batch file order. */
+function orderRows(singles: number, sets: number[]): OrderRow[] {
+  const rows: OrderRow[] = [];
+  const add = (repeat: string, choices: string, group: string) =>
+    rows.push({ id: String(rows.length).padStart(3, '0'), repeat, clip: { choices, group } });
+  for (let i = 0; i < 3; i++) {
+    const [first, second] = [rows.length, rows.length + 1].map((n) => String(n).padStart(3, '0'));
+    add(second!, 'approve / reject', `pair ${i}`);
+    add(first!, 'approve / reject', `pair ${i}`);
+  }
+  for (let i = 0; i < singles; i++) add('', 'approve / reject', `single ${i}`);
+  sets.forEach((size, i) => {
+    for (let n = 0; n < size; n++) add('', 'pick / reject', `set ${i}`);
+  });
+  return rows;
+}
+
+function checkOrder(rows: OrderRow[], order: OrderRow[], label: string): void {
+  assert.deepEqual(order.map((r) => r.id).sort(), rows.map((r) => r.id).sort(), label);
+  const gap = Math.min(15, Math.floor(rows.length / 2));
+  order.forEach((row, i) => {
+    if (row.repeat === '') return;
+    const other = order.findIndex((r) => r.id === row.repeat);
+    assert.ok(Math.abs(other - i) >= gap, `${label}: ${Math.abs(other - i)} < ${gap}`);
+  });
+  const groups = order.filter((r) => r.clip.choices === 'pick / reject').map((r) => r.clip.group);
+  for (const group of new Set(groups)) {
+    const at = order.flatMap((r, i) => (r.clip.group === group ? [i] : []));
+    assert.equal(at.at(-1)! - at[0]!, at.length - 1, `${label}: ${group} is not together`);
+  }
+}
+
+const SHAPES: [number, number[]][] = [
+  ...Array.from({ length: 60 }, (_, singles): [number, number[]] => [singles, []]),
+  [0, [2]],
+  [0, [30]],
+  [1, [40]],
+  [0, [20, 20, 20]],
+  [200, [100, 3]],
+  [0, Array.from({ length: 30 }, () => 2)],
+];
+
+test('the two copies of a pair are far apart for each list size', () => {
+  for (const [singles, sets] of SHAPES) {
+    const rows = orderRows(singles, sets);
+    for (let seed = 1; seed <= 5; seed++)
+      checkOrder(rows, listeningOrder(rows, seeded(seed)), `${singles} ${sets} seed ${seed}`);
+  }
+});
+
+test('the order is still good when the random tries do not find one', () => {
+  // n - 1 makes each shuffle keep the order, so each try has the copies next to each other.
+  for (const [singles, sets] of SHAPES) {
+    const rows = orderRows(singles, sets);
+    checkOrder(
+      rows,
+      listeningOrder(rows, (n) => n - 1),
+      `${singles} ${sets}`,
+    );
+  }
+});
+
 const entry = (root: string, key: string) =>
   JSON.parse(
     readFileSync(join(root, `audio/te/entries/${key.slice(0, 2)}/${key}.json`), 'utf8'),
@@ -169,13 +274,24 @@ test('the private map joins each position to the row and file of the same clip',
   }
 });
 
-test('the two copies of a pair are never next to each other', () => {
+test('the list of a bundle keeps the two copies of a text far apart', () => {
   // Three clips give six rows, all in pairs: the hardest case.
-  for (let run = 0; run < 25; run++) {
+  for (let seed = 1; seed <= 10; seed++) {
     const f = fixture(TEXTS.slice(0, 3).map((text) => ({ text })));
-    makeBundle(f.options());
+    makeBundle(f.options({ random: seeded(seed) }));
     const texts = mapOf(f.out).map((m) => m.text);
-    texts.forEach((text, i) => assert.notEqual(text, texts[i + 1]));
+    for (const text of texts)
+      assert.ok(texts.lastIndexOf(text) - texts.indexOf(text) >= 3, `seed ${seed}`);
+  }
+});
+
+test('the validator accepts the batch file of a new bundle', () => {
+  for (const f of [
+    plain(),
+    fixture([...TEXTS.slice(0, 3), 'తాత', 'తాత'].map((text) => ({ text }))),
+  ]) {
+    makeBundle(f.options());
+    assert.deepEqual(validate(f.root, f.keys), { errors: [], parsed: 1 });
   }
 });
 
@@ -195,7 +311,7 @@ test('answers written through the map are recorded by the key tool', () => {
   });
 });
 
-test('two clips of one text make a set that stays together and has no pair', () => {
+test('keys of one text make a set that stays together and has no pair', () => {
   const f = fixture([...TEXTS.slice(0, 3), 'తాత', 'తాత', 'తాత'].map((text) => ({ text })));
   const bundle = makeBundle(f.options());
   assert.equal(bundle.sets, 1);
@@ -251,6 +367,48 @@ test('the next batch gets the next number, and a waiting text is not asked again
   assert.match(readFileSync(bundle.batchFile, 'utf8'), /\| A2-001 \|/);
 });
 
+test('a skipped or an answered batch lets the text be asked again', () => {
+  for (const cells of ['| - | - | - | - |', '| - | - | - | reject |']) {
+    const f = plain();
+    const first = makeBundle(f.options());
+    answer(first.batchFile, f.out, () => cells);
+    const second = tempFolder();
+    const bundle = makeBundle(f.options({ outFor: () => second }));
+    assert.equal(bundle.name, '2026-12-09-audio-batch-2');
+  }
+});
+
+test('the group sentence is only in a list with a group', () => {
+  for (const [texts, grouped] of [
+    [TEXTS, false],
+    [[...TEXTS.slice(0, 3), 'తాత', 'తాత'], true],
+  ] as const) {
+    const f = fixture(texts.map((text) => ({ text })));
+    makeBundle(f.options());
+    for (const name of ['listening-list.html', 'listening-list.txt']) {
+      const page = readFileSync(join(f.out, 'send', name), 'utf8');
+      assert.equal(page.includes('approve at most one'), grouped, name);
+      assert.match(page, /001\.webm/, name);
+    }
+  }
+});
+
+test('a batch file with an error stops the tool before it writes', () => {
+  const f = plain();
+  mkdirSync(join(f.root, 'review'));
+  writeFileSync(join(f.root, 'review', 'broken.md'), 'no header lines\n');
+  assert.throws(() => makeBundle(f.options()), /Fix the batch files first/);
+  assert.equal(existsSync(f.out), false);
+});
+
+test('a failed write leaves no bundle folder', () => {
+  const f = plain();
+  // A file where the review folder must be: the batch file, written last, fails.
+  writeFileSync(join(f.root, 'review'), '');
+  assert.throws(() => makeBundle(f.options()));
+  assert.equal(existsSync(f.out), false);
+});
+
 test('refuses bad input and writes nothing', () => {
   const cases: [string, ReturnType<typeof fixture>, Partial<BundleOptions>, RegExp][] = [];
   const few = fixture(TEXTS.slice(0, 2).map((text) => ({ text })));
@@ -264,6 +422,7 @@ test('refuses bad input and writes nothing', () => {
   cases.push(['not a key', f, { keys: ['abc'] }, /Not an audio key/]);
   cases.push(['same key twice', f, { keys: [f.keys[0]!, f.keys[0]!] }, /twice/]);
   cases.push(['empty store', f, { store: tempFolder() }, /Not in the store/]);
+  cases.push(['no store', f, { store: join(f.store, 'none') }, /No store folder/]);
   cases.push(['unknown reviewer', f, { reviewer: 'linguist' }, /Not a native speaker/]);
   for (const [name, fx, extra, error] of cases) {
     assert.throws(() => makeBundle(fx.options(extra)), error, name);
@@ -297,6 +456,18 @@ test('the command reads keys from a file and keeps the bundle out of content', (
   );
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /Do not write the bundle into the content folder/);
+  const tracked = fileURLToPath(new URL('../../../docs/bundle-test', import.meta.url));
+  const inRepo = spawnSync(process.execPath, [...args, '--keys-file', keysFile, '--out', tracked], {
+    encoding: 'utf8',
+  });
+  assert.equal(inRepo.status, 1);
+  assert.match(inRepo.stderr, /write the bundle only under/);
+  assert.equal(existsSync(tracked), false);
+  const noKeys = spawnSync(process.execPath, [...args, '--keys-file', join(f.root, 'none')], {
+    encoding: 'utf8',
+  });
+  assert.equal(noKeys.status, 1);
+  assert.match(noKeys.stderr, /No keys file/);
   const output = execFileSync(
     process.execPath,
     [...args, '--keys-file', keysFile, '--out', f.out],

@@ -761,10 +761,12 @@ npm run content:audio-bundle -- --language te --store <folder> --keys-file keys.
 
 | Argument | Meaning |
 |---|---|
-| `<key>` | The audio key (entry ID) of each clip to review. `--keys-file` reads more keys from a file, separated by spaces or new lines. |
+| `<key>` | The audio key (entry ID) of each clip to review. |
+| `--language <id>` | The language of the keys, for example `te`. |
+| `--keys-file <file>` | A file with more keys, separated by spaces or new lines. |
 | `--store <folder>` | A local folder with the rendition files, each named `<sha256>.<ext>` (`webm`, `m4a`, `ogg` or `opus`). The tool also searches subfolders. It checks each file against its SHA-256. It downloads nothing. |
 | `--reviewer <role id>` | A native speaker in `content/reviewers.json`. The default is `ns-1`. |
-| `--out <folder>` | The folder for the bundle. The default is `review-email-out/<batch name>/` (git ignores it). Do not choose a folder that git tracks. |
+| `--out <folder>` | The folder for the bundle. The default is `review-email-out/<batch name>/` (git ignores it). The tool refuses other folders in the repository. |
 | `--root <content folder>` | The default is `content/`. |
 
 It writes these files:
@@ -777,7 +779,7 @@ It writes these files:
 | `<out>/send/clips/` | The speaker | The clips as separate files, named by clip number. Attach them if the page does not play on the phone. |
 | `<out>/private-map.md` | The human only | Do not send or commit it. It maps each clip number to a row of the batch file. |
 
-The list has the clips in random order, with a clip number and the Telugu text. It has no row ID and no SHA-256. The tool adds 3 repeat pairs, and keeps the two copies of a pair apart. Two or more keys for the same text make a set with the note "approve at most one". A batch of `approved` clips only has no repeat pair.
+The list has the clips in random order, with a clip number and the Telugu text. It has no row ID and no SHA-256. The tool adds 3 repeat pairs. The two copies of a pair are at least 15 clips apart (half the list if it is shorter), but the same text shows twice. Two or more keys for the same text make a set with the note "approve at most one". A batch of `approved` clips only has no repeat pair.
 
 The tool writes nothing and exits with code 1 in these cases:
 
@@ -786,7 +788,8 @@ The tool writes nothing and exits with code 1 in these cases:
 - Fewer than 3 clips can repeat (a clip in a set cannot).
 - The text of a key already has an open question in another batch file.
 - An `approved` key comes with another key for the same text.
-- The output folder is not empty. A list that you sent uses the numbers of its map.
+- A batch file in `content/review/` has an error.
+- The output folder has files in it. The tool does not replace an old private map, because a list that you sent uses its numbers.
 
 It prints a time estimate of 30 seconds for each clip (a guess, not measured) and a warning above 40 minutes.
 

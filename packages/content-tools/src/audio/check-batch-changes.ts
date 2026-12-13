@@ -19,6 +19,10 @@ export const BATCH_VALUES = { correct: 4, natural: 3, pairFloor: 3, noise: '2/3'
 export const ASKABLE = ['screened', 'screen-borderline', 'screen-failed', 'approved'];
 const LABELS = ['Batch', 'Reviewer', 'Bars', 'Pair floor', 'Noise'];
 
+/** The `Choices` value of a new row. `size` is the number of clips of its text in the batch. */
+export const choicesFor = (status: string, size: number) =>
+  status === 'approved' ? 'approve / withdraw' : size > 1 ? 'pick / reject' : 'approve / reject';
+
 const headerOf = (split: SplitBatch, label: string) =>
   split.headers.find((h) => h.label === label)?.value;
 const isAudioBatch = (value: string | null | undefined) => /^A\d+$/.test(value ?? '');
@@ -202,12 +206,7 @@ function checkNewFile(name: string, text: string, input: ChangeInput, report: Re
       continue;
     }
     const size = masters.get(row.group)!.size;
-    const choices =
-      entry.status === 'approved'
-        ? 'approve / withdraw'
-        : size > 1
-          ? 'pick / reject'
-          : 'approve / reject';
+    const choices = choicesFor(entry.status, size);
     if (row.choices !== choices)
       fail(
         row.id,

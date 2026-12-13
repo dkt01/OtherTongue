@@ -1,18 +1,28 @@
 // The audio review bundle (ADR-0009 section 3, rule 10, and rules 4.8.19 and 4.8.20):
 // a batch file for git, a listening list for the speaker, and a private map for the human.
 import { randomInt } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadBatches } from '../batches.ts';
 import { sha256 } from '../hash.ts';
 import { splitBatch } from './batch.ts';
-import { ASKABLE, BATCH_VALUES } from './check-batch-changes.ts';
+import { ASKABLE, BATCH_VALUES, choicesFor } from './check-batch-changes.ts';
 import { listHtml, listText } from './listening.ts';
 import type { ListClip } from './listening.ts';
 import { files, read, safePath, textGroup } from './tool.ts';
 import type { Entry } from './tool.ts';
 
 const CLIP_FILE = /^([a-f0-9]{64})\.(webm|m4a|ogg|opus)$/;
+/** The least distance between the two copies of a pair, as in spikes/tts/generate.py. */
+const REPEAT_MIN_GAP = 15;
 
 export interface BundleOptions {
   /** The content folder. */
@@ -41,13 +51,11 @@ export interface Bundle {
 }
 
 interface Clip {
-  key: string;
   text: string;
   group: string;
-  status: string;
   master: string;
   rendition: string;
-  choices: 'approve / reject' | 'approve / withdraw' | 'pick / reject';
+  choices: ReturnType<typeof choicesFor>;
   file: { ext: string; data: Uint8Array };
 }
 
@@ -113,6 +121,8 @@ function loadClips(options: BundleOptions, batchNames: string[]): Clip[] {
     if (batch) openGroups.set(groupOf(entry), batch);
   }
 
+  if (!existsSync(options.store) || !statSync(options.store).isDirectory())
+    throw new Error(`No store folder: ${options.store}`);
   const store = indexStore(options.store);
   const seen = new Set<string>();
   return chosen.map((entry) => {
@@ -138,18 +148,11 @@ function loadClips(options: BundleOptions, batchNames: string[]): Clip[] {
     if (sha256(data) !== rendition)
       throw new Error(`The stored file does not match its SHA-256: ${found.path}`);
     return {
-      key: entry.id,
       text: String(entry.recipe.text),
       group,
-      status: entry.status,
       master,
       rendition,
-      choices:
-        entry.status === 'approved'
-          ? 'approve / withdraw'
-          : same.length > 1
-            ? 'pick / reject'
-            : 'approve / reject',
+      choices: choicesFor(entry.status, same.length),
       file: { ext: found.ext, data },
     };
   });
@@ -158,12 +161,12 @@ function loadClips(options: BundleOptions, batchNames: string[]): Clip[] {
 /** Choose the clips that are heard twice. A clip in a set is never repeated. */
 function choosePairs(clips: Clip[], random: (n: number) => number): Set<Clip> {
   if (clips.every((c) => c.choices === 'approve / withdraw')) return new Set();
-  const of = (choices: Clip['choices']) =>
+  const shuffled = (choices: Clip['choices']) =>
     shuffle(
       clips.filter((c) => c.choices === choices),
       random,
     );
-  const eligible = [...of('approve / reject'), ...of('approve / withdraw')];
+  const eligible = [...shuffled('approve / reject'), ...shuffled('approve / withdraw')];
   const floor = BATCH_VALUES.pairFloor;
   if (eligible.length < floor)
     throw new Error(
@@ -191,21 +194,43 @@ function makeRows(batch: string, clips: Clip[], repeated: Set<Clip>): Row[] {
   return rows;
 }
 
-/** Random listening order. The rows of a set stay together. The two copies of a pair do not touch. */
-function listeningOrder(rows: Row[], random: (n: number) => number): Row[] {
-  const units = new Map<string, Row[]>();
+/** What the listening order needs from a row. */
+export interface OrderRow {
+  id: string;
+  repeat: string;
+  clip: { choices: string; group: string };
+}
+
+/**
+ * Random listening order. The rows of a set stay together. The two copies of a pair are at least
+ * `min(15, floor(rows / 2))` positions apart.
+ */
+export function listeningOrder<T extends OrderRow>(rows: T[], random: (n: number) => number): T[] {
+  const gap = Math.min(REPEAT_MIN_GAP, Math.floor(rows.length / 2));
+  const units = new Map<string, T[]>();
   for (const row of rows) {
     const unit = row.clip.choices === 'pick / reject' ? `set ${row.clip.group}` : row.id;
     units.set(unit, [...(units.get(unit) ?? []), row]);
   }
-  const touches = (order: Row[]) =>
-    order.some((row, i) => row.repeat !== '' && order[i + 1]?.id === row.repeat);
-  // A batch with pairs has at least 6 rows, so a good order is common.
+  const farApart = (order: T[]) => {
+    const at = new Map(order.map((row, i) => [row.id, i]));
+    return order.every((row, i) => row.repeat === '' || Math.abs(at.get(row.repeat)! - i) >= gap);
+  };
   for (let attempt = 0; attempt < 1000; attempt++) {
     const order = shuffle([...units.values()], random).flatMap((unit) => shuffle(unit, random));
-    if (!touches(order)) return order;
+    if (farApart(order)) return order;
   }
-  throw new Error('Cannot keep the two copies of each repeat pair apart. Run the command again.');
+  // Very unlikely, but it cannot fail: one copy of each pair first, the other copy last, in the
+  // same pair order. Then each distance is rows - pairs, which is at least half of the rows.
+  const pairs = shuffle(
+    rows.filter((row) => row.repeat !== '' && row.id < row.repeat),
+    random,
+  ).map((row) => shuffle([row, rows.find((other) => other.id === row.repeat)!], random));
+  const middle = shuffle(
+    [...units.values()].filter((unit) => unit[0]!.repeat === ''),
+    random,
+  ).flatMap((unit) => shuffle(unit, random));
+  return [...pairs.map((p) => p[0]!), ...middle, ...pairs.map((p) => p[1]!)];
 }
 
 function batchMarkdown(batch: string, reviewer: string, rows: Row[]): string {
@@ -239,15 +264,17 @@ For each clip, find its row in \`content/review/${name}.md\` and fill the four a
 
 - Correct sounds and natural: her numbers, 1 to 5.
 - Wrong sound: \`yes\` or \`no\`.
-- Verdict: the word in the column below for "approve" or "not approve".
-- "Not approve" with no numbers: write \`-\` in the three other cells.
-- No answer or "skip": write \`-\` in all four cells.
+- Verdict: the word in one of the last two columns below.
+- She does not approve, and some or all of the other answers are missing: write \`-\` in each missing cell.
+- She approves, but a number or "wrong sound" is missing: ask her. The key tool refuses this approval.
+- She gives numbers, but not "approve" or "not approve": ask her.
+- No answer, "skip", or no reply to your question: write \`-\` in all four cells.
 
 Fill every row of the file in one PR. Then run:
 
 \`npm run content:audio -- --language ${language} --record ${name} --date <date of her listening session>\`
 
-| Clip | Row | Text | If "approve", write | If "not approve", write |
+| Clip | Row | Text | Verdict if she approves | Verdict if she does not approve |
 |---|---|---|---|---|
 ${lines.join('\n')}
 `;
@@ -267,6 +294,7 @@ export function makeBundle(options: BundleOptions): Bundle {
 
   const reviewersPath = join(root, 'reviewers.json');
   safePath(root, reviewersPath);
+  if (!existsSync(reviewersPath)) throw new Error(`No reviewers file: ${reviewersPath}`);
   const { reviewers } = read<{ reviewers: { id: string; kind: string; languages: string[] }[] }>(
     reviewersPath,
   );
@@ -278,9 +306,13 @@ export function makeBundle(options: BundleOptions): Bundle {
     throw new Error(`Not a native speaker for ${language}: ${reviewer}`);
 
   safePath(root, join(root, 'review'));
-  const batches = [...loadBatches(root).set.files.values()].filter((f) =>
-    /^A\d+$/.test(f.batch ?? ''),
-  );
+  const loaded = loadBatches(root);
+  // A file with an error can hide an open question or a used number.
+  if (loaded.errors.length)
+    throw new Error(
+      `Fix the batch files first:\n${loaded.errors.map((e) => `${e.file}: ${e.problem}`).join('\n')}`,
+    );
+  const batches = [...loaded.set.files.values()].filter((f) => /^A\d+$/.test(f.batch ?? ''));
   const number = Math.max(0, ...batches.map((f) => Number(f.batch!.slice(1)))) + 1;
   const batch = `A${number}`;
   const name = `${date}-audio-batch-${number}`;
@@ -317,12 +349,19 @@ export function makeBundle(options: BundleOptions): Bundle {
   if (existsSync(out) && readdirSync(out).length)
     throw new Error(`The output folder is not empty: ${out}`);
   const send = join(out, 'send');
-  mkdirSync(join(send, 'clips'), { recursive: true });
-  writeFileSync(join(out, 'private-map.md'), privateMap(language, name, order), 'utf8');
-  for (const clip of list) writeFileSync(join(send, 'clips', clip.file), clip.data);
-  writeFileSync(join(send, 'listening-list.html'), listHtml(title, list), 'utf8');
-  writeFileSync(join(send, 'listening-list.txt'), listText(title, list), 'utf8');
-  mkdirSync(join(root, 'review'), { recursive: true });
-  writeFileSync(batchFile, batchMarkdown(batch, reviewer, rows), { encoding: 'utf8', flag: 'wx' });
+  try {
+    mkdirSync(join(send, 'clips'), { recursive: true });
+    writeFileSync(join(out, 'private-map.md'), privateMap(language, name, order), 'utf8');
+    for (const clip of list) writeFileSync(join(send, 'clips', clip.file), clip.data);
+    writeFileSync(join(send, 'listening-list.html'), listHtml(title, list), 'utf8');
+    writeFileSync(join(send, 'listening-list.txt'), listText(title, list), 'utf8');
+    mkdirSync(join(root, 'review'), { recursive: true });
+    const markdown = batchMarkdown(batch, reviewer, rows);
+    writeFileSync(batchFile, markdown, { encoding: 'utf8', flag: 'wx' });
+  } catch (error) {
+    // The folder was empty or missing, so all of it is from this run.
+    rmSync(out, { recursive: true, force: true });
+    throw error;
+  }
   return { name, batchFile, out, rows: rows.length, pairs: repeated.size, sets: setNumbers.size };
 }
