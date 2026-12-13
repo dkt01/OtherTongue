@@ -258,6 +258,16 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      # Local mail catcher for the mail tests (apps/api/tests/mail_mailpit.rs).
+      mailpit:
+        # Pin by tag and digest. Update by hand (docs/dependencies.md).
+        image: axllent/mailpit:v1.29@sha256:757f22b56c1da03570afdb3d259effe5091018008a81bbedc8158cee7e16fdbc
+        ports: ['1025:1025', '8025:8025']
+        options: >-
+          --health-cmd "/mailpit readyz"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
       # Compile from the committed .sqlx data, as a machine without a database does.
       SQLX_OFFLINE: 'true'
