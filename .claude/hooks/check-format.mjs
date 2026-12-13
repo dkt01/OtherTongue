@@ -23,17 +23,24 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readEvent } from './lib.mjs';
 
-// The files that can change the result of each check.
+// cargo fmt: the files that can change its result.
 const CARGO_FILES = /(\.rs|(^|\/)(Cargo\.toml|\.?rustfmt\.toml|rust-toolchain(\.toml)?))$/;
-// Not *.md: .prettierignore excludes it.
-const PRETTIER_FILES =
-  /(\.([cm]?[jt]s|[jt]sx|json[5c]?|ya?ml|s?css|less|html?|svelte|astro|vue|graphql|gql|hbs|handlebars)|(^|\/)(\.prettierrc|\.prettierignore|\.editorconfig|\.gitignore|\.babelrc|\.swcrc))$/i;
+// Prettier: the types that it never checks. It runs for every other file, so a type
+// that is not in this list cannot get past it. *.md is here because
+// .prettierignore excludes it.
+const PRETTIER_NEVER =
+  /(\.(md|rs|toml|sql|sh|py|txt|jsonl|opus|png|jpe?g|webp|ico|woff2?|svg)|(^|\/)(Cargo\.lock|Dockerfile|Caddyfile|LICENSE|\.dockerignore))$/i;
 
 const STAMP = 'ot-format-check.json';
-// The hook entry in settings.json has a timeout of 150 s. Both checks share this.
-// Only the tests pass --timeout-ms.
-const timeoutArg = process.argv.find((a) => a.startsWith('--timeout-ms='));
-const TIMEOUT_MS = Number(timeoutArg?.split('=')[1]) || 120_000;
+// The hook entry in settings.json has a timeout of 150 s. The hook must end before
+// that, or the user gets no message. Only the tests pass the two arguments.
+const arg = (name) =>
+  Number(process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1]) || undefined;
+const CHECK_MS = arg('check-ms') ?? 120_000;
+// Counted from the start of this process, so the git calls are part of it.
+const deadline = Date.now() - process.uptime() * 1000 + (arg('total-ms') ?? 140_000);
+const timeLeft = () => Math.floor(deadline - Date.now());
+const gitTimeout = () => Math.max(Math.min(20_000, timeLeft()), 1);
 
 const event = await readEvent();
 // Do not loop: if this hook already made the agent continue once, stop.
@@ -41,7 +48,11 @@ if (event.stop_hook_active) process.exit(0);
 
 // Codex sets no project variable, and its session folder can be a subfolder.
 const here = event.cwd || process.cwd();
-const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: here, encoding: 'utf8' });
+const top = spawnSync('git', ['rev-parse', '--show-toplevel'], {
+  cwd: here,
+  encoding: 'utf8',
+  timeout: gitTimeout(),
+});
 const root = process.env.CLAUDE_PROJECT_DIR || top.stdout?.trim() || here;
 const win = process.platform === 'win32';
 const checks = [];
@@ -50,7 +61,7 @@ const cargoDir = [root, join(root, 'apps/api')].find((d) => existsSync(join(d, '
 if (cargoDir) {
   checks.push({
     name: 'cargo fmt',
-    files: CARGO_FILES,
+    covers: (f) => CARGO_FILES.test(f),
     cmd: 'cargo',
     args: ['fmt', '--all', '--', '--check'],
     cwd: cargoDir,
@@ -65,7 +76,7 @@ if (existsSync(pkgPath)) {
       // npm is a .cmd file on Windows and needs a shell; the arguments are fixed strings.
       checks.push({
         name: 'npm run format:check',
-        files: PRETTIER_FILES,
+        covers: (f) => !PRETTIER_NEVER.test(f),
         cmd: 'npm',
         args: ['run', '-s', 'format:check'],
         cwd: root,
@@ -77,20 +88,22 @@ if (existsSync(pkgPath)) {
   }
 }
 
+/** The output of a git command, or null if it fails or there is no time left. */
 function git(args, env) {
+  if (timeLeft() <= 0) return null;
   const r = spawnSync('git', ['-c', 'core.quotePath=false', ...args], {
     cwd: root,
     encoding: 'utf8',
-    timeout: 20_000,
+    timeout: gitTimeout(),
     maxBuffer: 64 * 1024 * 1024,
     env: { ...process.env, NoDefaultCurrentDirectoryInExePath: '1', ...env },
   });
-  return r.status === 0 ? r.stdout.trim() : null;
+  return r.status === 0 ? r.stdout : null;
 }
 
 /** A path in the git folder of this worktree. */
 function gitPath(name) {
-  const p = git(['rev-parse', '--git-path', name]);
+  const p = git(['rev-parse', '--git-path', name])?.trim();
   return p && resolve(root, p);
 }
 
@@ -109,7 +122,7 @@ function snapshot() {
       utimesSync(copy, atimeMs / 1000, Math.floor(mtimeMs / 1000) - 1);
     }
     const env = { GIT_INDEX_FILE: copy };
-    return git(['add', '-A'], env) === null ? null : git(['write-tree'], env);
+    return git(['add', '-A'], env) === null ? null : (git(['write-tree'], env)?.trim() ?? null);
   } catch {
     return null;
   } finally {
@@ -126,7 +139,7 @@ function changedFiles(from, to) {
 /** With no earlier pass, compare with the point where the branch left the main branch. */
 function branchPoint() {
   for (const ref of ['origin/HEAD', 'origin/main', 'origin/master']) {
-    const base = git(['merge-base', 'HEAD', ref]);
+    const base = git(['merge-base', 'HEAD', ref])?.trim();
     if (base) return base;
   }
   return null;
@@ -139,6 +152,7 @@ function killTree(child) {
     // this hook, not the folder of the session.
     spawnSync('taskkill.exe', ['/pid', String(child.pid), '/t', '/f'], {
       cwd: dirname(fileURLToPath(import.meta.url)),
+      timeout: 5_000,
     });
     return;
   }
@@ -152,7 +166,6 @@ function killTree(child) {
 function run(c, timeout) {
   return new Promise((done) => {
     let out = '';
-    let timedOut = false;
     // With a shell, one string avoids the Node warning about unescaped arguments.
     const [cmd, args] = c.shell ? [[c.cmd, ...c.args].join(' '), []] : [c.cmd, c.args];
     const child = spawn(cmd, args, {
@@ -169,27 +182,37 @@ function run(c, timeout) {
     child.stdout.on('data', collect);
     child.stderr.on('data', collect);
     const timer = setTimeout(() => {
-      timedOut = true;
       killTree(child);
+      // Do not wait for the output to close. A process can survive and hold it open.
+      done({ out, timedOut: true });
     }, timeout);
     child.on('error', (error) => {
       clearTimeout(timer);
-      done({ error, out, timedOut });
+      done({ error, out });
     });
     child.on('close', (status) => {
       clearTimeout(timer);
-      done({ status, out, timedOut });
+      done({ status, out });
     });
   });
 }
 
 const stampPath = checks.length ? gitPath(STAMP) : null;
-let stamp = {};
-try {
-  stamp = JSON.parse(readFileSync(stampPath, 'utf8')) ?? {};
-} catch {
-  // No earlier pass, or a damaged file.
+
+/** The saved trees. The file can be damaged, so only object ids get to git. */
+function readStamp() {
+  try {
+    const saved = JSON.parse(readFileSync(stampPath, 'utf8'));
+    if (Object.getPrototypeOf(saved) !== Object.prototype) return {};
+    const isId = (v) => /^([0-9a-f]{40}|[0-9a-f]{64})$/.test(v);
+    return Object.fromEntries(Object.entries(saved).filter(([, v]) => isId(v)));
+  } catch {
+    // No earlier pass, or not JSON.
+    return {};
+  }
 }
+
+const stamp = readStamp();
 const tree = checks.length ? snapshot() : null;
 let base;
 
@@ -200,34 +223,37 @@ function needsRun(c) {
     base ??= branchPoint();
     files = base && changedFiles(base, tree);
   }
-  return !files || files.some((f) => c.files.test(f));
+  return !files || files.some(c.covers);
 }
 
-const failures = [];
-const timeouts = [];
-const deadline = Date.now() + TIMEOUT_MS;
-for (const c of checks) {
-  if (needsRun(c)) {
-    const limit = Math.max(deadline - Date.now(), 1);
-    const r = await run(c, limit);
-    if (r.timedOut) {
-      timeouts.push(
-        `${c.name} did not finish in ${Math.round(limit / 1000)} s, so this turn has no ${c.name} result. Run it yourself.`,
-      );
-      continue;
-    }
-    const missing =
-      r.error?.code === 'ENOENT' ||
-      r.status === 9009 ||
-      /is not recognized as an internal or external command|command not found/i.test(r.out);
-    if (missing || r.error) continue;
-    if (r.status !== 0) {
-      failures.push(`${c.name} failed:\n${r.out.slice(0, 2000)}`);
-      continue;
-    }
-  }
-  if (tree) stamp[c.name] = tree;
+/** Run one check, if it is needed and there is time for it. */
+async function check(c, needed) {
+  if (!needed) return { passed: true };
+  const limit = Math.min(CHECK_MS, timeLeft());
+  const command = [c.cmd, ...c.args].join(' ');
+  const noResult = (why) => ({
+    timeout: `${c.name} ${why}, so this turn has no ${c.name} result. To check the format, run \`${command}\`.`,
+  });
+  if (limit <= 0) return noResult('did not start, because the hook had no time left');
+  const r = await run(c, limit);
+  if (r.timedOut) return noResult(`did not finish in ${Math.ceil(limit / 1000)} s`);
+  const missing =
+    r.error?.code === 'ENOENT' ||
+    r.status === 9009 ||
+    /is not recognized as an internal or external command|command not found/i.test(r.out);
+  if (missing || r.error) return {};
+  if (r.status !== 0) return { failure: `${c.name} failed:\n${r.out.slice(0, 2000)}` };
+  return { passed: true };
 }
+
+// Ask git about every check first: the git calls block, and the checks run side by side.
+const needed = checks.map(needsRun);
+const results = await Promise.all(checks.map((c, i) => check(c, needed[i])));
+if (tree) {
+  for (const [i, c] of checks.entries()) if (results[i].passed) stamp[c.name] = tree;
+}
+const failures = results.flatMap((r) => r.failure ?? []);
+const timeouts = results.flatMap((r) => r.timeout ?? []);
 
 if (stampPath && tree) {
   try {

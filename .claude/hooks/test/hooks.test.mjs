@@ -745,12 +745,61 @@ test('check-format reports a check that times out', () => {
   try {
     f.put('slow.cjs', 'setTimeout(() => {}, 60000);\n');
     const started = Date.now();
-    const r = f.stop('--timeout-ms=2000');
+    const r = f.stop('--check-ms=2000');
     assert.ok(Date.now() - started < 30_000, 'the slow process is stopped');
     assert.equal(r.status, 0);
     assert.match(JSON.parse(r.stdout).systemMessage, /npm run format:check did not finish/);
-    const again = f.stop('--timeout-ms=2000');
+    const again = f.stop('--check-ms=2000');
     assert.match(again.stdout, /did not finish/, 'a timeout saves no pass');
+  } finally {
+    f.done();
+  }
+});
+
+test('check-format reports a check that there is no time to start', () => {
+  const f = formatFixture();
+  try {
+    const r = f.stop('--total-ms=1');
+    assert.equal(r.status, 0);
+    assert.match(JSON.parse(r.stdout).systemMessage, /npm run format:check did not start/);
+    assert.equal(f.runs(), 0);
+  } finally {
+    f.done();
+  }
+});
+
+test('check-format runs Prettier for a type that is not known', () => {
+  const f = formatFixture();
+  try {
+    f.put('lib.rs', 'x\n');
+    f.put('notes.md', 'changed\n');
+    assert.equal(f.stop().status, 0);
+    assert.equal(f.runs(), 0, 'Prettier never checks these types');
+    f.put('manifest.webmanifest', '{}\n');
+    assert.equal(f.stop().status, 0);
+    assert.equal(f.runs(), 1);
+    f.put('new.unknown', 'x\n');
+    assert.equal(f.stop().status, 0);
+    assert.equal(f.runs(), 2);
+  } finally {
+    f.done();
+  }
+});
+
+test('check-format ignores a damaged saved file', () => {
+  const f = formatFixture();
+  const saved = join(f.repo, '.git', 'ot-format-check.json');
+  try {
+    const damaged = ['{', 'null', '"text"', '[1]', '{"npm run format:check":"--output=planted"}'];
+    for (const text of damaged) {
+      writeFileSync(saved, text);
+      const r = f.stop();
+      assert.equal(r.status, 0, text);
+      assert.equal(r.stderr, '', text);
+      assert.match(JSON.parse(readFileSync(saved, 'utf8'))['npm run format:check'], /^[0-9a-f]+$/);
+    }
+    assert.ok(!existsSync(join(f.repo, 'planted')), 'the text is not a git option');
+    assert.equal(f.runs(), 0, 'the branch point is used instead');
   } finally {
     f.done();
   }
