@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { formatBead, main } from './bead.mjs';
+
+const bead = {
+  id: 'OtherTongue-x',
+  title: 'A title',
+  status: 'open',
+  priority: 2,
+  issue_type: 'task',
+  labels: ['human', 'factory'],
+  defer_until: '2027-01-01T00:00:00Z',
+  description: 'Line one   \n\n\n\nLine two',
+  design: 'Decision record',
+  acceptance_criteria: '- criterion',
+  notes: [
+    'dispatched 2026-12-01T00:00:00Z claude session aaa',
+    'Human 2026-12-01: "yes"',
+    'dispatched 2026-12-02T00:00:00Z codex session bbb',
+  ].join('\n'),
+  dependencies: [
+    { id: 'OtherTongue-e', title: 'Epic', status: 'open', dependency_type: 'parent-child' },
+    { id: 'OtherTongue-a', title: 'Done work', status: 'closed', dependency_type: 'blocks' },
+    { id: 'OtherTongue-b', title: 'Open blocker', status: 'open', dependency_type: 'blocks' },
+  ],
+  dependents: [
+    { id: 'OtherTongue-c', title: 'Later', status: 'closed', dependency_type: 'discovered-from' },
+  ],
+  comments: [{ author: 'dkt01', created_at: '2026-12-02T00:00:00Z', text: 'a comment' }],
+};
+
+test('prints every text field in full, without padding', () => {
+  const text = formatBead(bead);
+  assert.match(text, /^# OtherTongue-x \| open \| P2 \| task\nA title\n/);
+  assert.match(text, /## Description\nLine one\n\nLine two\n## Design\nDecision record/);
+  assert.match(text, /## Acceptance criteria\n- criterion/);
+  assert.match(text, /Human 2026-12-01: "yes"/);
+  assert.match(text, /dkt01 2026-12-02T00:00:00Z: a comment/);
+  assert.match(text, /^labels: human, factory$/m);
+  assert.match(text, /^defer_until: 2027-01-01T00:00:00Z$/m);
+});
+
+test('shows the title of an open link and only the id of a closed one', () => {
+  const text = formatBead(bead);
+  assert.match(text, /^parent: OtherTongue-e \[open\] Epic$/m);
+  assert.match(text, /^depends on: OtherTongue-b \[open\] Open blocker$/m);
+  assert.match(text, /^depends on \(closed\): OtherTongue-a$/m);
+  assert.match(text, /^discovered-from \(from\) \(closed\): OtherTongue-c$/m);
+  assert.doesNotMatch(text, /Done work|Later/);
+});
+
+test('shows only the last dispatch line', () => {
+  const text = formatBead(bead);
+  assert.doesNotMatch(text, /session aaa/);
+  assert.match(text, /codex session bbb/);
+  assert.match(text, /\(1 earlier dispatch lines not shown: bd show OtherTongue-x\)/);
+});
+
+function run(ids, result) {
+  const lines = { out: [], err: [] };
+  const code = main(ids, {
+    run: () => result,
+    out: (text) => lines.out.push(text),
+    err: (text) => lines.err.push(text),
+  });
+  return { code, ...lines };
+}
+
+test('fails and keeps the error text of bd when an id is missing', () => {
+  const some = run(['x', 'nope'], {
+    status: 0,
+    stdout: JSON.stringify([bead]),
+    stderr: 'Issue nope not found\n',
+  });
+  assert.equal(some.code, 1);
+  assert.deepEqual(some.err, ['Issue nope not found']);
+  assert.equal(some.out.length, 1);
+
+  const none = run(['nope'], { status: 1, stdout: '{"error":"no issues"}', stderr: '' });
+  assert.equal(none.code, 1);
+  assert.deepEqual(none.err, ['{"error":"no issues"}']);
+});
+
+test('gives help and refuses a flag', () => {
+  assert.equal(run(['--help']).code, 0);
+  assert.equal(run([]).code, 2);
+  assert.equal(run(['x', '--json']).code, 2);
+});

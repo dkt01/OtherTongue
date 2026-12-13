@@ -67,6 +67,10 @@ A temporary file for rules 2 and 4 is not a change to the project.
 - Put temporary files in your own folder, named after the bead or PR (for example `scratchpad/iq3.7/`).
 - Timestamps are UTC in `bd`, git, logs and JSON. A date that a person reads is the local date of the human (`date +%F`), never from memory.
 
+## Beads
+
+Read a bead with `node scripts/bead.mjs <id>...`, not with `bd show` ([factory.md](factory.md#beads), rules 1 and 2).
+
 ## Sections of factory.md to read only if the change needs them
 
 To read one section, find the numbered headings with `grep -n '^## [0-9]' docs/factory.md`. Then read from its heading up to the next numbered heading.

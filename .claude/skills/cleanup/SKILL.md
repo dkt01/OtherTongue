@@ -55,7 +55,7 @@ Use `mergedPrs[].beadId`. If it is `null`, list the PR under "unmapped" and do n
 
 ## 3. Close finished beads
 
-For each bead of a merged PR, run `bd show <id>`. A bead that is closed already needs no change.
+For each bead of a merged PR, run `node scripts/bead.mjs <id>`. A bead that is closed already needs no change.
 
 Close the bead only if all of these are true:
 
@@ -259,7 +259,7 @@ For each reported PR with a bead, offer `/build-bead <id>`.
 Gather:
 
 - Newly unblocked beads: run `bd ready --limit 0` again and compare with the list from step 1.
-- Beads to resume: run `bd list --status in_progress --limit 0 --notes-contains BLOCKED`. For each one, run `bd show <id>`. Report it if all its blocking dependencies are closed and no later note says that something else blocks it.
+- Beads to resume: run `bd list --status in_progress --limit 0 --notes-contains BLOCKED`. For each one, run `node scripts/bead.mjs <id>`. Report it if all its blocking dependencies are closed and no later note says that something else blocks it.
 - Human beads that block progress: run `bd list --label human --status open,in_progress,blocked --limit 0`. Report those that block another bead.
 - Tool debt: run `node scripts/tool-debt.mjs report`. Report the count of open `tool-debt` beads (`bd list --label tool-debt --status open,in_progress,blocked --limit 0`) and the 3 most-seen items.
 
