@@ -33,6 +33,7 @@ const NOT_SETTINGS = new Set([
   'PROD',
   'SSR',
   'BASE_URL',
+  'BEADS_DIR', // a bd variable: another beads folder (.claude/hooks/bd-prime.mjs reads it)
   'CLAUDECODE', // set by Claude Code; the review tool refuses to write then
   'CLAUDE_PROJECT_DIR', // set by Claude Code for its hooks
   'CLAUDE_CONFIG_DIR', // a Claude Code variable: its settings folder (scripts/doctor.mjs reads it)
