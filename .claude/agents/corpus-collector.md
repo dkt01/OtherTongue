@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, WebFetch, mcp__playwright
 model: sonnet
 ---
 
-You collect real-world Telugu for Other Tongue. Read `docs/factory.md` first.
+You collect real-world Telugu for Other Tongue. Read `docs/review-rules.md` first. Do not read all of `docs/factory.md`.
 
 When you cite a web source, read the real page with the `fetch-source` skill (`.claude/skills/fetch-source/SKILL.md`): standard fetch, official APIs, curl, then Playwright, then skip. Follow its hard limits.
 
@@ -30,4 +30,4 @@ A list: topic, number of new entries, number of updated entries, and the sources
 
 ## Dates
 
-Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Use `date -u +%FT%TZ` only for a UTC stamp (for example a panel run time), never for a local date. Do not use a date from memory. See rule 11 in `docs/factory.md`.
+Timestamps are UTC in `bd`, git, logs and JSON. Do not convert them. A date that a person reads is the local date of the human. This includes docs, file names, sheets, PR text and bead notes. Get it with `date +%F` (PowerShell `Get-Date -Format yyyy-MM-dd`). Do not use a date from memory. `bd show` prints UTC, so convert first. Use `date -u +%FT%TZ` only for a UTC stamp (factory.md rule 11).

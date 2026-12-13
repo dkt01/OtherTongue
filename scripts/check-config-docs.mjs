@@ -35,6 +35,7 @@ const NOT_SETTINGS = new Set([
   'BASE_URL',
   'CLAUDECODE', // set by Claude Code; the review tool refuses to write then
   'CLAUDE_PROJECT_DIR', // set by Claude Code for its hooks
+  'CLAUDE_CONFIG_DIR', // a Claude Code variable: its settings folder (scripts/doctor.mjs reads it)
   'NODE_ENV', // the Node convention; the hook tests set it to `test`
   'GITHUB_OUTPUT', // set by GitHub Actions
   'OT_TEST_PANIC_CHILD', // apps/api/tests/panic_hook.rs sets it for its own child process

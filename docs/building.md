@@ -10,7 +10,7 @@ Run all commands from the repository root. On Windows Git Bash, if `cargo` is no
 |---|---|
 | `npm install` | Installs the JavaScript dependencies for the workspaces (npm workspaces: `apps/web`, `apps/site` and `packages/*`). CI uses `npm ci`, which installs the exact versions in `package-lock.json`. |
 | `pre-commit install` | Installs the Git hook that runs the fast checks before each commit. |
-| `npm run doctor` | Checks that the required tools and versions are installed. |
+| `npm run doctor` | Checks that the required tools and versions are installed. It also warns when your Claude Code default model or effort differs from the [dispatch pin](factory.md#6-model-tiers). `node scripts/doctor.mjs --dispatch` prints only that line. |
 | `gh extension install github/gh-stack` | Optional. Needed only for stacked PRs. Then run `git config rerere.enabled true` and `git config remote.pushDefault origin`. See [dev-setup.md](dev-setup.md). |
 
 Cargo downloads Rust dependencies on the first build. `rust-toolchain.toml` selects the Rust version.
@@ -201,7 +201,7 @@ the installed workspace dependencies.
 |---|---|
 | `cargo fmt --all -- --check` | Checks Rust formatting. Run `cargo fmt --all` to fix. |
 | `cargo clippy --all-targets --locked -- -D warnings` | Rust lints. Any warning fails. |
-| `cargo test --locked` | Rust tests. The database tests need `DATABASE_URL` ([Database](#database)). The Mailpit tests need `OT_TEST_SMTP_HOST` ([Mail tests](#mail-tests)). Without it they skip, outside CI. |
+| `cargo test --locked` | Rust tests. The database tests need `DATABASE_URL` ([Database](#database)). The Mailpit tests need `OT_TEST_SMTP_HOST` ([Mail tests](#mail-tests)). Without it they skip, outside CI. To use less memory and disk, `Cargo.toml` sets line tables only for development and test builds, and no debug info for dependencies. To debug local variables in the code of this repository, run `CARGO_PROFILE_DEV_DEBUG=full cargo test --locked`. That build uses more memory and disk. If a Windows host still reports os error 1455 or `link.exe` exit 1180, run `cargo test --locked -j 2`. |
 | `cargo sqlx prepare --check --workspace -- --all-targets` | Checks that `.sqlx/` matches the queries and the schema. Needs `sqlx-cli` and a database with the migrations ([Database](#database)). |
 | `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix; it lists only the files that it changes. Markdown is not formatted. It skips `packages/api-client/openapi.json` and `packages/api-client/src/generated/`. |
 | `npm run lint` | ESLint. It stops an import of the [API client](#api-client) in `apps/web` outside `src/lib/api/client.ts`. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |
@@ -212,7 +212,7 @@ the installed workspace dependencies.
 | `sh infra/backup/test.sh` | Runs the database backup and the restore test with the `postgres` service of `infra/compose.yaml` and the real `age`. It makes a throwaway key pair and removes it at the end. It builds the `age` image, so it needs network access. Needs Docker with Compose and a POSIX shell. To give its containers, volume and image other names, set `BACKUP_TEST_PREFIX` (default `ot-backup-test`). CI runs it in `Caddy image (amd64)`. |
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
-| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output) and `scripts/run-all.mjs` (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
+| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs` and the dispatch line of `scripts/doctor.mjs` (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests and the color choice tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
 | `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end (Playwright, axe, TTI)`. See [Tests against the real API](#tests-against-the-real-api). |
 | `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
@@ -1001,15 +1001,34 @@ before you start new bead sessions.
 node scripts/factory-status.mjs --help
 node scripts/factory-status.mjs                      # JSON
 node scripts/factory-status.mjs --text --since 2d    # short tables
+node scripts/factory-status.mjs --all-merged         # also the finished merged PRs
 ```
 
 `--since` selects the merged PRs to list. It takes a number of days (`2d`), a
 local date (`YYYY-MM-DD`) or an ISO time. The default is 7 days. A run can
-take 30 seconds or more.
+take 30 seconds or more. The `git` commands of all worktrees run at the same
+time.
+
+By default, the report omits a merged PR that needs no action. That is a PR
+for which all of these are true:
+
+- Its bead is closed.
+- No local or `origin` branch has the name of its head branch, and no local
+  `bead/*` branch belongs to its bead.
+- No worktree belongs to its bead or has its head branch checked out.
+- No open PR belongs to its bead or has its head branch as base.
+- No open PR is stacked on it, and no bead that is not closed is stacked on its
+  bead.
+
+`mergedPrsOmitted` gives the number of omitted PRs. `--all-merged` lists all of
+them. The `allMerged` key says that the option was used. If the open PRs or the
+branches cannot be read, the report omits none.
 
 | Key | Content |
 |---|---|
-| `mergedPrs` | PRs merged in the period, with the bead id from the branch or the title. `beadId` is `null` for a PR that matches no bead. |
+| `mergedPrs` | PRs merged in the period that need action (all of them with `--all-merged`), with the bead id from the branch or the title. `beadId` is `null` for a PR that matches no bead. |
+| `allMerged` | `true` with `--all-merged`. |
+| `mergedPrsOmitted` | The number of merged PRs of the period that `mergedPrs` omits. |
 | `openPrs` | Open PRs: draft state, labels, mergeable state, base branch, bead id, and the PR number from a first line `Stacked on #N`. |
 | `beads` | Each bead of a listed PR, worktree or branch: status, labels, `human` flag, stack markers and the worktree path from the notes. |
 | `worktrees` | Git worktrees under the factory root: branch, HEAD, changed files (`dirty`), Git operations, and `untracked` or `ignored` files outside build output. `operation: null` means unknown; an empty array means none was found. |
@@ -1136,6 +1155,10 @@ has neither is unattributed: its `bead` column is empty, and `--bead` leaves it
 out. An example is a session started with `/review-panel <pr-number>`. A session
 that works on more than one bead counts only for the bead in its first prompt.
 
+A Claude Code subagent with a description in the
+[fixed format](#subagent-description-format) takes the bead from that
+description instead.
+
 Use `--session <session-id>` to add such a session and its subagents to the
 `--bead` result. Repeat the option for each session. The session ID is in the
 `session` column of a run without `--bead`. The command adds the whole session,
@@ -1159,3 +1182,30 @@ this command:
 ```bash
 python -I -m unittest discover -s scripts -p "test_factory_usage.py"
 ```
+
+### Subagent description format
+
+Set the `description` of each Claude Code Agent tool call to
+`<bead> <station> r<N> <agent>`, for example `6l7.42 panel r2 skeptic`. Claude
+Code keeps the description in the `.meta.json` file of the subagent. The command
+reads it into the `bead`, `station` and `run` columns.
+
+| Part | Value |
+|---|---|
+| `<bead>` | Bead id without the `OtherTongue-` prefix. If a PR has no bead, use `pr-<number>`. The command then takes the bead from the parent session. |
+| `<station>` | A station from the table below. |
+| `<N>` | A number from 1. The table below tells what it counts. |
+| `<agent>` | The agent type, for example `builder-web` or `general-purpose`. It has no spaces. |
+
+| Station | Work | `<N>` counts |
+|---|---|---|
+| `design` | Work before the build: bead details, design options, their review, an ADR decision record and its check | Rounds of that work |
+| `build` | The first build | Build agents for the bead |
+| `panel` | A reviewer in a review panel | The panel run |
+| `fix` | A fix after a panel run or a human change request | The fix round |
+| `extend` | `round-extender` | Calls of that agent for the PR |
+| `gate` | A gate check. `<bead>` is the gate bead. | Reports for the gate |
+
+A description in a different format gives an empty `station` and `run`. The bead
+then comes from the parent session, or from the first prompt of the subagent.
+Codex subagents have no description, so their `station` and `run` are empty.

@@ -4,5 +4,5 @@ description = "Front end architect for the Svelte 5 PWA and Astro site. Use to w
 model = "gpt-6.2-sol"
 developer_instructions = """
 Before you do anything else, read .claude/agents/architect-frontend.md and follow it as your role instructions.
-Ignore its YAML header. Then follow docs/factory.md and docs/codex.md.
+Ignore its YAML header. Then read the files and sections that it names, and docs/codex.md.
 """

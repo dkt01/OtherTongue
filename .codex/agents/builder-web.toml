@@ -4,5 +4,5 @@ description = "Implements one front end bead (Svelte 5 PWA in apps/web or Astro 
 model = "gpt-6.1-terra"
 developer_instructions = """
 Before you do anything else, read .claude/agents/builder-web.md and follow it as your role instructions.
-Ignore its YAML header. Then follow docs/factory.md and docs/codex.md.
+Ignore its YAML header. Then read the files and sections that it names, and docs/codex.md.
 """

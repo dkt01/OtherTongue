@@ -144,6 +144,36 @@ class UsageTests(unittest.TestCase):
             with out.open(encoding="utf-8", newline="") as stream:
                 self.assertEqual(len(list(csv.DictReader(stream))), 4)
 
+    def test_description_gives_bead_station_and_run(self):
+        with tempfile.TemporaryDirectory() as root:
+            base = Path(root)
+            subagents = base / "claude" / "s1" / "subagents"
+            subagents.mkdir(parents=True)
+            (base / "codex").mkdir()
+            self.write(base / "claude", "s1.jsonl", [{"type": "user", "message": {"content": "OtherTongue-8jf"}}])
+            for name, description in (("agent-1", "6l7.42 panel r2 skeptic"),
+                                      ("agent-2", "OtherTongue-jxl fix r1 general-purpose"),
+                                      ("agent-3", "Panel: code-quality"),
+                                      ("agent-4", "6l7.42 review r1 skeptic"),
+                                      ("agent-5", "pr-252 panel r1 Explore"),
+                                      ("agent-6", "abcde panel r3 skeptic")):
+                self.write(subagents, f"{name}.jsonl", [])
+                self.write(subagents, f"{name}.meta.json", [{"agentType": name, "description": description}])
+            out = base / "out.csv"
+            argv = ["x", "--claude-root", str(base / "claude"), "--codex-root", str(base / "codex"),
+                    "--output", str(out)]
+            with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()):
+                usage.main()
+            with out.open(encoding="utf-8", newline="") as stream:
+                rows = {r["agent"]: (r["bead"], r["station"], r["run"]) for r in csv.DictReader(stream)}
+            self.assertEqual(rows, {"main": ("OtherTongue-8jf", "", ""),
+                                    "agent-1": ("OtherTongue-6l7.42", "panel", "2"),
+                                    "agent-2": ("OtherTongue-jxl", "fix", "1"),
+                                    "agent-3": ("OtherTongue-8jf", "", ""),
+                                    "agent-4": ("OtherTongue-8jf", "", ""),
+                                    "agent-5": ("OtherTongue-8jf", "panel", "1"),
+                                    "agent-6": ("OtherTongue-abcde", "panel", "3")})
+
 
 if __name__ == "__main__":
     unittest.main()
