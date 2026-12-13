@@ -1,8 +1,8 @@
-/** The words for each failure of the sign-up and sign-in forms (design/OtherTongue-uei.42). */
+/** The words for each failure of the account forms (design/OtherTongue-uei.42). */
 import type { Failure } from './api';
 
-export type Screen = 'signIn' | 'signUp';
-export type Field = 'invite_code' | 'username' | 'password' | 'email';
+export type Screen = 'signIn' | 'signUp' | 'recover' | 'forgot' | 'reset';
+export type Field = 'invite_code' | 'username' | 'password' | 'email' | 'code' | 'identifier';
 
 export interface FormError {
   /** The field to mark. `null`: the failure is of the whole form. */
@@ -27,8 +27,16 @@ const FIELD_ERRORS: Record<string, [Field, string]> = {
   invalid_email: ['email', 'Check the email address.'],
 };
 
+const TO_DO: Record<Screen, string> = {
+  signIn: 'sign in',
+  signUp: 'create an account',
+  recover: 'use a recovery code',
+  forgot: 'ask for a reset email',
+  reset: 'set a new password',
+};
+
 export const offlineText = (screen: Screen) =>
-  `You are offline. Connect to the internet to ${screen === 'signIn' ? 'sign in' : 'create an account'}.`;
+  `You are offline. Connect to the internet to ${TO_DO[screen]}.`;
 
 export function waitText(seconds: number): string {
   const [count, unit] =
@@ -55,6 +63,12 @@ export function formError(
     switch (failure.code) {
       case 'invalid_credentials':
         return 'We could not sign you in with that username and password. Check both and try again.';
+      case 'invalid_recovery':
+        return 'We could not use that username and recovery code. Check both. Each code works once.';
+      case 'invalid_token':
+        return 'This link does not work. It was used, or it is older than 30 minutes. Ask for a new one.';
+      case 'email_unavailable':
+        return 'We cannot send email now. Use a recovery code instead.';
       case 'rate_limited':
         return `Too many tries. Wait ${failure.retryAfter ? waitText(failure.retryAfter) : 'a minute'}, then try again.`;
       case 'busy':

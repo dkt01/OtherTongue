@@ -1,44 +1,15 @@
 // The sign-in, sign-up and sign-out screens (design/OtherTongue-uei.42), with a pretend API.
 // The flows against the real API are in api/auth.spec.ts.
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { answer, expectNoViolations, SESSION, summary, tabTo } from './lib/account';
 import { addEvents, h1, openHome, serveCourse } from './lib/course';
 import { E2E_USER, SIGNED_OUT } from './lib/signed-in';
 
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-
-async function expectNoViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  const violations = results.violations.flatMap((v) =>
-    v.nodes.map((node) => `${v.id}: ${node.target.join(' ')} (${v.helpUrl})`),
-  );
-  expect(violations).toEqual([]);
-}
-
-const SESSION = {
-  user_id: E2E_USER.userId,
-  username: E2E_USER.username,
-  roles: ['student'],
-  recovery_codes_left: 10,
-  deletion_notice: false,
-};
-
-/** Answers one auth route. `page.route` sees no request of a service worker. */
-const answer = (page: Page, path: string, status: number, body: unknown, headers = {}) =>
-  page.route(`**/api/v1/auth/${path}`, (route) => route.fulfill({ status, json: body, headers }));
-
-const summary = (page: Page) => page.locator('.error-summary');
 const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in' });
 
 async function fillSignIn(page: Page, username = E2E_USER.username) {
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill('correct horse battery');
-}
-
-/** Where the focus is after the next Tab press. */
-async function tabTo(page: Page, name: string) {
-  await page.keyboard.press('Tab');
-  await expect(page.locator(':focus'), name).toHaveAccessibleName(name);
 }
 
 test.describe('with nobody signed in', () => {

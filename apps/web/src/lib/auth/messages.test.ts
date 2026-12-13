@@ -15,6 +15,9 @@ describe('formError', () => {
     ['network', null],
     ['sign_in_needed', null],
     ['storage', null],
+    ['invalid_recovery', null],
+    ['invalid_token', null],
+    ['email_unavailable', null],
     ['internal', null],
   ])('has words for %s', (code, field) => {
     const error = formError({ code }, 'signUp', true);
@@ -54,5 +57,8 @@ describe('formError', () => {
     expect(formError({ code: 'network' }, 'signIn', false).text).toBe(offlineText('signIn'));
     expect(formError({ code: 'network' }, 'signIn', true).text).toContain('could not reach');
     expect(offlineText('signUp')).toContain('create an account');
+    expect(offlineText('recover')).toContain('use a recovery code');
+    expect(offlineText('forgot')).toContain('ask for a reset email');
+    expect(offlineText('reset')).toContain('set a new password');
   });
 });

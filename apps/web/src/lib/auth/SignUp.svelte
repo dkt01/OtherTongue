@@ -1,12 +1,12 @@
 <!-- Create an account with an invite code (design/OtherTongue-uei.42, screen 8). -->
 <script lang="ts">
-  import { plainClick } from '../path/plain-click';
   import { SIGN_IN_PATH } from '../path/routes';
   import { getAuth } from './auth.svelte';
   import AuthForm from './AuthForm.svelte';
   import AuthLayout from './AuthLayout.svelte';
   import Field from './Field.svelte';
   import { formError, type FormError } from './messages';
+  import PageLink from './PageLink.svelte';
   import PasswordField from './PasswordField.svelte';
 
   let {
@@ -79,7 +79,6 @@
       />
       <PasswordField
         autocomplete="new-password"
-        hint="At least 12 characters. A short sentence works well."
         bind:value={password}
         error={errorFor('password')}
       />
@@ -96,8 +95,6 @@
   </AuthForm>
   <p>
     Do you have an account?
-    <a class="button link" href={SIGN_IN_PATH} onclick={plainClick(() => onnavigate(SIGN_IN_PATH))}>
-      Sign in
-    </a>
+    <PageLink href={SIGN_IN_PATH} {onnavigate}>Sign in</PageLink>
   </p>
 </AuthLayout>

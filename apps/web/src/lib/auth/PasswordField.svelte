@@ -4,11 +4,15 @@
 
   let {
     value = $bindable(),
+    label = 'Password',
     autocomplete,
-    hint,
+    hint = autocomplete === 'new-password'
+      ? 'At least 12 characters. A short sentence works well.'
+      : undefined,
     error,
   }: {
     value: string;
+    label?: string;
     autocomplete: 'current-password' | 'new-password';
     hint?: string;
     error?: string;
@@ -19,7 +23,7 @@
 
 <Field
   id="password"
-  label="Password"
+  {label}
   type={shown ? 'text' : 'password'}
   {autocomplete}
   required

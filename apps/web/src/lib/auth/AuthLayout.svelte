@@ -1,4 +1,4 @@
-<!-- The frame of the sign-in and sign-up pages (design/OtherTongue-uei.42, screens 7 and 8). -->
+<!-- The frame of the account pages (design/OtherTongue-uei.42, screens 7 to 9). -->
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
   import '../path/path.css';
@@ -11,11 +11,17 @@
   let {
     title,
     focusOnShow,
+    notices = 'all',
     children,
   }: {
     title: string;
     /** True after the learner moved here from another page of the app. */
     focusOnShow: boolean;
+    /**
+     * Where a "Reload" would lose what the page holds: `needed` shows only "Update needed", which
+     * the learner cannot work without. `none` shows no notice.
+     */
+    notices?: 'all' | 'needed' | 'none';
     children: Snippet;
   } = $props();
 
@@ -29,10 +35,12 @@
 
 <div class="path">
   <Masthead />
-  {#if updateNeeded.active}
-    <UpdateNeededNotice />
-  {:else}
-    <UpdateNotice onlater={() => heading.focus()} />
+  {#if notices !== 'none'}
+    {#if updateNeeded.active}
+      <UpdateNeededNotice />
+    {:else if notices === 'all'}
+      <UpdateNotice onlater={() => heading.focus()} />
+    {/if}
   {/if}
   <div class="auth-body">
     <aside class="greeting" aria-label="A Telugu greeting">

@@ -1,5 +1,5 @@
 <!--
-  The parts that the sign-in and sign-up forms share: one request at a time, the offline box, and
+  The parts that the account forms share: one request at a time, the offline box, and
   the error summary, which takes the focus after a failed submit.
 -->
 <script lang="ts">

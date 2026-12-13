@@ -28,7 +28,12 @@ export default defineConfig({
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
-      testMatch: ['**/path-focus.spec.ts', '**/e2e/auth.spec.ts', '**/theme.spec.ts'],
+      testMatch: [
+        '**/path-focus.spec.ts',
+        '**/e2e/auth.spec.ts',
+        '**/e2e/recovery.spec.ts',
+        '**/theme.spec.ts',
+      ],
     },
     // After the other tests, so that they do not take CPU time from the measurement.
     {

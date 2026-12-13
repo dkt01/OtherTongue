@@ -77,6 +77,46 @@ describe('authApi', () => {
     expect(await authApi.session()).toEqual({ ok: false, failure: { code: 'unknown' } });
   });
 
+  it('gives the recovery codes of a new account', async () => {
+    const codes = ['AAAA-BBBB-CCCC-DDDD'];
+    answer(() => json(201, { session: SESSION, recovery_codes: codes }));
+    expect(await authApi.signup({ invite_code: 'x', username: 'Asha', password: 'pw' })).toEqual({
+      ok: true,
+      value: codes,
+    });
+  });
+
+  it.each([{}, { recovery_codes: [1] }])(
+    'makes the account with no codes from the body %o',
+    async (body) => {
+      answer(() => json(201, body));
+      expect(await authApi.signup({ invite_code: 'x', username: 'A', password: 'pw' })).toEqual({
+        ok: true,
+        value: [],
+      });
+    },
+  );
+
+  it('sends the reset routes and the recovery code', async () => {
+    const requests = answer(() => json(200, SESSION));
+    await authApi.recover({ username: 'Asha', code: 'c', new_password: 'n' });
+    await authApi.resetConfirm({ token: 't', new_password: 'n' });
+    expect(requests.map((request) => new URL(request.url).pathname)).toEqual([
+      '/api/v1/auth/recover',
+      '/api/v1/auth/reset/confirm',
+    ]);
+    // The API refuses `Origin: null`, which other modes can send from these pages.
+    expect(requests.map((request) => request.mode)).toEqual(['cors', 'cors']);
+    expect(await requests[1]!.json()).toEqual({ token: 't', new_password: 'n' });
+  });
+
+  it('takes 202 as a reset request', async () => {
+    const requests = answer(() => new Response(null, { status: 202 }));
+    expect(await authApi.resetRequest({ username: 'Asha' })).toEqual({ ok: true, value: true });
+    expect(new URL(requests[0]!.url).pathname).toBe('/api/v1/auth/reset/request');
+    expect(await requests[0]!.json()).toEqual({ username: 'Asha' });
+  });
+
   it('takes 204 as a sign-out', async () => {
     answer(() => new Response(null, { status: 204 }));
     expect(await authApi.logout()).toEqual({ ok: true, value: true });

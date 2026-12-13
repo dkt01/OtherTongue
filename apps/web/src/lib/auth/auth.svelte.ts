@@ -7,14 +7,28 @@
  * and the app asks for a new sign-in. The local data stays.
  */
 import { setEventLogUser, withTimeout } from '../events/log';
-import type { SessionInfo, SignupRequest } from '../api/client';
-import { authApi, failed, type AuthApi, type Result } from './api';
+import type {
+  RecoverRequest,
+  ResetConfirmRequest,
+  SessionInfo,
+  SignupRequest,
+} from '../api/client';
+import { authApi, failed, type AuthApi, type Failure, type Result } from './api';
 import { readDevice, writeDevice, type DeviceStore } from './device';
 import { userData, type UserData } from './user-data';
 
 export interface CurrentUser {
   userId: string;
   username: string;
+}
+
+/** A sign-up that the learner did not leave yet. */
+export interface NewAccount {
+  username: string;
+  /** The recovery codes. No later response shows them again. */
+  codes: readonly string[];
+  /** Why the new account got no session. The sign-in page says it after the codes. */
+  problem?: Failure;
 }
 
 export type Status = 'loading' | 'error' | 'signedOut' | 'signedIn';
@@ -28,17 +42,23 @@ export interface AuthDeps {
   users: UserData;
   /** Tells the other tabs. */
   announce: (change: Change) => void;
+  /** Loads the page again, after another tab changed the user. */
+  reload: () => void;
 }
 
 /** Wait before the next try of a sign-out that the server did not get. It doubles each time. */
 export const RETRY_MS = 30_000;
 const RETRY_MAX_MS = 10 * 60_000;
 
-export function createAuth({ api, device, users, announce }: AuthDeps) {
+export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   let status = $state<Status>('loading');
   let user = $state.raw<CurrentUser | null>(null);
   let expired = $state(false);
   let deletionNotice = $state(false);
+  /** In memory only, until the learner leaves the screen of the recovery codes. */
+  let newAccount = $state.raw<NewAccount | null>(null);
+  /** Another tab changed the user while the codes showed: the load waits for the codes. */
+  let stale = false;
   /** One sign-out request at a time, and a sign-in waits for it. */
   let flushing = Promise.resolve();
   /** True during a sign-in or a sign-up. Then no sign-out goes to the server. */
@@ -164,8 +184,11 @@ export function createAuth({ api, device, users, announce }: AuthDeps) {
     }
   }
 
-  /** Makes the user of a session the current user of the device. */
-  async function adopt(session: SessionInfo): Promise<Result<true>> {
+  /** Makes the user of a session the current user of the device. `made`: by a sign-up. */
+  async function adopt(
+    session: SessionInfo,
+    made: NewAccount | null = null,
+  ): Promise<Result<true>> {
     const userId = session.user_id;
     let previous: string | null;
     try {
@@ -191,14 +214,17 @@ export function createAuth({ api, device, users, announce }: AuthDeps) {
     user = { userId, username: session.username };
     expired = false;
     deletionNotice = session.deletion_notice === true;
+    // With the status, so that no other page shows first.
+    newAccount = made;
     status = 'signedIn';
     announce(previous === userId ? 'session' : 'user');
     return { ok: true, value: true };
   }
 
-  function signIn(username: string, password: string): Promise<Result<true>> {
+  /** Runs a route that answers with a new session. */
+  function open(send: () => Promise<Result<SessionInfo>>): Promise<Result<true>> {
     return enter(async () => {
-      const result = await api.login(username, password);
+      const result = await send();
       return result.ok ? adopt(result.value) : result;
     });
   }
@@ -212,8 +238,13 @@ export function createAuth({ api, device, users, announce }: AuthDeps) {
       await device
         .write({ pendingLogout: false })
         .catch((error: unknown) => console.warn('auth: cannot save the sign-up', error));
+      const codes = result.value;
+      const made = codes.length ? { username: body.username.trim(), codes } : null;
       const session = await api.session();
-      return session.ok ? adopt(session.value) : failed('sign_in_needed');
+      const done = session.ok ? await adopt(session.value, made) : failed('sign_in_needed');
+      // The account exists also with no session, so its codes show all the same.
+      if (!done.ok) newAccount = made && { ...made, problem: done.failure };
+      return done;
     });
   }
 
@@ -251,21 +282,45 @@ export function createAuth({ api, device, users, announce }: AuthDeps) {
     user = null;
     expired = false;
     deletionNotice = false;
+    newAccount = null;
     status = 'signedOut';
     announce('user');
     void flushLogout();
     return true;
   }
 
+  /** A change in another tab. A new session of the same user needs no new load. */
+  function hear(change: Change) {
+    if (change === 'session') void refresh();
+    // A load now would lose the codes.
+    else if (newAccount) stale = true;
+    else reload();
+  }
+
+  /** The codes are gone after this: nothing stores them. */
+  function dismissCodes() {
+    newAccount = null;
+    if (stale) reload();
+  }
+
   return {
     start,
+    hear,
     refresh,
     flushLogout,
-    signIn,
+    signIn: (username: string, password: string) => open(() => api.login(username, password)),
     signUp,
+    /** A new password with a recovery code. */
+    recover: (body: RecoverRequest) => open(() => api.recover(body)),
+    /** A new password with the token of a mailed link. */
+    resetPassword: (body: ResetConfirmRequest) => open(() => api.resetConfirm(body)),
     unsynced,
     signOut,
     dismissNotice: () => (deletionNotice = false),
+    dismissCodes,
+    get newAccount() {
+      return newAccount;
+    },
     get status() {
       return status;
     },
@@ -296,12 +351,9 @@ export function getAuth(): Auth {
     device: { read: readDevice, write: writeDevice },
     users: userData,
     announce: (change) => channel?.postMessage(change),
+    reload: () => location.reload(),
   });
-  if (channel) {
-    // A new session of the same user needs no new load.
-    channel.onmessage = ({ data }) =>
-      data === 'session' ? void auth.refresh() : location.reload();
-  }
+  if (channel) channel.onmessage = ({ data }) => auth.hear(data as Change);
   shared = auth;
   return auth;
 }
