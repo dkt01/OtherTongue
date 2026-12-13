@@ -11,7 +11,7 @@ Read hard rule 12 of `docs/factory.md` first (`grep -n '^12\.' docs/factory.md`,
 The orchestrator gives you: the PR number, the bead id, and the number of fix rounds done. Call you only when a BLOCKER or MAJOR remains after panel run 3 or later.
 
 ## How you work
-1. Read every panel comment: `gh pr view <n> --comments`. Read the bead notes: `bd show <id>`. Read the diff of a fix round if you need it: `gh pr diff <n>` or `git show <commit>`.
+1. Read every panel comment: `gh pr view <n> --comments`. Read the bead notes: `bd show <id>`. Read the diff of a fix round if you need it: write `gh pr diff <n>` or `git show <commit>` to a file in your folder. Find each changed file with Grep (`^diff --git`), then Read the parts that you need with `offset` and `limit`.
 2. Count the comments with the header `## Review panel run <n>`. Fix rounds done = panel runs minus 1. If your count differs from the orchestrator's count, return ESCALATE and give both numbers.
 3. Count the fix rounds left: `5 - rounds done`. If the result is 0 and a BLOCKER or MAJOR remains, return ESCALATE.
 4. Check these signals. Give the numbers or the quote for each one.

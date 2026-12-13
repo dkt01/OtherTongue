@@ -12,7 +12,7 @@ Follow `docs/factory.md`. Reviewers report. They do not change files.
 - For a branch: `git diff --name-only origin/main...<branch>`.
 - The caller gives the panel run number `<n>` (1 to 6, or higher when the human grants more rounds). Use it in the PR comment header.
 - Find the bead id in the PR title, body or commits (`Refs: <id>`). Run `bd show <id>` for the acceptance criteria.
-- Write the diff to a file one time: `gh pr diff <n> > <diff-file>` (for a branch, `git diff origin/main...<branch> > <diff-file>`). `<diff-file>` is the absolute path of `scratchpad/<id>/pr<n>-r<run>.diff`, where `<run>` is the panel run number. If the PR has no bead, `<id>` is `pr-<n>`. Make the folder first. All reviewers of the run read this file.
+- Write the diff to a file one time: `gh pr diff <n> > <diff-file>` (for a branch, `git diff origin/main...<branch> > <diff-file>`). `<diff-file>` is the absolute path of `scratchpad/<id>/pr<n>-r<run>.diff`. In this file name, `<n>` is the PR number and `<run>` is the panel run number. `<id>` is the bead id without the `OtherTongue-` prefix. If the PR has no bead, `<id>` is `pr-<n>`. Make the folder first. All reviewers of the run read this file.
 
 ## 2. Choose reviewers
 These rules are for panel run 1. For a later run, see [Panel runs 2 and later](#panel-runs-2-and-later).
@@ -85,7 +85,7 @@ Find each changed file with Grep (^diff --git), then Read one file at a time wit
 Read nearby code as needed. For large files and outputs, follow docs/review-rules.md, "Large files and outputs".
 Report in the finding format from docs/factory.md section 4. End with the VERDICT line.
 Stay in your role. Do not change files.
-Do not check out the branch. Read it with the diff file or git show.
+Do not check out the branch. Read it with the diff file or git show. Write a large git show output to a file.
 ```
 
 In panel runs 2 and later, give each one this brief. Fill in `<fix-file>` from section 2. List only the open findings of that reviewer.
@@ -101,13 +101,13 @@ Look for new problems that the fix caused. Read nearby code as needed.
 Do not review the unchanged parts of the PR again. If you see a BLOCKER or MAJOR there, report it.
 Report in the finding format from docs/factory.md section 4. End with the VERDICT line.
 Stay in your role. Do not change files.
-Do not check out the branch. Read it with git log or git show.
+Do not check out the branch. Read it with git log or git show. Write a large output to a file.
 ```
 
 ## 4. Merge the findings
 1. Remove duplicates. Keep the most severe copy. Credit all reviewers who found it.
 2. Sort: BLOCKER, MAJOR, MINOR, NIT. Inside each level, sort by file.
-3. Check each BLOCKER and MAJOR yourself against the diff. Read only the part of `<diff-file>` for the file of the finding. If a finding is wrong, move it to a "Rejected" list with one line of reason. Do not drop findings silently.
+3. Check each BLOCKER and MAJOR yourself against the diff. Start with the part of `<diff-file>` for the file of the finding. Also read the parts or files that the finding names. If a finding is wrong, move it to a "Rejected" list with one line of reason. Do not drop findings silently.
 4. Panel verdict: PASS if there are no BLOCKER and no MAJOR findings left. Otherwise CHANGES REQUESTED.
 5. Collect the `[DEBT]` lines of all reviewers (`docs/factory.md` section 4). Remove repeats. They do not change the verdict and are not fix-round work.
 
