@@ -1,6 +1,6 @@
 # Configuration
 
-This page lists every setting of the API, the web app and landing site, the DNS updater, the Compose stack, the certificate job, the database backup, and development and tests. All settings are environment variables.
+This page lists every setting of the API, the web app and landing site, the DNS updater, the Compose stack, the certificate job, the database backup, the audio mirror, and development and tests. All settings are environment variables.
 
 | Part | Settings | Example file |
 |---|---|---|
@@ -10,6 +10,7 @@ This page lists every setting of the API, the web app and landing site, the DNS 
 | Compose stack | [Compose stack](#compose-stack) | [`infra/.env.example`](../infra/.env.example) |
 | Certificate job (ACME client) | [Certificate job](#certificate-job) | [`infra/acme/acme.env.example`](../infra/acme/acme.env.example) |
 | Database backup | [Database backup](#database-backup) | [`.env.example`](../.env.example) |
+| Audio mirror | [Audio mirror](#audio-mirror) | [`infra/.env.example`](../infra/.env.example) |
 | Development and tests | [Development and tests](#development-and-tests) | [`.env.example`](../.env.example) |
 
 In each table, "Secret" tells you if the value of the variable is a secret. Never commit a secret, and never put one in an example file. A variable with a name that ends in `_FILE` holds the path of a file. The path is not secret, but the content of the file is.
@@ -170,6 +171,16 @@ These names replace `OT_ACME_CA`, `OT_ACME_EMAIL` and `OT_DNS_CHALLENGE_TOKEN_FI
 | `OT_ACME_FLOCK` | The `flock` program on the host, for the lock of the job. If the job does not find it, it uses a lock folder, which is weaker, and says so in the log. | `flock`, found on the job's `PATH` | `/usr/local/bin/flock` | No |
 
 The domain (`app.othertongue.net`), the renewal limit (30 days), the DNS propagation wait (3 minutes) and the numbers of the user and group (10002) are fixed in `infra/acme/compose.yaml`. They are not settings.
+
+## Audio mirror
+
+This is the setting of the [audio mirror](deploy.md#audio-mirror) (`infra/audio-mirror/compose.yaml`). On the host, it is in the file `.env` in the job folder of the mirror, not in the stack environment.
+
+| Variable | Meaning | Default | Example | Secret |
+|---|---|---|---|---|
+| `OT_AUDIO_MIRROR_DIR` | Absolute path of the mirror folder on the Docker host. You make it by hand, with owner 10003. It is the only folder that the job can write. | none (required) | `/replace/with/absolute/path/to/audio-mirror` | No |
+
+The GitHub repository, the branch (`main`), the size limit of one file (20 MiB) and the numbers of the user and group (10003) are fixed. They are not settings.
 
 ## Database backup
 
