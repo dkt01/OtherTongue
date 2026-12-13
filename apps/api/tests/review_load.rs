@@ -384,6 +384,53 @@ async fn assign_refuses_a_wrong_batch_or_role_id(pool: PgPool) {
     assert_eq!(counts(&pool).await, before);
 }
 
+const CLOSE: &str = "UPDATE review_sets SET closed_at = now() WHERE batch_number = '900'";
+
+#[sqlx::test]
+async fn assign_refuses_a_closed_set(pool: PgPool) {
+    reviewer(&pool, "ravi", "ns-1").await;
+    reviewer(&pool, "asha", "ns-2").await;
+    load(&pool, &example()).await.unwrap();
+    sqlx::query(CLOSE).execute(&pool).await.unwrap();
+    let before = counts(&pool).await;
+
+    // A new reviewer, and the reviewer that the set has.
+    for role_id in ["ns-2", "ns-1"] {
+        let error = cli::assign_reviewer(&pool, "900", role_id)
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(error, ReviewCommandError::Sets(SetsError::Closed)),
+            "{error}"
+        );
+    }
+    let output = run(&pool, &["review", "assign", "900", "ns-2"], b"");
+    assert_eq!(output.status.code(), Some(1));
+    assert!(stderr(&output).contains("closed"), "{}", stderr(&output));
+    assert_eq!(counts(&pool).await, before);
+}
+
+#[sqlx::test]
+async fn assign_waits_for_a_close_that_runs(pool: PgPool) {
+    reviewer(&pool, "ravi", "ns-1").await;
+    reviewer(&pool, "asha", "ns-2").await;
+    load(&pool, &example()).await.unwrap();
+    let mut close = pool.begin().await.unwrap();
+    sqlx::query(CLOSE).execute(&mut *close).await.unwrap();
+
+    let other = pool.clone();
+    let assign = tokio::spawn(async move { cli::assign_reviewer(&other, "900", "ns-2").await });
+    common::wait_for_a_lock_wait(&pool).await;
+    close.commit().await.unwrap();
+
+    let error = assign.await.unwrap().unwrap_err();
+    assert!(
+        matches!(error, ReviewCommandError::Sets(SetsError::Closed)),
+        "{error}"
+    );
+    assert_eq!(counts(&pool).await.2, 1);
+}
+
 /// Run the binary as the operator does, with `input` on standard input.
 fn run(pool: &PgPool, args: &[&str], input: &[u8]) -> Output {
     let path = common::url_file(pool);

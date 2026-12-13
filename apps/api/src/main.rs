@@ -1,5 +1,6 @@
 //! Other Tongue API entry point: the server, and the admin commands.
 
+use std::io::IsTerminal;
 use std::process::ExitCode;
 
 use othertongue_api::auth::cookie::CookieConfig;
@@ -83,6 +84,7 @@ async fn revoke_reviewer(username: &str) -> Result<(), Box<dyn std::error::Error
 
 /// Run `review load`. The set comes on standard input.
 async fn load_review_set() -> Result<(), Box<dyn std::error::Error>> {
+    cli::refuse_terminal(std::io::stdin().is_terminal())?;
     let config = CommandConfig::from_env()?;
     init_logs(config.json_logs, std::io::stderr);
     let pool = db::connect(&config.database_url).await?;

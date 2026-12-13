@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::auth::role::Role;
 use crate::auth::security_log::{self, Event};
 use crate::auth::{username, users};
-use crate::review::is_missing_table;
+use crate::db::is_missing_table;
 
 /// Longest role ID (ADR-0008 section 11, rule 1).
 const MAX_ROLE_ID: usize = 32;

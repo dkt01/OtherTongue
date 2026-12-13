@@ -18,8 +18,11 @@ pub fn is_refused(c: char) -> bool {
 }
 
 /// Batch file rule 4: the text is an answer, and not a way to give none.
+///
+/// ZWNJ and ZWJ do not count (section 7, rule 4). Runs of spaces are one space,
+/// and the text is trimmed again after the `.`, as the content validator does.
 pub fn is_valid_answer(text: &str) -> bool {
-    let text = text.trim().to_lowercase();
+    let text = compare_form(&text.replace(['\u{200c}', '\u{200d}'], ""));
     let text = text.strip_suffix('.').unwrap_or(&text).trim();
     !matches!(text, "" | "not sure" | "unknown" | "skipped" | "?" | "-")
 }
@@ -85,10 +88,17 @@ mod tests {
             " not sure. ",
             "UNKNOWN",
             "skipped.",
+            "not  sure",
+            "not sure .",
+            "\u{200c}",
+            "\u{200d}",
+            "\u{200c}\u{200d}",
+            "not sure\u{200c}",
+            "skip\u{200d}ped.",
         ] {
             assert!(!is_valid_answer(bad), "{bad:?}");
         }
-        for good in ["yes", "no.", "not sure..", "బావ", "sure"] {
+        for good in ["yes", "no.", "not sure..", "బావ", "బావ\u{200c}", "sure"] {
             assert!(is_valid_answer(good), "{good:?}");
         }
     }

@@ -759,7 +759,7 @@ Exit code 0 means success, also when nothing had to change. 1 means an error, an
 
 ### Load a review set
 
-A review set is one JSON file with the open rows of one batch file ([review portal spec](specs/review-portal.md#3-review-set-json)). The tool `npm run review:set -- <batch file>` (bead OtherTongue-fx8t.15) writes it to `review-email-out/<batch>-set.json`. You load it on the Docker host. No web page loads a set. First [give the reviewer role](#give-and-remove-the-reviewer-role) to the account with the role ID of the `**Reviewer:**` line of the batch file.
+A review set is one JSON file with the open rows of one batch file ([review portal spec](specs/review-portal.md#3-review-set-json)). The tool `npm run review:set -- <batch file>` writes it to `review-email-out/<batch>-set.json`. Bead OtherTongue-fx8t.15 adds this tool, and it does not exist yet. You load it on the Docker host. No web page loads a set. First [give the reviewer role](#give-and-remove-the-reviewer-role) to the account with the role ID of the `**Reviewer:**` line of the batch file.
 
 1. Copy the set file to the Docker host.
 2. Find the name of the API container, as for an [invite code](#make-an-invite-code).
@@ -769,14 +769,14 @@ A review set is one JSON file with the open rows of one batch file ([review port
    docker exec -i <api container> /usr/local/bin/othertongue-api review load < <batch>-set.json
    ```
 
-4. The command prints the batch number, the number of items and the role ID. The reviewer sees the set in the portal.
-5. Only if one more reviewer must answer the same set, give that person the role and then the set. `<batch>` is the batch number, for example `900`.
+4. The command prints the batch number, the number of items and the role ID. The portal view that shows the set to the reviewer does not exist yet. Bead OtherTongue-fx8t.19 adds the routes for it, and beads OtherTongue-fx8t.22 and OtherTongue-fx8t.24 add its pages.
+5. Do this step only if one more reviewer must answer the same set. First give that person the role. Then give that person the set. `<batch>` is the batch number, for example `900`.
 
    ```sh
    docker exec <api container> /usr/local/bin/othertongue-api review assign <batch> <role ID>
    ```
 
-   Only the answers of the role ID of the `**Reviewer:**` line can fill the cells of the batch file.
+   Only the answers of the role ID of the `**Reviewer:**` line can fill the cells of the batch file. A closed set takes no more reviewers: the command then fails with exit code 1.
 
 Each batch file goes into the portal once. The same file again changes nothing. A changed file of a batch that is loaded is refused, and the loaded set stays. So put a new question in a new batch file. A load also fails when another loaded set has the batch number, or when no account with the role `reviewer` has the role ID. An error names the field of the file and the problem.
 

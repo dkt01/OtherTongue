@@ -182,6 +182,11 @@ pub async fn revoke_reviewer(
 /// Why `review load` or `review assign` failed.
 #[derive(Debug, thiserror::Error)]
 pub enum ReviewCommandError {
+    /// Nothing was redirected to the command, so it would wait for typing.
+    #[error(
+        "review load reads the review set from standard input, not from the keyboard. Add the set file: review load < <batch>-set.json"
+    )]
+    Terminal,
     /// Standard input failed.
     #[error("cannot read the review set from standard input: {0}")]
     Input(#[from] std::io::Error),
@@ -190,10 +195,18 @@ pub enum ReviewCommandError {
     File(#[from] FileError),
     /// The role ID breaks the pattern, with the message of `reviewer grant`.
     #[error(transparent)]
-    RoleId(#[from] ReviewerCommandError),
+    Reviewer(#[from] ReviewerCommandError),
     /// The change failed.
     #[error(transparent)]
     Sets(#[from] SetsError),
+}
+
+/// Refuse to read a review set from a terminal.
+pub fn refuse_terminal(is_terminal: bool) -> Result<(), ReviewCommandError> {
+    if is_terminal {
+        return Err(ReviewCommandError::Terminal);
+    }
+    Ok(())
 }
 
 /// Load the review set of `input`. Returns the message for the operator.
@@ -211,10 +224,10 @@ pub async fn load_review_set(
     let change = sets::load(pool, &set, &sha256).await?;
     let (batch, items, role_id) = (&set.batch_number, set.items.len(), set.reviewer.as_str());
     Ok(match change {
-        sets::Change::Stored => {
+        sets::SetChange::Stored => {
             format!("Loaded batch {batch}: {items} items for the reviewer {role_id}.")
         }
-        sets::Change::Unchanged => format!(
+        sets::SetChange::Unchanged => format!(
             "Nothing changed: batch {batch} with {items} items for the reviewer {role_id} is loaded."
         ),
     })
@@ -231,8 +244,8 @@ pub async fn assign_reviewer(
     let change = sets::assign(pool, batch, &role_id).await?;
     let role_id = role_id.as_str();
     Ok(match change {
-        sets::Change::Stored => format!("Assigned batch {batch} to the reviewer {role_id}."),
-        sets::Change::Unchanged => {
+        sets::SetChange::Stored => format!("Assigned batch {batch} to the reviewer {role_id}."),
+        sets::SetChange::Unchanged => {
             format!("Nothing changed: the reviewer {role_id} has batch {batch}.")
         }
     })
@@ -378,6 +391,13 @@ mod tests {
     async fn a_set_that_cannot_be_read_is_an_error(pool: PgPool) {
         let error = load_review_set(&pool, Broken).await.unwrap_err();
         assert!(matches!(error, ReviewCommandError::Input(_)), "{error}");
+    }
+
+    #[test]
+    fn a_terminal_is_not_a_set() {
+        let error = refuse_terminal(true).unwrap_err();
+        assert!(error.to_string().contains("< <batch>-set.json"), "{error}");
+        assert!(refuse_terminal(false).is_ok());
     }
 
     #[sqlx::test]
