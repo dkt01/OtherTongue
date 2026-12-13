@@ -196,3 +196,74 @@ test('AGENTS.md has the same project rules and commands as CLAUDE.md', () => {
   shared.push('Do not run `bd dolt push`, and do not commit a beads export.');
   for (const line of shared) assert.ok(agents.includes(line), line);
 });
+
+test('CLAUDE.md and AGENTS.md hold no orchestrator-only text', () => {
+  for (const file of ['CLAUDE.md', 'AGENTS.md']) {
+    const text = read(file);
+    for (const heading of ['## Agent Context Profiles', '## Session Completion']) {
+      assert.ok(!text.includes(heading), `${file}: ${heading} is in docs/orchestrator.md`);
+    }
+    assert.ok(text.includes('docs/orchestrator.md'), file);
+  }
+  // Every subagent run loads CLAUDE.md.
+  assert.ok(read('CLAUDE.md').replaceAll('\r', '').length <= 2500, 'CLAUDE.md is too long');
+});
+
+test('review-rules.md has the finding format of factory.md section 4', () => {
+  const lines = (file) => read(file).replaceAll('\r', '').split('\n');
+  const factory = lines('docs/factory.md');
+  const start = factory.findIndex((l) => l.startsWith('## 4.'));
+  const end = factory.findIndex((l) => l.startsWith('## 5.'));
+  assert.ok(start >= 0 && end > start);
+  const format = factory
+    .slice(start, end)
+    .filter((l) => /^(\[|`\[DEBT\]|- \*\*)/.test(l) || l.includes('`VERDICT: PASS`'));
+  assert.ok(format.length >= 7, 'format lines found');
+  const rules = lines('docs/review-rules.md');
+  for (const line of format) assert.ok(rules.includes(line), line);
+});
+
+test('review-rules.md names each document of factory.md hard rule 9', () => {
+  const factory = read('docs/factory.md');
+  // Section 2 also has a numbered item 9, so start from the hard rules.
+  const rulesStart = factory.indexOf('\n## 3.');
+  const start = factory.indexOf('\n9. ', rulesStart);
+  const end = factory.indexOf('\n10. ', start);
+  assert.ok(rulesStart >= 0 && start >= 0 && end > start);
+  const rule = factory.slice(start, end);
+  const paths = rule
+    .split('\n')
+    .filter((l) => l.startsWith('|'))
+    .flatMap((l) => l.match(/docs\/[\w./-]+/g) ?? []);
+  assert.ok(paths.length >= 7, 'document paths found');
+  const rules = read('docs/review-rules.md');
+  for (const path of paths) assert.ok(rules.includes(path), path);
+});
+
+test('no agent is told to read all of factory.md', () => {
+  // "Read all of docs/factory.md", "Read the whole docs/factory.md", or "Read" or
+  // "Follow docs/factory.md" with no section after it. "Do not read ..." is permitted.
+  const whole =
+    /(?<!\b(?:not|never)\s+)\b(?:read|follow)\s+(?:(?:all\s+of|the\s+whole)\s+`?docs\/factory\.md\b|`?docs\/factory\.md`?(?:\s+(?:first|and)\b|\s*,|\.(?!\w)|\s*$))/im;
+  for (const dir of ['.claude/agents', '.codex/agents']) {
+    for (const file of readdirSync(join(root, dir))) {
+      const text = read(`${dir}/${file}`);
+      assert.doesNotMatch(text, whole, `${dir}/${file}`);
+      assert.doesNotMatch(text, /Read `docs\/factory\.md`/, `${dir}/${file}`);
+    }
+  }
+});
+
+test('each reviewer agent names review-rules.md', () => {
+  const reviewers = [
+    'skeptic',
+    'code-quality',
+    'security',
+    'docs-proofreader',
+    'accessibility',
+    'legal-privacy',
+  ];
+  for (const name of reviewers) {
+    assert.ok(read(`.claude/agents/${name}.md`).includes('docs/review-rules.md'), name);
+  }
+});

@@ -48,6 +48,8 @@
 | Reviewer notice, contribution terms and privacy note for native speaker reviewers in the review portal (draft, lawyer check open) | [legal/reviewer-notice.md](legal/reviewer-notice.md) |
 | Native speaker review portal: the `/review` page, answer export, how answers reach the batch files and retention (accepted 2026-12-12) | Decisions: [ADR-0016](adr/0016-native-speaker-review-portal.md). Details: [specs/review-portal.md](specs/review-portal.md). JSON Schemas of the review set and the export: [content/schema/review/v1/](../content/schema/review/v1/), with examples in [content/fixtures/review-portal/](../content/fixtures/review-portal/) |
 | Software factory rules (agents) | [factory.md](factory.md) |
+| Orchestrator rules (main session) | [orchestrator.md](orchestrator.md) |
+| Short rules for reviewer and specialist agents | [review-rules.md](review-rules.md) |
 | Run factory sessions, also in parallel | [factory.md, section 10](factory.md#10-sessions-and-agent-contexts) |
 | Stacked PR rules (agents) | [stacked-prs.md](stacked-prs.md) |
 | Use Codex with the project and the factory | [codex.md](codex.md) |
