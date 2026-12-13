@@ -10,7 +10,21 @@ These hooks enforce the hard rules in [docs/factory.md](../../docs/factory.md). 
 | `guard-secrets.mjs` | PreToolUse (Write, Edit, MultiEdit, NotebookEdit) | Blocks text that looks like a secret: private keys, tokens, API keys, JWTs, and URLs with a password for a non-local host. Blocks `.env` and `.envrc` files. Allows `.env.example`, `.env.sample` and `.env.template`. |
 | `check-format.mjs` | Stop | Runs `cargo fmt --all -- --check` if a `Cargo.toml` exists. Checks Prettier format if `package.json` has the script `format:check`. Each check runs only if a file that it checks changed ([When a format check runs](#when-a-format-check-runs)). If a check fails, the agent must fix it before it stops. A tool that is not installed is skipped. A check that does not start or does not finish in time shows a message to the user. The hook runs once for each stop. |
 
-The `SessionStart` entry in `settings.json` (`bd prime`) belongs to beads, not to these hooks.
+The `SessionStart` hook of both tools is `bd-prime.mjs` ([The beads context hook](#the-beads-context-hook)). It does not enforce a rule.
+
+## The beads context hook
+
+Each bd command waits for one lock on the beads database. With 8 sessions that started at the same time, plain `bd prime` took 10 seconds at the median. So `bd-prime.mjs` prints the output of `bd prime --hook-json` from a short cache.
+
+- If the cached text is younger than 60 seconds, the hook prints it and does not run `bd`. So a session can miss a memory that was saved in the last 60 seconds. `bd memories` always reads the database.
+- A session that finds a text older than 60 seconds runs `bd prime` and takes its full time. The sessions that start at the same time wait for its result.
+- If there is an older text, a session waits 10 seconds at most and then prints the older text. If there is no text, it waits until the run ends. After 3 minutes, the lock of the run counts as left over, and a waiting session takes it over.
+- If `bd prime` fails, the hook prints the older text and writes one warning line to stderr. With no older text, the hook fails.
+- The cache is `ot-bd-prime.json` in the main `.git` folder of the repository (`git rev-parse --git-common-dir`), so all worktrees use it. It holds beads memories. Git never commits it. To force a new text, delete it.
+- If the hook cannot write in the git folder, or cannot remove a left-over lock, it runs `bd prime`.
+- A cached text is used only for the same value of `BEADS_DIR`. This is a variable of bd, not of this project, so [docs/configuration.md](../../docs/configuration.md) has no row for it.
+
+Do not run `bd setup claude` or `bd setup codex` to repair this hook. bd knows only its own command text. So `bd setup claude --check` and `bd setup codex --check` report the hook as missing, and setup adds a second `SessionStart` hook. If you run setup for another reason, remove the hook that it adds. `npm run test:hooks` fails when there are two.
 
 ## When a format check runs
 

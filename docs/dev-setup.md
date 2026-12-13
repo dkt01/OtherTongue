@@ -17,6 +17,8 @@ This guide works on Windows, macOS and Linux.
 | `gh stack` extension | optional; needed for stacked PRs (`docs/stacked-prs.md`) | `gh extension install github/gh-stack` |
 | beads (`bd`) | optional | <https://github.com/gastownhall/beads> |
 
+The project already has the bd hooks for Claude Code and Codex. Do not run `bd setup claude` or `bd setup codex` to add them: see [the beads context hook](../.claude/hooks/README.md#the-beads-context-hook).
+
 For stacked PRs, run these two commands once in each clone:
 
 ```sh
