@@ -4,6 +4,7 @@
 - **Date:** 2026-12-06
 - **Deciders:** Project owner (human approver); architect-backend
 - **Bead:** OtherTongue-i3w.1
+- **Proposed amendment:** [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed, not accepted) moves the render to a local machine, ships only `approved` audio and drops the attestations. Its section 9 lists each rule. Until the human accepts ADR-0017, this ADR stays in force.
 
 ## Context
 
@@ -21,6 +22,7 @@ These are the forces:
 6. **The model is gated.** The Parler download needs a Hugging Face login that accepted the gate. CI needs a token for it. ADR-0006 D11 records the gate terms. The gate shares at least the username and email with AI4Bharat. It adds no limit on outputs or commercial use. AI4Bharat can remove access at any time (ADR-0006 RR3).
 7. **The job that holds secrets reads data from a pull request.** A PR branch is not trusted. It must not choose the code, the model or the settings that run next to a token.
 8. **Unreviewed audio can ship.** ADR-0006 lets a screened clip ship in the dictionary before native review. So the project must prove that such a clip came from the render workflow, not from a hand-made upload.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 5: in v1 no unreviewed audio ships, so this proof is not needed.
 9. **TTS must not depend on recordings.** Every item has a TTS path. A human recording can replace one clip. No item needs one.
 10. **Operation is simple, on one NAS.** One person runs the system ([ADR-0005](0005-hosting-deployment-and-tls.md)). The priorities are security, correctness, data integrity, simple operation, performance, then scale.
 11. **Size is small.** [ADR-0002](0002-offline-storage-and-sync.md) estimates about 14 MiB of Opus audio for 3 000 clips. Lossless masters (section 2) add about 250 MB.
@@ -38,6 +40,8 @@ A separate **render workflow** makes the audio. It renders only new **audio keys
 7. The pack build gets each file through the manifest and checks its hash.
 8. A NAS mirror keeps a second copy.
 
+[ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 9, C1 amends items 5, 6 and 8: a person renders on a local machine from a commit of `main`, nothing is attested, and the mirror runs after each import.
+
 ### Sources of each decision
 
 The human accepted this ADR on 2026-12-06 with the recommendations below.
@@ -50,7 +54,7 @@ The human accepted this ADR on 2026-12-06 with the recommendations below.
 | D4 | Automatic screening (ASR round trip and signal checks) runs in the render workflow. A clip is removed if two signals agree, or if the encoded-file check of ADR-0006 D7 fails. ASR alone never accepts a clip. | [Spike 0001](../spikes/0001-tts.md), "Automatic screening"; ADR-0006 D4 |
 | D5 | Indic Parler-TTS is the model. The credit line ships with its audio. | Human, 2026-12-05 ([spike 0001](../spikes/0001-tts.md), "Decision"; [ADR-0007](0007-content-licence-and-source-use.md) decision 4) |
 | D6 | A reviewer can regenerate or replace one clip (new seed, other preset, or a human recording) | Human, 2026-12-05 ([spike 0001](../spikes/0001-tts.md), "Decision"); ADR-0006 D5 gives the ladder. This ADR gives the data path. |
-| D7 | Storage in immutable GitHub releases, lossless masters, the manifest layout, the three-job workflow, attestations, secrets, the NAS mirror (sections below) | Proposed |
+| D7 | Storage in immutable GitHub releases, lossless masters, the manifest layout, the three-job workflow, attestations, secrets, the NAS mirror (sections below). [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed): no workflow and no attestations; local render and a human upload. | Proposed |
 
 ### Scope
 
@@ -132,6 +136,8 @@ An audio key names one recipe: the inputs that make one clip.
    | `requests.json` | Recipe inputs (`text`, `tts_text`, `seed`, preset ID) to render that no content field uses yet (ladder candidates) | Key tool (`--candidates` adds, `--drop-requests`, `--record` and `--replace` remove) |
    | `overrides.json` | For an exact NFC text: a seed and a preset ID only | A person |
 
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) sections 1 and 3: the local `tools/tts` container writes the entries and the `stores/` file, and a PR adds them. No publish job and no restore workflow exist. Section 6, rule 5 adds `takedowns.json`, a list of taken-down SHA-256 values.
+
 2. **One file for each entry.** Two branches that add or change different entries never conflict in git. An entry is about 2 KB. 3 000 clips give about 6 MB of text.
 3. **Format.** The canonical form of each JSON file is exact: the output of `JSON.stringify(value, null, 2)`, then one LF. In Python, `json.dumps(value, ensure_ascii=False, indent=2) + "\n"` gives the same bytes, because all strings are NFC and all numbers are integers. UTF-8, no byte order mark. The key tool, the publish job and the restore workflow write only this form. The audio validator checks it byte for byte. `content/audio/` goes into `.prettierignore`, because Prettier does not give one unique form for JSON. The validator checks each `id` against `^[a-f0-9]{64}$` and each release tag against `^audio-[a-z]{2,3}-[0-9]{8}-[0-9]{1,3}$` before it uses them in a path. Each file has this fixed key order. Lists of strings and the lists named below are sorted by Unicode code point. `reviews` and `renditions` keep the order in which items were added. An object with no fixed keys (`generation`, `runtime`) has its keys sorted by code point.
    - Entry: the order of the example in rule 4, also inside `recipe`.
@@ -139,6 +145,7 @@ An audio key names one recipe: the inputs that make one clip.
    - `requests.json`: `language_id`, `requests`. Each request: `text`, `tts_text`, `seed`, `preset`. Sorted by `text`, then `seed` (as a number), then `preset`.
    - `overrides.json`: `language_id`, `overrides`. Each override: `text`, `seed`, `preset`. Sorted by `text`, at most one for each text.
    - `key-vectors.json`: `vectors`. Each vector: `name`, `recipe` (in the entry recipe order), `expected_id`. Sorted by `name`.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 2, rule 3: a `stores/` asset has no `subject_sha256s` and no `predicate_type`. The local tool writes the canonical form.
 4. **Entry.** Example (hash values are shortened for reading; real values have 64 characters):
 
    ```json
@@ -235,10 +242,15 @@ An audio key names one recipe: the inputs that make one clip.
    }
    ```
 
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 2, rule 1: `rendered` holds `date`, `tool_commit`, `image_digest` and `toolchain`. `workflow_commit` and `run_id` drop.
+
 5. **Machine part and review part.** The fields `id`, `recipe`, `master`, `renditions`, `rendered` and `screening` are the **machine part**. Only the publish job writes them. The fields `status`, `superseded_by` and `reviews` are the **review part**. A PR changes them under the rules of section 6. The publish job attests the machine part (section 7.8).
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 2, rule 2: the local tool writes the machine part, and nobody attests it.
 6. **Locations are not in the entry.** An entry holds only hashes. The `stores/` files say which release holds each file. A restore or a move to another backend changes only `stores/` files. The entries do not change, so the immutable-field rule in section 6 holds.
 7. **Live stores files.** A `stores/` file lists every asset of its release in `assets` (rule 3): masters, renditions and Sigstore bundles (section 7.8). A `stores/` file with `replaced_by: null` is live. Every SHA-256 that an entry uses is in at least one live `stores/` file. A SHA-256 can be in more than one live `stores/` file, and a `stores/` file can list a SHA-256 that no entry uses (for example, after the same key was rendered in two PRs, section 6, rule 12). The weekly check job and the pack build accept any live location. The NAS mirror downloads every asset of every live `stores/` file. This keeps the mirror simple, and the extra files are small.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 2, rule 3: a release holds masters and renditions only. No Sigstore bundles exist. Section 6, rule 5: this rule skips a taken-down SHA-256.
 8. **One master, one entry.** A master SHA-256 is in at most one entry. The validator rejects a second entry with the same master SHA-256. So a hand-written entry cannot point at the attested files of another key.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 2, rule 2: nothing is attested. This rule stays: it still stops two entries with one master.
 9. **`reviewer`** is a role ID from `content/reviewers.json` ([ADR-0008](0008-content-schema.md), section "Reviewer role IDs"), never a name ([ADR-0007](0007-content-licence-and-source-use.md) section 5).
 10. **Audio batch files.** `batch` is the name of a batch file in `content/review/`, without `.md` (the ADR-0008 evidence form). ADR-0008 batch file rules 1 to 5 and 7 apply to audio batches (X11). This rule adds what is particular to audio:
     - **Header lines.** Before the first table, the file has these lines, once each, in this order: `**Batch:** A<n>`, `**Reviewer:** <role ID>`, `**Bars:** correct=<c> natural=<m>`, `**Pair floor:** <f>` and `**Noise:** <p>/<q>`. For example: `**Bars:** correct=4 natural=3`, `**Pair floor:** 3`, `**Noise:** 2/3`. They hold the values of ADR-0006 D4 that were in force when the batch was made: the approval bars, the number of repeat pairs, and the noise threshold (section 6, rule 8). `<c>` and `<m>` are integers from 1 to 5. `<f>` is an integer from 1 to 99. `<p>` and `<q>` are integers from 1 to 99 with `<p>` at most `<q>`. Wrong sound must always be `no` for an approval, so it is not a header value. The header lines are part of the frozen file (ADR-0008 batch file rule 1, X13). The validator checks them in these ways:
@@ -299,12 +311,16 @@ An audio key names one recipe: the inputs that make one clip.
    6. No content refers to an entry with status `superseded` or `withdrawn`. No `requests.json` item matches the recipe of an entry with status `rejected`, `superseded` or `withdrawn` (equal `text`, `tts_text`, `seed` and `preset`). A holder that holds the key of a `rejected` entry on the head also held it on the base. So a `rejected` recipe is never asked for again. Only a new seed, preset or `tts_text` gives a new key.
    7. No file with one of these extensions exists outside `spikes/`: `.opus`, `.ogg`, `.oga`, `.flac`, `.wav`, `.mp3`, `.m4a`, `.mp4`, `.aac`, `.webm` (D1).
    8. **Stores files.** For each new or changed **live** `stores/` file: its release exists, is published and immutable, and the names and sizes of its assets equal the `assets` list of that `stores/` file (section 3, rule 7). For a `stores/` file that changes from live to replaced: `replaced_by` names a live `stores/` file whose `assets` hold every SHA-256 of the old file. The validator does not look for the lost release.
+      - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rules 1 and 3: the release also has `immutable: true`, each asset `digest` equals `sha256:` plus its SHA-256, and each asset name has a strict form. CI also runs the format check on each asset of a new live `stores/` file. Section 6, rule 5: the `replaced_by` check skips a taken-down SHA-256, and a new live `stores/` file lists none.
    9. **Provenance.** For each new or changed entry: the file attestations and an entry statement verify (section 7.8, rule 4). A failure is an error.
+      - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rule 2: this rule drops.
    10. **Approved audio is bound to its text.** For each text group, at most one entry is `approved`. (The validator compares `recipe.text` after the removal of ZWNJ and ZWJ.) If such an entry exists on the head, every holder of the group holds that entry's key. An empty `audio`, another key, a changed `tts_text`, or a deleted and re-added holder all fail this rule. Only the `superseded` or `withdrawn` mark on that entry frees the text. This rule does not depend on holder identity, so two PRs in a row cannot go around it.
    11. **New entries.** An entry that is not on the base has a status of `generated`, `screen-failed`, `screen-borderline` or `screened`, and empty `reviews`. Review records always come in a later PR.
    12. **One master, one entry** (section 3, rule 8).
    13. **Status of an unreviewed entry.** An entry with no review record has the status that its screening verdict gives: `null` gives `generated`, `removed` gives `screen-failed`, `borderline` gives `screen-borderline`, and `pass` gives `screened`. `screening` is attested (section 7.8), so a hand edit of either field fails.
+       - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 2, rule 2: nothing is attested, so this rule is a consistency check only. A hand edit of both fields passes.
    14. **Allowed kinds.** `kind` is `tts`. The validator rejects every other value, `recording` too (section 6, rule 9), before it runs rule 4.8.9.
+       - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rule 2: rule 4.8.9 drops. This rule stays.
    15. **Review records match the batch.** Each review record equals its batch row (section 3, rule 10). Its `date` is only checked for form (a real calendar date, `YYYY-MM-DD`). Each pair of `batch` and `item` is used by at most one record in the whole manifest.
    16. **One text, one key.** All holders of a text group have the same `script`, the same `tts_text` and the same `audio`. Reason: `tts_text` is on each holder, so without this rule two holders of one text could hold two keys, and rule 4.8.10 could never be met.
    17. **Supersede target.** `superseded_by` names an entry on the head with the same `language_id`, the same text group and at least one `approve` record (its status is `approved`, `superseded` or `withdrawn`). Reason: without this rule, a replace could free the text with a clip that no speaker heard. The target can change status later, so this rule does not ask for `approved`. Section 6, rule 3 asks for `approved` in the PR that sets the mark.
@@ -326,18 +342,23 @@ An audio key names one recipe: the inputs that make one clip.
    - Rule 4.8.9 verifies Sigstore bundles offline (section 7.8). It downloads the trusted root once for each run, and the files and bundles of each new or changed entry. These are public release asset downloads, not REST API calls. A failed download is an error.
    - Without a base, the validator skips the rules that need one: 4.8.8, 4.8.9, 4.8.11, 4.8.20, the base part of 4.8.6, and section 6 rules 1 to 3 and 14. It prints a notice. The pre-commit hook runs this way, with no network. All other rules need no base and no network. Rule 4.8.19 already catches the deletion of an entry that a batch row names, with no base.
    - CI runs every rule. Until the first publish job has run, rules 4.8.8 and 4.8.9 print a warning, not an error (section 13). The pack build runs every rule that needs no base on the whole manifest, and rule 4.8.9 on every shipped entry (section 10).
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rules 2 and 3: rule 4.8.9 drops, and its warning phase too. Rule 4.8.8 reads the asset digests. The content CI job downloads the assets of each new live `stores/` file for the format check only.
 10. **No silent change of verified items.** A change to `audio` alone does not change `revision` or the verification state of the item (X4). The review records of section 6 are the evidence for audio.
 
 ### 5. Storage: immutable GitHub releases
 
 1. **Releases.** The publish job makes one release for each chunk of at most 50 keys (section 7.4). The tag is `audio-<language_id>-<YYYYMMDD>-<n>`, where `<n>` is the next free number on that day. If the tag is taken when the job publishes the release, the job tries again with `<n>` + 1 (7.4, step 7). There is no global concurrency group, because GitHub cancels a waiting run in a group when a newer one arrives. A chunk has at most 100 files (masters and renditions). GitHub allows up to 1 000 assets in one release. The release is not marked "latest". Its notes say "Audio store. Data only. See ADR-0009."
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 3: one release for each import, at most 900 assets. Only the human uploads and publishes.
 2. **Immutable.** The repository setting "immutable releases" must be on. After publication, nobody can add, change or delete the files of a release, and its tag cannot move. A person with write access can still delete a whole release. If you delete an immutable release, its tag can be deleted but not reused. The NAS mirror and the check job (section 11) cover that risk.
    - [ADR-0014](0014-publish-only-from-a-github-release.md) section 9: immutable releases also cover the `v*` app releases. Those releases have no assets.
 3. **Drafts.** The publish job uploads files to a draft and checks them. Then it publishes. A clean-up job deletes audio drafts that are older than 24 hours and that `github-actions[bot]` made. It never deletes a draft that a person made (for example, a restore draft, section 11).
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 3: the human makes every draft and compares the asset digests before publication. No clean-up job exists.
 4. **File names.** `<sha256>.flac` for masters, `<sha256>.<ext>` for renditions (for example `.webm`) and `<sha256>.sigstore.json` for bundles. The name is the hash of the file, so a file checks itself.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 2, rule 3: no bundles. Each name matches `^[a-f0-9]{64}\.(flac|webm)$` before any use in a path.
 5. **Limits.** Each file must be smaller than 2 GiB. GitHub sets no total size and no bandwidth limit for releases.
 6. **Public.** Release assets of a public repository are public. The text is already public on the PR branch, and the audio is CC BY-SA 4.0 content ([ADR-0007](0007-content-licence-and-source-use.md)). So public files disclose nothing new. Forks can get the files with no account.
 7. **Other releases.** The converted ASR model uses the tag `model-asr-te-<n>`. It cannot match the audio tag pattern, so no audio job touches it.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 1, rule 5: the ASR weights are converted on the local machine. No `model-asr-*` release exists.
    - [ADR-0014](0014-publish-only-from-a-github-release.md) section 2: the app release tags `vX.Y.Z` and `vX.Y.Z-alpha.N` cannot match the audio or model tags, and these tags cannot match the app release pattern.
 8. **Clean-up of unused releases.** A monthly clean-up job looks only at releases whose tag matches `^audio-[a-z]{2,3}-[0-9]{8}-[0-9]{1,3}$`. It deletes a release only if all of these are true:
    - No `stores/` file on `main` names it.
@@ -346,6 +367,8 @@ An audio key names one recipe: the inputs that make one clip.
    - It holds no file of an approved entry.
 
    An orphan release that holds a file of an approved entry is never deleted. This is accepted: it is a second copy of approved bytes, and it costs nothing.
+
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 3: no clean-up job in v1. The human can delete an orphan release by hand if no `stores/` file names it.
 
 ### 6. Status and review rules
 
@@ -356,7 +379,7 @@ Each entry has one status. ADR-0006 D4 gives the meaning, the approval bars and 
 | `generated` | Rendered. Not screened yet (for example, the screening step failed). `screening` is `null`. | No |
 | `screen-failed` | Screening removed it: two signals agree, or the encoded-file check failed (section 8). | No |
 | `screen-borderline` | One signal only. Review it first. | Only after native review (then it is `approved`) |
-| `screened` | Screening verdict `pass`: no signal. | Dictionary only, never in a lesson (ADR-0006 D4 and Q2). Subject to Q8. |
+| `screened` | Screening verdict `pass`: no signal. | Dictionary only, never in a lesson (ADR-0006 D4 and Q2). Subject to Q8. [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 5: no, in v1. |
 | `approved` | The native speaker approved the exact master and rendition. | Yes |
 | `rejected` | The native speaker rejected it. | No |
 | `superseded` | Was approved. A person replaced it with another entry for the same text. | No |
@@ -365,6 +388,7 @@ Each entry has one status. ADR-0006 D4 gives the meaning, the approval bars and 
 Rules 1 to 3 and 14 compare with the base branch. The other rules need no base, so the pack build checks them too (4.9).
 
 1. **Immutable machine part.** After an entry exists, its `id`, `recipe`, `master` and `rendered` do not change. `screening` changes only from `null` to a result, in a screen-only run (7.5). The publish job can add a rendition. It never removes or changes one.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 9, C5: the local tool does this work, and a PR adds the result. This rule stays as a check against the base.
 2. **Review records are append-only.** A PR can add a record to `reviews`. It cannot change or delete an existing record.
 3. **Allowed changes of status.**
    - `generated` → `screened`, `screen-borderline` or `screen-failed` (screen-only run).
@@ -402,12 +426,15 @@ Rules 1 to 3 and 14 compare with the base branch. The other rules need no base, 
    6. **Amendments.** An amendment to section 3, rule 10 or to this rule must keep every old batch valid with the same records, because rule 4.8.18 judges every old batch again on each head.
 9. **Recordings.** `kind: recording` is reserved for a human recording that replaces one clip (ADR-0006 D5 step 5 and D8). Its recipe holds the source file SHA-256 and the consent record ID in place of the model fields, plus the same `post` steps. The validator rejects recordings now (rule 4.8.14). When they are allowed, a recording ships only as `approved` (ADR-0006 D8), and no screening state applies to it. The follow-up decision also sets how a recording gets provenance. Do not allow recordings until two things are true. First, the speaker gave the consent of ADR-0006 D8. Second, the human decided the licence terms for recordings ([plan](../plan.md) section 6, Gate G4). No item needs a recording. If all clips for a text fail, the item ships with no clip (ADR-0006 D5 step 6).
 10. **No silent regeneration.** The workflow skips every key that has an entry on `main` or on the PR branch, whatever its status. An approved clip changes only through a new entry, its own approval, and the `superseded` mark on the old entry (rules 4.8.10 and 4.8.17). A person makes each step in a PR, and the human merge is the last check.
+    - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 1, rule 6: the local tool skips these keys.
 11. **Supersede and withdraw move every reference.** The PR that marks an entry `superseded` or `withdrawn` also moves or clears every `audio` key that is the old key, and removes every request that matches the old recipe (4.5 to 4.7, rule 4.8.6).
 12. **Same key in two PRs.** Two open PRs can render the same key. Then both PRs add an entry file at the same path, and git shows a conflict. When the second PR rebases, it keeps the entry from `main` and drops its own entry. It keeps its own `stores/` file. It keeps its review records only if their hashes equal the hashes of the entry from `main`. Otherwise the speaker reviews the clip from `main` again.
 13. **What ships.** The pack build ships a rendition of an `approved` entry only if an `approve` record names its SHA-256. Other states ship only as the table says.
 14. **Entries are kept.** An entry is never deleted if it has a review record, or if its master SHA-256 is in a row of any audio batch (rule 4.8.19). So an entry that was ever approved or rejected stays, and so does its `reject`. Rule 4.8.19 already fails the deletion of an entry that a row names, with no base. This rule adds the compare with the base, so a pack build that has no base is not the only check. An entry that no row names and that has no record can be deleted when no content and no `requests.json` use it.
 
 ### 7. Render workflow
+
+[ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 9, C6 supersedes this section as a workflow. The local `tools/tts` container and the import tool keep rules 7.2.1, 7.2.3 to 7.2.6, the plan of 7.3, 7.4 step 1, the modes of 7.5 with no attestation step, 7.6.1, 7.6.4, 7.6.5 and 7.6.7. Rule 7.6.6: the conversion runs on the local machine. Rule 7.7.3 stays. Rule 7.7.4 is replaced.
 
 #### 7.1 Trigger and inputs
 
@@ -481,6 +508,8 @@ If a new key gives a master SHA-256 that an entry already has, step 1 rejects th
 3. **Screen-only mode.** The `render` job reads the `generated` entries on the PR head and does the entry check (rule 2). It gets each master and rendition by hash, checks the SHA-256 values, and runs the screening step. It does not run the TTS model. The `publish` job makes no audio files. Its step 1 checks: each entry exists on the PR head with status `generated` and `screening: null`; only `screening` and `status` change; the new status agrees with the verdict; `reviews` stays byte-identical. Then it attests one entry statement for the entries of the run. It puts the bundle in a small release that holds only bundles, with a `stores/` file (7.4 steps 3 to 7). Then it commits and pushes (steps 8 and 9).
 4. **Add-rendition mode.** For a new encoding profile (section 2, rule 4). The `render` job skips an entry that already has a rendition for the current profile. It does the entry check (rule 2) for each other entry. It makes the rendition from the master. It runs the encoded-file check of ADR-0006 D7 rule 2 on it. It does not publish a rendition that fails. It lists that entry in the job summary for the ladder. The `publish` job runs the steps of 7.4. Its step 1 checks: the PR head is the last known head; each entry exists on the PR head and has no rendition for the current profile on `main`; only `renditions` grows; the existing renditions, `reviews` and the rest of the entry stay byte-identical. It attests the new files and one entry statement.
 
+[ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 1, rule 8: the local tool runs these modes with no attestation step. The entry check of rule 2 keeps its first two items. A screen-only import makes no release.
+
 #### 7.6 Supply chain
 
 1. Install Python packages with `pip install --require-hashes` from a lock file on `main`. The lock file pins the versions of ADR-0006 D1.
@@ -530,6 +559,8 @@ If a new key gives a master SHA-256 that an entry already has, step 1 rejects th
 
 Permissions are set for each job, not for each step.
 
+[ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) sections 1, 3 and 6: no `audio-render` environment, no GitHub secret, no restore workflow, no clean-up jobs and no `audio-*` tag ruleset. The Hugging Face token stays in the human's password manager and goes only to the local download step. The rows "Secret", "Account", "Logs" and "Rotation" stay.
+
 | Item | Rule |
 |---|---|
 | Secret | `HF_TOKEN`: a fine-grained Hugging Face token with read access to gated public repositories only. No write access. |
@@ -551,9 +582,12 @@ Permissions are set for each job, not for each step.
 ### 10. Pack build
 
 1. For each audio holder in a pack, the build reads the key in `audio` and its entry. It first runs every validator rule that needs no base on the whole manifest (4.9). So it rejects a `kind` that is not `tts` (rule 4.8.14) before the provenance step.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rule 5: no provenance step. The build runs the format check on each shipped rendition.
 2. It picks the rendition for the pack's encoding profile. It skips entries whose status does not ship (section 6 and Q8). It ships a holder with no clip if no entry ships.
 3. It runs the full provenance check of 7.8 on every shipped entry and file. A failure stops the build.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rule 5: this step drops. Only `approved` renditions ship.
 4. It finds each file in any live `stores/` file. It downloads the file and checks the size and the SHA-256. If a check fails, the build stops.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 6, rule 5: the build also stops on a taken-down file.
 5. It writes the file into the pack as `audio/<sha256>.<ext>`. It lists the file in the pack manifest `files` ([ADR-0002](0002-offline-storage-and-sync.md)). The same hash in two holders gives one file.
 6. Each audio entry in `files` also has the two fields of ADR-0006 D10 rule 3:
    - `synthetic`: `true` for `kind: tts`, `false` for `kind: recording`.
@@ -573,8 +607,11 @@ Approved clips are the costly part. Each one holds the speaker's time, and the p
    - It accepts only an asset that a live `stores/` file lists. It checks each file against its own SHA-256 (also each bundle). It stops a download at 20 MB.
    - It never deletes a file of an approved entry.
    - The mirror folder goes into the off-NAS second copy (ADR-0005 section 5, row "Second copy"). The files are public, so encryption is not necessary.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 6, rules 1 and 2: the human runs the mirror after each merged import or restore PR, with no daily timer. The review portal reads this copy. The mirror runs as a non-root user and checks each asset name before it uses it in a path. Section 6, rule 5: it skips a taken-down file, and the human deletes such a file by hand.
 4. **Model files.** ADR-0006 D1 rule 3 says to keep the model and tokenizer files of the pinned commits. Keep these files: the Parler files, the five `google/flan-t5-large` tokenizer files, the ASR files and the converted ASR safetensors file. Keep them in a separate NAS folder that is not shared on the network. Check them against the SHA-256 list in the profile on `main`. They go into the off-NAS copy. Never publish them. If AI4Bharat removes access (ADR-0006 RR3), the render workflow stops. A follow-up decision then gives it a private path to the kept copy. Approved clips are not affected.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 6, rule 4 and C12: these files stay on the local machine only, with no backup. The deployment host keeps no copy.
 5. **Check job.** A weekly CI job on `main` checks that every file in the live `stores/` files exists in its release with the correct size and SHA-256. If one is missing or wrong, the job fails and GitHub tells the owner.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rule 4: the job compares the asset digests and downloads no file. Section 6, rule 5: it skips a taken-down file.
 6. **Restore.** If a release is lost, do these steps:
    1. The human makes a draft release with a **new** tag in the GitHub web interface. The tag follows the audio tag pattern (section 5). A deleted tag cannot be used again. The human attaches the lost files from the NAS mirror. The NAS gets no GitHub credentials.
    2. The human starts the restore workflow on `main` (section 9) with the draft's tag.
@@ -585,6 +622,8 @@ Approved clips are the costly part. Each one holds the speaker's time, and the p
    7. The human opens the PR from that branch. The PR is opened by a person, so its CI runs normally. (A branch with no PR has no `pull_request` run.)
 
    The entries do not change, so approvals stay valid.
+
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 6, rule 3: no restore workflow. The human publishes the new release with the import steps, and a PR changes the `stores/` files.
 7. **Loss of GitHub.** The NAS mirror and any clone hold everything. A new backend needs a new kind of `stores/` file and a copy of the files.
 
 ### 12. Migration
@@ -601,6 +640,8 @@ This ADR has many rules. The human decides if the set is too large. Until then, 
 2. **Later in the same bead or the next one.** The key tool modes `--candidates` and `--drop-requests`, and the audio review bundle for the speaker (see Follow-up).
 3. **With the render workflow.** Rules 4.8.8 (stores files) and 4.8.9 (provenance), the weekly check job, and the pack build checks of 7.8. Until the first publish job has run, CI prints a warning for 4.8.8 and 4.8.9 and does not fail. This is safe, because Q8 option B holds in this phase: only `approved` audio ships, and the speaker heard the exact bytes of each such clip. When the publish job has run once, both rules become errors.
 4. **Last.** The NAS mirror, the restore workflow, the clean-up jobs and the recalibration of screening.
+
+[ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) "Follow-up" replaces steps 3 and 4: the local container, the import tool with rule 4.8.8, the mirror and the weekly check. No warning phase, because rule 4.8.9 drops.
 
 Section 6, rule 8 (pairs and noise) is not a warning at any time. It decides which answers give a record, so a warning would let a wrong record in.
 
@@ -633,6 +674,8 @@ Section 6, rule 8 (pairs and noise) is not a warning at any time. It decides whi
 | B. Ship only `approved` audio | No new mechanism. | The dictionary has less audio until the speaker catches up. Overrides ADR-0006 Q2. |
 | C. Trust the branch protection and review | Nothing to build. | A person with write access can make a release and an entry that pass CI. |
 
+[ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) chooses option B for v1 (its section 5).
+
 ### Manifest layout
 
 | Option | Advantages | Disadvantages |
@@ -649,6 +692,8 @@ Section 6, rule 8 (pairs and noise) is not a warning at any time. It decides whi
 | B. One job with all privileges | Simpler workflow. | A fault in the model or the renderer can use the write token. |
 | C. Self-hosted runner on the NAS | Faster machine possible. Model stays cached. | GitHub advises against self-hosted runners on public repositories. A PR can run code on the NAS. |
 | D. Human runs it on a PC and uploads | No CI work. | Human time for each batch. A personal machine holds the upload credentials. Provenance depends on the person. |
+
+[ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) chooses option D for v1, because only `approved` audio ships.
 
 ## Consequences
 
@@ -690,11 +735,11 @@ Section 6, rule 8 (pairs and noise) is not a warning at any time. It decides whi
 
 | # | Risk | Mitigation |
 |---|---|---|
-| R1 | `torch` 2.5.1 has CVE-2025-32434. A library can call `torch.load` on a downloaded file. | Only hash-checked files from pinned commits. Safetensors only. No write token in the job that renders. X8 asks ADR-0006 to move the pin. |
+| R1 | `torch` 2.5.1 has CVE-2025-32434. A library can call `torch.load` on a downloaded file. | Only hash-checked files from pinned commits. Safetensors only. No write token in the job that renders. X8 asks ADR-0006 to move the pin. [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) R1: the risk moves to the local container. |
 | R2 | A person with write access deletes an audio release. | NAS mirror, weekly check job, restore workflow. |
-| R3 | GitHub changes release limits or prices, or the attestation service. | The store is replaceable through `stores/` files. Q8 option B is the fallback for provenance. See "Revisit when". |
-| R4 | The Hugging Face account that holds the gate is a personal account, shared with the project's automation. If that account is lost or locked, CI cannot download the model. If its token leaks, someone can use it under the owner's account and gate terms. | Q2 (project-owned account). A read-only fine-grained token, only in one step (section 9). Rotation. The kept model copy on the NAS (section 11, rule 4). Approved clips are not affected. |
-| R5 | A person with write access can dispatch the render workflow (render or screen-only mode) again and again until a clip passes screening, and then use the entry of the run that passed. | Each run needs the human's environment approval and shows its plan (7.3). A passed clip is still genuine model output with an honest screening result. Lessons need native approval anyway. |
+| R3 | GitHub changes release limits or prices, or the attestation service. | The store is replaceable through `stores/` files. Q8 option B is the fallback for provenance. See "Revisit when". [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) R6: attestations are not used. |
+| R4 | The Hugging Face account that holds the gate is a personal account, shared with the project's automation. If that account is lost or locked, CI cannot download the model. If its token leaks, someone can use it under the owner's account and gate terms. | Q2 (project-owned account). A read-only fine-grained token, only in one step (section 9). Rotation. The kept model copy on the NAS (section 11, rule 4). Approved clips are not affected. [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 1, rule 3 and R3: a project account token in the human's password manager, and the model copy on the local machine only. |
+| R5 | A person with write access can dispatch the render workflow (render or screen-only mode) again and again until a clip passes screening, and then use the entry of the run that passed. | Each run needs the human's environment approval and shows its plan (7.3). A passed clip is still genuine model output with an honest screening result. Lessons need native approval anyway. [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) R5: screening only sorts, and only approved clips ship. |
 
 ## Questions for the human
 
@@ -703,11 +748,11 @@ Section 6, rule 8 (pairs and noise) is not a warning at any time. It decides whi
 | Q1 | Where do the audio files live? | A: immutable GitHub release assets, with the NAS mirror as the second copy. | Agreed. |
 | Q2 | Which Hugging Face account gives the CI token? ADR-0006 Q6 asks if a project account is wanted at all. | For CI, yes. Make a project-owned Hugging Face account. Accept the Parler gate there. Use a fine-grained read token from it. A token from the personal account in CI ties a personal account to the project's automation. | Agreed. |
 | Q3 | Keep the private copy of the model and tokenizer files (ADR-0006 D1 rule 3) on the NAS, as section 11 says? | Yes. Keep it in a separate, private folder and in the off-NAS copy. Never publish it. | Agreed. |
-| Q4 | How does the publish job push to the PR branch? | Start with `GITHUB_TOKEN`, and approve the waiting CI run by hand. Move to a GitHub App token with `contents: write` on this repository only, if the manual step costs too much time. | Agreed. |
+| Q4 | How does the publish job push to the PR branch? | Start with `GITHUB_TOKEN`, and approve the waiting CI run by hand. Move to a GitHub App token with `contents: write` on this repository only, if the manual step costs too much time. | Agreed. [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed): does not apply; a person opens the PR. |
 | Q5 | Keep lossless masters? | Yes. They cost about 250 MB for 3 000 clips. A format change (ADR-0006 D7) then needs only a short re-check of the same speech, not a new render and a full review. | Agreed. |
-| Q6 | Does the human approve each render run (environment reviewer)? Do agents get a separate bot identity? | Yes to both. The approval is one click for each run, as for the signing environment in ADR-0002 Q2. Agents start runs with a separate bot identity, not the human's account. Then GitHub does not let an agent approve its own run. | Agreed. |
+| Q6 | Does the human approve each render run (environment reviewer)? Do agents get a separate bot identity? | Yes to both. The approval is one click for each run, as for the signing environment in ADR-0002 Q2. Agents start runs with a separate bot identity, not the human's account. Then GitHub does not let an agent approve its own run. | Agreed. [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed): does not apply; no render run exists, and only the human uploads. |
 | Q7 | Can the speaker overrule the screening and approve a `screen-failed` clip (X7)? | Yes. The spike gave the removed clips to the human for listening, and the speaker is the authority. ADR-0006 D5 currently sends these clips up the ladder instead. | Agreed. |
-| Q8 | How does the project trust audio that no native speaker has reviewed? (A) file attestations and entry statements, checked in CI and in the pack build (7.8); (B) ship only `approved` audio. | A, but ship only `approved` audio until both the file check and the entry check run in CI and in the pack build. Then allow `screened` audio in the dictionary as ADR-0006 D4 says. | Agreed. |
+| Q8 | How does the project trust audio that no native speaker has reviewed? (A) file attestations and entry statements, checked in CI and in the pack build (7.8); (B) ship only `approved` audio. | A, but ship only `approved` audio until both the file check and the entry check run in CI and in the pack build. Then allow `screened` audio in the dictionary as ADR-0006 D4 says. | Agreed. [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 5: option B is final for v1. |
 | Q9 | Which answers can give no record (section 6, rule 8, step 4)? Is any of them a lost "no"? | In this design none is. A `reject` or `withdraw` gives a record whatever the scores, the noise or the other row of a pair say. An `approve` or `pick` row whose scores miss a bar, or whose wrong sound is `yes`, counts as the negative verdict of its row and gives that record. The cases with no record are all lost approvals or no answer: a skipped row, two or more `pick` rows that meet the bars in one set, a row with the standing verdict `approve` in a noisy batch, and a pair with one such row and one skipped row. The cost goes the other way. One `reject` or `withdraw` on one row of a pair, or one low score on an `approve` row, is final and bars the recipe (step 5). If the human or a reviewer finds any case in which a "no" gives no record, Q8 option B (ship only `approved` audio) stays in force until that case is closed. | Agreed. |
 | Q10 | Should a high-scoring candidate that is not picked in a set be barred for good (a `reject` record)? The speaker may mean "I like it, but not this one" (section 6, rule 8, step 5). | Yes, for v1. The bar costs one recipe, and a new seed gives another candidate. The other choice is a new verdict that leaves the recipe free. That needs a new record kind and more rules, and a candidate that is not picked and not barred can come back in every set. If the human prefers it, change this ADR before the validator is built. | Agreed. |
 | Q11 | Should a rendition that fails a format re-check be able to withdraw the whole entry and bar its recipe (section 6, rule 5)? A tired low score then costs an approved clip, though only the new rendition failed. | Yes, for v1. A format change is rare (ADR-0006 D7), and the speaker hears the same speech again. Keep each re-check batch small, and let the speaker rest before it. The other choice is a record that fails only the rendition. It needs a new verdict and a rule on the entry status, so decide it before the first format change. | Agreed. |

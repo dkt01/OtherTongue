@@ -33,3 +33,4 @@ An ADR records one important decision, why we made it, and what it costs.
 | [0014](0014-publish-only-from-a-github-release.md) | Publish images only when a GitHub release is published | Proposed |
 | [0015](0015-api-versioning.md) | API versioning with a path prefix | Proposed |
 | [0016](0016-native-speaker-review-portal.md) | Native speaker review portal | Accepted |
+| [0017](0017-render-audio-on-a-local-machine.md) | Render Telugu audio on a local machine and store it in GitHub releases | Proposed |
