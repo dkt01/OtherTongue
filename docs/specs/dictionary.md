@@ -17,6 +17,15 @@ This spec gives the dictionary entries, the search index, the match rules and th
 | H5 | The dictionary and search do not show akshara items (`part_of_speech` `akshara`). | ADR-0010 section 4, rule 13 (accepted). |
 | H6 | `agent-checked` items show in the dictionary with the "unverified" label. A `screened` clip can ship only on an item with that label. | Plan section 3.4, ADR-0006 Q2 (2026-12-06). ADR-0017 section 5: no `screened` clip ships in v1. |
 | H7 | The dictionary, the index and the entry page read content only through the pack read layer. Bead OtherTongue-7yp1.8 adds the vulgar-word filter to that layer. Screens show no count of vulgar-hidden items. | Epic OtherTongue-7yp1, human answers of 2026-12-11. |
+| H8 | The "only learned words" toggle persists in `kv` of `ot-user-<userId>`. It goes away at sign-out with the user database. It does not sync. | Human, 2026-12-13, answer to Q1 (section 15). |
+| H9 | The entries of a category are in course order. | Human, 2026-12-13, answer to Q2 (section 15). |
+| H10 | Search finds a word with no tag. No category shows it. A new bead adds a validator warning for a lexeme with no tag (section 13, item 8). | Human, 2026-12-13, answer to Q3 (section 15). |
+| H11 | The entry page does not show sources in v1. `legal-privacy` checks if a source licence needs a line on each entry. ADR-0007 section 3 needs an amendment (section 11.5). | Human, 2026-12-13, answer to Q4 (section 15). |
+| H12 | Search does not find example sentences in v1. | Human, 2026-12-13, answer to Q5 (section 15). |
+| H13 | Lists and the entry page do not follow the "Romanization" and "English" switches (`showRomanization`, `showEnglish`) of the lessons. They show both. | Human, 2026-12-13, answer to Q6 (section 15). |
+| H14 | The action "Show all words" saves the toggle as off. | Human, 2026-12-13, answer to Q7 (section 15). |
+
+For H8 to H14, the human accepted the recommendation for each open question of this spec, on 2026-12-13, on bead OtherTongue-6l7.27: "I agree with all open question recommendations in the dictionary spec".
 
 ## 2. Entries
 
@@ -33,7 +42,7 @@ This spec gives the dictionary entries, the search index, the match rules and th
 The index is an in-memory structure. The app builds it from the read layer when it needs it. It is not stored and it does not ship in the pack.
 
 1. **When.** The app builds the index the first time that a session needs it: the dictionary screen opens, or the search field gets focus. The build does not run at app start.
-2. **What it holds.** For each entry (section 2), it holds the lexeme ID, the main display form and the tags. It holds the normalized match strings of section 4 for the lexeme and for each of its forms. Each string has its field, form ID and list position (section 7). The index holds no example text.
+2. **What it holds.** For each entry (section 2), it holds the lexeme ID, the main display form and the tags. It holds the normalized match strings of section 4 for the lexeme and for each of its forms. Each string has its field, form ID and list position (section 7). The index holds no example text, so search does not find example sentences in v1 (H12). This keeps the index small, and a sentence match cannot push words down. A later bead can add a rank below rank 5.
 3. **Rebuild.** The app discards the index when the active pack version changes, when the user signs out, and (after bead OtherTongue-7yp1.8) when the vulgar-word setting changes. The next search builds it again.
 4. **Pure functions.** `buildIndex(lexemes, lang)` and `search(index, query, options)` are pure. They read no clock, no database and no settings. A Svelte store owns the index and calls them.
 5. **Language module.** The index code is language-neutral. The Telugu rules come from `@othertongue/lang-te/text`: `normalizeTelugu`, `normalizeLatin`, `searchKey` and `aksharas`. Bead OtherTongue-6l7.71 adds `searchKey` there, with test 11 of romanization.md section 7. A later language gives the same functions.
@@ -130,7 +139,7 @@ The order is the same on every device and does not depend on locale. The learned
 3. The main gloss.
 4. "Unverified", when section 11.1 applies.
 
-A screen that shows the learned state shows it as visible text. Question Q6 asks about the "Romanization" and "English" switches.
+A screen that shows the learned state shows it as visible text. Lists and the entry page do not follow the "Romanization" and "English" switches (`showRomanization`, `showEnglish`) of the lessons. They show both (H13). The dictionary is a reference, and a Telugu-only row is not usable for a learner who cannot read the script yet.
 
 ## 8. The learned-words filter
 
@@ -138,10 +147,10 @@ A screen that shows the learned state shows it as visible text. Question Q6 asks
 2. **Learned.** The rule of progress.md section 6 (H4). The filter maps a form card to its lexeme with the index. A card for an ID that is not in the index does not count.
 3. **Entry types.** The filter acts only on entries (section 2). An akshara is never in a list, with the filter on or off, also when the learner has a card for it (H5).
 4. **What the filter acts on.** Search results and category lists. It does not act on the entry page. An entry page shows all forms, examples and synonym links, learned or not. A direct link opens any entry.
-5. **Count of other matches.** With the filter on, search and each category list give the number of entries that the filter removed. When it is more than 0, the screen shows a message with the number and the action "Show all words". The action turns the toggle off, so the new state is saved (rule 8, question Q7). The number counts only rows that the read layer returns, so it never counts a hidden vulgar row (H7).
+5. **Count of other matches.** With the filter on, search and each category list give the number of entries that the filter removed. When it is more than 0, the screen shows a message with the number and the action "Show all words". The action turns the toggle off, so the new state is saved (rule 8, H14). Later searches then show all words too. The checkbox agrees with the list, and one press sets it back. The number counts only rows that the read layer returns, so it never counts a hidden vulgar row (H7).
 6. **No learned words.** With the filter on and no learned word, the screen says that the learner has not learned words yet and offers the toggle.
 7. **Live update.** The learned set comes from the schedule fold of the local event log. It changes after a lesson and after a sync pull brings new events. The filter works offline. A word learned on another device shows after the next pull.
-8. **Persist.** The toggle state persists (bead OtherTongue-6l7.75). Question Q1 asks where.
+8. **Persist.** The toggle state persists in `kv` of `ot-user-<userId>` (H8, bead OtherTongue-6l7.75). Learned words belong to one user, so the toggle does too. It goes away at sign-out with the user database. It does not sync. It is a personal app setting (ADR-0002), so ADR-0002 needs no amendment.
 9. **Control.** The toggle is a native checkbox, with or without `role="switch"`, with a visible label. So its role and state reach a screen reader.
 
 ## 9. Budgets
@@ -174,8 +183,8 @@ Definitions:
 1. **Source.** The tags of `content/tags.json` (ADR-0008 section 1, rule 8). The pack ships the `tags` of each lexeme, but not the tag list with `label_en`. Bead OtherTongue-6l7.74 needs the tag list in the pack (section 13, item 2).
 2. **Which categories show.** A tag shows if one or more entries have it. The learned-words filter does not hide a category. It acts on the list inside the category.
 3. **Order of categories.** By `label_en`, in code unit order of the lower-case label.
-4. **Order of entries.** Question Q2. The recommendation is course order. First come the entries that a lesson of the Core track introduces. Their order follows the first lesson with the lexeme ID or a form ID in `new_items`. Then come the other entries, by the main display form.
-5. **Words with no tag.** Question Q3. Search finds them in every case.
+4. **Order of entries.** Course order (H9). Numbers then come in taught order, not as "eight, eighty, eleven". First come the entries that a lesson of the Core track introduces. Their order follows the first lesson with the lexeme ID or a form ID in `new_items`. Then come the other entries, by the main display form.
+5. **Words with no tag.** Search finds them. No category shows them, and there is no "Other words" category (H10). A new bead adds a validator warning for a lexeme with no tag (section 13, item 8).
 6. **No akshara.** No category lists an akshara, also when an akshara has a tag.
 7. **Long lists.** A category list renders at most 50 entries, then gives the action that shows 50 more (section 7).
 
@@ -233,6 +242,12 @@ The entry page shows one lexeme. It reads the lexeme, its examples and its synon
 
 The placement of links from the dictionary into the family tree, the numbers guide and the script combiner is not decided. Bead OtherTongue-6l7.34 proposes it in the design options, and the human chooses in bead OtherTongue-6l7.35. This spec gives no rule for it.
 
+### 11.5 Sources
+
+1. **Not shown in v1** (H11). The pack does not ship `sources`. The pack credits cover the corpus licence.
+2. **Licence check.** `legal-privacy` checks if a source licence (for example CC BY-SA from Wiktionary) needs a line on each entry. If yes, a new bead ships `sources` and shows the line.
+3. **ADR-0007 is not amended yet.** ADR-0007 section 3 still gives a one-line source format "in the dictionary and in credits". Rule 1 goes against it. The human decided rule 1, but until an amendment changes ADR-0007 section 3, the two disagree and the ADR wins over this spec. Section 13, item 5 asks for the amendment.
+
 ## 12. Offline, state and service worker
 
 1. **Offline.** Search, categories, the filter and the entry page need no network. They read only the installed pack and the local event log.
@@ -246,7 +261,7 @@ State owners:
 | Query text, shown rows, opened row | The list screen, with `history.state` | No |
 | Index | One store in `apps/web/src/lib/dictionary/` | No (section 3) |
 | Learned set | Derived from the existing schedule fold | No |
-| Filter toggle | The store of question Q1 | Yes |
+| Filter toggle | `kv` of `ot-user-<userId>` (H8) | Yes |
 | Entry rows | The read layer | In the pack |
 
 ## 13. Changes to other documents and beads
@@ -255,9 +270,11 @@ State owners:
 2. **Pack tag list.** The pack ships the tag list (`id` and `label_en`, in `content/tags.json` order) as an additive pack field. Bead OtherTongue-6l7.74 needs it. The `pm` agent decides if bead 6l7.74 adds it or if a new bead does.
 3. **Bead OtherTongue-6l7.147.** The `pm` agent adds the two reference-phone rows of section 9 to its scope.
 4. **Bead OtherTongue-6l7.71.** Its description still says to build the index at pack install or at build time. The `pm` agent changes it to match section 3.
-5. **Source display.** The `pm` agent files the `legal-privacy` check of question Q4. If the answer to Q4 stays "Not in v1", the `pm` agent also files a bead for the amendment of ADR-0007 section 3.
+5. **Source display.** The `pm` agent files the `legal-privacy` check of section 11.5, rule 2. It also files a bead for the amendment of ADR-0007 section 3 (section 11.5, rule 3).
 6. **Bead OtherTongue-6l7.72.** The `pm` agent adds the build check of section 9, definition 2 to its scope.
 7. **Screen reader tests.** The `pm` agent files a `qa` bead with the label `accessibility`. It runs the rows of section 14 that name a screen reader on NVDA and TalkBack.
+8. **Words with no tag.** The `pm` agent files a bead for a validator warning for a lexeme with no tag (H10).
+9. **Bead OtherTongue-6l7.75.** Its description still says to keep the toggle in the settings store of bead OtherTongue-uei.11 (`ot-settings`). The `pm` agent changes it to match H8.
 
 ## 14. Test cases
 
@@ -319,17 +336,17 @@ Fixtures are copies of the lexeme records of `content/te/`, in pack row shape. A
 
 ## 15. Open questions for the human
 
-Each question has a recommendation. Until the human answers, the builder uses the recommendation only where the column "Until answered" says so.
+None. The human answered Q1 to Q7 on 2026-12-13 (section 1):
 
-| # | Question | Recommendation | Until answered |
-|---|---|---|---|
-| Q1 | Where does the "only learned words" toggle persist? Bead OtherTongue-6l7.75 says the settings store of bead OtherTongue-uei.11 (`ot-settings`). ADR-0002 limits `ot-settings` to the listed device and keyboard preferences, so that needs an ADR-0002 amendment. The other place is `kv` of `ot-user-<userId>` ("personal app settings"), with no amendment. | `kv` of `ot-user-<userId>`. Learned words belong to one user, so the toggle does too. It goes away at sign-out with the user database. It does not sync. | Bead 6l7.75 waits for the answer. |
-| Q2 | Order of the entries in a category. | Course order (section 10, rule 4). Numbers then come in taught order, not as "eight, eighty, eleven". Alphabetic order by gloss is the alternative. | The design uses course order. |
-| Q3 | Words with no tag. Some lexemes have no tag. | Search finds them; no category shows them. Add a validator warning for a lexeme with no tag (a new bead). The alternative is an "Other words" category. | Search only. |
-| Q4 | Sources on the entry page. The pack does not ship `sources`, and ADR-0007 section 3 gives a one-line display format "in the dictionary and in credits". | Not in v1. The pack credits cover the corpus licence. `legal-privacy` checks if a source licence (for example CC BY-SA from Wiktionary) needs a line on each entry. If yes, a new bead ships and shows it. "Not in v1" goes against ADR-0007 section 3, so this answer needs an ADR-0007 amendment. | Not shown. |
-| Q5 | Example sentences in search. | Not in v1. The index stays small, and a sentence match would push words down. A later bead can add a rank below rank 5. | Not indexed. |
-| Q6 | Do lists and the entry page follow the "Romanization" and "English" switches (`showRomanization`, `showEnglish`) of the lessons? | No. The dictionary is a reference. A Telugu-only row is not usable for a learner who cannot read the script yet. | The design shows both. |
-| Q7 | Does the action "Show all words" in the message of section 8, rule 5 save the toggle as off? Then later searches also show all words. | Yes. The action and the toggle are one setting, so the checkbox always agrees with the list, and one press sets it back. The alternative shows all words for the current list only, and the checkbox stays on. | The design uses "Yes". |
+| Question | Subject | Decision |
+|---|---|---|
+| Q1 | Where the toggle persists | H8 |
+| Q2 | Order of the entries in a category | H9 |
+| Q3 | Words with no tag | H10 |
+| Q4 | Sources on the entry page | H11 |
+| Q5 | Example sentences in search | H12 |
+| Q6 | The "Romanization" and "English" switches | H13 |
+| Q7 | "Show all words" saves the toggle | H14 |
 
 ## Links
 
