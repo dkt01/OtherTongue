@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ConfirmResetData, ConfirmResetErrors, ConfirmResetResponses, CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, RecoverData, RecoverErrors, RecoverResponses, RenewRecoveryCodesData, RenewRecoveryCodesErrors, RenewRecoveryCodesResponses, RequestResetData, RequestResetErrors, RequestResetResponses, SetEmailData, SetEmailErrors, SetEmailResponses, SignupData, SignupErrors, SignupResponses, VerifyEmailData, VerifyEmailErrors, VerifyEmailResponses } from './types.gen';
+import type { AcceptTermsData, AcceptTermsErrors, AcceptTermsResponses, ConfirmResetData, ConfirmResetErrors, ConfirmResetResponses, CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, RecoverData, RecoverErrors, RecoverResponses, RenewRecoveryCodesData, RenewRecoveryCodesErrors, RenewRecoveryCodesResponses, RequestResetData, RequestResetErrors, RequestResetResponses, SetEmailData, SetEmailErrors, SetEmailResponses, SignupData, SignupErrors, SignupResponses, VerifyEmailData, VerifyEmailErrors, VerifyEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -251,6 +251,29 @@ export const currentSession = <ThrowOnError extends boolean = false>(options?: O
  */
 export const signup = <ThrowOnError extends boolean = false>(options: Options<SignupData, ThrowOnError>): RequestResult<SignupResponses, SignupErrors, ThrowOnError> => (options.client ?? client).post<SignupResponses, SignupErrors, ThrowOnError>({
     url: '/api/v1/auth/signup',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Accept the reviewer terms.
+ *
+ * The app sends the version of the text that it showed. The API takes the
+ * current version only, so an old app cannot accept terms that it did not
+ * show. A repeat is safe: the first acceptance of a version stays.
+ *
+ * A reviewer can write 120 times each minute to the review routes.
+ */
+export const acceptTerms = <ThrowOnError extends boolean = false>(options: Options<AcceptTermsData, ThrowOnError>): RequestResult<AcceptTermsResponses, AcceptTermsErrors, ThrowOnError> => (options.client ?? client).post<AcceptTermsResponses, AcceptTermsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-ot_session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/review/terms',
     ...options,
     headers: {
         'Content-Type': 'application/json',

@@ -8,6 +8,7 @@ use std::net::{IpAddr, SocketAddr};
 use lettre::message::Mailbox;
 
 use crate::app_build;
+use crate::auth::email::Email;
 
 /// Default listen address for local development.
 pub const DEFAULT_ADDR: &str = "127.0.0.1:8080";
@@ -32,6 +33,9 @@ pub struct Config {
     /// Address of the reverse proxy whose `X-Forwarded-For` gives the client
     /// address (`OT_TRUSTED_PROXY`).
     pub trusted_proxy: Option<IpAddr>,
+    /// The contact address that the review portal shows to reviewers
+    /// (`OT_REVIEWER_CONTACT_EMAIL`).
+    pub reviewer_contact_email: Option<Email>,
 }
 
 /// How the SMTP connection is secured (`OT_SMTP_TLS`).
@@ -156,6 +160,7 @@ impl Config {
         let mail = read_mail(&lookup, &read_file, &public_origin)?;
         let min_app_build = read_min_app_build(&lookup)?;
         let trusted_proxy = read_trusted_proxy(&lookup)?;
+        let reviewer_contact_email = read_reviewer_contact_email(&lookup)?;
 
         Ok(Self {
             addr,
@@ -165,6 +170,7 @@ impl Config {
             min_app_build,
             public_origin,
             trusted_proxy,
+            reviewer_contact_email,
         })
     }
 
@@ -206,6 +212,28 @@ impl CommandConfig {
             database_url: read_database_url(&lookup, &read_file)?,
         })
     }
+}
+
+/// Read `OT_REVIEWER_CONTACT_EMAIL` from the process environment. `reviewer
+/// grant` reads it and the other commands do not.
+pub fn reviewer_contact_email_from_env() -> Result<Option<Email>, ConfigError> {
+    read_reviewer_contact_email(&|name| std::env::var(name).ok())
+}
+
+/// Read `OT_REVIEWER_CONTACT_EMAIL`: the address rules of the sign-in spec,
+/// section 3.3. A blank value counts as not set. The error does not quote the
+/// value.
+fn read_reviewer_contact_email(
+    lookup: &impl Fn(&str) -> Option<String>,
+) -> Result<Option<Email>, ConfigError> {
+    lookup("OT_REVIEWER_CONTACT_EMAIL")
+        .filter(|v| !v.trim().is_empty())
+        .map(|raw| Email::parse(&raw))
+        .transpose()
+        .map_err(|_| ConfigError {
+            var: "OT_REVIEWER_CONTACT_EMAIL",
+            reason: "expected an ASCII address such as reviews@example.net".into(),
+        })
 }
 
 /// Read `OT_LOG_FORMAT`.
@@ -500,6 +528,30 @@ mod tests {
         assert_eq!(c.addr, DEFAULT_ADDR.parse().unwrap());
         assert!(!c.json_logs);
         assert_eq!(c.min_app_build, None);
+    }
+
+    #[test]
+    fn reads_the_reviewer_contact_address() {
+        assert_eq!(with(&[]).unwrap().reviewer_contact_email, None);
+        for blank in ["", "  "] {
+            let c = with(&[("OT_REVIEWER_CONTACT_EMAIL", blank)]).unwrap();
+            assert_eq!(c.reviewer_contact_email, None, "{blank:?}");
+        }
+        let c = with(&[("OT_REVIEWER_CONTACT_EMAIL", " Reviews@Example.net ")]).unwrap();
+        assert_eq!(
+            c.reviewer_contact_email.unwrap().as_str(),
+            "reviews@example.net"
+        );
+    }
+
+    #[test]
+    fn a_bad_reviewer_contact_address_names_the_variable_only() {
+        let long = format!("{}@example.net", "a".repeat(250));
+        for bad in ["nobody", "a@b@example.net", "r\u{e9}@example.net", &long] {
+            let err = with(&[("OT_REVIEWER_CONTACT_EMAIL", bad)]).unwrap_err();
+            assert_eq!(err.var, "OT_REVIEWER_CONTACT_EMAIL", "{bad:?}");
+            assert!(!err.to_string().contains(bad), "{err}");
+        }
     }
 
     #[test]

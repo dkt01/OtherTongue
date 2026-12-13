@@ -20,7 +20,8 @@ pub enum Role {
     Teacher,
     /// No route grants it yet.
     Admin,
-    /// A native speaker who reviews content. No route grants it.
+    /// A native speaker who reviews content. No route grants it: the admin
+    /// command `reviewer grant` does.
     Reviewer,
 }
 

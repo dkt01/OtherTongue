@@ -410,6 +410,7 @@ Each refusal is `429 rate_limited` with `Retry-After`: whole seconds until a req
 | Step-up failures | User ID | After 5 wrong `current_password` values in 15 minutes: the doubling time of the sign-in delay | recovery-codes, email |
 | New recovery-code sets | User ID | 5 each day (ADR-0004 section 3, row "Security notice limits") | recovery-codes |
 | Failed sign-ins, global | none | More than 1,000 in one hour: log an alert at `error`, once each hour. No refusal. | login |
+| Review writes | User ID | 120 requests each minute, all routes together ([review portal spec](review-portal.md#29-rate-limit)) | review/terms. Bead OtherTongue-fx8t.20 adds the answer and comment routes. |
 
 A key that is a username uses the submitted value, whether or not the account exists (ADR-0004 section 6, row "Account key"). A successful sign-in clears the sign-in delay of its pair. A correct current password clears the step-up delay of its user.
 
@@ -469,6 +470,8 @@ The extractor `CurrentUser` (bead OtherTongue-uei.37) reads the session cookie. 
 | `bad_origin` | 403 | Section 5.11, rule 1 | uei.38 |
 | `unauthenticated` | 401 | No valid session | uei.37 |
 | `invalid_credentials` | 401 | Wrong username or password | uei.37 |
+| `forbidden` | 403 | The user does not have the role of the route ([review portal spec](review-portal.md#210-error-codes)) | fx8t.17 |
+| `invalid_terms_version` | 422 | Not the current reviewer terms ([review portal spec](review-portal.md#26-post-apiv1reviewterms)) | fx8t.17 |
 | `invalid_invite` | 403 | Wrong, used or expired invite code | uei.36 |
 | `username_taken` | 409 | The canonical form or the skeleton is in use | uei.35 |
 | `invalid_username` | 422 | Section 3.1 | uei.36 |
@@ -488,7 +491,7 @@ Each event below is one row of `security_events` (section 4.6) and one `info` lo
 
 The module [`apps/api/src/auth/security_log.rs`](../../apps/api/src/auth/security_log.rs) writes both. No other code logs to the target `security`, and a test checks this. Each API bead records the events of its own routes with this module.
 
-1. An event of a change that the database stores in a transaction goes in the same transaction: `sign_up`, `sign_in` and `invite_created`. If the row cannot be stored, the change does not happen. The log line follows the commit.
+1. An event of a change that the database stores in a transaction goes in the same transaction: `sign_up`, `sign_in`, `invite_created`, `reviewer_granted`, `reviewer_rebound` and `reviewer_revoked`. If the row cannot be stored, the change does not happen. The log line follows the commit.
 2. `sign_in_failed` and `sign_out` are stored after the request did its work. If the row cannot be stored, the answer does not change. The API logs the failure at `error`, and the line with `target: "security"` is still there.
 3. A bead that adds a route picks rule 1 or rule 2 for each of its events.
 4. `rate_limited` follows rule 2, but not each refusal gets a row. A refusal costs little work, so one client could fill the disk with rows.
@@ -509,6 +512,7 @@ The module [`apps/api/src/auth/security_log.rs`](../../apps/api/src/auth/securit
 | `password_reset` | Section 5.10, reset confirm |
 | `rate_limited` | Each refusal of section 6.2 (rows: rule 4). The field `limit` has the limit name. The line has no key. |
 | `invite_created` | The command of section 10 makes an invite code. The line has no `user_id` and no code. |
+| `reviewer_granted` / `reviewer_rebound` / `reviewer_revoked` | The admin commands give the `reviewer` role, move a role ID to a new account, or remove the role ([review portal spec](review-portal.md#92-reviewers-bead-othertongue-fx8t17)). `user_id` is the account. The line has no username and no role ID. |
 
 ## 10. Admin command: make an invite code (bead OtherTongue-uei.35)
 

@@ -5,6 +5,7 @@ mod auth_email;
 mod auth_recovery;
 mod health;
 mod openapi;
+mod review;
 mod sync;
 
 use utoipa::OpenApi;
@@ -66,6 +67,7 @@ pub(crate) fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(health::health))
         .routes(routes!(openapi::openapi_json))
         .merge(auth::router())
+        .merge(review::router())
         .merge(sync::router())
 }
 

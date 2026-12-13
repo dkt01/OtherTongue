@@ -58,6 +58,7 @@ fn the_values_are_those_of_section_6_2() {
     assert_eq!(limits.step_up_delay, delay);
     assert_eq!(limits.recovery_sets, rate(5, 86_400));
     assert_eq!(limits.sign_in_alert, rate(1000, 3600));
+    assert_eq!(limits.review_writes, rate(120, 60));
     assert_eq!(Limiter::default().limits(), limits);
 }
 

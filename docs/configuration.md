@@ -45,7 +45,7 @@ Some names are not settings, for example `CI` and `PATH`. The `NOT_SETTINGS` set
 
 The API reads its settings once, at start (`apps/api/src/config.rs`). A wrong value stops the start, and the error names the variable. The API image sets `OT_API_ADDR=0.0.0.0:8080` and `OT_LOG_FORMAT=json`.
 
-The admin command [`invite create`](deploy.md#make-an-invite-code) reads only `OT_DATABASE_URL_FILE` and `OT_LOG_FORMAT` from this page, and `RUST_LOG`.
+The admin commands [`invite create`](deploy.md#make-an-invite-code) and [`reviewer grant` and `reviewer revoke`](deploy.md#give-and-remove-the-reviewer-role) read only `OT_DATABASE_URL_FILE` and `OT_LOG_FORMAT` from this page, and `RUST_LOG`. `reviewer grant` also reads `OT_REVIEWER_CONTACT_EMAIL`.
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|
@@ -56,6 +56,7 @@ The admin command [`invite create`](deploy.md#make-an-invite-code) reads only `O
 | `RUST_LOG` | Log filter. The API uses `info` if the value is not a valid filter. | `info` | `othertongue_api=debug` | No |
 | `OT_TRUSTED_PROXY` | One IP address: the address of the reverse proxy (Caddy) as the API sees it. It has no port and no prefix length. A blank value counts as not set. The API reads the client address from `X-Forwarded-For` only when a request comes from this address ([auth spec](specs/auth.md#61-client-ip)). Some [rate limits](specs/auth.md#62-limits) count by that address. If the value is not set and `OT_PUBLIC_ORIGIN` uses `https`, the API logs a warning at start. Behind a proxy, all users then have the address of the proxy and share these limits. The Compose stack sets the value. | none (no proxy is trusted) | `172.30.80.2` | No |
 | `OT_PUBLIC_ORIGIN` | Public origin of the app, as the browser sees it: a scheme and a host (and a port). It has no path, query, fragment, user name or password. It must be `https`, except for a loopback host (`localhost` or a loopback address). The API refuses each request under `/api/v1/` with a method other than `GET` or `HEAD` whose `Origin` header is not this origin (`403 bad_origin`, [auth spec](specs/auth.md#511-origin-check-and-headers-bead-othertongue-uei38)). So if the value is wrong, nobody can sign up or sign in. The API also uses the value to name and mark the session cookies. With `https` they are `__Host-ot_session` and `__Host-ot_device`, with `Secure`. With `http` on a loopback host they are `ot_session` and `ot_device`, without `Secure` ([auth spec](specs/auth.md#71-cookies)). Links in mail start with it. The reset link is `<origin>/reset-password#token=...`. The verification link is `<origin>/verify-email#token=...`. A blank value counts as not set. | none (required, also when mail is off) | `https://app.example.net` | No |
+| `OT_REVIEWER_CONTACT_EMAIL` | The contact address that the review portal shows to reviewers on the "How we keep your data" page of the [reviewer notice](legal/reviewer-notice.md). It is a server setting, not part of the release. A set value must be a valid ASCII address of at most 254 bytes, else the API does not start. The API stores it in lowercase. A blank value counts as not set. If it is not set, the API logs a warning at start, the portal shows no address, and [`reviewer grant`](deploy.md#give-and-remove-the-reviewer-role) refuses to run ([review portal spec](specs/review-portal.md#27-the-reviewer-contact-address)). | none | `reviews@example.net` | No |
 
 Sign-in and sessions have no other settings. The lifetimes of sessions and cookies are fixed ([auth spec](specs/auth.md#7-cookies-and-sessions)). A background task runs at start and then each hour. It deletes expired and idle sessions, and known devices whose last sign-in was 30 or more days ago.
 
@@ -80,9 +81,7 @@ The mail limits are not settings. See [Mail limits and operations](building.md#m
 
 A spec names these settings, but no code reads them yet. Do not set them: the API ignores them. The build bead moves each one into the table of its part and adds it to the example file. Until then, the first column of this table is the build bead, not the name: `scripts/check-config-docs.mjs` refuses a normal row for a setting that no code reads.
 
-| Build bead | Setting | Part | Meaning | Default | Example | Secret |
-|---|---|---|---|---|---|---|
-| OtherTongue-fx8t.17 | `OT_REVIEWER_CONTACT_EMAIL` | API | The contact address that the review portal shows to reviewers on the "How we keep your data" page of the [reviewer notice](legal/reviewer-notice.md). It is a server setting, not part of the release. A set value must be a valid ASCII address of at most 254 bytes, else the API does not start. A blank value counts as not set. If it is not set, the API logs a warning at start, the portal shows no address, and `reviewer grant` refuses to run ([review portal spec](specs/review-portal.md#27-the-reviewer-contact-address)). | none | `reviews@example.net` | No |
+No setting is planned now.
 
 ## Web app and landing site
 
@@ -138,6 +137,7 @@ The Compose file also passes these variables to the API. Their rows are in [API]
 
 - `OT_PUBLIC_ORIGIN` (in [API](#api)). The API and the stack require it, also when mail is off.
 - `OT_SMTP_HOST`, `OT_SMTP_PORT`, `OT_SMTP_TLS`, `OT_SMTP_ALLOW_PLAINTEXT`, `OT_SMTP_USER`, `OT_MAIL_FROM` and `OT_MAIL_REPLY_TO`. They are optional. Mail is off without `OT_SMTP_HOST`.
+- `OT_REVIEWER_CONTACT_EMAIL` (in [API](#api)). It is optional.
 - `OT_MIN_APP_BUILD` (in [API](#api)). It is optional. The API gets it only when it is set. Do not set an empty value: the API does not start with an empty value. See [Minimum app build](deploy.md#minimum-app-build).
 
 The Compose file sets these variables of the services itself, so do not set them in the stack environment:
