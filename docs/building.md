@@ -203,16 +203,16 @@ the installed workspace dependencies.
 | `cargo clippy --all-targets --locked -- -D warnings` | Rust lints. Any warning fails. |
 | `cargo test --locked` | Rust tests. The database tests need `DATABASE_URL` ([Database](#database)). The Mailpit tests need `OT_TEST_SMTP_HOST` ([Mail tests](#mail-tests)). Without it they skip, outside CI. |
 | `cargo sqlx prepare --check --workspace -- --all-targets` | Checks that `.sqlx/` matches the queries and the schema. Needs `sqlx-cli` and a database with the migrations ([Database](#database)). |
-| `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix. Markdown is not formatted. It skips `packages/api-client/openapi.json` and `packages/api-client/src/generated/`. |
+| `npm run format:check` | Checks formatting of JS, TS, Svelte, Astro, JSON, YAML, CSS and HTML (Prettier). Run `npm run format` to fix; it lists only the files that it changes. Markdown is not formatted. It skips `packages/api-client/openapi.json` and `packages/api-client/src/generated/`. |
 | `npm run lint` | ESLint. It stops an import of the [API client](#api-client) in `apps/web` outside `src/lib/api/client.ts`. It also stops `packages/lang-te/src/engine/` from importing files outside that folder ([keyboard spec](specs/keyboard.md) section 3.1). |
 | `npm run check` | Type checks: `svelte-check` (web), `astro check` (site) and `tsc` (content tools, lang-te). The lang-te sources compile with no DOM types. |
-| `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater, certificate job and database backup tests (`npm run test:infra`), the configuration check (`npm run test:config`), the release script tests (`npm run test:release`) and the factory script tests (`npm run test:scripts`). |
+| `npm test` | Vitest (web and lang-te; the lang-te size test bundles `./text` with rolldown, minified, and fails above 3 KiB gzip), the content tool tests (`node --test`), the agent hook tests (Claude Code and Codex, and the check that their agent and skill files agree), the DNS updater, certificate job and database backup tests (`npm run test:infra`), the configuration check (`npm run test:config`), the release script tests (`npm run test:release`) and the factory script tests (`npm run test:scripts`). The script `test:all` is the same without [gate output](#gate-output). |
 | `npm run test:infra` | Tests the DNS updater script (`infra/dns/update.sh`) against a fake deSEC API and a fake address finder. Also tests the certificate job (`infra/acme/renew-cert.sh`) and the [database backup scripts](deploy.md#database-backups) (`infra/backup/`) with a fake `docker` command. The backup tests use fake dates for the retention rule and the 183-day limit. Needs `sh`, `curl` and `openssl` (Git Bash on Windows). CI runs it inside `npm test`. The SIGTERM test, and the tests of file modes and links, are skipped on Windows. |
 | `sh infra/acme/test.sh` | Runs the certificate job with the real ACME client against a local ACME test server (Pebble) and a fake deSEC API. The test network has no internet route. Needs Docker, `openssl` and a POSIX shell. Do not run it on the deploy host. CI runs it in `Caddy image (amd64)`. |
 | `sh infra/backup/test.sh` | Runs the database backup and the restore test with the `postgres` service of `infra/compose.yaml` and the real `age`. It makes a throwaway key pair and removes it at the end. It builds the `age` image, so it needs network access. Needs Docker with Compose and a POSIX shell. To give its containers, volume and image other names, set `BACKUP_TEST_PREFIX` (default `ot-backup-test`). CI runs it in `Caddy image (amd64)`. |
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
-| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, and the [apt source script](#ubuntu-apt-source-in-ci) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
+| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, and the [apt source script](#ubuntu-apt-source-in-ci), and the [gate script](#gate-output) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests and the color choice tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it as `End-to-end (Playwright, axe, TTI)`. See [End-to-end tests](#end-to-end-tests). |
 | `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end (Playwright, axe, TTI)`. See [Tests against the real API](#tests-against-the-real-api). |
 | `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
@@ -235,6 +235,31 @@ the installed workspace dependencies.
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
 
 Web unit tests run in `happy-dom`. `apps/web/vite.config.ts` sets it. A test file can choose another environment with a `// @vitest-environment` line. Each test file that loads Dexie, directly or through the settings store, must import `fake-indexeddb/auto` first.
+
+### Gate output
+
+`npm run format`, `format:check`, `lint`, `check`, `test`, `build` and `test:e2e` run through `scripts/gate.mjs`. When the output goes to a pipe or a file, as in an agent shell, the script does this:
+
+| Result | What the command prints |
+|---|---|
+| Pass | The log path, then the output without the lines that only report a passing item, then `gate: <name> passed`. |
+| Failure | The log path, then the whole output, then `gate: <name> FAILED` with the exit code. No line is left out, so you do not need a second run. |
+
+A pass hides these lines: a passing test of Playwright, Vitest or `node --test`, a built file of Vite or Astro, the content pack line of a draft lesson that a strict pack leaves out (the line stays if it also names clips that are not approved, or words that the alpha pack does not teach), the npm script header, the zero totals and the times of `node --test` and Vitest, the Vitest tip about test environments, color codes and extra blank lines. Every other line stays, for example a warning, a skipped test, `SKIPPED`, the `TTI run` lines and the test counts.
+
+The log has all the output. It is in `scratchpad/gate-logs/` of the worktree, which git ignores, so two worktrees do not write the same file. The log path is also the first line, so you can read the log while the command runs. Nothing removes old logs, so delete the folder when you do not need them.
+
+The command prints the output of the tool as before, with no log file, in these cases:
+
+- `CI` is set.
+- The output goes to a terminal.
+- `OT_GATE` is set, for example `OT_GATE=off npm test`.
+
+The exit code is the one of the tool. To give an option to Playwright, put it after `--`, for example `npm run test:e2e -- --project=tti --no-deps`. Windows PowerShell drops the `--` before npm sees it, so type `npm.cmd` there in place of `npm`.
+
+A command that does not run through the script prints as before, for example `npm test -w apps/web` or `npm run test:e2e:api`. For a new passing-item line, add a pattern to `PASSING` in `scripts/gate.mjs`, with a test.
+
+`pre-commit run --all-files` needs no script: on a pass it prints one line for each hook.
 
 ### End-to-end tests
 

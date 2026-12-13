@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "node ../../scripts/gate.mjs playwright test",
     "test:e2e:api": "playwright test -c playwright.api.config.ts",
     "screenshots": "node e2e/shots/run.ts"
   },
