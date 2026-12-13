@@ -68,7 +68,7 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 4. **Clips on lesson items.** Only a clip in state `approved` ships, as in strict mode ([ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D4 rule 6; AH6). A clip in any other state does not ship. Its item ships with no clip.
 5. **No-audio limit.** ADR-0006 D6 rule 4 does not apply to an alpha pack. This covers the 5 % limit and the rule that every dialogue line has audio. The build still prints the counts of ADR-0006 D6 rule 5. ADR-0006 D6 rule 3 stays: no known-bad clip ships.
 6. **Dictionary.** Alpha mode does not change the dictionary. `agent-checked` items and `screened` clips ship with the "unverified" label (ADR-0006 D4, Q2), in both modes.
-   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 5: in v1 no `screened` clip ships, in either mode. `agent-checked` items still ship with the label.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) section 5: in v1 no `screened` clip ships, in either mode. `agent-checked` items still ship with the label.
 7. **Report.** The build prints each draft lesson with the refs and clips that make it draft, as in ADR-0010 section 6, rule 4. The build does not fail on a draft lesson.
 
 ## 3. The lesson draft flag
