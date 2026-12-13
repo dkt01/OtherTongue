@@ -25,7 +25,7 @@
     {
       "source": "te-src-telugu-daily-phrases",
       "locator": "Weather",
-      "supports": ["existence", "meaning"],
+      "supports": ["existence"],
       "note": "The page has చలిగా ఉంది (it is cold), not the word alone."
     }
   ],

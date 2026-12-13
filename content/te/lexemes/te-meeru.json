@@ -16,7 +16,7 @@
     {
       "source": "te-src-wikt-meeru",
       "locator": "Telugu entry",
-      "supports": ["existence", "meaning", "form", "register"],
+      "supports": ["existence", "meaning", "form"],
       "note": "The page glosses it as you. Its pronoun table gives it as high formality."
     },
     {
