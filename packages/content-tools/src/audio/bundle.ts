@@ -5,16 +5,13 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, resolve } from 'node:path';
 import { loadBatches } from '../batches.ts';
 import { sha256 } from '../hash.ts';
+import { splitBatch } from './batch.ts';
+import { ASKABLE, BATCH_VALUES } from './check-batch-changes.ts';
 import { listHtml, listText } from './listening.ts';
 import type { ListClip } from './listening.ts';
 import { files, read, safePath, textGroup } from './tool.ts';
 import type { Entry } from './tool.ts';
 
-/** The values of ADR-0006 D4 that a new batch writes in its header. */
-export const BATCH_VALUES = { correct: 4, natural: 3, pairFloor: 3, noise: '2/3' };
-
-/** Statuses that can have a row. `screen-failed` is allowed by ADR-0009 question Q7. */
-const ASKABLE = new Set(['screened', 'screen-borderline', 'screen-failed', 'approved']);
 const CLIP_FILE = /^([a-f0-9]{64})\.(webm|m4a|ogg|opus)$/;
 
 export interface BundleOptions {
@@ -83,14 +80,9 @@ function indexStore(dir: string): Map<string, { path: string; ext: string }> {
 function openMasters(root: string, batchNames: string[]): Map<string, string> {
   const open = new Map<string, string>();
   for (const name of batchNames) {
-    for (const line of readFileSync(join(root, 'review', `${name}.md`), 'utf8').split(/\r?\n/)) {
-      if (!/^\s*\|\s*A\d+-\d{3}\s*\|/.test(line)) continue;
-      const cells = line
-        .trim()
-        .replace(/^\||\|$/g, '')
-        .split('|')
-        .map((c) => c.trim().toLowerCase());
-      if (cells.slice(5).every((c) => c === '')) open.set(cells[1] ?? '', name);
+    const text = readFileSync(join(root, 'review', `${name}.md`), 'utf8');
+    for (const cells of splitBatch(text).rows) {
+      if (cells.slice(5).every((c) => c === '')) open.set((cells[1] ?? '').toLowerCase(), name);
     }
   }
   return open;
@@ -108,7 +100,7 @@ function loadClips(options: BundleOptions, batchNames: string[]): Clip[] {
   const chosen = keys.map((key) => {
     const entry = entries.get(key);
     if (!entry) throw new Error(`No audio entry for key: ${key}`);
-    if (!ASKABLE.has(entry.status))
+    if (!ASKABLE.includes(entry.status))
       throw new Error(`A ${entry.status} entry cannot be reviewed: ${key}`);
     return entry;
   });

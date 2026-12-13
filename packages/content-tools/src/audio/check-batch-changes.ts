@@ -16,7 +16,7 @@ import type { Manifest } from './manifest.ts';
 export const BATCH_VALUES = { correct: 4, natural: 3, pairFloor: 3, noise: '2/3' };
 
 /** The statuses that can have a new row (section 3, rule 10; `screen-failed` by question Q7). */
-const ASKABLE = ['screened', 'screen-borderline', 'screen-failed', 'approved'];
+export const ASKABLE = ['screened', 'screen-borderline', 'screen-failed', 'approved'];
 const LABELS = ['Batch', 'Reviewer', 'Bars', 'Pair floor', 'Noise'];
 
 const headerOf = (split: SplitBatch, label: string) =>

@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { parseBatch } from '../src/audio/batch.ts';
 import { makeBundle } from '../src/audio/bundle.ts';
 import type { BundleOptions } from '../src/audio/bundle.ts';
 import { AudioTool } from '../src/audio/tool.ts';
@@ -120,6 +121,8 @@ test('makes a batch file with the header values and three repeat pairs', () => {
   const { set, errors } = loadBatches(f.root);
   assert.deepEqual(errors, []);
   assert.equal(set.files.get(bundle.name)?.rows.size, 8);
+  // The parser of the validator accepts the file.
+  assert.equal(parseBatch(source, (master) => master).rows.length, 8);
 });
 
 test('the speaker files have no hash, row ID or repeat mark', () => {
