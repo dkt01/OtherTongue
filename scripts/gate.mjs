@@ -3,20 +3,35 @@
 //   node scripts/gate.mjs <command> [args...]
 //
 // All output goes to a log file. A pass prints the log without the lines that only report a
-// passing item (PASSING). A failure prints the whole log. The exit code is the one of the command.
+// passing item (PASSING). A failure prints the whole log, or, if the log is too long for an agent
+// tool (MAX_WHOLE), the log without the PASSING lines. The exit code is the one of the command.
 import { spawn } from 'node:child_process';
-import { closeSync, mkdirSync, openSync, readFileSync, writeSync } from 'node:fs';
+import {
+  closeSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 
-// A pass hides only these lines. Every line that no pattern matches stays, so a warning stays.
-// Add a pattern only for a line that says that one item is fine.
+// An agent tool cuts off a longer output, and the failure can be in the part that it cuts.
+const MAX_WHOLE = 25_000; // characters
+const KEPT_LOGS = 20; // for each gate name
+
+// The start of a suite of node --test. Only a pass hides it: in a failure it names the suite.
+const SUITE_START = /^\s*▶ /;
+
+// A pass hides only these lines, and SUITE_START. Every line that no pattern matches stays, so a
+// warning stays. Add a pattern only for a line that says that one item is fine.
 const PASSING = [
   /^\s+(ok|✓)\s+\d+ \[[\w-]+\] › /, // Playwright "list": a test that passed
   /^\s*✓ .*\(\d+ tests?\)( \d+m?s)?$/, // Vitest: a test file that passed
   /^\s*✔ .* \(\d+(\.\d+)?ms\)$/, // node --test: a test that passed
-  /^\s*▶ /, // node --test: the start of a suite
   /^ℹ (suites \d+|fail 0|cancelled 0|skipped 0|todo 0|duration_ms [\d.]+)$/, // node --test: totals of nothing
   /^\s+(Start at|Duration)\s/, // Vitest: times
   // Vitest: a tip about speed, 3 lines.
@@ -29,6 +44,20 @@ const PASSING = [
   // that also reports clips, or words that the alpha pack does not teach, stays.
   /^ {2}\S+: strict left out, alpha draft; not native-verified: [^;]*(; not taught in a kept lesson \(strict\): [^;]*)?$/,
 ];
+
+/**
+ * The text that a long failure prints: the log without PASSING lines. All other lines stay as
+ * they are, with their spaces, blank lines and colors.
+ */
+export function withoutPassing(log) {
+  return log
+    .split('\n')
+    .filter((line) => {
+      const plain = stripVTControlCharacters(line).trimEnd();
+      return !PASSING.some((pattern) => pattern.test(plain));
+    })
+    .join('\n');
+}
 
 /**
  * The text that a pass prints: the log without PASSING lines, npm headers, colors and extra
@@ -48,7 +77,9 @@ export function shorten(log) {
       continue;
     }
     header = /^> \S+@\S+ \S+$/.test(plain);
-    if (header || PASSING.some((pattern) => pattern.test(plain))) continue;
+    if (header || SUITE_START.test(plain) || PASSING.some((pattern) => pattern.test(plain))) {
+      continue;
+    }
     if (plain === '' && (kept.length === 0 || kept.at(-1) === '')) continue;
     // Without color codes: a pass has nothing that they mark.
     kept.push(plain);
@@ -58,21 +89,32 @@ export function shorten(log) {
 }
 
 /**
- * The program and arguments to start. npm runs the command, so that it finds the tools of
- * node_modules/.bin on Windows too, with no shell quoting here.
+ * The program and arguments to start. For npm, this is the npm that runs this script, so no shell
+ * is needed. npm then finds the tools of node_modules/.bin, on Windows too. So a gate command in
+ * package.json is "npm run <script>".
  */
 function launch([command, ...args], npm = process.env.npm_execpath) {
-  if (!npm) return [command, args];
-  const npmArgs = command === 'npm' ? args : ['exec', '--no', '--', command, ...args];
-  return [process.execPath, [npm, ...npmArgs]];
+  return command === 'npm' && npm ? [process.execPath, [npm, ...args]] : [command, args];
+}
+
+/** Removes old logs of this gate, so that a new one makes KEPT_LOGS. */
+function prune(folder, name) {
+  const own = new RegExp(`^${name.replaceAll('.', '\\.')}-\\d{8}T\\d{6}Z-\\d+\\.log$`);
+  // The time is in the name, so the names sort from old to new.
+  const logs = readdirSync(folder)
+    .filter((file) => own.test(file))
+    .sort();
+  for (const file of logs.slice(0, -(KEPT_LOGS - 1))) rmSync(join(folder, file), { force: true });
 }
 
 function run(argv) {
   const [program, args] = launch(argv);
   // CI keeps the full output. A person at a terminal keeps the live output. A gate inside
   // another gate adds its output to the log of that gate. OT_GATE=off turns this script off.
-  if (process.env.CI || process.env.OT_GATE || process.stdout.isTTY) {
-    start(program, args, { stdio: 'inherit' }, () => {});
+  if (process.env.CI || process.env.OT_GATE === 'off' || process.stdout.isTTY) {
+    start(program, args, { stdio: 'inherit' }, (code, signal, error) => {
+      if (error) console.error(`gate: cannot start the command: ${error.message}`);
+    });
     return;
   }
   const name = (process.env.npm_lifecycle_event ?? argv[0]).replace(/[^\w.-]+/g, '-');
@@ -81,23 +123,31 @@ function run(argv) {
   const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
   const path = join(folder, `${name}-${stamp}-${process.pid}.log`);
   mkdirSync(folder, { recursive: true });
+  prune(folder, name);
   const log = openSync(path, 'a');
   // Printed first too: a caller that stops the run early still knows where the output is.
   process.stdout.write(`gate: ${name} runs. Full log: ${path}\n`);
-  const options = { stdio: ['inherit', log, log], env: { ...process.env, OT_GATE: '1' } };
+  const options = { stdio: ['inherit', log, log], env: { ...process.env, OT_GATE: 'off' } };
   start(program, args, options, (code, signal, error) => {
     if (error) writeSync(log, `gate: cannot start the command: ${error.message}\n`);
     closeSync(log);
     const output = readFileSync(path);
+    const text = output.toString();
     if (code === 0) {
-      process.stdout.write(`${shorten(output.toString())}\ngate: ${name} passed. `);
-    } else {
+      process.stdout.write(`${shorten(text)}\ngate: ${name} passed.\n`);
+      return;
+    }
+    if (text.length <= MAX_WHOLE) {
       // The bytes of the log, with nothing left out.
       process.stdout.write(output);
-      const reason = signal ? `signal ${signal}` : `exit code ${code}`;
-      process.stdout.write(`\ngate: ${name} FAILED (${reason}). `);
+    } else {
+      process.stdout.write(
+        `gate: the log is long, so passing lines are left out. The whole log is in the file.\n`,
+      );
+      process.stdout.write(withoutPassing(text));
     }
-    process.stdout.write(`Full log: ${path}\n`);
+    const reason = signal ? `signal ${signal}` : `exit code ${code}`;
+    process.stdout.write(`\ngate: ${name} FAILED (${reason}). Full log: ${path}\n`);
   });
 }
 

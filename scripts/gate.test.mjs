@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 
-import { shorten } from './gate.mjs';
+import { shorten, withoutPassing } from './gate.mjs';
 
 const temp = mkdtempSync(join(tmpdir(), 'ot-gate-'));
 after(() => rmSync(temp, { recursive: true, force: true }));
@@ -141,17 +141,82 @@ test('a pass prints the short output and the log path, and the log has all of it
   assert.ok(!run.stdout.includes('signs in'));
   assert.ok(run.stdout.includes('TTI run 1'));
   assert.ok(run.stdout.includes('to stderr'));
-  assert.match(run.stdout, /passed\. Full log: .*\.log\n$/);
+  assert.match(run.stdout, /passed\.\n$/);
+  assert.equal(run.stdout.match(/Full log: .*\.log\n/g).length, 1);
 });
 
-test('a failure prints every line and keeps the exit code', () => {
-  const code = `for (let i = 0; i < 20000; i++) console.log('  ✔ test ' + i + ' (1ms)');
-    console.error('AssertionError: expected 1'); process.exitCode = 7;`;
-  const run = gate(script(code));
+// A failure report with what an agent needs: a suite, a failed test, a diff with blank lines and
+// trailing spaces, a code frame, a stack and a color.
+const FAILURE = [
+  '▶ a suite',
+  '  ✖ does a thing (1.5ms)',
+  '    AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:',
+  '    + actual - expected',
+  '',
+  '',
+  "    +   'one  '",
+  "    -   'two'",
+  '  ',
+  '> @othertongue/web@0.1.0 test',
+  '> vitest run',
+  '  10|   const a = 1;',
+  '> 11|   expect(a).toBe(2);',
+  '    |             ^',
+  '      at TestContext.<anonymous> (file:///repo/a.test.mjs:11:13)',
+  '\u001b[31m FAIL \u001b[39m src/a.test.ts > breaks',
+  '  x   4 [chromium] › e2e/a.spec.ts:1:1 › breaks (1.0s)',
+  'npm notice run @othertongue/web@0.1.0 test',
+].join('\n');
+
+/** A failing command that prints `passing` lines of passing tests, then FAILURE. */
+const failing = (passing) =>
+  script(`for (let i = 0; i < ${passing}; i++) console.log('  ✔ test ' + i + ' (1ms)');
+    process.stdout.write(${JSON.stringify(FAILURE)}); process.exitCode = 7;`);
+
+test('a long failure leaves out only the passing lines', () => {
+  const log = `  ✔ one (1ms)\r\n${FAILURE}\r\n ✓ src/b.test.ts (2 tests) 3ms\r\nend`;
+  assert.equal(withoutPassing(log), `${FAILURE}\r\nend`);
+});
+
+test('a short failure prints the whole log and keeps the exit code', () => {
+  const run = gate(failing(10));
   assert.equal(run.status, 7, run.stderr);
   assert.ok(run.stdout.includes(run.logs[0]), 'the whole log');
-  assert.equal(run.stdout.match(/✔ test/g).length, 20000);
+  assert.ok(!run.stdout.includes('left out'));
+  assert.match(run.stdout, /FAILED \(exit code 7\)\. Full log: .*\.log\n$/);
+});
+
+test('a long failure prints all but the passing lines, and the log has all of it', () => {
+  const run = gate(failing(20000));
+  assert.equal(run.status, 7, run.stderr);
+  assert.equal(run.logs[0].match(/✔ test/g).length, 20000);
+  assert.ok(!run.stdout.includes('✔ test'));
+  assert.ok(run.stdout.includes(`\n${FAILURE}\ngate: `), run.stdout);
+  assert.equal(run.stdout.match(/passing lines are left out/g).length, 1);
   assert.match(run.stdout, /FAILED \(exit code 7\)\. Full log: /);
+});
+
+test('a long failure with no passing line is not cut', () => {
+  const code = `for (let i = 0; i < 3000; i++) console.log('src/a.ts: error ' + i);
+    process.exitCode = 1`;
+  const run = gate(script(code));
+  assert.ok(run.stdout.includes(run.logs[0]), 'the whole log');
+});
+
+test('only the newest 20 logs of a gate stay', () => {
+  const copy = install();
+  mkdirSync(copy.folder, { recursive: true });
+  const name = process.execPath.replace(/[^\w.-]+/g, '-');
+  const old = (i) => `${name}-20200101T0000${String(i).padStart(2, '0')}Z-1.log`;
+  for (let i = 0; i < 25; i++) writeFileSync(join(copy.folder, old(i)), '');
+  const other = `${name}-other-20200101T000000Z-1.log`;
+  writeFileSync(join(copy.folder, other), '');
+  gate(script(''), { copy });
+  const files = readdirSync(copy.folder);
+  assert.equal(files.length, 21);
+  assert.ok(files.includes(other), 'the log of another gate');
+  assert.ok(!files.includes(old(5)));
+  assert.ok(files.includes(old(6)));
 });
 
 test('two runs write two logs', () => {
@@ -160,16 +225,30 @@ test('two runs write two logs', () => {
   assert.equal(gate(script(''), { copy }).logs.length, 2);
 });
 
-for (const name of ['CI', 'OT_GATE']) {
-  test(`with ${name} set, the output is as without the gate`, () => {
+for (const [name, value] of [
+  ['CI', 'true'],
+  ['OT_GATE', 'off'],
+]) {
+  test(`with ${name}=${value}, the output is as without the gate`, () => {
     const code = `console.log('  ✔ one (1ms)'); console.error('two'); process.exitCode = 3`;
-    const run = gate(script(code), { extra: { [name]: 'true' } });
+    const run = gate(script(code), { extra: { [name]: value } });
     assert.equal(run.status, 3);
     assert.equal(run.stdout, '  ✔ one (1ms)\n');
     assert.equal(run.stderr, 'two\n');
     assert.deepEqual(run.logs, []);
   });
+
+  test(`with ${name}=${value}, a command that cannot start says so`, () => {
+    const run = gate(['ot-no-such-command'], { extra: { [name]: value } });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /cannot start the command/);
+  });
 }
+
+test('another value of OT_GATE leaves the gate on', () => {
+  const run = gate(script(''), { extra: { OT_GATE: '1' } });
+  assert.equal(run.logs.length, 1);
+});
 
 test('a gate inside a gate adds to the log of the outer gate', () => {
   const inner = script(`console.log('from inside')`);
@@ -186,20 +265,41 @@ test('a command that cannot start fails and says so', () => {
   assert.match(run.stdout, /cannot start the command/);
 });
 
-// npm sets npm_execpath, so this case uses the npm that runs the tests, as the real gates do.
-test('arguments reach the command of an npm script unchanged', (context) => {
-  const npm = process.env.npm_execpath;
-  if (!npm) return context.skip('run it with npm test');
+/**
+ * A project whose script "gated" runs the script "tool" through the gate, as package.json does.
+ * npm sets npm_execpath, so this uses the npm that runs the tests, as the real gates do.
+ */
+function npmRun(tool, args, options) {
   const project = mkdtempSync(join(temp, 'project-'));
-  writeFileSync(join(project, 'package.json'), '{"name":"ot-gate-test","private":true}');
+  mkdirSync(join(project, 'scripts'));
+  copyFileSync(new URL('gate.mjs', import.meta.url), join(project, 'scripts', 'gate.mjs'));
   writeFileSync(join(project, 'echo.cjs'), 'console.log(JSON.stringify(process.argv.slice(2)))');
+  const scripts = { gated: 'node scripts/gate.mjs npm run tool --', tool };
+  writeFileSync(
+    join(project, 'package.json'),
+    JSON.stringify({ name: 'ot-gate-test', private: true, scripts }),
+  );
+  return spawnSync(
+    process.execPath,
+    [process.env.npm_execpath, 'run', ...options, 'gated', '--', ...args],
+    { cwd: project, encoding: 'utf8', env: env() },
+  );
+}
+
+const noNpm = !process.env.npm_execpath && 'run it with npm test';
+
+test('arguments reach the command of an npm script unchanged', { skip: noNpm }, () => {
   const args = ['--project=tti', '-g', 'home screen (phone)', 'a|b', 'x&y'];
-  const run = gate(['node', 'echo.cjs', ...args], {
-    extra: { npm_execpath: npm },
-    cwd: project,
-  });
+  const run = npmRun('node echo.cjs', args, []);
   assert.equal(run.status, 0, run.stdout);
   assert.ok(run.stdout.includes(JSON.stringify(args)), run.stdout);
+});
+
+// .claude/hooks/check-format.mjs runs "npm run -s" and reads this message.
+test('a tool that is not installed still looks missing', { skip: noNpm }, () => {
+  const run = npmRun('ot-no-such-tool', [], ['-s']);
+  assert.notEqual(run.status, 0);
+  assert.match(run.stdout + run.stderr, /ot-no-such-tool.*(is not recognized|not found)/);
 });
 
 test('a signal stops the command and then the gate', { skip: process.platform === 'win32' }, () => {
