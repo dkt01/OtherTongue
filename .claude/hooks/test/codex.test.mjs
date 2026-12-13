@@ -196,3 +196,35 @@ test('AGENTS.md has the same project rules and commands as CLAUDE.md', () => {
   shared.push('Do not run `bd dolt push`, and do not commit a beads export.');
   for (const line of shared) assert.ok(agents.includes(line), line);
 });
+
+test('CLAUDE.md and AGENTS.md hold no orchestrator-only text', () => {
+  for (const file of ['CLAUDE.md', 'AGENTS.md']) {
+    const text = read(file);
+    for (const heading of ['## Agent Context Profiles', '## Session Completion']) {
+      assert.ok(!text.includes(heading), `${file}: ${heading} is in docs/orchestrator.md`);
+    }
+    assert.ok(text.includes('docs/orchestrator.md'), file);
+  }
+  // Every subagent run loads CLAUDE.md.
+  assert.ok(read('CLAUDE.md').replaceAll('\r', '').length <= 2500, 'CLAUDE.md is too long');
+});
+
+test('review-rules.md has the finding format of factory.md section 4', () => {
+  const lines = (file) => read(file).replaceAll('\r', '').split('\n');
+  const factory = lines('docs/factory.md');
+  const start = factory.findIndex((l) => l.startsWith('## 4.'));
+  const end = factory.findIndex((l) => l.startsWith('## 5.'));
+  assert.ok(start >= 0 && end > start);
+  const format = factory
+    .slice(start, end)
+    .filter((l) => /^(\[|`\[DEBT\]|- \*\*)/.test(l) || l.includes('`VERDICT: PASS`'));
+  assert.ok(format.length >= 7, 'format lines found');
+  const rules = lines('docs/review-rules.md');
+  for (const line of format) assert.ok(rules.includes(line), line);
+});
+
+test('no agent is told to read all of factory.md', () => {
+  for (const file of names('.claude/agents')) {
+    assert.doesNotMatch(read(`.claude/agents/${file}.md`), /Read `docs\/factory\.md`/, file);
+  }
+});

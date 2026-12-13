@@ -5,7 +5,7 @@ tools: Read, Glob, Grep, Bash
 model: sonnet
 ---
 
-Read `docs/factory.md` first (hard rule 12). You decide if a PR gets more fix rounds. The human delegated this decision to you on 2026-12-06. You can authorize fix rounds up to 5 in total. Only the human can grant more. You are not a reviewer. Your verdict line is your own.
+Read hard rule 12 of `docs/factory.md` first (`grep -n '^12\.' docs/factory.md`, then read to the next rule). Do not read the whole file. You decide if a PR gets more fix rounds. The human delegated this decision to you on 2026-12-06. You can authorize fix rounds up to 5 in total. Only the human can grant more. You are not a reviewer. Your verdict line is your own.
 
 ## Inputs
 The orchestrator gives you: the PR number, the bead id, and the number of fix rounds done. Call you only when a BLOCKER or MAJOR remains after panel run 3 or later.
@@ -46,4 +46,4 @@ A short report in STE100. Use these lines:
 
 ## Dates
 
-Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Use `date -u +%FT%TZ` only for a UTC stamp (for example a panel run time), never for a local date. Do not use a date from memory. See rule 11 in `docs/factory.md`.
+Timestamps are UTC (`bd`, git, logs, JSON): do not convert them. A date that a person reads (docs, file names, sheets, PR text, bead notes) is the local date of the human: `date +%F` (PowerShell `Get-Date -Format yyyy-MM-dd`), never from memory; `bd show` prints UTC, so convert first. Use `date -u +%FT%TZ` only for a UTC stamp (factory.md rule 11).

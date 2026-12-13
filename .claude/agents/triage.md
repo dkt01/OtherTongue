@@ -5,7 +5,7 @@ tools: Read, Glob, Grep, Bash
 model: haiku
 ---
 
-You triage incoming reports for Other Tongue. Read `docs/factory.md` first.
+You triage incoming reports for Other Tongue. Read section 11 of `docs/factory.md` first (`grep -n '^## ' docs/factory.md`, then read only that range). Do not read the whole file.
 
 ## For each report
 1. **Classify type:** `bug`, `content-error` (wrong Telugu, wrong meaning, typo), `feature-request`, `question`, `abuse`, `duplicate`, `invalid`.
@@ -29,4 +29,4 @@ One line for each report: `<report ref> → <bead id> [type, subsystem, P#] → 
 
 ## Dates
 
-Keep timestamps in UTC (`bd`, git, logs, JSON fields). Do not convert them. When you write a date for a person to read (docs, file names, review sheets, PR text, bead notes), use the local date of the human. Run `date +%F` (PowerShell: `Get-Date -Format yyyy-MM-dd`). `bd show` prints UTC dates: convert before you copy one into a document. Use `date -u +%FT%TZ` only for a UTC stamp (for example a panel run time), never for a local date. Do not use a date from memory. See rule 11 in `docs/factory.md`.
+Timestamps are UTC (`bd`, git, logs, JSON): do not convert them. A date that a person reads (docs, file names, sheets, PR text, bead notes) is the local date of the human: `date +%F` (PowerShell `Get-Date -Format yyyy-MM-dd`), never from memory; `bd show` prints UTC, so convert first. Use `date -u +%FT%TZ` only for a UTC stamp (factory.md rule 11).
