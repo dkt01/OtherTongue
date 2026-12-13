@@ -22,6 +22,7 @@ const TAG = /^audio-[a-z]{2,3}-[0-9]{8}-[0-9]{1,3}$/;
 const PARTIAL = '.partial-';
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const reason = (error) => [error.message, error.cause?.message].filter(Boolean).join(': ');
 
 /** The body of a URL. Stops when it is longer than `max` bytes. */
 async function get(url, max, accept = '*/*') {
@@ -62,7 +63,7 @@ async function listMain(source) {
   const { tree, truncated } = JSON.parse(
     await get(url, MAX_TREE_BYTES, 'application/vnd.github+json'),
   );
-  // ponytail: one listing of the whole repository. If GitHub cuts it, walk content/audio instead.
+  // One listing of the whole repository. If GitHub cuts it, walk content/audio instead.
   if (truncated !== false || !Array.isArray(tree))
     throw new Error('the file list of main is not complete');
   return { commit, paths: tree.filter((e) => e.type !== 'tree').map((e) => e.path) };
@@ -92,7 +93,7 @@ async function readTakedowns(source, commit, paths) {
   return taken;
 }
 
-/** The assets of one stores/ file, or none if another release replaced it. */
+/** The tag and assets of one stores/ file, with no assets if another release replaced it. */
 async function readStore(source, commit, path) {
   const match = /^content\/audio\/([a-z]{2,3})\/stores\/(audio-\1-[0-9]{8}-[0-9]{1,3})\.json$/.exec(
     path,
@@ -108,11 +109,11 @@ async function readStore(source, commit, path) {
     !Array.isArray(store.assets)
   )
     throw new Error('bad tag, language_id, replaced_by or assets');
-  return replaced === null ? store.assets.map((asset) => ({ tag, asset })) : [];
+  return { tag, assets: replaced === null ? store.assets : [] };
 }
 
 /** The information of a path, or null if nothing is there. A link is not followed. */
-const info = (path) =>
+const lstatOrNull = (path) =>
   lstat(path).catch((error) => {
     if (error.code === 'ENOENT') return null;
     throw error;
@@ -152,7 +153,7 @@ async function copy(source, dir, tag, asset) {
   )
     throw new Error(`${tag}: bad asset ${JSON.stringify(asset)}`);
   const path = join(dir, name);
-  const stat = await info(path);
+  const stat = await lstatOrNull(path);
   if (stat && stat.size === bytes && (await matches(path, stat, hash))) return false;
   const data = await get(`${source.releases}/${tag}/${name}`, bytes);
   if (data.length !== bytes || sha256(data) !== hash)
@@ -175,16 +176,16 @@ export async function mirror(dir, source = GITHUB, log = console.log) {
     errors += 1;
     log(`error: ${message}`);
   };
-  const reason = (error) => [error.message, error.cause?.message].filter(Boolean).join(': ');
 
   for (const path of paths.filter((p) => /^content\/audio\/[^/]+\/stores\//.test(p))) {
-    let assets = [];
+    let store = { assets: [] };
     try {
-      assets = await readStore(source, commit, path);
+      store = await readStore(source, commit, path);
     } catch (error) {
       fail(`${path}: ${reason(error)}`);
     }
-    for (const { tag, asset } of assets) {
+    const { tag, assets } = store;
+    for (const asset of assets) {
       if (taken.has(asset?.sha256)) {
         log(`taken down, not copied: ${asset.sha256}`);
         continue;
@@ -199,7 +200,7 @@ export async function mirror(dir, source = GITHUB, log = console.log) {
   }
   for (const hash of taken) {
     for (const name of [`${hash}.flac`, `${hash}.webm`]) {
-      if (await info(join(dir, name))) fail(`${name} is taken down. Delete it by hand.`);
+      if (await lstatOrNull(join(dir, name))) fail(`${name} is taken down. Delete it by hand.`);
     }
   }
   log(`main ${commit}: ${files} files in place, ${downloaded} downloaded, ${errors} errors`);
@@ -232,7 +233,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
     try {
       process.exitCode = (await (checking ? check(dir) : mirror(dir))) ? 0 : 1;
     } catch (error) {
-      console.error(`error: ${[error.message, error.cause?.message].filter(Boolean).join(': ')}`);
+      console.error(`error: ${reason(error)}`);
       process.exitCode = 1;
     }
   }

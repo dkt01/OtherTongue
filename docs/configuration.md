@@ -180,7 +180,7 @@ This is the setting of the [audio mirror](deploy.md#audio-mirror) (`infra/audio-
 |---|---|---|---|---|
 | `OT_AUDIO_MIRROR_DIR` | Absolute path of the mirror folder on the Docker host. You make it by hand, with owner 10003. It is the only folder that the job can write. | none (required) | `/replace/with/absolute/path/to/audio-mirror` | No |
 
-The GitHub repository, the branch (`main`), the size limit of one file (20 MB) and the numbers of the user and group (10003) are fixed. They are not settings.
+The GitHub repository, the branch (`main`), the size limit of one file (20 MiB) and the numbers of the user and group (10003) are fixed. They are not settings.
 
 ## Database backup
 

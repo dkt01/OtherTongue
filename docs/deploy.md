@@ -1154,7 +1154,7 @@ The deployment host holds a second copy of every audio clip ([ADR-0017](adr/0017
 | Who can read it | Every user of the host: the folder has mode `0755` and each file `0644`. The files are public. The review portal (bead OtherTongue-fx8t.31) mounts the folder read-only. |
 | Who can write it | UID 10003 and root. No other service mounts it writable. |
 
-The host needs Docker with Compose. It does not need Node or a copy of the repository.
+The host needs Docker with Compose. It does not need Node. After the setup, it needs no copy of the repository until you [update the job](operations.md#update-the-mirror-job).
 
 ### Set up the audio mirror
 
@@ -1183,9 +1183,11 @@ Do these steps as root, from a copy of the repository at the version that you de
 
 A lost disk or a lost host must not lose the second copy ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). Copy the mirror folder to a second disk or a cloud bucket, for example with the tool that copies the database backups off the host. The files are public, so encryption is not necessary. The rules differ from the [database backup copy](#4-choose-the-off-site-copy):
 
-- The copy must only add and replace files. It must not delete a file because the mirror folder does not have it. An empty folder after a disk loss would then empty the copy.
+- The copy must only add files with new names. It must never overwrite a file that it has: a damaged file on the host must not replace the good copy.
+- It must never delete a file because the mirror folder does not have it. An empty folder after a disk loss would then empty the copy.
+- Do not reuse the database copy job: that job deletes files. Make a separate copy job with deletion and overwrite off.
 - Delete a file from the copy by hand only for a [takedown](operations.md#taken-down-files).
 - Do not copy the files whose names start with `.partial-`.
 - Copy after each mirror run, or once each day.
 
-Then do the [restore test of one file](operations.md#restore-test-of-one-file).
+Do the [restore test of one file](operations.md#restore-test-of-one-file) after the first mirror run that copies a real import.

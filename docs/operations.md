@@ -147,6 +147,8 @@ docker compose -f "$JOB/compose.yaml" run --rm mirror
 
 The last line gives the commit of `main`, the files in place, the new downloads and the errors. The run passed if it shows `0 errors` and the command exits with status 0. You can run it again at any time: it checks each file that it has, and downloads only a missing or damaged one. It never deletes a mirrored file.
 
+Start only one mirror run at a time. A run removes the `.partial-` files at its start, also those of another run that is still active.
+
 To check every file in the folder with no network access to GitHub, run:
 
 ```sh
@@ -157,7 +159,7 @@ It checks that each file matches its name.
 
 ### Restore test of one file
 
-This test proves that the off-host copy gives back a good file. Do it after the setup of the copy, before gate G2, and after a change to the copy step. Do it on your own computer, with Node and a copy of the repository.
+This test proves that the off-host copy gives back a good file. Do it after the first mirror run that copies a real import, and after a change to the copy step. With no audio release there is no file to test. Do it on your own computer, with Node and a copy of the repository.
 
 1. Copy one file from the off-host copy into an empty folder.
 2. In the copy of the repository, run:
@@ -168,7 +170,9 @@ This test proves that the off-host copy gives back a good file. Do it after the 
 
 It must print `checked 1 files, 0 bad`. It fails if the file does not match its name, or if the folder is empty.
 
-To put a lost file back into the mirror, run the mirror. It downloads the file from its release. If a release is lost, use the file from the mirror or from the off-host copy and follow [ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 6, rule 3.
+If a file is lost from the mirror and its release exists, run the mirror. It downloads the file from the release.
+
+If a release is lost, make a new release from the files of the mirror or of the off-host copy. Follow [ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 6, rule 3.
 
 ### Taken-down files
 
