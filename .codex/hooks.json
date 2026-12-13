@@ -28,7 +28,7 @@
       {
         "hooks": [
           {
-            "command": "bd codex-hook SessionStart",
+            "command": "node -e \"import(require('url').pathToFileURL(require('child_process').execSync('git rev-parse --show-toplevel').toString().trim()+'/.claude/hooks/bd-prime.mjs').href)\"",
             "statusMessage": "Loading Beads context",
             "type": "command"
           }

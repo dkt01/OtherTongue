@@ -13,8 +13,10 @@ import {
   symlinkSync,
   writeFileSync,
   chmodSync,
+  utimesSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { cachedPrime, isContext } from '../bd-prime-cache.mjs';
 
 const hooks = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -930,4 +932,89 @@ test('settings.json registers every hook with the expected event and matcher', (
   assert.deepEqual(sec.matcher.split('|').sort(), ['Edit', 'MultiEdit', 'NotebookEdit', 'Write']);
   for (const s of ['guard-git.mjs', 'guard-secrets.mjs', 'check-format.mjs'])
     assert.ok(existsSync(join(hooks, s)), s);
+});
+
+// ---------- bd-prime: the beads context cache ----------
+
+const context = (text) => JSON.stringify({ hookSpecificOutput: { additionalContext: text } });
+
+/** A cache file in a new folder, and a `run` that counts its calls. */
+function primeCase(t, text = 'new') {
+  const dir = mkdtempSync(join(tmpdir(), 'ot-prime-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const calls = [];
+  const run = async () => {
+    calls.push(1);
+    await new Promise((done) => setTimeout(done, 200));
+    return context(text);
+  };
+  return { file: join(dir, 'cache.json'), key: '', run, calls };
+}
+const seed = (file, at, text = 'old', key = '') =>
+  writeFileSync(file, JSON.stringify({ at, key, output: context(text) }));
+
+test('bd-prime: sessions that start together run bd one time', async (t) => {
+  const c = primeCase(t);
+  const out = await Promise.all(Array.from({ length: 8 }, () => cachedPrime(c)));
+  assert.equal(c.calls.length, 1);
+  assert.deepEqual(out, Array(8).fill(context('new')));
+  assert.equal(existsSync(`${c.file}.lock`), false);
+});
+
+test('bd-prime: a fresh cache is used, an old cache is not', async (t) => {
+  const c = primeCase(t);
+  seed(c.file, Date.now());
+  assert.equal(await cachedPrime(c), context('old'));
+  assert.equal(c.calls.length, 0);
+  seed(c.file, Date.now() - 61_000);
+  assert.equal(await cachedPrime(c), context('new'));
+});
+
+test('bd-prime: a cache of another database is not used', async (t) => {
+  const c = primeCase(t);
+  seed(c.file, Date.now(), 'old', 'other');
+  assert.equal(await cachedPrime(c), context('new'));
+});
+
+test('bd-prime: a failed run gives the old text, or fails without one', async (t) => {
+  const c = primeCase(t);
+  const run = async () => {
+    throw new Error('bd failed');
+  };
+  await assert.rejects(cachedPrime({ ...c, run }), /bd failed/);
+  seed(c.file, 0);
+  assert.equal(await cachedPrime({ ...c, run }), context('old'));
+  assert.equal(existsSync(`${c.file}.lock`), false);
+});
+
+test('bd-prime: output that is not a context is not saved', async (t) => {
+  const c = primeCase(t);
+  assert.equal(await cachedPrime({ ...c, run: async () => '' }), '');
+  assert.equal(existsSync(c.file), false);
+  assert.equal(isContext('{}'), false);
+});
+
+test('bd-prime: it does not wait for ever for another run', async (t) => {
+  const c = primeCase(t);
+  writeFileSync(`${c.file}.lock`, '');
+  assert.equal(await cachedPrime({ ...c, waitMs: 200 }), context('new'));
+  seed(c.file, 0);
+  assert.equal(await cachedPrime({ ...c, waitMs: 200 }), context('old'));
+});
+
+test('bd-prime: the lock of a stopped run is removed', async (t) => {
+  const c = primeCase(t);
+  writeFileSync(`${c.file}.lock`, '');
+  utimesSync(`${c.file}.lock`, new Date(0), new Date(0));
+  assert.equal(await cachedPrime(c), context('new'));
+  assert.equal(existsSync(`${c.file}.lock`), false);
+});
+
+test('bd-prime: each tool starts the session through the cache, one time', () => {
+  for (const file of ['.claude/settings.json', '.codex/hooks.json']) {
+    const config = JSON.parse(readFileSync(join(hooks, '..', '..', file), 'utf8'));
+    const commands = config.hooks.SessionStart.flatMap((g) => g.hooks.map((h) => h.command));
+    assert.equal(commands.length, 1, file);
+    assert.match(commands[0], /\/bd-prime\.mjs/, file);
+  }
 });
