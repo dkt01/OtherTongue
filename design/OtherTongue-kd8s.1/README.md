@@ -1,0 +1,273 @@
+# Blind audio review card and vulgar content warning: 3 options
+
+- **Bead:** OtherTongue-kd8s.1. The choice bead is OtherTongue-kd8s.2.
+- **Date:** 2026-12-13
+- **Status:** Options ready for the human to choose. The `accessibility` agent added its notes. See [Accessibility notes](#accessibility-notes). Private publishing of the options is still open, because the artifact tools were off. The human opens the local files.
+- **Inputs:** bead kd8s (epic), fx8t.33, fx8t.36, fx8t.32, 7yp1.14 and fx8t.10, the [chosen portal design](../OtherTongue-fx8t.9/README.md) (option B, as-is), [ADR-0009](../../docs/adr/0009-generated-audio-build-storage-and-pinning.md) section 3 rule 10, [ADR-0016](../../docs/adr/0016-native-speaker-review-portal.md), [ADR-0017](../../docs/adr/0017-render-audio-on-a-local-machine.md), and the listening list of bead 6l7.45 (on its branch).
+- **No real data.** All items are invented samples. The vulgar item has the ID `SAMPLE-V1`. An audio card shows no ID. No file holds a vulgar word, in Telugu or English.
+- **Telugu text.** తమ్ముడు, అమ్మ, అక్క and నువ్వు అంటే నాకు చాలా ఇష్టం come from `content/seed/raw/`. నమూనా పదం ("sample word") is the placeholder on the vulgar item. It does not come from the seed, and no native speaker has checked it.
+- **Warning text.** It is sample text. Bead 7yp1.14 writes the real text.
+- **Generated markup.** A script that is not in the repo makes the 3 HTML files. Nobody edits them by hand. The build copies the design, not the markup.
+
+## What the reviewer needs
+
+All rules of [fx8t.9](../OtherTongue-fx8t.9/README.md#what-the-reviewer-needs) stay. These rules are new. They apply to all 3 options.
+
+**Blind review**
+
+- A clip has a position number only, for example "Clip 3". No row ID, hash or repeat mark shows.
+- The card shows the Telugu text, because the reviewer judges if the voice says it. It shows no romanization and no English.
+- The queue row shows the position number only, not the text. So 2 rows with the same text do not look the same in the list.
+- No duration, time counter or waveform shows. Each of these can show that 2 clips are the same.
+- The server puts the clips in random order. It never puts the 2 clips of a repeat pair next to each other.
+- A group of 2 clips ("approve at most one") is the only link between clips that the screen shows.
+
+**Play**
+
+- Nothing plays by itself. The clip comes from the server. The portal never uses device speech.
+- The play button shows the state: loading, Play, Stop, Play again, Retry, or not loaded and offline.
+- The questions are not ready until the clip has played one time to the end. Skip and Not sure are always ready.
+- The live region stays silent while a clip plays.
+
+**Answers**
+
+- No score, wrong-sound answer or verdict is chosen at the start.
+- An approve needs both scores and the wrong-sound answer. A "not approve" needs no score.
+- The portal never shows `-`, batch rules or approval bars to the reviewer.
+- The status in the header is Sending, Sent, or "Not sent. Try again" (ADR-0016 section 7).
+
+**Already built into the mockups** (from the accessibility notes of fx8t.9):
+
+- One live region for each screen. An alert only for "Not sent".
+- Native radio groups with a `legend`. The chosen answer has a check icon and a thick border.
+- Play buttons and scales have names with the position number only, for example "Play clip 3" and "Correct sounds, clip 3, 1 to 5".
+- The open item is a disclosure (`aria-expanded`), and the queue is a list.
+- "Not sent. Try again" is a button. The header wraps at 320 px.
+- `scroll-padding-top` for the sticky row, and rules for short screens, reduced motion, more contrast and forced colors.
+- No single-letter shortcuts.
+
+The build must also do these things, which a static mockup cannot show:
+
+- Move focus to the heading of the next item after Save, Skip or a verdict.
+- Use `h1` for the item heading and give each route a `<title>`. The mockups use lower heading levels, because one page holds 64 frames.
+- Put the wrong-sound answers and the verdict answers in random order, as the fx8t.9 rule says. The scales stay 1 to 5.
+
+## How to open
+
+Open a file in a browser. Each file is static, self-contained and works with no network. Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. Phone frames are 360 by 780 px. Desktop frames are 960 by 680 px. A frame scrolls. Where a frame says "Scrolled down", it shows the lower part of the card. The radio buttons can be tapped. No other control does anything, and there is no sound. The 3 files have the same screen numbers.
+
+| File | Option |
+|---|---|
+| [option-a.html](option-a.html) | A: One full card, move the approval |
+| [option-b.html](option-b.html) | B: Verdict first, pick one in a group |
+| [option-c.html](option-c.html) | C: Player bar, verdict saves, approve locks |
+
+**Checks run** (Playwright, Chromium):
+
+- Phone frames at 360 px and 320 px wide, and desktop frames: no horizontal overflow in the 64 frames of each file.
+- All buttons, links, radio buttons and summaries in view are 48 by 48 px or more. The controls inside a closed "Scores" section were not measured. They are the same components as the open ones.
+- The warning and its 3 actions fit with no scroll at 320 by 640 and 320 by 568.
+- The files make no network request.
+
+**Not checked:** screen readers, a real phone, keyboard-only use, forced colors, 200 % text, text spacing, contrast of the new parts, and the shape of the Telugu glyphs.
+
+## Screen list
+
+| # | Screen |
+|---|---|
+| 1 | Queue with audio clips and a group with a warning |
+| 2 | Audio card: the clip is loading |
+| 3 | Audio card: playing |
+| 4 | Audio card: played, answers chosen |
+| 5 | Audio card: not approve, with no scores |
+| 6 | Audio card: approve with answers missing |
+| 7 | Audio card: the clip did not load (Retry) |
+| 8 | Audio card: offline (clip not loaded, and clip loaded) |
+| 9 | A group of 2 clips: approve at most one |
+| 10 | A group: the second approve |
+| 11 | After a save or a skip: Undo |
+| 12 | An answer is not sent |
+| 13 | Content warning before vulgar items |
+| 14 | Vulgar item: skip and do not include |
+| 15 | Turn off vulgar items: confirm |
+| 16 | After Skip group, or after turn off |
+
+## Comparison
+
+| | [A: Full card](option-a.html) | [B: Verdict first](option-b.html) | [C: Player bar](option-c.html) |
+|---|---|---|---|
+| Order on the card | Play, scores, wrong sound, verdict | Play, verdict, then scores | Play (bottom), scores, verdict (bottom) |
+| How a clip is saved | **Save and open next** | **Save and open next** | A tap on the verdict |
+| Where Play is | In the card | In the card | In a bar at the bottom |
+| Taps to approve one clip, with Play | 6 | 6 | 5 |
+| Taps to not approve, with Play | 3 | 3 | 2 |
+| A second approve in a group | Not taken. Move it or keep the first. | Not possible: one single choice | Locked until the first is removed |
+| Warning | Opens in place in the queue | Full screen | In the queue list, group closed |
+| Do not include | In the sticky row | Below the choices | In the bottom bar |
+| Long page | Longest | Short until Approve | Short, but 2 fixed areas |
+| Risk of a wrong tap | Low | Low | Medium to high |
+
+## Option A: One full card, move the approval
+
+**Idea:** All questions for a clip are on one card, and nothing is saved before Save.
+
+**Strengths:**
+
+- The order is the same as in the email listening list: scores, wrong sound, verdict. The reviewer scores before the verdict.
+- A save step stops a wrong tap from becoming an answer.
+- It is the closest to the chosen option B and to one simple page for each item. It is the cheapest to build and to test.
+
+**Weaknesses:**
+
+- The card is long. On a phone, the verdict and Save are below the fold.
+- A group of 2 clips is very long, and the reviewer must scroll between the clips to compare them.
+- The question "move the approval?" is one more step to read.
+
+**Suits:** A reviewer who works with care and wants one fixed order.
+
+## Option B: Verdict first, pick one in a group
+
+**Idea:** Choose the verdict first; the scores show only when they are needed.
+
+**Strengths:**
+
+- A "not approve" is short: Play, Not approve, Save.
+- A group is one question, "Which clip do you approve?". Two approvals are not possible. A tap on the other clip moves the approval.
+- The full-screen warning shows nothing else. It is the clearest place to stop.
+
+**Weaknesses:**
+
+- The verdict comes before the scores, so the scores can follow the verdict. That can weaken the rating data.
+- The page grows after Approve. A screen reader user must learn that new questions appeared.
+- A group has a different model from a single clip. The full screen also leaves the queue style of option B.
+
+**Suits:** A reviewer who knows at once if a clip is good.
+
+## Option C: Player bar, verdict saves, approve locks
+
+**Idea:** Play and the verdict stay under the thumb, and a tap on the verdict saves.
+
+**Strengths:**
+
+- Play and replay are always in reach. In a group, the reviewer can compare 2 clips with 2 buttons side by side.
+- It needs the fewest taps.
+- The warning is in the queue. The reviewer can skip the group without opening it.
+
+**Weaknesses:**
+
+- A wrong tap saves a verdict. Undo is the only safety. The 2 save buttons need a fixed order, which is against the random-order rule.
+- The sticky row at the top and the bar at the bottom leave a small area for the scales, on a short phone or with large text.
+- The locked Approve button needs a second action to move an approval. The warning takes most of the narrow queue column on desktop.
+
+**Suits:** A reviewer who does many clips in short visits and uses one hand.
+
+## Recommendation
+
+Choose **option A**, with the group choice of option B.
+
+Why:
+
+- **Better rating data.** Scores come before the verdict, in the same order as the listening list. The noise check compares scores, so their quality matters.
+- **The save step.** An approve or a reject is important. ADR-0009 treats a "not approve" as a reject of the clip.
+- **The group choice of B.** It is the only design where a second approve cannot happen. It needs no error message and no lock. It replaces the per-clip verdicts of A on screens 9 and 10. It adds little work.
+- **The warning of A.** It keeps the queue style, and it fits at 320 by 568. The space left is small (13 px), so the text of 7yp1.14 must be about 35 words or fewer.
+
+If the human wants the fewest taps, choose C and add a confirm setting.
+
+## Open points for the human
+
+These points need a decision. Most of them go to the ADR-0009 amendment (bead fx8t.31).
+
+| # | Point | What the mockups do |
+|---|---|---|
+| 1 | ADR-0016 section 7 says online only, with no prefetch and no Cache Storage. Bead fx8t.33 says prefetch 5 clips into Cache Storage. | Screen 8 shows both: a loaded clip and a clip that is not loaded. |
+| 2 | Option B shows "Saved on phone". ADR-0016 keeps no answer on the device. | They use Sending, Sent and Not sent. |
+| 3 | The text shows that 2 clips say the same words. So a repeat pair is not fully hidden. ADR-0009 does not say if the list shows text. The tool of 6l7.45 shows it. | The text shows only in the open item. |
+| 4 | In My answers, the reviewer can change old scores. That can defeat the repeat-pair check. | Not drawn. Proposal: after Undo time, a clip answer is read-only. |
+| 5 | An audio row has no "Not sure" state. Both Not sure and Skip give `-`. | Both buttons stay, as in option B. |
+| 6 | Answers are append-only. No route removes one. So Undo cannot make a clip unanswered again. | Undo opens the item again. The last answer stays until a new one. This also applies to option B for text items. |
+| 7 | An approve with a low score or a wrong sound becomes a reject (ADR-0009 standing verdict). Should the card say so before Save? | It says nothing, as the listening list does. |
+| 8 | In a group, a clip that is "not approve" gets a reject. A reviewer who likes both clips must still reject one. | B says "Clip 6 is saved as Not approve". |
+| 9 | The reviewer can turn vulgar items off. Only the admin can turn them on (bead fx8t.35). | A confirm step (screen 15), not Undo. |
+| 10 | No document says what a "group of vulgar items" is, or which value "do not include" stores. | A group is the vulgar items that follow each other in one batch. |
+| 11 | A screen reader can speak the Telugu text with a device voice before the reviewer plays the clip. | The text is not part of a button name. Test with TalkBack. |
+
+## Accessibility notes
+
+Reviewer: `accessibility` agent, 2026-12-13. Method: the agent read the DOM and CSS of the 3 files. It calculated contrast and color vision numbers. It ran its own Playwright (Chromium) scripts on the phone frames: 360 and 320 px, root font size 200 %, forced colors and text spacing. No screen reader ran. The base notes of [fx8t.9](../OtherTongue-fx8t.9/README.md#accessibility-notes) still apply. This section gives only what is new. The mockups are not changed for these findings. The build of the chosen option fixes them.
+
+**Result: no blocker, 7 majors.** 3 majors apply to all options. 4 apply to option C only. A keyboard or screen reader user can finish each option, if the build fixes the findings.
+
+### What is good
+
+- No accessible name, title or announcement shows a row ID or a hash of a clip, or that 2 clips are the same. No vulgar word appears. `SAMPLE-V1` shows only on the meaning item, not on a clip.
+- Play buttons and scales name the clip number. The ends of each scale are in the radio names ("1 (wrong)", "5 (real person)").
+- Each state has text or shape, not only color. A chosen answer has a check icon and a thick border. A control that is not ready has a dashed border. Forced colors keeps both.
+- The smallest new contrast is 3.96 in light and 3.76 in dark (button border in the open item header, needs 3). New text is 6.1 or more. Warning text is 7.8 or more. Borders of the warning, rule and alert boxes pass.
+- With color vision deficiency, the yellow warning and the red error backgrounds become close (difference 23 falls to 7 to 11). Their icons and words differ. Keep them.
+- The agent found no target under 48 px in the frames that it measured. No text was clipped with text spacing overrides or at 320 px and 100 % text.
+
+### Findings for all 3 options
+
+- [MAJOR] option-a.html:1471 (B:1439, C:1521): the name of the focused Play button changes to "Stop clip 3" when the clip starts. TalkBack and NVDA can speak this over the start of the clip, and can lower the clip volume. The reviewer can then score a good clip as wrong. Fix: keep one button element and the name "Play clip 3" during playback. A press plays the clip again from the start. Show "Playing" as plain text outside the live region. If the build needs Stop, make it a separate button.
+- [MAJOR] option-a.html:2576 (B:2429, C:2584): some actions remove the focused control ("Approve clip 6 instead", "Keep clip 5", "Move back", "Remove approval from clip 5", "Show the items", "Keep them on", "Turn off", "Open the group again"). The build list covers only Save, Skip and verdict (WCAG 2.4.3). Fix: move focus to the verdict group that changed, or to the new heading. When "Turn off vulgar items?" opens, move focus to its heading. "Keep them on" returns focus to the link that opened it.
+- [MAJOR] option-a.html:653: at 320 by 640 px and 200 % text, the sticky item header is 126 px for one clip and up to 217 px for a group, in a 435 px scroll area. On the vulgar item it is 252 px in A and 182 px in B and C. `scroll-padding-top` is 120 px, so a focused control can be fully under the header (WCAG 2.4.11, 1.4.10). Fix: make the header static on short screens or with large text, or set `scroll-padding-top` from the real header height.
+- [MINOR] Questions that are not ready use `aria-disabled` on native radios. A browser still selects them, and the reason is not linked to them. Fix: block the change from click and keys, and add `aria-describedby` to each group.
+- [MINOR] option-a.html:2363 (C:2415): "Approve at most one" is plain text. A user who moves by controls misses it until a second approve. Fix: link it with `aria-describedby` to each verdict control of the group.
+- [MINOR] "Loading clip 3" is announced, but "ready" is not. The end of a clip unlocks the questions without a message. Fix: announce "Clip 3 is ready" and, after the clip ends, "You can answer now".
+- [MINOR] option-a.html:2198 (B:2090, C:2248): the offline banner says "Connect, then tap Play", but Play stays not ready. Fix: make Play ready when the connection returns, or show Retry. Announce the change.
+- [MINOR] At 200 % text, తమ్ముడు breaks into 2 lines (తమ్ము and డు), which can read as 2 words. Fix: limit the large Telugu size so that one word fits on one line at 320 px.
+- [MINOR] One hidden element is `role="status"` on most screens and `role="alert"` on screen 12. A role that changes is not reliable. Fix: keep 2 regions, one of each.
+- [MINOR] Build rule: loading and media metadata can show a repeat. Do not use native `audio` controls, because they speak the duration. Set no media session title with an ID. Serve each clip by position with `Cache-Control: no-store`, or load all clips in the same way, so a repeat does not load faster.
+- [MINOR] A deaf or hard-of-hearing person cannot judge audio. A weak speaker, silent mode or a Bluetooth delay can make a good clip sound wrong. Fix: ask before the first audio batch if the reviewer can hear the clips well. Add one help line: "No sound, or the start is cut off? Check the volume and play again. If you are not sure, tap Not sure." Skip and Not sure stay ready, with no penalty text.
+
+### Option A: One full card
+
+- One fixed set of questions. Nothing appears or moves when an answer changes. This is the most predictable page for a screen reader.
+- [MINOR] option-a.html:2576: a second Approve is not taken, and "Approve clip 6 instead" changes clip 5 off screen. Fix: end the message with "Two buttons follow". After the move, announce "Clip 6 approved. Clip 5 is now Not approve".
+- [MINOR] option-a.html:2347: a group is 8 question groups and a long scroll. Fix: keep the "Clip 5" and "Clip 6" headings, or use the group choice of B.
+- [MINOR] option-a.html:3077: "Do not include" is 8 px from Skip in the sticky row. A tremor can hit it. Fix: use the place in B, below the choices. Keep Undo.
+
+### Option B: Verdict first
+
+- A "not approve" needs the fewest questions. The group is one native radio question. The full-screen warning shows nothing else.
+- [MINOR] option-b.html:2411: in the group question, each arrow key press moves the approval, swaps the score sections and announces a change (WCAG 3.2.2). Fix: keep the order "scores for clip 5, scores for clip 6" at all times. Only the "you can leave this out" state changes. Announce the move once, after the user stops.
+- [MINOR] option-b.html:1543: "Approve" adds 3 questions with no message. Fix: announce "3 questions added" and link the sentence "If you approve..." to the verdict group.
+- [MINOR] option-b.html:2207: "Clip 6 is saved as Not approve" shows before Save. It tells the reviewer that the answer is already saved. Fix: "will be saved as".
+- [MINOR] option-b.html:2831: the full-screen warning replaces the page. Fix: move focus to its heading, not to "Show the items".
+
+### Option C: Player bar
+
+- [MAJOR] option-c.html:1010: the player bar is after `main` and after all other queue rows. A screen reader or keyboard user must pass each remaining clip to reach Play, which they need first, and then go back (WCAG 2.4.3, 1.3.2). Fix: put the bar in the DOM inside the open item, after the Telugu text, and position it at the bottom with CSS. Put Play above the scales, so the visual order and the focus order agree.
+- [MAJOR] option-c.html:1010: at 320 by 640 px and 200 % text, the bar is 345 to 435 px. The scroll area is 90 px after Play, 48 px while loading and 28 px in a group. The verdict buttons are cut off. The short-screen rule at line 1080 does nothing, because `.dock` is not positioned. Fix: with large text or a short screen, put the bar in the scroll area.
+- [MAJOR] option-c.html:1643: a tap on a verdict saves. "Not approve" rejects a clip, and Undo is at the top of the next card. TalkBack, tremor and switch users can save a wrong answer (WCAG 3.3.4). Fix: add a Save step as in A.
+- [MAJOR] option-c.html:2399: in a group, a radio pair in the card selects which clip the bar saves. The pair can scroll out of view. Buttons are named "Approve 6". The bar has one status line, so the lock text replaces the loading, playing or failed state of each clip. Fix: give each clip its own section with Play, state and verdict. Use the full name "Approve clip 6".
+- [MINOR] option-c.html:3011: the closed group reads 3 rows "hidden". Fix: replace them with the count in the warning text.
+- [MINOR] option-c.html:3105: Skip and "Do not include" are side by side under the thumb. Fix: as for A.
+- [MINOR] option-c.html:1643: each legend is long ("Correct sounds (1 wrong, 5 perfect), clip 3, 1 to 5") and repeats the radio names. Fix: keep the hint as a description, not in the legend.
+
+### Cognitive load
+
+|                            | A                  | B                | C                          |
+| -------------------------- | ------------------ | ---------------- | -------------------------- |
+| New content after a choice | None               | Scores appear    | The card changes and saves |
+| Group of 2                 | Long, 8 questions  | 3 numbered steps | 2 places to watch, lock    |
+| Cost of a wrong tap        | Low                | Low              | High                       |
+
+### Order
+
+1. **Option A: best.** It is the most predictable, and it has a save step.
+2. **Option B: close second.** It is shorter and has the better group question. Its page changes need messages.
+3. **Option C.** It needs a new focus order, a new layout for large text and a save step.
+
+The agent agrees with the design recommendation: option A with the group choice of B. Also take the place of "Do not include" from B. Then fix the B finding about arrow keys (option-b.html:2411).
+
+### Not tested
+
+- TalkBack on Android 13 and NVDA on Windows 11: speech over the clip, volume lowering, the live regions, and speech of the Telugu text before Play.
+- Keyboard-only use in Chrome and Firefox. The controls in the mockups do nothing, so focus moves were not tested.
+- Real browser zoom, a real phone with large system text, landscape and short-screen media queries. The 200 % result comes from a root font size in a resized mockup frame.
+- `prefers-reduced-motion` and `prefers-contrast` (rules exist, not rendered). Forced colors on Windows (Chromium emulation only, on some screens).
+- Telugu glyph shapes by a native reader. Play states of a group that the mockups do not draw.
+- axe-core. `qa` writes automated TalkBack, NVDA and Playwright tests with the label `accessibility` at build time: play, answer, second approve, move approval, Undo, offline and warning.
+- VoiceOver, JAWS and braille are advisory and were not tested.
