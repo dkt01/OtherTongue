@@ -31,6 +31,7 @@ debug = "line-tables-only"
 debug = false
 
 # Without optimization, one password hash takes about 1 s. The tests make many hashes.
+# argon2 uses blake2, so both are optimized.
 [profile.dev.package.argon2]
 opt-level = 3
 

@@ -91,10 +91,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # the app build number counts the commits (docs/building.md)
-      # The Compose test builds the API image. This build runs beside the next steps, and BuildKit
-      # gives its layers to the build of the Compose test. If it fails, that build shows the error.
+      # The Compose test builds the API image. This step starts that build early and does not wait
+      # for it, so the Compose test may reuse its layers. If it fails, the Compose test shows the error.
       - name: Start the API image build for the Compose test
-        run: nohup docker build -f apps/api/Dockerfile . >"$RUNNER_TEMP/api-build.log" 2>&1 &
+        run: nohup docker build -f apps/api/Dockerfile . >/dev/null 2>&1 &
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -150,7 +150,7 @@ jobs:
           # GitHub allows a re-run for 30 days (ADR-0014 section 5, rule 8).
           retention-days: 30
 
-  # Apart from the Caddy image, so that the two run at the same time.
+  # Separate from the Caddy image, so that the two run at the same time.
   infra-tests:
     name: Certificate and backup tests
     needs: release-check
@@ -419,12 +419,13 @@ jobs:
         with:
           command: check advisories licenses bans sources
 
-  # Apart from the other web checks, because the tests take most of the time.
+  # Separate from the other web checks, because the tests take most of the time.
   web-test:
     name: Web tests
     needs: release-check
     if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -442,6 +443,7 @@ jobs:
     needs: release-check
     if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -579,6 +581,7 @@ jobs:
       - run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # Keeps the cache key of the old `e2e` job.
           shared-key: e2e
           # Only main saves, so that pull requests do not fill the 10 GB cache.
           save-if: ${{ github.ref == 'refs/heads/main' }}

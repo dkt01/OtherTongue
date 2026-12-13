@@ -105,7 +105,7 @@ export OT_TEST_SMTP_HOST=127.0.0.1   # for cargo test
 
 Without `OT_TEST_SMTP_HOST`, the Mailpit tests print `SKIPPED` and pass on your machine. When `CI` is set, they fail instead. The port variables are in [configuration.md](configuration.md#development-and-tests).
 
-CI runs Mailpit as a service container of the `rust` job and the `e2e` job. All other mail tests (limits, retries, logs) use a fake transport and need nothing.
+CI runs Mailpit as a service container of the `Rust tests` job and the `End-to-end real API` job. All other mail tests (limits, retries, logs) use a fake transport and need nothing.
 
 ## Build number
 
@@ -159,7 +159,7 @@ npm run generate -w packages/api-client
 npm run check:generated -w packages/api-client
 ```
 
-CI generates the client in the `Rust (fmt, clippy, test)` job. The job fails if the result differs from the committed files. Before this check, the job saves `openapi.json` and `src/generated/` in the artifact `api-client`. CI keeps the artifact for 7 days, or for 30 days in a [release run](#release-runs). If only this check fails, you can copy the files from the artifact and commit them.
+CI generates the client in the `Rust checks (fmt, clippy, API)` job. The job fails if the result differs from the committed files. Before this check, the job saves `openapi.json` and `src/generated/` in the artifact `api-client`. CI keeps the artifact for 7 days, or for 30 days in a [release run](#release-runs). If only this check fails, you can copy the files from the artifact and commit them.
 
 Dependabot changes the version of the generator, but it does not generate the client again. Then the check fails if the output changes. To correct this, run `npm run generate -w packages/api-client` on the branch and commit the result. This command reads the committed `openapi.json`, so it needs no API.
 
@@ -988,7 +988,7 @@ One more workflow, `Publish voice check page`, is not a check. A person starts i
 
 The branch ruleset of `main` requires 7 checks: `Rust (fmt, clippy, test)`, `Rust dependencies (cargo-deny)`, `Secret scan (gitleaks)`, `Web (format, lint, check, test, build)`, `Content (schema, validate)`, `Caddyfile (validate, format)` and `End-to-end (Playwright, axe, TTI)`.
 
-On a pull request the job works out the base as the first parent of the merge commit. In a release run the base is the parent of the tagged commit. On a push to `main` the base is the commit before the push. The job fails on a first push, because no commit comes before it. It also fails if that commit is not an ancestor of `HEAD`, for example after a force push.
+On a pull request, the `Content (schema, validate)` job works out the base as the first parent of the merge commit. In a release run the base is the parent of the tagged commit. On a push to `main` the base is the commit before the push. The job fails on a first push, because no commit comes before it. It also fails if that commit is not an ancestor of `HEAD`, for example after a force push.
 
 The job gives that commit to the validator (`--base`) and to the pack version check.
 
@@ -1018,7 +1018,7 @@ Rules for `ci.yml`:
 - A new Playwright project must run in a shard job or in the timing job. `npm run test:release` checks this.
 - The shards use `--fully-parallel`, so the tests of one file can run in different shards. To run one part on your machine, use `npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=1/5`.
 - Only a run on `main` saves the Rust caches, because the repository can keep only 10 GB of caches. A pull request reads them. After a change to `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, the runs of that pull request are slower.
-- `Caddy image (amd64)` starts the API image build early, beside the web build. The Compose test then uses its layers.
+- `Caddy image (amd64)` starts the API image build early, beside the web build. The step does not wait for that build. The Compose test may reuse its layers.
 - `Cargo.toml` compiles `argon2` and `blake2` optimized in development and test builds. Without this, the tests with password hashes take much longer.
 - The free GitHub plan runs at most 20 jobs at the same time. One run uses up to 19 at the same time, so runs of two pull requests can wait for each other.
 
