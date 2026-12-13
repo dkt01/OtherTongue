@@ -16,13 +16,13 @@
       "source": "te-src-eemaata-sakri",
       "locator": "Narration: what must happen today",
       "supports": ["existence", "meaning", "form"],
-      "note": "Meaning read from the story context."
+      "note": "Meaning inferred by the agent from the story context."
     },
     {
       "source": "te-src-eemaata-time-terrorists",
       "locator": "Story dialogue: a birthday is today",
       "supports": ["existence", "meaning", "form"],
-      "note": "Meaning read from the story context."
+      "note": "Meaning inferred by the agent from the story context."
     },
     {
       "source": "te-src-ling-conversation",
@@ -32,7 +32,7 @@
     }
   ],
   "questions": ["pending-wrd-ivaala-register"],
-  "note": "Core entry list WRD-26. Seen 6 times as a separate word in five Eemaata stories of December 2026. The meaning today comes from the story contexts, with the Ling page as a backup source only. The telugu.cc phrases page gives ఈరోజు for today. ఈ రోజు is the written equivalent (core entry list). No cited source labels the register.",
+  "note": "Core entry list WRD-26. Seen 6 times as a separate word in five Eemaata stories of December 2026. The meaning today is agent inference from the story contexts. The Ling page is a backup source only. ఈ రోజు is the written equivalent (core entry list). No cited source labels the register.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",

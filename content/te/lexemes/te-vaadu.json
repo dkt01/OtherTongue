@@ -6,7 +6,7 @@
   "script": "వాడు",
   "romanization_iso15919": "vāḍu",
   "romanization_casual": ["vaadu", "vadu"],
-  "gloss_en": ["he (informal)", "that man (informal)"],
+  "gloss_en": ["he (informal, can be rude)", "that man (informal, can be rude)"],
   "part_of_speech": "pronoun",
   "register": "colloquial",
   "regions": [],
@@ -37,13 +37,18 @@
     }
   ],
   "questions": ["pending-wrd-vaadu-rude"],
-  "note": "Core entry list WRD-04. Seen 4 times as a separate word in five Eemaata stories of December 2026. It can be rude to an elder (core entry list, no source). Wiktionary puts అతను (slightly formal) above it in formality.",
+  "note": "Core entry list WRD-04. Seen 4 times as a separate word in five Eemaata stories of December 2026. It can be rude to an elder (core entry list, no source). Its Wiktionary pronoun table ranks వాడు as the most informal word for a man and puts అతను (slightly formal) above it.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
-    "reopened": []
+    "reopened": [
+      {
+        "aspect": "meaning",
+        "revision": 2
+      }
+    ]
   },
   "revision": 2
 }

@@ -16,7 +16,8 @@
     {
       "source": "te-src-wikt-meeru",
       "locator": "Telugu entry",
-      "supports": ["existence", "form"]
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The page glosses it as you. Its pronoun table gives it as high formality."
     },
     {
       "source": "te-src-eemaata-four-flowers",
@@ -35,7 +36,7 @@
       "note": "The page calls it respectful, and also the plural you."
     }
   ],
-  "note": "Core entry list WRD-03. Seen 7 times as a separate word in five Eemaata stories of December 2026. The telugu.cc course gives it as the respectful you, also used for more than one person. The Wiktionary page glosses it only as you.",
+  "note": "Core entry list WRD-03. Seen 7 times as a separate word in five Eemaata stories of December 2026. The telugu.cc course gives it as the respectful you, also used for more than one person. The Wiktionary page glosses it as you, and its pronoun table gives it as high formality.",
   "verification": {
     "state": "agent-checked",
     "reviewer": "linguist",
