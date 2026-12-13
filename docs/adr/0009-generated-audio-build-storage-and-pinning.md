@@ -250,6 +250,7 @@ An audio key names one recipe: the inputs that make one clip.
 7. **Live stores files.** A `stores/` file lists every asset of its release in `assets` (rule 3): masters, renditions and Sigstore bundles (section 7.8). A `stores/` file with `replaced_by: null` is live. Every SHA-256 that an entry uses is in at least one live `stores/` file. A SHA-256 can be in more than one live `stores/` file, and a `stores/` file can list a SHA-256 that no entry uses (for example, after the same key was rendered in two PRs, section 6, rule 12). The weekly check job and the pack build accept any live location. The NAS mirror downloads every asset of every live `stores/` file. This keeps the mirror simple, and the extra files are small.
    - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 2, rule 3: a release holds masters and renditions only. No Sigstore bundles exist.
 8. **One master, one entry.** A master SHA-256 is in at most one entry. The validator rejects a second entry with the same master SHA-256. So a hand-written entry cannot point at the attested files of another key.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 2, rule 2: nothing is attested. This rule stays: it still stops two entries with one master.
 9. **`reviewer`** is a role ID from `content/reviewers.json` ([ADR-0008](0008-content-schema.md), section "Reviewer role IDs"), never a name ([ADR-0007](0007-content-licence-and-source-use.md) section 5).
 10. **Audio batch files.** `batch` is the name of a batch file in `content/review/`, without `.md` (the ADR-0008 evidence form). ADR-0008 batch file rules 1 to 5 and 7 apply to audio batches (X11). This rule adds what is particular to audio:
     - **Header lines.** Before the first table, the file has these lines, once each, in this order: `**Batch:** A<n>`, `**Reviewer:** <role ID>`, `**Bars:** correct=<c> natural=<m>`, `**Pair floor:** <f>` and `**Noise:** <p>/<q>`. For example: `**Bars:** correct=4 natural=3`, `**Pair floor:** 3`, `**Noise:** 2/3`. They hold the values of ADR-0006 D4 that were in force when the batch was made: the approval bars, the number of repeat pairs, and the noise threshold (section 6, rule 8). `<c>` and `<m>` are integers from 1 to 5. `<f>` is an integer from 1 to 99. `<p>` and `<q>` are integers from 1 to 99 with `<p>` at most `<q>`. Wrong sound must always be `no` for an approval, so it is not a header value. The header lines are part of the frozen file (ADR-0008 batch file rule 1, X13). The validator checks them in these ways:
@@ -310,7 +311,7 @@ An audio key names one recipe: the inputs that make one clip.
    6. No content refers to an entry with status `superseded` or `withdrawn`. No `requests.json` item matches the recipe of an entry with status `rejected`, `superseded` or `withdrawn` (equal `text`, `tts_text`, `seed` and `preset`). A holder that holds the key of a `rejected` entry on the head also held it on the base. So a `rejected` recipe is never asked for again. Only a new seed, preset or `tts_text` gives a new key.
    7. No file with one of these extensions exists outside `spikes/`: `.opus`, `.ogg`, `.oga`, `.flac`, `.wav`, `.mp3`, `.m4a`, `.mp4`, `.aac`, `.webm` (D1).
    8. **Stores files.** For each new or changed **live** `stores/` file: its release exists, is published and immutable, and the names and sizes of its assets equal the `assets` list of that `stores/` file (section 3, rule 7). For a `stores/` file that changes from live to replaced: `replaced_by` names a live `stores/` file whose `assets` hold every SHA-256 of the old file. The validator does not look for the lost release.
-      - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rule 1: the release also has `immutable: true`, and each asset `digest` equals `sha256:` plus its SHA-256.
+      - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rules 1 and 3: the release also has `immutable: true`, each asset `digest` equals `sha256:` plus its SHA-256, and each asset name has a strict form. CI also runs the format check on each asset of a new live `stores/` file.
    9. **Provenance.** For each new or changed entry: the file attestations and an entry statement verify (section 7.8, rule 4). A failure is an error.
       - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rule 2: this rule drops.
    10. **Approved audio is bound to its text.** For each text group, at most one entry is `approved`. (The validator compares `recipe.text` after the removal of ZWNJ and ZWJ.) If such an entry exists on the head, every holder of the group holds that entry's key. An empty `audio`, another key, a changed `tts_text`, or a deleted and re-added holder all fail this rule. Only the `superseded` or `withdrawn` mark on that entry frees the text. This rule does not depend on holder identity, so two PRs in a row cannot go around it.
@@ -319,6 +320,7 @@ An audio key names one recipe: the inputs that make one clip.
    13. **Status of an unreviewed entry.** An entry with no review record has the status that its screening verdict gives: `null` gives `generated`, `removed` gives `screen-failed`, `borderline` gives `screen-borderline`, and `pass` gives `screened`. `screening` is attested (section 7.8), so a hand edit of either field fails.
        - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 2, rule 2: nothing is attested, so this rule is a consistency check only. A hand edit of both fields passes.
    14. **Allowed kinds.** `kind` is `tts`. The validator rejects every other value, `recording` too (section 6, rule 9), before it runs rule 4.8.9.
+       - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rule 2: rule 4.8.9 drops. This rule stays.
    15. **Review records match the batch.** Each review record equals its batch row (section 3, rule 10). Its `date` is only checked for form (a real calendar date, `YYYY-MM-DD`). Each pair of `batch` and `item` is used by at most one record in the whole manifest.
    16. **One text, one key.** All holders of a text group have the same `script`, the same `tts_text` and the same `audio`. Reason: `tts_text` is on each holder, so without this rule two holders of one text could hold two keys, and rule 4.8.10 could never be met.
    17. **Supersede target.** `superseded_by` names an entry on the head with the same `language_id`, the same text group and at least one `approve` record (its status is `approved`, `superseded` or `withdrawn`). Reason: without this rule, a replace could free the text with a clip that no speaker heard. The target can change status later, so this rule does not ask for `approved`. Section 6, rule 3 asks for `approved` in the PR that sets the mark.
@@ -340,7 +342,7 @@ An audio key names one recipe: the inputs that make one clip.
    - Rule 4.8.9 verifies Sigstore bundles offline (section 7.8). It downloads the trusted root once for each run, and the files and bundles of each new or changed entry. These are public release asset downloads, not REST API calls. A failed download is an error.
    - Without a base, the validator skips the rules that need one: 4.8.8, 4.8.9, 4.8.11, 4.8.20, the base part of 4.8.6, and section 6 rules 1 to 3 and 14. It prints a notice. The pre-commit hook runs this way, with no network. All other rules need no base and no network. Rule 4.8.19 already catches the deletion of an entry that a batch row names, with no base.
    - CI runs every rule. Until the first publish job has run, rules 4.8.8 and 4.8.9 print a warning, not an error (section 13). The pack build runs every rule that needs no base on the whole manifest, and rule 4.8.9 on every shipped entry (section 10).
-   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rules 2 and 3: rule 4.8.9 and its downloads drop. Rule 4.8.8 reads the asset digests and downloads no asset.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rules 2 and 3: rule 4.8.9 drops, and its warning phase too. Rule 4.8.8 reads the asset digests. The content CI job downloads the assets of each new live `stores/` file for the format check only.
 10. **No silent change of verified items.** A change to `audio` alone does not change `revision` or the verification state of the item (X4). The review records of section 6 are the evidence for audio.
 
 ### 5. Storage: immutable GitHub releases
@@ -352,6 +354,7 @@ An audio key names one recipe: the inputs that make one clip.
 3. **Drafts.** The publish job uploads files to a draft and checks them. Then it publishes. A clean-up job deletes audio drafts that are older than 24 hours and that `github-actions[bot]` made. It never deletes a draft that a person made (for example, a restore draft, section 11).
    - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 3: the human makes every draft and compares the asset digests before publication. No clean-up job exists.
 4. **File names.** `<sha256>.flac` for masters, `<sha256>.<ext>` for renditions (for example `.webm`) and `<sha256>.sigstore.json` for bundles. The name is the hash of the file, so a file checks itself.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 2, rule 3: no bundles. Each name matches `^[a-f0-9]{64}\.(flac|webm)$` before any use in a path.
 5. **Limits.** Each file must be smaller than 2 GiB. GitHub sets no total size and no bandwidth limit for releases.
 6. **Public.** Release assets of a public repository are public. The text is already public on the PR branch, and the audio is CC BY-SA 4.0 content ([ADR-0007](0007-content-licence-and-source-use.md)). So public files disclose nothing new. Forks can get the files with no account.
 7. **Other releases.** The converted ASR model uses the tag `model-asr-te-<n>`. It cannot match the audio tag pattern, so no audio job touches it.
@@ -431,7 +434,7 @@ Rules 1 to 3 and 14 compare with the base branch. The other rules need no base, 
 
 ### 7. Render workflow
 
-[ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 9, C6 supersedes this section as a workflow. The local `tools/tts` container and the import tool keep rules 7.2.3 to 7.2.6, 7.4 step 1, the modes of 7.5, 7.6.1, 7.6.4, 7.6.5 and 7.6.7. Rule 7.6.6: the conversion runs on the local machine. Rule 7.7.3 stays. Rule 7.7.4 is replaced.
+[ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 9, C6 supersedes this section as a workflow. The local `tools/tts` container and the import tool keep rules 7.2.1, 7.2.3 to 7.2.6, the plan of 7.3, 7.4 step 1, the modes of 7.5 with no attestation step, 7.6.1, 7.6.4, 7.6.5 and 7.6.7. Rule 7.6.6: the conversion runs on the local machine. Rule 7.7.3 stays. Rule 7.7.4 is replaced.
 
 #### 7.1 Trigger and inputs
 
@@ -505,6 +508,8 @@ If a new key gives a master SHA-256 that an entry already has, step 1 rejects th
 3. **Screen-only mode.** The `render` job reads the `generated` entries on the PR head and does the entry check (rule 2). It gets each master and rendition by hash, checks the SHA-256 values, and runs the screening step. It does not run the TTS model. The `publish` job makes no audio files. Its step 1 checks: each entry exists on the PR head with status `generated` and `screening: null`; only `screening` and `status` change; the new status agrees with the verdict; `reviews` stays byte-identical. Then it attests one entry statement for the entries of the run. It puts the bundle in a small release that holds only bundles, with a `stores/` file (7.4 steps 3 to 7). Then it commits and pushes (steps 8 and 9).
 4. **Add-rendition mode.** For a new encoding profile (section 2, rule 4). The `render` job skips an entry that already has a rendition for the current profile. It does the entry check (rule 2) for each other entry. It makes the rendition from the master. It runs the encoded-file check of ADR-0006 D7 rule 2 on it. It does not publish a rendition that fails. It lists that entry in the job summary for the ladder. The `publish` job runs the steps of 7.4. Its step 1 checks: the PR head is the last known head; each entry exists on the PR head and has no rendition for the current profile on `main`; only `renditions` grows; the existing renditions, `reviews` and the rest of the entry stay byte-identical. It attests the new files and one entry statement.
 
+[ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 1, rule 8: the local tool runs these modes with no attestation step. The entry check of rule 2 keeps its first two items. A screen-only import makes no release.
+
 #### 7.6 Supply chain
 
 1. Install Python packages with `pip install --require-hashes` from a lock file on `main`. The lock file pins the versions of ADR-0006 D1.
@@ -554,7 +559,7 @@ If a new key gives a master SHA-256 that an entry already has, step 1 rejects th
 
 Permissions are set for each job, not for each step.
 
-[ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) sections 1, 3 and 6: no `audio-render` environment, no GitHub secret, no restore workflow, no clean-up jobs and no `audio-*` tag ruleset. The Hugging Face token stays in the human's password manager and goes only to the local download step.
+[ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) sections 1, 3 and 6: no `audio-render` environment, no GitHub secret, no restore workflow, no clean-up jobs and no `audio-*` tag ruleset. The Hugging Face token stays in the human's password manager and goes only to the local download step. The rows "Secret", "Account", "Logs" and "Rotation" stay.
 
 | Item | Rule |
 |---|---|
@@ -577,6 +582,7 @@ Permissions are set for each job, not for each step.
 ### 10. Pack build
 
 1. For each audio holder in a pack, the build reads the key in `audio` and its entry. It first runs every validator rule that needs no base on the whole manifest (4.9). So it rejects a `kind` that is not `tts` (rule 4.8.14) before the provenance step.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rule 5: no provenance step. The build runs the format check on each shipped rendition.
 2. It picks the rendition for the pack's encoding profile. It skips entries whose status does not ship (section 6 and Q8). It ships a holder with no clip if no entry ships.
 3. It runs the full provenance check of 7.8 on every shipped entry and file. A failure stops the build.
    - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rule 5: this step drops. Only `approved` renditions ship.
@@ -600,9 +606,9 @@ Approved clips are the costly part. Each one holds the speaker's time, and the p
    - It accepts only an asset that a live `stores/` file lists. It checks each file against its own SHA-256 (also each bundle). It stops a download at 20 MB.
    - It never deletes a file of an approved entry.
    - The mirror folder goes into the off-NAS second copy (ADR-0005 section 5, row "Second copy"). The files are public, so encryption is not necessary.
-   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 6, rules 1 and 2: the human runs the mirror after each merged import or restore PR, with no daily timer. The review portal reads this copy.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 6, rules 1 and 2: the human runs the mirror after each merged import or restore PR, with no daily timer. The review portal reads this copy. The mirror runs as a non-root user and checks each asset name before it uses it in a path.
 4. **Model files.** ADR-0006 D1 rule 3 says to keep the model and tokenizer files of the pinned commits. Keep these files: the Parler files, the five `google/flan-t5-large` tokenizer files, the ASR files and the converted ASR safetensors file. Keep them in a separate NAS folder that is not shared on the network. Check them against the SHA-256 list in the profile on `main`. They go into the off-NAS copy. Never publish them. If AI4Bharat removes access (ADR-0006 RR3), the render workflow stops. A follow-up decision then gives it a private path to the kept copy. Approved clips are not affected.
-   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 6, rule 4: these files stay on the local machine only. The NAS keeps no copy.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 6, rule 4 and C12: these files stay on the local machine only, with no backup. The deployment host keeps no copy.
 5. **Check job.** A weekly CI job on `main` checks that every file in the live `stores/` files exists in its release with the correct size and SHA-256. If one is missing or wrong, the job fails and GitHub tells the owner.
    - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 4, rule 4: the job compares the asset digests and downloads no file.
 6. **Restore.** If a release is lost, do these steps:
@@ -666,6 +672,8 @@ Section 6, rule 8 (pairs and noise) is not a warning at any time. It decides whi
 | **A. File attestations and entry statements from the publish job, checked by CI and the pack build (chosen, Q8)** | A hand-made upload or a hand edit of the screening result fails. Works for restored files. No extra secret. | Two more permissions on the publish job. Depends on GitHub attestations and Sigstore. |
 | B. Ship only `approved` audio | No new mechanism. | The dictionary has less audio until the speaker catches up. Overrides ADR-0006 Q2. |
 | C. Trust the branch protection and review | Nothing to build. | A person with write access can make a release and an entry that pass CI. |
+
+[ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) chooses option B for v1 (its section 5).
 
 ### Manifest layout
 

@@ -69,6 +69,7 @@ Rules:
 1. Download the model and the five tokenizer files only from Hugging Face, at the pinned commits. Do not use other copies. For example, the AIKosh listing says MIT, not Apache-2.0. A different copy can have different files and different terms.
 2. Record the SHA-256 of each model file and each of the five tokenizer files after the first download. The generator checks the hashes before each run. If a hash is different, the generator stops.
 3. Keep the downloaded model files and tokenizer files. AI4Bharat can withdraw gate access at any time. Apache-2.0 section 2 grants a perpetual and irrevocable licence, so the kept copy stays usable. Keep the copy private to the maintainers. Do not publish it as a mirror. The pipeline ADR (bead OtherTongue-i3w.1) chooses where the copy is kept and how it is backed up.
+   - [ADR-0017](0017-render-audio-on-a-local-machine.md) (Proposed) section 9, C12: the copy is on the local machine only, with no backup.
 4. Do not change the pin, the library or the runtime versions without a new native rating. The PR that changes them must include the rating (D6, "New voice or new pin"). The change does not touch approved clips, because the build keeps their bytes (D3).
 5. The spike script loads the description tokenizer without a pin (`spikes/tts/generate.py`, `load_parler`). The production generator must pass the pinned commit.
 
