@@ -24,7 +24,7 @@ Work moves through these stations in this sequence:
 4. **Decompose** — `pm` makes child beads with dependencies. One bead must fit in one small PR.
 5. **Build** — a builder implements one bead in its own git worktree, with tests.
 6. **Verify** — CI must pass.
-7. **Review panel** — `code-quality`, `security`, `skeptic` and the related architect or domain reviewer review the PR. `accessibility` reviews every PR that changes UI, styles, design files, user-facing text, audio or fonts. A panel run after a fix round checks only the fix, with fewer reviewers (`/review-panel` section 2).
+7. **Review panel** — `skeptic` and the related architect or domain reviewers review the PR. `security` reviews the changes that `/review-panel` section 2 lists. `code-quality` reviews a PR with 50 or more changed lines that is not docs-only. On a smaller code PR, `skeptic` does its checks. `accessibility` reviews every PR that changes UI, styles, design files, user-facing text, audio or fonts. A panel run after a fix round checks only the fix, with fewer reviewers (`/review-panel` section 2).
 8. **Review Packet** — the builder writes the packet at the top of the PR.
 9. **Human merge** — only the human merges.
 

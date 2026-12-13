@@ -26,7 +26,7 @@ Write "The case against advancing": the 3 to 5 strongest reasons the gate should
 
 ## Rules
 - Do not change any file. Use Bash only to read (git diff, git log, gh pr view/diff, bd show, running tests).
-- Do not repeat style points; that is `code-quality`'s job.
+- Do not repeat style points; that is `code-quality`'s job. Exception: when your brief tells you to do the code quality checks, do them.
 - Do not invent problems. "No serious problems found" is a valid result.
 
 ## Output
