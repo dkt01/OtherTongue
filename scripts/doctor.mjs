@@ -1,7 +1,10 @@
 // Check the local development tools. Run: npm run doctor (or node scripts/doctor.mjs)
+// With --dispatch, print only the model line that /dispatch shows before a launch.
 // Works on Windows, macOS and Linux. Changes nothing.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 const win = process.platform === 'win32';
 
@@ -19,6 +22,50 @@ function satisfies(version, range) {
     const min = [Number(m[2]), Number(m[3]), Number(m[4])];
     return m[1] === '>=' ? cmp(v, min) >= 0 : v[0] === min[0] && cmp(v, min) >= 0;
   });
+}
+
+// The model and effort of the bead sessions that /dispatch starts (human decision 2026-12-13,
+// docs/factory.md section 6). The launch command in .claude/skills/dispatch/SKILL.md uses the same values.
+export const DISPATCH_PIN = { model: 'sonnet', effort: 'medium' };
+
+/** The report line that compares the pin with the user default of Claude Code. */
+export function dispatchLine(settings, env) {
+  const pin = `pins --model ${DISPATCH_PIN.model} --effort ${DISPATCH_PIN.effort}`;
+  const warn = (text) => `WARN ${'Dispatch'.padEnd(11)} ${pin}; ${text}`;
+  if (!settings) return warn('cannot read the user settings file');
+
+  // This variable is stronger than the --effort flag, so the pin has no effect on the effort.
+  const forced = env.CLAUDE_CODE_EFFORT_LEVEL ?? settings.env?.CLAUDE_CODE_EFFORT_LEVEL;
+  if (forced && forced !== DISPATCH_PIN.effort) {
+    return warn(`CLAUDE_CODE_EFFORT_LEVEL=${forced} overrides the pinned effort`);
+  }
+
+  const model = env.ANTHROPIC_MODEL ?? settings.model;
+  const isPinnedModel = new RegExp(`^(claude-)?${DISPATCH_PIN.model}(-[\\d-]+)?$`).test(
+    model ?? '',
+  );
+  // Claude Code saves the effort for each model in "modelSettings". The top-level "effortLevel"
+  // key does not apply to the current models. Without a saved level, the effort is medium.
+  const saved = Object.entries(settings.modelSettings ?? {}).find(([id]) =>
+    id.includes(isPinnedModel ? DISPATCH_PIN.model : model),
+  );
+  const effort = saved?.[1]?.effortLevel ?? 'medium';
+  if (model && isPinnedModel && effort === DISPATCH_PIN.effort) {
+    return `OK   ${'Dispatch'.padEnd(11)} ${pin}; the user default is the same`;
+  }
+  return warn(
+    `the user default differs (model ${model ?? 'not set'}, effort ${effort}). ` +
+      'Dispatched sessions use the pin; other sessions use the default',
+  );
+}
+
+function userSettings(env) {
+  const dir = env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude');
+  try {
+    return JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8'));
+  } catch (error) {
+    return error.code === 'ENOENT' ? {} : null;
+  }
 }
 
 const checks = [
@@ -71,6 +118,11 @@ const checks = [
 ];
 
 if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/').replace(/^\/?/, '/')}`) {
+  const line = dispatchLine(userSettings(process.env), process.env);
+  if (process.argv.includes('--dispatch')) {
+    console.log(line);
+    process.exit(0);
+  }
   let failed = false;
   for (const c of checks) {
     const r = spawnSync(c.cmd, c.args, { encoding: 'utf8', shell: c.shell ?? win });
@@ -86,5 +138,6 @@ if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/').replace(/
         : out;
     console.log(`${mark} ${c.name.padEnd(11)} ${detail}`);
   }
+  console.log(line);
   process.exit(failed ? 1 : 0);
 }

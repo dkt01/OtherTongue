@@ -244,6 +244,10 @@ The `/review-panel` skill gives the numbers. The next retrospective uses them to
 
 The tier names are Claude Code models. [codex.md](codex.md#models) maps each tier to a Codex model.
 
+The session of a bead is the orchestrator of that bead. [`/dispatch`](../.claude/skills/dispatch/SKILL.md) starts each Claude Code bead session with `--model sonnet --effort medium`. The human decided this on 2026-12-13. A change needs a new decision of the human. The user default does not apply to these sessions. `node scripts/doctor.mjs --dispatch` shows the pin and warns when the user default differs.
+
+Each agent in `.claude/agents/` names its model, so the session model does not change it. An agent with no model of its own, for example `general-purpose`, takes the session model. A session that you start by hand takes your user default.
+
 ## 7. ADR workflow
 
 Hard rule 13 points to this section. It applies to every ADR.
