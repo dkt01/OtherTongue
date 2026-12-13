@@ -163,7 +163,7 @@ Then do these steps for one bead at a time.
 
    The human decided `--model sonnet --effort medium` for bead sessions on 2026-12-13 ([factory.md section 6](../../../docs/factory.md#6-model-tiers)). Do not remove or change these flags without a new decision of the human.
 
-   `--no-chrome` and `--settings` keep the start context of a bead session small. The human approved these cuts on 2026-12-13. For the list of what is off, see [dev-setup.md](../../../docs/dev-setup.md#bead-session-start-context). Run the command from the primary checkout on an up-to-date `main`, because the settings path is relative.
+   `--no-chrome` and `--settings` keep the start context of a bead session small. The human approved these cuts on 2026-12-13. For the list of what is off, see [dev-setup.md](../../../docs/dev-setup.md#6-bead-session-start-context). Run the command from the primary checkout on an up-to-date `main`, because the settings path is relative.
 
    `MSYS_NO_PATHCONV=1` stops Git Bash from changing `/build-bead` into a Windows path. The quoted `'OT_PROMPT_END'` stops the shell from running text in the prompt. No line of the facts may equal `OT_PROMPT_END`.
 3. Run `claude agents --json`. Find the session by its name and note its `id`.

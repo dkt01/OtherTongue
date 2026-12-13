@@ -88,7 +88,7 @@ claude mcp add --scope local playwright -- npx -y @playwright/mcp@0.0.86 --isola
 - `--blocked-origins` stops the browser from opening your local servers. It does not cover private network addresses such as your router. The agents are told never to open them.
 - Without this server, the agents stop after the curl step and list the pages they could not read.
 
-## Bead session start context
+## 6. Bead session start context
 
 [`/dispatch`](../.claude/skills/dispatch/SKILL.md) starts each Claude Code bead session with `--no-chrome` and `--settings .claude/bead-session.settings.json`. An interactive session does not use them. In a dispatched session, these are off:
 
@@ -101,6 +101,6 @@ The project skills, the `gh-stack` and `asd-ste100` skills, and all project hook
 
 To give bead sessions an item again:
 
-- Claude in Chrome: remove the `--no-chrome` flag from the launch command in the [dispatch skill](../.claude/skills/dispatch/SKILL.md).
+- Claude in Chrome: remove the `--no-chrome` flag from the launch command in the [dispatch skill](../.claude/skills/dispatch/SKILL.md) and from the flag check in `scripts/doctor.test.mjs`.
 - The bundled skills: remove `disableBundledSkills` from the settings file. They come back only as one group.
 - A different item: remove or change its key in the settings file.
