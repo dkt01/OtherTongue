@@ -67,7 +67,7 @@ The `search` function first gives the query one of these outcomes. Only `hits` h
 | `hits` | Any other query. The list can be empty. | Results, or the "no words found" state |
 
 1. **Order of checks.** `empty`, then `digits`, then `other-script`, then `mixed`, then `short`. So `30`, `౩౦`, `thirty 30` and `30s` give `digits` and no result. [keyboard.md](keyboard.md) question Q16 says that Telugu and ASCII digits compare as equal in search. That stays true, but it has no effect: no query with a digit matches. The interactive number module is not part of this spec (bead OtherTongue-glz).
-2. **Kind of query.** A query with a Telugu letter (U+0C00 to U+0C7F) is a script query. Any other query is a Latin query. A Latin query is matched as romanized Telugu and as English at the same time.
+2. **Kind of query.** After the `empty`, `digits`, `other-script` and `mixed` checks, a query with a Telugu letter (U+0C00 to U+0C7F) is a script query. Each other query is a Latin query. A Latin query is matched as romanized Telugu and as English at the same time.
 3. **Minimum length.** A script query needs 1 character after `normalizeTelugu`. A Latin query needs 2 letters after Latin normalization.
 4. **Search as you type.** The screen searches on each change of the field. It can wait up to 150 ms after the last change. It does not need a submit button.
 5. **Same functions.** The screen passes the raw field text to `search`. It does not change the text in the field (keyboard.md section 6.1).
@@ -77,8 +77,8 @@ The `search` function first gives the query one of these outcomes. Only `hits` h
 These rules apply to search and to category lists (WCAG 4.1.3).
 
 1. **One status region.** The screen has one `role="status"` region. It is in the page before its text changes.
-2. **What it announces.** The result count, the outcome messages of the table, "no words found" and the count of section 8, rule 5. It announces the new count after "Show 50 more" and after a filter change.
-3. **When.** A change that typing causes is announced after about 1 second with no change of the field, not at each key. So `short` is not announced while the user still types.
+2. **What it announces.** The result count and the shown count, the outcome messages of the table, "no words found" and the messages of section 8, rules 5 and 6. It announces after "Show 50 more" and after each settled change (typing that stopped, or a filter change).
+3. **When.** A change that typing causes is announced after about 1 second with no change of the field, not at each key. So `short` is not announced while the user still types. A screen reader can ignore text that did not change. So for each announcement the screen empties the region and then writes the message.
 4. **Index error.** It uses `role="alert"`.
 5. **No side effect.** An announcement does not move the focus and does not change the field.
 
@@ -111,7 +111,7 @@ Sort the hits by these keys, in this order:
 1. The rank (section 6).
 2. A match on the lexeme fields before a match on a form only.
 3. The length of the matched string in code points after normalization, shortest first. For English, the length of the normalized `gloss_en` item. So `son-in-law` comes before `younger male cousin (son of ...)`.
-4. The position of the matched string, lowest first. Position counts from 0 in one list for each kind of string of a lexeme or form. Script: `script`, `accepted_spellings`, `search_spellings`. Latin: `romanization_casual`, ISO form, `search_spellings`. English: `gloss_en`.
+4. The position of the matched string, lowest first. Position counts from 0 in one list for each kind of string of a lexeme or form. Script: `script`, `accepted_spellings`, `search_spellings`. Latin: `romanization_casual`, `romanization_iso15919`, `search_spellings`. English: `gloss_en`.
 5. The normalized main display form, in code unit order.
 6. The lexeme ID, in code unit order.
 
@@ -138,7 +138,7 @@ A screen that shows the learned state shows it as visible text. Question Q6 asks
 2. **Learned.** The rule of progress.md section 6 (H4). The filter maps a form card to its lexeme with the index. A card for an ID that is not in the index does not count.
 3. **Entry types.** The filter acts only on entries (section 2). An akshara is never in a list, with the filter on or off, also when the learner has a card for it (H5).
 4. **What the filter acts on.** Search results and category lists. It does not act on the entry page. An entry page shows all forms, examples and synonym links, learned or not. A direct link opens any entry.
-5. **Count of other matches.** With the filter on, search and each category list give the number of entries that the filter removed. When it is more than 0, the screen shows a message with the number and the action "Show all words". The action turns the toggle off, so the new state is saved (rule 8). The number counts only rows that the read layer returns, so it never counts a hidden vulgar row (H7).
+5. **Count of other matches.** With the filter on, search and each category list give the number of entries that the filter removed. When it is more than 0, the screen shows a message with the number and the action "Show all words". The action turns the toggle off, so the new state is saved (rule 8, question Q7). The number counts only rows that the read layer returns, so it never counts a hidden vulgar row (H7).
 6. **No learned words.** With the filter on and no learned word, the screen says that the learner has not learned words yet and offers the toggle.
 7. **Live update.** The learned set comes from the schedule fold of the local event log. It changes after a lesson and after a sync pull brings new events. The filter works offline. A word learned on another device shows after the next pull.
 8. **Persist.** The toggle state persists (bead OtherTongue-6l7.75). Question Q1 asks where.
@@ -150,7 +150,8 @@ A screen that shows the learned state shows it as visible text. Question Q6 asks
 |---|---|---|
 | Index size, full pack | At most 50 % of the size of the lexeme rows that it indexes, and at most 1 MiB | Vitest, bead OtherTongue-6l7.71 |
 | Index size, scale fixture | At most 50 % of the size of its lexeme rows | Vitest, bead OtherTongue-6l7.71 |
-| Dictionary code (index, search, English words) | 4 KiB JS gzip, in a lazy chunk. The initial app shell does not import it. | Vitest size test, bead OtherTongue-6l7.71 (definition 2) |
+| Dictionary module (index, search, English words) | 4 KiB JS gzip, without `lang-te` | Vitest size test, bead OtherTongue-6l7.71 (definition 2) |
+| Dictionary lazy chunk, as shipped | At most 7 KiB JS gzip (the 4 KiB and 3 KiB budgets together). The initial app shell does not hold the module. | Build check, bead OtherTongue-6l7.72 (definition 2) |
 | `lang-te/text` with `searchKey` | The existing 3 KiB JS gzip budget (keyboard.md section 9) | Existing lang-te size test |
 | Build, scale fixture (CI guard) | Median of 5 runs at most 300 ms | Vitest, Node, no throttle |
 | Query, scale fixture (CI guard) | The 2-letter Latin query `ka`: median of 20 runs at most 20 ms | Vitest, Node, no throttle |
@@ -160,7 +161,7 @@ A screen that shows the learned state shows it as visible text. Question Q6 asks
 Definitions:
 
 1. **Size.** The index size is the UTF-8 byte count of `JSON.stringify(serializeIndex(index))`. `serializeIndex` gives all the data that the index holds. The row size is the UTF-8 byte count of `JSON.stringify` of the lexeme rows that the read layer gave to `buildIndex`. A test rebuilds an index from the output of `serializeIndex` and gets the same hits. So the size leaves out no data.
-2. **Code size.** The test bundles and minifies the dictionary module without `lang-te`, as `packages/lang-te/test/size.test.ts` does. `scripts/check-bundle-size.mjs` does not count lazy chunks. Bead OtherTongue-6l7.72 loads the module only with `import()`.
+2. **Code size.** The Vitest test bundles and minifies the dictionary module without `lang-te`, as `packages/lang-te/test/size.test.ts` does. It is a module size test only. Bead OtherTongue-6l7.72 loads the module only with `import()`. It also extends `scripts/check-bundle-size.mjs`, which does not count lazy chunks today. The new check reads the Vite manifest of the build. It takes the chunk of the module and the static imports of that chunk that the initial load does not have. It fails if their gzip size is more than 7 KiB, or if the initial load holds the module.
 3. **Full pack.** The packs that `npm run content:pack` builds from `content/` at test time, in strict mode and in alpha mode. The test uses the larger of the two.
 4. **Scale fixture.** The lexemes of the full pack, copied with new IDs until there are 5,000 lexemes. It tests growth. A content pack of that size needs more than one pack file (ADR-0002, content packs, rule 16).
 5. **Estimate.** A rough index of the 182 non-akshara lexemes in `content/te/` on 2026-12-13 (all states, also `draft`) was 31 KB, against 87 KB of rows (36 %). Of these lexemes, 93 are `agent-checked` and ship. At that rate, 5,000 lexemes give about 860 KB.
@@ -208,17 +209,17 @@ The entry page shows one lexeme. It reads the lexeme, its examples and its synon
 
 ### 11.2 Audio
 
-1. **Clips.** The lexeme, each form and each example can have a clip. In v1 only `approved` clips ship (ADR-0017 section 5). The pack does not ship `audio` yet. Bead OtherTongue-6l7.73 shows clips when the pack has them (bead OtherTongue-6l7.53 plays them).
+1. **Clips.** The lexeme, each form and each example can have a clip. In v1 only `approved` clips ship, in alpha packs and in strict packs (ADR-0017 section 5). So the dictionary never plays a draft clip. The "Draft audio" label belongs to the device voice, which ADR-0012 section 6 allows only in lessons. So the dictionary shows no such label today (rule 3). The pack does not ship `audio` yet. Bead OtherTongue-6l7.73 shows clips when the pack has them (bead OtherTongue-6l7.53 plays them).
 2. **Screened clips.** A `screened` clip plays only on an item that shows the "unverified" label (H6). No `screened` clip ships in v1. A later ADR that lets them ship must also give the pack a clip state. Until then the app needs none.
 3. **No clip.** An item with no clip shows the text "No audio for this word" (ADR-0006 D12, rule 3). The device voice does not speak a dictionary item until bead OtherTongue-a2gs is accepted. Then its rules apply.
 4. **Control.** No autoplay. The name of the play control is visible text (ADR-0006 D12, rule 5). It holds the word in a `lang="te"` span and the romanization, for example "Play అమ్మ (amma)". The slow toggle of ADR-0006 D12, rule 6 applies.
 5. **Voice label.** Each clip shows the visible text "synthetic voice" or "recorded by a native speaker" (ADR-0006 D10, rule 6). The `synthetic` value of the pack manifest decides which (D10, rule 3). The label is not color alone and not only a tooltip.
-6. **Clip failure.** A clip that does not load or play shows "Audio is not available on this device" (ADR-0006 D12, rule 7). A polite live region announces it. The focus does not move.
+6. **Clip failure.** A clip that does not load or play shows "Audio is not available on this device" (ADR-0006 D12, rule 7). A polite live region announces it. The region is on the page, empty, before the first play. The focus does not move.
 
 ### 11.3 Routes and states
 
 1. **Paths (proposal).** `/dictionary` for search and categories, `/dictionary/category/<tag id>` for one category and `/dictionary/<lexeme id>` for an entry. The design can change the paths.
-2. **The query is not in the URL.** The screen keeps the query and the number of shown rows in `history.state`. A query in the URL goes to the server in a reload and can show in the server logs.
+2. **The query is not in the URL.** The screen keeps the query, the number of shown rows and the opened row in `history.state`. A query in the URL goes to the server in a reload and can show in the server logs.
 3. **Alias.** An entry path with the ID of an alias stub (ADR-0008 section 2, retired items rule 8) replaces the path with the target lexeme. A form ID opens its lexeme.
 4. **Not found.** An ID that the read layer does not return, or an akshara ID, shows "not found" with a way back to search. It does not say why.
 5. **No pack.** If no pack is installed yet, the dictionary says that it needs a first download, and shows the sync state.
@@ -254,7 +255,9 @@ State owners:
 2. **Pack tag list.** The pack ships the tag list (`id` and `label_en`, in `content/tags.json` order) as an additive pack field. Bead OtherTongue-6l7.74 needs it. The `pm` agent decides if bead 6l7.74 adds it or if a new bead does.
 3. **Bead OtherTongue-6l7.147.** The `pm` agent adds the two reference-phone rows of section 9 to its scope.
 4. **Bead OtherTongue-6l7.71.** Its description still says to build the index at pack install or at build time. The `pm` agent changes it to match section 3.
-5. **Source display.** The `pm` agent files the `legal-privacy` check of question Q4.
+5. **Source display.** The `pm` agent files the `legal-privacy` check of question Q4. If the answer to Q4 stays "Not in v1", the `pm` agent also files a bead for the amendment of ADR-0007 section 3.
+6. **Bead OtherTongue-6l7.72.** The `pm` agent adds the build check of section 9, definition 2 to its scope.
+7. **Screen reader tests.** The `pm` agent files a `qa` bead with the label `accessibility`. It runs the rows of section 14 that name a screen reader on NVDA and TalkBack.
 
 ## 14. Test cases
 
@@ -310,7 +313,8 @@ Fixtures are copies of the lexeme records of `content/te/`, in pack row shape. A
 | Screen reader: the filter control | It gives its label and state. A change announces the new count. | 6l7.75 |
 | Keyboard and screen reader: a category list and an entry page | One `h1` with focus, `h2` sections with lists, 50 rows then "Show 50 more" | 6l7.73, 6l7.74 |
 | All of the above with no network | The same results | 6l7.72 to 6l7.75 |
-| Index size (full pack, scale fixture) and code size | Within section 9 | 6l7.71 |
+| Index size (full pack, scale fixture) and module size | Within section 9 | 6l7.71 |
+| Build of the app, then the chunk check | The dictionary lazy chunk is within section 9 and is not in the initial load | 6l7.72 |
 | Rebuild the index from `serializeIndex` | The same hits | 6l7.71 |
 
 ## 15. Open questions for the human
@@ -325,6 +329,7 @@ Each question has a recommendation. Until the human answers, the builder uses th
 | Q4 | Sources on the entry page. The pack does not ship `sources`, and ADR-0007 section 3 gives a one-line display format "in the dictionary and in credits". | Not in v1. The pack credits cover the corpus licence. `legal-privacy` checks if a source licence (for example CC BY-SA from Wiktionary) needs a line on each entry. If yes, a new bead ships and shows it. "Not in v1" goes against ADR-0007 section 3, so this answer needs an ADR-0007 amendment. | Not shown. |
 | Q5 | Example sentences in search. | Not in v1. The index stays small, and a sentence match would push words down. A later bead can add a rank below rank 5. | Not indexed. |
 | Q6 | Do lists and the entry page follow the "Romanization" and "English" switches (`showRomanization`, `showEnglish`) of the lessons? | No. The dictionary is a reference. A Telugu-only row is not usable for a learner who cannot read the script yet. | The design shows both. |
+| Q7 | Does the action "Show all words" in the message of section 8, rule 5 save the toggle as off? Then later searches also show all words. | Yes. The action and the toggle are one setting, so the checkbox always agrees with the list, and one press sets it back. The alternative shows all words for the current list only, and the checkbox stays on. | The design uses "Yes". |
 
 ## Links
 
