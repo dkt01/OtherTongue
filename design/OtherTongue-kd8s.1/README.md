@@ -3,7 +3,7 @@
 - **Bead:** OtherTongue-kd8s.1. The choice bead is OtherTongue-kd8s.2.
 - **Date:** 2026-12-13
 - **Status:** Options ready for the human to choose. The `accessibility` agent added its notes. See [Accessibility notes](#accessibility-notes). Private publishing of the options is still open, because the artifact tools were off. The human opens the local files.
-- **Inputs:** bead kd8s (epic), fx8t.33, fx8t.36, fx8t.32, 7yp1.14 and fx8t.10, the [fx8t.9 design](../OtherTongue-fx8t.9/README.md) (the portal design that the human chose, as-is), [ADR-0009](../../docs/adr/0009-generated-audio-build-storage-and-pinning.md) section 3 rule 10, [ADR-0016](../../docs/adr/0016-native-speaker-review-portal.md), [ADR-0017](../../docs/adr/0017-render-audio-on-a-local-machine.md), and the listening list of bead 6l7.45 (on its branch).
+- **Inputs:** bead kd8s (epic), fx8t.33, fx8t.36, fx8t.32, 7yp1.14 and fx8t.10, the [fx8t.9 design](../OtherTongue-fx8t.9/README.md) (the portal design; the human chose its option B, as-is, in bead OtherTongue-fx8t.10 on 2026-12-12), [ADR-0009](../../docs/adr/0009-generated-audio-build-storage-and-pinning.md) section 3 rule 10, [ADR-0016](../../docs/adr/0016-native-speaker-review-portal.md), [ADR-0017](../../docs/adr/0017-render-audio-on-a-local-machine.md), and the listening list of bead 6l7.45 (on its branch).
 - **No real data.** All items are invented samples. The vulgar item has the ID `SAMPLE-V1`. An audio card shows no ID. No file holds a vulgar word, in Telugu or English.
 - **Telugu text.** తమ్ముడు, అమ్మ, అక్క and నువ్వు అంటే నాకు చాలా ఇష్టం come from `content/seed/raw/`. నమూనా పదం ("sample word") is the placeholder on the vulgar item. It does not come from the seed, and no native speaker has checked it.
 - **Warning text.** It is sample text. Bead 7yp1.14 writes the real text.
@@ -67,11 +67,11 @@ Open a file in a browser. Each file is static, self-contained and works with no 
 
 - Phone frames at 360 px and 320 px wide, and desktop frames: no horizontal overflow in the 64 frames of each file.
 - All buttons, links, radio buttons and summaries in view are 48 by 48 px or more. The controls inside a closed "Scores" section were not measured. They are the same components as the open ones.
-- The warning and its 3 actions fit with no scroll at 320 by 640 and 320 by 568, at 100 % text only. At a 200 % root font size and 320 by 640, the warning screen scrolls in all 3 options, and the first action ends 315 to 515 px below the visible area.
+- The warning and its 3 actions fit with no scroll at 320 by 640 and 320 by 568, at 100 % text only. At a 200 % root font size and 320 by 640, the warning screen scrolls in all 3 options. The first action ends 315 to 515 px below the visible area.
 - Screens 3, 9, 10 and 13 to 16 at 320 by 640 with a 200 % root font size: no horizontal overflow, and no target under 48 px.
 - The files make no network request.
 
-**Not checked:** screen readers, a real phone, keyboard-only use, real browser zoom, the reduced motion and more contrast rules, axe, and the shape of the Telugu glyphs by a native reader. The `accessibility` agent checked contrast, 200 % text, text spacing and forced colors on the first mockups. Nobody checked contrast, text spacing or forced colors on the group-of-4 screens.
+**Not checked:** screen readers, a real phone, keyboard-only use, real browser zoom, the reduced motion and more contrast rules, axe, and the shape of the Telugu glyphs by a native reader. The `accessibility` agent checked contrast, 200 % text, text spacing and forced colors on the first mockups.
 
 ## Screen list
 
@@ -203,7 +203,7 @@ These points need a decision. Most of them go to the ADR-0009 amendment (bead fx
 
 Reviewer: `accessibility` agent, 2026-12-13. Method: the agent read the DOM and CSS of the 3 files. It calculated contrast and color vision numbers. It ran its own Playwright (Chromium) scripts on the phone frames: 360 and 320 px, root font size 200 %, forced colors and text spacing. No screen reader ran. The base notes of [fx8t.9](../OtherTongue-fx8t.9/README.md#accessibility-notes) still apply. This section gives only what is new. The mockups are not changed for these findings. The build of the chosen option fixes them.
 
-**Written before the group-of-4 screens.** The agent read the first mockups, where a group had 2 clips. It did not check the group of 4 on screens 9 and 10, or the new clip numbers after the group. Its group findings, group texts and group numbers (for example the cognitive load table) refer to 2 clips. The line numbers point to the current files.
+The group numbers below refer to the first 2-clip mockups. See [Group of 4 (checked after the fix)](#group-of-4-checked-after-the-fix).
 
 **Result: no blocker, 7 majors.** 3 majors apply to all options. 4 apply to option C only. A keyboard or screen reader user can finish each option, if the build fixes the findings.
 
@@ -253,7 +253,22 @@ Reviewer: `accessibility` agent, 2026-12-13. Method: the agent read the DOM and 
 - [MAJOR] option-c.html:2411: in a group, a radio pair in the card selects which clip the bar saves. The pair can scroll out of view. Buttons are named "Approve 6". The bar has one status line, so the lock text replaces the loading, playing or failed state of each clip. Fix: give each clip its own section with Play, state and verdict. Use the full name "Approve clip 6".
 - [MINOR] option-c.html:3017: the closed group reads 3 rows "hidden". Fix: replace them with the count in the warning text.
 - [MINOR] option-c.html:3111: Skip and "Do not include" are side by side under the thumb. Fix: as for A.
-- [MINOR] option-c.html:1655: each legend is long ("Correct sounds (1 wrong, 5 perfect), clip 3, 1 to 5") and repeats the radio names. Fix: keep the hint as a description, not in the legend.
+
+### Group of 4 (checked after the fix)
+
+The `accessibility` agent checked screens 9 and 10 with Playwright (Chromium), phone light frame, and read the markup.
+
+- No name, attribute or announcement shows a hash, a row ID or a repeat.
+- Every play button, scale and verdict names its clip. Option C shows only the number on Play, and the name is "Play clip 5".
+- At 360 px, at 320 px, and at 320 px with 200 % text: no horizontal overflow, and no target under 48 px. In B, the closed score sections were opened.
+- Text spacing overrides clip nothing. With emulated forced colors, the chosen radio stays clear, with the check icon.
+- Focus order: A and B follow the visual order. C still has the player bar after all queue rows (major, above).
+- No new color was added. Contrast was not calculated again.
+- [MINOR] option-b.html:2248: "Clips 6, 7 and 8 are saved as Not approve" is not linked to the radio group or to "Save all 4". A reviewer who moves by Tab can reject 3 clips and not hear it. Fix: add `aria-describedby` to both, and announce the sentence after a choice.
+- [MINOR] option-b.html:2237: no screen shows a skipped clip in a group. Fix: show "Skipped" as text with Undo, mark its radio as not available with the reason, and leave it out of the "Not approve" sentence.
+- [MINOR] option-b.html:2549: after the approval moves, "Save all 4" is not ready and no text says why. Fix: show and link "Add the scores for clip 6".
+- [MINOR] option-a.html:2430: "Each clip needs a verdict or a skip" does not name the missing clips and is not linked to Save. Fix: name the clips and link the sentence.
+- Not tested: TalkBack, NVDA, keyboard moves, real browser zoom, Windows forced colors and a real phone.
 
 ### Cognitive load
 
