@@ -1,0 +1,149 @@
+{
+  "recipe": {
+    "key_version": 1,
+    "kind": "tts",
+    "text_prep": "te-final-stop-v1",
+    "engine": "parler-tts",
+    "model": {
+      "repo": "ai4bharat/indic-parler-tts",
+      "revision": "660bc53c64ae83150613264111708a0465211237",
+      "text_encoder": {
+        "repo": "google/flan-t5-large",
+        "revision": "0613663d0d48ea86ba8cb3d7a44f0f65dc596a2a"
+      }
+    },
+    "runtime": {
+      "parler-tts": "d108732cd57788ec86bc857d99a6cabd66663d68",
+      "python": "3.11",
+      "torch": "2.5.1",
+      "transformers": "4.46.1"
+    },
+    "generation": {
+      "bos_token_id": 1025,
+      "decoder_start_token_id": 1025,
+      "do_sample": true,
+      "encoder_no_repeat_ngram_size": 0,
+      "encoder_repetition_penalty": "1.0",
+      "eos_token_id": 1024,
+      "epsilon_cutoff": "0.0",
+      "eta_cutoff": "0.0",
+      "guidance_scale": 1,
+      "max_length": 2610,
+      "min_length": 0,
+      "no_repeat_ngram_size": 0,
+      "num_beam_groups": 1,
+      "num_beams": 1,
+      "num_return_sequences": 1,
+      "pad_token_id": 1024,
+      "remove_invalid_values": false,
+      "renormalize_logits": false,
+      "repetition_penalty": "1.0",
+      "temperature": "1.0",
+      "top_k": 50,
+      "top_p": "1.0",
+      "typical_p": "1.0",
+      "use_cache": true
+    },
+    "post": {
+      "trim": "trim-40db-100ms-v1",
+      "loudness": "lufs16-tp1.5-short3-v1",
+      "master": "flac-16-v1"
+    }
+  },
+  "default_preset": "te-lalitha-v1",
+  "presets": {
+    "te-lalitha-v1": {
+      "speaker": "Lalitha",
+      "description": "Lalitha speaks at a moderate pace with a clear, natural voice. The recording is of very high quality, with very clear audio and no background noise."
+    }
+  },
+  "seeds": {
+    "min": 0,
+    "max": 99
+  },
+  "encoding": {
+    "profile": "webm-opus-32k-v1",
+    "args": [
+      "-ac",
+      "1",
+      "-ar",
+      "48000",
+      "-c:a",
+      "libopus",
+      "-b:a",
+      "32k",
+      "-application",
+      "voip",
+      "-map_metadata",
+      "-1",
+      "-fflags",
+      "+bitexact",
+      "-flags:a",
+      "+bitexact"
+    ]
+  },
+  "models": {
+    "parler": {
+      "gated": true,
+      "files": {
+        "config.json": {
+          "size": 7338,
+          "sha256": "14b8b2352e854758fc2c6ad8bf72fb8330a8361cdcf79d7eb52a3f665e904cd2"
+        },
+        "generation_config.json": {
+          "size": 223,
+          "sha256": "86d035c0fd9589d60fb763aad1feafeee2040fb9cf51515a0144816cec4d029d"
+        },
+        "model.safetensors": {
+          "size": 3751321772,
+          "sha256": "c68daecb60f80c8f1faf0a6d2e6ddd6de8e224fb19750f3e9a33bca43c552c90"
+        },
+        "preprocessor_config.json": {
+          "size": 206,
+          "git_sha1": "6a86814ebf860588057d969d67d7a3e1adacf636"
+        },
+        "special_tokens_map.json": {
+          "size": 552,
+          "git_sha1": "8bedc05a6476080d7f473a9da72394f2cee48340"
+        },
+        "tokenizer.json": {
+          "size": 10272460,
+          "git_sha1": "4e69255622d209ad444a019a340bfbab4a602fb5"
+        },
+        "tokenizer.model": {
+          "size": 1795391,
+          "sha256": "bc8fa773221597d09cfadb23a2b1bd717488a0481505469ea56d42cb044de9b5"
+        },
+        "tokenizer_config.json": {
+          "size": 990,
+          "git_sha1": "77573bd5e710bb4ceca8d2947788a9bd6d4d75de"
+        }
+      }
+    },
+    "desc": {
+      "gated": false,
+      "files": {
+        "config.json": {
+          "size": 662,
+          "sha256": "bfa5beeb5a4630a97f043f071b9b5d858c842604cff5db874680f33b56090c8c"
+        },
+        "special_tokens_map.json": {
+          "size": 2201,
+          "sha256": "5c87151ef0f72a99d1f766a4c418bd2a1f90aaa30a8e22fe5eca9641daebb64f"
+        },
+        "spiece.model": {
+          "size": 791656,
+          "sha256": "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
+        },
+        "tokenizer.json": {
+          "size": 2424064,
+          "sha256": "fe2ebbbbde2985be723e0ce18217853e4020c5e9d35bd07be2c27ab9d3ead57a"
+        },
+        "tokenizer_config.json": {
+          "size": 2539,
+          "sha256": "5d19985330a9123285cc583fc60616d083aa9df7435812b5d8bb3e749f435d56"
+        }
+      }
+    }
+  }
+}

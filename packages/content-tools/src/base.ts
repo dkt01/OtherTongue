@@ -69,7 +69,7 @@ function batchName(path: string): string | undefined {
 }
 
 /** The text of each blob, in the order of `oids`. One `git` process reads all of them. */
-function readBlobs(oids: string[], cwd: string): string[] {
+export function readBlobs(oids: string[], cwd: string): string[] {
   if (oids.length === 0) return [];
   const out = git(cwd, ['cat-file', '--batch'], oids.map((oid) => `${oid}\n`).join(''));
   const texts: string[] = [];

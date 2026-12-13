@@ -63,9 +63,9 @@ export const files = (dir: string): string[] => {
 
 /** In-memory changes are flushed only after the whole operation succeeds. */
 export class AudioTool {
-  private items: File<Item>[];
+  items: File<Item>[];
   private entries: File<Entry>[];
-  private requests: File<{ language_id: string; requests: Request[] }>;
+  requests: File<{ language_id: string; requests: Request[] }>;
   private overrides: Override[];
   private profile: Profile;
   private original = new Map<string, string>();
@@ -119,8 +119,12 @@ export class AudioTool {
     return this.entries.find(({ value }) => value.id === id)?.value;
   }
 
-  private recipe(holder: Holder): Json {
-    const override = this.overrides.find((o) => o.text === holder.script);
+  recipe(
+    holder: Holder,
+    override: { seed: number; preset: string } | undefined = this.overrides.find(
+      (o) => o.text === holder.script,
+    ),
+  ): Json {
     const preset = override?.preset ?? this.profile.default_preset;
     const voice = this.profile.presets[preset];
     if (!voice) throw new Error(`Unknown preset: ${preset}`);

@@ -1,0 +1,7 @@
+# Only what the image needs.
+**
+!core.py
+!render.py
+!profiles/*.json
+!requirements.lock
+!nodeps.lock
