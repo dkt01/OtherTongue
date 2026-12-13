@@ -12,6 +12,7 @@ Follow `docs/factory.md`. Reviewers report. They do not change files.
 - For a branch: `git diff --name-only origin/main...<branch>`.
 - The caller gives the panel run number `<n>` (1 to 6, or higher when the human grants more rounds). Use it in the PR comment header.
 - Find the bead id in the PR title, body or commits (`Refs: <id>`). Run `bd show <id>` for the acceptance criteria.
+- Write the diff to a file one time: `gh pr diff <n> > <diff-file>` (for a branch, `git diff origin/main...<branch> > <diff-file>`). `<diff-file>` is the absolute path of `scratchpad/<id>/pr<n>-r<run>.diff`, where `<run>` is the panel run number. If the PR has no bead, `<id>` is `pr-<n>`. Make the folder first. All reviewers of the run read this file.
 
 ## 2. Choose reviewers
 These rules are for panel run 1. For a later run, see [Panel runs 2 and later](#panel-runs-2-and-later).
@@ -47,12 +48,12 @@ An accessibility BLOCKER or MAJOR that is deferred, not fixed, becomes a bug bea
 These runs check the fix, not the whole PR again.
 
 1. Find the previous panel comment: the `## Review panel run <n>` comment with the highest number. Its `Reviewed head` line gives `<reviewed-head>`.
-2. Get the fix diff. Run `git fetch origin`. Then run both commands. `<head>` is `headRefOid` and `<base>` is `baseRefName` (section 1).
+2. Get the fix diff. Run `git fetch origin`. Then run both commands. `<head>` is `headRefOid` and `<base>` is `baseRefName` (section 1). `<fix-file>` is the absolute path of `scratchpad/<id>/pr<n>-r<run>-fix.diff`.
    ```sh
-   git log --no-merges --cherry-pick --right-only -p <reviewed-head>...<head> --not origin/<base>
-   git log --merges --remerge-diff -p <reviewed-head>..<head> --not origin/<base>
+   git log --no-merges --cherry-pick --right-only -p <reviewed-head>...<head> --not origin/<base> > <fix-file>
+   git log --merges --remerge-diff -p <reviewed-head>..<head> --not origin/<base> >> <fix-file>
    ```
-   The first command has three dots. It shows the new commits of the PR. It omits commits from the base and commits that a rebase copied without a change. The second command has two dots. It shows how merge conflicts were resolved. The fix diff is the output of both commands. `--remerge-diff` needs Git 2.36 or later. If the two commands succeed but show no diff, the fix diff is empty. Continue with step 4.
+   The first command has three dots. It shows the new commits of the PR. It omits commits from the base and commits that a rebase copied without a change. The second command has two dots. It shows how merge conflicts were resolved. The fix diff is the content of `<fix-file>`. `--remerge-diff` needs Git 2.36 or later. If the two commands succeed but show no diff, the fix diff is empty. Continue with step 4.
 3. If the comment has no `Reviewed head` line, or a command fails, do this run as run 1: the same reviewer rules and the same brief.
 4. The open findings of a reviewer are the BLOCKER and MAJOR findings with its name in the previous panel comment. Such a finding stops being open only in these cases:
    - The panel rejected it. That comment lists it under `Rejected findings`.
@@ -79,19 +80,22 @@ In panel run 1, give each one the same short brief:
 ```
 Review PR #<n> (<title>) in repo <owner/repo>. Base <base>, head <headRefOid>.
 Bead <id>. Acceptance criteria: <list>.
-Read the diff yourself (gh pr diff <n>). Read nearby code as needed.
+The diff is in <diff-file>. Read it yourself. Read every changed line.
+Find each changed file with Grep (^diff --git), then Read one file at a time with offset and limit.
+Read nearby code as needed. For large files and outputs, follow docs/review-rules.md, "Large files and outputs".
 Report in the finding format from docs/factory.md section 4. End with the VERDICT line.
 Stay in your role. Do not change files.
-Do not check out the branch. Read it with gh pr diff <n> or git show.
+Do not check out the branch. Read it with the diff file or git show.
 ```
 
-In panel runs 2 and later, give each one this brief. Fill in the two commands from section 2. List only the open findings of that reviewer.
+In panel runs 2 and later, give each one this brief. Fill in `<fix-file>` from section 2. List only the open findings of that reviewer.
 
 ```
 Review the fix in PR #<n> (<title>) in repo <owner/repo>. Base <base>, head <headRefOid>, reviewed head <reviewed-head>.
 Bead <id>. Acceptance criteria: <list>.
 Your open findings: <each one with severity, file:line, problem and fix, or "none">
-Read the fix diff yourself with these commands: <the two commands>
+The fix diff is in <fix-file>. The full PR diff is in <diff-file>. Read the fix diff yourself. Read every changed line of it.
+Read one changed file at a time with offset and limit. For large files and outputs, follow docs/review-rules.md, "Large files and outputs".
 Check each open finding. If it is not fixed, report it again.
 Look for new problems that the fix caused. Read nearby code as needed.
 Do not review the unchanged parts of the PR again. If you see a BLOCKER or MAJOR there, report it.
@@ -103,7 +107,7 @@ Do not check out the branch. Read it with git log or git show.
 ## 4. Merge the findings
 1. Remove duplicates. Keep the most severe copy. Credit all reviewers who found it.
 2. Sort: BLOCKER, MAJOR, MINOR, NIT. Inside each level, sort by file.
-3. Check each BLOCKER and MAJOR yourself against the diff. If a finding is wrong, move it to a "Rejected" list with one line of reason. Do not drop findings silently.
+3. Check each BLOCKER and MAJOR yourself against the diff. Read only the part of `<diff-file>` for the file of the finding. If a finding is wrong, move it to a "Rejected" list with one line of reason. Do not drop findings silently.
 4. Panel verdict: PASS if there are no BLOCKER and no MAJOR findings left. Otherwise CHANGES REQUESTED.
 5. Collect the `[DEBT]` lines of all reviewers (`docs/factory.md` section 4). Remove repeats. They do not change the verdict and are not fix-round work.
 
