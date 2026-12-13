@@ -75,7 +75,7 @@
         border: 1px solid #374151;
         overflow: hidden;
         line-height: 1.5;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
       }
       .f.light {
         color-scheme: light;
@@ -496,6 +496,12 @@
       .word .grow > [lang='te'] {
         display: block;
       }
+      .lessons .lrow {
+        flex-wrap: wrap;
+      }
+      .box.ph {
+        min-height: 120px;
+      }
       .line {
         display: flex;
         flex-wrap: wrap;
@@ -629,7 +635,7 @@
         margin-top: 20px !important;
       }
       /* Telugu size is in rem, so it follows the text size. A word breaks only when it does not fit a
-   line by itself, and then only between aksharas. 2.75rem fits every word in content/te. */
+   line by itself, and then only between aksharas. 2.75rem fits the drawn words. */
       [lang='te'] {
         overflow-wrap: anywhere;
       }
@@ -692,7 +698,7 @@
       /* B */
       .tiles {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
         gap: 8px;
       }
       .tiles.three {
@@ -828,11 +834,12 @@
       }
       .drow {
         display: flex;
-        gap: 8px;
+        flex-wrap: wrap;
+        gap: 0 8px;
         align-items: center;
       }
       .dlink {
-        flex: 1;
+        flex: 1 1 10rem;
         min-width: 0;
         display: flex;
         flex-wrap: wrap;
@@ -854,13 +861,14 @@
       .dlink .badges {
         flex-basis: 100%;
       }
-      .desk .dlink {
-        display: grid;
-        grid-template-columns: 200px 160px minmax(0, 1fr);
+      .desk .dlink > .mid {
+        min-width: 12.5rem;
       }
-      .desk .dlink .matched,
-      .desk .dlink .badges {
-        grid-column: 1/-1;
+      .desk .dlink > [lang='te-Latn'] {
+        min-width: 10rem;
+      }
+      .desk .dlink .g {
+        flex: 1 1 12rem;
       }
       .peek {
         font-size: 0.875rem;
@@ -868,12 +876,13 @@
         gap: 4px;
       }
       .drow > span:last-child {
-        width: 86px;
+        min-width: 5.375rem;
         flex: none;
       }
       .peek {
-        width: 86px;
+        min-width: 5.375rem;
         flex: none;
+        white-space: nowrap;
       }
       .quick {
         background: var(--surf);
@@ -6142,7 +6151,11 @@
     </div>
     <div class="screen" id="s9">
       <h2>9. A tool, and the way back</h2>
-      <p>What the learner sees after a tool link. No new browser tab and no new window.</p>
+      <p>
+        What the learner sees after a tool link. The tool page is a placeholder: Phase 4 designs it.
+        It opens in the same app view, on the word that the learner came from. No new browser tab
+        and no new window.
+      </p>
       <div class="frames">
         <figure>
           <figcaption>Phone, light</figcaption>
@@ -6177,12 +6190,7 @@
                   >Back to mamayya</a
                 >
                 <h3>Family tree</h3>
-                <div class="box dashed">
-                  <p>
-                    <b>Placeholder.</b> Phase 4 designs this tool. It opens in the same app view, on
-                    the word that the learner came from.
-                  </p>
-                </div>
+                <div class="box dashed"><p>This tool is coming soon.</p></div>
               </div>
             </div>
             <nav class="tabs bottom">
@@ -6225,12 +6233,7 @@
                   >Back to mamayya</a
                 >
                 <h3>Family tree</h3>
-                <div class="box dashed">
-                  <p>
-                    <b>Placeholder.</b> Phase 4 designs this tool. It opens in the same app view, on
-                    the word that the learner came from.
-                  </p>
-                </div>
+                <div class="box dashed"><p>This tool is coming soon.</p></div>
               </div>
             </div>
             <nav class="tabs bottom">
@@ -6278,12 +6281,7 @@
                   >Back to mamayya</a
                 >
                 <h3>Family tree</h3>
-                <div class="box dashed">
-                  <p>
-                    <b>Placeholder.</b> Phase 4 designs this tool. It opens in the same app view, on
-                    the word that the learner came from.
-                  </p>
-                </div>
+                <div class="box dashed"><p>This tool is coming soon.</p></div>
               </div>
             </div>
           </div>
@@ -6326,12 +6324,7 @@
                   >Back to mamayya</a
                 >
                 <h3>Family tree</h3>
-                <div class="box dashed">
-                  <p>
-                    <b>Placeholder.</b> Phase 4 designs this tool. It opens in the same app view, on
-                    the word that the learner came from.
-                  </p>
-                </div>
+                <div class="box dashed"><p>This tool is coming soon.</p></div>
               </div>
             </div>
           </div>
@@ -6748,7 +6741,7 @@
             </header>
             <div class="main">
               <div class="page hub">
-                <h3>Dictionary</h3>
+                <h3>Reference</h3>
                 <p class="status-line" role="status">Loading the dictionary…</p>
                 <div class="skeleton"></div>
                 <div class="skeleton"></div>
@@ -6794,7 +6787,7 @@
             </header>
             <div class="main">
               <div class="page hub">
-                <h3>Dictionary</h3>
+                <h3>Reference</h3>
                 <p class="status-line" role="status">Loading the dictionary…</p>
                 <div class="skeleton"></div>
                 <div class="skeleton"></div>
@@ -6845,7 +6838,7 @@
             </nav>
             <div class="main">
               <div class="page hub">
-                <h3>Dictionary</h3>
+                <h3>Reference</h3>
                 <p class="status-line" role="status">Loading the dictionary…</p>
                 <div class="skeleton"></div>
                 <div class="skeleton"></div>
@@ -6891,7 +6884,7 @@
             </nav>
             <div class="main">
               <div class="page hub">
-                <h3>Dictionary</h3>
+                <h3>Reference</h3>
                 <p class="status-line" role="status">Loading the dictionary…</p>
                 <div class="skeleton"></div>
                 <div class="skeleton"></div>
@@ -6934,12 +6927,12 @@
             </header>
             <div class="main">
               <div class="page hub">
-                <h3>Dictionary</h3>
+                <h3>Reference</h3>
                 <div class="box">
                   <p><b>The dictionary needs a first download.</b></p>
                   <p>
-                    You are offline. Connect to the internet, and the words download. After that,
-                    the dictionary works offline.
+                    You are offline. Connect to the internet to download the words. After that, the
+                    dictionary works offline.
                   </p>
                   <button type="button" class="b">Try again</button>
                 </div>
@@ -6984,12 +6977,12 @@
             </header>
             <div class="main">
               <div class="page hub">
-                <h3>Dictionary</h3>
+                <h3>Reference</h3>
                 <div class="box">
                   <p><b>The dictionary needs a first download.</b></p>
                   <p>
-                    You are offline. Connect to the internet, and the words download. After that,
-                    the dictionary works offline.
+                    You are offline. Connect to the internet to download the words. After that, the
+                    dictionary works offline.
                   </p>
                   <button type="button" class="b">Try again</button>
                 </div>
@@ -7039,12 +7032,12 @@
             </nav>
             <div class="main">
               <div class="page hub">
-                <h3>Dictionary</h3>
+                <h3>Reference</h3>
                 <div class="box">
                   <p><b>The dictionary needs a first download.</b></p>
                   <p>
-                    You are offline. Connect to the internet, and the words download. After that,
-                    the dictionary works offline.
+                    You are offline. Connect to the internet to download the words. After that, the
+                    dictionary works offline.
                   </p>
                   <button type="button" class="b">Try again</button>
                 </div>
@@ -7089,12 +7082,12 @@
             </nav>
             <div class="main">
               <div class="page hub">
-                <h3>Dictionary</h3>
+                <h3>Reference</h3>
                 <div class="box">
                   <p><b>The dictionary needs a first download.</b></p>
                   <p>
-                    You are offline. Connect to the internet, and the words download. After that,
-                    the dictionary works offline.
+                    You are offline. Connect to the internet to download the words. After that, the
+                    dictionary works offline.
                   </p>
                   <button type="button" class="b">Try again</button>
                 </div>
@@ -7136,7 +7129,7 @@
             </header>
             <div class="main">
               <div class="page hub">
-                <h3>Dictionary</h3>
+                <h3>Reference</h3>
                 <div class="box warn" role="alert">
                   <p>
                     <b
@@ -7190,7 +7183,7 @@
             </header>
             <div class="main">
               <div class="page hub">
-                <h3>Dictionary</h3>
+                <h3>Reference</h3>
                 <div class="box warn" role="alert">
                   <p>
                     <b
@@ -7249,7 +7242,7 @@
             </nav>
             <div class="main">
               <div class="page hub">
-                <h3>Dictionary</h3>
+                <h3>Reference</h3>
                 <div class="box warn" role="alert">
                   <p>
                     <b
@@ -7303,7 +7296,7 @@
             </nav>
             <div class="main">
               <div class="page hub">
-                <h3>Dictionary</h3>
+                <h3>Reference</h3>
                 <div class="box warn" role="alert">
                   <p>
                     <b

@@ -75,7 +75,7 @@
         border: 1px solid #374151;
         overflow: hidden;
         line-height: 1.5;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
       }
       .f.light {
         color-scheme: light;
@@ -496,6 +496,12 @@
       .word .grow > [lang='te'] {
         display: block;
       }
+      .lessons .lrow {
+        flex-wrap: wrap;
+      }
+      .box.ph {
+        min-height: 120px;
+      }
       .line {
         display: flex;
         flex-wrap: wrap;
@@ -629,7 +635,7 @@
         margin-top: 20px !important;
       }
       /* Telugu size is in rem, so it follows the text size. A word breaks only when it does not fit a
-   line by itself, and then only between aksharas. 2.75rem fits every word in content/te. */
+   line by itself, and then only between aksharas. 2.75rem fits the drawn words. */
       [lang='te'] {
         overflow-wrap: anywhere;
       }
@@ -692,7 +698,7 @@
       /* B */
       .tiles {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
         gap: 8px;
       }
       .tiles.three {
@@ -828,11 +834,12 @@
       }
       .drow {
         display: flex;
-        gap: 8px;
+        flex-wrap: wrap;
+        gap: 0 8px;
         align-items: center;
       }
       .dlink {
-        flex: 1;
+        flex: 1 1 10rem;
         min-width: 0;
         display: flex;
         flex-wrap: wrap;
@@ -854,13 +861,14 @@
       .dlink .badges {
         flex-basis: 100%;
       }
-      .desk .dlink {
-        display: grid;
-        grid-template-columns: 200px 160px minmax(0, 1fr);
+      .desk .dlink > .mid {
+        min-width: 12.5rem;
       }
-      .desk .dlink .matched,
-      .desk .dlink .badges {
-        grid-column: 1/-1;
+      .desk .dlink > [lang='te-Latn'] {
+        min-width: 10rem;
+      }
+      .desk .dlink .g {
+        flex: 1 1 12rem;
       }
       .peek {
         font-size: 0.875rem;
@@ -868,12 +876,13 @@
         gap: 4px;
       }
       .drow > span:last-child {
-        width: 86px;
+        min-width: 5.375rem;
         flex: none;
       }
       .peek {
-        width: 86px;
+        min-width: 5.375rem;
         flex: none;
+        white-space: nowrap;
       }
       .quick {
         background: var(--surf);
@@ -930,7 +939,8 @@
       <p>
         The masthead field is the search field. Categories are chips. "Tools" opens the three tool
         links, drawn closed (state 1) and open (state 2). State 3 is a page outside the dictionary:
-        typing does not change the page, and Enter or "Search" opens the results.
+        typing does not change the page, and Enter or "Search" opens the results. The empty box in
+        state 3 stands for the lesson list, which is not part of this design.
       </p>
       <div class="frames">
         <figure>
@@ -957,7 +967,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q71">Search words</label
@@ -982,7 +992,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -1034,7 +1044,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q72">Search words</label
@@ -1059,7 +1069,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -1102,7 +1112,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q73">Search words</label
@@ -1127,7 +1137,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -1182,7 +1192,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q74">Search words</label
@@ -1207,7 +1217,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -1273,7 +1283,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q75">Search words</label
@@ -1298,7 +1308,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
               <ul class="menu">
                 <li>
                   <a class="lrow" href="#"
@@ -1379,7 +1389,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q76">Search words</label
@@ -1404,7 +1414,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
               <ul class="menu">
                 <li>
                   <a class="lrow" href="#"
@@ -1476,7 +1486,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q77">Search words</label
@@ -1501,7 +1511,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
                 <ul class="menu">
                   <li>
                     <a class="lrow" href="#"
@@ -1585,7 +1595,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q78">Search words</label
@@ -1610,7 +1620,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
                 <ul class="menu">
                   <li>
                     <a class="lrow" href="#"
@@ -1705,7 +1715,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar outside">
+              <form role="search" method="dialog" class="searchbar outside">
                 <div class="grow">
                   <div class="field">
                     <label for="q79">Search words</label
@@ -1723,7 +1733,7 @@
                     /></span>
                   </div>
                 </div>
-                <button type="button" class="b">
+                <button type="submit" class="b">
                   <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="11" cy="11" r="6" />
                     <path d="m16 16 4 4" /></svg
@@ -1735,14 +1745,12 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
                 <h3>Lessons</h3>
-                <div class="box dashed">
-                  <p><b>Placeholder.</b> The lesson list is not part of this design.</p>
-                </div>
+                <div class="box dashed ph" aria-hidden="true"></div>
               </div>
             </div>
             <nav class="tabs bottom">
@@ -1775,7 +1783,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar outside">
+              <form role="search" method="dialog" class="searchbar outside">
                 <div class="grow">
                   <div class="field">
                     <label for="q80">Search words</label
@@ -1793,7 +1801,7 @@
                     /></span>
                   </div>
                 </div>
-                <button type="button" class="b">
+                <button type="submit" class="b">
                   <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="11" cy="11" r="6" />
                     <path d="m16 16 4 4" /></svg
@@ -1805,14 +1813,12 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
                 <h3>Lessons</h3>
-                <div class="box dashed">
-                  <p><b>Placeholder.</b> The lesson list is not part of this design.</p>
-                </div>
+                <div class="box dashed ph" aria-hidden="true"></div>
               </div>
             </div>
             <nav class="tabs bottom">
@@ -1836,7 +1842,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar outside">
+                <form role="search" method="dialog" class="searchbar outside">
                   <div class="grow">
                     <div class="field">
                       <label for="q81">Search words</label
@@ -1854,7 +1860,7 @@
                       /></span>
                     </div>
                   </div>
-                  <button type="button" class="b">
+                  <button type="submit" class="b">
                     <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                       <circle cx="11" cy="11" r="6" />
                       <path d="m16 16 4 4" /></svg
@@ -1866,7 +1872,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -1887,9 +1893,7 @@
             <div class="main">
               <div class="page wide">
                 <h3>Lessons</h3>
-                <div class="box dashed">
-                  <p><b>Placeholder.</b> The lesson list is not part of this design.</p>
-                </div>
+                <div class="box dashed ph" aria-hidden="true"></div>
               </div>
             </div>
           </div>
@@ -1909,7 +1913,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar outside">
+                <form role="search" method="dialog" class="searchbar outside">
                   <div class="grow">
                     <div class="field">
                       <label for="q82">Search words</label
@@ -1927,7 +1931,7 @@
                       /></span>
                     </div>
                   </div>
-                  <button type="button" class="b">
+                  <button type="submit" class="b">
                     <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                       <circle cx="11" cy="11" r="6" />
                       <path d="m16 16 4 4" /></svg
@@ -1939,7 +1943,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -1960,9 +1964,7 @@
             <div class="main">
               <div class="page wide">
                 <h3>Lessons</h3>
-                <div class="box dashed">
-                  <p><b>Placeholder.</b> The lesson list is not part of this design.</p>
-                </div>
+                <div class="box dashed ph" aria-hidden="true"></div>
               </div>
             </div>
           </div>
@@ -1995,7 +1997,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q83">Search words</label
@@ -2020,7 +2022,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -2197,7 +2199,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q84">Search words</label
@@ -2222,7 +2224,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -2390,7 +2392,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q85">Search words</label
@@ -2415,7 +2417,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -2595,7 +2597,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q86">Search words</label
@@ -2620,7 +2622,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -2823,7 +2825,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q87">Search words</label
@@ -2849,7 +2851,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -2958,7 +2960,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q88">Search words</label
@@ -2984,7 +2986,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -3084,7 +3086,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q89">Search words</label
@@ -3110,7 +3112,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -3222,7 +3224,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q90">Search words</label
@@ -3248,7 +3250,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -3371,7 +3373,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q91">Search words</label
@@ -3396,7 +3398,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -3492,7 +3494,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q92">Search words</label
@@ -3517,7 +3519,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -3604,7 +3606,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q93">Search words</label
@@ -3629,7 +3631,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -3728,7 +3730,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q94">Search words</label
@@ -3753,7 +3755,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -3867,7 +3869,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q95">Search words</label
@@ -3892,7 +3894,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -3953,7 +3955,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q96">Search words</label
@@ -3978,7 +3980,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -4030,7 +4032,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q97">Search words</label
@@ -4055,7 +4057,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -4119,7 +4121,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q98">Search words</label
@@ -4144,7 +4146,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -4219,7 +4221,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q99">Search words</label
@@ -4244,7 +4246,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -4296,7 +4298,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q100">Search words</label
@@ -4321,7 +4323,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -4364,7 +4366,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q101">Search words</label
@@ -4389,7 +4391,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -4444,7 +4446,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q102">Search words</label
@@ -4469,7 +4471,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -4535,7 +4537,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q103">Search words</label
@@ -4560,7 +4562,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -4614,7 +4616,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q104">Search words</label
@@ -4639,7 +4641,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -4684,7 +4686,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q105">Search words</label
@@ -4709,7 +4711,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -4766,7 +4768,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q106">Search words</label
@@ -4791,7 +4793,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -4858,7 +4860,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q107">Search words</label
@@ -4883,7 +4885,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -5012,7 +5014,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q108">Search words</label
@@ -5037,7 +5039,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -5157,7 +5159,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q109">Search words</label
@@ -5182,7 +5184,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -5314,7 +5316,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q110">Search words</label
@@ -5339,7 +5341,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -5486,7 +5488,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q111">Search words</label
@@ -5511,7 +5513,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -5625,7 +5627,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q112">Search words</label
@@ -5650,7 +5652,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -5755,7 +5757,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q113">Search words</label
@@ -5780,7 +5782,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -5897,7 +5899,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q114">Search words</label
@@ -5922,7 +5924,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -6054,7 +6056,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q115">Search words</label
@@ -6079,7 +6081,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -6191,7 +6193,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q116">Search words</label
@@ -6216,7 +6218,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -6319,7 +6321,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q117">Search words</label
@@ -6344,7 +6346,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -6459,7 +6461,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q118">Search words</label
@@ -6484,7 +6486,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -6614,7 +6616,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q119">Search words</label
@@ -6639,7 +6641,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -6795,7 +6797,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q120">Search words</label
@@ -6820,7 +6822,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -6967,7 +6969,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q121">Search words</label
@@ -6992,7 +6994,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -7151,7 +7153,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q122">Search words</label
@@ -7176,7 +7178,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -7329,7 +7331,11 @@
     </div>
     <div class="screen" id="s9">
       <h2>9. A tool, and the way back</h2>
-      <p>What the learner sees after a tool link. No new browser tab and no new window.</p>
+      <p>
+        What the learner sees after a tool link. The tool page is a placeholder: Phase 4 designs it.
+        It opens in the same app view, on the word that the learner came from. No new browser tab
+        and no new window.
+      </p>
       <div class="frames">
         <figure>
           <figcaption>Phone, light</figcaption>
@@ -7350,7 +7356,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar outside">
+              <form role="search" method="dialog" class="searchbar outside">
                 <div class="grow">
                   <div class="field">
                     <label for="q123">Search words</label
@@ -7368,7 +7374,7 @@
                     /></span>
                   </div>
                 </div>
-                <button type="button" class="b">
+                <button type="submit" class="b">
                   <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="11" cy="11" r="6" />
                     <path d="m16 16 4 4" /></svg
@@ -7380,7 +7386,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -7390,12 +7396,7 @@
                   >Back to mamayya</a
                 >
                 <h3>Family tree</h3>
-                <div class="box dashed">
-                  <p>
-                    <b>Placeholder.</b> Phase 4 designs this tool. It opens in the same app view, on
-                    the word that the learner came from.
-                  </p>
-                </div>
+                <div class="box dashed"><p>This tool is coming soon.</p></div>
               </div>
             </div>
             <nav class="tabs bottom">
@@ -7423,7 +7424,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar outside">
+              <form role="search" method="dialog" class="searchbar outside">
                 <div class="grow">
                   <div class="field">
                     <label for="q124">Search words</label
@@ -7441,7 +7442,7 @@
                     /></span>
                   </div>
                 </div>
-                <button type="button" class="b">
+                <button type="submit" class="b">
                   <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="11" cy="11" r="6" />
                     <path d="m16 16 4 4" /></svg
@@ -7453,7 +7454,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -7463,12 +7464,7 @@
                   >Back to mamayya</a
                 >
                 <h3>Family tree</h3>
-                <div class="box dashed">
-                  <p>
-                    <b>Placeholder.</b> Phase 4 designs this tool. It opens in the same app view, on
-                    the word that the learner came from.
-                  </p>
-                </div>
+                <div class="box dashed"><p>This tool is coming soon.</p></div>
               </div>
             </div>
             <nav class="tabs bottom">
@@ -7487,7 +7483,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar outside">
+                <form role="search" method="dialog" class="searchbar outside">
                   <div class="grow">
                     <div class="field">
                       <label for="q125">Search words</label
@@ -7505,7 +7501,7 @@
                       /></span>
                     </div>
                   </div>
-                  <button type="button" class="b">
+                  <button type="submit" class="b">
                     <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                       <circle cx="11" cy="11" r="6" />
                       <path d="m16 16 4 4" /></svg
@@ -7517,7 +7513,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -7543,12 +7539,7 @@
                   >Back to mamayya</a
                 >
                 <h3>Family tree</h3>
-                <div class="box dashed">
-                  <p>
-                    <b>Placeholder.</b> Phase 4 designs this tool. It opens in the same app view, on
-                    the word that the learner came from.
-                  </p>
-                </div>
+                <div class="box dashed"><p>This tool is coming soon.</p></div>
               </div>
             </div>
           </div>
@@ -7563,7 +7554,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar outside">
+                <form role="search" method="dialog" class="searchbar outside">
                   <div class="grow">
                     <div class="field">
                       <label for="q126">Search words</label
@@ -7581,7 +7572,7 @@
                       /></span>
                     </div>
                   </div>
-                  <button type="button" class="b">
+                  <button type="submit" class="b">
                     <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                       <circle cx="11" cy="11" r="6" />
                       <path d="m16 16 4 4" /></svg
@@ -7593,7 +7584,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -7619,12 +7610,7 @@
                   >Back to mamayya</a
                 >
                 <h3>Family tree</h3>
-                <div class="box dashed">
-                  <p>
-                    <b>Placeholder.</b> Phase 4 designs this tool. It opens in the same app view, on
-                    the word that the learner came from.
-                  </p>
-                </div>
+                <div class="box dashed"><p>This tool is coming soon.</p></div>
               </div>
             </div>
           </div>
@@ -7657,7 +7643,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q127">Search words</label
@@ -7675,7 +7661,7 @@
                     /></span>
                   </div>
                 </div>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -7722,7 +7708,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q128">Search words</label
@@ -7740,7 +7726,7 @@
                     /></span>
                   </div>
                 </div>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -7783,7 +7769,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q129">Search words</label
@@ -7801,7 +7787,7 @@
                       /></span>
                     </div>
                   </div>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -7851,7 +7837,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q130">Search words</label
@@ -7869,7 +7855,7 @@
                       /></span>
                     </div>
                   </div>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -7939,7 +7925,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q131">Search words</label
@@ -7964,7 +7950,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -8005,7 +7991,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q132">Search words</label
@@ -8030,7 +8016,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -8062,7 +8048,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q133">Search words</label
@@ -8087,7 +8073,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -8131,7 +8117,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q134">Search words</label
@@ -8156,7 +8142,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -8211,7 +8197,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q135">Search words</label
@@ -8236,7 +8222,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -8244,8 +8230,8 @@
                 <div class="box">
                   <p><b>The dictionary needs a first download.</b></p>
                   <p>
-                    You are offline. Connect to the internet, and the words download. After that,
-                    the dictionary works offline.
+                    You are offline. Connect to the internet to download the words. After that, the
+                    dictionary works offline.
                   </p>
                   <button type="button" class="b">Try again</button>
                 </div>
@@ -8281,7 +8267,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q136">Search words</label
@@ -8306,7 +8292,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -8314,8 +8300,8 @@
                 <div class="box">
                   <p><b>The dictionary needs a first download.</b></p>
                   <p>
-                    You are offline. Connect to the internet, and the words download. After that,
-                    the dictionary works offline.
+                    You are offline. Connect to the internet to download the words. After that, the
+                    dictionary works offline.
                   </p>
                   <button type="button" class="b">Try again</button>
                 </div>
@@ -8342,7 +8328,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q137">Search words</label
@@ -8367,7 +8353,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -8391,8 +8377,8 @@
                 <div class="box">
                   <p><b>The dictionary needs a first download.</b></p>
                   <p>
-                    You are offline. Connect to the internet, and the words download. After that,
-                    the dictionary works offline.
+                    You are offline. Connect to the internet to download the words. After that, the
+                    dictionary works offline.
                   </p>
                   <button type="button" class="b">Try again</button>
                 </div>
@@ -8415,7 +8401,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q138">Search words</label
@@ -8440,7 +8426,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -8464,8 +8450,8 @@
                 <div class="box">
                   <p><b>The dictionary needs a first download.</b></p>
                   <p>
-                    You are offline. Connect to the internet, and the words download. After that,
-                    the dictionary works offline.
+                    You are offline. Connect to the internet to download the words. After that, the
+                    dictionary works offline.
                   </p>
                   <button type="button" class="b">Try again</button>
                 </div>
@@ -8499,7 +8485,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q139">Search words</label
@@ -8524,7 +8510,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -8573,7 +8559,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q140">Search words</label
@@ -8598,7 +8584,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -8638,7 +8624,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q141">Search words</label
@@ -8663,7 +8649,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -8715,7 +8701,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q142">Search words</label
@@ -8740,7 +8726,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -8803,7 +8789,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q143">Search words</label
@@ -8828,7 +8814,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -8871,7 +8857,7 @@
                   <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
                 >Settings</a
               >
-              <div class="searchbar">
+              <form role="search" method="dialog" class="searchbar">
                 <div class="grow">
                   <div class="field">
                     <label for="q144">Search words</label
@@ -8896,7 +8882,7 @@
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-              </div>
+              </form>
             </header>
             <div class="main">
               <div class="page">
@@ -8930,7 +8916,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q145">Search words</label
@@ -8955,7 +8941,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -9001,7 +8987,7 @@
                 >Other Tongue</span
               >
               <div class="chead-search">
-                <div class="searchbar">
+                <form role="search" method="dialog" class="searchbar">
                   <div class="grow">
                     <div class="field">
                       <label for="q146">Search words</label
@@ -9026,7 +9012,7 @@
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </button>
-                </div>
+                </form>
               </div>
               <a class="b" href="#"
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
