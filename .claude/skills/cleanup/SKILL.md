@@ -9,7 +9,7 @@ Follow `docs/factory.md`. Do the steps in sequence.
 
 The human decided on 2026-12-10 that this skill needs no question to close beads, remove worktrees or delete branches. This applies only when each proof below holds. When a proof fails, keep the item and report it.
 
-With no argument, use the status report of step 1. Clean up after each merged PR in it (the last 7 days). Also check each worktree and branch in it.
+With no argument, use the status report of step 1. Clean up after each merged PR in it (the last 7 days). The report omits each merged PR that needs no action and counts it in `mergedPrsOmitted`. Also check each worktree and branch in it.
 
 With arguments, limit steps 2 to 7 to those PRs or beads:
 

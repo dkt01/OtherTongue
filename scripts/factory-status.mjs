@@ -85,6 +85,7 @@ const childEnv = () => ({
 /** Starts a process and waits for its end. A failed process gives an error, not a rejection. */
 function start(cmd, args, options) {
   return new Promise((done) => {
+    // execFile can also throw at once. The caller catches the rejection.
     const child = execFile(cmd, args, options, (error, stdout) => done({ error, stdout }));
     // Close stdin, so that no command waits for input.
     child.stdin?.end();
@@ -101,7 +102,7 @@ async function run(cmd, args, { cwd } = {}) {
     maxBuffer: 128 * 1024 * 1024,
     windowsHide: true,
   };
-  let r = await start(cmd, args, options);
+  let r = await start(cmd, args, options).catch((error) => ({ error }));
   // npm installs some tools on Windows as .cmd files, which only cmd.exe can start. The
   // arguments for these tools are constants with no spaces or shell characters.
   if (r.error?.code === 'ENOENT' && process.platform === 'win32' && /^(claude|codex)$/.test(cmd)) {
@@ -111,11 +112,16 @@ async function run(cmd, args, { cwd } = {}) {
     }
   }
   if (!r.error) return { ok: true, stdout: r.stdout };
-  const { code, killed, signal } = r.error;
-  let reason = `could not run (${code ?? (killed ? 'ETIMEDOUT' : signal)})`;
-  if (code === 'ENOENT') reason = 'command not found';
-  else if (typeof code === 'number') reason = `command failed (exit ${code})`;
-  return { ok: false, reason, stdout: '' };
+  return { ok: false, reason: failureReason(r.error), stdout: '' };
+}
+
+/** A short reason for a process error of execFile. It never holds output of the command. */
+export function failureReason({ code, killed, signal }) {
+  if (code === 'ENOENT') return 'command not found';
+  if (typeof code === 'number') return `command failed (exit ${code})`;
+  if (code) return `could not run (${code})`;
+  // Without a code, the time limit or a signal ended the process.
+  return `could not run (${killed ? 'ETIMEDOUT' : signal})`;
 }
 
 // ---------------------------------------------------------------------------
@@ -356,15 +362,22 @@ export async function collect({
   const merged = await collectMergedPrs({ json, warn });
   const openPrs = await collectOpenPrs({ json, known });
   const worktrees = await collectWorktrees({ allWorktrees, factoryRoot, read, warn, known });
-  const refs = await collectBranches({ read, primary, known, merged });
-  const branches = refs?.local ?? [];
+  const branchData = await collectBranches({ read, primary, known, merged });
+  const branches = branchData?.local ?? [];
   const recent = recentMergedPrs({ merged, sinceDate, known });
   // Without the open PRs or the branches, no merged PR is proven to be finished.
   const mergedPrs =
-    allMerged || !openPrs || !refs
+    allMerged || !openPrs || !branchData
       ? recent
       : recent.filter(
-          needsAction({ beadList, known, openPrs, worktrees, branchNames: refs.names }),
+          needsAction({
+            beadList,
+            known,
+            openPrs,
+            worktrees,
+            branches,
+            branchNames: branchData.names,
+          }),
         );
   const beads = collectBeads({
     mergedPrs,
@@ -391,6 +404,7 @@ export async function collect({
     since: sinceDate.toISOString(),
     factoryRoot,
     mergedPrs,
+    allMerged,
     mergedPrsOmitted: recent.length - mergedPrs.length,
     openPrs: openPrs ?? [],
     beads,
@@ -443,7 +457,7 @@ function recentMergedPrs({ merged, sinceDate, known }) {
  * A test for a merged PR: does something remain to do? False only if its bead is closed and
  * no branch, worktree, open PR or stacked bead still refers to it.
  */
-function needsAction({ beadList, known, openPrs, worktrees, branchNames }) {
+function needsAction({ beadList, known, openPrs, worktrees, branches, branchNames }) {
   const stackParents = new Set(
     (beadList ?? [])
       .filter((b) => b.status !== 'closed')
@@ -455,6 +469,7 @@ function needsAction({ beadList, known, openPrs, worktrees, branchNames }) {
     return (
       branchNames.has(pr.headRefName) ||
       stackParents.has(pr.beadId) ||
+      branches.some((b) => b.beadId === pr.beadId) ||
       worktrees.some((w) => w.beadId === pr.beadId || w.branch === pr.headRefName) ||
       openPrs.some(
         (o) => o.beadId === pr.beadId || o.base === pr.headRefName || o.stackedOnPr === pr.number,
@@ -506,8 +521,10 @@ async function collectWorktrees({ allWorktrees, factoryRoot, read, warn, known }
 async function collectWorktree({ w, read, known }) {
   const path = resolve(w.path);
   const exists = existsSync(path);
-  const warnings = [];
-  const inWorktree = (source, args, parse) =>
+  // One list for each command, so that the order does not depend on which command ends first.
+  const statusWarnings = [];
+  const gitDirWarnings = [];
+  const inWorktree = (source, found, args, parse) =>
     exists
       ? read(
           `${source} in ${basename(path)}`,
@@ -515,17 +532,23 @@ async function collectWorktree({ w, read, known }) {
           [...GIT, ...args],
           parse,
           path,
-          (...warning) => warnings.push(warning),
+          (...warning) => found.push(warning),
         )
       : null;
   const [status, gitDir] = await Promise.all([
-    inWorktree('git status', ['status', '--porcelain=v1', '-z', '--ignored'], parseStatus),
-    inWorktree('git directory', ['rev-parse', '--absolute-git-dir'], (out) => {
+    inWorktree(
+      'git status',
+      statusWarnings,
+      ['status', '--porcelain=v1', '-z', '--ignored'],
+      parseStatus,
+    ),
+    inWorktree('git directory', gitDirWarnings, ['rev-parse', '--absolute-git-dir'], (out) => {
       const dir = out.trim();
       if (!dir) throw new Error('empty git directory');
       return dir;
     }),
   ]);
+  const warnings = [...statusWarnings, ...gitDirWarnings];
   let operation = null;
   if (gitDir) {
     try {
@@ -737,7 +760,9 @@ export function formatText(status) {
     `Factory root: ${status.factoryRoot}`,
     '',
     ...table(
-      `Merged PRs that need action, ${status.mergedPrsOmitted} omitted`,
+      status.allMerged
+        ? 'Merged PRs, all'
+        : `Merged PRs, ${status.mergedPrsOmitted} with no action omitted`,
       status.mergedPrs.map((p) => [`#${p.number}`, beadCell(p.beadId), p.headRefName]),
     ),
     ...table(

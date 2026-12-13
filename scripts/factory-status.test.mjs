@@ -13,6 +13,7 @@ import {
   beadIdFromCommandLine,
   beadIdFromTitle,
   collect,
+  failureReason,
   formatText,
   leftoverFolders,
   mergeProof,
@@ -430,12 +431,23 @@ describe('collect', () => {
     const { exec } = fakeExec(repo);
     let running = 0;
     let most = 0;
+    const held = [];
     const slow = async (cmd, args, options) => {
       const inWorktree = cmd === 'git' && ['status', 'rev-parse'].includes(args[3]);
       if (!inWorktree) return exec(cmd, args, options);
       most = Math.max(most, ++running);
-      // The first worktree ends last.
-      await new Promise((done) => setTimeout(done, options.cwd.endsWith('ab1.2') ? 20 : 1));
+      // Hold the calls until all of them started. Then end them in reverse order. A serial
+      // run also ends, and fails on the number of calls at one time.
+      await new Promise((done) => {
+        if (held.push(done) === 1) {
+          setImmediate(() =>
+            held
+              .splice(0)
+              .reverse()
+              .forEach((release) => release()),
+          );
+        }
+      });
       running--;
       return { ok: false, reason: 'command failed (exit 1)', stdout: '' };
     };
@@ -500,6 +512,21 @@ describe('collect', () => {
   });
 });
 
+test('a process error gives a short reason', () => {
+  for (const [error, reason] of [
+    [{ code: 'ENOENT' }, 'command not found'],
+    [{ code: 3 }, 'command failed (exit 3)'],
+    [
+      { code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' },
+      'could not run (ERR_CHILD_PROCESS_STDIO_MAXBUFFER)',
+    ],
+    [{ code: null, killed: true, signal: 'SIGTERM' }, 'could not run (ETIMEDOUT)'],
+    [{ code: null, killed: false, signal: 'SIGKILL' }, 'could not run (SIGKILL)'],
+  ]) {
+    assert.equal(failureReason(error), reason);
+  }
+});
+
 describe('merged PRs that need no action', () => {
   const pr = {
     number: 9,
@@ -510,8 +537,14 @@ describe('merged PRs that need no action', () => {
     mergedAt: '2026-01-09T00:00:00Z',
   };
   const bead = (id, status, notes) => ({ id: `OtherTongue-${id}`, status, notes });
+  let repos = 0;
   const report = async (outputs, options) => {
-    const { exec } = fakeExec(fakeRepo(`merged-${Math.random()}`), {
+    const repo = fakeRepo(`merged-${++repos}`);
+    const tree = outputs.tree
+      ? `\nworktree ${join(repo.root, 'x')}\nHEAD eee\nbranch refs/heads/${outputs.tree}\n`
+      : '';
+    const { exec } = fakeExec(repo, {
+      'git worktree': repo.worktrees + tree,
       'gh merged': JSON.stringify([pr]),
       'gh open': '[]',
       'bd list': JSON.stringify([bead('zz9.1', 'closed')]),
@@ -535,6 +568,10 @@ describe('merged PRs that need no action', () => {
       ['the bead is open', { 'bd list': JSON.stringify([bead('zz9.1', 'in_progress')]) }],
       ['the bead is unknown', { 'bd list': null }],
       ['a local branch', { 'git for-each-ref': 'bead/zz9.1-done\0eee\0\0\n' }],
+      ['another branch of the bead', { 'git for-each-ref': 'bead/zz9.1-retry\0eee\0\0\n' }],
+      ['a worktree on its branch', { tree: 'bead/zz9.1-done' }],
+      ['a worktree of the bead', { tree: 'bead/zz9.1-retry' }],
+      ['an open PR of the bead', { 'gh open': open({ title: 'More (zz9.1)' }) }],
       ['a remote branch', { 'git for-each-ref': 'origin/bead/zz9.1-done\0eee\0\0\n' }],
       ['a PR on its branch', { 'gh open': open({ baseRefName: 'bead/zz9.1-done' }) }],
       ['a PR stacked on it', { 'gh open': open({ body: 'Stacked on #9' }) }],

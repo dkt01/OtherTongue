@@ -974,17 +974,21 @@ By default, the report omits a merged PR that needs no action. That is a PR
 for which all of these are true:
 
 - Its bead is closed.
-- No local or `origin` branch has the name of its head branch.
-- No worktree and no open PR belongs to its bead or uses its head branch.
+- No local or `origin` branch has the name of its head branch, and no local
+  `bead/*` branch belongs to its bead.
+- No worktree belongs to its bead or has its head branch checked out.
+- No open PR belongs to its bead or has its head branch as base.
 - No open PR is stacked on it, and no bead that is not closed is stacked on its
   bead.
 
 `mergedPrsOmitted` gives the number of omitted PRs. `--all-merged` lists all of
-them. If the open PRs or the branches cannot be read, the report omits none.
+them. The `allMerged` key says that the option was used. If the open PRs or the
+branches cannot be read, the report omits none.
 
 | Key | Content |
 |---|---|
 | `mergedPrs` | PRs merged in the period that need action (all of them with `--all-merged`), with the bead id from the branch or the title. `beadId` is `null` for a PR that matches no bead. |
+| `allMerged` | `true` with `--all-merged`. |
 | `mergedPrsOmitted` | The number of merged PRs of the period that `mergedPrs` omits. |
 | `openPrs` | Open PRs: draft state, labels, mergeable state, base branch, bead id, and the PR number from a first line `Stacked on #N`. |
 | `beads` | Each bead of a listed PR, worktree or branch: status, labels, `human` flag, stack markers and the worktree path from the notes. |
