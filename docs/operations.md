@@ -1,6 +1,6 @@
 # Operations
 
-This guide is a stub. It has only notes on database migrations, the database backup part and the rate limit alerts. Bead OtherTongue-tqm.1 writes the full runbook.
+This guide is a stub. It has only notes on database migrations, the database backup part, the audio mirror part and the rate limit alerts. Bead OtherTongue-tqm.1 writes the full runbook.
 
 ## Database migrations
 
@@ -131,3 +131,64 @@ Bead OtherTongue-tqm.1 adds these parts:
 
 - A restore into the live database after a loss. Before the restore, it must check that the dump is authentic. After the restore, it must delete again the accounts that the restore brings back.
 - The full restore drill (gate G6).
+
+## Audio mirror
+
+The audio mirror is the second copy of the audio releases on the deployment host. [deploy.md](deploy.md#audio-mirror) gives the rules and the setup steps.
+
+### Run the mirror
+
+Run it after each merged import PR and each merged restore PR. Review of an import can start only after this run. Do these steps as root:
+
+```sh
+JOB=/replace/with/absolute/path/to/audio-mirror-job
+docker compose -f "$JOB/compose.yaml" run --rm mirror
+```
+
+The last line gives the commit of `main`, the files in place, the new downloads and the errors. The run passed if it shows `0 errors` and the command exits with status 0. You can run it again at any time: it checks each file that it has, and downloads only a missing or damaged one. It never deletes a mirrored file.
+
+To check every file in the folder with no network access to GitHub, run:
+
+```sh
+docker compose -f "$JOB/compose.yaml" run --rm mirror --check /mirror
+```
+
+It checks that each file matches its name.
+
+### Restore test of one file
+
+This test proves that the off-host copy gives back a good file. Do it after the setup of the copy, before gate G2, and after a change to the copy step. Do it on your own computer, with Node and a copy of the repository.
+
+1. Copy one file from the off-host copy into an empty folder.
+2. In the copy of the repository, run:
+
+   ```sh
+   node infra/audio-mirror/mirror.mjs --check /path/to/that/folder
+   ```
+
+It must print `checked 1 files, 0 bad`. It fails if the file does not match its name, or if the folder is empty.
+
+To put a lost file back into the mirror, run the mirror. It downloads the file from its release. If a release is lost, use the file from the mirror or from the off-host copy and follow [ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 6, rule 3.
+
+### Taken-down files
+
+The mirror reads each `content/audio/<language_id>/takedowns.json` on `main`. It never downloads a listed value. It does not delete a file. If the mirror folder holds a listed file, each run prints `<name> is taken down. Delete it by hand.` and exits with an error. Delete that file from the mirror folder and from the off-host copy. Bead OtherTongue-6l7.174 writes the full takedown steps.
+
+### Update the mirror job
+
+After a change in `infra/audio-mirror/`, copy `compose.yaml` and `mirror.mjs` to the job folder again, with the `install` commands of [Set up the audio mirror](deploy.md#set-up-the-audio-mirror). Do not overwrite `.env`. Then run the mirror once.
+
+### Mirror errors
+
+The job prints a line for each problem. One bad file does not stop the others. A bad takedown list stops the run before any download.
+
+| Error | What to do |
+|---|---|
+| `HTTP 403` or `HTTP 429` from `api.github.com` | GitHub limits calls with no sign-in to 60 each hour. A run uses 2. Wait one hour. |
+| `HTTP 404` from a release download | The release or the file is gone. Check the release on GitHub. If it is lost, restore it ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 6, rule 3). |
+| `the download does not match its size and SHA-256`, or `more than ... bytes` | Run the mirror again. If the error stays, the release does not match its `stores/` file. Stop and tell the human. |
+| A line that starts with `content/audio/`, or `bad asset` | The file on `main` is not correct. Fix it with a PR. |
+| `the file list of main is not complete` | The repository is too large for one file list. Make a bead. |
+| `<name> is taken down. Delete it by hand.` | See [Taken-down files](#taken-down-files). |
+| `EACCES` | Check that UID 10003 owns the mirror folder. |
+| Docker reports that a bind source path does not exist | Check `OT_AUDIO_MIRROR_DIR` in `.env` and that the file system is mounted. |

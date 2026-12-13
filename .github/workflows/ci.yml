@@ -165,6 +165,8 @@ jobs:
         run: sh infra/acme/test.sh
       - name: Test the database backup and restore
         run: sh infra/backup/test.sh
+      - name: Test the audio mirror service
+        run: sh infra/audio-mirror/test.sh
 
   api-image:
     name: API image (${{ matrix.arch }})

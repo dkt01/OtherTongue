@@ -1140,3 +1140,52 @@ The log is `renew-cert.log` in the job folder. Only root can read it. It has no 
 | `the proxy reload failed` | Check the proxy container name and the reload command. |
 | `another run ... holds the lock` | Wait for the other run. With `flock`, the lock ends with the run, so do not delete `lock.flock`. Without `flock`, if no run is active, delete the folder `lock` in the job folder. |
 | `the lock ... has no PID` | If no run is active, delete the folder `lock` in the job folder. The job also removes a lock folder that is more than 6 hours old. |
+
+## Audio mirror
+
+The deployment host holds a second copy of every audio clip ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 6). The main store is the audio releases of this repository on GitHub. A job copies each file of each live `stores/` file on `main` into one folder. A person runs it by hand after each merged import or restore PR. It has no timer, no port and no credential. How to run it: [operations.md](operations.md#audio-mirror).
+
+| Item | Value |
+|---|---|
+| Files in the repository | `infra/audio-mirror/compose.yaml` (a Compose project of its own, not the app stack) and `mirror.mjs` (the job) |
+| User in the container | UID and GID 10003. It can write the mirror folder only. |
+| Source | The public repository on GitHub, with no sign-in. The job reads the commit of `main` once, and takes every file list from that commit. |
+| Mirror folder | One flat folder. Each file is named `<sha256>.flac` or `<sha256>.webm`. |
+| Who can read it | Every user of the host: the folder has mode `0755` and each file `0644`. The files are public. The review portal (bead OtherTongue-fx8t.31) mounts the folder read-only. |
+| Who can write it | UID 10003 and root. No other service mounts it writable. |
+
+The host needs Docker with Compose. It does not need Node or a copy of the repository.
+
+### Set up the audio mirror
+
+Do these steps as root, from a copy of the repository at the version that you deploy.
+
+1. Run `getent passwd 10003` and `getent group 10003`. Both must print nothing. If the host has no `getent`, run `grep -w 10003 /etc/passwd /etc/group`. If a user or a group already has the number 10003, stop and ask the human.
+2. Choose two absolute paths: the job folder and the mirror folder. Do not use a folder in the repository. Do not use a folder that other people can write. Only root may write the job folder.
+3. Make the folders and copy the job. Replace the two paths:
+
+   ```sh
+   JOB=/replace/with/absolute/path/to/audio-mirror-job
+   MIRROR=/replace/with/absolute/path/to/audio-mirror
+
+   install -d -o root -g root -m 0700 "$JOB"
+   install -d -o 10003 -g 10003 -m 0755 "$MIRROR"
+   install -o root -g root -m 0600 infra/audio-mirror/compose.yaml "$JOB/compose.yaml"
+   install -o root -g root -m 0644 infra/audio-mirror/mirror.mjs "$JOB/mirror.mjs"
+   (umask 077; printf 'OT_AUDIO_MIRROR_DIR="%s"\n' "$MIRROR" > "$JOB/.env")
+   ```
+
+   The container reads `mirror.mjs` as UID 10003, so that file needs mode `0644`.
+
+4. [Run the mirror](operations.md#run-the-mirror) once. The first run downloads the Node image.
+
+### Off-host copy of the mirror
+
+A lost disk or a lost host must not lose the second copy ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5). Copy the mirror folder to a second disk or a cloud bucket, for example with the tool that copies the database backups off the host. The files are public, so encryption is not necessary. The rules differ from the [database backup copy](#4-choose-the-off-site-copy):
+
+- The copy must only add and replace files. It must not delete a file because the mirror folder does not have it. An empty folder after a disk loss would then empty the copy.
+- Delete a file from the copy by hand only for a [takedown](operations.md#taken-down-files).
+- Do not copy the files whose names start with `.partial-`.
+- Copy after each mirror run, or once each day.
+
+Then do the [restore test of one file](operations.md#restore-test-of-one-file).
