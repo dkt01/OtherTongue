@@ -1,8 +1,8 @@
 # Dictionary search and entry pages: 3 options
 
-- **Bead:** OtherTongue-6l7.34. The human selects in bead OtherTongue-6l7.35.
+- **Bead:** OtherTongue-6l7.34. The selection bead is OtherTongue-6l7.35.
 - **Date:** 2026-12-13.
-- **Status:** The `accessibility` agent reviewed the options and checked the fixes of its 4 majors (see [Accessibility notes](#accessibility-notes)). Some changes are newer than that check. Ready for the human choice. No option is selected.
+- **Status:** **The human selected option A** on 2026-12-13 (see [Decisions of the human](#decisions-of-the-human)). The `accessibility` agent reviewed the options before that (see [Accessibility notes](#accessibility-notes)).
 - **Inputs:** [dictionary spec](../../docs/specs/dictionary.md), [ADR-0006](../../docs/adr/0006-tts-model-credits-and-clip-replacement.md) D10 and D12, the note on bead 6l7.34 about the reference tools (2026-12-11), [plan, Phase 3 and 4](../../docs/plan.md).
 - **Builds on:** the chosen style, [uei.42](../OtherTongue-uei.42/README.md) (layout of its option C, colors of its option A), [home, 6l7.32 option B](../OtherTongue-6l7.32/README.md) and the masthead "Help" of [6l7.36 option C](../OtherTongue-6l7.36/README.md).
 - **Used by:** beads OtherTongue-6l7.72 (search), 6l7.73 (entry page), 6l7.74 (categories) and 6l7.75 (learned-words filter).
@@ -34,13 +34,13 @@ The files are [option-a.html](option-a.html), [option-b.html](option-b.html) and
 | | [A: List, then page](option-a.html) | [B: Reference hub](option-b.html) | [C: Search everywhere](option-c.html) |
 |---|---|---|---|
 | In one line | A plain dictionary page, then an entry page | One "Reference" place for words and tools | The masthead field is the dictionary |
-| Way to a search from another page | A masthead link that looks like a field. **2 taps** to type | A fourth tab or the same masthead link. **2 taps** to type | The masthead field. **1 tap** to type. Then Enter or "Search" shows the results |
+| Way to a search from another page | A masthead link that looks like a field. **1 tap** to type, with the decided focus exception | A fourth tab or the same masthead link. **2 taps** to type | The masthead field. **1 tap** to type. Then Enter or "Search" shows the results |
 | Way to the reference tools | 3 links under the search field, and a link on the entry | 3 large tiles on the "Reference" page, and a link on the entry | A "Tools" button next to the field, and a link on the entry |
 | Categories | A list of rows | Tiles | Chips above the results |
 | Layout on desktop | List beside the entry, like home | Cards in 2 columns; entry in 2 columns | 1 wide table-like list; entry in 2 columns |
 | Density | Medium | Low | High |
 | Forms | Stacked list | Stacked list in a card, with jump links | Table; also a quick look in the result list |
-| Changes a decided behavior | No | **Yes:** a fourth tab | **Yes:** the masthead link of uei.42 becomes a field |
+| Changes a decided behavior | **Yes:** the focus on arrival from the masthead link (spec section 11.3, rule 7) | **Yes:** a fourth tab | **Yes:** the masthead link of uei.42 becomes a field |
 | Build size | Smallest | Medium | Largest |
 
 ## The reference tools
@@ -51,7 +51,7 @@ These rules are the same in all 3 options:
 
 - A tool opens in the same app view. There is no new browser tab and no new window.
 - "Back" returns to the word or the list, with its query (spec section 11.3, rule 10).
-- **A link shows only when its tool exists** (screen 10). The app shows no control for a feature that it does not have. So Alpha 1 has no tool links. The other screens show the state after Phase 4.
+- **A link shows only when its tool exists** (screen 10; the human decided this). The app shows no control for a feature that it does not have. So Alpha 1 has no tool links. The other screens show the state after Phase 4.
 - An entry links to a tool only when the tool fits the word. The tag `family` gives the family tree. The tag `numbers` gives the numbers guide. The script combiner has no entry link. It is on the dictionary page only.
 - A digits query (`30`) keeps the message of the spec, and adds a link to the numbers guide when that tool exists. This gives no search hit, so decision H1 does not change.
 - The tool pages are placeholders. Phase 4 designs them.
@@ -59,7 +59,7 @@ These rules are the same in all 3 options:
 ## What the 3 options share
 
 - **Rows** show the script, the main romanization, the main meaning and "Unverified" when it applies (spec section 7).
-- **"Matched:" line.** A row can match on a meaning that is not the main one. For "brother", the row అక్క shows "older sister". Without more text, this looks wrong. So the row adds "Matched: older female cousin (...)". The hit data of the spec holds the matched text. The spec does not require this line.
+- **"Matched:" line.** A row can match on a meaning that is not the main one. For "brother", the row అక్క shows "older sister". Without more text, this looks wrong. So the row adds "Matched: older female cousin (...)". Spec section 7 requires this line.
 - **Count of other words.** With "Only learned words" on, the status message gives the count and the number of words that the filter removed. "Show all words" is below it, above the list.
 - **Category counts.** "10 of 23 learned" with the filter on, "23 words in all" with it off.
 - **Search hint.** "Telugu, romanized or English" shows below the field label. The field points to it with `aria-describedby`.
@@ -74,15 +74,15 @@ These rules are the same in all 3 options:
 - **Offline.** All screens work offline after the first download. There is no offline banner.
 - **Colors.** The tokens of `apps/web/src/app.css`, light and dark.
 
-## Messages that are not drawn
+## Proposed message text
 
-[Spec section 5](../../docs/specs/dictionary.md#5-query-rules) asks for these messages. It does not give their words. This text is **proposed**, for all 3 options.
+[Spec section 5](../../docs/specs/dictionary.md#5-query-rules) asks for these messages. It does not give their words. This text is **proposed**, for all 3 options. No screen draws these 4 messages as written here.
 
 | Outcome | Proposed text |
 |---|---|
 | `short` | Type 2 or more letters. |
-| `mixed` | Use Telugu letters or English letters, not both. |
-| `other-script` | Use Telugu letters or English letters. |
+| `mixed` | Use Telugu or Latin letters, not both. |
+| `other-script` | Use Telugu or Latin letters. |
 | `digits`, before the numbers guide exists | Type the number as a word, for example "thirty". |
 
 Screen 4 draws the `digits` message with the tool link.
@@ -91,17 +91,17 @@ Screen 4 draws the `digits` message with the tool link.
 
 **Idea:** the dictionary is one calm page: a field, the tools, the categories. A word opens its own page.
 
-**Navigation:** the masthead link goes to `/dictionary`. The focus then moves to the `h1` (spec section 11.3, rule 7), so the learner taps the field next. Results replace the tools and the categories while the learner types. On a phone, the entry is a page with "Back to results". On desktop, the entry is beside the list.
+**Navigation:** the masthead link goes to `/dictionary`. The focus then moves to the search field (spec section 11.3, rule 7, exception). Results replace the tools and the categories while the learner types. On a phone, the entry is a page with "Back to results". On desktop, the entry is beside the list.
 
 **Strengths**
 
 1. It is the easiest to learn, and it is the smallest build. It follows the list and pane layout of home.
-2. The tools are visible on the start page, with their names, and no decided navigation changes.
+2. The tools are visible on the start page, with their names, and the tabs and the masthead stay as decided.
 3. One column with large Telugu reads well with large text and with a screen reader.
 
 **Weaknesses**
 
-1. The masthead control looks like a field, but it is a link. With rule 7 as written, the learner taps 2 times before typing.
+1. The masthead control looks like a field, but it is a link. It needs the focus exception to take only 1 tap.
 2. While there is a query, the tool links are not on the page. The learner clears the field to see them.
 3. On a phone, the learner goes back and forth between the list and the entry. No tab is current, so only the heading says where the learner is.
 
@@ -111,7 +111,7 @@ Screen 4 draws the `digits` message with the tool link.
 
 **Idea:** words and tools are one place, "Reference", with its own tab.
 
-**Navigation:** the tabs are "Lessons", "Script", "Progress" and "Reference". The hub has the field, 3 tool tiles and category tiles. An entry has jump links to its parts. The masthead link stays on other pages, with the same focus rule as in A.
+**Navigation:** the tabs are "Lessons", "Script", "Progress" and "Reference". The hub has the field, 3 tool tiles and category tiles. An entry has jump links to its parts. The masthead link stays on other pages, with the same focus question as A.
 
 **Strengths**
 
@@ -143,47 +143,45 @@ Screen 4 draws the `digits` message with the tool link.
 
 1. It is the largest build. One field has 2 behaviors: results while typing in the dictionary, and submit outside it. This needs careful focus, history and keyboard rules.
 2. It is the densest. A row has 2 targets (the word and "Forms"). The chips take 3 rows on a phone before the results.
-3. The tools are inside a menu, so they are easy to miss. The phone masthead with the field and its hint is tall. It is about 160 px at 360 px width and 265 px at 320 px, and 371 to 431 px with 200% text. It is taller on a page outside the dictionary.
+3. The tools are inside a menu, so they are easy to miss. The phone masthead with the field and its hint is tall. At 100% text, it is about 160 px on a 360 px wide screen and 265 px on a 320 px wide screen. At 200% text, it is 371 to 431 px. It is taller on a page outside the dictionary.
 
 **Who it suits:** a confident learner who looks up many words, on a computer or a phone.
 
 ## Recommendation
 
-**Option A.** The audience wants a fast and clear lookup for family talk and films. Option A does this with the fewest new patterns. It keeps the decided navigation, and it is the smallest build for beads 6l7.72 to 6l7.75. Its tool links follow the proposal in the note of 2026-12-11 on bead 6l7.34.
+**Option A.** The audience wants a fast and clear lookup for family talk and films. This option gives that with the fewest new patterns. It keeps the decided tabs and masthead, and it is the smallest build for beads 6l7.72 to 6l7.75. Its tool links follow the proposal in the note of 2026-12-11 on bead 6l7.34.
 
-**The cost of A.** With rule 7 as written, A is not the fastest way to start typing. From another page, A needs 2 taps: the link, then the field. C also needs 2 presses there: the field, then "Search" or Enter after typing. So the number of presses is the same. But C lets the learner type after the first one. If you say yes to question 4, A needs only 1 tap.
+**The tap cost of A.** With rule 7 as first written, A needed 2 taps to type from another page. The human chose the exception, so A needs 1 tap.
 
-Two parts of the other options are worth a mix:
+The recommendation named 2 parts of the other options for a mix: the jump links of B and the quick look at forms of C. The human chose to add nothing from B or C.
 
-- The jump links of B, if entries get long.
-- The quick look at forms of C, in a later bead, if learners open many entries only to see the plural.
+## Decisions of the human
 
-Choose **B** if you expect the Phase 4 tools to be a main part of the app. Then add the tab when the first tool ships, not in Alpha 1. Screen 10 of B draws the tab in Alpha 1, so it is **not** this variant. In this variant, Alpha 1 has 3 tabs and the masthead link. It is not drawn.
+All on 2026-12-13, in the chat and on bead 6l7.34. The spec records them as H15 to H17.
 
-Choose **C** if a real field on every page matters more than build size and a calm page.
-
-## Open questions for the human
-
-| # | Question | Recommendation |
+| # | Question | Answer |
 |---|---|---|
-| 1 | Which option: A, B, C or a mix? | A |
-| 2 | Do tool links stay hidden until each tool ships? | Yes |
-| 3 | Do rows show the "Matched:" line for a meaning that is not the main one? | Yes |
-| 4 | A and B: keep spec section 11.3, rule 7 as written, or make an exception for the masthead link? | Make the exception |
+| 1 | Which option: A, B, C or a mix? | "I like option A" |
+| 2 | Do tool links stay hidden until each tool ships? | "Yes, hide (Recommended)" |
+| 3 | Do rows show the "Matched:" line for a meaning that is not the main one? | "Yes, add it (Recommended)" |
+| 4 | Does the focus go to the search field on arrival from the masthead link? | "Yes, focus field (Recommended)" |
+| 5 | Borrow a part from B or C? | "Nothing (Recommended)" |
 
-**About question 4.** Rule 7 moves the focus to the `h1` of a new route. The exception moves it to the search field when the learner comes from the masthead link. Then A and B need 1 tap to type. A screen reader user then starts at the field, not at the heading. iOS opens the keyboard only for a focus that comes from a tap. So the app must focus the field in the tap itself, and a builder must test this on a real iPhone. The exception does not change the look of the link.
+**About question 4.** Rule 7 moved the focus to the `h1` of a new route. The exception moves it to the search field when the learner comes from the masthead link. So a screen reader user starts at the field, not at the heading. iOS opens the keyboard only for a focus that comes from a tap. So the app must focus the field in the tap itself, and a builder must test this on a real iPhone. The exception does not change the look of the link.
 
 ## Notes for builders
 
 - Keep one `role="status"` region for the count and the outcome messages (spec section 5.1). The mockups draw it as a line above the list. It holds the count, and the number of words that the filter removed. The "Show all words" button follows it and is not part of the region.
 - The entry `h1` is the script, with `lang="te"`. The mockups use `h3`, because each frame is under the headings of the mockup.
 - Telugu sizes are in `rem`, so they follow the text size of the learner. Do not cap them by the screen width. The phone headword is 2.75rem (44px). The headwords in the mockups fit a 320 px screen at that size. The designer did not check the other words in `content/te`.
-- A large Telugu word can be wider than its line with large text. Then break it, between aksharas only, as the last resort. Use `overflow-wrap: anywhere` for Telugu only, and `break-word` for Latin text. Chromium keeps each akshara whole. Do not trust other browsers to do this. If Firefox or Safari splits a conjunct, use `aksharas()` ([keyboard.md](../../docs/specs/keyboard.md) section 6.2).
+- A large Telugu word can be wider than its line with large text. Then break it, between aksharas only, as the last resort. Use `overflow-wrap: anywhere` for Telugu only, and `overflow-wrap: break-word` for Latin text. Chromium keeps each akshara whole. Do not trust other browsers to do this. If Firefox or Safari splits a conjunct, use `aksharas()` ([keyboard.md](../../docs/specs/keyboard.md) section 6.2).
 - In C, the field and the "Search" button are in one `<form role="search">`. The "Search" button shows only outside the dictionary.
 - In C, the forms table stacks into one block for each form when its column is narrow (a container query of 28rem). So it also stacks with large text.
 - In C, the result columns have minimum widths in `rem`, and they wrap. The "Forms" button moves below the word when the line is too narrow.
 - The words of the form kinds are proposals: "Plural", "Calling the person" (vocative), "Before a noun or an ending" (oblique) and "Short form".
 - "Show 50 more" is not drawn: no drawn list has more than 50 rows. It is a full-width button after the list.
+- The mockups have `method="dialog"` on the search form of C. It only stops a page load in the static file. Do not copy it.
+- The tool pages are placeholders only. Screen 9 of A draws an empty box.
 - `/dictionary/category/<tag id>` and `/dictionary/<lexeme id>` stay as in spec section 11.3. In C, a current chip has `aria-current`.
 
 ## Mock data
@@ -238,12 +236,12 @@ Minors also fixed after the first review:
 - In A, "Reference tools" is a heading (`h2` in the app).
 - In B, the entry says "Back to results" after a search.
 
-**Newer than the accessibility check.** The designer changed these items after the review panel of PR #270. The accessibility agent did not check them:
+**Changes after the first review panel of PR #270.** The `accessibility` agent checked these in panel run 2:
 
 - A, screen 8 has the masthead link.
 - C has a real search form. Its result rows and "Forms" button wrap.
 - Latin text does not break inside a word unless the word is longer than its line.
-- B tiles use 1 column when the text is large. The first 3 states of B, screen 11 have the heading "Reference".
+- B tiles use 1 column when the text is large. In B, screen 11, the first 3 states have the heading "Reference".
 - The learner text changed on the tool page and on the offline screen. Design notes moved out of the frames.
 
 ### Open minors and notes for builders
@@ -254,7 +252,7 @@ Minors also fixed after the first review:
 | A, B, C | Keep the focus order the same as the reading order. The mockups write the masthead in one order for a phone and another for desktop. |
 | A, B, C | Forced colors: the current tab must still differ. Use the tab bar rule in `apps/web/src/lib/path/path.css`. |
 | A, B | The tool links are not on the page while there is a query. |
-| A, B | The masthead link looks like a text field (open minor of uei.42). See question 4. |
+| A, B | The masthead link looks like a text field (open minor of uei.42). The focus exception (question 4) does not change the look. |
 | B | A jump link must move the focus to its section heading. |
 | C | Escape closes the "Tools" menu, and the focus goes back to the "Tools" button. |
 | C | The DOM order is: chips, filter, status message, results. So a keyboard user presses Tab on 8 chips before the first result. Keep this order, because it matches the screen. Add a "Skip to results" link before the chips. |

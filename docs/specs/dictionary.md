@@ -4,7 +4,7 @@
 - **Decisions:** [ADR-0008](../adr/0008-content-schema.md) (fields, D3 spelling lists), [ADR-0010](../adr/0010-lesson-and-quiz-format.md) section 4, rule 13 (no akshara), [ADR-0002](../adr/0002-offline-storage-and-sync.md) (packs, local databases), [ADR-0006](../adr/0006-tts-model-credits-and-clip-replacement.md) D10, D12 and Q2, [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 2, rule 6, and [ADR-0017](../adr/0017-render-audio-on-a-local-machine.md) section 5. If this spec and an ADR disagree, the ADR wins.
 - **Inputs:** [romanization.md](romanization.md) section 4.6 (romanized matching and the search key), [keyboard.md](keyboard.md) section 6 (normalization and the akshara segmenter), [progress.md](progress.md) section 6 (learned words).
 
-This spec gives the dictionary entries, the search index, the match rules and the result order. It also gives categories, the entry page, the learned-words filter and the budgets. It does not give the layout, the wording of messages or the navigation. Bead OtherTongue-6l7.34 designs them, and the human chooses a design in bead OtherTongue-6l7.35.
+This spec gives the dictionary entries, the search index, the match rules and the result order. It also gives categories, the entry page, the learned-words filter and the budgets. It does not give the layout, the wording of messages or the navigation, except where H15 to H17 decide them. Bead OtherTongue-6l7.34 designs them. The human chose option A of its [design options](../../design/OtherTongue-6l7.34/README.md) (H15).
 
 ## 1. Human decisions that this spec uses
 
@@ -24,6 +24,9 @@ This spec gives the dictionary entries, the search index, the match rules and th
 | H12 | Search does not find example sentences in v1. | Human, 2026-12-13, answer to Q5 (section 15). |
 | H13 | Lists and the entry page do not follow the "Romanization" and "English" switches (`showRomanization`, `showEnglish`) of the lessons. They show both. | Human, 2026-12-13, answer to Q6 (section 15). |
 | H14 | The action "Show all words" saves the toggle as off. | Human, 2026-12-13, answer to Q7 (section 15). |
+| H15 | The design is option A (list, then page) of bead OtherTongue-6l7.34, with nothing from options B and C. A link to a reference tool is hidden until the tool ships (section 11.4). | Human, 2026-12-13, on bead OtherTongue-6l7.34: "I like option A", "Nothing (Recommended)", "Yes, hide (Recommended)". |
+| H16 | From the masthead dictionary search link, the focus goes to the search field (section 11.3, rule 7). | Human, 2026-12-13, on bead OtherTongue-6l7.34: "Yes, focus field (Recommended)". |
+| H17 | A search result row shows a "Matched:" line for an English meaning that is not the main one (section 7). | Human, 2026-12-13, on bead OtherTongue-6l7.34: "Yes, add it (Recommended)". |
 
 For H8 to H14, the human accepted the recommendation for each open question of this spec, on 2026-12-13, on bead OtherTongue-6l7.27: "I agree with all open question recommendations in the dictionary spec".
 
@@ -139,6 +142,8 @@ The order is the same on every device and does not depend on locale. The learned
 3. The main gloss.
 4. "Unverified", when section 11.1 applies.
 
+**Matched line (H17).** A search result row also shows `Matched: <meaning>` when the matched string is an English meaning that is not the main gloss (the first `gloss_en` item of the lexeme). This includes a `gloss_en` item of a form. `<meaning>` is the whole matched item as the content writes it, not the normalized string of section 4. The line is visible text and part of the accessible name of the link. A Latin or script match gives no such line, so it never shows a `search_spellings` item. Category rows and synonym links do not have it.
+
 A screen that shows the learned state shows it as visible text. Lists and the entry page do not follow the "Romanization" and "English" switches (`showRomanization`, `showEnglish`) of the lessons. They show both (H13). The dictionary is a reference, and a Telugu-only row is not usable for a learner who cannot read the script yet.
 
 ## 8. The learned-words filter
@@ -234,13 +239,22 @@ The entry page shows one lexeme. It reads the lexeme, its examples and its synon
 5. **No pack.** If no pack is installed yet, the dictionary says that it needs a first download, and shows the sync state.
 6. **Index error.** If the build fails, the screen shows an error with "Try again". The entry page does not need the index.
 7. **Title and heading.** Each route sets the page title (`<page> - Other Tongue`) and has one `h1`. On a new route, the focus moves to the `h1`, but never out of a search field that has the focus. The entry `h1` is the script, with `lang="te"`. Its page title uses the main romanization.
+
+   **Exception: the masthead search link (H16).** When the learner activates the masthead dictionary search link, the focus goes to the search field, not to the `h1`. The app focuses the field in the tap itself, because iOS opens the keyboard only for a focus that comes from a tap. So the field must be in the page before the tap handler returns. The handler cannot wait for `import()`, a fetch or a timer (in Svelte, call `flushSync()` before `focus()`). Thus the search screen with its field is in the initial load, and only the module of section 9 loads later. If the page then shows no field (for example, rule 5), the focus goes to the `h1`. Bead OtherTongue-6l7.72 tests this on a real iPhone.
+
 8. **Entry structure.** Forms, Examples and Synonyms each have an `h2` and a list. A part with no items has no heading.
 9. **Focus in lists.** After "Show 50 more", the focus moves to the first new row. After "Show all words", it moves to the first row of the list.
 10. **Back.** "Back" from an entry restores the query and the number of shown rows. It puts the focus on the row that opened the entry. This rule wins over rule 7.
 
 ### 11.4 Links into reference tools
 
-The placement of links from the dictionary into the family tree, the numbers guide and the script combiner is not decided. Bead OtherTongue-6l7.34 proposes it in the design options, and the human chooses in bead OtherTongue-6l7.35. This spec gives no rule for it.
+The reference tools are the family tree, the numbers guide and the script combiner. These rules come from design option A (H15).
+
+1. **Dictionary page.** With no query, the links to the tools are under the search field.
+2. **Entry page.** An entry links to a tool that fits the word. The tag `family` gives the family tree. The tag `numbers` gives the numbers guide. The script combiner has no entry link.
+3. **Digits.** The `digits` message (section 5) also links to the numbers guide.
+4. **Hidden until the tool ships.** No link to a tool shows before the tool exists. So Alpha 1 has no tool links.
+5. **Same view.** A tool does not open a new browser tab or window. "Back" returns to the word or to the list with its query.
 
 ### 11.5 Sources
 
@@ -329,6 +343,9 @@ Fixtures are copies of the lexeme records of `content/te/`, in pack row shape. A
 | Screen reader: a row and a synonym link | The name has the parts of section 7, with `lang` on the Telugu parts | 6l7.72 to 6l7.74 |
 | Screen reader: the filter control | It gives its label and state. A change announces the new count. | 6l7.75 |
 | Keyboard and screen reader: a category list and an entry page | One `h1` with focus, `h2` sections with lists, 50 rows then "Show 50 more" | 6l7.73, 6l7.74 |
+| Tap the masthead dictionary search link, on a real iPhone | The focus is in the search field and the keyboard opens | 6l7.72 |
+| `son` with the filter off, the rows తమ్ముడు and కొడుకు | తమ్ముడు shows "Matched:" with its second gloss, also in its accessible name. కొడుకు shows no such line. | 6l7.72 |
+| A tool that has not shipped | No link to it on the dictionary page, in the `digits` message or on an entry | 6l7.72, 6l7.73 |
 | All of the above with no network | The same results | 6l7.72 to 6l7.75 |
 | Index size (full pack, scale fixture) and module size | Within section 9 | 6l7.71 |
 | Build of the app, then the chunk check | The dictionary lazy chunk is within section 9 and is not in the initial load | 6l7.72 |
@@ -358,3 +375,4 @@ None. The human answered Q1 to Q7 on 2026-12-13 (section 1):
 - [ADR-0010](../adr/0010-lesson-and-quiz-format.md) section 4, rule 13: no akshara in the dictionary
 - [ADR-0006](../adr/0006-tts-model-credits-and-clip-replacement.md) D10, D12, Q2 and [ADR-0017](../adr/0017-render-audio-on-a-local-machine.md) section 5: audio and labels
 - [design/OtherTongue-uei.42](../../design/OtherTongue-uei.42/README.md): app style (option C layout, search in the masthead)
+- [design/OtherTongue-6l7.34](../../design/OtherTongue-6l7.34/README.md): the dictionary and entry screens (option A)
