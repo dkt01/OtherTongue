@@ -2,26 +2,29 @@
 
 - **Bead:** OtherTongue-6l7.36. The human selects in bead OtherTongue-6l7.37.
 - **Date:** 2026-12-12.
-- **Status:** Not selected. The `accessibility` agent reviewed the options, and its findings are fixed. It did not check the files again after the fixes. See [Accessibility notes](#accessibility-notes).
+- **Status:** Not selected. The `accessibility` agent reviewed the options, and then checked the fixes. The review panel of PR #241 then asked for more changes, which are in this version. The `accessibility` agent did not check these last changes. See [Accessibility notes](#accessibility-notes).
 - **Inputs:** beads OtherTongue-6l7.1, 6l7.76, 6l7.77, 6l7.78 and m2z, [ADR-0002](../../docs/adr/0002-offline-storage-and-sync.md) ("Storage durability and eviction", Q3), [progress spec](../../docs/specs/progress.md) section 2, [plan, Phase 3](../../docs/plan.md).
-- **Builds on:** the chosen style, [uei.42](../OtherTongue-uei.42/README.md) (layout of option C, colors of option A), [home, 6l7.32 option B](../OtherTongue-6l7.32/README.md) and [lesson player, 6l7.30 option C](../OtherTongue-6l7.30/README.md).
+- **Builds on:** the chosen style, [uei.42](../OtherTongue-uei.42/README.md) (the layout of its option C and the colors of its option A), [home, 6l7.32 option B](../OtherTongue-6l7.32/README.md) and [lesson player, 6l7.30 option C](../OtherTongue-6l7.30/README.md).
 
 ## How to open
 
-Open a file in a browser. Each file is static and self-contained. It has the Telugu font of the app inside it. Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. Screen 2 of option A has a second row of 4 frames. A phone frame is 360 by 780 px, and you can scroll inside it. The controls do nothing. The screens have the same numbers in all 3 files.
+Open a file in a browser. Each file is static and self-contained. It has the Telugu font of the app inside it. Each screen shows 4 frames: phone light, phone dark, desktop light and desktop dark. A screen with more than one state has more rows of 4 frames (screens 9 and 11, and screen 2 of option A). A phone frame is 360 by 780 px, and you can scroll inside it. The controls do nothing. The screens have the same numbers in all 3 files.
 
 | # | Screen |
 |---|---|
 | 1, 2 | First-run tour: start, then end or reopened |
 | 3 | Home after the tour, with the way to Help |
 | 4, 5 | Help, and one help topic |
-| 6, 7 | New feature: dictionary, and typing preview (unit 13) |
+| 6 | New feature: dictionary |
+| 7 | Later, not Alpha 1: typing preview (unit 13) |
 | 8, 9, 10 | Install: with an install button, on iPhone and iPad, with no install button |
 | 11 | Offline, with changes that did not sync |
 | 12, 13 | Find the install steps again, and Settings after the install |
 | 14 | More than one message is due |
 
 The files are [option-a.html](option-a.html), [option-b.html](option-b.html) and [option-c.html](option-c.html).
+
+**Font.** Noto Sans Telugu, subset, SIL Open Font License 1.1. The font is not covered by the BSD-3-Clause license of this repository. It is the same file as `apps/web/public/fonts/noto-sans-telugu/NotoSansTelugu-wght-subset.2a725e16.woff2`, embedded as base64. The license is in `apps/web/public/fonts/noto-sans-telugu/OFL.txt`. See [ADR-0003](../../docs/adr/0003-telugu-fonts.md).
 
 ## Short comparison
 
@@ -32,7 +35,7 @@ The files are [option-a.html](option-a.html), [option-b.html](option-b.html) and
 | Notice | Dialog on home | Strip under the masthead | Box on a lesson end screen |
 | Install | Full screen after lesson 1 | Card on home | Box on the end screen of lesson 1 |
 | Interruption | Highest | Medium | Lowest |
-| Focus work | 1 dialog | Panel, plus focus moves in the tour | Only after a button removes a box |
+| Focus work | 1 dialog | Panel, plus focus moves in the tour | Help topics, the reopened welcome page, and after a button removes a box |
 | Build size | Medium | Largest | Smallest |
 | Accessibility rank | 2 | 3 | 1 |
 
@@ -40,27 +43,27 @@ The files are [option-a.html](option-a.html), [option-b.html](option-b.html) and
 
 ### Words
 
-All options use the same texts. The install text does not promise that data is safe:
+The 3 options use the same tour ideas, help topics and install text. The notices and some buttons differ a little. The install text does not promise that data is safe:
 
-> "Installing helps this device keep your progress. It is not a guarantee: the browser can still delete app data. Progress that synced stays in your account."
+> "Installing helps this device keep your progress. It is not a guarantee: the browser can still delete app data. Progress that synced is saved in your account."
 
 The tour has 3 ideas: every lesson is open, English letters are fine, and Help is always there. There are no points, levels, locks or "unlocked" words for lessons (6l7.32, decision 3). The notices are about features only.
 
-Settings shows the result of the storage request (`persist()`) as plain text:
+Settings shows the result of the storage request (`persist()`) as plain text, under the heading “Installed”:
 
 | Result | Text |
 |---|---|
-| Granted (drawn) | "Installed. The browser agreed to keep this app's data. Clearing the app still deletes it." |
-| Refused | "Installed. The browser did not agree to keep this app's data, so it can delete it, for example when space is low. Progress that synced stays in your account." |
-| Not supported | "Installed. This browser cannot promise to keep app data. Progress that synced stays in your account." |
+| Granted (drawn) | "The browser agreed to keep this app's data. If you clear the app's data, your progress on this device is deleted." |
+| Refused | "The browser did not agree to keep this app's data, so it can delete it, for example when space is low. Progress that synced is saved in your account." |
+| Not supported | "This browser cannot promise to keep app data. Progress that synced is saved in your account." |
 
 ### A message is decided once
 
 The tour, the install prompt and each notice are "messages".
 
 1. The app decides before it renders a page: this page has one message, or none.
-2. It never inserts or opens a message on a page that is already on screen. This is also true when the first sync pull ends, when `beforeinstallprompt` arrives late, when the device comes online, when a sync ends and when "Update ready" goes away.
-3. If the data is not ready at the render, the page has no message. The app decides again at the next natural pause: the next app start or the next lesson end, or a later visit to home for a message that lives on home.
+2. It never inserts or opens a message on a page that is already on screen. No later event changes this: the end of the first sync pull, a late `beforeinstallprompt`, the device coming online, the end of a sync, or "Update ready" going away. There is one named exception: the notice strip of B gets its text in the same task as the first render, so that a screen reader announces it. A change of the sync state inside an install message is not a new message.
+3. If the data is not ready at the render, the page has no message. The app decides again at the next natural pause. That is the next app start or the next lesson end. For a message on home, it is also a later visit to home.
 
 Then, at that one decision:
 
@@ -68,9 +71,9 @@ Then, at that one decision:
 5. No message with a load error or "Update needed".
 6. No message on a page that renders with "Update ready" or "could not sync". If one of these arrives later, it shows as it does today, and a message that is on the page stays.
 7. The tour goes before the account deletion notice. In A and C, the tour is its own page, and home then renders with the notice. In B, a page with the account notice has no tour, and the tour waits for a later visit.
-8. The order is: tour, install, dictionary, typing preview.
+8. The order is: tour, install, dictionary, then typing preview (later, not Alpha 1).
 9. After one message, the next waits until the learner finishes another lesson or starts the app again. So the tour, then lesson 1, then the install prompt is possible.
-10. If the install prompt cannot show, the next message takes its turn.
+10. If the install prompt cannot show at a pause, the next message takes its turn at that pause. The install prompt then waits for a later pause.
 
 A new account that signs up on the device has nothing to pull, so its data is ready at once. A sign-in on a new device can render home before the first pull ends. Then there is no tour on that page.
 
@@ -80,19 +83,34 @@ A new account that signs up on the device has nothing to pull, so its data is re
 |---|---|
 | The browser sent `beforeinstallprompt` before the render (Android, desktop Chrome and Edge) | Shows "Install". The button opens the browser dialog. A cancel there counts as "Not now". |
 | The event did not arrive before the render | No prompt on this page. The prompt waits for the next natural pause. |
-| iPhone and iPad | Shows the Share menu steps. |
-| Safari on a Mac | Shows the step "File, then Add to Dock". This is not drawn. |
+| iPhone and iPad | Shows the Share menu steps from the render, with the sync state above them (screen 9). Unsynced changes do not hold the prompt. |
+| Safari on a Mac | Shows the step "File, then Add to Dock". Screen 10 has these words. The automatic prompt is not drawn. |
+| Firefox for Android | It can install from its menu, but it sends no `beforeinstallprompt`. Shows no automatic prompt (question 5). Help and Settings have the words (screen 10). |
 | No install support, or a browser inside another app | Shows no automatic prompt. Help and Settings have the words (screen 10). |
-| Offline | Shows no automatic prompt. Help still has the steps. |
-| iPhone or iPad with changes that did not sync | Holds the prompt. Help tells the learner to sync first (screen 11). |
+| Offline | Shows no automatic prompt. Help still has the steps, with the sync state (screen 11). |
 | Already installed | Shows nothing. Settings shows the storage result (screen 13). |
 
 - "Shown once" (6l7.1): save the dismissal on the device when the prompt shows. It does not sync, because installing is per device.
 - "You can install later from Help or Settings." is under the prompt.
 - Catch `beforeinstallprompt` at app start, because it can fire before the prompt is due. Call `preventDefault()` and keep the event.
-- Call `requestPersistenceIfNeeded` after the first lesson and at the first installed start (ADR-0002, Q3).
+- The app already calls `requestPersistenceIfNeeded` when it writes an event (`apps/web/src/lib/events/log.ts`). Add a call at the first installed start (ADR-0002, Q3).
 - On iPhone and iPad, the home screen app has its own data. The learner signs in again there. Check this on a real device.
-- On iPhone and iPad, the changes of the lesson that just ended can still be waiting when the end screen renders. Then the prompt moves to a later pause. This affects A and C most.
+- On iPhone and iPad, Safari stays signed in after the app is added. The steps tell the learner to sign out in Safari if other people use the device.
+
+### The sync state on iPhone and iPad
+
+The home screen app starts empty. It gets only the progress that synced. But the lesson that just ended has written events, so they are usually still waiting when its end screen renders. So the prompt does not wait for the sync. It is drawn from the render, and one status box inside it tells the state (screens 9 and 11).
+
+| State | Text in the box | Style |
+|---|---|---|
+| Syncing | "Syncing your progress. Do not add the app yet. Do these steps after the sync ends. …" | Warning |
+| Synced (the outbox is empty) | "Your changes synced. You can add the app now." | Neutral |
+| The sync did not finish | "Your changes have not synced yet. Do not add the app yet. These steps stay in Help, under “Install the app”." | Warning |
+
+- Only the text and the style of the box change. The box is a status region from the render, so a screen reader announces the change without interrupting. Keep the height of the box, so that the steps do not move.
+- Start a sync when the box renders. Do not wait for the next timed sync.
+- The prompt counts as shown also when the sync does not finish. The steps are not lost: Help and Settings keep them, with the same status box.
+- **Builder dependency.** The app has no sync loop yet (bead OtherTongue-uei.47). Also, the server rejects `onboarding.done` and `feature.unlocked` until bead OtherTongue-m2z, and the client keeps a rejected event of this kind ([progress spec](../../docs/specs/progress.md) section 2, server rule 5). Then the outbox is never empty, and the box never says "synced". Build bead OtherTongue-6l7.1 after both.
 
 ### Events and offline
 
@@ -100,7 +118,7 @@ A new account that signs up on the device has nothing to pull, so its data is re
 - Write `feature.unlocked` when a notice shows, so that it shows once, also on a new device (progress spec, `featureNotices`).
 - The tour and Help are part of the app shell, so they work offline.
 - Add a help topic only when its feature is in the app. The app shows nothing for a feature that it does not have.
-- On screen 11, the waiting box is a status region that is there from the render. When the changes sync, its text becomes "Your changes synced. You can add the app now." It is read politely. This is a sync state, not a new message.
+- On screen 11, the waiting box is a status region that is there from the render. When the changes sync, its text becomes "Your changes synced. You can add the app now.", and the warning style goes away. This is a sync state, not a new message.
 
 ## Keyboard and focus rules
 
@@ -108,7 +126,7 @@ A new account that signs up on the device has nothing to pull, so its data is re
 
 - "Help" in the masthead comes before "Settings" in the focus order. Its current state uses a fill, a bar, bold and underline, not an outline.
 - A new page or screen moves focus to its heading (`tabindex="-1"`), except on the first load of the app.
-- After "Not now", and after the browser install dialog (accept or cancel), move focus to the page heading. This is true for every option and every place of the button.
+- After "Not now", move focus to the page heading. Do the same after the browser install dialog, on accept and on cancel. This is true in every option, wherever the button is.
 - When another button removes a message, also move focus to the page heading, unless a rule below names a different target.
 - A message is there from the render, so it never takes focus away from a learner.
 - "Step 1 of 3" and "New" come after the heading in the DOM, and the heading names them with `aria-describedby`.
@@ -119,7 +137,7 @@ A new account that signs up on the device has nothing to pull, so its data is re
 
 - Tour: order is "Skip tour", heading, content, "Back", "Next". "Next" moves focus to the new heading. Escape does nothing: it closes dialogs only, not full pages.
 - Reopened tour: "Close" replaces "Skip tour" and "Start lesson 1". "Close" returns focus to "Show the welcome tour again", the button on Help that opened it.
-- Dialog: native `<dialog>` with `showModal()`, a name from its heading, and focus on the heading. Escape is "Got it". On close, focus goes to the page heading.
+- Dialog: native `<dialog>` with `showModal()`, a name from its heading, and focus on the heading. Escape does the same as "Got it". On close, focus goes to the page heading.
 - Install screen: focus on the heading. "Install" comes before "Not now".
 
 ### Option B
@@ -128,9 +146,9 @@ A new account that signs up on the device has nothing to pull, so its data is re
 - Tour steps 2 and 3, on phone and desktop: the control is in the masthead, so the box comes after the page heading in the DOM and on screen. The text names the control and says that it is at the top of the page.
 - One idea per step: lessons, then English letters (at the dictionary search), then Help.
 - The box is a group named "Welcome tour, step 1 of 3". "Next" moves focus to the heading of the new box. "Done" after a reopened tour returns focus to "Help".
-- Help panel: a modal native `<dialog>`. Focus starts on the heading. A topic change moves focus to the new heading. Escape, "Close" and Android Back close the panel and return focus to "Help".
-- Strip: its `role="status"` region exists, empty, before its text. The app fills it right after the first render of the page, and at no later time. It gets only the sentence, not the buttons. It takes no focus.
-- Install card: in the page from the render, after "Open next lesson". No focus move to it.
+- Help panel: a modal native `<dialog>`. Focus starts on the heading. A topic change moves focus to the new heading. Escape, "Close" and Android Back close the panel. Focus returns to the control that opened it ("Help", "Show the steps" or a button in Settings). If that control is gone, focus goes to the page heading.
+- Strip: its `role="status"` region exists, empty, before its text. The app fills it in the same task as the first render of the page, and at no later time. This is the named exception to rule 2. It gets only the sentence, not the buttons. It takes no focus.
+- Install card: in the page from the render, after "Open next lesson". No focus move to it. On iPhone and iPad its button is "Show the steps", which opens the Help panel.
 
 ### Option C
 
@@ -182,19 +200,19 @@ A new account that signs up on the device has nothing to pull, so its data is re
 
 1. It is the calmest. No message covers or moves a page that the learner is using.
 2. It is the smallest build and has the fewest states to test.
-3. The install prompt can come right after the first lesson, when the learner has progress to keep.
+3. The install prompt can come right after the first lesson, when the learner has progress to keep. This is also true on iPhone, with the sync state in the box.
 
 **Weaknesses**
 
 1. A learner can press "Back to the path" without reading the box. It counts as shown. "Help" keeps a list of the notices.
-2. On iPhone, the steps make the end screen long, and "Back to the path" moves down.
-3. The typing notice is on the end screen before unit 13. A learner who opens unit 13 from the list sees it later.
+2. On iPhone, the sync state and the steps make the end screen long, and "Back to the path" moves down.
+3. The typing notice (later, not Alpha 1) is on the end screen before unit 13. A learner who opens unit 13 from the list sees it later.
 
 **Who it suits:** an adult who wants lessons first and reads help only when needed.
 
 ## Recommendation
 
-**Option C.** The audience is adults, and the plan asks for light onboarding. C teaches the 3 ideas on one page and then stays out of the way. It has no dialog or pointer to build, so it has the least risk. The accessibility review also ranks it first. Choose **B** if you think that learners will miss the dictionary with C. You can also take the notice strip of B for the dictionary and keep the rest of C.
+**Option C.** The audience is adults, and the plan asks for light onboarding. C teaches the 3 ideas on one page and then stays out of the way. It has no dialog or pointer to build, so it has the least risk. It also shows the install prompt after the first lesson on every platform that can show one. On iPhone and iPad this needs the sync loop (see [The sync state on iPhone and iPad](#the-sync-state-on-iphone-and-ipad)). The accessibility review also ranks it first. Choose **B** if you think that learners will miss the dictionary with C. You can also take the notice strip of B for the dictionary and keep the rest of C.
 
 ## Open questions for the human
 
@@ -202,13 +220,14 @@ A new account that signs up on the device has nothing to pull, so its data is re
 |---|---|---|
 | 1 | Which option? | C |
 | 2 | 6l7.78 says that the dictionary becomes available after the first lesson. The chosen masthead has the search box at all times. Do we hide the box before the first lesson? | No. Always show it. The notice only points to it. |
-| 3 | The progress spec allows only `dictionary` in `feature.unlocked`. Do we add `typing-preview`? | Yes. Change the schema before a client writes it (progress spec section 1, rule 9; bead m2z). |
-| 4 | Does the tour replace the one-line "Got it" tip on home (6l7.32)? | Yes. The tip on the lesson start screen stays. |
-| 5 | ADR-0002 rule 1 asks for a prompt after the first lesson. Is "no automatic prompt" right for a browser that cannot install? | Yes. There is nothing that the learner can do. |
+| 3 | Screen 7, the typing preview notice, is later than Alpha 1: it is for unit 13, and no bead defines the preview. The progress spec allows only `dictionary` in `feature.unlocked`. Do we add `typing-preview` now? | No. Keep screen 7 as later, not Alpha 1. Bead 6l7.78 names it, so it then builds only the dictionary notice. If you say yes, the design bead adds the new enum value to [progress.md](../../docs/specs/progress.md) section 2 before a client writes it (section 1, rule 9; bead m2z). |
+| 4 | Does the tour replace the tip on home (6l7.32)? Today it says: "Start with lesson 1. What you answer comes back later for review, inside new lessons. Your progress is saved on this device only." Its "Got it" button moves focus to the button of the first lesson. | Yes. The tip and its focus move go away. The tip on the lesson start screen stays. |
+| 5 | ADR-0002 rule 1 asks for a prompt after the first lesson. Some browsers send no install event: Firefox for Android can install only from its menu, and others cannot install. Is "no automatic prompt" right for them? | Yes. Help and Settings give the menu words. A prompt with menu steps needs a check of the browser name, which can be wrong. |
+| 6 | "Help" is a new control in the masthead that you chose in uei.42. To keep one row at 360 px, the mockups also make the masthead button text smaller. Is this change right? | Yes. Add "Help", and use 0.875rem (14 px at the default size) for the masthead buttons. The targets stay 44 px or more. |
 
 ## Checks by the designer
 
-These are automated checks of the static files in Chromium, run again after the accessibility fixes. They are not an accessibility review.
+These are automated checks of the static files in Chromium, run again after the last changes. They are not an accessibility review.
 
 - axe-core, WCAG 2.0 to 2.2 A and AA rules (with text contrast): no violations in the 3 files.
 - Phone frames at 360 px and 320 px, and desktop frames, each with 100% and 200% root font size: no element crosses the left or right edge of its frame.
@@ -222,19 +241,19 @@ These are automated checks of the static files in Chromium, run again after the 
 - Real phones, the real install flow, and the iPhone claim about separate data.
 - NVDA, TalkBack, VoiceOver, braille, keyboard use and focus moves. The files are static.
 - Forced colors, text spacing, real browser zoom, landscape and Firefox, after the fixes.
-- Not drawn: tour step 2 of options A and B, the Mac "Add to Dock" prompt, the refused and not supported storage results, the text after a sync on screen 11, the sync state word under "Settings", and the error states of Help (Help has no network calls).
+- Not drawn: tour step 2 of options A and B, the automatic prompt on a Mac (screen 10 has its words), the refused and not supported storage results, the sync state word under "Settings", and the error states of Help (Help has no network calls).
 - Lesson titles and words come from `content/te`. They are drafts, and no native speaker checked them.
 
 ## Notes for builders
 
-- "Help" is a new control in the chosen masthead. At 200% text on a phone, the masthead gets taller. uei.42 already lists the masthead height as open.
+- "Help" is a new control in the chosen masthead (question 6). At 200% text on a phone, the masthead gets taller. uei.42 already lists the masthead height as open.
 - The mockups make the masthead buttons smaller (0.875rem) to keep one row at 360 px. They do not let a word in these buttons split.
 - "Progress" is drawn as in uei.42. The app does not have that tab yet (bead 6l7.69).
 - On screen 6 and 7 the order is: romanization, meaning in brackets, then the Telugu word.
 
 ## Accessibility notes
 
-The `accessibility` agent reviewed the options on 2026-12-12, before the fixes below.
+The `accessibility` agent reviewed the options on 2026-12-12. The ranking and the "Checked" list come from that review, before the fixes below. The agent then checked the fixes on 2026-12-12 and found only minor points. These are fixed in this version, together with the findings of the review panel of PR #241. The agent did not check this version.
 
 **Ranking:** C first, A second, B third.
 
@@ -260,7 +279,7 @@ The `accessibility` agent reviewed the options on 2026-12-12, before the fixes b
 | All | Other | Screens 6 and 7 give the romanization and meaning first ("Try avunu (yes)"), then the Telugu word. |
 | All | Other | Screen 4: "If you press Back before you answer, it counts as a hint." This agrees with the lesson player. |
 | All | Other | Screen 9 names the More button (…), asks the learner to have username and password ready, and the step list has `role="list"`. |
-| All | Other | Screen 11 starts the steps with "After your changes sync:", and the sync is announced politely. |
+| All | Other | Screen 11 says to do the steps after the changes sync, and the sync is announced politely. |
 | All | Other | Screen 12 shows "Install" when the browser gives an install button. Screen 13 has plain text for a refused and a not supported storage request. |
 | A | Other | A reopened tour ends with "Close" and returns focus. Escape closes dialogs only. |
 | B | Other | The step 3 box follows the page heading. One idea per step. Focus rules for steps, topics and the panel. Android Back closes the panel. The strip region exists before its text. "Next" does not split at 320 px and 200%. |

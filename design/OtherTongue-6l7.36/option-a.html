@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Option A: Guided pages (6l7.36)</title>
     <style>
+      /* Noto Sans Telugu subset (ADR-0003), SIL Open Font License 1.1. The copyright and license are in the font name records and in apps/web/public/fonts/noto-sans-telugu/OFL.txt. */
       @font-face {
         font-family: 'OT Telugu';
         font-weight: 400 700;
@@ -422,6 +423,9 @@
         background: var(--warnbg);
         color: var(--warn);
       }
+      .box.ok {
+        background: var(--bg);
+      }
       .strip {
         display: flex;
         flex-wrap: wrap;
@@ -646,7 +650,7 @@
       <li><a href="#s4">4. Help</a></li>
       <li><a href="#s5">5. Help: one topic</a></li>
       <li><a href="#s6">6. New feature: dictionary</a></li>
-      <li><a href="#s7">7. New feature: typing preview (unit 13)</a></li>
+      <li><a href="#s7">7. Later, not Alpha 1: typing preview (unit 13)</a></li>
       <li><a href="#s8">8. Install: browser with an install button</a></li>
       <li><a href="#s9">9. Install: iPhone and iPad</a></li>
       <li><a href="#s10">10. Install: browser with no install button</a></li>
@@ -670,8 +674,8 @@
               <h3 id="h1" aria-describedby="h2">Lessons are short</h3>
               <p class="kicker" id="h2">Step 1 of 3</p>
               <p>
-                Every lesson is open. “Next” suggests one. Words you answer come back later, inside
-                new lessons.
+                Every lesson is open. “Next” marks the lesson that we suggest. Words you answer come
+                back later, inside new lessons.
               </p>
               <ul class="words">
                 <li>
@@ -704,8 +708,8 @@
               <h3 id="h3" aria-describedby="h4">Lessons are short</h3>
               <p class="kicker" id="h4">Step 1 of 3</p>
               <p>
-                Every lesson is open. “Next” suggests one. Words you answer come back later, inside
-                new lessons.
+                Every lesson is open. “Next” marks the lesson that we suggest. Words you answer come
+                back later, inside new lessons.
               </p>
               <ul class="words">
                 <li>
@@ -738,8 +742,8 @@
               <h3 id="h5" aria-describedby="h6">Lessons are short</h3>
               <p class="kicker" id="h6">Step 1 of 3</p>
               <p>
-                Every lesson is open. “Next” suggests one. Words you answer come back later, inside
-                new lessons.
+                Every lesson is open. “Next” marks the lesson that we suggest. Words you answer come
+                back later, inside new lessons.
               </p>
               <ul class="words">
                 <li>
@@ -772,8 +776,8 @@
               <h3 id="h7" aria-describedby="h8">Lessons are short</h3>
               <p class="kicker" id="h8">Step 1 of 3</p>
               <p>
-                Every lesson is open. “Next” suggests one. Words you answer come back later, inside
-                new lessons.
+                Every lesson is open. “Next” marks the lesson that we suggest. Words you answer come
+                back later, inside new lessons.
               </p>
               <ul class="words">
                 <li>
@@ -989,8 +993,8 @@
     <div class="screen" id="s3">
       <h2>3. Home after the tour</h2>
       <p>
-        After the tour or “Skip tour”. “Help” is in the masthead of every main page. The one-line
-        tip of today goes away.
+        After the tour or “Skip tour”. “Help” is in the masthead of every main page. The home tip of
+        today (“Start with lesson 1…”) goes away.
       </p>
       <div class="frames">
         <figure>
@@ -1527,8 +1531,8 @@
               <div class="pane">
                 <h4>Lessons</h4>
                 <p>
-                  Every lesson is open. “Next” suggests one. If you leave a lesson, it starts again
-                  from the first step.
+                  Every lesson is open. “Next” marks the lesson that we suggest. If you leave a
+                  lesson, it starts again from the first step.
                 </p>
                 <p>If you press Back before you answer, it counts as a hint.</p>
               </div>
@@ -1592,8 +1596,8 @@
               <div class="pane">
                 <h4>Lessons</h4>
                 <p>
-                  Every lesson is open. “Next” suggests one. If you leave a lesson, it starts again
-                  from the first step.
+                  Every lesson is open. “Next” marks the lesson that we suggest. If you leave a
+                  lesson, it starts again from the first step.
                 </p>
                 <p>If you press Back before you answer, it counts as a hint.</p>
               </div>
@@ -1849,8 +1853,8 @@
     <div class="screen" id="s6">
       <h2>6. New feature: dictionary</h2>
       <p>
-        A dialog that opens with home, on a visit after the install step had its turn. It never
-        opens later on a page that is in use. Shown once.
+        A dialog that opens with home, on a visit after the install step had its turn or could not
+        show. It never opens later on a page that is in use. Shown once.
       </p>
       <div class="frames">
         <figure>
@@ -2294,8 +2298,8 @@
       </div>
     </div>
     <div class="screen" id="s7">
-      <h2>7. New feature: typing preview (unit 13)</h2>
-      <p>Shown once, when the learner first reaches unit 13.</p>
+      <h2>7. Later, not Alpha 1: typing preview (unit 13)</h2>
+      <p>Later, not Alpha 1. Shown once, when the learner first reaches unit 13.</p>
       <div class="frames">
         <figure>
           <figcaption>Phone, light</figcaption>
@@ -2741,8 +2745,9 @@
       <h2>8. Install: browser with an install button</h2>
       <p>
         A full-screen step between the end of the first lesson and home. Android and desktop
-        browsers with an install button. If the browser is not ready when the lesson ends, home
-        shows with no prompt, and the step waits for a later lesson end.
+        browsers with an install button. If the browser is not ready when the lesson ends, there is
+        no install step, and it waits for a later lesson end. Home can then show the dictionary
+        dialog.
       </p>
       <div class="frames">
         <figure>
@@ -2753,7 +2758,7 @@
               <h3>Install Other Tongue</h3>
               <p>
                 Installing helps this device keep your progress. It is not a guarantee: the browser
-                can still delete app data. Progress that synced stays in your account.
+                can still delete app data. Progress that synced is saved in your account.
               </p>
               <button type="button" class="b primary wide">
                 <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -2772,7 +2777,7 @@
               <h3>Install Other Tongue</h3>
               <p>
                 Installing helps this device keep your progress. It is not a guarantee: the browser
-                can still delete app data. Progress that synced stays in your account.
+                can still delete app data. Progress that synced is saved in your account.
               </p>
               <button type="button" class="b primary wide">
                 <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -2791,7 +2796,7 @@
               <h3>Install Other Tongue</h3>
               <p>
                 Installing helps this device keep your progress. It is not a guarantee: the browser
-                can still delete app data. Progress that synced stays in your account.
+                can still delete app data. Progress that synced is saved in your account.
               </p>
               <button type="button" class="b primary wide">
                 <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -2810,7 +2815,7 @@
               <h3>Install Other Tongue</h3>
               <p>
                 Installing helps this device keep your progress. It is not a guarantee: the browser
-                can still delete app data. Progress that synced stays in your account.
+                can still delete app data. Progress that synced is saved in your account.
               </p>
               <button type="button" class="b primary wide">
                 <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -2825,7 +2830,11 @@
     </div>
     <div class="screen" id="s9">
       <h2>9. Install: iPhone and iPad</h2>
-      <p>iPhone and iPad. The browser has no install button, so the screen lists the steps.</p>
+      <p>
+        iPhone and iPad, after the first lesson. The screen is complete at the first render, with
+        the sync state above the steps. The lesson that just ended is usually still syncing. Later,
+        only the text of the state box changes. If the sync does not finish, the steps stay in Help.
+      </p>
       <div class="frames">
         <figure>
           <figcaption>Phone, light</figcaption>
@@ -2835,8 +2844,21 @@
               <h3>Install Other Tongue</h3>
               <p>
                 Installing helps this device keep your progress. It is not a guarantee: the browser
-                can still delete app data. Progress that synced stays in your account.
+                can still delete app data. Progress that synced is saved in your account.
               </p>
+              <div class="box warn" role="status">
+                <p class="status">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"
+                    /></svg
+                  ><span
+                    ><strong>Syncing your progress.</strong> Do not add the app yet. Do these steps
+                    after the sync ends. The app on the home screen starts empty and gets only
+                    synced progress.</span
+                  >
+                </p>
+              </div>
               <p>Have your username and password ready.</p>
               <ol class="steps" role="list">
                 <li>
@@ -2864,7 +2886,8 @@
               </ol>
               <p>
                 The app on the home screen keeps its own data. Sign in again there. Your synced
-                progress comes back.
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
               </p>
               <button type="button" class="b wide">Not now</button>
               <p class="mut sm">You can install later from Help or Settings.</p>
@@ -2879,8 +2902,21 @@
               <h3>Install Other Tongue</h3>
               <p>
                 Installing helps this device keep your progress. It is not a guarantee: the browser
-                can still delete app data. Progress that synced stays in your account.
+                can still delete app data. Progress that synced is saved in your account.
               </p>
+              <div class="box warn" role="status">
+                <p class="status">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"
+                    /></svg
+                  ><span
+                    ><strong>Syncing your progress.</strong> Do not add the app yet. Do these steps
+                    after the sync ends. The app on the home screen starts empty and gets only
+                    synced progress.</span
+                  >
+                </p>
+              </div>
               <p>Have your username and password ready.</p>
               <ol class="steps" role="list">
                 <li>
@@ -2908,7 +2944,8 @@
               </ol>
               <p>
                 The app on the home screen keeps its own data. Sign in again there. Your synced
-                progress comes back.
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
               </p>
               <button type="button" class="b wide">Not now</button>
               <p class="mut sm">You can install later from Help or Settings.</p>
@@ -2923,8 +2960,21 @@
               <h3>Install Other Tongue</h3>
               <p>
                 Installing helps this device keep your progress. It is not a guarantee: the browser
-                can still delete app data. Progress that synced stays in your account.
+                can still delete app data. Progress that synced is saved in your account.
               </p>
+              <div class="box warn" role="status">
+                <p class="status">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"
+                    /></svg
+                  ><span
+                    ><strong>Syncing your progress.</strong> Do not add the app yet. Do these steps
+                    after the sync ends. The app on the home screen starts empty and gets only
+                    synced progress.</span
+                  >
+                </p>
+              </div>
               <p>Have your username and password ready.</p>
               <ol class="steps" role="list">
                 <li>
@@ -2952,7 +3002,8 @@
               </ol>
               <p>
                 The app on the home screen keeps its own data. Sign in again there. Your synced
-                progress comes back.
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
               </p>
               <button type="button" class="b wide">Not now</button>
               <p class="mut sm">You can install later from Help or Settings.</p>
@@ -2967,8 +3018,21 @@
               <h3>Install Other Tongue</h3>
               <p>
                 Installing helps this device keep your progress. It is not a guarantee: the browser
-                can still delete app data. Progress that synced stays in your account.
+                can still delete app data. Progress that synced is saved in your account.
               </p>
+              <div class="box warn" role="status">
+                <p class="status">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"
+                    /></svg
+                  ><span
+                    ><strong>Syncing your progress.</strong> Do not add the app yet. Do these steps
+                    after the sync ends. The app on the home screen starts empty and gets only
+                    synced progress.</span
+                  >
+                </p>
+              </div>
               <p>Have your username and password ready.</p>
               <ol class="steps" role="list">
                 <li>
@@ -2996,7 +3060,490 @@
               </ol>
               <p>
                 The app on the home screen keeps its own data. Sign in again there. Your synced
-                progress comes back.
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
+              </p>
+              <button type="button" class="b wide">Not now</button>
+              <p class="mut sm">You can install later from Help or Settings.</p>
+            </div>
+          </div>
+        </figure>
+      </div>
+      <p><strong>After the sync ends</strong></p>
+      <div class="frames">
+        <figure>
+          <figcaption>Phone, light, after the sync ends</figcaption>
+          <div
+            class="f phone light"
+            tabindex="0"
+            role="group"
+            aria-label="Screen 9, Phone, light, after the sync ends"
+          >
+            <div class="head"><span class="brand">Lesson 1 done</span></div>
+            <div class="page col">
+              <h3>Install Other Tongue</h3>
+              <p>
+                Installing helps this device keep your progress. It is not a guarantee: the browser
+                can still delete app data. Progress that synced is saved in your account.
+              </p>
+              <div class="box ok" role="status">
+                <p class="status">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m5 12 5 5 9-10" /></svg
+                  ><span><strong>Your changes synced.</strong> You can add the app now.</span>
+                </p>
+              </div>
+              <p>Have your username and password ready.</p>
+              <ol class="steps" role="list">
+                <li>
+                  <span
+                    ><strong>Open the Share menu</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" /></svg
+                    ><br />In Safari, it is in the toolbar or under the More button (…).</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Choose “Add to Home Screen”</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="4" y="4" width="16" height="16" rx="3" />
+                      <path d="M12 8v8m-4-4h8" /></svg
+                    ><br />Scroll down in the menu if you do not see it.</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Press “Add”</strong>, then open Other Tongue from the new icon.</span
+                  >
+                </li>
+              </ol>
+              <p>
+                The app on the home screen keeps its own data. Sign in again there. Your synced
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
+              </p>
+              <button type="button" class="b wide">Not now</button>
+              <p class="mut sm">You can install later from Help or Settings.</p>
+            </div>
+          </div>
+        </figure>
+        <figure>
+          <figcaption>Phone, dark, after the sync ends</figcaption>
+          <div
+            class="f phone dark"
+            tabindex="0"
+            role="group"
+            aria-label="Screen 9, Phone, dark, after the sync ends"
+          >
+            <div class="head"><span class="brand">Lesson 1 done</span></div>
+            <div class="page col">
+              <h3>Install Other Tongue</h3>
+              <p>
+                Installing helps this device keep your progress. It is not a guarantee: the browser
+                can still delete app data. Progress that synced is saved in your account.
+              </p>
+              <div class="box ok" role="status">
+                <p class="status">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m5 12 5 5 9-10" /></svg
+                  ><span><strong>Your changes synced.</strong> You can add the app now.</span>
+                </p>
+              </div>
+              <p>Have your username and password ready.</p>
+              <ol class="steps" role="list">
+                <li>
+                  <span
+                    ><strong>Open the Share menu</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" /></svg
+                    ><br />In Safari, it is in the toolbar or under the More button (…).</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Choose “Add to Home Screen”</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="4" y="4" width="16" height="16" rx="3" />
+                      <path d="M12 8v8m-4-4h8" /></svg
+                    ><br />Scroll down in the menu if you do not see it.</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Press “Add”</strong>, then open Other Tongue from the new icon.</span
+                  >
+                </li>
+              </ol>
+              <p>
+                The app on the home screen keeps its own data. Sign in again there. Your synced
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
+              </p>
+              <button type="button" class="b wide">Not now</button>
+              <p class="mut sm">You can install later from Help or Settings.</p>
+            </div>
+          </div>
+        </figure>
+        <figure>
+          <figcaption>Desktop, light, after the sync ends</figcaption>
+          <div
+            class="f desk light"
+            tabindex="0"
+            role="group"
+            aria-label="Screen 9, Desktop, light, after the sync ends"
+          >
+            <div class="head"><span class="brand">Lesson 1 done</span></div>
+            <div class="page col">
+              <h3>Install Other Tongue</h3>
+              <p>
+                Installing helps this device keep your progress. It is not a guarantee: the browser
+                can still delete app data. Progress that synced is saved in your account.
+              </p>
+              <div class="box ok" role="status">
+                <p class="status">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m5 12 5 5 9-10" /></svg
+                  ><span><strong>Your changes synced.</strong> You can add the app now.</span>
+                </p>
+              </div>
+              <p>Have your username and password ready.</p>
+              <ol class="steps" role="list">
+                <li>
+                  <span
+                    ><strong>Open the Share menu</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" /></svg
+                    ><br />In Safari, it is in the toolbar or under the More button (…).</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Choose “Add to Home Screen”</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="4" y="4" width="16" height="16" rx="3" />
+                      <path d="M12 8v8m-4-4h8" /></svg
+                    ><br />Scroll down in the menu if you do not see it.</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Press “Add”</strong>, then open Other Tongue from the new icon.</span
+                  >
+                </li>
+              </ol>
+              <p>
+                The app on the home screen keeps its own data. Sign in again there. Your synced
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
+              </p>
+              <button type="button" class="b wide">Not now</button>
+              <p class="mut sm">You can install later from Help or Settings.</p>
+            </div>
+          </div>
+        </figure>
+        <figure>
+          <figcaption>Desktop, dark, after the sync ends</figcaption>
+          <div
+            class="f desk dark"
+            tabindex="0"
+            role="group"
+            aria-label="Screen 9, Desktop, dark, after the sync ends"
+          >
+            <div class="head"><span class="brand">Lesson 1 done</span></div>
+            <div class="page col">
+              <h3>Install Other Tongue</h3>
+              <p>
+                Installing helps this device keep your progress. It is not a guarantee: the browser
+                can still delete app data. Progress that synced is saved in your account.
+              </p>
+              <div class="box ok" role="status">
+                <p class="status">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m5 12 5 5 9-10" /></svg
+                  ><span><strong>Your changes synced.</strong> You can add the app now.</span>
+                </p>
+              </div>
+              <p>Have your username and password ready.</p>
+              <ol class="steps" role="list">
+                <li>
+                  <span
+                    ><strong>Open the Share menu</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" /></svg
+                    ><br />In Safari, it is in the toolbar or under the More button (…).</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Choose “Add to Home Screen”</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="4" y="4" width="16" height="16" rx="3" />
+                      <path d="M12 8v8m-4-4h8" /></svg
+                    ><br />Scroll down in the menu if you do not see it.</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Press “Add”</strong>, then open Other Tongue from the new icon.</span
+                  >
+                </li>
+              </ol>
+              <p>
+                The app on the home screen keeps its own data. Sign in again there. Your synced
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
+              </p>
+              <button type="button" class="b wide">Not now</button>
+              <p class="mut sm">You can install later from Help or Settings.</p>
+            </div>
+          </div>
+        </figure>
+      </div>
+      <p><strong>If the sync does not finish</strong></p>
+      <div class="frames">
+        <figure>
+          <figcaption>Phone, light, if the sync does not finish</figcaption>
+          <div
+            class="f phone light"
+            tabindex="0"
+            role="group"
+            aria-label="Screen 9, Phone, light, if the sync does not finish"
+          >
+            <div class="head"><span class="brand">Lesson 1 done</span></div>
+            <div class="page col">
+              <h3>Install Other Tongue</h3>
+              <p>
+                Installing helps this device keep your progress. It is not a guarantee: the browser
+                can still delete app data. Progress that synced is saved in your account.
+              </p>
+              <div class="box warn" role="status">
+                <p class="status">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"
+                    /></svg
+                  ><span
+                    ><strong>Your changes have not synced yet.</strong> Do not add the app yet.
+                    These steps stay in Help, under “Install the app”.</span
+                  >
+                </p>
+              </div>
+              <p>Have your username and password ready.</p>
+              <ol class="steps" role="list">
+                <li>
+                  <span
+                    ><strong>Open the Share menu</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" /></svg
+                    ><br />In Safari, it is in the toolbar or under the More button (…).</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Choose “Add to Home Screen”</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="4" y="4" width="16" height="16" rx="3" />
+                      <path d="M12 8v8m-4-4h8" /></svg
+                    ><br />Scroll down in the menu if you do not see it.</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Press “Add”</strong>, then open Other Tongue from the new icon.</span
+                  >
+                </li>
+              </ol>
+              <p>
+                The app on the home screen keeps its own data. Sign in again there. Your synced
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
+              </p>
+              <button type="button" class="b wide">Not now</button>
+              <p class="mut sm">You can install later from Help or Settings.</p>
+            </div>
+          </div>
+        </figure>
+        <figure>
+          <figcaption>Phone, dark, if the sync does not finish</figcaption>
+          <div
+            class="f phone dark"
+            tabindex="0"
+            role="group"
+            aria-label="Screen 9, Phone, dark, if the sync does not finish"
+          >
+            <div class="head"><span class="brand">Lesson 1 done</span></div>
+            <div class="page col">
+              <h3>Install Other Tongue</h3>
+              <p>
+                Installing helps this device keep your progress. It is not a guarantee: the browser
+                can still delete app data. Progress that synced is saved in your account.
+              </p>
+              <div class="box warn" role="status">
+                <p class="status">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"
+                    /></svg
+                  ><span
+                    ><strong>Your changes have not synced yet.</strong> Do not add the app yet.
+                    These steps stay in Help, under “Install the app”.</span
+                  >
+                </p>
+              </div>
+              <p>Have your username and password ready.</p>
+              <ol class="steps" role="list">
+                <li>
+                  <span
+                    ><strong>Open the Share menu</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" /></svg
+                    ><br />In Safari, it is in the toolbar or under the More button (…).</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Choose “Add to Home Screen”</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="4" y="4" width="16" height="16" rx="3" />
+                      <path d="M12 8v8m-4-4h8" /></svg
+                    ><br />Scroll down in the menu if you do not see it.</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Press “Add”</strong>, then open Other Tongue from the new icon.</span
+                  >
+                </li>
+              </ol>
+              <p>
+                The app on the home screen keeps its own data. Sign in again there. Your synced
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
+              </p>
+              <button type="button" class="b wide">Not now</button>
+              <p class="mut sm">You can install later from Help or Settings.</p>
+            </div>
+          </div>
+        </figure>
+        <figure>
+          <figcaption>Desktop, light, if the sync does not finish</figcaption>
+          <div
+            class="f desk light"
+            tabindex="0"
+            role="group"
+            aria-label="Screen 9, Desktop, light, if the sync does not finish"
+          >
+            <div class="head"><span class="brand">Lesson 1 done</span></div>
+            <div class="page col">
+              <h3>Install Other Tongue</h3>
+              <p>
+                Installing helps this device keep your progress. It is not a guarantee: the browser
+                can still delete app data. Progress that synced is saved in your account.
+              </p>
+              <div class="box warn" role="status">
+                <p class="status">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"
+                    /></svg
+                  ><span
+                    ><strong>Your changes have not synced yet.</strong> Do not add the app yet.
+                    These steps stay in Help, under “Install the app”.</span
+                  >
+                </p>
+              </div>
+              <p>Have your username and password ready.</p>
+              <ol class="steps" role="list">
+                <li>
+                  <span
+                    ><strong>Open the Share menu</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" /></svg
+                    ><br />In Safari, it is in the toolbar or under the More button (…).</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Choose “Add to Home Screen”</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="4" y="4" width="16" height="16" rx="3" />
+                      <path d="M12 8v8m-4-4h8" /></svg
+                    ><br />Scroll down in the menu if you do not see it.</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Press “Add”</strong>, then open Other Tongue from the new icon.</span
+                  >
+                </li>
+              </ol>
+              <p>
+                The app on the home screen keeps its own data. Sign in again there. Your synced
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
+              </p>
+              <button type="button" class="b wide">Not now</button>
+              <p class="mut sm">You can install later from Help or Settings.</p>
+            </div>
+          </div>
+        </figure>
+        <figure>
+          <figcaption>Desktop, dark, if the sync does not finish</figcaption>
+          <div
+            class="f desk dark"
+            tabindex="0"
+            role="group"
+            aria-label="Screen 9, Desktop, dark, if the sync does not finish"
+          >
+            <div class="head"><span class="brand">Lesson 1 done</span></div>
+            <div class="page col">
+              <h3>Install Other Tongue</h3>
+              <p>
+                Installing helps this device keep your progress. It is not a guarantee: the browser
+                can still delete app data. Progress that synced is saved in your account.
+              </p>
+              <div class="box warn" role="status">
+                <p class="status">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"
+                    /></svg
+                  ><span
+                    ><strong>Your changes have not synced yet.</strong> Do not add the app yet.
+                    These steps stay in Help, under “Install the app”.</span
+                  >
+                </p>
+              </div>
+              <p>Have your username and password ready.</p>
+              <ol class="steps" role="list">
+                <li>
+                  <span
+                    ><strong>Open the Share menu</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" /></svg
+                    ><br />In Safari, it is in the toolbar or under the More button (…).</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Choose “Add to Home Screen”</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="4" y="4" width="16" height="16" rx="3" />
+                      <path d="M12 8v8m-4-4h8" /></svg
+                    ><br />Scroll down in the menu if you do not see it.</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Press “Add”</strong>, then open Other Tongue from the new icon.</span
+                  >
+                </li>
+              </ol>
+              <p>
+                The app on the home screen keeps its own data. Sign in again there. Your synced
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
               </p>
               <button type="button" class="b wide">Not now</button>
               <p class="mut sm">You can install later from Help or Settings.</p>
@@ -3008,8 +3555,8 @@
     <div class="screen" id="s10">
       <h2>10. Install: browser with no install button</h2>
       <p>
-        No automatic step when the browser cannot install. The words are in Help, under “Install the
-        app”.
+        No automatic step when the browser gives no install button. The words are in Help, under
+        “Install the app”.
       </p>
       <div class="frames">
         <figure>
@@ -3042,7 +3589,7 @@
               <h3>Install the app</h3>
               <p>
                 Installing helps this device keep your progress. It is not a guarantee: the browser
-                can still delete app data. Progress that synced stays in your account.
+                can still delete app data. Progress that synced is saved in your account.
               </p>
               <p>
                 This browser does not offer an install button. Look in its menu for “Install app” or
@@ -3053,8 +3600,8 @@
                 when you are online.
               </p>
               <p class="mut">
-                Did you open this inside another app, for example a chat app? Open it in your own
-                browser first.
+                Is this page open inside another app, for example a chat app? If so, open it in
+                Safari, Chrome or your usual browser, and install from there.
               </p>
             </div>
             <div class="tabs bottom">
@@ -3093,7 +3640,7 @@
               <h3>Install the app</h3>
               <p>
                 Installing helps this device keep your progress. It is not a guarantee: the browser
-                can still delete app data. Progress that synced stays in your account.
+                can still delete app data. Progress that synced is saved in your account.
               </p>
               <p>
                 This browser does not offer an install button. Look in its menu for “Install app” or
@@ -3104,8 +3651,8 @@
                 when you are online.
               </p>
               <p class="mut">
-                Did you open this inside another app, for example a chat app? Open it in your own
-                browser first.
+                Is this page open inside another app, for example a chat app? If so, open it in
+                Safari, Chrome or your usual browser, and install from there.
               </p>
             </div>
             <div class="tabs bottom">
@@ -3177,7 +3724,7 @@
                 <h4>Install the app</h4>
                 <p>
                   Installing helps this device keep your progress. It is not a guarantee: the
-                  browser can still delete app data. Progress that synced stays in your account.
+                  browser can still delete app data. Progress that synced is saved in your account.
                 </p>
                 <p>
                   This browser does not offer an install button. Look in its menu for “Install app”
@@ -3188,8 +3735,8 @@
                   account when you are online.
                 </p>
                 <p class="mut">
-                  Did you open this inside another app, for example a chat app? Open it in your own
-                  browser first.
+                  Is this page open inside another app, for example a chat app? If so, open it in
+                  Safari, Chrome or your usual browser, and install from there.
                 </p>
               </div>
             </div>
@@ -3253,7 +3800,7 @@
                 <h4>Install the app</h4>
                 <p>
                   Installing helps this device keep your progress. It is not a guarantee: the
-                  browser can still delete app data. Progress that synced stays in your account.
+                  browser can still delete app data. Progress that synced is saved in your account.
                 </p>
                 <p>
                   This browser does not offer an install button. Look in its menu for “Install app”
@@ -3264,8 +3811,8 @@
                   account when you are online.
                 </p>
                 <p class="mut">
-                  Did you open this inside another app, for example a chat app? Open it in your own
-                  browser first.
+                  Is this page open inside another app, for example a chat app? If so, open it in
+                  Safari, Chrome or your usual browser, and install from there.
                 </p>
               </div>
             </div>
@@ -3277,8 +3824,8 @@
       <h2>11. Offline</h2>
       <p>
         Offline on an iPhone with changes that did not sync. Help still works. Nothing asks to
-        install while offline. When the changes sync, the box says “Your changes synced. You can add
-        the app now.”, politely.
+        install while offline. When the changes sync, the box changes to the second row and loses
+        the warning style.
       </p>
       <div class="frames">
         <figure>
@@ -3311,7 +3858,7 @@
               <h3>Install the app</h3>
               <p>
                 Installing helps this device keep your progress. It is not a guarantee: the browser
-                can still delete app data. Progress that synced stays in your account.
+                can still delete app data. Progress that synced is saved in your account.
               </p>
               <div class="box warn" role="status">
                 <p class="status">
@@ -3320,13 +3867,12 @@
                       d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4-2.5M2 8.8a15 15 0 0 1 4-2.4M19 13a10 10 0 0 0-3-2M22 8.8a15 15 0 0 0-11-3.7M12 20h.01"
                     /></svg
                   ><span
-                    ><strong>You are offline. 3 changes are waiting.</strong> Connect and let them
-                    sync before you add the app. The app on the home screen starts with its own
-                    data.</span
+                    ><strong>You are offline. 3 changes are waiting.</strong> Connect to the
+                    internet. Do these steps after your changes sync. The app on the home screen
+                    starts empty and gets only synced progress.</span
                   >
                 </p>
               </div>
-              <p><strong>After your changes sync:</strong></p>
               <p>Have your username and password ready.</p>
               <ol class="steps" role="list">
                 <li>
@@ -3354,7 +3900,8 @@
               </ol>
               <p>
                 The app on the home screen keeps its own data. Sign in again there. Your synced
-                progress comes back.
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
               </p>
             </div>
             <div class="tabs bottom">
@@ -3393,7 +3940,7 @@
               <h3>Install the app</h3>
               <p>
                 Installing helps this device keep your progress. It is not a guarantee: the browser
-                can still delete app data. Progress that synced stays in your account.
+                can still delete app data. Progress that synced is saved in your account.
               </p>
               <div class="box warn" role="status">
                 <p class="status">
@@ -3402,13 +3949,12 @@
                       d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4-2.5M2 8.8a15 15 0 0 1 4-2.4M19 13a10 10 0 0 0-3-2M22 8.8a15 15 0 0 0-11-3.7M12 20h.01"
                     /></svg
                   ><span
-                    ><strong>You are offline. 3 changes are waiting.</strong> Connect and let them
-                    sync before you add the app. The app on the home screen starts with its own
-                    data.</span
+                    ><strong>You are offline. 3 changes are waiting.</strong> Connect to the
+                    internet. Do these steps after your changes sync. The app on the home screen
+                    starts empty and gets only synced progress.</span
                   >
                 </p>
               </div>
-              <p><strong>After your changes sync:</strong></p>
               <p>Have your username and password ready.</p>
               <ol class="steps" role="list">
                 <li>
@@ -3436,7 +3982,8 @@
               </ol>
               <p>
                 The app on the home screen keeps its own data. Sign in again there. Your synced
-                progress comes back.
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
               </p>
             </div>
             <div class="tabs bottom">
@@ -3508,7 +4055,7 @@
                 <h4>Install the app</h4>
                 <p>
                   Installing helps this device keep your progress. It is not a guarantee: the
-                  browser can still delete app data. Progress that synced stays in your account.
+                  browser can still delete app data. Progress that synced is saved in your account.
                 </p>
                 <div class="box warn" role="status">
                   <p class="status">
@@ -3517,13 +4064,12 @@
                         d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4-2.5M2 8.8a15 15 0 0 1 4-2.4M19 13a10 10 0 0 0-3-2M22 8.8a15 15 0 0 0-11-3.7M12 20h.01"
                       /></svg
                     ><span
-                      ><strong>You are offline. 3 changes are waiting.</strong> Connect and let them
-                      sync before you add the app. The app on the home screen starts with its own
-                      data.</span
+                      ><strong>You are offline. 3 changes are waiting.</strong> Connect to the
+                      internet. Do these steps after your changes sync. The app on the home screen
+                      starts empty and gets only synced progress.</span
                     >
                   </p>
                 </div>
-                <p><strong>After your changes sync:</strong></p>
                 <p>Have your username and password ready.</p>
                 <ol class="steps" role="list">
                   <li>
@@ -3551,7 +4097,8 @@
                 </ol>
                 <p>
                   The app on the home screen keeps its own data. Sign in again there. Your synced
-                  progress comes back.
+                  progress comes back. Safari stays signed in: if other people use this device, sign
+                  out in Safari.
                 </p>
               </div>
             </div>
@@ -3615,7 +4162,7 @@
                 <h4>Install the app</h4>
                 <p>
                   Installing helps this device keep your progress. It is not a guarantee: the
-                  browser can still delete app data. Progress that synced stays in your account.
+                  browser can still delete app data. Progress that synced is saved in your account.
                 </p>
                 <div class="box warn" role="status">
                   <p class="status">
@@ -3624,13 +4171,12 @@
                         d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4-2.5M2 8.8a15 15 0 0 1 4-2.4M19 13a10 10 0 0 0-3-2M22 8.8a15 15 0 0 0-11-3.7M12 20h.01"
                       /></svg
                     ><span
-                      ><strong>You are offline. 3 changes are waiting.</strong> Connect and let them
-                      sync before you add the app. The app on the home screen starts with its own
-                      data.</span
+                      ><strong>You are offline. 3 changes are waiting.</strong> Connect to the
+                      internet. Do these steps after your changes sync. The app on the home screen
+                      starts empty and gets only synced progress.</span
                     >
                   </p>
                 </div>
-                <p><strong>After your changes sync:</strong></p>
                 <p>Have your username and password ready.</p>
                 <ol class="steps" role="list">
                   <li>
@@ -3658,7 +4204,385 @@
                 </ol>
                 <p>
                   The app on the home screen keeps its own data. Sign in again there. Your synced
-                  progress comes back.
+                  progress comes back. Safari stays signed in: if other people use this device, sign
+                  out in Safari.
+                </p>
+              </div>
+            </div>
+          </div>
+        </figure>
+      </div>
+      <p><strong>After the sync ends</strong></p>
+      <div class="frames">
+        <figure>
+          <figcaption>Phone, light, after the sync ends</figcaption>
+          <div
+            class="f phone light"
+            tabindex="0"
+            role="group"
+            aria-label="Screen 11, Phone, light, after the sync ends"
+          >
+            <div class="head">
+              <span class="brand"
+                ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
+                >Other Tongue</span
+              ><a class="b cur" href="#" aria-current="page"
+                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.6v.3M12 17h.01" /></svg
+                >Help</a
+              ><a class="b" href="#"
+                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
+                >Settings</a
+              ><a class="search" href="#"
+                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6" />
+                  <path d="m16 16 4 4" /></svg
+                >Search the dictionary</a
+              >
+            </div>
+            <div class="page">
+              <button type="button" class="b ghost">Back to Help</button>
+              <h3>Install the app</h3>
+              <p>
+                Installing helps this device keep your progress. It is not a guarantee: the browser
+                can still delete app data. Progress that synced is saved in your account.
+              </p>
+              <div class="box ok" role="status">
+                <p class="status">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m5 12 5 5 9-10" /></svg
+                  ><span><strong>Your changes synced.</strong> You can add the app now.</span>
+                </p>
+              </div>
+              <p>Have your username and password ready.</p>
+              <ol class="steps" role="list">
+                <li>
+                  <span
+                    ><strong>Open the Share menu</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" /></svg
+                    ><br />In Safari, it is in the toolbar or under the More button (…).</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Choose “Add to Home Screen”</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="4" y="4" width="16" height="16" rx="3" />
+                      <path d="M12 8v8m-4-4h8" /></svg
+                    ><br />Scroll down in the menu if you do not see it.</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Press “Add”</strong>, then open Other Tongue from the new icon.</span
+                  >
+                </li>
+              </ol>
+              <p>
+                The app on the home screen keeps its own data. Sign in again there. Your synced
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
+              </p>
+            </div>
+            <div class="tabs bottom">
+              <a class="tab" href="#">Lessons</a><a class="tab" href="#">Script</a
+              ><a class="tab" href="#">Progress</a>
+            </div>
+          </div>
+        </figure>
+        <figure>
+          <figcaption>Phone, dark, after the sync ends</figcaption>
+          <div
+            class="f phone dark"
+            tabindex="0"
+            role="group"
+            aria-label="Screen 11, Phone, dark, after the sync ends"
+          >
+            <div class="head">
+              <span class="brand"
+                ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
+                >Other Tongue</span
+              ><a class="b cur" href="#" aria-current="page"
+                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.6v.3M12 17h.01" /></svg
+                >Help</a
+              ><a class="b" href="#"
+                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
+                >Settings</a
+              ><a class="search" href="#"
+                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6" />
+                  <path d="m16 16 4 4" /></svg
+                >Search the dictionary</a
+              >
+            </div>
+            <div class="page">
+              <button type="button" class="b ghost">Back to Help</button>
+              <h3>Install the app</h3>
+              <p>
+                Installing helps this device keep your progress. It is not a guarantee: the browser
+                can still delete app data. Progress that synced is saved in your account.
+              </p>
+              <div class="box ok" role="status">
+                <p class="status">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m5 12 5 5 9-10" /></svg
+                  ><span><strong>Your changes synced.</strong> You can add the app now.</span>
+                </p>
+              </div>
+              <p>Have your username and password ready.</p>
+              <ol class="steps" role="list">
+                <li>
+                  <span
+                    ><strong>Open the Share menu</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" /></svg
+                    ><br />In Safari, it is in the toolbar or under the More button (…).</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Choose “Add to Home Screen”</strong>
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="4" y="4" width="16" height="16" rx="3" />
+                      <path d="M12 8v8m-4-4h8" /></svg
+                    ><br />Scroll down in the menu if you do not see it.</span
+                  >
+                </li>
+                <li>
+                  <span
+                    ><strong>Press “Add”</strong>, then open Other Tongue from the new icon.</span
+                  >
+                </li>
+              </ol>
+              <p>
+                The app on the home screen keeps its own data. Sign in again there. Your synced
+                progress comes back. Safari stays signed in: if other people use this device, sign
+                out in Safari.
+              </p>
+            </div>
+            <div class="tabs bottom">
+              <a class="tab" href="#">Lessons</a><a class="tab" href="#">Script</a
+              ><a class="tab" href="#">Progress</a>
+            </div>
+          </div>
+        </figure>
+        <figure>
+          <figcaption>Desktop, light, after the sync ends</figcaption>
+          <div
+            class="f desk light"
+            tabindex="0"
+            role="group"
+            aria-label="Screen 11, Desktop, light, after the sync ends"
+          >
+            <div class="head">
+              <span class="brand"
+                ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
+                >Other Tongue</span
+              ><a class="search" href="#"
+                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6" />
+                  <path d="m16 16 4 4" /></svg
+                >Search the dictionary</a
+              ><a class="b cur" href="#" aria-current="page"
+                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.6v.3M12 17h.01" /></svg
+                >Help</a
+              ><a class="b" href="#"
+                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
+                >Settings</a
+              >
+            </div>
+            <div class="tabs">
+              <a class="tab" href="#">Lessons</a><a class="tab" href="#">Script</a
+              ><a class="tab" href="#">Progress</a>
+            </div>
+            <div class="panes">
+              <div class="pane list">
+                <h3>Help</h3>
+                <ul class="topics">
+                  <li>
+                    <a class="lrow" href="#"><span>Lessons</span></a>
+                  </li>
+                  <li>
+                    <a class="lrow" href="#"><span>Reviews</span></a>
+                  </li>
+                  <li>
+                    <a class="lrow" href="#"><span>Answers in English letters</span></a>
+                  </li>
+                  <li>
+                    <a class="lrow" href="#"><span>Telugu keyboard</span></a>
+                  </li>
+                  <li>
+                    <a class="lrow" href="#"><span>Dictionary</span></a>
+                  </li>
+                  <li>
+                    <a class="lrow" href="#" aria-current="page"><span>Install the app</span></a>
+                  </li>
+                </ul>
+                <button type="button" class="b wide">Show the welcome tour again</button>
+              </div>
+              <div class="pane">
+                <h4>Install the app</h4>
+                <p>
+                  Installing helps this device keep your progress. It is not a guarantee: the
+                  browser can still delete app data. Progress that synced is saved in your account.
+                </p>
+                <div class="box ok" role="status">
+                  <p class="status">
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m5 12 5 5 9-10" /></svg
+                    ><span><strong>Your changes synced.</strong> You can add the app now.</span>
+                  </p>
+                </div>
+                <p>Have your username and password ready.</p>
+                <ol class="steps" role="list">
+                  <li>
+                    <span
+                      ><strong>Open the Share menu</strong>
+                      <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" /></svg
+                      ><br />In Safari, it is in the toolbar or under the More button (…).</span
+                    >
+                  </li>
+                  <li>
+                    <span
+                      ><strong>Choose “Add to Home Screen”</strong>
+                      <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="4" y="4" width="16" height="16" rx="3" />
+                        <path d="M12 8v8m-4-4h8" /></svg
+                      ><br />Scroll down in the menu if you do not see it.</span
+                    >
+                  </li>
+                  <li>
+                    <span
+                      ><strong>Press “Add”</strong>, then open Other Tongue from the new icon.</span
+                    >
+                  </li>
+                </ol>
+                <p>
+                  The app on the home screen keeps its own data. Sign in again there. Your synced
+                  progress comes back. Safari stays signed in: if other people use this device, sign
+                  out in Safari.
+                </p>
+              </div>
+            </div>
+          </div>
+        </figure>
+        <figure>
+          <figcaption>Desktop, dark, after the sync ends</figcaption>
+          <div
+            class="f desk dark"
+            tabindex="0"
+            role="group"
+            aria-label="Screen 11, Desktop, dark, after the sync ends"
+          >
+            <div class="head">
+              <span class="brand"
+                ><svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 5h16v11h-8l-5 4v-4H4z" /></svg
+                >Other Tongue</span
+              ><a class="search" href="#"
+                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6" />
+                  <path d="m16 16 4 4" /></svg
+                >Search the dictionary</a
+              ><a class="b cur" href="#" aria-current="page"
+                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.6v.3M12 17h.01" /></svg
+                >Help</a
+              ><a class="b" href="#"
+                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg
+                >Settings</a
+              >
+            </div>
+            <div class="tabs">
+              <a class="tab" href="#">Lessons</a><a class="tab" href="#">Script</a
+              ><a class="tab" href="#">Progress</a>
+            </div>
+            <div class="panes">
+              <div class="pane list">
+                <h3>Help</h3>
+                <ul class="topics">
+                  <li>
+                    <a class="lrow" href="#"><span>Lessons</span></a>
+                  </li>
+                  <li>
+                    <a class="lrow" href="#"><span>Reviews</span></a>
+                  </li>
+                  <li>
+                    <a class="lrow" href="#"><span>Answers in English letters</span></a>
+                  </li>
+                  <li>
+                    <a class="lrow" href="#"><span>Telugu keyboard</span></a>
+                  </li>
+                  <li>
+                    <a class="lrow" href="#"><span>Dictionary</span></a>
+                  </li>
+                  <li>
+                    <a class="lrow" href="#" aria-current="page"><span>Install the app</span></a>
+                  </li>
+                </ul>
+                <button type="button" class="b wide">Show the welcome tour again</button>
+              </div>
+              <div class="pane">
+                <h4>Install the app</h4>
+                <p>
+                  Installing helps this device keep your progress. It is not a guarantee: the
+                  browser can still delete app data. Progress that synced is saved in your account.
+                </p>
+                <div class="box ok" role="status">
+                  <p class="status">
+                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m5 12 5 5 9-10" /></svg
+                    ><span><strong>Your changes synced.</strong> You can add the app now.</span>
+                  </p>
+                </div>
+                <p>Have your username and password ready.</p>
+                <ol class="steps" role="list">
+                  <li>
+                    <span
+                      ><strong>Open the Share menu</strong>
+                      <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2" /></svg
+                      ><br />In Safari, it is in the toolbar or under the More button (…).</span
+                    >
+                  </li>
+                  <li>
+                    <span
+                      ><strong>Choose “Add to Home Screen”</strong>
+                      <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="4" y="4" width="16" height="16" rx="3" />
+                        <path d="M12 8v8m-4-4h8" /></svg
+                      ><br />Scroll down in the menu if you do not see it.</span
+                    >
+                  </li>
+                  <li>
+                    <span
+                      ><strong>Press “Add”</strong>, then open Other Tongue from the new icon.</span
+                    >
+                  </li>
+                </ol>
+                <p>
+                  The app on the home screen keeps its own data. Sign in again there. Your synced
+                  progress comes back. Safari stays signed in: if other people use this device, sign
+                  out in Safari.
                 </p>
               </div>
             </div>
@@ -3878,8 +4802,9 @@
       <p>
         After the install: Settings shows the result of the storage request. Drawn: the browser
         agreed. Refused: “The browser did not agree to keep this app’s data, so it can delete it,
-        for example when space is low. Progress that synced stays in your account.” Not supported:
-        “This browser cannot promise to keep app data. Progress that synced stays in your account.”
+        for example when space is low. Progress that synced is saved in your account.” Not
+        supported: “This browser cannot promise to keep app data. Progress that synced is saved in
+        your account.”
       </p>
       <div class="frames">
         <figure>
@@ -3913,8 +4838,8 @@
               <div class="box">
                 <p>
                   <strong>Installed</strong><br /><span class="mut"
-                    >The browser agreed to keep this app’s data. Clearing the app still deletes
-                    it.</span
+                    >The browser agreed to keep this app’s data. If you clear the app’s data, your
+                    progress on this device is deleted.</span
                   >
                 </p>
               </div>
@@ -3957,8 +4882,8 @@
               <div class="box">
                 <p>
                   <strong>Installed</strong><br /><span class="mut"
-                    >The browser agreed to keep this app’s data. Clearing the app still deletes
-                    it.</span
+                    >The browser agreed to keep this app’s data. If you clear the app’s data, your
+                    progress on this device is deleted.</span
                   >
                 </p>
               </div>
@@ -4010,8 +4935,8 @@
               <div class="box">
                 <p>
                   <strong>Installed</strong><br /><span class="mut"
-                    >The browser agreed to keep this app’s data. Clearing the app still deletes
-                    it.</span
+                    >The browser agreed to keep this app’s data. If you clear the app’s data, your
+                    progress on this device is deleted.</span
                   >
                 </p>
               </div>
@@ -4054,8 +4979,8 @@
               <div class="box">
                 <p>
                   <strong>Installed</strong><br /><span class="mut"
-                    >The browser agreed to keep this app’s data. Clearing the app still deletes
-                    it.</span
+                    >The browser agreed to keep this app’s data. If you clear the app’s data, your
+                    progress on this device is deleted.</span
                   >
                 </p>
               </div>
