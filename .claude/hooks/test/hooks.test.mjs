@@ -805,6 +805,92 @@ test('check-format ignores a damaged saved file', () => {
   }
 });
 
+/**
+ * A stand-in for node_modules/prettier. It logs the files that it gets and fails on a file that
+ * contains BAD.
+ */
+function addPrettier(f) {
+  const bin = join(f.repo, 'node_modules', 'prettier', 'bin');
+  mkdirSync(bin, { recursive: true });
+  f.put('.gitignore', 'node_modules/\n');
+  writeFileSync(
+    join(bin, 'prettier.cjs'),
+    `const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.appendFileSync('../files.log', JSON.stringify(args) + '\\n');
+for (const f of args.filter((a) => !a.startsWith('--'))) {
+  if (fs.readFileSync(f, 'utf8').includes('BAD')) {
+    console.log('bad format in ' + f);
+    process.exit(1);
+  }
+}
+`,
+  );
+  f.commit();
+  f.sh('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  const log = join(f.repo, '..', 'files.log');
+  return () => {
+    if (!existsSync(log)) return [];
+    const lines = readFileSync(log, 'utf8').split('\n').filter(Boolean);
+    rmSync(log);
+    return lines.map((l) => JSON.parse(l));
+  };
+}
+
+test('check-format gives Prettier only the changed files', () => {
+  const f = formatFixture();
+  try {
+    const calls = addPrettier(f);
+    f.put('gone.js', 'ok\n');
+    f.commit();
+    assert.equal(f.stop().status, 0);
+    assert.deepEqual(calls(), [['--check', '--ignore-unknown', './gone.js']]);
+    rmSync(join(f.repo, 'gone.js'));
+    f.put('-dash name.js', 'ok\n');
+    f.put('notes.md', 'changed\n');
+    assert.equal(f.stop().status, 0);
+    assert.deepEqual(calls(), [['--check', '--ignore-unknown', './-dash name.js']]);
+    rmSync(join(f.repo, '-dash name.js'));
+    assert.equal(f.stop().status, 0);
+    assert.deepEqual(calls(), [], 'only a deleted file: nothing to check');
+    assert.equal(f.runs(), 0, 'the whole repo is not checked');
+  } finally {
+    f.done();
+  }
+});
+
+test('check-format fails on a changed file that Prettier rejects, also when committed', () => {
+  const f = formatFixture();
+  try {
+    addPrettier(f);
+    f.put('new.js', 'BAD\n');
+    const r = f.stop();
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /npm run format:check failed:\nbad format in \.\/new\.js/);
+    f.commit();
+    assert.equal(f.stop().status, 2, 'committed');
+  } finally {
+    f.done();
+  }
+});
+
+test('check-format checks the whole repo when the config or a package file changed', () => {
+  const f = formatFixture();
+  try {
+    const calls = addPrettier(f);
+    const whole = ['.prettierrc.json', '.prettierignore', '.editorconfig', 'package-lock.json'];
+    for (const [i, name] of [...whole, 'src/package.json'].entries()) {
+      f.put(name, '{}\n');
+      f.commit();
+      assert.equal(f.stop().status, 0, name);
+      assert.equal(f.runs(), i + 1, name);
+    }
+    assert.deepEqual(calls(), []);
+  } finally {
+    f.done();
+  }
+});
+
 const noCargo = spawnSync('cargo', ['fmt', '--version']).status !== 0;
 
 test('check-format runs cargo fmt only when a Rust file changed', { skip: noCargo }, () => {

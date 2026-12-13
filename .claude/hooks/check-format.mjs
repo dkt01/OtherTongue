@@ -7,9 +7,13 @@
 // The hook writes the work tree (with untracked files) to a git tree object and
 // compares it with the tree of the last pass, so a commit does not hide a change.
 // If git cannot answer, the check runs.
+//
+// Prettier gets only the changed files (CI checks all files). It checks the whole
+// repo if its config, its ignore file or a package file changed.
 import {
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -30,6 +34,11 @@ const CARGO_FILES = /(\.rs|(^|\/)(Cargo\.toml|\.?rustfmt\.toml|rust-toolchain(\.
 // .prettierignore excludes it.
 const PRETTIER_NEVER =
   /(\.(md|rs|toml|sql|sh|py|txt|jsonl|opus|png|jpe?g|webp|ico|woff2?|svg)|(^|\/)(Cargo\.lock|Dockerfile|Caddyfile|LICENSE|\.dockerignore))$/i;
+// Files that can change the Prettier result for other files.
+const PRETTIER_WHOLE =
+  /(^|\/)(\.prettierrc(\.\w+)?|prettier\.config\.[cm]?[jt]s|\.prettierignore|\.editorconfig|package\.(json|yaml)|package-lock\.json)$/i;
+// Windows limits a command line to 32767 characters.
+const MAX_FILE_ARGS = 30_000;
 
 const STAMP = 'ot-format-check.json';
 // The hook entry in settings.json has a timeout of 150 s. The hook must end before
@@ -81,11 +90,33 @@ if (existsSync(pkgPath)) {
         args: ['run', '-s', 'format:check'],
         cwd: root,
         shell: win,
+        narrow: prettierFiles,
       });
     }
   } catch {
     // Bad package.json is reported by other tools.
   }
+}
+
+/**
+ * A command that checks only the changed files with Prettier, null if no changed file is left
+ * to check, or undefined if the whole repo must be checked.
+ */
+function prettierFiles(files) {
+  const bin = join(root, 'node_modules/prettier/bin/prettier.cjs');
+  if (files.some((f) => PRETTIER_WHOLE.test(f)) || !existsSync(bin)) return undefined;
+  // Git names files from the top of the repository.
+  if (git(['rev-parse', '--show-prefix'])?.trim() !== '') return undefined;
+  const paths = files
+    .filter((f) => !PRETTIER_NEVER.test(f))
+    // A deleted file has nothing to check, and Prettier rejects a link that is named.
+    .filter((f) => lstatSync(join(root, f), { throwIfNoEntry: false })?.isFile())
+    // "./" keeps a name that starts with "-" or "!" a file name.
+    .map((f) => `./${f}`);
+  if (!paths.length) return null;
+  if (paths.join('   ').length > MAX_FILE_ARGS) return undefined;
+  // No shell: a file name is never read as a command.
+  return { cmd: process.execPath, args: [bin, '--check', '--ignore-unknown', ...paths] };
 }
 
 /** The output of a git command, or null if it fails or there is no time left. */
@@ -216,21 +247,26 @@ const stamp = readStamp();
 const tree = checks.length ? snapshot() : null;
 let base;
 
-function needsRun(c) {
-  if (!tree) return true;
+/** The check to run, or null if no file that it covers changed. */
+function plan(c) {
+  if (!tree) return c;
   let files = stamp[c.name] ? changedFiles(stamp[c.name], tree) : null;
   if (!files) {
     base ??= branchPoint();
     files = base && changedFiles(base, tree);
   }
-  return !files || files.some(c.covers);
+  if (!files) return c;
+  if (!files.some(c.covers)) return null;
+  const narrowed = c.narrow?.(files);
+  return narrowed === undefined ? c : narrowed && { ...c, shell: false, ...narrowed };
 }
 
 /** Run one check, if it is needed and there is time for it. */
-async function check(c, needed) {
-  if (!needed) return { passed: true };
+async function check(c) {
+  if (!c) return { passed: true };
   const limit = Math.min(CHECK_MS, timeLeft());
-  const command = [c.cmd, ...c.args].join(' ');
+  // The name is the command to suggest: the arguments of a narrowed check can be very long.
+  const command = c.narrow ? c.name : [c.cmd, ...c.args].join(' ');
   const noResult = (why) => ({
     timeout: `${c.name} ${why}, so this turn has no ${c.name} result. To check the format, run \`${command}\`.`,
   });
@@ -247,8 +283,8 @@ async function check(c, needed) {
 }
 
 // Ask git about every check first: the git calls block, and the checks run side by side.
-const needed = checks.map(needsRun);
-const results = await Promise.all(checks.map((c, i) => check(c, needed[i])));
+const planned = checks.map(plan);
+const results = await Promise.all(planned.map(check));
 if (tree) {
   for (const [i, c] of checks.entries()) if (results[i].passed) stamp[c.name] = tree;
 }
