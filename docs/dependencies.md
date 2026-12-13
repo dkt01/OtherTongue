@@ -26,6 +26,7 @@ This page tells you how dependency versions are kept current, and what a human m
 | pre-commit hooks | `.pre-commit-config.yaml` | The **Toolchain check** workflow opens an issue. Run `pre-commit autoupdate` in a normal PR. |
 | gitleaks in CI | `.github/workflows/ci.yml` (`GITLEAKS_VERSION`, `GITLEAKS_SHA256`) | By hand, when the pre-commit gitleaks hook changes. Copy the SHA-256 from the release file `gitleaks_<version>_checksums.txt`. |
 | Font subset tools (fonttools, brotli, uharfbuzz), with hashes | `scripts/fonts/requirements.txt` | By hand. Then rebuild the subset ([building.md](building.md#telugu-font-subset)). |
+| Audio render image: Python packages with hashes, and the Python base image | `tools/tts/requirements.in`, `requirements.lock`, `nodeps.lock` and `Dockerfile` | By hand. Dependabot does not update them. These are the pins of ADR-0006 D1: a change needs a new native rating. See [`tools/tts/README.md`](../tools/tts/README.md#change-a-version). |
 | Noto Sans Telugu source font | `scripts/fonts/noto-sans-telugu.source.json` | By hand ([building.md](building.md#telugu-font-subset)). |
 
 Dependabot does not update projects under `spikes/`. They are frozen prototypes.

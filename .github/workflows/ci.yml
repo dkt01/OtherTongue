@@ -687,6 +687,9 @@ jobs:
         env:
           CONTENT_BASE: ${{ steps.base.outputs.sha }}
         run: node packages/content-tools/src/pack/check-base-cli.ts "$CONTENT_BASE"
+      # Standard library only: no model and no Python packages (docs/building.md, "Audio render").
+      - name: Test the audio render logic
+        run: python3 -m unittest discover -s tools/tts
 
   caddy:
     name: Caddyfile (validate, format)

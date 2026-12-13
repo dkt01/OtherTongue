@@ -228,6 +228,7 @@ the installed workspace dependencies.
 | `npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict\|alpha] [--previous-manifest <file>]... [--new-pack <pack id>]... [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build) and [Pack mode and release check](#pack-mode-and-release-check). |
 | `node packages/content-tools/src/pack/check-base-cli.ts <base commit>` | Compares `content/pack-version.json` with the file at the base commit. Run it from the repository root. It exits 1 if a pack entry is removed, a version goes down, a hash changes with no higher version, or a new shipped ID names a version that is not the current version of its pack. It exits 2 if the argument is missing, is not one value, or starts with `-`. It also exits 2 if it cannot read the base. CI runs it in `Content (schema, validate)`. See [Pack version](#pack-version). |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
+| `python3 -m unittest discover -s tools/tts` | Unit tests of the render logic ([Audio render](#audio-render)). Python 3.11 or later, standard library only. CI runs them in `Content (schema, validate)`. |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
 | `node scripts/check-icons.mjs` | Fails if the manifest lacks a 192, a 512 or a maskable PNG icon, if a listed file is missing or has the wrong size, or if `index.html` has no touch icon. Run after `npm run build`. |
 | `node scripts/check-precache.mjs` | Fails if the service worker precaches a content pack file. Run after `npm run build`. |
@@ -745,7 +746,7 @@ npm run content:audio -- --language te --replace <old-id> --with <candidate-id>
 npm run content:audio -- --language te --record <batch-name> --date YYYY-MM-DD
 ```
 
-The request modes read `tools/tts/profiles/<language>.json` from the local `origin/main` Git ref. Fetch `origin` to update that ref. The profile has a `recipe` object with the fixed recipe fields, `default_preset` as a string, and a `presets` object keyed by preset ID. Each preset has `speaker` and `description`. The tool supplies `language_id`, `text`, `tts_text`, `seed`, and `voice`. The audio render workflow bead supplies the production profile. Until then, request modes cannot create keys in the production tree.
+The request modes read `tools/tts/profiles/<language>.json` from the local `origin/main` Git ref. Fetch `origin` to update that ref. The profile has a `recipe` object with the fixed recipe fields, `default_preset` as a string, and a `presets` object keyed by preset ID. Each preset has `speaker` and `description`. The tool supplies `language_id`, `text`, `tts_text`, `seed`, and `voice`. The Telugu profile is `tools/tts/profiles/te.json` ([Audio render](#audio-render)).
 
 `--record` reads the answered file `content/review/<batch-name>.md`. Use the date of the listening session. It prints rows that became negative and commands for holder changes. The shared `content/audio/key-vectors.json` checks key implementations; audio JSON files use the canonical formatting from ADR-0009.
 
@@ -863,6 +864,37 @@ To prepare a content change with new IDs:
 
 The file is append-only. `npm run content:validate -- --base <git ref>` rejects a removed or changed entry ([Rules against a base commit](#rules-against-a-base-commit)).
 
+## Audio render
+
+A person renders audio on a local machine ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 1). The container code and the profile are in `tools/tts/`. The render writes entries with the status `generated`. Screening, `screen-only` and `add-rendition` are not built yet (bead OtherTongue-6l7.202). The import of the output is bead OtherTongue-6l7.174.
+
+**You need:**
+
+- Node.js, Git, Docker (Linux containers) and the GitHub CLI (`gh auth status` passes). No Python.
+- A clean checkout of a commit of `main` (the tool commit). Run `npm ci` in it. The command stops if the checkout has a change or an untracked file, or if `HEAD` is not on `origin/main`.
+- A model folder outside the checkout, with about 4 GB free. The image needs about 3 GB more. The render needs about 8 GB of free memory (measured for the [benchmark](../spikes/tts/bench/README.md)).
+
+**1. Download the model files, once.** Only this step gives the container a network. Write the Hugging Face token of the project account to one file outside the checkout and the model folder. Only you can read it.
+
+```sh
+npm run tts -- download --models <model folder> --token-file <token file>
+```
+
+Delete the token file after the step. The command checks each file against the profile, and checks that the model folder has no file named `token`.
+
+**2. Render the keys of one PR.** The PR head must be a branch of this repository with the base `main`. Its requested keys (from the [audio key tool](#audio-key-tool), and `requests.json`) must have no entry on `main` or on the branch.
+
+```sh
+npm run tts -- plan   --pr <number> --sha <head SHA>
+npm run tts -- render --pr <number> --sha <head SHA> --models <model folder> --out <new folder>
+```
+
+Give full paths: npm runs the command in the repository root. `render` asks in the terminal, so run it in PowerShell or cmd on Windows (in the Git Bash window, put `winpty` first).
+
+`plan` only prints the plan: the number of keys, then each text, `tts_text`, seed, preset and key. It stops above 450 keys. `render` prints the same plan. Read each text. Then type the line that the command asks for. The container then runs with no network, as a non-root user, on a read-only root file system. It can write only to the output folder.
+
+The output folder holds `files/` (masters and renditions), `content/audio/<language>/` (entries and a draft `stores/` file), `plan.json` and `SHA256SUMS`. If a key fails, the command exits 1 and the output holds the other keys.
+
 ## PR screenshots
 
 ```bash
@@ -968,6 +1000,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Content schema and validator (`npm run content:validate`) | Yes (when files under `content/` change, except `content/seed/` and `content/plans/`; whole tree) | `Content (schema, validate)` |
 | Content rules against the base commit (`npm run content:validate -- --base <git ref>`) | No | `Content (schema, validate)` |
 | Audio rules of ADR-0009 (part of `npm run content:validate`; see [Audio rules](#audio-rules)) | Yes (when a file under `content/` changes, except `content/seed/` and `content/plans/`, or when a file with an audio extension changes outside `spikes/`) | `Content (schema, validate)` |
+| Audio render unit tests (`python3 -m unittest discover -s tools/tts`) | No | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web checks (format, lint, check, build)` |
 
 ### Release runs
