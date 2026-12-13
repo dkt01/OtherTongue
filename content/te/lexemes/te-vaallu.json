@@ -31,16 +31,21 @@
       "locator": "Story dialogue about the people of a settlement",
       "supports": ["existence", "form"],
       "note": "Spelled వాళ్లు."
+    },
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "questions": ["pending-wrd-vaallu-spelling"],
   "note": "Core entry list WRD-06. Seen 19 times as వాళ్ళు and 7 times as వాళ్లు in five Eemaata stories of December 2026. Both spellings are accepted. Which one to show first is not checked.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

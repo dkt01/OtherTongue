@@ -30,8 +30,8 @@
   ],
   "note": "Core entry list WRD-35. Seen 27 times as a separate word in five Eemaata stories of December 2026.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

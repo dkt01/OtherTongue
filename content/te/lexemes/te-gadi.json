@@ -32,8 +32,8 @@
   ],
   "note": "Core entry list WRD-14. Seen once as a separate word in five Eemaata stories of December 2026.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

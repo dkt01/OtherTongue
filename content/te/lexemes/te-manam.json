@@ -28,15 +28,20 @@
       "source": "te-src-eemaata-time-terrorists",
       "locator": "Story dialogue: a plan for a trip",
       "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "note": "Core entry list WRD-07. Seen 12 times as a separate word in five Eemaata stories of December 2026.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

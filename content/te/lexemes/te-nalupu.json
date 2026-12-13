@@ -32,8 +32,8 @@
   "questions": ["pending-wrd-colour-forms"],
   "note": "Core entry list WRD-30. Seen once as a separate word in five Eemaata stories of December 2026. The usual form before a noun is the adjective నల్ల (nalla) (agent knowledge, not checked). The cited story also puts నలుపు before a noun, in కారు నలుపు (pitch black).",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []

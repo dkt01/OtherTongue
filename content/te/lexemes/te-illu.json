@@ -27,15 +27,20 @@
       "source": "te-src-eemaata-verlu",
       "locator": "Narration about a broken house",
       "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Possession and \"I have\"; Postpositions",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "note": "Core entry list WRD-13. Seen 14 times as a separate word in five Eemaata stories of December 2026. Common changed forms are ఇంటికి (to the house) and ఇంట్లో (in the house); the stories use both.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

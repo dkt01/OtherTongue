@@ -27,15 +27,20 @@
       "source": "te-src-eemaata-poorveekula-gurtulu",
       "locator": "Narration in the first person",
       "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"",
+      "supports": ["existence", "meaning", "form"]
     }
   ],
   "note": "Core entry list WRD-01. Seen 44 times as a separate word in five Eemaata stories of December 2026.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

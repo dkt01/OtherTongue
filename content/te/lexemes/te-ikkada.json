@@ -26,15 +26,21 @@
       "source": "te-src-eemaata-verlu",
       "locator": "Narration about crops in a place",
       "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Directions & travel",
+      "supports": ["existence", "meaning", "form"],
+      "note": "In a phrase that asks to stop here."
     }
   ],
   "note": "Core entry list WRD-11. Seen 2 times as a separate word in five Eemaata stories of December 2026.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

@@ -27,16 +27,21 @@
       "source": "te-src-eemaata-verlu",
       "locator": "Story dialogue: an offer of snacks",
       "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"",
+      "supports": ["existence", "meaning", "form", "register"],
+      "note": "The page calls it respectful, and also the plural you."
     }
   ],
-  "questions": ["pending-wrd-meeru-polite"],
-  "note": "Core entry list WRD-03. Seen 7 times as a separate word in five Eemaata stories of December 2026. The Wiktionary page glosses it only as you. No cited source states the polite use; the core entry list gives it.",
+  "note": "Core entry list WRD-03. Seen 7 times as a separate word in five Eemaata stories of December 2026. The telugu.cc course gives it as the respectful you, also used for more than one person. The Wiktionary page glosses it only as you.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

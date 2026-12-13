@@ -23,10 +23,22 @@
       "locator": "Telugu entry",
       "supports": ["existence"],
       "note": "The page gives ఆకుపచ్చ as leaf green, a compound of ఆకు and పచ్చ."
+    },
+    {
+      "source": "te-src-eemaata-sakri",
+      "locator": "Description of the paint on a tractor, in the word ఆకుపచ్చ",
+      "supports": ["existence"],
+      "note": "The story has the compound ఆకుపచ్చ, not the word alone."
+    },
+    {
+      "source": "te-src-eemaata-verlu",
+      "locator": "Narration, in the form పచ్చటి",
+      "supports": ["existence"],
+      "note": "The story has the adjective form పచ్చటి, not the word alone."
     }
   ],
   "questions": ["pending-wrd-green-word"],
-  "note": "Core entry list WRD-32. Not seen alone in five Eemaata stories of December 2026. ఆకుపచ్చ and పచ్చటి occur. ఆకుపచ్చ (aakupachcha) may be the usual word for the colour.",
+  "note": "Core entry list WRD-32. Not seen alone in five Eemaata stories of December 2026. One story has ఆకుపచ్చ and one has పచ్చటి; both are cited for existence only. The Wiktionary colour table names ఆకుపచ్చ (aakupachcha) for green, not this word. Draft until the native speaker says which word to teach.",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -34,5 +46,5 @@
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }

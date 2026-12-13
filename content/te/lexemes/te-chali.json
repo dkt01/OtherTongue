@@ -21,15 +21,21 @@
       "source": "te-src-andhrajyothy-cold-2026",
       "locator": "Headline and body of a weather report",
       "supports": ["existence", "form"]
+    },
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Weather",
+      "supports": ["existence", "meaning"],
+      "note": "The page has చలిగా ఉంది (it is cold), not the word alone."
     }
   ],
   "note": "Core entry list WRD-40. Seen in a news report of November 2026 about cold weather. Not seen in the five Eemaata stories.",
   "verification": {
-    "state": "draft",
-    "reviewer": null,
+    "state": "agent-checked",
+    "reviewer": "linguist",
     "promoted_by": null,
     "evidence": [],
     "reopened": []
   },
-  "revision": 1
+  "revision": 2
 }
