@@ -117,7 +117,7 @@ Then print two lists. Write "none" for an empty list.
 - **Skipped on purpose:** each high-ranked bead that you did not pick, with the reason.
 - **Quick unblocks for you:** short human actions that free the most work. Examples are a `human` bead that blocks other beads, a PR that waits for a merge and a decision that one bead waits for.
 
-With `--plan`, then print the launch command of step 7 or step 8 for each pick, and stop. Do not run the commands. Do not run the guard check. Do not write a bead note.
+With `--plan`, run `node scripts/doctor.mjs --dispatch` and print its line. Then print the launch command of step 7 or step 8 for each pick, and stop. Do not run the commands. Do not run the guard check. Do not write a bead note.
 
 ## 6. Apply the session cap
 
@@ -144,13 +144,15 @@ If the result is 0 or less, launch nothing and report it.
 
 ## 7. Launch a Claude session
 
-Do these steps for one bead at a time.
+Before the first launch of a batch, run `node scripts/doctor.mjs --dispatch`. Put its line in the report. If it says that `CLAUDE_CODE_EFFORT_LEVEL` overrides the pin, launch nothing and tell the human.
+
+Then do these steps for one bead at a time.
 
 1. Check again that the bead is not taken (step 2). Another dispatcher can start it while you work.
 2. From the primary checkout, in Git Bash, run:
 
    ```sh
-   MSYS_NO_PATHCONV=1 claude --bg -n "<short-id> <short title>" --permission-mode auto "$(cat <<'OT_PROMPT_END'
+   MSYS_NO_PATHCONV=1 claude --bg -n "<short-id> <short title>" --model sonnet --effort medium --permission-mode auto "$(cat <<'OT_PROMPT_END'
    /build-bead OtherTongue-<short-id>
 
    <facts>
@@ -158,6 +160,8 @@ Do these steps for one bead at a time.
    OT_PROMPT_END
    )"
    ```
+
+   The human decided `--model sonnet --effort medium` for bead sessions on 2026-12-13 ([factory.md section 6](../../../docs/factory.md#6-model-tiers)). Do not remove or change these flags without a new decision of the human.
 
    `MSYS_NO_PATHCONV=1` stops Git Bash from changing `/build-bead` into a Windows path. The quoted `'OT_PROMPT_END'` stops the shell from running text in the prompt. No line of the facts may equal `OT_PROMPT_END`.
 3. Run `claude agents --json`. Find the session by its name and note its `id`.
