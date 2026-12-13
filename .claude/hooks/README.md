@@ -8,9 +8,20 @@ These hooks enforce the hard rules in [docs/factory.md](../../docs/factory.md). 
 |---|---|---|
 | `guard-git.mjs` | PreToolUse (Bash, PowerShell) | Blocks a commit on `main` or `master`. Blocks a push to `main` or `master`, and `git push --all` or `--mirror`. Blocks `--no-verify` on commit or push, `-n` on commit, and changes to `core.hooksPath`. Blocks `gh pr merge` and `gh stack merge` (also through `gh extension exec`, `gh-stack`, `gs` or a full path to `gh`). Blocks the merge URLs `pulls/<n>/merge` and `repos/<owner>/<repo>/merges` in `gh api` and `curl`. Blocks the GraphQL merge and auto-merge mutations in `gh api`. Blocks a `gh alias set` that names `stack` or `merge`. Blocks `gh alias import`, `gh stack alias`, `gh-stack alias` and `gs alias`. On Windows, blocks `git worktree remove` of a worktree that contains a junction or a symbolic link. Git deletes the files in the link target. To remove such a worktree, follow [Remove a worktree folder](../skills/cleanup/SKILL.md#remove-a-worktree-folder). On Windows, also blocks the removal if the hook cannot check the folder. This occurs if the command has no path. It occurs if `xargs` runs the command. It occurs if the path starts with `~`, or has `$`, `%`, `*` or `?`. It occurs if the path starts with `/` and not with a drive, such as `/tmp/x`. It occurs if a relative path follows a `cd` or `git -C` to a folder that does not exist, or to such a `/` path. It occurs if a relative path follows `cd -`, `popd` or a `cd` with no folder. It occurs if the path matches no folder and no worktree name. It also occurs if a folder cannot be read. Give the literal absolute path. For a folder that is already gone, use `git worktree prune`. |
 | `guard-secrets.mjs` | PreToolUse (Write, Edit, MultiEdit, NotebookEdit) | Blocks text that looks like a secret: private keys, tokens, API keys, JWTs, and URLs with a password for a non-local host. Blocks `.env` and `.envrc` files. Allows `.env.example`, `.env.sample` and `.env.template`. |
-| `check-format.mjs` | Stop | Runs `cargo fmt --all -- --check` if a `Cargo.toml` exists. Runs `npm run format:check` if `package.json` has that script. If a check fails, the agent must fix it before it stops. A tool that is not installed is skipped. The hook runs once for each stop. |
+| `check-format.mjs` | Stop | Runs `cargo fmt --all -- --check` if a `Cargo.toml` exists. Runs `npm run format:check` if `package.json` has that script. Each check runs only if a file that it checks changed ([When a format check runs](#when-a-format-check-runs)). If a check fails, the agent must fix it before it stops. A tool that is not installed is skipped. A check that does not finish in time shows a message to the user. The hook runs once for each stop. |
 
 The `SessionStart` entry in `settings.json` (`bd prime`) belongs to beads, not to these hooks.
+
+## When a format check runs
+
+- The hook writes the work tree, with untracked files and without ignored files, to a git tree object. It uses a copy of the index, so your index does not change.
+- After a check passes, the hook saves that tree in `ot-format-check.json` in the git folder of the worktree. The next stop compares the work tree with it. A commit during a turn does not hide a change.
+- Before the first pass in a worktree, the hook compares with the point where the branch left `origin/main`. So the first stop on a branch with changes runs the check.
+- A failed check saves nothing, so it runs again at the next stop.
+- If git cannot answer, the check runs. For example, the repository has no `origin` remote, or the git folder is read-only.
+- `cargo fmt` checks `*.rs`, `Cargo.toml`, the `rustfmt` configuration and `rust-toolchain`. Prettier checks the file types that it formats and its configuration files. It does not include `*.md`, because `.prettierignore` excludes it.
+- Both checks share a limit of 120 seconds. To run a check again with no saved result, delete `ot-format-check.json`.
+- The hook checks only the project folder of the session. It does not check other worktrees.
 
 ## How `guard-git` reads a command
 
