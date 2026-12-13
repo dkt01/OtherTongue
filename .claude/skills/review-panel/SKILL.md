@@ -8,8 +8,9 @@ description: Run the factory review panel on a pull request or branch. Chooses r
 Follow `docs/factory.md`. Reviewers report. They do not change files.
 
 ## 1. Collect the change
-- For a PR: `gh pr view <n> --json number,title,body,baseRefName,headRefName,headRefOid,files` and `gh pr diff <n> --name-only`.
-- For a branch: `git diff --name-only origin/main...<branch>`.
+- For a PR: `gh pr view <n> --json number,title,body,baseRefName,headRefName,headRefOid,files,additions,deletions` and `gh pr diff <n> --name-only`.
+- For a branch: `git diff --name-only origin/main...<branch>` and `git diff --shortstat origin/main...<branch>`.
+- The changed lines of the change are its additions plus its deletions.
 - The caller gives the panel run number `<n>` (1 to 6, or higher when the human grants more rounds). Use it in the PR comment header.
 - Find the bead id in the PR title, body or commits (`Refs: <id>`). Run `bd show <id>` for the acceptance criteria.
 - Write the diff to a file one time: `gh pr diff <n> > <diff-file>` (for a branch, `git diff origin/main...<branch> > <diff-file>`). `<diff-file>` is the absolute path of `scratchpad/<id>/pr<n>-r<run>.diff`. In this file name, `<n>` is the PR number and `<run>` is the panel run number. `<id>` is the bead id without the `OtherTongue-` prefix. If the PR has no bead, `<id>` is `pr-<n>`. Make the folder first. All reviewers of the run read this file.
@@ -17,7 +18,11 @@ Follow `docs/factory.md`. Reviewers report. They do not change files.
 ## 2. Choose reviewers
 These rules are for panel run 1. For a later run, see [Panel runs 2 and later](#panel-runs-2-and-later).
 
-Always: `code-quality`, `skeptic`.
+Always: `skeptic`.
+
+Add `code-quality` when the change has 50 or more changed lines and is not docs-only.
+
+A **small PR** has fewer than 50 changed lines and changes a file that is not documentation. It gets no `code-quality` reviewer. Its `skeptic` does the code quality checks instead (see [Small PR brief](#small-pr-brief)).
 
 Add a reviewer when a changed path matches:
 
@@ -66,7 +71,7 @@ These runs check the fix, not the whole PR again.
    - the reviewers with an open finding;
    - the reviewers whose row in the table above matches a file or content in the fix diff.
 
-   Do not start any other reviewer. `code-quality` has no row in the table, so it runs only if it has an open finding.
+   Do not start any other reviewer. `code-quality` has no row in the table, so it runs only if it has an open finding. If the PR is a small PR now and `code-quality` does not run, add the [Small PR brief](#small-pr-brief) to the `skeptic`.
 
 ## 3. Run the reviewers in parallel
 Run `date -u +%FT%TZ` before you start the reviewers, and again after the last one ends. Keep both times for the report.
@@ -103,6 +108,17 @@ Report in the finding format from docs/factory.md section 4. End with the VERDIC
 Stay in your role. Do not change files. A temporary file in your folder is not a change.
 Do not check out the branch. Read it with git log or git show. Write a large output to a file.
 ```
+
+### Small PR brief
+For a small PR, add these lines to the brief of the `skeptic`. Do not add them when `code-quality` runs in the same panel run.
+
+```
+This is a small PR, so the code-quality reviewer does not run. Do its checks too.
+Read the "Check" list in .claude/agents/code-quality.md. Apply it to the changed code that you review.
+Report these findings in your own report.
+```
+
+In the panel comment, write this reviewer as `skeptic (with code quality checks)`.
 
 ## 4. Merge the findings
 1. Remove duplicates. Keep the most severe copy. Credit all reviewers who found it.

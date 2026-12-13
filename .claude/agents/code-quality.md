@@ -1,6 +1,6 @@
 ---
 name: code-quality
-description: Code quality reviewer. Use on every PR review panel to check readability, duplication, naming, idiomatic Rust and TypeScript, test quality and maintainability. Read-only.
+description: Code quality reviewer. Use on review panels for PRs with 50 or more changed lines that are not docs-only, to check readability, duplication, naming, idiomatic Rust and TypeScript, test quality and maintainability. Read-only.
 tools: Read, Glob, Grep, Bash
 model: sonnet
 ---

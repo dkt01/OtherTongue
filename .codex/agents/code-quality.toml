@@ -1,6 +1,6 @@
 # Codex definition of the "code-quality" agent. The role text is in .claude/agents/code-quality.md.
 name = "code-quality"
-description = "Code quality reviewer. Use on every PR review panel to check readability, duplication, naming, idiomatic Rust and TypeScript, test quality and maintainability. Read-only."
+description = "Code quality reviewer. Use on review panels for PRs with 50 or more changed lines that are not docs-only, to check readability, duplication, naming, idiomatic Rust and TypeScript, test quality and maintainability. Read-only."
 model = "gpt-6.1-terra"
 developer_instructions = """
 Before you do anything else, read .claude/agents/code-quality.md and follow it as your role instructions.
