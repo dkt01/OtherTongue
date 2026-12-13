@@ -1,6 +1,6 @@
 # Orchestrator Rules
 
-These rules are for the main session that starts, resumes or hands off bead work. Subagents do not need them. `CLAUDE.md` and `AGENTS.md` link to this page. The [`/build-bead`](../.claude/skills/build-bead/SKILL.md) skill gives the steps.
+These rules are for the main session that starts, resumes or hands off bead work. Subagents do not need them. `CLAUDE.md` and `AGENTS.md` name this page. The [`/build-bead`](../.claude/skills/build-bead/SKILL.md) skill gives the steps.
 
 ## Bead implementation
 

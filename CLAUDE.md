@@ -14,7 +14,7 @@ Every agent:
 
 ## Build & Test
 
-Commands and CI: `docs/building.md`. Setup: `docs/dev-setup.md`.
+Commands and CI: `docs/building.md`. Setup: `docs/dev-setup.md`. Docs index: `docs/README.md`. Check tools: `node scripts/doctor.mjs`.
 
 ```bash
 npm install

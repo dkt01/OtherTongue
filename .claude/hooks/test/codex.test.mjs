@@ -225,7 +225,12 @@ test('review-rules.md has the finding format of factory.md section 4', () => {
 
 test('review-rules.md names each document of factory.md hard rule 9', () => {
   const factory = read('docs/factory.md');
-  const rule = factory.slice(factory.indexOf('\n9. '), factory.indexOf('\n10. '));
+  // Section 2 also has a numbered item 9, so start from the hard rules.
+  const rulesStart = factory.indexOf('\n## 3.');
+  const start = factory.indexOf('\n9. ', rulesStart);
+  const end = factory.indexOf('\n10. ', start);
+  assert.ok(rulesStart >= 0 && start >= 0 && end > start);
+  const rule = factory.slice(start, end);
   const paths = rule
     .split('\n')
     .filter((l) => l.startsWith('|'))
@@ -236,9 +241,10 @@ test('review-rules.md names each document of factory.md hard rule 9', () => {
 });
 
 test('no agent is told to read all of factory.md', () => {
-  // "Read docs/factory.md" or "Follow docs/factory.md" with no section after it.
+  // "Read all of docs/factory.md", "Read the whole docs/factory.md", or "Read" or
+  // "Follow docs/factory.md" with no section after it. "Do not read ..." is permitted.
   const whole =
-    /\b(?:read|follow)\s+`?docs\/factory\.md`?(?:\s+(?:first|and)\b|\s*,|\.(?!\w)|\s*$)/im;
+    /(?<!\b(?:not|never)\s+)\b(?:read|follow)\s+(?:(?:all\s+of|the\s+whole)\s+`?docs\/factory\.md\b|`?docs\/factory\.md`?(?:\s+(?:first|and)\b|\s*,|\.(?!\w)|\s*$))/im;
   for (const dir of ['.claude/agents', '.codex/agents']) {
     for (const file of readdirSync(join(root, dir))) {
       const text = read(`${dir}/${file}`);
