@@ -84,7 +84,7 @@ The diff is in <diff-file>. Read it yourself. Read every changed line.
 Find each changed file with Grep (^diff --git), then Read one file at a time with offset and limit.
 Read nearby code as needed. For large files and outputs, follow docs/review-rules.md, "Large files and outputs".
 Report in the finding format from docs/factory.md section 4. End with the VERDICT line.
-Stay in your role. Do not change files.
+Stay in your role. Do not change files. A temporary file in your folder is not a change.
 Do not check out the branch. Read it with the diff file or git show. Write a large git show output to a file.
 ```
 
@@ -100,7 +100,7 @@ Check each open finding. If it is not fixed, report it again.
 Look for new problems that the fix caused. Read nearby code as needed.
 Do not review the unchanged parts of the PR again. If you see a BLOCKER or MAJOR there, report it.
 Report in the finding format from docs/factory.md section 4. End with the VERDICT line.
-Stay in your role. Do not change files.
+Stay in your role. Do not change files. A temporary file in your folder is not a change.
 Do not check out the branch. Read it with git log or git show. Write a large output to a file.
 ```
 
