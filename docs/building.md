@@ -1097,6 +1097,10 @@ has neither is unattributed: its `bead` column is empty, and `--bead` leaves it
 out. An example is a session started with `/review-panel <pr-number>`. A session
 that works on more than one bead counts only for the bead in its first prompt.
 
+A Claude Code subagent with a description in the
+[fixed format](#subagent-description-format) takes the bead from that
+description instead.
+
 Use `--session <session-id>` to add such a session and its subagents to the
 `--bead` result. Repeat the option for each session. The session ID is in the
 `session` column of a run without `--bead`. The command adds the whole session,
@@ -1120,3 +1124,30 @@ this command:
 ```bash
 python -I -m unittest discover -s scripts -p "test_factory_usage.py"
 ```
+
+### Subagent description format
+
+Set the `description` of each Claude Code Agent tool call to
+`<bead> <station> r<N> <agent>`, for example `6l7.42 panel r2 skeptic`. Claude
+Code keeps the description in the `.meta.json` file of the subagent. The command
+reads it into the `bead`, `station` and `run` columns.
+
+| Part | Value |
+|---|---|
+| `<bead>` | Bead id without the `OtherTongue-` prefix. If a PR has no bead, use `pr-<number>`. The command then takes the bead from the parent session. |
+| `<station>` | A station from the table below. |
+| `<N>` | A number from 1. The table below tells what it counts. |
+| `<agent>` | The agent type, for example `builder-web` or `general-purpose`. It has no spaces. |
+
+| Station | Work | `<N>` counts |
+|---|---|---|
+| `design` | Work before the build: bead details, design options, their review, an ADR decision record and its check | Rounds of that work |
+| `build` | The first build | Build agents for the bead |
+| `panel` | A reviewer in a review panel | The panel run |
+| `fix` | A fix after a panel run or a human change request | The fix round |
+| `extend` | `round-extender` | Calls of that agent for the PR |
+| `gate` | A gate check. `<bead>` is the gate bead. | Reports for the gate |
+
+A description in a different format gives an empty `station` and `run`. The bead
+then comes from the parent session, or from the first prompt of the subagent.
+Codex subagents have no description, so their `station` and `run` are empty.

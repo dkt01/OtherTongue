@@ -30,7 +30,7 @@ Also list:
 Check the docs. Use the table under hard rule 9 in `docs/factory.md`. Each document due by this gate or an earlier gate must exist. It must match the current commands, settings and CI jobs. If a due document is missing or out of date, mark it **NOT MET**. Put the result in a "Documentation" section of the report.
 
 ## 3. Case against advancing
-Run the `skeptic` agent:
+Run the `skeptic` agent. Set the Agent tool `description` to `<gate-bead> gate r<N> skeptic` ([format](../../../docs/building.md#subagent-description-format)):
 
 ```
 Gate G<n> check. Read docs/gates/G<n>-report.md (draft) and the beads it lists.
