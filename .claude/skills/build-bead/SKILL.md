@@ -149,7 +149,7 @@ If the bead changes the UI of `apps/web`, add screenshots to the packet after th
 3. Each fix round ends with a new panel run. Panel run 1 is the first panel. Fix round 1 leads to panel run 2, and fix round 2 leads to panel run 3. Do a maximum of 2 fix rounds, unless step 5 extends them.
 4. Panel runs 2 and later check only the fix, with fewer reviewers. [Panel runs 2 and later](../review-panel/SKILL.md#panel-runs-2-and-later) says which reviewers run and what each one gets.
    - A push after a PASS also needs a panel run (section 1b, step 10). Wait for CI first: run `gh pr checks <pr-number> --watch`. Then collect all the changes: the cheap MINOR fixes, the CI fixes and the changes that the human asked for. Use a new author agent for the changes, as in step 2. Push one time. Then run one panel.
-   - Give that panel the next run number. It is not a fix round. If it finds a BLOCKER or MAJOR, do step 2.
+   - Give that panel the next run number. It is not a fix round.
 5. After 2 fix rounds and their panel run, if a BLOCKER or MAJOR remains, do not label `human` yet. Run the `round-extender` agent with the PR number, the bead id and the number of fix rounds done (`docs/factory.md` rule 12). Log its verdict as a bead note (`bd update <id> --append-notes`) and as a PR comment.
    - `EXTEND`: do 1 more fix round with a panel run, as in steps 2 to 4. If a BLOCKER or MAJOR remains, call the agent again. The total is never more than 5 fix rounds.
    - `ESCALATE`: add label `human` to the bead with the agent's note. Go to section 8.
