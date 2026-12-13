@@ -26,6 +26,10 @@ content/audio/
 # Throwaway spikes are not held to project formatting
 spikes/
 
+# Design mockups are static references and are not format-checked. They embed
+# fonts, so Prettier spends about half of a full run on them.
+design/**/*.html
+
 # Approved design references are kept exactly as the human approved them
 design/keyboard/
 
