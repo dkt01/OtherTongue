@@ -98,6 +98,8 @@ Choose the builder from the files the bead changes:
 | Docs only | first build: do it yourself. Fix rounds: section 7, step 2. `docs-proofreader` reviews |
 | Tests only | `qa` |
 
+Set the Agent tool `description` of EVERY subagent to `<bead> <station> r<N> <agent>`, for example `6l7.42 build r1 builder-web`. Use the stations `design` (section 1, steps 3 and 4), `build`, `fix` and `extend`. See [Subagent description format](../../../docs/building.md#subagent-description-format).
+
 Send the agent: the bead id, the worktree path, and the base branch. Do not paste what it can read for itself. Tell it to end with a hand-off note in the bead (`docs/factory.md` section 10, rule 4). If the bead needs two areas, split it into two beads with `pm` first.
 
 ## 3b. Author self-review
