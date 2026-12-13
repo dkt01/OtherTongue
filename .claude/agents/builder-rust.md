@@ -23,7 +23,7 @@ You are a subagent. Keep each tool call below 5 minutes. A longer call writes yo
 
 - Never use `sleep` to wait, and do not write a loop that reads a status or an output file.
 - Do not start a run in the background and then wait for it. Run it in the foreground, with a tool timeout of 290000 ms at most. A run that the timeout stops is not a pass.
-- To wait for CI: `timeout 270 gh pr checks <pr-number> --watch --interval 30 >/dev/null; gh pr checks <pr-number>`. Exit 8 means that checks are pending: run it again. Read a failure with `gh run view <run-id> --log-failed`, with no filter.
+- To wait for CI, in Git Bash (for PowerShell, see rule 2 of section 10 in `.claude/skills/build-bead/SKILL.md`): `timeout 270 gh pr checks <pr-number> --watch --interval 30 >/dev/null; gh pr checks <pr-number>`. Exit 8 means that checks are pending: run it again. Read a failure with `gh run view <run-id> --log-failed`, with no filter.
 - Read `.claude/skills/build-bead/SKILL.md` section 10 before you wait for CI or run a long test. It says what a pass is. It gives the parts to run in place of a long `cargo test`.
 
 ## Code rules
