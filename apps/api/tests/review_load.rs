@@ -387,23 +387,25 @@ async fn assign_refuses_a_wrong_batch_or_role_id(pool: PgPool) {
 const CLOSE: &str = "UPDATE review_sets SET closed_at = now() WHERE batch_number = '900'";
 
 #[sqlx::test]
-async fn assign_refuses_a_closed_set(pool: PgPool) {
+async fn a_closed_set_takes_no_new_reviewer(pool: PgPool) {
     reviewer(&pool, "ravi", "ns-1").await;
     reviewer(&pool, "asha", "ns-2").await;
     load(&pool, &example()).await.unwrap();
     sqlx::query(CLOSE).execute(&pool).await.unwrap();
     let before = counts(&pool).await;
 
-    // A new reviewer, and the reviewer that the set has.
-    for role_id in ["ns-2", "ns-1"] {
-        let error = cli::assign_reviewer(&pool, "900", role_id)
-            .await
-            .unwrap_err();
-        assert!(
-            matches!(error, ReviewCommandError::Sets(SetsError::Closed)),
-            "{error}"
-        );
-    }
+    let error = cli::assign_reviewer(&pool, "900", "ns-2")
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(error, ReviewCommandError::Sets(SetsError::Closed)),
+        "{error}"
+    );
+    // A repeat for the reviewer that the set has changes nothing.
+    let message = cli::assign_reviewer(&pool, "900", "ns-1").await.unwrap();
+    assert!(message.starts_with("Nothing changed"), "{message}");
+    let output = run(&pool, &["review", "assign", "900", "ns-1"], b"");
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let output = run(&pool, &["review", "assign", "900", "ns-2"], b"");
     assert_eq!(output.status.code(), Some(1));
     assert!(stderr(&output).contains("closed"), "{}", stderr(&output));

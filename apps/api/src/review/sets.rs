@@ -203,8 +203,9 @@ pub async fn load(
 }
 
 /// Give the set of `batch_number` to the reviewer of `role_id` too. Each
-/// assignment has its own answers. A closed set is refused. Its row stays
-/// locked, so a close runs before or after this transaction.
+/// assignment has its own answers. If the set has the assignment, nothing
+/// changes, also when the set is closed. A closed set refuses a new one. The
+/// set row stays locked, so a close runs before or after this transaction.
 pub async fn assign(
     pool: &PgPool,
     batch_number: &str,
@@ -219,15 +220,27 @@ pub async fn assign(
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(SetsError::UnknownBatch)?;
-    if set.closed {
+    // A statement of its own, so that it sees what the last holder of the lock
+    // committed.
+    let assigned = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM review_assignments WHERE set_id = $1 AND role_id = $2)
+               AS "exists!""#,
+        set.id,
+        role_id.as_str(),
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if assigned || set.closed {
         // Release the row lock now, not when the pool takes the connection back.
         tx.rollback().await?;
-        return Err(SetsError::Closed);
+        return if assigned {
+            Ok(SetChange::Unchanged)
+        } else {
+            Err(SetsError::Closed)
+        };
     }
     let user_id = lock_reviewer(&mut tx, role_id).await?;
-    if add_assignment(&mut tx, set.id, user_id, role_id).await? == SetChange::Unchanged {
-        return Ok(SetChange::Unchanged);
-    }
+    add_assignment(&mut tx, set.id, user_id, role_id).await?;
     let event = Event::Assigned {
         batch_number,
         role_id: role_id.as_str(),

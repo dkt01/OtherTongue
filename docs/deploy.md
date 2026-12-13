@@ -776,7 +776,7 @@ A review set is one JSON file with the open rows of one batch file ([review port
    docker exec <api container> /usr/local/bin/othertongue-api review assign <batch> <role ID>
    ```
 
-   Only the answers of the role ID of the `**Reviewer:**` line can fill the cells of the batch file. A closed set takes no more reviewers: the command then fails with exit code 1.
+   Only the answers of the role ID of the `**Reviewer:**` line can fill the cells of the batch file. A closed set takes no new reviewer: the command then fails with exit code 1. A repeat for a reviewer that the set has changes nothing, also on a closed set.
 
 Each batch file goes into the portal once. The same file again changes nothing. A changed file of a batch that is loaded is refused, and the loaded set stays. So put a new question in a new batch file. A load also fails when another loaded set has the batch number, or when no account with the role `reviewer` has the role ID. An error names the field of the file and the problem.
 
