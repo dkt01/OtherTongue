@@ -185,17 +185,17 @@ Each status check reads the whole context again. A subagent loses its cache afte
      timeout 270 gh pr checks <pr-number> --watch --interval 30 >/dev/null; gh pr checks <pr-number>
      ```
    - A tool with no background option uses the subagent form.
-   - The `timeout` form needs Git Bash. In PowerShell, `timeout` is `timeout.exe`: it fails at once, and then you poll fast. Use this command in PowerShell. The tool timeout is the only limit. If the tool stops the command, run it again.
+   - The `timeout` form needs Git Bash. In PowerShell, `timeout.exe` is a different program that fails at once. Use this command in PowerShell. A subagent uses a tool timeout of 290000 ms at most. If the tool stops the command, run it again.
      ```powershell
      gh pr checks <pr-number> --watch --interval 30 > $null; gh pr checks <pr-number>
      ```
 3. Read the result:
    - Exit 0: CI passed only if the head of the PR is your commit (`gh pr view <pr-number> --json headRefOid`) and the list has the jobs of the `CI` workflow, for example `Rust tests` and `Web tests`.
    - Exit 8: checks are pending. Run the command again.
-   - `no checks reported`: CI did not register yet. Do not run the command again at once. Do your next piece of work, then run it again. After 3 such results, run `gh pr view <pr-number> --json mergeable`, and report.
+   - `no checks reported`: CI did not register yet. Do the next step of your task, then run the command again. If you have no other step, run it again and count it. After 3 such results, run `gh pr view <pr-number> --json mergeable`, and report.
    - Exit 1 with failed checks: read each failed log with `gh run view <run-id> --log-failed`. The run id is in the link of the check. Do not filter the log.
 4. A subagent keeps each tool call below 5 minutes. Use a tool timeout of 290000 ms at most. Do not start a run in the background and then wait for it. A run that the timeout stops is not a pass. Split it, and run all the parts.
-5. A subagent runs `npm test` as these parts, one call for each, because `npm test` takes about 5 minutes or more on the development computer. A split run, here or in rule 6, passes only if every part passes. The wrapper keeps the short [gate output](../../../docs/building.md#gate-output).
+5. A subagent runs `npm test` as these parts, one call for each. The full run takes about 5 minutes. A split run, here or in rule 6, passes only if every part passes. The wrapper keeps the short [gate output](../../../docs/building.md#gate-output).
    ```sh
    gate='npm exec --offline -- node scripts/gate.mjs npm'
    $gate run test:hooks
@@ -211,4 +211,4 @@ Each status check reads the whole context again. A subagent loses its cache afte
 6. Other long runs of a subagent:
    - End-to-end: run the same projects as CI, with the same `OT_E2E_PORT` prefix as in section 4. CI uses 5 shards. Use 3 here on purpose, because each shard builds the app. Run `npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=<i>/3` for `<i>` 1, 2 and 3. Then run `npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1`. If the timeout stops a shard, use more shards: `--shard=<i>/6`, and run all 6.
    - Rust: run `cargo test --locked --no-run` first, then `cargo test --locked`. If the timeout stops a compile, run the same command again. Cargo keeps the compiled parts.
-   - If the timeout stops the Rust test run, run these parts, one call for each: `cargo test --locked --lib --bins`, `cargo test --locked --doc`, and `cargo test --locked --test <name>` for every file `apps/api/tests/<name>.rs`.
+   - If the timeout stops the Rust test run, run these parts, one call for each. They cover each target that `cargo test` builds: `cargo test --locked --lib --bins`, `cargo test --locked --examples`, `cargo test --locked --doc`, and `cargo test --locked --test <name>` for every file `apps/api/tests/<name>.rs`.
