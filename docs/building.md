@@ -669,7 +669,26 @@ No check can tell that each row asks for one answer (P4), or that the question c
 | Batch file row IDs (batch file rule 2) | A new row (not at the base) with the short ID form `^[A-Z][0-9]{1,2}[a-z]?$`. A new row uses the `B<n>-` form. |
 | Batch file tables, rows and files (batch file rule 5) | A deleted batch file. A removed table. A table header row that changes (tables match by position and header text). A base row that is removed, moved to another table, or has a changed row ID. A new row with a filled answer cell. A change to a cell that is not an answer cell, or to any cell of a frozen row (a row with an answer at the base). A fill of only some answer cells of an open row. |
 
-The batch file rules cover the text batch files (`**Batch:** <n>`). Audio batch files (`A<n>`) have their own rules ([Audio rules](#audio-rules)). The repair of a duplicate is not done yet, so any change of a `**Batch:**` line or of a row ID is an error. PR #54 already puts the one-time edit of batch 2 on `main`. The validator has no exception for it. Every compare trims each cell and collapses runs of spaces, so a change of format alone is not an error.
+The batch file rules cover the text batch files (`**Batch:** <n>`). Audio batch files (`A<n>`) have their own rules ([Audio rules](#audio-rules)). A change of a `**Batch:**` line or of a row ID is an error, except in the [repair of a duplicate](#repair-of-a-duplicate). PR #54 already puts the one-time edit of batch 2 on `main`. The validator has no exception for it. Every compare trims each cell and collapses runs of spaces, so a change of format alone is not an error.
+
+##### Repair of a duplicate
+
+Two pull requests can each pass, and give a duplicate after both merge. Each later pull request then fails until one repair merges (ADR-0008 batch file rule 5). These are the only changes that the frozen rules allow.
+
+| Duplicate | Repair |
+|---|---|
+| Class 1: one `**Batch:**` value, or one row ID, in two files | Change one file only: the later one by name. If an `evidence` item or an audio review record of the base names that file as `batch`, change the other one. If records name both files, no repair is possible. A changed `**Batch:**` value also changes the batch part of each row ID in the file (`B3-02` becomes `B4-02`), and in an audio file each `Repeat of` cell. |
+| Class 2: one row ID twice in one text file | Rename one open row, in its first cell: the lower one if both are open. If no row of the ID is open, no repair is possible. |
+| An open-row conflict of audio rows (not a duplicate ID) | Write `-` in each answer cell of every open row of one of the two audio batch files. |
+
+- Change no other line and no other cell of the repaired file. A change of format alone is allowed.
+- For an audio file, an evidence item or a review record in your folder also blocks the file (ADR-0009 rule 4.8.20).
+- This repair covers one duplicate of two. A value in three files, or three times in one file, has no repair: ask the human.
+- The new batch number is unused: no batch file of the base has it.
+- The new row ID has the `B<n>-` form of its file and is unused. It is in no batch file, no `questions` list and not in the planned questions of [specs/kinship.md](specs/kinship.md) section 9. `B2-05` is used if any `B2-05<letter>` is, and `B2-05a` is used if `B2-05` is.
+- In the same pull request, a record can replace the old ID with the new ID in `questions` (change rule 10). After a new batch number, this is also true for a group ID, such as `B3-01` for `B3-01a`.
+- Each accepted repair of a duplicate gives a warning that lists the changed rows. `validateContent` also returns `repairs`: the changed `**Batch:**` lines and row IDs, the records whose `questions` names an old or a new ID, the evidence items that cite an old ID, and the audio files filled with `-`. The verification report will print them.
+- Check each record of that list: it must mean the correct file or row.
 
 In change rules 9 and 10, a row is answered only if it is answered at the base. The rows that an ID names include the rows in your folder, so a new open row in a group keeps the group open. So merge the answer first. Then close the question in a later pull request.
 
@@ -768,7 +787,7 @@ The validator reads `content/audio/` and the audio batch files (`**Batch:** A<n>
 | 4.8.15, 4.8.18 | A record does not equal its batch row. Or a row that gives a record has none. Or a date is not a real date. Or one row has two records. |
 | 4.8.17 | `superseded_by` does not name an entry of the same text group with an `approve` record. |
 | 4.8.19 | An audio batch breaks the header, the table, the pair floor, the pair and set rows, or the open-row rules. Or its reviewer is not a native-speaker role of the language. |
-| 4.8.20 | A batch file of the base is deleted, gets a row, or changes a cell that is not an empty answer cell. Or a new batch file has other values than the bars 4 and 3, the pair floor 3 and the noise 2/3 of ADR-0006 D4. Or a new row is filled, or has the wrong `Choices` value for its entry (needs `--base`). The repair of a duplicate batch number is allowed in the later file. A repair, and an open file that is skipped with `-`, give a warning that lists the rows. |
+| 4.8.20 | A batch file of the base is deleted, gets a row, or changes a cell that is not an empty answer cell. Or a new batch file has other values than the bars 4 and 3, the pair floor 3 and the noise 2/3 of ADR-0006 D4. Or a new row is filled, or has the wrong `Choices` value for its entry (needs `--base`). The [repair of a duplicate](#repair-of-a-duplicate) batch number is allowed: it changes no other line, and each row ID keeps its number part. A repair, and an open file that is skipped with `-`, give a warning that lists the rows. |
 | Section 6 rules 1 to 3, 14 | An entry changes its machine part, a record or an allowed status path. Or an entry with a record, a batch row or a user is deleted (needs `--base`). |
 
 Section 6 rule 8 (pairs and noise) decides which rows give a record. The validator reads the bars, the pair floor and the noise of an existing batch from its own header. It never uses a constant for them. Only the check of a new batch file uses the constants `BATCH_VALUES` in `packages/content-tools/src/audio/check-batch-changes.ts`, to test its header values. If ADR-0006 D4 changes, change them in the same PR.
@@ -783,7 +802,6 @@ Notes:
 #### Not done yet
 
 - The rest of check 9:
-  - Repair of a duplicate and the audio open-row fill (bead OtherTongue-i3w.58). Until then, a changed `**Batch:**` line or row ID in a text batch file is an error.
   - The verification report and the list of items that are ready for `native-verified` (bead OtherTongue-i3w.59).
   - The git-history warning and the re-promotion history (bead OtherTongue-i3w.60).
 - The ISO 15919 check (check 10, bead OtherTongue-i3w.14).

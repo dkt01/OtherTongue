@@ -4,8 +4,8 @@
  * These rules also freeze the `Category` and `Choices` cells (rule P6). The canonical form of a
  * filled answer cell (rule P5) is checked here too, because only the base shows which cells the
  * change fills.
- * The repair of a duplicate is not part of these rules: any change of a `**Batch:**` line or of a
- * row ID is an error here. Every compare trims each cell and collapses runs of spaces.
+ * A file that a change repairs (`check-repair.ts`) is not compared here. In every other file, a
+ * change of a `**Batch:**` line or of a row ID is an error. Every compare trims each cell and collapses runs of spaces.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -230,6 +230,7 @@ export function checkBatchFiles(
   head: BatchSet,
   base: BaseTree,
   report: Report,
+  repaired: ReadonlySet<string> = new Set(),
 ): void {
   const baseIds = new Set<string>();
   for (const f of base.batches.files.values()) for (const id of f.rows.keys()) baseIds.add(id);
@@ -238,7 +239,7 @@ export function checkBatchFiles(
 
   for (const [name, text] of base.batchTexts) {
     const baseFile = base.batches.files.get(name);
-    if (isAudio(baseFile?.batch ?? null)) continue;
+    if (isAudio(baseFile?.batch ?? null) || repaired.has(name)) continue;
     const rel = `review/${name}.md`;
     if (!head.files.has(name)) {
       report.error(rel, name, '', 'a batch file of the base is not deleted (batch file rule 5)');

@@ -130,7 +130,9 @@ export function checkQuestions(corpus: Corpus, specsDir: string, report: Report)
  * questions: only they can have new evidence with an empty `covers`.
  *
  * The rows that an ID names are those of `batches` (the head), so that a new open row keeps its
- * group open. A row is answered only if `baseBatches` has it answered: an answer and the close of
+ * group open. `renames` holds the row IDs that the repair of a duplicate changed: the new ID can
+ * replace the old one, also if the old ID still names an answered row of the other file.
+ * A row is answered only if `baseBatches` has it answered: an answer and the close of
  * its question are never in one change.
  */
 export function checkQuestionChanges(
@@ -139,6 +141,7 @@ export function checkQuestionChanges(
   batches: BatchSet,
   baseBatches: BatchSet,
   report: Report,
+  renames: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
 ): Set<string> {
   const { questions = [], verification } = rec as VersionedFile['rec'] & { questions?: string[] };
   const before = (Array.isArray(base.questions) ? base.questions : []) as string[];
@@ -150,6 +153,7 @@ export function checkQuestionChanges(
 
   for (const id of new Set(before)) {
     if (!isBatchId(id) || questions.includes(id)) continue;
+    if (replacements.some((next) => renames.get(id)?.has(next))) continue;
     const rows = namedRows(id, batches);
     const open = rows.filter(
       (row) => !baseBatches.files.get(row.batch)?.rows.get(row.id)?.answered,
