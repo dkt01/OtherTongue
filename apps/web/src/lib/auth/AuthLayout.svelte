@@ -29,7 +29,10 @@
 
   onMount(() => {
     document.title = `${title} - Other Tongue`;
-    if (focusOnShow) heading.focus();
+    if (!focusOnShow) return;
+    heading.focus();
+    // After "Back", the browser restores the old scroll position after this. Keep the focus in view.
+    requestAnimationFrame(() => heading.scrollIntoView({ block: 'nearest' }));
   });
 </script>
 

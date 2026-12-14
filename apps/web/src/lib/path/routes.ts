@@ -34,6 +34,12 @@ export const EMAIL_PATH = '/email';
 /** Make a new set of recovery codes. It needs a session. */
 export const NEW_CODES_PATH = '/recovery-codes';
 
+/** The privacy note. Anyone can read it, with or without a session. */
+export const PRIVACY_PATH = '/privacy';
+export const isPrivacyPath = (path: string) => path === PRIVACY_PATH || path === `${PRIVACY_PATH}/`;
+/** Marks the history entry of the privacy note that has the sign-up page before it. */
+export const FROM_SIGN_UP = 'otFromSignUp';
+
 /** The address of the player for one lesson. */
 export const lessonPath = (lessonId: string) => `/lesson/${lessonId}`;
 

@@ -4,11 +4,13 @@ import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
 import { buildNumber } from './build-number.ts';
+import { privacyNote } from './privacy-note.ts';
 import { workboxOptions } from './src/lib/pwa/workbox';
 
 export default defineConfig({
   plugins: [
     svelte(),
+    privacyNote(),
     VitePWA({
       // A new version waits until the user taps "Reload" (ADR-0002). The app registers the
       // service worker itself: src/lib/pwa/update.svelte.ts.

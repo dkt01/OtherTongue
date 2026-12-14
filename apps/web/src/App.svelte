@@ -13,12 +13,15 @@
   import { accountScreen, isAccountPath, needsSession } from './lib/auth/screens';
   import SignIn from './lib/auth/SignIn.svelte';
   import SignUp from './lib/auth/SignUp.svelte';
+  import { clearSignUpDraft } from './lib/auth/sign-up-draft.svelte';
   import { createVerification } from './lib/auth/verification.svelte';
   import VerifyEmail from './lib/auth/VerifyEmail.svelte';
   import Home from './lib/path/Home.svelte';
   import {
     EMAIL_PATH,
+    FROM_SIGN_UP,
     homePath,
+    isPrivacyPath,
     isReviewPath,
     lessonPath,
     NEW_CODES_PATH,
@@ -26,11 +29,13 @@
     RESET_PATH,
     SETTINGS_PATH,
     SIGN_IN_PATH,
+    SIGN_UP_PATH,
     VERIFY_EMAIL_PATH,
     type HomeRoute,
     type Tab,
   } from './lib/path/routes';
   import ReviewLoadError from './lib/review/ReviewLoadError.svelte';
+  import PrivacyScreen from './lib/privacy/PrivacyScreen.svelte';
   import SettingsScreen from './lib/settings/SettingsScreen.svelte';
   import SyncAnnouncer from './lib/sync/SyncAnnouncer.svelte';
 
@@ -73,6 +78,12 @@
     if (leave) untrack(() => goHome());
   });
 
+  // What the person typed stays only on sign-up and on the privacy note, until a sign-in.
+  $effect(() => {
+    const onDraftPage = path === SIGN_UP_PATH || isPrivacyPath(path);
+    if (auth.status === 'signedIn' || !onDraftPage) clearSignUpDraft();
+  });
+
   /** Marks a history entry that has the list before it. */
   const FROM_LIST = 'otFromList';
 
@@ -83,7 +94,8 @@
     problem = why;
     // "Back to the app" goes to the lesson list.
     if (to === '/') route = parseHomePath(to);
-    history.pushState(null, '', to);
+    const fromSignUp = path === SIGN_UP_PATH && isPrivacyPath(to);
+    history.pushState(fromSignUp ? { [FROM_SIGN_UP]: true } : null, '', to);
     path = to;
     lessonId = null;
   }
@@ -182,7 +194,7 @@
     resetToken = takeTokenAt(RESET_PATH) ?? resetToken;
     verification = takeLinkToVerify() ?? verification;
     path = location.pathname;
-    if (isUserPage(path) || isAccountPath(path) || isReviewPath(path)) {
+    if (isUserPage(path) || isAccountPath(path) || isReviewPath(path) || isPrivacyPath(path)) {
       returned = true;
       lessonId = null;
       return;
@@ -247,6 +259,8 @@
   {#key verification}
     <VerifyEmail {verification} focusOnShow={returned} onnavigate={go} />
   {/key}
+{:else if isPrivacyPath(path)}
+  <PrivacyScreen focusOnShow={returned} onnavigate={go} />
 {:else if path === EMAIL_PATH}
   <EmailScreen focusOnShow={returned} onnavigate={go} />
 {:else if path === NEW_CODES_PATH}

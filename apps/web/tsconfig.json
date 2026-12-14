@@ -19,6 +19,7 @@
     "src/**/*.svelte",
     "vite.config.ts",
     "build-number.ts",
+    "privacy-note.ts",
     "playwright.config.ts",
     "playwright.api.config.ts",
     "screenshots.config.ts",

@@ -1,6 +1,6 @@
 <!-- Create an account with an invite code (design/OtherTongue-uei.42, screen 8). -->
 <script lang="ts">
-  import { SIGN_IN_PATH } from '../path/routes';
+  import { PRIVACY_PATH, SIGN_IN_PATH } from '../path/routes';
   import { getAuth } from './auth.svelte';
   import AuthForm from './AuthForm.svelte';
   import AuthLayout from './AuthLayout.svelte';
@@ -8,6 +8,7 @@
   import { formError, type FormError } from './messages';
   import PageLink from './PageLink.svelte';
   import PasswordField from './PasswordField.svelte';
+  import { clearSignUpDraft, signUpDraft as draft } from './sign-up-draft.svelte';
 
   let {
     focusOnShow,
@@ -20,13 +21,10 @@
   } = $props();
 
   const auth = getAuth();
-  let code = $state('');
-  let username = $state('');
-  let password = $state('');
-  let email = $state('');
 
   async function submit(): Promise<FormError[] | null> {
     const empty: FormError[] = [];
+    const { code, username, password, email } = draft;
     if (!code.trim()) empty.push({ field: 'invite_code', text: 'Enter your invite code.' });
     if (!username.trim()) empty.push({ field: 'username', text: 'Enter a username.' });
     if (!password) empty.push({ field: 'password', text: 'Enter a password.' });
@@ -40,6 +38,7 @@
     if (!result.ok) {
       return [formError(result.failure, 'signUp', navigator.onLine, username)];
     }
+    clearSignUpDraft();
     ondone();
     return null;
   }
@@ -63,7 +62,7 @@
         spellcheck="false"
         hint="From the person who invited you."
         required
-        bind:value={code}
+        bind:value={draft.code}
         error={errorFor('invite_code')}
       />
       <Field
@@ -74,12 +73,12 @@
         spellcheck="false"
         hint="3 to 32 letters or numbers, all from one alphabet. You can also use _, - and . between them."
         required
-        bind:value={username}
+        bind:value={draft.username}
         error={errorFor('username')}
       />
       <PasswordField
         autocomplete="new-password"
-        bind:value={password}
+        bind:value={draft.password}
         error={errorFor('password')}
       />
       <Field
@@ -88,9 +87,12 @@
         type="email"
         autocomplete="email"
         hint="A verified email address lets you reset your password. You can add it later."
-        bind:value={email}
+        bind:value={draft.email}
         error={errorFor('email')}
       />
+      <p>
+        <PageLink href={PRIVACY_PATH} {onnavigate}>Your data in Alpha 1 (privacy note)</PageLink>
+      </p>
     {/snippet}
   </AuthForm>
   <p>
