@@ -289,7 +289,7 @@ The route gives the items of one assignment in `position` order, all in one resp
 | `answer` | The latest own answer of the pair (highest `seq`), or null. It is also null when purge deleted the answers of an exported pair. |
 | `comments` | Own comments of the pair, in `seq` order: `{"client_comment_id", "text", "exported": boolean}` |
 
-`title` and `language` are the set fields. The other item fields are the set fields of section 3.2. The route uses four queries: the items, the latest answers (`DISTINCT ON (item_id) ... ORDER BY item_id, seq DESC`), the marks and the comments.
+`title` and `language` are the set fields. The other item fields are the set fields of section 3.2. The route uses four queries: the set, which checks the owner of the assignment; the items with their marks; the latest answers (`DISTINCT ON (item_id) ... ORDER BY item_id, seq DESC`); and the comments.
 
 ### 2.5 `PUT /api/v1/review/answers/{client_answer_id}`
 

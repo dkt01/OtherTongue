@@ -166,7 +166,7 @@ async fn each_review_route_refuses_a_student(pool: PgPool) {
             checked += 1;
         }
     }
-    assert!(checked >= 1);
+    assert!(checked >= 3);
 }
 
 #[sqlx::test]

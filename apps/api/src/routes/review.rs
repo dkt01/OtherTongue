@@ -2,18 +2,22 @@
 //! takes `RequireRole<Reviewer>`.
 
 use axum::{
+    Json,
     extract::{DefaultBodyLimit, State},
     http::StatusCode,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
+use uuid::Uuid;
 
 use super::auth::RATE_LIMITED_DESCRIPTION;
+use crate::app_build::UPDATE_REQUIRED_DESCRIPTION;
 use crate::auth::current_user::{RequireRole, Reviewer};
 use crate::auth::security_log::record_refusal;
 use crate::error::{ApiError, ErrorBody};
-use crate::extract::ApiJson;
+use crate::extract::{ApiJson, ApiPath};
+use crate::review::queue::{self, QueueAssignment, ReviewItems};
 use crate::review::terms::{self, REVIEWER_TERMS_VERSION};
 use crate::state::AppState;
 
@@ -24,6 +28,8 @@ const BODY_LIMIT: usize = 16 * 1024;
 pub(super) fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(accept_terms))
+        .routes(routes!(review_queue))
+        .routes(routes!(review_items))
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
 }
 
@@ -83,4 +89,106 @@ pub(crate) async fn accept_terms(
     }
     terms::accept(&state.db, user_id, REVIEWER_TERMS_VERSION).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// The reviewer terms, as they are for this user.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct QueueTerms {
+    /// The version that `POST /api/v1/review/terms` takes.
+    current_version: String,
+    /// The user accepted the current version.
+    accepted: bool,
+}
+
+/// Response body of `GET /api/v1/review/queue`.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct ReviewQueue {
+    terms: QueueTerms,
+    /// The address that reviewers can write to, or null when the server has no
+    /// address.
+    #[schema(required = true)]
+    contact_email: Option<String>,
+    /// Each assignment of the user, ordered by batch number.
+    assignments: Vec<QueueAssignment>,
+}
+
+/// The review queue of the user.
+///
+/// The route does not need accepted terms, because the app reads here whether
+/// the user accepted them.
+#[utoipa::path(
+    get,
+    path = "/api/v1/review/queue",
+    tag = "review",
+    security(("session_cookie" = [])),
+    responses(
+        (status = OK, description = "The assignments of the user, with their progress", body = ReviewQueue),
+        (status = BAD_REQUEST, description = UPDATE_REQUIRED_DESCRIPTION, body = ErrorBody),
+        (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
+        (status = FORBIDDEN, description = "`forbidden`: the user does not have the `reviewer` role", body = ErrorBody),
+        (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
+    ),
+)]
+pub(crate) async fn review_queue(
+    State(state): State<AppState>,
+    reviewer: RequireRole<Reviewer>,
+) -> Result<Json<ReviewQueue>, ApiError> {
+    let user_id = reviewer.user.user_id;
+    let accepted = terms::accepted(&state.db, user_id, REVIEWER_TERMS_VERSION).await?;
+    Ok(Json(ReviewQueue {
+        terms: QueueTerms {
+            current_version: REVIEWER_TERMS_VERSION.to_owned(),
+            accepted,
+        },
+        contact_email: state
+            .reviewer_contact_email
+            .as_ref()
+            .map(|email| email.as_str().to_owned()),
+        assignments: queue::assignments(&state.db, user_id).await?,
+    }))
+}
+
+/// The items of one assignment of the user, with the answers and comments of the user.
+///
+/// An assignment of another user is `404`, as one that does not exist.
+#[utoipa::path(
+    get,
+    path = "/api/v1/review/assignments/{assignment_id}/items",
+    tag = "review",
+    params(
+        ("assignment_id" = String, Path, description = "A UUID, lowercase with hyphens, as the queue gives it"),
+    ),
+    security(("session_cookie" = [])),
+    responses(
+        (status = OK, description = "All items of the assignment, in position order", body = ReviewItems),
+        (
+            status = BAD_REQUEST,
+            description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
+                Or `invalid_path`: `assignment_id` is not a UUID in lowercase with hyphens",
+            body = ErrorBody
+        ),
+        (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
+        (status = FORBIDDEN, description = "`forbidden`: the user does not have the `reviewer` role", body = ErrorBody),
+        (status = NOT_FOUND, description = "`not_found`: the user has no assignment with this ID", body = ErrorBody),
+        (status = INTERNAL_SERVER_ERROR, description = "`internal`", body = ErrorBody),
+    ),
+)]
+pub(crate) async fn review_items(
+    State(state): State<AppState>,
+    // The session and role check comes before the path.
+    reviewer: RequireRole<Reviewer>,
+    ApiPath(assignment_id): ApiPath<String>,
+) -> Result<Json<ReviewItems>, ApiError> {
+    let assignment_id = path_uuid(&assignment_id)?;
+    let items = queue::items(&state.db, reviewer.user.user_id, assignment_id).await?;
+    Ok(Json(items))
+}
+
+/// A UUID of a path, in the one form that the API takes
+/// (`docs/specs/review-portal.md` section 2.1, rule 6).
+fn path_uuid(text: &str) -> Result<Uuid, ApiError> {
+    Uuid::try_parse(text)
+        .ok()
+        .filter(|id| id.hyphenated().to_string() == text)
+        .ok_or(ApiError::InvalidPath)
 }
