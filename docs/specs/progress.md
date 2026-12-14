@@ -1,6 +1,6 @@
 # Spec: learner progress events, the progress fold and redo
 
-- **Status:** Proposed (bead OtherTongue-6l7.26). Bead OtherTongue-6l7.64 builds the client part. Bead OtherTongue-6l7.65 builds the server check of the `lesson.*` events. Bead OtherTongue-1k8 builds the server check of `srs.reviewed`.
+- **Status:** Proposed (bead OtherTongue-6l7.26). Bead OtherTongue-6l7.64 builds the client part. Bead OtherTongue-6l7.65 builds the server check of the `lesson.*` events. Bead OtherTongue-1k8 built the server check of `srs.reviewed`.
 - **Decisions:** [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, sync, derived state), [ADR-0010](../adr/0010-lesson-and-quiz-format.md) section 10 (engine intents), [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) (scheduler and `srs.reviewed`). If this spec and an ADR disagree, the ADR wins. Section 9 lists the ADR-0002 text that this spec changes.
 - **Design:** option B of [design/OtherTongue-6l7.32](../../design/OtherTongue-6l7.32/README.md), chosen by the human on 2026-12-07.
 
@@ -295,10 +295,7 @@ Estimate: Core units 1 to 9 have 81 lessons. With about 20 answers for each less
    - `apps/web/src/lib/events/progress.test.ts` (scores and the best-score test).
 3. **Bead OtherTongue-6l7.64** says "best score" in its description. The `pm` agent changes it to the output of section 3.
 4. **[spaced-repetition.md](spaced-repetition.md)**, section 6, step 4 finds completed lessons with `everCompleted` (section 4, rule 3). It does not use `completions`, because a reset clears that value.
-5. **[spaced-repetition.md](spaced-repetition.md)**, section 5 (PR #96) needs these changes. PR #96 or a later bead makes them.
-   - Add the `if`/`then` check for `recall` to its schema, so that the two copies stay equal.
-   - Its server pattern uses `\d`. Change it to `[0-9]`, and add the real-time check of section 2, server rule 2.
-   - Name this spec, section 2, as the source of the server rules. Bead OtherTongue-1k8 follows this spec.
+5. **[spaced-repetition.md](spaced-repetition.md)**, section 5 needs one more change (bead OtherTongue-5c3): add the `if`/`then` check for `recall` to its schema, so that the two copies stay equal. Bead OtherTongue-1k8 made the other changes: the server pattern, the real-time check and the link to section 2 of this spec.
 
 ## 10. Alpha 0 progress and Alpha 1 accounts
 

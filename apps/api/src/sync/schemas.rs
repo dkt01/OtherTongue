@@ -11,8 +11,8 @@ pub(super) fn lesson_v1(payload: &Map<String, Value>) -> bool {
 }
 
 /// The check of `srs.reviewed` v1 (`srs.reviewed.v1.schema.json`): these six
-/// fields and no other. The two facets differ, and `recall` has the answer facet
-/// `script`.
+/// fields and no other. The two facets differ, and for `recall` the answer facet
+/// is `script`.
 pub(super) fn srs_reviewed_v1(payload: &Map<String, Value>) -> bool {
     const QUIZ_TYPES: &[&str] = &["recognition", "recall", "listening", "matching"];
     const FACETS: &[&str] = &["script", "audio", "gloss", "romanization"];
@@ -24,11 +24,10 @@ pub(super) fn srs_reviewed_v1(payload: &Map<String, Value>) -> bool {
             .and_then(Value::as_str)
             .filter(|value| values.contains(value))
     };
-    let (Some(quiz), Some(prompt), Some(answer), Some(_grade)) = (
+    let (Some(quiz), Some(prompt), Some(answer)) = (
         one_of("quizType", QUIZ_TYPES),
         one_of("promptFacet", FACETS),
         one_of("answerFacet", FACETS),
-        one_of("grade", GRADES),
     ) else {
         return false;
     };
@@ -37,6 +36,7 @@ pub(super) fn srs_reviewed_v1(payload: &Map<String, Value>) -> bool {
         && id("lessonId")
         && prompt != answer
         && (quiz != "recall" || answer == "script")
+        && one_of("grade", GRADES).is_some()
 }
 
 /// A string that matches `^[a-z0-9-]{1,64}$`.

@@ -551,7 +551,8 @@ async fn a_bad_srs_payload_is_invalid_and_not_stored(pool: PgPool) {
 }
 
 /// The scheduler of the app does not compare the copies of one `id`, so the
-/// server must keep the first one (`docs/specs/spaced-repetition.md` section 4).
+/// server must reject a later copy with other content
+/// (`docs/specs/spaced-repetition.md` section 4).
 #[sqlx::test]
 async fn a_review_with_the_same_id_and_another_payload_is_a_conflict(pool: PgPool) {
     let app = server_app(&pool);
