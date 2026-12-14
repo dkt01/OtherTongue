@@ -1,8 +1,8 @@
 # Spec: spaced repetition scheduler
 
 - **Status:** Complete (bead OtherTongue-6l7.63).
-- **Built:** the scheduler and its payload read check (sections 1 to 4), the payload writer (bead OtherTongue-6l7.64) and the due reviews of section 6 (bead OtherTongue-6l7.66).
-- **Not built:** the server schema check (bead OtherTongue-1k8). The player rules for audio choices (bead OtherTongue-6l7.56) and for audio-only `matching` tiles (bead OtherTongue-6l7.60) are built. The player speaks audio with the device Telugu voice (bead OtherTongue-6l7.158). Pack audio clips are not built (bead OtherTongue-6l7.53).
+- **Built:** the scheduler and its payload read check (sections 1 to 4), the payload writer (bead OtherTongue-6l7.64), the due reviews of section 6 (bead OtherTongue-6l7.66) and the server schema check (bead OtherTongue-1k8).
+- **Audio:** the player rules for audio choices (bead OtherTongue-6l7.56) and for audio-only `matching` tiles (bead OtherTongue-6l7.60) are built. The player speaks audio with the device Telugu voice (bead OtherTongue-6l7.158). Pack audio clips are not built (bead OtherTongue-6l7.53).
 - **Decision:** [ADR-0011](../adr/0011-spaced-repetition-scheduler.md). This spec gives the details. If this spec and the ADR disagree, the ADR wins.
 
 ## 1. Module and types
@@ -86,7 +86,7 @@ At box 7, an on-time `correct` stays in box 7. The new due time is `t` plus 120 
 |---|---|
 | Writer | `Date.prototype.toISOString()`, for example `2026-12-07T04:25:00.000Z` |
 | Client parser | `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{3})?)?Z$`, then `Date.parse` |
-| Server check of `srs.reviewed` (not built) | Only the full form: `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$` |
+| Server check of `srs.reviewed` | Only the full form: `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$`, and a real UTC time ([progress.md](progress.md) section 2, server rules 1 and 2) |
 
 The parser pattern does not check the calendar. For example, V8 reads 30 February as 2 March, and another engine can differ. The writer cannot make such a value.
 
@@ -105,7 +105,7 @@ The parser pattern does not check the calendar. For example, V8 reads 30 Februar
    - `quizType`, `promptFacet`, `answerFacet` or `grade` is not in its enum.
    - The two facets are equal.
 
-The server check (bead OtherTongue-1k8, not built) uses the same schema. The server can also reject an event for another reason (ADR-0002). Then case 3 skips it, and a card can change. A running lesson does not change (section 6).
+The server check follows [progress.md](progress.md) section 2. Its schema is the schema of section 5 with one more rule: for `recall`, `answerFacet` is `script`. The server can also reject an event for another reason (ADR-0002). Then case 3 skips it, and a card can change. A running lesson does not change (section 6).
 
 A duplicate `id` counts once. **Precondition:** all copies of one `id` are equal, because the scheduler does not compare them. The local database keys events by ID. ADR-0002 ("Idempotency") makes the server reject the same ID with other content.
 
