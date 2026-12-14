@@ -1193,9 +1193,23 @@ Rules for `ci.yml`:
 - A new Playwright project must run in a shard job or in the timing job. `npm run test:release` checks this.
 - The shards use `--fully-parallel`, so the tests of one file can run in different shards. To run one part on your machine, use `npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=1/5`.
 - Only a run on `main` saves the Rust caches, because the repository can keep only 10 GB of caches. A pull request reads them. After a change to `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, the runs of that pull request are slower.
-- `Caddy image (amd64)` starts the API image build early, beside the web build. The step does not wait for that build. The Compose test may reuse its layers.
+- `Caddy image (amd64)` starts the API image build early, beside the web build. The step does not wait for that build. The Compose test may reuse its layers. Both use the [API image build cache](#api-image-build-cache).
 - `Cargo.toml` compiles `argon2` and `blake2` optimized in development and test builds. Without this, the tests with password hashes take much longer.
 - The free GitHub plan runs at most 20 jobs at the same time. One run uses up to 19 at the same time, so runs of two pull requests can wait for each other.
+
+### API image build cache
+
+`apps/api/Dockerfile` has a `deps` stage. It compiles the dependency crates from the manifests, `Cargo.lock` and the toolchain file only. So a change to the API source does not compile the dependencies again.
+
+On a pull request and a push to `main`, `API image (amd64)`, `API image (arm64)` and `Caddy image (amd64)` use the local action [`api-build-cache`](../.github/actions/api-build-cache/action.yml):
+
+- It restores the `deps` stage from the GitHub Actions cache. The cache key has the architecture and the hashes of `apps/api/Dockerfile`, `.dockerignore`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` and `apps/api/Cargo.toml`.
+- Only an `API image` job of a push to `main` saves a cache, and only when no cache has that key. A pull request that changes one of those files builds with no cache.
+- The jobs set the build argument `APP_OPT_LEVEL` to `0`, so that the API crate compiles faster. The dependency crates stay optimized. So these images are not the same as a release image.
+
+A release run uses no build cache and keeps the default `APP_OPT_LEVEL` of `3`. It builds and tests the image that it publishes.
+
+GitHub keeps at most 10 GB of caches for the repository, and removes a cache that no run read for 7 days. To see the size, run `gh api repos/dkt01/OtherTongue/actions/cache/usage`.
 
 ## Reproduce a CI failure on your machine
 

@@ -803,7 +803,10 @@ describe('workflow', () => {
   const ci = read('.github/workflows/ci.yml');
 
   test('every action in the release path is pinned to a commit SHA (section 5, rule 7)', () => {
-    for (const file of [ci, read('.github/actions/push-image/action.yml')]) {
+    const composites = ['api-build-cache', 'push-image'].map((name) =>
+      read(`.github/actions/${name}/action.yml`),
+    );
+    for (const file of [ci, ...composites]) {
       for (const [, action] of file.matchAll(/\buses: (\S+)/g)) {
         if (!action.startsWith('./')) assert.match(action, /@[0-9a-f]{40}$/);
       }

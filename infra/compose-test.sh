@@ -93,8 +93,12 @@ printf 'OT_MIN_APP_BUILD=100\n' > "$tmp/min-app-build.env"
   fail 'the default address of Caddy is not 172.30.80.2'
 
 # --- Start ---
-docker build -t "$OT_UPDATER_IMAGE" infra/dns
-docker build -f apps/api/Dockerfile -t "$OT_API_IMAGE" .
+# --load: CI can select a builder that keeps a new image to itself (BUILDX_BUILDER).
+docker build --load -t "$OT_UPDATER_IMAGE" infra/dns
+# API_BUILD_CACHE: a local build cache folder that CI restores. APP_OPT_LEVEL: CI sets it; without
+# it, the Dockerfile default applies.
+docker build --load -f apps/api/Dockerfile --build-arg APP_OPT_LEVEL \
+  ${API_BUILD_CACHE:+--cache-from "type=local,src=$API_BUILD_CACHE"} -t "$OT_API_IMAGE" .
 docker network create --internal "$OT_HOP_NETWORK" >/dev/null
 # Two containers on the hop network: a stand-in for the front proxy, and one that Caddy must not trust.
 for name in "$front" "$stranger"; do

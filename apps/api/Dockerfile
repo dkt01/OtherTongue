@@ -1,9 +1,26 @@
-FROM rust:1.100.1-bookworm@sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85 AS build
+# The dependency layer. It changes only when a manifest, the lock file or the toolchain changes, so
+# a build cache can keep it (docs/building.md, "API image build cache").
+FROM rust:1.100.1-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc AS deps
 WORKDIR /src
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
+COPY apps/api/Cargo.toml ./apps/api/
+# Stub sources, so that Cargo compiles the dependencies. `cargo clean` then removes the stub
+# binary: without that, Cargo can treat it as newer than the real sources and keep it.
+RUN mkdir -p apps/api/src \
+ && touch apps/api/src/lib.rs \
+ && echo 'fn main() {}' > apps/api/src/main.rs \
+ && cargo build --release --locked -p othertongue-api \
+ && cargo clean --release -p othertongue-api \
+ && rm -rf apps/api/src
+
+FROM deps AS build
 COPY .sqlx ./.sqlx
 COPY apps/api ./apps/api
-RUN SQLX_OFFLINE=true cargo build --release --locked -p othertongue-api
+# Optimization level of the API crate only, not of the dependencies. A release keeps 3. CI passes 0
+# for a pull request and a push to main, to compile faster (docs/building.md).
+ARG APP_OPT_LEVEL=3
+RUN SQLX_OFFLINE=true cargo build --release --locked -p othertongue-api \
+    --config "profile.release.package.othertongue-api.opt-level=${APP_OPT_LEVEL}"
 
 FROM gcr.io/distroless/cc-debian12:nonroot@sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f
 COPY --from=build /src/target/release/othertongue-api /usr/local/bin/othertongue-api

@@ -6,7 +6,7 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     # `/` covers the workflows only. A local action needs its own entry.
-    directories: ['/', '/.github/actions/push-image']
+    directories: ['/', '/.github/actions/api-build-cache', '/.github/actions/push-image']
     schedule:
       interval: weekly
       day: monday
