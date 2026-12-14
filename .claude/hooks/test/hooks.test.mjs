@@ -1,7 +1,8 @@
 // Run: node --test .claude/hooks/test/hooks.test.mjs
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
+import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { delimiter, dirname, join } from 'node:path';
 import {
@@ -642,6 +643,25 @@ test('check-format stops loops and passes when no project files exist', () => {
 });
 
 /**
+ * Remove a folder that a process can still use. A check that the hook stops can live
+ * a short time more, or all of its 60 s if the stop fails on a busy computer. Windows
+ * does not remove the folder of a live process (EPERM), and `maxRetries` of rmSync
+ * does not wait for it.
+ */
+function removeWhenFree(dir, waitMs = 90_000) {
+  const end = Date.now() + waitMs;
+  for (;;) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if (!['EPERM', 'EBUSY', 'ENOTEMPTY'].includes(error.code) || Date.now() > end) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+  }
+}
+
+/**
  * A repository whose format check fails on a file that contains BAD. The check
  * appends one line to a log, so a test can count the runs.
  */
@@ -683,9 +703,21 @@ for (const f of fs.readdirSync('.')) {
     const log = join(root, 'runs.log');
     return existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean).length : 0;
   };
-  const done = () => rmSync(root, { recursive: true, force: true, maxRetries: 10 });
+  const done = () => removeWhenFree(root);
   return { repo, sh, put, commit, stop, runs, done };
 }
+
+test('removeWhenFree waits for a process that uses the folder', async () => {
+  const dir = mkdtempSync(join(tmp, 'held-'));
+  const holder = spawn(
+    process.execPath,
+    ['-e', "process.stdout.write('up'); setTimeout(() => {}, 1500)"],
+    { cwd: dir, stdio: ['ignore', 'pipe', 'ignore'] },
+  );
+  await once(holder.stdout, 'data');
+  removeWhenFree(dir);
+  assert.equal(existsSync(dir), false);
+});
 
 test('check-format runs no check when no file changed', () => {
   const f = formatFixture();
