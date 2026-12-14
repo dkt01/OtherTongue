@@ -389,6 +389,8 @@ Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` 
 
 To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti --no-deps`.
 
+The default time limits are in `apps/web/e2e/lib/timeouts.ts`, for both Playwright configurations: 15 s for an assertion, 60 s for a test and 5 minutes for a step that builds the app. They leave room for a busy computer. Do not set a shorter limit in one test. The [TTI budget](#tti-budget) and the fold-time budget do not use these limits.
+
 #### Run in two worktrees at the same time
 
 By default, the tests use 3 ports in a row, 4174 to 4176. The tests against the real API use the first 2. A second run on the same ports stops with `... is already used`. To run two at the same time, set `OT_E2E_PORT` to another first port. It must be at least 3 away from the first port of each other run.
