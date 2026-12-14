@@ -6,6 +6,7 @@ import { openUserDb, userDbName } from '../events/db';
 import { getEventLog, setEventLogUser } from '../events/log';
 import { removeUser } from '../auth/user-data';
 import { createSyncController } from './controller';
+import { withSyncLock } from './loop';
 import { createSyncStore, syncStatus, syncStore } from './store.svelte';
 
 const ASHA = '00000000-0000-4000-8000-000000000001';
@@ -130,6 +131,34 @@ describe('createSyncController', () => {
     await counts({ pending: 0 });
   });
 
+  it('tries again after a 401 when the server still has the session', async () => {
+    // The shortest wait before the next try.
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    await setEventLogUser(ASHA);
+    await getEventLog().appendEvent(started);
+    server.failures.push({ on: 'push', stop: { kind: 'unauthenticated' } });
+    controller.user(ASHA);
+    await vi.waitFor(() => expect(server.pushes).toHaveLength(2), { timeout: 4000 });
+    expect(auth.refresh).toHaveBeenCalledOnce();
+    await counts({ pending: 0 });
+  });
+
+  it('says that it cannot read the sync state when the database does not open', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const broken = createSyncController({
+      auth,
+      api: server.api,
+      store,
+      log: () => ({ database: () => Promise.reject(new Error('blocked')) }) as never,
+      updateNeeded: () => false,
+    });
+    broken.user(ASHA);
+    await vi.waitFor(() => expect(store.failed).toBe(true));
+    expect(store.counts).toBeNull();
+    broken.user(null);
+    expect(store.failed).toBe(false);
+  });
+
   it('deletes the database of the user after a 410', async () => {
     await setEventLogUser(ASHA);
     await getEventLog().appendEvent(started);
@@ -172,7 +201,9 @@ describe('createSyncController', () => {
     await setEventLogUser(null);
     await removeUser(ASHA);
     release();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // The run ends in microtasks, then gives up the lock.
+    await withSyncLock(async () => {});
+    await new Promise((resolve) => setImmediate(resolve));
     expect((await indexedDB.databases()).map((db) => db.name)).not.toContain(userDbName(ASHA));
     expect(store.counts).toBeNull();
     expect(store.syncing).toBe(false);

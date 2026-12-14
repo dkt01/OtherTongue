@@ -43,6 +43,7 @@ describe('syncApi', () => {
     [500, { error: 'internal' }, {}, { kind: 'retry' }],
     [403, { error: 'bad_origin' }, {}, { kind: 'retry' }],
     [400, { error: 'update_required' }, {}, { kind: 'update' }],
+    [413, { error: 'payload_too_large' }, {}, { kind: 'retry', tooLarge: true }],
   ])('reads %i %o', async (status, body, headers, stop) => {
     answer(status, body, headers as Record<string, string>);
     expect(await syncApi.push([], signal())).toEqual({ ok: false, stop });
@@ -66,6 +67,11 @@ describe('syncApi', () => {
       'fetch',
       vi.fn(async () => new Response('<html>')),
     );
+    expect(await syncApi.pull(0, signal())).toEqual({ ok: false, stop: { kind: 'retry' } });
+  });
+
+  it('refuses a page with an event that lacks what the app reads', async () => {
+    answer(200, { events: [{ id: 'a' }], cursor: 1, hasMore: false });
     expect(await syncApi.pull(0, signal())).toEqual({ ok: false, stop: { kind: 'retry' } });
   });
 

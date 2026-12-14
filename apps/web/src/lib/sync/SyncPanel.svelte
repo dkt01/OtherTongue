@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import { tick } from 'svelte';
+  import { getAuth } from '../auth/auth.svelte';
   import { plainClick } from '../path/plain-click';
   import { SIGN_IN_PATH } from '../path/routes';
   import Icon from '../player/Icon.svelte';
@@ -14,6 +15,7 @@
 
   let { onnavigate }: { onnavigate: (path: string) => void } = $props();
 
+  const auth = getAuth();
   const view = $derived(syncView());
   const notice = $derived(view?.rejected ? rejectedWords(view.rejected) : null);
   let line = $state<HTMLElement>();
@@ -43,7 +45,7 @@
         <strong>{view.line}</strong>
         <span>{view.detail}</span>
       </span>
-      {#if view.state === 'signIn'}
+      {#if auth.expired}
         <a
           class="button primary"
           href={SIGN_IN_PATH}
@@ -56,16 +58,20 @@
     {#if notice && view.newNotice}
       <div class="syncpanel warn">
         <Icon name="alert" />
-        <span class="grow">
+        <span class="grow" id="sync-rejected">
           <strong>{notice.title}</strong>
           <span>{notice.text}</span>
         </span>
-        <button type="button" class="button" onclick={gotIt}>Got it</button>
+        <button type="button" class="button" aria-describedby="sync-rejected" onclick={gotIt}>
+          Got it
+        </button>
       </div>
       <p role="alert">{failed ? 'We could not save that. Try again.' : ''}</p>
     {:else if notice}
-      <p bind:this={line} tabindex="-1">{notice.after}</p>
+      <p class="after" bind:this={line} tabindex="-1">{notice.after}</p>
     {/if}
+  {:else if syncStore.failed}
+    <p>We could not check the sync state. Close the app, then open it again.</p>
   {:else}
     <p>Checking the sync state…</p>
   {/if}

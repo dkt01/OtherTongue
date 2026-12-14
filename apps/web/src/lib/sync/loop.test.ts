@@ -6,6 +6,7 @@ import {
   createSyncLoop,
   DEBOUNCE_MS,
   PERIOD_MS,
+  RETRY_AFTER_MAX_S,
   withSyncLock,
 } from './loop';
 
@@ -47,6 +48,24 @@ describe('backoffMs', () => {
 });
 
 describe('triggers', () => {
+  it('leaves no timer when it stops before its start', async () => {
+    const { loop, run } = setup();
+    loop.stop();
+    await loop.start();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('limits a very large Retry-After, so it does not retry at once', async () => {
+    const { loop, run } = setup([{ kind: 'retry', retryAfter: 1e12 }]);
+    await loop.start();
+    await tick(RETRY_AFTER_MAX_S * 1000 - 1);
+    expect(run).toHaveBeenCalledOnce();
+    await tick(1000);
+    expect(run.mock.calls.length).toBeGreaterThan(1);
+    loop.stop();
+  });
+
   it('syncs at the start and every 5 min while the page is visible', async () => {
     const { loop, run, state } = setup();
     await loop.start();

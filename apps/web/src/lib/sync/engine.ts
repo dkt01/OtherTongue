@@ -19,6 +19,8 @@ export const PUSH_BATCH = 100;
 /** `kv` keys of the sync state. */
 export const CURSOR_KEY = 'cursor';
 export const LAST_SUCCESS_KEY = 'lastSuccessAt';
+/** The number of events with a `rejected` mark, so that no count reads the event log. */
+export const REJECTED_KEY = 'rejectedCount';
 
 /** The other reasons are retryable: the event stays in the outbox (spec section 3). */
 const PERMANENT: ReadonlySet<RejectReason> = new Set([
@@ -51,19 +53,25 @@ const byAttempts = (a: OutboxRow, b: OutboxRow) =>
 async function apply({ db, onData }: SyncContext, sent: NewEvent[], answer: PushResponse) {
   const ids = new Set(sent.map((event) => event.id));
   let changed = false;
-  await db.transaction('rw', db.events, db.outbox, async () => {
+  await db.transaction('rw', db.events, db.outbox, db.kv, async () => {
+    let marked = 0;
     const stored = [...answer.accepted, ...answer.duplicates].filter((id) => ids.has(id));
     await db.outbox.bulkDelete(stored);
     for (const { id, reason } of answer.rejected) {
       if (!ids.has(id)) continue;
       if (PERMANENT.has(reason)) {
-        await db.events.update(id, { rejected: reason });
+        marked += await db.events.update(id, { rejected: reason });
         await db.outbox.delete(id);
         changed = true;
       } else {
         const row = await db.outbox.get(id);
         if (row) await db.outbox.put({ ...row, attempts: row.attempts + 1, lastError: reason });
       }
+    }
+    if (marked) {
+      const before = (await db.kv.get(REJECTED_KEY))?.value;
+      const value = (typeof before === 'number' ? before : 0) + marked;
+      await db.kv.put({ key: REJECTED_KEY, value });
     }
   });
   if (changed) onData();
@@ -73,17 +81,28 @@ async function push(context: SyncContext): Promise<Outcome> {
   const { db, userId, api, signal } = context;
   const rows = (await db.outbox.toArray()).sort(byAttempts);
   let otherUser = false;
-  for (let start = 0; start < rows.length; start += PUSH_BATCH) {
-    const ids = rows.slice(start, start + PUSH_BATCH).map((row) => row.id);
+  let size = PUSH_BATCH;
+  for (let start = 0; start < rows.length;) {
+    const ids = rows.slice(start, start + size).map((row) => row.id);
     const events = (await db.events.bulkGet(ids))
       .filter((event) => event?.userId === userId)
       .map((event) => wireEvent(event!));
-    if (events.length === 0) continue;
+    if (events.length === 0) {
+      start += ids.length;
+      continue;
+    }
     signal.throwIfAborted();
     const answer = await api.push(events, signal);
-    if (!answer.ok) return answer.stop;
+    if (!answer.ok) {
+      const { stop } = answer;
+      if (stop.kind !== 'retry' || !stop.tooLarge || events.length === 1) return stop;
+      // The body is too large: the same events in smaller pushes.
+      size = Math.ceil(events.length / 2);
+      continue;
+    }
     signal.throwIfAborted();
     await apply(context, events, answer.value);
+    start += ids.length;
     otherUser ||= answer.value.rejected.some((r) => r.reason === 'wrong_user');
   }
   // `wrong_user`: the session is of another user now.
@@ -95,18 +114,9 @@ export async function readCursor(db: UserDb): Promise<number> {
   return typeof value === 'number' ? value : 0;
 }
 
-/** True if every event of the page belongs to this user and has what the app reads. */
-function isOwnPage(page: PullResponse, userId: string) {
-  return page.events.every(
-    (e) =>
-      e?.userId === userId &&
-      typeof e.id === 'string' &&
-      typeof e.type === 'string' &&
-      typeof e.occurredAt === 'string' &&
-      typeof e.payload === 'object' &&
-      Number.isSafeInteger(e.serverSeq),
-  );
-}
+/** True if every event of the page belongs to this user. api.ts checks the shape. */
+const isOwnPage = (page: PullResponse, userId: string) =>
+  page.events.every((event) => event.userId === userId);
 
 /** Stores one page and the cursor in one transaction. */
 async function store({ db, onData }: SyncContext, page: PullResponse) {

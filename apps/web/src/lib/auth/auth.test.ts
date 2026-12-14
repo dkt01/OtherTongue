@@ -6,7 +6,7 @@ import { openUserDb, userDbName } from '../events/db';
 import { getEventLog, OPEN_TIMEOUT_MS, setEventLogUser } from '../events/log';
 import { failed, type AuthApi, type Result } from './api';
 import { createAuth, RETRY_MS } from './auth.svelte';
-import { readDevice, writeDevice } from './device';
+import { readDevice, tooOld, writeDevice } from './device';
 import { userData } from './user-data';
 
 const session = (n: number, more: Partial<SessionInfo> = {}): SessionInfo => ({
@@ -408,19 +408,33 @@ describe('waiting databases', () => {
   });
 
   it.each([
+    ['2028-06-12T23:59:59.999Z', false],
+    ['2028-06-13T00:00:00.000Z', true],
+  ])('is too old at %s: %s, 18 months after it started to wait', (now, old) => {
+    expect(tooOld('2026-12-13T00:00:00.000Z', new Date(now))).toBe(old);
+  });
+
+  it.each([
     [17, true],
     [19, false],
   ])('after %i months, the database is still there: %s', async (months, kept) => {
     await leaveUnsent();
-    const then = new Date();
-    then.setUTCMonth(then.getUTCMonth() - months);
-    await writeDevice({ waiting: { userId: ASHA.user_id, since: then.toISOString() } });
+    const ago = (n: number) => {
+      const then = new Date();
+      then.setUTCMonth(then.getUTCMonth() - n);
+      return then.toISOString();
+    };
+    // The clean-up takes the waiting databases in the order of their user IDs. So when this
+    // later one is gone, the clean-up is done with Asha's.
+    const last = session(9).user_id;
+    (await openUserDb(last)).close();
+    await writeDevice({ waiting: { userId: ASHA.user_id, since: ago(months) } });
+    await writeDevice({ waiting: { userId: last, since: ago(40) } });
 
     await setup().auth.start();
     await setEventLogUser(null);
-    const name = userDbName(ASHA.user_id);
-    if (kept) expect(await userDbs()).toContain(name);
-    else await vi.waitFor(async () => expect(await userDbs()).not.toContain(name));
+    await vi.waitFor(async () => expect(await userDbs()).not.toContain(userDbName(last)));
+    expect((await userDbs()).includes(userDbName(ASHA.user_id))).toBe(kept);
   });
 });
 

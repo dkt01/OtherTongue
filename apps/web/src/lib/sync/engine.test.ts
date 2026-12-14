@@ -131,6 +131,43 @@ describe('push', () => {
     },
   );
 
+  it('counts the rejected events without a read of the event log', async () => {
+    const [first, second] = [event(), event()];
+    await add(first);
+    server.reasons.set(first.id, 'invalid_payload');
+    await sync();
+    await add(second);
+    server.reasons.set(second.id, 'id_conflict');
+    await sync();
+    const read = vi.fn(<T>(stored: T) => stored);
+    db.events.hook('reading', read);
+    expect((await readCounts(db)).rejected).toBe(2);
+    expect(read).not.toHaveBeenCalled();
+    db.events.hook('reading').unsubscribe(read);
+  });
+
+  it('sends a smaller batch after a 413', async () => {
+    await add(...Array.from({ length: 5 }, () => event()));
+    const push = server.api.push;
+    const sizes: number[] = [];
+    server.api.push = async (batch, signal) => {
+      sizes.push(batch.length);
+      return batch.length > 2
+        ? { ok: false, stop: { kind: 'retry', tooLarge: true } }
+        : push(batch, signal);
+    };
+    expect(await sync()).toEqual({ kind: 'done' });
+    expect(sizes).toEqual([5, 3, 2, 2, 1]);
+    expect(await outbox()).toEqual([]);
+  });
+
+  it('waits when 1 event alone is too large for a request', async () => {
+    await add(event());
+    server.failures.push({ on: 'push', stop: { kind: 'retry', tooLarge: true } });
+    expect(await sync()).toEqual({ kind: 'retry', tooLarge: true });
+    expect(await db.outbox.count()).toBe(1);
+  });
+
   it('keeps an event that the server cannot take yet, and sends new events first', async () => {
     const early = event();
     await add(early);

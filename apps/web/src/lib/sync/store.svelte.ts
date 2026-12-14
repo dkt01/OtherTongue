@@ -9,6 +9,7 @@ export function createSyncStore() {
   let syncing = $state(false);
   let online = $state(navigator.onLine);
   let version = $state(0);
+  let failed = $state(false);
 
   return {
     /** `null` until the database of the user is read. */
@@ -29,6 +30,13 @@ export function createSyncStore() {
     },
     set online(value) {
       online = value;
+    },
+    /** The sync code did not load, or the database of the user does not open. */
+    get failed() {
+      return failed;
+    },
+    set failed(value) {
+      failed = value;
     },
     /** Goes up when a sync changes the events, so a page reads its progress again. */
     get version() {

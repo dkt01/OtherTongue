@@ -7,21 +7,25 @@ import { syncState, syncWords } from './words';
 export function syncView() {
   const auth = getAuth();
   const counts = syncStore.counts;
-  if (!counts || auth.status !== 'signedIn') return null;
+  // An ended session shows even before the counts, or with none: the learner must sign in.
+  if (auth.status !== 'signedIn' || (!counts && !auth.expired)) return null;
+  const pending = counts?.pending ?? 0;
+  const lastSuccessAt = counts?.lastSuccessAt ?? null;
+  const rejected = counts?.rejected ?? 0;
   const state = syncState({
     updateNeeded: updateNeeded.active,
     expired: auth.expired,
     online: syncStore.online,
     syncing: syncStore.syncing,
-    pending: counts.pending,
-    lastSuccessAt: counts.lastSuccessAt,
+    pending,
+    lastSuccessAt,
   });
   return {
     state,
-    ...syncWords(state, counts.pending, counts.lastSuccessAt),
-    rejected: counts.rejected,
+    ...syncWords(state, pending, lastSuccessAt),
+    rejected,
     /** A rejected change that the learner did not close yet. */
-    newNotice: counts.rejected > counts.rejectedSeen,
+    newNotice: rejected > (counts?.rejectedSeen ?? 0),
     /** The states that need the learner. */
     warn: state === 'signIn' || state === 'update',
   };

@@ -9,6 +9,8 @@ export const DEBOUNCE_MS = 5000;
 export const PERIOD_MS = 5 * 60_000;
 export const BACKOFF_FIRST_MS = 2000;
 export const BACKOFF_MAX_MS = 5 * 60_000;
+/** Longest `Retry-After`. A much larger value overflows `setTimeout`, which then fires at once. */
+export const RETRY_AFTER_MAX_S = 24 * 60 * 60;
 /** Spread of the wait after `Retry-After`. */
 const RETRY_AFTER_JITTER_MS = 1000;
 
@@ -62,8 +64,9 @@ export function createSyncLoop({
     failures++;
     let delay = backoffMs(failures, random);
     if (retryAfter !== undefined) {
-      holdUntil = Date.now() + retryAfter * 1000;
-      delay = retryAfter * 1000 + Math.round(random() * RETRY_AFTER_JITTER_MS);
+      const wait = Math.min(retryAfter, RETRY_AFTER_MAX_S) * 1000;
+      holdUntil = Date.now() + wait;
+      delay = wait + Math.round(random() * RETRY_AFTER_JITTER_MS);
     }
     retry = setTimeout(() => {
       retry = undefined;
@@ -101,6 +104,8 @@ export function createSyncLoop({
 
   return {
     start() {
+      // The caller can stop the loop before it starts it.
+      if (stopped) return Promise.resolve();
       period = setInterval(() => {
         if (isVisible()) void request();
       }, PERIOD_MS);

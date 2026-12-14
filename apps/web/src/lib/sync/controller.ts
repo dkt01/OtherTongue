@@ -37,9 +37,13 @@ export function createSyncController({ auth, api, store, log, updateNeeded }: Co
     async function recount() {
       try {
         const counts = await readCounts(await events.database());
-        if (live()) store.counts = counts;
+        if (!live()) return;
+        store.counts = counts;
+        store.failed = false;
       } catch (error) {
-        if (live()) console.warn('sync: cannot read the sync state', error);
+        if (!live()) return;
+        store.failed = true;
+        console.warn('sync: cannot read the sync state', error);
       }
     }
 
@@ -99,6 +103,7 @@ export function createSyncController({ auth, api, store, log, updateNeeded }: Co
         loop.stop();
         stopListening();
         store.counts = null;
+        store.failed = false;
         store.syncing = false;
       },
     };

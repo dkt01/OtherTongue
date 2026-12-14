@@ -128,6 +128,15 @@
     );
   }
 
+  /** Shows new data. If that removes the focused control, the focus goes to the heading. */
+  async function showKeepingFocus(found: HomeData) {
+    const active = document.activeElement as HTMLElement | null;
+    const held = active && root.contains(active) ? active : null;
+    show(found);
+    await tick();
+    if (held && !held.isConnected) void focus('heading', 'lesson-heading');
+  }
+
   /** The sync version of the events that the page shows. */
   let dataVersion = 0;
 
@@ -137,9 +146,7 @@
     if (phase !== 'ready' || version === dataVersion) return;
     dataVersion = version;
     void read()
-      .then((found) => {
-        if (found) show(found);
-      })
+      .then((found) => (found ? showKeepingFocus(found) : undefined))
       .catch((error: unknown) => console.warn('home: cannot show the synced progress', error));
   });
 

@@ -8,6 +8,7 @@ import {
   type NewEvent,
   type PullResponse,
   type PushResponse,
+  type StoredEvent,
 } from '../api/client';
 import { UpdateNeededError } from '../pwa/update-needed.svelte';
 
@@ -21,8 +22,11 @@ export type Stop =
   | { kind: 'deleted' }
   /** `update_required`: stop, do not retry (ADR-0015 section 5). */
   | { kind: 'update' }
-  /** Everything else: keep the outbox and try again. `retryAfter` is in seconds. */
-  | { kind: 'retry'; retryAfter?: number };
+  /**
+   * Everything else: keep the outbox and try again. `retryAfter` is in seconds. `tooLarge`:
+   * HTTP 413, so a push tries a smaller batch.
+   */
+  | { kind: 'retry'; retryAfter?: number; tooLarge?: boolean };
 
 export type Answer<T> = { ok: true; value: T } | { ok: false; stop: Stop };
 
@@ -44,6 +48,7 @@ export function classify({ error, response }: Raw): Stop {
   // The body must say so: this answer deletes data.
   if (response.status === 410 && code === 'account_deleted') return { kind: 'deleted' };
   if (response.status === 400 && code === 'update_required') return { kind: 'update' };
+  if (response.status === 413) return { kind: 'retry', tooLarge: true };
   const seconds = Number(response.headers.get('Retry-After'));
   return seconds > 0 ? { kind: 'retry', retryAfter: seconds } : { kind: 'retry' };
 }
@@ -87,10 +92,20 @@ const isPushResponse = (data: unknown): data is PushResponse => {
   );
 };
 
+/** True if the event has what the app reads. */
+const isStoredEvent = (e: Partial<StoredEvent> | null | undefined) =>
+  typeof e?.id === 'string' &&
+  typeof e.userId === 'string' &&
+  typeof e.type === 'string' &&
+  typeof e.occurredAt === 'string' &&
+  typeof e.payload === 'object' &&
+  Number.isSafeInteger(e.serverSeq);
+
 const isPullResponse = (data: unknown): data is PullResponse => {
   const body = data as Partial<PullResponse> | null | undefined;
   return (
     Array.isArray(body?.events) &&
+    body.events.every(isStoredEvent) &&
     Number.isSafeInteger(body.cursor) &&
     typeof body.hasMore === 'boolean'
   );

@@ -18,7 +18,9 @@ for (const [name, viewport] of [
     await openHome(page);
     const masthead = page.getByRole('banner');
     // The Settings link also says the sync state.
-    await expect(masthead).toHaveText(/^\s*Other Tongue\s*Settings,?\s*[^]*$/);
+    await expect(masthead).toHaveText(
+      /^\s*Other Tongue\s*Settings\s*(Synced|Syncing|Sign in|Offline|Not synced|Update needed|\d+ waiting)?\s*$/,
+    );
     // Dictionary search and "Progress" come with their pages.
     await expect(masthead.getByRole('link')).toHaveCount(1);
     await expect(masthead.getByRole('link')).toHaveAccessibleName(/^Settings/);
