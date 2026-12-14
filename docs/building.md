@@ -677,18 +677,18 @@ Two pull requests can each pass, and give a duplicate after both merge. Each lat
 
 | Duplicate | Repair |
 |---|---|
-| Class 1: one `**Batch:**` value, or one row ID, in two files | Change one file only: the later one by name. If an `evidence` item or an audio review record of the base names that file as `batch`, change the other one. If records name both files, no repair is possible. A changed `**Batch:**` value also changes the batch part of each row ID in the file (`B3-02` becomes `B4-02`), and in an audio file each `Repeat of` cell. |
+| Class 1: one `**Batch:**` value, or one row ID, in two files | Change one file only: the later file by name. An `evidence` item or an audio review record of the base can name that file as `batch`. Then change the other file. If such records name both files, no repair is possible. A new `**Batch:**` value also changes the batch part of each row ID in the file (`B3-02` becomes `B4-02`). In an audio file, each `Repeat of` cell changes with the row that it names. |
 | Class 2: one row ID twice in one text file | Rename one open row, in its first cell: the lower one if both are open. If no row of the ID is open, no repair is possible. |
 | An open-row conflict of audio rows (not a duplicate ID) | Write `-` in each answer cell of every open row of one of the two audio batch files. |
 
 - Change no other line and no other cell of the repaired file. A change of format alone is allowed.
-- For an audio file, an evidence item or a review record in your folder also blocks the file (ADR-0009 rule 4.8.20).
-- This repair covers one duplicate of two. A value in three files, or three times in one file, has no repair: ask the human.
+- An audio file has one more limit. An evidence item or a review record blocks the file also when it is only in your folder, not at the base (ADR-0009 rule 4.8.20).
+- A repair needs exactly two copies. No repair is possible for a value in three or more files, or for a row ID three or more times in one file. Ask the human.
 - The new batch number is unused: no batch file of the base has it.
-- The new row ID has the `B<n>-` form of its file and is unused. It is in no batch file, no `questions` list and not in the planned questions of [specs/kinship.md](specs/kinship.md) section 9. `B2-05` is used if any `B2-05<letter>` is, and `B2-05a` is used if `B2-05` is.
-- In the same pull request, a record can replace the old ID with the new ID in `questions` (change rule 10). After a new batch number, this is also true for a group ID, such as `B3-01` for `B3-01a`.
-- Each accepted repair of a duplicate gives a warning that lists the changed rows. `validateContent` also returns `repairs`: the changed `**Batch:**` lines and row IDs, the records whose `questions` names an old or a new ID, the evidence items that cite an old ID, and the audio files filled with `-`. The verification report will print them.
-- Check each record of that list: it must mean the correct file or row.
+- The new row ID has the `B<n>-` form of its file and is unused. No batch file and no `questions` list of the base has it. It is also not in the planned questions of [specs/kinship.md](specs/kinship.md) section 9. The letter counts too. If any `B2-05<letter>` is used, you cannot take `B2-05`. If `B2-05` is used, you cannot take `B2-05a`.
+- In the same pull request, a record can replace the old ID with the new ID in `questions` (change rule 10). After a new batch number, a group ID can change in the same way. For example, `B3-01`, the group of row `B3-01a`, can become `B4-01`.
+- Each accepted repair of a duplicate gives a warning that lists the changed rows. `validateContent` also returns `repairs`, which the verification report will print. It holds the changed `**Batch:**` lines and row IDs, and the audio files filled with `-`. It also holds the records whose `questions` names an old or a new ID, and the evidence items that cite an old ID.
+- Search the records for each old and new ID. Each use must mean the correct file and row.
 
 In change rules 9 and 10, a row is answered only if it is answered at the base. The rows that an ID names include the rows in your folder, so a new open row in a group keeps the group open. So merge the answer first. Then close the question in a later pull request.
 

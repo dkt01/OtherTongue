@@ -18,7 +18,16 @@ import {
 } from './audio-helpers.ts';
 import type { Answer } from './audio-helpers.ts';
 import { compare, repoWith, writeContent } from './base-helpers.ts';
-import { FILES, lines, rec, repoRoot, schemaDir, tempFolder, validTree } from './helpers.ts';
+import {
+  assertSome,
+  FILES,
+  lines,
+  rec,
+  repoRoot,
+  schemaDir,
+  tempFolder,
+  validTree,
+} from './helpers.ts';
 import type { Json, Tree } from './helpers.ts';
 
 const FIRST = '2026-12-09-batch3';
@@ -60,13 +69,6 @@ const swap = (head: Tree, name: string, ...pairs: [string, string][]) => {
 const renumber = (name: string, to = '4') => {
   return (head: Tree) => swap(head, name, ['**Batch:** 3', `**Batch:** ${to}`], ['B3-', `B${to}-`]);
 };
-
-function assertSome(errorLines: string[], pattern: RegExp) {
-  assert.ok(
-    errorLines.some((l) => pattern.test(l)),
-    `no error matches ${pattern}:\n${errorLines.join('\n')}`,
-  );
-}
 
 const bava = (tree: Tree) => rec(tree, FILES.bava);
 const evidenceOf = (tree: Tree) => (bava(tree).verification as { evidence: Json[] }).evidence;
@@ -133,11 +135,21 @@ describe('class 1: one batch number in two files', () => {
       assertSome(compare(renumber(name), setup).errorLines, /its batch number is frozen/);
   });
 
+  test('a batch number in three files has no repair', () => {
+    const result = compare(renumber('2026-12-11-batch3'), (base) => {
+      twoBatches()(base);
+      base.set(path('2026-12-11-batch3'), file('3', [['B3-03', '']]));
+    });
+    assertSome(result.errorLines, /batch number 3 is in 3 files, so no repair is possible: ask/);
+    assert.equal(result.repairs?.lines.length, 0);
+  });
+
   test('the new number is an unused integer, and it changes each row ID', () => {
     const used = compare(renumber(SECOND, '2'), twoBatches());
     assertSome(used.errorLines, /the new batch number "2" is not an unused integer/);
     const audio = compare(renumber(SECOND, 'A4'), twoBatches());
     assertSome(audio.errorLines, /is not an unused integer/);
+    assert.ok(!audio.errorLines.some((l) => l.includes('NaN')), audio.errorLines.join('\n'));
     const kept = compare(
       (head) => swap(head, SECOND, ['**Batch:** 3', '**Batch:** 4']),
       twoBatches(),
@@ -162,6 +174,14 @@ describe('class 1: one batch number in two files', () => {
       }, twoBatches());
       assertSome(result.errorLines, /changes no other line or cell/);
     }
+  });
+
+  test('an added or removed line is named as such', () => {
+    const result = compare((head) => {
+      renumber(SECOND)(head);
+      swap(head, SECOND, ['**Date:**', 'A note.\n**Date:**']);
+    }, twoBatches());
+    assertSome(result.errorLines, /a line is added or removed/);
   });
 
   test('a change of format alone is not another change', () => {
@@ -190,25 +210,26 @@ describe('the new row ID is unused', () => {
       const { errorLines } = compare(renumber(SECOND), asks(id));
       assertSome(errorLines, /the new row ID B4-02 is used/);
     }
-    const bare = compare(
-      (head) => {
-        renumber(SECOND)(head);
-        swap(head, SECOND, ['B4-02b', 'B4-02b']);
-      },
-      (base) => {
-        twoBatches([['B3-01', '']], [['B3-02b', '']])(base);
-        bava(base).questions = ['B4-02'];
-      },
-    );
+    const bare = compare(renumber(SECOND), (base) => {
+      twoBatches([['B3-01', '']], [['B3-02b', '']])(base);
+      bava(base).questions = ['B4-02'];
+    });
     assertSome(bare.errorLines, /the new row ID B4-02b is used/);
   });
 
   test('another letter of the same number is not used', () => {
-    const result = compare(renumber(SECOND), (base) => {
-      twoBatches([['B3-01', '']], [['B3-02b', '']])(base);
-      base.set(path('2026-12-11-batch5'), file('5', [['B5-01', '']]));
-      bava(base).questions = ['pending-bava'];
-    });
+    // B3-01a is used, and B3-01b is still free.
+    const result = compare(
+      (head) => swap(head, FIRST, ['| B3-01a | బావ? |  |', '| B3-01b | బావ? |  |']),
+      (base) =>
+        void base.set(
+          path(FIRST),
+          file('3', [
+            ['B3-01a', 'x'],
+            ['B3-01a', ''],
+          ]),
+        ),
+    );
     assert.deepEqual(result.errorLines, []);
   });
 
@@ -254,9 +275,72 @@ describe('class 1: one row ID in two files', () => {
       assertSome(compare(rename(id), duplicate).errorLines, /must have the form B2-/);
   });
 
+  test('a batch number with no duplicate does not change', () => {
+    const result = compare(
+      (head) => swap(head, B2, ['**Batch:** 2', '**Batch:** 7'], ['| A1 | q |', '| B7-90 | q |']),
+      duplicate,
+    );
+    assertSome(result.errorLines, /batch number 2 has no duplicate to repair/);
+  });
+
   test('a row ID with no duplicate does not change', () => {
     const result = compare((head) => swap(head, B1, ['| A2 |', '| B1-90 |']), duplicate);
     assertSome(result.errorLines, /row A2 of the base is removed.*rule 5/);
+  });
+
+  const renameFirst = (head: Tree) => swap(head, B1, ['| A1 |', '| B1-90 |']);
+
+  /** No record cites a batch file. The records of `validTree` cite the earlier file, B1. */
+  const uncited = (base: Tree) => {
+    for (const value of base.values()) {
+      if (typeof value === 'string' || !('verification' in value)) continue;
+      value.verification = {
+        state: 'draft',
+        reviewer: null,
+        promoted_by: null,
+        evidence: [],
+        reopened: [],
+      };
+    }
+    duplicate(base);
+  };
+
+  test('a repair in the earlier file fails', () => {
+    const result = compare(renameFirst, uncited);
+    assertSome(result.errorLines, /changes the later file, 2026-12-06-batch2/);
+  });
+
+  test('if a record of the base names the later file, the earlier file is repaired', () => {
+    const result = compare(renameFirst, (base) => {
+      uncited(base);
+      // An evidence item needs an answered row.
+      base.set(path(B2), text(base, B2).replace(/^(\| B2-01a \|.*\|) *\|$/m, '$1 yes |'));
+      cite(base, B2, 'B2-01a');
+    });
+    assert.deepEqual(result.errorLines, []);
+    assert.deepEqual(result.repairs?.rows, [{ file: path(B1), from: 'A1', to: 'B1-90' }]);
+  });
+
+  test('if records of the base name both files, no repair is possible', () => {
+    const setup = (base: Tree) => {
+      duplicate(base);
+      cite(base, B1, 'A1');
+      cite(base, B2, 'B2-01a');
+    };
+    for (const edit of [renameFirst, rename('B2-90')])
+      assertSome(compare(edit, setup).errorLines, /names this file, so its row IDs are frozen/);
+  });
+
+  test('a row ID in three files has no repair', () => {
+    const third = '2026-12-11-batch3';
+    const result = compare(
+      (head) => swap(head, third, ['| B3-01 |', '| B3-09 |']),
+      (base) => {
+        twoBatches([['B3-01', '']], [['B3-01', '']])(base);
+        base.set(path(third), file('3', [['B3-01', '']]));
+      },
+    );
+    assertSome(result.errorLines, /row ID B3-01 is in 3 files, so no repair is possible: ask/);
   });
 
   test('a file that a record of the base names keeps its row IDs', () => {
@@ -269,32 +353,31 @@ describe('class 1: one row ID in two files', () => {
 });
 
 describe('class 2: one row ID twice in one file', () => {
-  const NAME3 = FIRST;
   const twice =
     (a = '', b = '') =>
     (base: Tree): void =>
       void base.set(
-        path(NAME3),
+        path(FIRST),
         file('3', [
           ['B3-01', a],
           ['B3-01', b],
         ]),
       );
-  /** Rename the row ID of the question row at `index` (0 or 1). */
+  /** Rename the row ID of the question row at `index`, counted from 0. */
   const renameRow =
     (index: number, to = 'B3-02') =>
     (head: Tree) => {
       let seen = 0;
       head.set(
-        path(NAME3),
-        text(head, NAME3).replace(/\| B3-01 \|/g, (m) => (seen++ === index ? `| ${to} |` : m)),
+        path(FIRST),
+        text(head, FIRST).replace(/\| B3-01 \|/g, (m) => (seen++ === index ? `| ${to} |` : m)),
       );
     };
 
   test('two open rows: the lower one is renamed', () => {
     const lower = compare(renameRow(1), twice());
     assert.deepEqual(lower.errorLines, []);
-    assert.deepEqual(lower.repairs?.rows, [{ file: path(NAME3), from: 'B3-01', to: 'B3-02' }]);
+    assert.deepEqual(lower.repairs?.rows, [{ file: path(FIRST), from: 'B3-01', to: 'B3-02' }]);
     assertSome(compare(renameRow(0), twice()).errorLines, /the lower one if both are open/);
   });
 
@@ -308,14 +391,39 @@ describe('class 2: one row ID twice in one file', () => {
     assertSome(compare(renameRow(1), twice('yes', 'no')).errorLines, /no repair is possible/);
   });
 
+  test('a row ID three times in one file has no repair', () => {
+    const result = compare(renameRow(2), (base) => {
+      const rows: [string, string][] = [
+        ['B3-01', ''],
+        ['B3-01', ''],
+        ['B3-01', ''],
+      ];
+      base.set(path(FIRST), file('3', rows));
+    });
+    assertSome(result.errorLines, /row ID B3-01 is 3 times in one file, so no repair is possible/);
+  });
+
   test('only the first cell of that row changes', () => {
     const cell = compare((head) => {
       renameRow(1)(head);
-      swap(head, NAME3, ['| B3-02 | బావ? |', '| B3-02 | Other |']);
+      swap(head, FIRST, ['| B3-02 | బావ? |', '| B3-02 | Other |']);
     }, twice());
     assertSome(cell.errorLines, /changes no other line or cell/);
-    const both = compare((head) => swap(head, NAME3, ['| B3-01 |', '| B3-02 |']), twice());
+    const both = compare((head) => swap(head, FIRST, ['| B3-01 |', '| B3-02 |']), twice());
     assertSome(both.errorLines, /the repair renames one row/);
+  });
+
+  test('a row of a batch file uses the new ID', () => {
+    const rows: [string, string][] = [
+      ['B3-01', ''],
+      ['B3-01', ''],
+      ['B3-07', ''],
+    ];
+    const result = compare(
+      renameRow(1, 'B3-07'),
+      (base) => void base.set(path(FIRST), file('3', rows)),
+    );
+    assertSome(result.errorLines, /the new row ID B3-07 is used/);
   });
 
   test('the new ID is unused', () => {
@@ -439,6 +547,14 @@ describe('the repair of an audio file (batch file rule 7)', () => {
     assert.deepEqual(result.repairs?.rows[0], { file: path(second), from: 'A1-001', to: 'A2-001' });
   });
 
+  test('a batch number in three files has no repair', () => {
+    const result = compare(repair, (base) => {
+      duplicate(base);
+      base.set(path('2026-12-29-audio-batch-1'), text(base, second));
+    });
+    assertSome(result.errorLines, /batch number A1 is in 3 files, so no repair is possible: ask/);
+  });
+
   test('a changed line outside the table, or a new row number, fails', () => {
     const line = compare((head) => {
       repair(head);
@@ -446,6 +562,7 @@ describe('the repair of an audio file (batch file rule 7)', () => {
     }, duplicate);
     assertSome(line.errorLines, /changes no other line/);
     assert.deepEqual(line.repairs?.rows, []);
+    assert.ok(!line.warnings.some((w) => /repair of a duplicate/.test(w.problem)));
     const number = compare((head) => {
       repair(head);
       swap(head, second, ['A2-001', 'A2-101']);

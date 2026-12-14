@@ -7,11 +7,11 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { collapse, isAudio } from './answers.ts';
+import { answerColumns, collapse, isAudio } from './answers.ts';
 import type { BaseTree } from './base.ts';
-import { BATCH_ID, isSeparator, splitRow } from './batches.ts';
+import { BATCH_ID, isInGroup, isSeparator, splitRow } from './batches.ts';
 import type { BatchSet } from './batches.ts';
-import { plannedIds } from './check-questions.ts';
+import { plannedIds, readSpec } from './check-questions.ts';
 import type { Corpus } from './records.ts';
 import type { Report } from './report.ts';
 
@@ -44,6 +44,10 @@ export const emptyRepairReport = (): RepairReport => ({
   evidence: [],
   skippedAudio: [],
 });
+
+/** A repair needs exactly two copies. `found` says where more of them are. */
+export const noRepair = (found: string, rule: string) =>
+  `${found}, so no repair is possible: ask the human (${rule})`;
 
 const BATCH_LINE = /^\*\*Batch:\*\*\s*(.*)$/;
 const LETTER = /[a-z]$/;
@@ -80,7 +84,7 @@ function linesOf(text: string): Line[] {
     while (cells.at(-1) === '') cells.pop();
     let question = false;
     if (answerCols === null) {
-      answerCols = cells.flatMap((h, c) => (/\byour\b/i.test(h) ? [c] : []));
+      answerCols = answerColumns(cells);
     } else if (!isSeparator(cells)) {
       question = answerCols.length > 0 && (cells[0] ?? '') !== '';
     }
@@ -150,7 +154,7 @@ class UsedIds {
   has(id: string): boolean {
     if (this.ids.has(id)) return true;
     if (LETTER.test(id)) return this.ids.has(id.slice(0, -1));
-    return [...this.ids].some((used) => LETTER.test(used) && used.slice(0, -1) === id);
+    return [...this.ids].some((used) => isInGroup(used, id));
   }
 }
 
@@ -193,8 +197,15 @@ function checkBatchRepair(
   const from = batchOf(was) as string;
   const to = batchOf(now) ?? '';
   const holders = [...ctx.files].filter(([, lines]) => batchOf(lines) === from).map(([n]) => n);
+  if (holders.length > 2) {
+    const found = `batch number ${from} is in ${holders.length} files`;
+    fail('batch', noRepair(found, 'batch file rule 5'));
+    return [];
+  }
   const target = repairFile(holders, ctx.named);
-  if (ctx.named.has(name)) {
+  if (holders.length < 2) {
+    fail('batch', `batch number ${from} has no duplicate to repair (batch file rule 5)`);
+  } else if (ctx.named.has(name)) {
     fail(
       'batch',
       'an evidence item or a review record of the base names this file, so its batch number is frozen (batch file rule 5)',
@@ -205,11 +216,10 @@ function checkBatchRepair(
       `the repair of a duplicate changes the later file, ${target} (batch file rule 5)`,
     );
   }
-  if (
-    !/^(0|[1-9][0-9]*)$/.test(to) ||
-    [...ctx.files.values()].some((lines) => batchOf(lines) === to)
-  )
+  const integer = /^(0|[1-9][0-9]*)$/.test(to);
+  if (!integer || [...ctx.files.values()].some((lines) => batchOf(lines) === to))
     fail('batch', `the new batch number "${to}" is not an unused integer (batch file rule 5)`);
+  if (!integer) return []; // With no number, there are no new row IDs to check.
 
   const renames: Rename[] = [];
   const prefix = `B${Number(from)}-`;
@@ -246,7 +256,18 @@ function checkRowRepair(
   const done = new Set<string>();
   for (const { index, from, to } of renames) {
     const field = `row ${from}`;
-    if ((inFile.get(from) ?? 0) > 1) {
+    const copies = inFile.get(from) ?? 0;
+    const holders = [...ctx.files].filter(([, lines]) => countIds(lines).has(from)).map(([n]) => n);
+    if (copies > 2 || holders.length > 2) {
+      const found =
+        copies > 2
+          ? `row ID ${from} is ${copies} times in one file`
+          : `row ID ${from} is in ${holders.length} files`;
+      if (!done.has(from)) fail(field, noRepair(found, 'batch file rule 5'));
+      done.add(from);
+      continue;
+    }
+    if (copies > 1) {
       // Class 2: one open row, the lowest one.
       const open = was.flatMap((line, i) =>
         line.question && line.open && idOf(line) === from ? [i] : [],
@@ -260,11 +281,7 @@ function checkRowRepair(
         );
       done.add(from);
     } else {
-      const holders = [...ctx.files].filter(([, lines]) => countIds(lines).has(from));
-      const target = repairFile(
-        holders.map(([n]) => n),
-        ctx.named,
-      );
+      const target = repairFile(holders, ctx.named);
       if (holders.length < 2)
         fail(field, `row ID ${from} has no duplicate to repair (batch file rule 5)`);
       else if (ctx.named.has(name))
@@ -291,15 +308,12 @@ function checkNothingElse(was: Line[], now: Line[], renames: Rename[], fail: Fai
   if (batchAt !== -1 && newBatch !== undefined) expected[batchAt] = `**Batch:** ${newBatch}`;
   for (const { index, to } of renames)
     expected[index] = `|${[to, ...(was[index]?.cells ?? []).slice(1)].join('|')}`;
-  const length = Math.max(expected.length, now.length);
-  for (let i = 0; i < length; i++) {
-    if (expected[i] === now[i]?.text) continue;
+  const i = expected.findIndex((text, at) => text !== now[at]?.text);
+  if (i !== -1)
     fail(
       '',
-      `the repair of a duplicate changes no other line or cell; expected "${expected[i] ?? '(end of file)'}", not "${now[i]?.text ?? '(end of file)'}" (batch file rule 5)`,
+      `the repair of a duplicate changes no other line or cell; expected "${expected[i]}", not "${now[i]?.text}" (batch file rule 5)`,
     );
-    return;
-  }
 }
 
 /** True if the change removes a duplicate of the base from this file: it is a repair, or tries. */
@@ -322,15 +336,7 @@ function usedIds(ctxFiles: Map<string, Line[]>, base: BaseTree, specsDir: string
   for (const rec of base.records.values()) {
     if (Array.isArray(rec.questions)) for (const id of rec.questions) used.add(String(id));
   }
-  const path = join(specsDir, 'kinship.md');
-  let spec: string;
-  try {
-    spec = readFileSync(path, 'utf8');
-  } catch (cause) {
-    // Not an error of the content: the tool cannot do the check (exit code 2).
-    throw new Error(`cannot read the spec document ${path}`, { cause });
-  }
-  for (const id of plannedIds(spec)) used.add(id);
+  for (const id of plannedIds(readSpec(specsDir, 'kinship.md'))) used.add(id);
   return used;
 }
 
@@ -378,8 +384,14 @@ export function findRepairs(
     const to = batchOf(now);
     const renumbered = from !== undefined && to !== from;
     const check = renumbered ? checkBatchRepair : checkRowRepair;
-    // With another number of lines, rows do not line up: report only the first difference.
-    const renames = was.length === now.length ? check(name, was, now, ctx, fail) : [];
+    let renames: Rename[] = [];
+    // With another number of lines, rows do not line up, so there is nothing more to compare.
+    if (was.length !== now.length)
+      fail(
+        '',
+        'a line is added or removed; the repair of a duplicate changes no other line or cell (batch file rule 5)',
+      );
+    else renames = check(name, was, now, ctx, fail);
     if (!failed) checkNothingElse(was, now, renames, fail);
     if (failed) continue;
     addRenames(out.renames, renames, renumbered);
@@ -402,8 +414,7 @@ export function listReferences(corpus: Corpus, out: RepairReport): void {
   const changed = new Set([...old, ...out.rows.map((r) => r.to)]);
   // A group ID (no letter) names each row with that ID and one letter.
   const names = (question: string) =>
-    changed.has(question) ||
-    [...changed].some((id) => LETTER.test(id) && id.slice(0, -1) === question);
+    changed.has(question) || [...changed].some((id) => isInGroup(id, question));
   const records = [...corpus.lexemes, ...corpus.examples, ...corpus.kinRules, ...corpus.notes];
   for (const { file, rec } of records) {
     for (const question of rec.questions ?? [])

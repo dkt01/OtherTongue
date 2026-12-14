@@ -9,7 +9,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { collapse, isAudio } from './answers.ts';
+import { answerColumns, collapse, isAudio } from './answers.ts';
 import type { BaseTree } from './base.ts';
 import { isSeparator, splitRow } from './batches.ts';
 import type { BatchSet } from './batches.ts';
@@ -55,7 +55,7 @@ function parse(text: string): Parsed {
       i++;
     }
     const header = splitRow(block[0] as string);
-    const answerCols = header.flatMap((h, c) => (/\byour\b/i.test(h) ? [c] : []));
+    const answerCols = answerColumns(header);
     const rows = block
       .slice(1)
       .map(splitRow)

@@ -4,9 +4,10 @@
  * one other change is the repair of a duplicate batch number. A new file has the current bars.
  */
 import { isDeepStrictEqual } from 'node:util';
+import { collapse } from '../answers.ts';
 import type { BaseTree } from '../base.ts';
 import type { BatchSet } from '../batches.ts';
-import { baseNamedBatches } from '../check-repair.ts';
+import { baseNamedBatches, noRepair } from '../check-repair.ts';
 import type { RepairReport } from '../check-repair.ts';
 import type { Corpus } from '../records.ts';
 import type { Report } from '../report.ts';
@@ -56,7 +57,7 @@ function namedBatches({ manifest, corpus, base }: ChangeInput): Set<string> {
 /** The lines outside the table, without the `**Batch:**` line and without the format. */
 const otherLines = ({ lines }: SplitBatch) =>
   lines
-    .map((line) => line.trim().replace(/\s+/g, ' '))
+    .map(collapse)
     .filter((line) => line !== '' && !line.startsWith('|') && !line.startsWith('**Batch:**'));
 
 /** The repair of a duplicate batch number in an audio file (section 4, rule 8, item 20). */
@@ -75,6 +76,10 @@ function checkRepair(
   const newBatch = headerOf(h, 'Batch') ?? '';
   const named = namedBatches(input);
   const same = [...base.batches.files.values()].filter((f) => f.batch === oldBatch);
+  if (same.length > 2) {
+    const found = `batch number ${oldBatch} is in ${same.length} files`;
+    return fail('Batch', noRepair(found, 'rule 4.8.20'));
+  }
   const later = same
     .map((f) => f.name)
     .sort()
@@ -122,13 +127,13 @@ function checkRepair(
   if (report.errors.length === before) {
     input.repairs?.lines.push({ file: rel, from: oldBatch, to: newBatch });
     input.repairs?.rows.push(...renamed);
+    report.warn(
+      rel,
+      name,
+      'Batch',
+      `repair of a duplicate: batch ${oldBatch} is now ${newBatch}; changed rows: ${renamed.map((r) => `${r.from} to ${r.to}`).join(', ')}`,
+    );
   }
-  report.warn(
-    rel,
-    name,
-    'Batch',
-    `repair of a duplicate: batch ${oldBatch} is now ${newBatch}; changed rows: ${renamed.map((r) => `${r.from} to ${r.to}`).join(', ')}`,
-  );
 }
 
 function compareFile(name: string, text: string, input: ChangeInput, report: Report): void {
