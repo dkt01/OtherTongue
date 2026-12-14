@@ -12,3 +12,5 @@ import { guardedFetch } from '../pwa/update-needed.svelte';
 client.setConfig({ fetch: guardedFetch });
 
 export * from '@othertongue/api-client';
+/** For a route that must stay out of the initial chunk (lib/review/load.ts). */
+export { client };

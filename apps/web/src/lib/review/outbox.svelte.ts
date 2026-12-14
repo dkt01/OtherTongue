@@ -95,6 +95,8 @@ type Settled = {
   seq: number;
   state: SendState;
   body: AnswerBody | CommentBody;
+  /** When it got this state, for `mark`. */
+  order: number;
 };
 
 /** Wait after a `429` with no `Retry-After`: one window of the limit (section 2.9). */
@@ -118,6 +120,7 @@ const READ_ITEMS = new Set([
   'item_not_exported',
   'idempotency_conflict',
   'invalid_choice',
+  'set_closed',
 ]);
 
 const chainOf = (type: Entry['type'], assignmentId: string, itemId: string) =>
@@ -136,6 +139,7 @@ export function createOutbox(deps: OutboxDeps) {
   /** Whose entries and keys these are. */
   let owner: string | null = null;
   let seq = 0;
+  let settles = 0;
   /** The server refuses this build: nothing goes out until the page loads again. */
   let stopped = false;
   /** The server waits for the agree tap. */
@@ -252,7 +256,8 @@ export function createOutbox(deps: OutboxDeps) {
     const id = entry.type === 'answer' ? entry.chain : entry.key;
     if (!state) return void settled.delete(id);
     const { key, chain: name, seq: at } = entry;
-    settled.set(id, { key, chain: name, seq: at, state, body: $state.snapshot(entry.body) });
+    const body = $state.snapshot(entry.body);
+    settled.set(id, { key, chain: name, seq: at, state, body, order: ++settles });
   }
 
   /** The entry leaves the store with no Retry. The answer that waits takes its `replaces`. */
@@ -328,10 +333,10 @@ export function createOutbox(deps: OutboxDeps) {
     drop(entry, typeof code === 'string' ? code : 'unknown');
   }
 
-  /** Ends the Undo of each held answer, except in the chain `keep`, so that the answer goes. */
-  function release(keep?: string) {
+  /** Ends the Undo of each held answer, except in the chains `keep`, so that the answer goes. */
+  function release(...keep: string[]) {
     for (const entry of entries) {
-      if (entry.status !== 'held' || entry.chain === keep) continue;
+      if (entry.status !== 'held' || keep.includes(entry.chain)) continue;
       if (stopped) fail(entry, 'update');
       else entry.status = 'queued';
     }
@@ -382,7 +387,11 @@ export function createOutbox(deps: OutboxDeps) {
     return known && (shown === null || replaced.has(shown)) ? known : shown;
   }
 
-  function answer(draft: AnswerDraft): Made {
+  /**
+   * `card`: the items of the card of this answer. Their held answers stay held until a newer
+   * answer of the same item replaces them.
+   */
+  function answer(draft: AnswerDraft, card: readonly string[] = []): Made {
     const { assignmentId, itemId, kind, shown } = draft;
     let text: string | null = null;
     const needed = kind === 'other' || kind === 'text';
@@ -393,7 +402,7 @@ export function createOutbox(deps: OutboxDeps) {
     }
     const userId = user();
     const name = chainOf('answer', assignmentId, itemId);
-    release(name);
+    release(name, ...card.map((id) => chainOf('answer', assignmentId, id)));
     const replaces = nextReplaces(name, shown);
     const entry = newEntry(name, userId, kind === 'not_sure' || kind === 'skipped');
     const choice = kind === 'choice' ? (draft.choice ?? null) : null;
@@ -505,21 +514,28 @@ export function createOutbox(deps: OutboxDeps) {
     comments,
     /** The reviewer did something else: a held answer of another pair goes (rule 7). */
     actedOn: (assignmentId: string, itemId?: string) =>
-      release(itemId === undefined ? undefined : chainOf('answer', assignmentId, itemId)),
+      release(...(itemId === undefined ? [] : [chainOf('answer', assignmentId, itemId)])),
     /** The page became hidden: every held answer goes. */
     releaseHeld: () => release(),
     termsAccepted() {
       terms = false;
       requeue('terms');
     },
+    /** Take this before a read of the items, for `forgetSettled`. */
+    mark: () => settles,
     /**
-     * The items of the assignment were read again, so their answers are newer than the sent
-     * ones. An entry that was refused stays: its card and its field still show it.
+     * The items of the assignment were read again, so they are newer than what settled before
+     * the read began (`upTo`). A refused comment and a refused text (`invalid_text`) stay: the
+     * card and the field still show them. A refused choice goes (section 8, rule 9).
      */
-    forgetSettled(assignmentId: string) {
+    forgetSettled(assignmentId: string, upTo = settles) {
       for (const [id, last] of settled) {
-        const sent = last.state.state === 'sent';
-        if (sent && last.body.assignment_id === assignmentId) settled.delete(id);
+        if (last.order > upTo || last.body.assignment_id !== assignmentId) continue;
+        const { state } = last;
+        const refused = state.state === 'notSent' && !state.retry;
+        const comment = !('kind' in last.body);
+        if (refused && (comment || state.code === 'invalid_text')) continue;
+        settled.delete(id);
       }
     },
     subscribe(listener: (event: OutboxEvent) => void): () => void {

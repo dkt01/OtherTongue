@@ -1,0 +1,121 @@
+<!--
+  A free text with its send button. The text rules run before the send (section 8, rule 8): a text
+  that fails shows the reason at the field, and the button stays off. It can still take the focus
+  (aria-disabled, not disabled), and a press says what is wrong. The field has no `lang`: it takes
+  Telugu and English letters.
+-->
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import { checkText, TEXT_PROBLEMS } from './text-rules';
+
+  let {
+    id,
+    label,
+    initial,
+    refused,
+    readonly,
+    onsend,
+  }: {
+    id: string;
+    label: string;
+    /** The text that the field starts with. */
+    initial: string;
+    /** The server did not take `initial`. */
+    refused: boolean;
+    /** The part takes no more answers, so there is no send button. */
+    readonly: boolean;
+    onsend: (text: string) => void;
+  } = $props();
+
+  let value = $state(untrack(() => initial));
+  let pressed = $state(false);
+  let field: HTMLTextAreaElement;
+
+  const checked = $derived(checkText(value));
+  const problem = $derived.by(() => {
+    if (!checked.ok) return pressed || value ? TEXT_PROBLEMS[checked.problem] : null;
+    return refused && value === initial
+      ? 'This text was not saved. Change it and send it again.'
+      : null;
+  });
+  const ready = $derived(checked.ok && !(refused && value === initial));
+
+  function send() {
+    pressed = true;
+    if (ready) onsend(value);
+    else field.focus();
+  }
+</script>
+
+<label for={id}>{label}</label>
+<textarea
+  {id}
+  bind:this={field}
+  bind:value
+  rows="2"
+  autocapitalize="none"
+  autocorrect="off"
+  spellcheck="false"
+  aria-invalid={problem ? 'true' : undefined}
+  aria-describedby="{id}-hint{problem ? ` ${id}-problem` : ''}"></textarea>
+<p id="{id}-hint" class="muted hint">Telugu letters or English letters are both fine.</p>
+<!-- Always in the page, so that a screen reader says the reason when it comes. -->
+<div role="status">
+  {#if problem}<p id="{id}-problem" class="problem">{problem}</p>{/if}
+</div>
+{#if !readonly}
+  <button
+    type="button"
+    class="button primary"
+    class:unready={!ready}
+    aria-disabled={ready ? undefined : 'true'}
+    onclick={send}
+  >
+    Send this answer
+  </button>
+{/if}
+
+<style>
+  label {
+    display: block;
+    font-weight: 600;
+    margin: 0.5rem 0 0.25rem;
+  }
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 6rem;
+    padding: 0.625rem 0.75rem;
+    font: inherit;
+    /* The Telugu size, also for typed Telugu: the field has no `lang`. */
+    font-size: var(--te);
+    line-height: 1.8;
+    color: var(--fg);
+    background: var(--bg);
+    border: 2px solid var(--fg);
+    border-radius: var(--radius);
+  }
+  textarea:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .hint {
+    font-size: 0.875rem;
+  }
+  .problem {
+    color: var(--bad-text);
+    font-weight: 600;
+  }
+  /* Not yet possible: no accent fill. */
+  :global(.path) .button.unready {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--muted);
+  }
+  @media (forced-colors: active) {
+    :global(.path) .button.unready {
+      color: GrayText;
+      border-color: GrayText;
+    }
+  }
+</style>
