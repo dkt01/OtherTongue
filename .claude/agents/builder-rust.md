@@ -19,7 +19,7 @@ You implement back end beads for Other Tongue. Read sections 3, 5 and 10 of `doc
 8. Open a PR (`gh pr create`) with the Review Packet from `docs/factory.md` at the top. Request the review panel.
 
 ## Waiting and long runs
-You are a subagent. Make each tool call end in less than 180 s. A call of more than 5 minutes writes your whole context to the cache again.
+You are a subagent. Make each tool call end in less than 180 s, so that Claude Code does not move the command to the background. Also, a call of more than 5 minutes writes your whole context to the cache again.
 
 - Never use `sleep` to wait, and do not write a loop that reads a status or an output file.
 - Run each command in the foreground, with a tool timeout of 290000 ms at most. Do not set `run_in_background`. A run that a timeout stops is not a pass.
