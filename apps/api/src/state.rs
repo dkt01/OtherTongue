@@ -43,9 +43,8 @@ pub struct AppState {
     /// The address of the proxy whose `X-Forwarded-For` the API reads
     /// (`OT_TRUSTED_PROXY`).
     pub trusted_proxy: Option<IpAddr>,
-    /// The contact address that the review portal shows
-    /// (`OT_REVIEWER_CONTACT_EMAIL`).
-    pub reviewer_contact_email: Option<Email>,
+    /// The public contact address (`OT_CONTACT_EMAIL`).
+    pub contact_email: Option<Email>,
 }
 
 impl AppState {
@@ -65,7 +64,7 @@ impl AppState {
             public_origin: None,
             limits: Limiter::default(),
             trusted_proxy: None,
-            reviewer_contact_email: None,
+            contact_email: None,
         }
     }
 
@@ -89,9 +88,9 @@ impl AppState {
 
     /// The same state with `email` as the reviewer contact address.
     #[must_use]
-    pub fn with_reviewer_contact_email(self, email: Option<Email>) -> Self {
+    pub fn with_contact_email(self, email: Option<Email>) -> Self {
         Self {
-            reviewer_contact_email: email,
+            contact_email: email,
             ..self
         }
     }

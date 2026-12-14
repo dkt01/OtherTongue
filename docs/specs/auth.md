@@ -458,7 +458,7 @@ The routes are sign-up, login, recover and reset confirm.
 
 The extractor `CurrentUser` (bead OtherTongue-uei.37) reads the session cookie. It returns `401 unauthenticated` if the cookie is missing, has a wrong format, has no row, or the row has expired. A row has expired if `expires_at <= now()` or `last_seen_at <= now() - interval '30 days'`. The extractor deletes an expired row. If `last_seen_at` is more than one hour old, it sets `last_seen_at = now()`. It reads the roles in the same query. Bead OtherTongue-uei.46 uses the same extractor for sync.
 
-**Deny by default** (ADR-0004 section 7, row "Checks"). A test lists the public routes: `GET /api/health`, `GET /api/openapi.json`, `POST /api/v1/auth/signup`, `login`, `recover`, `email/verify`, `reset/request` and `reset/confirm`. Each other route must take `CurrentUser`. A route that is not on the list and has no `CurrentUser` fails the test.
+**Deny by default** (ADR-0004 section 7, row "Checks"). A test lists the public routes: `GET /api/health`, `GET /api/openapi.json`, `GET /api/v1/contact`, `POST /api/v1/auth/signup`, `login`, `recover`, `email/verify`, `reset/request` and `reset/confirm`. Each other route must take `CurrentUser`. A route that is not on the list and has no `CurrentUser` fails the test.
 
 ## 8. Error codes
 

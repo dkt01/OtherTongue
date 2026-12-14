@@ -225,7 +225,7 @@ async fn an_empty_queue_has_the_terms_and_the_contact_address(pool: PgPool) {
         .await
         .unwrap();
     let email = Email::parse("Reviews@Example.net").unwrap();
-    let app = othertongue_api::app(state(&pool).with_reviewer_contact_email(Some(email)));
+    let app = othertongue_api::app(state(&pool).with_contact_email(Some(email)));
     let body = read(&app, QUEUE, &cookie).await;
     assert_eq!(body["terms"]["accepted"], true);
     assert_eq!(body["contact_email"], "reviews@example.net");

@@ -210,6 +210,7 @@ pub(crate) mod tests {
                 "/api/v1/auth/reset/request",
                 "/api/v1/auth/session",
                 "/api/v1/auth/signup",
+                "/api/v1/contact",
                 "/api/v1/review/answers/{client_answer_id}",
                 "/api/v1/review/assignments/{assignment_id}/items",
                 "/api/v1/review/comments/{client_comment_id}",

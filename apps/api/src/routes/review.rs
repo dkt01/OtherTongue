@@ -144,7 +144,7 @@ pub(crate) async fn review_queue(
             accepted,
         },
         contact_email: state
-            .reviewer_contact_email
+            .contact_email
             .as_ref()
             .map(|email| email.as_str().to_owned()),
         assignments: queue::assignments(&state.db, user_id).await?,

@@ -33,9 +33,9 @@ pub struct Config {
     /// Address of the reverse proxy whose `X-Forwarded-For` gives the client
     /// address (`OT_TRUSTED_PROXY`).
     pub trusted_proxy: Option<IpAddr>,
-    /// The contact address that the review portal shows to reviewers
-    /// (`OT_REVIEWER_CONTACT_EMAIL`).
-    pub reviewer_contact_email: Option<Email>,
+    /// The public contact address (`OT_CONTACT_EMAIL`). `GET /api/v1/contact`
+    /// and the review queue give it.
+    pub contact_email: Option<Email>,
 }
 
 /// How the SMTP connection is secured (`OT_SMTP_TLS`).
@@ -160,7 +160,7 @@ impl Config {
         let mail = read_mail(&lookup, &read_file, &public_origin)?;
         let min_app_build = read_min_app_build(&lookup)?;
         let trusted_proxy = read_trusted_proxy(&lookup)?;
-        let reviewer_contact_email = read_reviewer_contact_email(&lookup)?;
+        let contact_email = read_contact_email(&lookup)?;
 
         Ok(Self {
             addr,
@@ -170,7 +170,7 @@ impl Config {
             min_app_build,
             public_origin,
             trusted_proxy,
-            reviewer_contact_email,
+            contact_email,
         })
     }
 
@@ -214,24 +214,24 @@ impl CommandConfig {
     }
 }
 
-/// Read `OT_REVIEWER_CONTACT_EMAIL` from the process environment. `reviewer
+/// Read `OT_CONTACT_EMAIL` from the process environment. `reviewer
 /// grant` reads it and the other commands do not.
-pub fn reviewer_contact_email_from_env() -> Result<Option<Email>, ConfigError> {
-    read_reviewer_contact_email(&|name| std::env::var(name).ok())
+pub fn contact_email_from_env() -> Result<Option<Email>, ConfigError> {
+    read_contact_email(&|name| std::env::var(name).ok())
 }
 
-/// Read `OT_REVIEWER_CONTACT_EMAIL`: the address rules of the sign-in spec,
+/// Read `OT_CONTACT_EMAIL`: the address rules of the sign-in spec,
 /// section 3.3. A blank value counts as not set. The error does not quote the
 /// value.
-fn read_reviewer_contact_email(
+fn read_contact_email(
     lookup: &impl Fn(&str) -> Option<String>,
 ) -> Result<Option<Email>, ConfigError> {
-    lookup("OT_REVIEWER_CONTACT_EMAIL")
+    lookup("OT_CONTACT_EMAIL")
         .filter(|v| !v.trim().is_empty())
         .map(|raw| Email::parse(&raw))
         .transpose()
         .map_err(|_| ConfigError {
-            var: "OT_REVIEWER_CONTACT_EMAIL",
+            var: "OT_CONTACT_EMAIL",
             reason: "expected an ASCII address such as reviews@example.net".into(),
         })
 }
@@ -531,25 +531,46 @@ mod tests {
     }
 
     #[test]
-    fn reads_the_reviewer_contact_address() {
-        assert_eq!(with(&[]).unwrap().reviewer_contact_email, None);
+    fn reads_the_contact_address() {
+        assert_eq!(with(&[]).unwrap().contact_email, None);
         for blank in ["", "  "] {
-            let c = with(&[("OT_REVIEWER_CONTACT_EMAIL", blank)]).unwrap();
-            assert_eq!(c.reviewer_contact_email, None, "{blank:?}");
+            let c = with(&[("OT_CONTACT_EMAIL", blank)]).unwrap();
+            assert_eq!(c.contact_email, None, "{blank:?}");
         }
-        let c = with(&[("OT_REVIEWER_CONTACT_EMAIL", " Reviews@Example.net ")]).unwrap();
-        assert_eq!(
-            c.reviewer_contact_email.unwrap().as_str(),
-            "reviews@example.net"
-        );
+        let c = with(&[("OT_CONTACT_EMAIL", " Reviews@Example.net ")]).unwrap();
+        assert_eq!(c.contact_email.unwrap().as_str(), "reviews@example.net");
+    }
+
+    /// The setting had a name for reviewers only. It has no alias.
+    #[test]
+    fn does_not_read_the_earlier_contact_name() {
+        let asked = std::cell::RefCell::new(Vec::new());
+        Config::from_lookup(
+            |name| {
+                asked.borrow_mut().push(name.to_owned());
+                match name {
+                    "OT_DATABASE_URL_FILE" => Some("url-file".to_owned()),
+                    "OT_PUBLIC_ORIGIN" => Some("https://app.example.test".to_owned()),
+                    _ => None,
+                }
+            },
+            |_| Ok(URL.to_owned()),
+        )
+        .unwrap();
+        let contact: Vec<String> = asked
+            .into_inner()
+            .into_iter()
+            .filter(|name| name.contains("CONTACT"))
+            .collect();
+        assert_eq!(contact, ["OT_CONTACT_EMAIL"]);
     }
 
     #[test]
-    fn a_bad_reviewer_contact_address_names_the_variable_only() {
+    fn a_bad_contact_address_names_the_variable_only() {
         let long = format!("{}@example.net", "a".repeat(250));
         for bad in ["nobody", "a@b@example.net", "r\u{e9}@example.net", &long] {
-            let err = with(&[("OT_REVIEWER_CONTACT_EMAIL", bad)]).unwrap_err();
-            assert_eq!(err.var, "OT_REVIEWER_CONTACT_EMAIL", "{bad:?}");
+            let err = with(&[("OT_CONTACT_EMAIL", bad)]).unwrap_err();
+            assert_eq!(err.var, "OT_CONTACT_EMAIL", "{bad:?}");
             assert!(!err.to_string().contains(bad), "{err}");
         }
     }

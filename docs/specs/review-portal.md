@@ -225,7 +225,7 @@ Every route can return `400 update_required`. Each `PUT` and `POST` can also ret
 |---|---|
 | `terms.current_version` | The constant `REVIEWER_TERMS_VERSION` in the API code (section 2.6) |
 | `terms.accepted` | True if `reviewer_terms_acceptances` has a row for the user and the current version |
-| `contact_email` | `OT_REVIEWER_CONTACT_EMAIL` (section 2.7), or null when it is not set |
+| `contact_email` | `OT_CONTACT_EMAIL` (section 2.7), or null when it is not set |
 | `assignments` | Each assignment of the user, also of a closed set. Ordered by `batch_number` as a number. |
 | `items` | The number of items of the set |
 | `answered` | Pairs with an exported mark, and pairs whose latest answer is not `skipped` |
@@ -343,9 +343,9 @@ Request: `{"terms_version": string}`.
 
 ### 2.7 The reviewer contact address
 
-1. The API reads `OT_REVIEWER_CONTACT_EMAIL` at start. It is optional. A set value must pass the rules of auth spec section 3.3: ASCII, at most 254 bytes, and it parses as `lettre::Address`. A wrong value stops the start, and the error names the variable. A blank value counts as not set.
+1. The API reads `OT_CONTACT_EMAIL` at start. It is optional. A set value must pass the rules of auth spec section 3.3: ASCII, at most 254 bytes, and it parses as `lettre::Address`. A wrong value stops the start, and the error names the variable. A blank value counts as not set.
 2. If it is not set, the API logs a `warn` at start, and the queue returns `contact_email: null`. `reviewer grant` refuses to run without it (section 9.2). So a reviewer cannot start with no contact address.
-3. The address is not a secret. It is not in the release (human answer in bead OtherTongue-fx8t.11). The web app shows it on the Part 2 page of the notice.
+3. The address is not a secret. It is not in the release (human answer in bead OtherTongue-fx8t.11). The web app shows it on the Part 2 page of the notice. It is one setting for all users: `GET /api/v1/contact` gives `{"contact_email": string or null}` to anyone, without a session (bead OtherTongue-6l7.211).
 4. [configuration.md, API](../configuration.md#api) lists it, and `.env.example` and the Compose stack pass it.
 
 ### 2.8 `PUT /api/v1/review/comments/{client_comment_id}`
@@ -670,7 +670,7 @@ Test cases of the send loop (bead OtherTongue-fx8t.23), with a stub API:
 ### 9.1 Common rules and audit events
 
 1. Each command is a subcommand of the API binary, as `invite create` (auth spec section 10): `docker exec [-i] <api container> othertongue-api <command>`. The image has no shell. No HTTP route does this work in v1.
-2. A command reads `OT_DATABASE_URL_FILE`, `OT_LOG_FORMAT` and `RUST_LOG`. `reviewer grant` also reads `OT_REVIEWER_CONTACT_EMAIL`. A command runs no migration. If a table does not exist, it exits with an error that tells the operator to start the API once.
+2. A command reads `OT_DATABASE_URL_FILE`, `OT_LOG_FORMAT` and `RUST_LOG`. `reviewer grant` also reads `OT_CONTACT_EMAIL`. A command runs no migration. If a table does not exist, it exits with an error that tells the operator to start the API once.
 3. Exit codes: 0 on success, also for a repeat that changes nothing. 1 on an error. 2 on a wrong argument, with a usage line.
 4. Messages for the operator go to standard error. Only `review export create` writes to standard output (the JSON). Each command logs its event to standard error, so with `docker exec` the line shows in the terminal of the operator.
 5. Each command writes its event in the transaction of its change (auth spec section 9, rule 1). A repeat that changes nothing writes no event. A `--dry-run` writes no event.
@@ -699,7 +699,7 @@ othertongue-api reviewer revoke <username>
 ```
 
 1. The command finds the user by the canonical form of the username (auth spec section 3.1, rule 10). An unknown user exits 1.
-2. `grant` exits 1 when `OT_REVIEWER_CONTACT_EMAIL` is not set, or when the role ID fails the pattern of section 1.2.
+2. `grant` exits 1 when `OT_CONTACT_EMAIL` is not set, or when the role ID fails the pattern of section 1.2.
 3. `grant` without `--rebind` works in one transaction:
    - No profile has the role ID, and the user has no profile: insert the profile and the `user_roles` row.
    - The user has the profile of this role ID: insert the `user_roles` row if it is missing (a grant after a revoke). If the row exists, change nothing.
@@ -957,7 +957,7 @@ Bead OtherTongue-fx8t.18 adds all the tables of sections 1.3 to 1.6 in one migra
 | OtherTongue-fx8t.14 | The validator for `Category` and `Choices` (rules P1 to P6, P10) | 5 |
 | OtherTongue-fx8t.15 | `npm run review:set`. An Ajv test of its output against the schema (the fixture test of section 11.3 exists). | 3 |
 | OtherTongue-fx8t.16 | `npm run review:apply`. The schema check of the export file. The fork rule. The list of comments. | 4, 5 |
-| OtherTongue-fx8t.17 | Migration of 1.2; `reviewer grant` and `revoke`; `POST /terms`; `REVIEWER_TERMS_VERSION` and its test; `OT_REVIEWER_CONTACT_EMAIL`; `RequireRole<Reviewer>` and `forbidden`; the security log names | 1.2, 2.1, 2.6, 2.7, 2.10, 9.1, 9.2 |
+| OtherTongue-fx8t.17 | Migration of 1.2; `reviewer grant` and `revoke`; `POST /terms`; `REVIEWER_TERMS_VERSION` and its test; `OT_CONTACT_EMAIL`; `RequireRole<Reviewer>` and `forbidden`; the security log names | 1.2, 2.1, 2.6, 2.7, 2.10, 9.1, 9.2 |
 | OtherTongue-fx8t.18 | Migration of 1.3 to 1.6; `review load`; `review assign`; their audit events; the schema test of section 11.3 | 1.3 to 1.6, 3.6, 9.1, 9.3, 11.3 |
 | OtherTongue-fx8t.19 | The queue and items routes; the deny-by-default and role tests | 2.1 to 2.4 |
 | OtherTongue-fx8t.20 | The answer and comment routes; the input rules; the rate limit; the error codes | 2.5, 2.8, 2.9, 2.10, 4.2, 7 |
@@ -978,7 +978,7 @@ Hard rule 9 in [factory.md](../factory.md):
 
 | Bead | Doc | Change |
 |---|---|---|
-| OtherTongue-fx8t.17 | [configuration.md](../configuration.md), `.env.example` | Move `OT_REVIEWER_CONTACT_EMAIL` from "Planned settings" to the API table |
+| OtherTongue-fx8t.17 | [configuration.md](../configuration.md), `.env.example` | Move `OT_CONTACT_EMAIL` from "Planned settings" to the API table |
 | OtherTongue-fx8t.17 | [auth.md](auth.md) section 9, [deploy.md](../deploy.md) | The three event names of section 9.1. The grant and revoke commands. |
 | OtherTongue-fx8t.15 | [building.md](../building.md) | `npm run review:set` |
 | OtherTongue-fx8t.16 | [review-email.md](../review-email.md), or the portal guide | `npm run review:apply` |
@@ -1034,4 +1034,4 @@ The ADR wins over older bead text (ADR-0016, "Follow-up"). `pm` updates these be
 - [specs/auth.md](auth.md): conventions, rate limits, the security log, the admin command pattern
 - [docs/review-email.md](../review-email.md): the email path and `review:parse`
 - [docs/legal/reviewer-notice.md](../legal/reviewer-notice.md): notice, terms version, retention promises
-- [configuration.md, API](../configuration.md#api): `OT_REVIEWER_CONTACT_EMAIL`
+- [configuration.md, API](../configuration.md#api): `OT_CONTACT_EMAIL`

@@ -222,9 +222,7 @@ fn reviewer_grant(username: &str, role_id: &str, rebind: bool) -> Result<Command
 #[derive(Debug, thiserror::Error)]
 pub enum ReviewerCommandError {
     /// A reviewer must have an address to write to.
-    #[error(
-        "OT_REVIEWER_CONTACT_EMAIL is not set. Set it for the API, then run this command again"
-    )]
+    #[error("OT_CONTACT_EMAIL is not set. Set it for the API, then run this command again")]
     NoContactAddress,
     /// The role ID breaks the pattern.
     #[error(

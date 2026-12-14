@@ -3,6 +3,7 @@
 mod auth;
 mod auth_email;
 mod auth_recovery;
+mod contact;
 mod health;
 mod openapi;
 mod review;
@@ -66,6 +67,7 @@ pub(crate) fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(health::health))
         .routes(routes!(openapi::openapi_json))
+        .routes(routes!(contact::contact))
         .merge(auth::router())
         .merge(review::router())
         .merge(sync::router())
@@ -337,9 +339,10 @@ mod tests {
     /// Routes that need no session (`docs/specs/auth.md` section 7.2). Each
     /// other route must take `CurrentUser`. Add a route here only when it
     /// must work for a user who is not signed in.
-    const PUBLIC: [&str; 8] = [
+    const PUBLIC: [&str; 9] = [
         "get /api/health",
         "get /api/openapi.json",
+        "get /api/v1/contact",
         "post /api/v1/auth/signup",
         "post /api/v1/auth/login",
         "post /api/v1/auth/recover",

@@ -742,7 +742,7 @@ The command also writes one log line with `invite_created`. It shows in your ter
 
 A native speaker reviews content with an account that has the role `reviewer` ([review portal spec](specs/review-portal.md#92-reviewers-bead-othertongue-fx8t17)). No web page gives the role: you give it on the Docker host. The person signs up first, with an [invite code](#make-an-invite-code).
 
-1. Set [`OT_REVIEWER_CONTACT_EMAIL`](configuration.md#api) in `infra/.env` or in the Portainer stack environment. It is the address that reviewers write to. Then start the stack again. `reviewer grant` refuses to run without it.
+1. Set [`OT_CONTACT_EMAIL`](configuration.md#api) in `infra/.env` or in the Portainer stack environment. It is the address that reviewers and other users write to. It is public: anyone can read it without sign-in. Then start the stack again. `reviewer grant` refuses to run without it. If your stack environment has the earlier contact setting for reviewers only, rename it to `OT_CONTACT_EMAIL`. The API does not read the earlier name.
 2. Find the name of the API container, as for an [invite code](#make-an-invite-code).
 3. Give the role. Use the username of the account and a role ID, for example `ns-1`. The role ID is public: it goes into the content files. Do not use a name of the person. It has lowercase letters and digits in parts joined by `-`, starts with a letter and has at most 32 characters.
 
