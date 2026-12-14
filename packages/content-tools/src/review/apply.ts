@@ -1,7 +1,7 @@
 // Plan the answer cells of the batch files from a portal export (docs/specs/review-portal.md
 // section 4; ADR-0008 Amendment 2, rules P5 to P10). Pure: the command (apply-cli.ts) reads git and
 // the files, and only the human makes it write.
-import { collapse } from '../answers.ts';
+import { collapse, isValidAnswer } from '../answers.ts';
 import { parseBatch as checkBatch } from '../batches.ts';
 import { isCanonicalCell } from '../portal-tables.ts';
 import { newAjv } from '../schemas.ts';
@@ -91,11 +91,9 @@ export const oneLine = (cell: string): string => cell.replace(/\r\n|[\r\n\u2028\
 /** A cell as the report shows it: as it is written into the file. */
 export const tableCell = (cell: string): string => oneLine(cell).replace(/\|/g, '\\|');
 
-/** Compare two answers: the escapes, the case, the spaces and one final `.` do not count. */
+/** Compare two answers: line breaks, the case, the spaces and one final `.` do not count. */
 const answerForm = (cell: string): string =>
-  collapse(cell.replace(/\\\|/g, '|').replace(/<br>/g, ' ').normalize('NFC'))
-    .toLowerCase()
-    .replace(/\.$/, '');
+  collapse(cell.replace(/<br>/g, ' ').normalize('NFC')).toLowerCase().replace(/\.$/, '');
 
 const rawCells = (batch: Batch, row: BatchRow): string[] =>
   splitRow(batch.lines[row.line] as string) as string[];
@@ -127,7 +125,7 @@ export interface SetPlan {
   noAnswer: string[];
 }
 
-const NEW_ROW = 'if the answer is wrong, ask again in a new row of a later batch';
+const NEW_ROW = 'Decide which answer is right. To ask again, use a new row of a later batch.';
 
 interface Context {
   batch: Batch;
@@ -147,20 +145,24 @@ function blocked(ctx: Context, a: ExportAnswer, twice: boolean): string | undefi
   if (twice) return 'not written: the export has more than one answer for this row';
   if (!row.open) {
     const inFile = (rawCells(ctx.batch, row)[row.answerCell] as string).trim();
-    const same = answerForm(inFile) === answerForm(a.cell);
+    // Only the file cell has the `\|` escape. A backslash in the portal text is her text.
+    const same = answerForm(inFile.replace(/\\\|/g, '|')) === answerForm(a.cell);
     const forked = a.fork ? ' The portal answer is also a fork.' : '';
-    return `the row is already answered in the file with "${inFile}" and is frozen. The portal answer ${same ? 'agrees' : `differs: ${NEW_ROW}`}.${forked}`;
+    return `the row is already answered in the file with "${inFile}" and is frozen. The portal answer ${same ? 'agrees.' : `differs. ${NEW_ROW}`}${forked}`;
   }
   if (!ctx.base)
     return 'not written: the tool cannot compare the question with the batch file of the set';
-  const asked = ctx.baseRows.get(a.row_id);
-  if (!asked?.open) return 'not written: the row was not open in the batch file of the set';
-  if (questionCells(ctx.base, asked) !== questionCells(ctx.batch, row))
+  const baseRow = ctx.baseRows.get(a.row_id);
+  if (!baseRow?.open) return 'not written: the row was not open in the batch file of the set';
+  if (questionCells(ctx.base, baseRow) !== questionCells(ctx.batch, row))
     return 'not written: the question changed after the set was made; ask again in a new batch file (rule P6)';
   if (a.fork)
     return 'not written: the answers of two devices or tabs differ (fork). Ask the reviewer, then fill the cell by hand or leave it open';
+  // "not sure" and "skipped" have their own kinds, and the schema fixes their cells. Any other
+  // answer passes batch file rule 4, so a bad export cannot freeze a row with `-` or `?`.
+  const given = a.kind === 'choice' || a.kind === 'other' || a.kind === 'text';
   if (
-    a.cell.trim() === '' ||
+    (given && !isValidAnswer(a.cell)) ||
     (row.choices.length > 0 && !isCanonicalCell(collapse(a.cell), row.choices))
   )
     return 'not written: the cell is not canonical for this row (rule P5)';
@@ -176,7 +178,7 @@ function readTwice(a: ExportAnswer): string | undefined {
   return undefined;
 }
 
-const byId = (batch: Batch) => new Map(batch.rows.map((r) => [r.id, r]));
+const rowsById = (batch: Batch) => new Map(batch.rows.map((r) => [r.id, r]));
 
 /**
  * Plan one set of an export. `current` is the batch file now. `base` is the batch file at the
@@ -200,9 +202,9 @@ export function planSet(
   const before = base === null ? null : parseBatch(base);
   const ctx: Context = {
     batch,
-    rows: byId(batch),
+    rows: rowsById(batch),
     base: before,
-    baseRows: before ? byId(before) : new Map(),
+    baseRows: before ? rowsById(before) : new Map(),
     reviewer: file.reviewer,
   };
   const plan: SetPlan = {
@@ -229,11 +231,11 @@ export function planSet(
       rowId: c.row_id,
       reviewer: c.reviewer,
       answer: c.text,
-      reason: `comment, never written into a cell; ${NEW_ROW}.${known}`,
+      reason: `comment, never written into a cell. ${NEW_ROW}${known}`,
     });
   }
-  const asked = before ?? batch;
-  plan.noAnswer = asked.rows
+  const setBatch = before ?? batch;
+  plan.noAnswer = setBatch.rows
     .filter((r) => r.open && ctx.rows.get(r.id)?.open && !own.includes(r.id))
     .map((r) => r.id);
   return plan;

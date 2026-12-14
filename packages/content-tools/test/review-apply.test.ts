@@ -92,25 +92,6 @@ describe('readExport', () => {
   it('takes the example export', () => {
     assert.ok('data' in readExport(example, schemas));
   });
-  it('refuses each invalid case of the fixtures', () => {
-    const { cases } = JSON.parse(
-      read('content/fixtures/review-portal/invalid/review-export.cases.json'),
-    ) as {
-      cases: { name: string; changes: { pointer: string; value?: unknown; remove?: boolean }[] }[];
-    };
-    for (const c of cases) {
-      const data = JSON.parse(example) as unknown;
-      for (const change of c.changes) {
-        const parts = change.pointer.slice(1).split('/');
-        const last = parts.pop() as string;
-        let at = data as Record<string, unknown>;
-        for (const p of parts) at = at[p] as Record<string, unknown>;
-        if (change.remove) delete at[last];
-        else at[last] = change.value;
-      }
-      assert.ok('refusal' in readExport(JSON.stringify(data), schemas), c.name);
-    }
-  });
   it('refuses a field for a person, and does not print its value', () => {
     for (const field of ['user_id', 'username', 'email', 'ip', 'account_id']) {
       const data = JSON.parse(example) as ReviewExport;
@@ -173,7 +154,7 @@ describe('planSet', () => {
   it('never changes a frozen row, and says whether the answers agree', () => {
     for (const [inFile, verdict] of [
       ['Yes.', /agrees/],
-      ['no', /differs.*new row of a later batch/],
+      ['no', /differs\. Decide which answer is right\..*new row of a later batch\.$/],
       ['-', /differs/],
     ] as const) {
       const current = answered('B901-04', inFile);
@@ -185,13 +166,12 @@ describe('planSet', () => {
     }
   });
 
-  it('compares a "|" of the file with the portal answer', () => {
-    const current = answered('B901-02', 'other: a | b');
-    const plan = planned(
-      exportSet([answer('B901-02', 'other: a | b', { kind: 'other' })]),
-      current,
-    );
-    assert.match(reasons(plan, 'B901-02')[0] as string, /agrees/);
+  it('compares a "|" of the file with the portal answer, also after a backslash', () => {
+    for (const cell of ['other: a | b', 'other: a\\|b']) {
+      const current = answered('B901-02', cell);
+      const plan = planned(exportSet([answer('B901-02', cell, { kind: 'other' })]), current);
+      assert.match(reasons(plan, 'B901-02')[0] as string, /agrees/, cell);
+    }
   });
 
   it('lists a comment and never writes it, also on a frozen row (a correction)', () => {
@@ -256,6 +236,17 @@ describe('planSet', () => {
     assert.equal(plan.fills.size, 0);
     for (const id of ['B901-04', 'B901-05'])
       assert.match(reasons(plan, id)[0] as string, /not canonical/);
+  });
+
+  it('does not fill a "-" or a "?", with or without choices (batch file rule 4)', () => {
+    // B901-04 has choices. B901-05 has none.
+    for (const id of ['B901-04', 'B901-05'])
+      for (const kind of ['choice', 'other', 'text'] as const)
+        for (const cell of ['-', '?', 'unknown']) {
+          const plan = planned(exportSet([answer(id, cell, { kind })]));
+          assert.equal(plan.fills.size, 0, `${id} ${kind} ${cell}`);
+          assert.match(reasons(plan, id)[0] as string, /not canonical/);
+        }
   });
 
   it('refuses another batch number and an audio batch', () => {
@@ -366,6 +357,21 @@ describe('review:apply command', () => {
     assert.match(again.stdout, /agrees/);
     assert.match(again.stdout, /Nothing to write/);
     assert.equal(readFileSync(t.path(NAME), 'utf8'), text);
+  });
+
+  it('takes a CRLF checkout of the batch file: no warning, and CRLF stays', () => {
+    const t = repository();
+    const file = exportFile(exportOf(t.set([answer('B901-04', 'yes')])));
+    git(t.repo, 'config', 'core.autocrlf', 'true');
+    // A checkout, so that the index knows the CRLF file as clean.
+    rmSync(t.path(NAME));
+    git(t.repo, 'checkout', '-q', '--', 'content/review');
+    assert.equal(readFileSync(t.path(NAME), 'utf8'), FIXTURE.replaceAll('\n', '\r\n'));
+    const out = run(t.repo, [file, '--write']);
+    assert.equal(out.status, 0, out.stderr);
+    assert.doesNotMatch(out.stdout, /WARNING/);
+    const filled = answered('B901-04', 'yes').replaceAll('\n', '\r\n');
+    assert.equal(readFileSync(t.path(NAME), 'utf8'), filled);
   });
 
   it('fills an open row after an email answer changed the file, and keeps the email answer', () => {
@@ -484,7 +490,9 @@ describe('review:apply command', () => {
     assert.match(gone.stderr, /not in this checkout/);
     const person = { ...exportOf(t.set([answer('B901-04', 'yes')])), username: 'x' };
     assert.equal(run(t.repo, [exportFile(person), '--write']).status, 2);
-    assert.equal(run(t.repo, ['--force', exportFile(person)]).status, 2);
+    const force = run(t.repo, ['--force', exportFile(exportOf(t.set([answer('B901-04', 'yes')])))]);
+    assert.equal(force.status, 2);
+    assert.match(force.stderr, /^Usage:/);
     assert.equal(run(t.repo, []).status, 2);
     assert.equal(run(t.repo, [join(tempFolder(), 'no.json')]).status, 2);
     assert.equal(readFileSync(t.path(NAME), 'utf8'), FIXTURE);

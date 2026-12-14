@@ -1,7 +1,6 @@
 // npm run review:apply -- <export file> [--patch] [--write]
 // Prints a proposed fill of the batch files that a portal export names. It changes them only with
-// --write, and only the human runs that (hard rule 7 in docs/factory.md).
-import { spawnSync } from 'node:child_process';
+// --write, and only the human runs that (ADR-0008 Amendment 2, rule P7).
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { sha256 } from '../hash.ts';
@@ -14,16 +13,11 @@ import {
   type SetPlan,
 } from './apply.ts';
 import { fillAnswers, unifiedPatch } from './batch.ts';
+import { git } from './git.ts';
 import { repoRoot } from './map.ts';
 
 const USAGE = 'Usage: npm run review:apply -- <export file> [--patch] [--write]';
 const SCHEMAS = join(repoRoot, 'content/schema/review/v1');
-
-/** Run git in `cwd`. Returns the output bytes, or null when git fails. */
-function git(cwd: string, ...args: string[]): Buffer | null {
-  const r = spawnSync('git', args, { cwd, maxBuffer: 16 * 1024 * 1024 });
-  return r.status === 0 ? r.stdout : null;
-}
 
 /** Is the file in a git work tree (this one, another clone or a worktree)? */
 function inGitWorkTree(file: string): boolean {
@@ -99,7 +93,8 @@ function printReport(data: ReviewExport, planned: Planned[]): void {
 
 /** Why --write must not run, or undefined when it may. */
 function refuseWriteReason(root: string, planned: Planned[]): string | undefined {
-  if (process.env['CLAUDECODE']) return '--write is for the human, not for an agent (hard rule 7).';
+  if (process.env['CLAUDECODE'])
+    return '--write is for the human, not for an agent (ADR-0008 Amendment 2, rule P7).';
   for (const { set, plan } of planned) {
     if (plan.fills.size === 0) continue;
     const status = git(root, 'status', '--porcelain', '--', set.source.path);
@@ -160,7 +155,7 @@ function main(argv: string[]): number {
         `\n${unifiedPatch(c.set.source.path, c.plan.batch.lines, c.after, c.plan.batch.eol)}`,
       );
   console.log(
-    `\nThe export file holds answer text. Delete it when the answers PR merges, or 90 days after the export if the answers never merge. After the merge, run: review export applied ${read.data.export_id} --date <merge date>`,
+    `\nThe export file holds answer text. Delete it when the answers PR merges, or 90 days after the export if the answers never merge. After the merge, run: docker exec <api container> /usr/local/bin/othertongue-api review export applied ${read.data.export_id} --date <merge date>`,
   );
   if (!flags.includes('--write')) {
     console.log('\nNothing was written. Use --patch to see a patch, or --write to fill the files.');
