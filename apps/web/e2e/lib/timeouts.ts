@@ -3,9 +3,8 @@
 // hang still fails. The performance budgets are not here: they are numbers in their specs.
 
 /**
- * For a step that builds the app, such as the start of a web server. On a busy machine, the build
- * alone took 25 s and the start was longer than the Playwright default of 60 s. With an
- * artificial load, the build command took 119 s.
+ * For a step that builds the app, such as the start of a web server. On a busy machine, this can
+ * take longer than the Playwright default of 60 s (bead OtherTongue-1yav).
  */
 export const BUILD_TIMEOUT_MS = 5 * 60_000;
 

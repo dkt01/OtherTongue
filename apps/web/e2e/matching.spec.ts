@@ -366,7 +366,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`the matching screens have no axe violations in the ${colorScheme} theme`, async ({
     page,
   }) => {
-    test.setTimeout(60_000);
     await page.emulateMedia({ colorScheme });
     await openLesson(page);
     await goToStep(page, 5);

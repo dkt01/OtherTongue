@@ -82,10 +82,7 @@ const open = (page: Page, lessonData = data) =>
 
 /** The start screen counts the due reviews and the 7 steps of the fixture lesson. */
 const stepCount = (page: Page, steps: number) =>
-  // Loading the pack and review history can take longer than 5 seconds on a busy machine.
-  expect(page.getByRole('listitem').filter({ hasText: `${steps} steps` })).toBeVisible({
-    timeout: 15_000,
-  });
+  expect(page.getByRole('listitem').filter({ hasText: `${steps} steps` })).toBeVisible();
 
 /** The reviews that this lesson saved. */
 const saved = async (page: Page) =>

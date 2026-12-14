@@ -27,6 +27,7 @@ export default defineConfig({
       timeout: 15 * 60_000,
       stdout: 'pipe',
     },
+    // The web build can take more than 60 s after a Cargo build (limit: e2e/lib/timeouts.ts).
     previewServer(ports.app, apiUrl),
   ],
 });
