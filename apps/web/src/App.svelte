@@ -188,7 +188,14 @@
 {:else if authForm === 'signUp'}
   <SignUp focusOnShow={returned} onnavigate={go} ondone={signedIn} />
 {:else if authForm === 'signIn'}
-  <SignIn {prefill} {problem} focusOnShow={returned} onnavigate={go} ondone={signedIn} />
+  <!-- A session that ends in /review takes the focused control away, also on the first page. -->
+  <SignIn
+    {prefill}
+    {problem}
+    focusOnShow={returned || (auth.expired && isReviewPath(path))}
+    onnavigate={go}
+    ondone={signedIn}
+  />
 {:else if authForm === 'recover'}
   <Recover focusOnShow={returned} onnavigate={go} ondone={signedIn} />
 {:else if authForm === 'forgot'}

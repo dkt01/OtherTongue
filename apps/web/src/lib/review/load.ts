@@ -1,28 +1,25 @@
 /**
- * The guard of /review (docs/specs/review-portal.md section 8, rule 2). The queue answers who
- * may see the page: the API checks the session, then the reviewer role.
+ * The guard of /review (docs/specs/review-portal.md section 8, rule 2). The answer to the queue
+ * request says who may see the page: the API checks the session, then the reviewer role.
  */
 import { acceptTerms, reviewQueue, type ReviewQueue } from '../api/client';
+import { errorCode, TIMEOUT_MS, type Answer } from '../auth/api';
+import { UpdateNeededError } from '../pwa/update-needed.svelte';
 import { TERMS_VERSION } from './notice';
 
-/** A request that takes longer counts as "no connection", so no screen waits for ever. */
-const TIMEOUT_MS = 20_000;
-
-/** What the guard shows. `signIn`: the server has no session. */
+/**
+ * What the guard shows. `signIn`: the server has no session. `updateNeeded`: the server refuses
+ * this build, and the "Update needed" notice tells the person what to do.
+ */
 export type ReviewState =
   | { kind: 'offline' }
   | { kind: 'error' }
   | { kind: 'signIn' }
   | { kind: 'notReviewer' }
   | { kind: 'outdated' }
+  | { kind: 'updateNeeded' }
   | { kind: 'notice'; queue: ReviewQueue; changed: boolean }
   | { kind: 'ready'; queue: ReviewQueue };
-
-interface Answer {
-  data?: unknown;
-  error?: unknown;
-  response?: Response;
-}
 
 export type SendQueue = (options: { signal: AbortSignal }) => PromiseLike<Answer>;
 export type SendTerms = (options: {
@@ -30,12 +27,17 @@ export type SendTerms = (options: {
   signal: AbortSignal;
 }) => PromiseLike<Answer>;
 
-const code = (error: unknown) => (error as { error?: unknown } | undefined)?.error;
-
-/** `null`: the status says nothing about who the user is. */
-function refused({ response, error }: Answer): 'signIn' | 'notReviewer' | null {
+/**
+ * Why the server refused the request, for the refusals that have their own screen or notice.
+ * `null` for every other answer.
+ */
+function refused({ response, error }: Answer): 'signIn' | 'notReviewer' | 'updateNeeded' | null {
+  // The first refusal of an old build is a response. After it, no request leaves the app.
+  if (error instanceof UpdateNeededError || errorCode(error) === 'update_required') {
+    return 'updateNeeded';
+  }
   if (response?.status === 401) return 'signIn';
-  return response?.status === 403 && code(error) === 'forbidden' ? 'notReviewer' : null;
+  return response?.status === 403 && errorCode(error) === 'forbidden' ? 'notReviewer' : null;
 }
 
 /** A proxy or a captive portal can answer 200 with another body. */
@@ -67,13 +69,13 @@ export async function loadQueue(
 ): Promise<ReviewState> {
   const answer = await send({ signal: AbortSignal.timeout(TIMEOUT_MS) });
   const { response, data } = answer;
-  if (!response) return { kind: online() ? 'error' : 'offline' };
   const kind = refused(answer);
   if (kind) return { kind };
+  if (!response) return { kind: online() ? 'error' : 'offline' };
   return response.ok && isQueue(data) ? state(data) : { kind: 'error' };
 }
 
-export type Saved = 'saved' | 'failed' | 'signIn' | 'notReviewer' | 'outdated';
+export type Saved = 'saved' | 'failed' | 'signIn' | 'notReviewer' | 'outdated' | 'updateNeeded';
 
 /** The agree tap. It sends the version of the text that the screen showed. */
 export async function saveAcceptance(send: SendTerms = acceptTerms): Promise<Saved> {
@@ -83,6 +85,6 @@ export async function saveAcceptance(send: SendTerms = acceptTerms): Promise<Sav
   });
   const { response, error } = answer;
   if (response?.status === 204) return 'saved';
-  if (code(error) === 'invalid_terms_version') return 'outdated';
+  if (errorCode(error) === 'invalid_terms_version') return 'outdated';
   return refused(answer) ?? 'failed';
 }

@@ -1,14 +1,16 @@
 <!--
-  The code of /review did not load. The service worker does not keep it (review portal spec
-  section 8, rule 1), so this is what shows with no connection. A "Reload" of the update notice
-  also helps after a release removed the old file.
+  Shows when the code of /review does not load. The service worker does not keep that code (review
+  portal spec section 8, rule 1), so this happens with no connection. It also happens after a
+  release removed the old file: then the button loads the new version.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import ReloadButton from './ReloadButton.svelte';
   import ReviewFrame from './ReviewFrame.svelte';
 
   let heading: HTMLElement;
   const focus = () => heading.focus();
+  let online = $state(navigator.onLine);
 
   onMount(() => {
     document.title = 'Review did not load - Other Tongue';
@@ -16,8 +18,14 @@
   });
 </script>
 
+<svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
+
 <ReviewFrame onlater={focus}>
   <h1 tabindex="-1" bind:this={heading}>Review did not load</h1>
-  <p role="alert">Connect to the internet, then try again.</p>
-  <button type="button" class="button primary" onclick={() => location.reload()}>Try again</button>
+  <p role="alert">
+    {online
+      ? 'The app may have a new version. Try again to load it.'
+      : 'Connect to the internet, then try again.'}
+  </p>
+  <ReloadButton label="Try again" />
 </ReviewFrame>

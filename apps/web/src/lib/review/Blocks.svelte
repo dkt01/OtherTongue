@@ -16,20 +16,20 @@
     <p>{block.text}</p>
   {:else if block.kind === 'list'}
     <ul>
-      {#each block.items as item (item)}<li>{item}</li>{/each}
+      {#each block.items as item, at (at)}<li>{item}</li>{/each}
     </ul>
   {:else}
     <!-- svelte-ignore a11y_no_redundant_roles -->
     <table role="table">
       <thead role="rowgroup">
         <tr role="row">
-          {#each block.columns as column (column)}
+          {#each block.columns as column, at (at)}
             <th role="columnheader" scope="col">{column}</th>
           {/each}
         </tr>
       </thead>
       <tbody role="rowgroup">
-        {#each block.rows as row (row[0])}
+        {#each block.rows as row, at (at)}
           <tr role="row">
             <th role="rowheader" scope="row">{row[0]}</th>
             {#each row.slice(1) as cell, column (column)}

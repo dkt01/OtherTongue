@@ -1,9 +1,11 @@
 <!--
-  Part 1 of the reviewer notice, with the tick box and the agree tap. The button stays reachable
-  before the box is ticked (aria-disabled), and a line says what is missing.
+  Part 1 of the reviewer notice, with the tick box and the agree button. Before the box is ticked,
+  the button can still take the focus (aria-disabled, not disabled), and a line says what to do.
+  A press then puts the focus on the box.
 -->
 <script lang="ts">
   import { plainClick } from '../path/plain-click';
+  import Icon from '../player/Icon.svelte';
   import Blocks from './Blocks.svelte';
   import {
     AGREE_BUTTON,
@@ -33,7 +35,7 @@
     privacyHref: string;
     onprivacy: () => void;
     onagree: () => void;
-    /** The link to Part 2: the page before focuses it on the way back. */
+    /** The link to Part 2. ReviewPage focuses it when the person comes back from Part 2. */
     link?: HTMLAnchorElement;
   } = $props();
 
@@ -68,10 +70,13 @@
   />
   <span>{AGREE_LABEL}</span>
 </label>
-<p role="alert">{failed ? SAVE_FAILED : ''}</p>
+<div role="alert">
+  {#if failed}<p class="error-summary"><Icon name="alert" />{SAVE_FAILED}</p>{/if}
+</div>
 <button
   type="button"
   class="button primary agree"
+  class:unready={!agreed}
   aria-disabled={!agreed || saving ? 'true' : undefined}
   aria-describedby={agreed ? undefined : 'tick-first'}
   onclick={press}
@@ -97,17 +102,18 @@
   .agree {
     min-height: 48px;
   }
-  /* Not yet possible: no accent fill. Its text keeps the contrast of muted text. */
-  .agree[aria-disabled='true'] {
-    background: var(--surface) !important;
-    border-color: var(--line) !important;
-    color: var(--muted) !important;
+  /* Not yet possible: no accent fill. Its text keeps the contrast of muted text. `.path` makes
+     these rules stronger than the primary button of path.css. */
+  :global(.path) .agree.unready {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--muted);
     cursor: default;
   }
   @media (forced-colors: active) {
-    .agree[aria-disabled='true'] {
-      color: GrayText !important;
-      border-color: GrayText !important;
+    :global(.path) .agree.unready {
+      color: GrayText;
+      border-color: GrayText;
     }
   }
 </style>

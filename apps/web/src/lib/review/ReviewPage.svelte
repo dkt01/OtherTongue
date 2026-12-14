@@ -10,7 +10,8 @@
   import Blocks from './Blocks.svelte';
   import { loadQueue, saveAcceptance, type ReviewState } from './load';
   import Notice from './Notice.svelte';
-  import { NOTICE_TITLE, PRIVACY, PRIVACY_LINK } from './notice';
+  import { NOTICE_TITLE, PRIVACY_LINK, PRIVACY_REST, PRIVACY_WHO } from './notice';
+  import ReloadButton from './ReloadButton.svelte';
   import ReviewFrame from './ReviewFrame.svelte';
 
   let { focusOnShow }: { focusOnShow: boolean } = $props();
@@ -24,13 +25,14 @@
     error: 'The queue did not load',
     notReviewer: 'You are not a reviewer',
     outdated: 'The terms changed',
+    updateNeeded: 'The queue did not load',
     notice: NOTICE_TITLE,
     ready: 'Review queue',
-    signIn: 'Review',
   };
 
   const auth = getAuth();
-  let view = $state.raw<ReviewState | null>(null);
+  // `signIn` is no view: the app shows the sign-in page then.
+  let view = $state.raw<Exclude<ReviewState, { kind: 'signIn' }> | null>(null);
   let busy = $state(false);
   let hash = $state(location.hash);
   let agreed = $state(false);
@@ -56,14 +58,12 @@
   async function load() {
     if (busy) return;
     busy = true;
-    let next = await loadQueue();
-    // The app shows the sign-in page in place of this one, and then this page again.
-    if (next.kind === 'signIn') {
-      await auth.refresh();
-      next = { kind: 'error' };
-    }
+    const next = await loadQueue();
+    // The session ended. The app shows the sign-in page, and this page again after the sign-in.
+    // The error view is for a session check that does not confirm it.
+    if (next.kind === 'signIn') await auth.refresh();
     busy = false;
-    view = next;
+    view = next.kind === 'signIn' ? { kind: 'error' } : next;
   }
 
   function retry() {
@@ -84,7 +84,8 @@
       view = { kind: 'ready', queue: { ...asked, terms: { ...asked.terms, accepted: true } } };
     } else if (saved === 'notReviewer' || saved === 'outdated') {
       view = { kind: saved };
-    } else {
+    } else if (saved !== 'updateNeeded') {
+      // For an old build, the "Update needed" notice says what to do.
       failed = true;
     }
   }
@@ -102,11 +103,11 @@
       return;
     }
     history.replaceState(null, '', REVIEW_PATH);
-    void showNotice();
+    void followHistory();
   }
 
-  /** Back from Part 2: the focus goes to the link that opened it. */
-  async function showNotice() {
+  /** Shows the page of the address. Back from Part 2, the focus goes to the link that opened it. */
+  async function followHistory() {
     moved = true;
     const wasPrivacy = privacy;
     hash = location.hash;
@@ -121,7 +122,8 @@
   onMount(() => void load());
 </script>
 
-<svelte:window onpopstate={showNotice} ononline={() => view?.kind === 'offline' && void load()} />
+<!-- A new connection loads like "Try again": the new heading takes the focus. -->
+<svelte:window onpopstate={followHistory} ononline={() => view?.kind === 'offline' && retry()} />
 
 <ReviewFrame onlater={() => heading?.focus()}>
   {#if privacy && queue}
@@ -129,14 +131,13 @@
       <button type="button" class="button" onclick={closePrivacy}>Back</button>
     </p>
     <h1 tabindex="-1" bind:this={heading} use:arrive>{PRIVACY_LINK}</h1>
-    <!-- The first two blocks are "Who is responsible" and its paragraph. -->
-    <Blocks blocks={PRIVACY.slice(0, 2)} />
+    <Blocks blocks={PRIVACY_WHO} />
     {#if queue.contact_email}
       <p>
         Contact address: <a href="mailto:{queue.contact_email}">{queue.contact_email}</a>
       </p>
     {/if}
-    <Blocks blocks={PRIVACY.slice(2)} />
+    <Blocks blocks={PRIVACY_REST} />
     <p>
       <button type="button" class="button" onclick={closePrivacy}>Back</button>
     </p>
@@ -152,7 +153,7 @@
       <p role="alert">
         {#if !busy}
           {view.kind === 'offline'
-            ? 'Review needs a connection. Connect to the internet, then try again.'
+            ? 'Connect to the internet, then try again.'
             : 'We could not reach the server.'}
         {/if}
       </p>
@@ -172,7 +173,7 @@
       </p>
     {:else if view.kind === 'outdated'}
       <p>Reload the page to read the new terms.</p>
-      <button type="button" class="button primary" onclick={() => location.reload()}>Reload</button>
+      <ReloadButton label="Reload" />
     {:else if view.kind === 'notice'}
       <Notice
         changed={view.changed}

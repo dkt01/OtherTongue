@@ -8,8 +8,9 @@ import {
   NEW_TERMS,
   NOTICE,
   NOTICE_TITLE,
-  PRIVACY,
   PRIVACY_LINK,
+  PRIVACY_REST,
+  PRIVACY_WHO,
   SAVE_FAILED,
   TERMS_VERSION,
   TICK_FIRST,
@@ -91,10 +92,12 @@ describe('the reviewer notice', () => {
   it('has the text of Part 2, from "Who is responsible" to "Changes"', () => {
     const part = between('## Part 2: privacy note', '## Lawyer check before G6');
     const from = part.indexOf('### Who is responsible');
-    expect(PRIVACY).toEqual(blocks(part.slice(from)));
+    expect([...PRIVACY_WHO, ...PRIVACY_REST]).toEqual(blocks(part.slice(from)));
   });
 
   it('shows no link and no bead id', () => {
-    expect(JSON.stringify([NOTICE, PRIVACY])).not.toMatch(/ADR|OtherTongue-|\]\(/);
+    expect(JSON.stringify([NOTICE, PRIVACY_WHO, PRIVACY_REST])).not.toMatch(
+      /ADR|OtherTongue-|\]\(/,
+    );
   });
 });

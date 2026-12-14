@@ -1,7 +1,7 @@
 // The guard and the first-visit notice of /review (docs/specs/review-portal.md section 8, rules 1
 // to 3), with a pretend API. The service worker answers no API request, but `page.route` sees none
 // of its requests, so most tests block it.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION } from './lib/account';
 import { openHome } from './lib/course';
 import { E2E_USER, SIGNED_OUT } from './lib/signed-in';
@@ -99,6 +99,44 @@ test.describe('the guard', () => {
     await expect(page.getByText('There are no questions for you yet.')).toBeVisible();
   });
 
+  test('leaves a refused build to the "Update needed" notice', async ({ page }) => {
+    const api = await reviewApi(page);
+    api.queue = { status: 400, body: { error: 'update_required' } };
+    await page.goto('/review');
+    await expect(h1(page)).toHaveText('The queue did not load');
+    await expect(page.getByRole('button', { name: 'Load new version' })).toBeVisible();
+    await expect(page.getByText('We could not reach the server.')).toHaveCount(0);
+  });
+
+  test('reloads for new terms', async ({ page }) => {
+    const api = await reviewApi(page);
+    api.queue.body = { ...queue(false), terms: { current_version: 'newer', accepted: false } };
+    await page.goto('/review');
+    await expect(h1(page)).toHaveText('The terms changed');
+
+    api.queue.body = queue(true);
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect(h1(page)).toHaveText('Review queue');
+  });
+
+  test('says that the app may be new when the review code is gone', async ({ page }) => {
+    await reviewApi(page);
+    let gone = true;
+    await page.route(/\/assets\/review-[\w-]+\.js$/, (route) =>
+      gone ? route.fulfill({ status: 404, body: 'not found' }) : route.fallback(),
+    );
+    await page.goto('/review');
+    await expect(h1(page)).toHaveText('Review did not load');
+    await expect(h1(page)).toBeFocused();
+    await expect(page.getByRole('alert')).toHaveText(
+      'The app may have a new version. Try again to load it.',
+    );
+
+    gone = false;
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(h1(page)).toHaveText('Before you start');
+  });
+
   test('says "offline", and loads when the connection comes back', async ({ page, context }) => {
     let lost = true;
     await page.route('**/api/v1/review/queue', async (route) => {
@@ -113,6 +151,19 @@ test.describe('the guard', () => {
     lost = false;
     await context.setOffline(false);
     await expect(h1(page)).toHaveText('Review queue');
+    await expect(h1(page)).toBeFocused();
+  });
+
+  test('moves the focus to sign-in when the session ends at the agree tap', async ({ page }) => {
+    const api = await reviewApi(page);
+    await page.goto('/review');
+    await box(page).check();
+
+    api.terms = 401;
+    await answer(page, 'session', 401, { error: 'unauthenticated' });
+    await agreeButton(page).click();
+    await expect(h1(page)).toHaveText('Sign in');
+    await expect(h1(page)).toBeFocused();
   });
 });
 
@@ -161,6 +212,36 @@ test.describe('the first visit', () => {
     api.terms = 204;
     await agreeButton(page).click();
     await expect(h1(page)).toHaveText('Review queue');
+  });
+
+  test('works with the keyboard alone', async ({ page }) => {
+    const api = await reviewApi(page);
+    await page.goto('/review');
+    await expect(h1(page)).toHaveText('Before you start');
+    const tabTo = async (target: Locator) => {
+      for (let presses = 0; presses < 10; presses += 1) {
+        await page.keyboard.press('Tab');
+        if (await target.evaluate((node) => node === document.activeElement)) return;
+      }
+      await expect(target).toBeFocused();
+    };
+
+    const link = page.getByRole('link', { name: 'How we keep your data' });
+    await tabTo(link);
+    await page.keyboard.press('Enter');
+    await expect(h1(page)).toHaveText('How we keep your data');
+
+    await tabTo(page.getByRole('button', { name: 'Back' }).first());
+    await page.keyboard.press('Enter');
+    await expect(link).toBeFocused();
+
+    await tabTo(box(page));
+    await page.keyboard.press('Space');
+    await expect(box(page)).toBeChecked();
+    await tabTo(agreeButton(page));
+    await page.keyboard.press('Enter');
+    await expect(h1(page)).toHaveText('Review queue');
+    expect(api.sent).toHaveLength(1);
   });
 
   test('says that the terms changed to a reviewer who answered before', async ({ page }) => {
@@ -244,7 +325,12 @@ test.describe('the first visit', () => {
 test('a learner never downloads /review, and it does not open offline', async ({
   page,
   context,
+  browserName,
 }) => {
+  test.skip(
+    browserName === 'firefox',
+    'Offline in Firefox, Playwright stops the page load itself.',
+  );
   await openHome(page);
   await page.evaluate(async () => void (await navigator.serviceWorker.ready));
   const cached = () =>
@@ -258,11 +344,11 @@ test('a learner never downloads /review, and it does not open offline', async ({
   await expect
     .poll(async () => (await cached()).some((url) => /index-.*\.js/.test(url)))
     .toBe(true);
-  expect((await cached()).filter((url) => /\/review-[\w-]+\.js/.test(url))).toEqual([]);
+  expect((await cached()).filter((url) => /\/review-[\w-]+\.(js|css)/.test(url))).toEqual([]);
   const scripts = await page.evaluate(() =>
     performance.getEntriesByType('resource').map((entry) => entry.name),
   );
-  expect(scripts.filter((url) => /\/review-[\w-]+\.js/.test(url))).toEqual([]);
+  expect(scripts.filter((url) => /\/review-[\w-]+\.(js|css)/.test(url))).toEqual([]);
 
   await context.setOffline(true);
   await page.goto('/review');

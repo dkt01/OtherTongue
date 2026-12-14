@@ -53,12 +53,17 @@ export default defineConfig({
     manifest: true,
     rolldownOptions: {
       output: {
-        // The chunk of the /review route, and no other, gets the name `review-<hash>.js`. The
-        // size budget and the precache exclusion find it by this name.
+        // The JS and the CSS of the /review route, and no other file, get the name
+        // `review-<hash>`. The size budget and the precache exclusion find them by this name.
         chunkFileNames: ({ facadeModuleId }) =>
           facadeModuleId?.replaceAll('\\', '/').endsWith('/src/lib/review/ReviewPage.svelte')
             ? 'assets/review-[hash].js'
             : 'assets/[name]-[hash].js',
+        // The bundler names a style file after its chunk, so after ReviewPage.svelte.
+        assetFileNames: ({ names }) =>
+          names.includes('ReviewPage.css')
+            ? 'assets/review-[hash][extname]'
+            : 'assets/[name]-[hash][extname]',
       },
     },
   },

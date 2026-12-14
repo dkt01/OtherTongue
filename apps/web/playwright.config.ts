@@ -23,8 +23,8 @@ export default defineConfig({
       // e2e/api/ needs the real API (playwright.api.config.ts).
       testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts', '**/e2e/api/**'],
     },
-    // The focus rules of the home screen and of the account screens, and the color choice of
-    // Settings, also run in Firefox.
+    // The focus rules of the home screen, of the account screens and of /review, and the color
+    // choice of Settings, also run in Firefox.
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
@@ -33,6 +33,7 @@ export default defineConfig({
         '**/e2e/auth.spec.ts',
         '**/e2e/recovery.spec.ts',
         '**/theme.spec.ts',
+        '**/e2e/review.spec.ts',
       ],
     },
     // After the other tests, so that they do not take CPU time from the measurement.

@@ -11,9 +11,9 @@ export const workboxOptions = {
   // Content packs in public/packs/ stay out: app code (lib/packs/) installs them, with the items
   // in IndexedDB and the files in `ot-pack-` caches.
   globPatterns: ['**/*.{js,css,html,svg,woff2}', 'fonts/**/*.txt'],
-  // Without `packs/**`, a pack font would match the pattern above. The chunk of /review stays
-  // out, so a learner never downloads it (docs/specs/review-portal.md section 8, rule 1).
-  globIgnores: ['**/node_modules/**/*', 'packs/**', '**/review-*.js'],
+  // Without `packs/**`, a pack font would match the pattern above. The JS and CSS of /review stay
+  // out, so a learner never downloads them (docs/specs/review-portal.md section 8, rule 1).
+  globIgnores: ['**/node_modules/**/*', 'packs/**', '**/review-*.{js,css}'],
   // These file names have a content hash. With no cache-busting, the precache can reuse the
   // browser's HTTP cache and does not download the font a second time on the first visit.
   dontCacheBustURLsMatching: /^assets\/|\.[0-9a-f]{8}\.woff2$/,

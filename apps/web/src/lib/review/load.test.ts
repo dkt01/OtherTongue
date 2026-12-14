@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ReviewQueue } from '../api/client';
+import { UpdateNeededError } from '../pwa/update-needed.svelte';
 import { loadQueue, saveAcceptance, type SendQueue, type SendTerms } from './load';
 import { TERMS_VERSION } from './notice';
 
@@ -42,7 +43,7 @@ describe('the guard', () => {
     ['no session', 401, { error: 'unauthenticated' }, 'signIn'],
     ['no reviewer role', 403, { error: 'forbidden' }, 'notReviewer'],
     ['another 403', 403, { error: 'bad_origin' }, 'error'],
-    ['a refused build', 400, { error: 'update_required' }, 'error'],
+    ['a refused build', 400, { error: 'update_required' }, 'updateNeeded'],
     ['a server fault', 500, undefined, 'error'],
     ['a body of another shape', 200, 'live 1', 'error'],
   ])('%s', async (_, status, body, kind) => {
@@ -52,6 +53,12 @@ describe('the guard', () => {
   it('tells no connection from no answer', async () => {
     expect(await loadQueue(offline, noResponse)).toEqual({ kind: 'offline' });
     expect(await loadQueue(online, noResponse)).toEqual({ kind: 'error' });
+  });
+
+  it('leaves a later refusal of an old build to the update notice', async () => {
+    const send: SendQueue = async () => ({ error: new UpdateNeededError() });
+    expect(await loadQueue(online, send)).toEqual({ kind: 'updateNeeded' });
+    expect(await loadQueue(offline, send)).toEqual({ kind: 'updateNeeded' });
   });
 
   it('shows the queue after the terms', async () => {
@@ -92,12 +99,18 @@ describe('the agree tap', () => {
   it.each([
     [401, { error: 'unauthenticated' }, 'signIn'],
     [403, { error: 'forbidden' }, 'notReviewer'],
+    [400, { error: 'update_required' }, 'updateNeeded'],
     [422, { error: 'invalid_terms_version' }, 'outdated'],
     [429, { error: 'rate_limited' }, 'failed'],
     [500, undefined, 'failed'],
     [200, undefined, 'failed'],
   ])('%i gives %s', async (status, body, saved) => {
     expect(await saveAcceptance(async () => answer(status, body))).toBe(saved);
+  });
+
+  it('does not call an old build a failed save', async () => {
+    const send: SendTerms = async () => ({ error: new UpdateNeededError() });
+    expect(await saveAcceptance(send)).toBe('updateNeeded');
   });
 
   it('fails with no response', async () => {

@@ -1,7 +1,7 @@
 /**
  * The words of the reviewer notice. The source is docs/legal/reviewer-notice.md, and
- * notice.test.ts compares them with it. Screen text has no ADR links. Change the words in the
- * document first. A change in meaning gets a new terms version there, and here.
+ * notice.test.ts compares the two. Screen text has no ADR links. To change the words, change the
+ * document first, then this file. A change in meaning needs a new terms version in both.
  */
 
 /** The version of this text. The agree tap sends it to the API. */
@@ -71,12 +71,18 @@ export const NOTICE: readonly Block[] = [
   ),
 ];
 
-/** Part 2, the "How we keep your data" page. Its title is `PRIVACY_LINK`. */
-export const PRIVACY: readonly Block[] = [
+/**
+ * Part 2, the "How we keep your data" page. Its title is `PRIVACY_LINK`. The page shows the
+ * contact address between these two lists.
+ */
+export const PRIVACY_WHO: readonly Block[] = [
   heading('Who is responsible'),
   text(
     'The Other Tongue project runs the portal. The admin of the project handles your requests. Write to the contact address shown in the portal to ask for a copy or a deletion.',
   ),
+];
+
+export const PRIVACY_REST: readonly Block[] = [
   heading('What the portal keeps'),
   table(
     ['Data', 'Detail'],
