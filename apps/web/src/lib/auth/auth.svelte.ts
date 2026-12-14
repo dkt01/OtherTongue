@@ -15,6 +15,7 @@ import type {
 } from '../api/client';
 import { authApi, failed, type AuthApi, type Failure, type Result } from './api';
 import { readDevice, tooOld, utcNow, writeDevice, type DeviceStore } from './device';
+import { heldReview } from './review-unsent';
 import { userData, type UserData } from './user-data';
 
 export interface CurrentUser {
@@ -182,9 +183,14 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
       if (result.failure.code === 'unauthenticated') expired = true;
       return;
     }
+    // Unsent review answers never go out with the session of another user.
+    heldReview()?.seeUser(result.value.user_id);
     // A session of another user is not a session of this one (ADR-0002, rule 3).
+    const ended = expired;
     expired = result.value.user_id !== asked.userId;
     if (expired) return;
+    // Only after an ended session: a `401` with a good session must not send again and again.
+    if (ended) heldReview()?.resume();
     // A verified address ends the notice. Only a sign-in shows it.
     if (result.value.deletion_notice === false) deletionNotice = false;
     if (result.value.username === asked.username) return;
@@ -228,6 +234,8 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     made: NewAccount | null = null,
   ): Promise<Result<true>> {
     const userId = session.user_id;
+    // Before the first request of this user (portal spec section 8, rule 4).
+    heldReview()?.seeUser(userId);
     let previous: string | null;
     try {
       // A running clean-up can be of this user.
@@ -253,6 +261,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     if (user?.userId !== userId) renewFailure = undefined;
     user = { userId, username: session.username };
     expired = false;
+    heldReview()?.resume();
     deletionNotice = session.deletion_notice === true;
     // With the status, so that no other page shows first.
     newAccount = made;
@@ -294,7 +303,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     if (!asked) return failed('unauthenticated');
     // The page must load again, so it would drop the codes that replace the old set.
     if (stale) {
-      reload();
+      loadAgain();
       return failed('stale');
     }
     const result = await api.renewCodes(password);
@@ -355,6 +364,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
       await setEventLogUser(current.userId);
       return false;
     }
+    heldReview()?.clear();
     await cleanUp();
     user = null;
     expired = false;
@@ -375,12 +385,21 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     if (user?.userId === userId) await signOut();
   }
 
+  /**
+   * Loads the page after another tab changed the user. The unsent review entries go first: the
+   * question of the browser before a close must not keep the old user in this tab.
+   */
+  function loadAgain() {
+    heldReview()?.clear();
+    reload();
+  }
+
   /** A change in another tab. A new session of the same user needs no new load. */
   function hear(change: Change) {
     if (change === 'session') return void refresh();
     stale = true;
     // A load now would lose the codes.
-    if (!newAccount) reload();
+    if (!newAccount) loadAgain();
   }
 
   /** The codes are gone after this: nothing stores them. */
@@ -388,7 +407,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     // With no codes, `hear` loaded the page already.
     const load = stale && newAccount !== null;
     newAccount = null;
-    if (load) reload();
+    if (load) loadAgain();
   }
 
   return {

@@ -6,6 +6,7 @@
   import { onMount, tick } from 'svelte';
   import '../auth/auth.css';
   import { getAuth } from '../auth/auth.svelte';
+  import { heldReview, unsentCount } from '../auth/review-unsent';
   import { signOutQuestion, syncBlock } from '../auth/sign-out-text';
   import SignOutDialog from '../auth/SignOutDialog.svelte';
   import Masthead from '../path/Masthead.svelte';
@@ -39,6 +40,10 @@
   let question = $state.raw<ReturnType<typeof signOutQuestion> | null>(null);
   let busy = $state(false);
   let failed = $state(false);
+  /** Sign-out waits while the unsent review answers go out. */
+  let sending = $state(false);
+  /** The person left this screen. */
+  let gone = false;
   let heading: HTMLElement;
   let signOutButton: HTMLButtonElement;
 
@@ -56,7 +61,10 @@
       document.querySelector<HTMLElement>(`[data-focus="${CSS.escape(key)}"]`)?.focus();
     };
     media.addEventListener('change', relayout);
-    return () => media.removeEventListener('change', relayout);
+    return () => {
+      gone = true;
+      media.removeEventListener('change', relayout);
+    };
   });
 
   async function signOut() {
@@ -76,9 +84,16 @@
   async function askSignOut() {
     if (busy) return;
     busy = true;
+    // Unsent review answers get one more try first (portal spec section 8, rule 13).
+    const review = heldReview();
+    sending = !!review && unsentCount(review.unsent) > 0;
+    const left = await review?.sendAll();
+    sending = false;
     const count = await auth.unsynced();
     busy = false;
-    if (count === 0) return signOut();
+    // No sign-out and no question on another screen.
+    if (gone) return;
+    if (count === 0 && !(left && unsentCount(left))) return signOut();
     question = signOutQuestion(
       count,
       syncBlock({
@@ -86,6 +101,7 @@
         expired: auth.expired,
         updateNeeded: updateNeeded.active,
       }),
+      left,
     );
   }
 </script>
@@ -158,6 +174,7 @@
             Sign out
           </button>
         </div>
+        <p class="muted" role="status">{sending ? 'Sending your Review answers…' : ''}</p>
         <p role="alert">{failed ? 'We could not sign you out. Try again.' : ''}</p>
       </section>
       <section class="group" aria-labelledby="device-title">

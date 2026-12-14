@@ -15,6 +15,8 @@ const queue = (accepted: boolean, contact: string | null = CONTACT) => ({
   assignments: [],
 });
 
+/** The alerts that say something: some are always in the page, with no text. */
+const alerts = (page: Page) => page.getByRole('alert').filter({ hasText: /\S/ });
 const h1 = (page: Page) => page.getByRole('heading', { level: 1 });
 const agreeButton = (page: Page) => page.getByRole('button', { name: 'Agree and start' });
 const box = (page: Page) => page.getByRole('checkbox', { name: /I am 18 or older/ });
@@ -91,9 +93,7 @@ test.describe('the guard', () => {
     api.queue = { status: 500, body: { error: 'internal' } };
     await page.goto('/review');
     await expect(h1(page)).toHaveText('The queue did not load');
-    await expect(page.getByRole('alert')).toHaveText(
-      'Something went wrong. Try again in a moment.',
-    );
+    await expect(alerts(page)).toHaveText('Something went wrong. Try again in a moment.');
     await expectNoViolations(page);
 
     api.queue = { status: 200, body: queue(true) };
@@ -110,7 +110,7 @@ test.describe('the guard', () => {
     await expect(h1(page)).toHaveText('The queue did not load');
     await expect(page.getByRole('button', { name: 'Load new version' })).toBeVisible();
     await expect(page.getByText('Load the new version of the app to continue.')).toBeVisible();
-    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(alerts(page)).toHaveCount(0);
   });
 
   test('shows "Update needed" when the server refuses the build at the agree tap', async ({
@@ -221,7 +221,7 @@ test.describe('the first visit', () => {
     api.terms = 500;
     await agreeButton(page).click();
     const failed = 'We could not save your agreement. Check your connection and try again.';
-    await expect(page.getByRole('alert')).toHaveText(failed);
+    await expect(alerts(page)).toHaveText(failed);
     await expect(box(page)).toBeChecked();
 
     await context.setOffline(true);
@@ -340,8 +340,218 @@ test.describe('the first visit', () => {
   });
 });
 
+// The send loop and its screens (section 8, rules 4 to 9 and 13). The cards come with a later
+// bead, so these tests make the answers through the outbox of the page.
+test.describe('unsent answers', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  /** `wait`: no response until the test calls `release`, and then a 500. */
+  type Status = number | 'lost' | 'wait';
+
+  /** The queue, and an answer route that takes the next status. With none left, it stores. */
+  async function answering(page: Page, ...statuses: [Status, string?][]) {
+    const api = await reviewApi(page);
+    api.queue.body = queue(true);
+    // After a 401, a 403 or a 404, the app reads the session.
+    await answer(page, 'session', 200, SESSION);
+    const sent: { key: string; body: unknown }[] = [];
+    const network = { down: false };
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/api/v1/review/answers/*', async (route) => {
+      if (network.down) return route.abort('internetdisconnected');
+      const key = route.request().url().split('/').pop()!;
+      sent.push({ key, body: route.request().postDataJSON() });
+      const [status, error] = statuses.shift() ?? [201];
+      if (status === 'lost') return route.abort('connectionreset');
+      if (status === 'wait') {
+        await released;
+        return route.fulfill({ status: 500, json: { error: 'internal' } });
+      }
+      if (status >= 400) return route.fulfill({ status, json: { error } });
+      const saved = { client_answer_id: key, item_id: 'i1', latest: true };
+      return route.fulfill({ status, json: saved });
+    });
+    await page.goto('/review');
+    await expect(h1(page)).toHaveText('Review queue');
+    return { api, sent, network, release: () => release() };
+  }
+
+  const makeAnswer = (page: Page) =>
+    page.evaluate(() =>
+      window.otReviewOutbox!.answer({
+        assignmentId: 'a1',
+        itemId: 'i1',
+        kind: 'choice',
+        choice: 'yes',
+        shown: null,
+      }),
+    );
+  const retrySend = (page: Page) => page.evaluate(() => window.otReviewOutbox!.retry('a1', 'i1'));
+  const sendState = (page: Page) =>
+    page.evaluate(() => window.otReviewOutbox!.answerState('a1', 'i1')?.state);
+  /** True when the browser would ask before the page closes. */
+  const asksToClose = (page: Page) =>
+    page.evaluate(() => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+  /** As the Back button does, with no load of the page. */
+  const openSettings = (page: Page) =>
+    page.evaluate(() => {
+      history.pushState(null, '', '/settings');
+      dispatchEvent(new PopStateEvent('popstate'));
+    });
+  const signOutButton = (page: Page) => page.getByRole('button', { name: 'Sign out', exact: true });
+
+  test('keeps an answer made offline, and sends it on Retry', async ({ page, context }) => {
+    const { sent, network } = await answering(page);
+    expect(await asksToClose(page)).toBe(false);
+
+    network.down = true;
+    await context.setOffline(true);
+    await expect(page.getByText('You are offline. Review needs a connection.')).toBeVisible();
+    const made = await makeAnswer(page);
+    await expect.poll(() => sendState(page)).toBe('notSent');
+    expect(await asksToClose(page)).toBe(true);
+
+    network.down = false;
+    await context.setOffline(false);
+    await retrySend(page);
+    await expect.poll(() => sendState(page)).toBe('sent');
+    expect(await asksToClose(page)).toBe(false);
+    expect(made).toEqual({ ok: true, key: sent.at(-1)!.key });
+  });
+
+  test('asks before a sign-out loses them', async ({ page }) => {
+    const { sent } = await answering(page, [500], [500], [500]);
+    await makeAnswer(page);
+    await expect.poll(() => sendState(page)).toBe('notSent');
+    await openSettings(page);
+
+    await signOutButton(page).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading')).toHaveText('Sign out and lose 1 answer?');
+    await expect(dialog).toContainText('1 answer from Review is not sent yet.');
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await expectNoViolations(page);
+    // The sign-out tried once more.
+    expect(sent).toHaveLength(2);
+
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    expect(await asksToClose(page)).toBe(true);
+    await signOutButton(page).click();
+    await dialog.getByRole('button', { name: 'Sign out and lose it' }).click();
+    await expect(h1(page)).toHaveText('Sign in');
+    expect(await asksToClose(page)).toBe(false);
+    expect(sent).toHaveLength(3);
+  });
+
+  test('sends them at the sign-out, and then asks nothing', async ({ page }) => {
+    const { sent } = await answering(page, [500]);
+    await makeAnswer(page);
+    await expect.poll(() => sendState(page)).toBe('notSent');
+    await openSettings(page);
+    await signOutButton(page).click();
+    await expect(h1(page)).toHaveText('Sign in');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(sent).toHaveLength(2);
+  });
+
+  test('says that it sends, and does not sign out after the person left', async ({ page }) => {
+    const { sent, release } = await answering(page, [500], ['wait']);
+    await makeAnswer(page);
+    await expect.poll(() => sendState(page)).toBe('notSent');
+    await openSettings(page);
+    const sending = page.getByRole('status').filter({ hasText: 'Sending your Review answers…' });
+    await expect(sending).toHaveCount(0);
+    await signOutButton(page).click();
+    await expect(sending).toBeVisible();
+
+    await page.getByRole('link', { name: 'Lessons' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    release();
+    await expect.poll(() => sendState(page)).toBe('notSent');
+    await openSettings(page);
+    await expect(signOutButton(page)).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(sent).toHaveLength(2);
+    expect(await asksToClose(page)).toBe(true);
+  });
+
+  test('drops them when another account signed in, and says so', async ({ page }) => {
+    const other = {
+      ...SESSION,
+      user_id: '00000000-0000-4000-8000-0000000000e3',
+      username: 'Ravi',
+    };
+    const { sent } = await answering(page, [404, 'not_found']);
+    await answer(page, 'session', 200, other);
+    await answer(page, 'login', 200, other);
+    await makeAnswer(page);
+
+    await expect(h1(page)).toHaveText('Sign in');
+    await page.getByLabel('Username').fill('Ravi');
+    await page.getByLabel('Password', { exact: true }).fill('correct horse battery');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(alerts(page)).toHaveText(
+      'Another account signed in on this device. 1 answer from the earlier account was not sent.',
+    );
+    await expectNoViolations(page);
+    expect(sent).toHaveLength(1);
+
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByText('Another account signed in')).toHaveCount(0);
+    await expect(h1(page)).toBeFocused();
+  });
+
+  test('shows the notice again for new terms, and then sends the answer', async ({ page }) => {
+    const { api, sent } = await answering(page, [403, 'terms_required']);
+    api.queue.body = queue(false);
+    await makeAnswer(page);
+    await expect(h1(page)).toHaveText('Before you start');
+    await expect(h1(page)).toBeFocused();
+    await expect(box(page)).not.toBeChecked();
+    await expect(
+      page.getByText('We changed our terms. Read them and agree again to continue.'),
+    ).toBeVisible();
+
+    await box(page).check();
+    await agreeButton(page).click();
+    await expect(h1(page)).toHaveText('Review queue');
+    await expect.poll(() => sendState(page)).toBe('sent');
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toEqual(sent[0]);
+  });
+
+  test('sends the answer when the queue says that the terms are accepted', async ({ page }) => {
+    const refused: [Status, string] = [403, 'terms_required'];
+    const { sent } = await answering(page, refused, refused);
+    await makeAnswer(page);
+    // Once: two routes that do not agree must not repeat each other with no end.
+    await expect.poll(() => sent.length).toBe(2);
+    await expect.poll(() => sendState(page)).toBe('notSent');
+    await retrySend(page);
+    await expect.poll(() => sendState(page)).toBe('sent');
+    expect(sent).toHaveLength(3);
+  });
+
+  test('says at "Update needed" that the update loses them', async ({ page }) => {
+    await answering(page, [400, 'update_required']);
+    const alert = page.getByRole('alert').filter({ hasText: 'not sent' });
+    await expect(alert).toHaveCount(0);
+    await makeAnswer(page);
+    await expect(alert).toHaveText(
+      '1 answer is not sent. Loading the new version of the app loses it.',
+    );
+    await expect(page.getByRole('button', { name: 'Load new version' })).toBeVisible();
+    await expectNoViolations(page);
+  });
+});
+
 // With the real service worker.
-test('a learner never downloads /review, and it does not open offline', async ({
+test('the app downloads no /review file before a visit, and it does not open offline', async ({
   page,
   context,
   browserName,

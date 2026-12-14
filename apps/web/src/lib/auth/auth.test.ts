@@ -7,6 +7,7 @@ import { getEventLog, OPEN_TIMEOUT_MS, setEventLogUser } from '../events/log';
 import { failed, type AuthApi, type Result } from './api';
 import { createAuth, RETRY_MS } from './auth.svelte';
 import { readDevice, tooOld, writeDevice } from './device';
+import { holdReview } from './review-unsent';
 import { userData } from './user-data';
 
 const session = (n: number, more: Partial<SessionInfo> = {}): SessionInfo => ({
@@ -65,6 +66,7 @@ async function stored(userId: string) {
 afterEach(async () => {
   vi.useRealTimers();
   await setEventLogUser(null);
+  holdReview(null);
   for (const { name } of await indexedDB.databases()) indexedDB.deleteDatabase(name!);
   vi.restoreAllMocks();
 });
@@ -588,6 +590,85 @@ describe('a deleted account', () => {
     await auth.accountDeleted(ASHA.user_id);
     expect(auth.status).toBe('signedOut');
     expect(await userDbs()).not.toContain(userDbName(ASHA.user_id));
+  });
+});
+
+describe('the unsent review answers', () => {
+  function review() {
+    const held = {
+      unsent: { answers: 0, comments: 0 },
+      resume: vi.fn(),
+      sendAll: vi.fn(async () => ({ answers: 0, comments: 0 })),
+      seeUser: vi.fn(),
+      clear: vi.fn(),
+    };
+    holdReview(held);
+    return held;
+  }
+
+  it('learn the user of each session', async () => {
+    const held = review();
+    const { auth, api } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    expect(held.seeUser).toHaveBeenLastCalledWith(ASHA.user_id);
+    // Another tab signed in as another user.
+    api.session.mockResolvedValue(ok(RAVI));
+    await auth.refresh();
+    expect(held.seeUser).toHaveBeenLastCalledWith(RAVI.user_id);
+    expect(held.clear).not.toHaveBeenCalled();
+  });
+
+  it('go again when the ended session of the same user is back', async () => {
+    const held = review();
+    const { auth, api } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    held.resume.mockClear();
+    api.session.mockResolvedValue(ok(ASHA));
+    await auth.refresh();
+    expect(held.resume).not.toHaveBeenCalled();
+    api.session.mockResolvedValue(failed('unauthenticated'));
+    await auth.refresh();
+    api.session.mockResolvedValue(ok(RAVI));
+    await auth.refresh();
+    expect(held.resume).not.toHaveBeenCalled();
+    api.session.mockResolvedValue(ok(ASHA));
+    await auth.refresh();
+    expect(held.resume).toHaveBeenCalledOnce();
+    await auth.signIn('Asha', 'pw');
+    expect(held.resume).toHaveBeenCalledTimes(2);
+  });
+
+  // The browser asks before a close while there are entries, and that stops the load.
+  it('go before the page loads for a user change in another tab', async () => {
+    const held = review();
+    const reload = vi.fn();
+    const { auth } = setup({}, { reload });
+    await auth.start();
+    auth.hear('session');
+    expect(held.clear).not.toHaveBeenCalled();
+    auth.hear('user');
+    expect(held.clear).toHaveBeenCalledBefore(reload);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('go before the load that waited for the recovery codes', async () => {
+    const held = review();
+    const reload = vi.fn();
+    const { auth } = setup({ signup: async () => made, session: async () => ok(ASHA) }, { reload });
+    await auth.start();
+    await auth.signUp({ invite_code: 'x', username: 'Asha', password: 'pw' });
+    auth.hear('user');
+    expect(held.clear).not.toHaveBeenCalled();
+    auth.dismissCodes();
+    expect(held.clear).toHaveBeenCalledBefore(reload);
+  });
+
+  it('go at a sign-out', async () => {
+    const held = review();
+    const { auth } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    await auth.signOut();
+    expect(held.clear).toHaveBeenCalledOnce();
   });
 });
 
