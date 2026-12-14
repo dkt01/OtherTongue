@@ -167,7 +167,7 @@ If the bead changes the UI of `apps/web`, add screenshots to the packet after th
 ## 9. Working with agents
 1. A subagent runs to the end and then reports. It cannot pause to wait for the orchestrator, and it cannot start reviewer agents. Give it the full task. Run the review panel yourself.
 2. Send a message only to an agent that is running (`docs/factory.md` section 10, rule 2). A message to a running agent arrives at its next step, or after it finishes. After you send a late instruction, check that its next report covers it. Check the branch too: run `git fetch origin`, then `git log origin/<branch>`.
-3. Run reviewers in the background. Work on other beads while they run.
+3. Run authors and reviewers in the background. Work on other beads while they run. A foreground subagent loses its moved commands when it ends (section 10, rule 4).
 4. Tell each reviewer to read the branch with the diff file that the `/review-panel` brief names, or with `git show`. Do not check out the branch, because the working tree is shared.
 5. After a subagent ends, file each `[DEBT]` line of its report (`docs/factory.md` section 4): `node scripts/tool-debt.mjs file ... --from <id>` (see `--help`). Put each value in single quotes. First remove each `'` from the value. This stops the shell from running the text. If the script lists a candidate for the same problem, run `node scripts/bead.mjs <candidate-id>`. This bead already filed it if the candidate has a `discovered-from` link to this bead, or a note `seen again <date> from <id>` with the id of this bead. Then skip it. Do not use `--seen-again` for a repeat from the same bead. `/review-panel` files the lines of its reviewers, so do not file those.
 
@@ -180,12 +180,12 @@ Each status check reads the whole context again. A subagent loses its cache afte
      ```sh
      gh pr checks <pr-number> --watch --interval 30 >/dev/null; gh pr checks <pr-number>
      ```
-   - Subagent: run it in the foreground, with a tool timeout of 290000 ms.
+   - Subagent: run it in the foreground, with a tool timeout of 290000 ms. The watch stops after 170 s, before the move in rule 4.
      ```sh
-     timeout 270 gh pr checks <pr-number> --watch --interval 30 >/dev/null; gh pr checks <pr-number>
+     timeout 170 gh pr checks <pr-number> --watch --interval 30 >/dev/null; gh pr checks <pr-number>
      ```
    - A tool with no background option uses the subagent form.
-   - The `timeout` form needs Git Bash. In PowerShell, `timeout.exe` is a different program that fails at once. Use this command in PowerShell. A subagent uses a tool timeout of 290000 ms at most. If the tool stops the command, run it again.
+   - The `timeout` form needs Git Bash. In PowerShell, `timeout.exe` is a different program that fails at once. Use this command in PowerShell. A subagent uses a tool timeout of 290000 ms at most. If the command moves to the background, obey rule 4. If the tool stops it, run it again.
      ```powershell
      gh pr checks <pr-number> --watch --interval 30 > $null; gh pr checks <pr-number>
      ```
@@ -194,7 +194,12 @@ Each status check reads the whole context again. A subagent loses its cache afte
    - Exit 8: checks are pending. Run the command again.
    - `no checks reported`: CI did not register yet. Do the next step of your task, then run the command again. If you have no other step, run it again and count it. After 3 such results, run `gh pr view <pr-number> --json mergeable`, and report.
    - Exit 1 with failed checks: read each failed log with `gh run view <run-id> --log-failed`. The run id is in the link of the check. Do not filter the log.
-4. A subagent keeps each tool call below 5 minutes. Use a tool timeout of 290000 ms at most. Do not start a run in the background and then wait for it. A run that the timeout stops is not a pass. Split it, and run all the parts.
+4. A subagent keeps each tool call below 5 minutes. Use a tool timeout of 290000 ms at most. Do not set `run_in_background`. A run that a timeout stops is not a pass. Split it, and run all the parts.
+   - Claude Code can move your command to the background, and the command still runs. It does this after 180 s for a background subagent, also when the tool timeout is longer. It also does this when a command reaches its tool timeout. A longer timeout does not prevent the move.
+   - A moved command is not a failure. Do not start a second copy.
+   - Do the steps that do not need the result and do not change files that the command reads.
+   - If there are no such steps, write one line that names what you wait for, and call no tool. The completion notification starts you again. Do not use `sleep`, and do not read the output file in a loop.
+   - The command passed only if the notification shows that it passed. Do not write your final report before you have the result of each moved command.
 5. A subagent runs `npm test` as these parts, one call for each. The full run takes about 5 minutes. A split run, here or in rule 6, passes only if every part passes. The wrapper keeps the short [gate output](../../../docs/building.md#gate-output).
    ```sh
    gate='npm exec --offline -- node scripts/gate.mjs npm'
