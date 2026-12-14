@@ -155,7 +155,7 @@ The ADR-0008 rule "`tts_text` has the same letters as `script`" does not apply t
 2. After that start, the text ends, or the next character is a space, a comma or a full stop. So `కా, W` is an error on the item క, and a word that only begins with the unit is an error too.
 3. A `virama` item has no such rule.
 
-A script item with no `tts_text` gives a warning. A `visarga` item is exempt, because its clip says only its `script`. ADR-0006 D5 step 4 and ADR-0009 also state the same-letters rule. The human confirms the exception there (bead OtherTongue-641).
+A script item with no `tts_text` gives a warning. A `visarga` item is exempt, because its clip says only its `script`. ADR-0006 D5 step 4 and ADR-0009 also state the same-letters rule. Each has a pointer to this exception. The human confirmed it on 2026-12-09 (bead OtherTongue-641).
 
 ### ID and fold
 
