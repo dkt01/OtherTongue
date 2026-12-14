@@ -1,6 +1,7 @@
 //! Helpers that more than one test file uses.
 
 pub mod mailpit;
+pub mod review;
 
 use std::io::Write;
 use std::path::PathBuf;

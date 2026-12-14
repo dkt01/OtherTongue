@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT set_id FROM review_assignments WHERE id = $1 AND user_id = $2 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "set_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "review_assignments",
+            "name": "set_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "bda42af2b308e711d4615afc8d089f6e7a4a0c7175afdf7112eba46cdbea4599"
+}

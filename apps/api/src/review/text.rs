@@ -1,6 +1,22 @@
 //! Rules for the texts of the review portal (`docs/specs/review-portal.md`
 //! section 7, and ADR-0008 section 10, batch file rule 4).
 
+use unicode_normalization::UnicodeNormalization;
+
+/// The most characters (Unicode scalar values) of a text (section 7, rule 2).
+pub const MAX_TEXT_CHARS: usize = 1000;
+
+/// The text as the server stores it: NFC, with no white space at an end
+/// (section 7, rule 1). `None` when rules 2 to 4 refuse it.
+pub fn clean(text: &str) -> Option<String> {
+    let text: String = text.nfc().collect();
+    let text = text.trim();
+    let allowed = text.chars().count() <= MAX_TEXT_CHARS
+        && !text.chars().any(is_refused)
+        && is_valid_answer(text);
+    allowed.then(|| text.to_owned())
+}
+
 /// Section 7, rule 3: a character that no text of the portal has. ZWNJ (U+200C)
 /// and ZWJ (U+200D) are allowed.
 pub fn is_refused(c: char) -> bool {
@@ -101,6 +117,29 @@ mod tests {
         for good in ["yes", "no.", "not sure..", "బావ", "బావ\u{200c}", "sure"] {
             assert!(is_valid_answer(good), "{good:?}");
         }
+    }
+
+    #[test]
+    fn a_clean_text_is_nfc_and_trimmed() {
+        // NFD input: U+0C46 and U+0C56 make U+0C48.
+        assert_eq!(
+            clean("  \u{c15}\u{c46}\u{c56}\t "),
+            Some("\u{c15}\u{c48}".to_owned())
+        );
+        // ZWNJ and ZWJ are not white space, so they stay, also at the end.
+        assert_eq!(
+            clean(" \u{c15}\u{200c} "),
+            Some("\u{c15}\u{200c}".to_owned())
+        );
+        assert_eq!(clean("a\nb"), None);
+        assert_eq!(clean("\u{200c}\u{200d}"), None);
+    }
+
+    #[test]
+    fn the_limit_counts_characters_after_the_trim() {
+        let limit = "\u{c15}".repeat(MAX_TEXT_CHARS);
+        assert_eq!(clean(&format!(" {limit} ")), Some(limit.clone()));
+        assert_eq!(clean(&format!("{limit}a")), None);
     }
 
     #[test]

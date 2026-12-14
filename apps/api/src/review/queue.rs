@@ -73,6 +73,19 @@ pub(crate) enum AnswerKind {
     Skipped,
 }
 
+impl AnswerKind {
+    /// The value that the database stores, as in JSON.
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Choice => "choice",
+            Self::Other => "other",
+            Self::Text => "text",
+            Self::NotSure => "not_sure",
+            Self::Skipped => "skipped",
+        }
+    }
+}
+
 /// Where an item is for this reviewer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]

@@ -1,0 +1,96 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.assignment_id, a.item_id, a.kind, a.choice, a.text, a.replaces,\n                  NOT EXISTS (SELECT 1 FROM review_answers n\n                      WHERE n.assignment_id = a.assignment_id AND n.item_id = a.item_id\n                        AND n.seq > a.seq) AS \"latest!\"\n           FROM review_answers a\n           WHERE a.user_id = $1 AND a.client_answer_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "assignment_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "review_answers",
+            "name": "assignment_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "item_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "review_answers",
+            "name": "item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_answers",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "choice",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_answers",
+            "name": "choice"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_answers",
+            "name": "text"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "replaces",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "review_answers",
+            "name": "replaces"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "latest!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "6a25e56d7a27476e7da80673c06c169c22639fa667a853ebea0290284390010a"
+}
