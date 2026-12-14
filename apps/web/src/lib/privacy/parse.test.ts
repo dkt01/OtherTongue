@@ -79,15 +79,16 @@ describe('parsePrivacyNote', () => {
     ['a list with no blank line before it', 'Text.\n- a'],
     ['a rule', 'Text.\n\n---'],
   ])('stops at %s', (_name, body) => {
-    expect(() => parse(body)).toThrow();
+    expect(() => parse(body)).toThrow('has Markdown that the app cannot show');
   });
 
   it.each([
-    ['no marks', '## Title'],
-    ['two start marks', `<!-- screen-text:start -->\n${wrap('## Title')}`],
-    ['no title', wrap('Text.')],
-  ])('stops at a file with %s', (_name, markdown) => {
-    expect(() => parsePrivacyNote(markdown)).toThrow();
+    ['no marks', '## Title', 'The note needs one'],
+    ['two start marks', `<!-- screen-text:start -->\n${wrap('## Title')}`, 'The note needs one'],
+    ['text before the title', wrap('Text.'), 'has Markdown that the app cannot show'],
+    ['no title', wrap(''), 'has no "## " title'],
+  ])('stops at a file with %s', (_name, markdown, message) => {
+    expect(() => parsePrivacyNote(markdown)).toThrow(message);
   });
 });
 
@@ -96,6 +97,7 @@ describe('the Alpha 1 note', () => {
     new URL('../../../../../docs/legal/alpha-1-privacy-note.md', import.meta.url),
     'utf8',
   );
+  const screen = file.split(/^<!-- screen-text:(?:start|end) -->\r?$/m)[1]!;
 
   it('gives the words that show when there is no contact address', () => {
     expect(file).toContain(`"${NO_CONTACT_ADDRESS}"`);
@@ -104,12 +106,11 @@ describe('the Alpha 1 note', () => {
   it('has the title and the sections in order', () => {
     expect(note.title).toBe('Your data in Alpha 1');
     expect(note.blocks.flatMap((b) => (b.type === 'heading' ? [b.text] : []))).toEqual(
-      [...file.split('<!-- screen-text:end -->')[0]!.matchAll(/^### (.+?)\r?$/gm)].map((m) => m[1]),
+      [...screen.matchAll(/^### (.+?)\r?$/gm)].map((m) => m[1]),
     );
   });
 
   it('keeps every list item of the screen text', () => {
-    const screen = file.split(/^<!-- screen-text:(?:start|end) -->\r?$/m)[1]!;
     const count = note.blocks.reduce(
       (sum, block) =>
         sum +

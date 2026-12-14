@@ -91,7 +91,7 @@
         error={errorFor('email')}
       />
       <p>
-        <PageLink href={PRIVACY_PATH} {onnavigate}>How we keep your data (privacy note)</PageLink>
+        <PageLink href={PRIVACY_PATH} {onnavigate}>Your data in Alpha 1 (privacy note)</PageLink>
       </p>
     {/snippet}
   </AuthForm>

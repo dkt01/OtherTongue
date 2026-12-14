@@ -75,9 +75,10 @@
     if (leave) untrack(() => goHome());
   });
 
-  // What the person typed stays only on sign-up and on the privacy note.
+  // What the person typed stays only on sign-up and on the privacy note, until a sign-in.
   $effect(() => {
-    if (path !== SIGN_UP_PATH && !isPrivacyPath(path)) clearSignUpDraft();
+    const onDraftPage = path === SIGN_UP_PATH || isPrivacyPath(path);
+    if (auth.status === 'signedIn' || !onDraftPage) clearSignUpDraft();
   });
 
   /** Marks a history entry that has the list before it. */
@@ -213,8 +214,6 @@
   </main>
 {:else if auth.newAccount}
   <RecoveryCodes codes={auth.newAccount.codes} ondone={leaveCodes} />
-{:else if isPrivacyPath(path)}
-  <PrivacyScreen focusOnShow={returned} onnavigate={go} />
 {:else if authForm === 'signUp'}
   <SignUp focusOnShow={returned} onnavigate={go} ondone={signedIn} />
 {:else if authForm === 'signIn'}
@@ -238,6 +237,8 @@
   {#key verification}
     <VerifyEmail {verification} focusOnShow={returned} onnavigate={go} />
   {/key}
+{:else if isPrivacyPath(path)}
+  <PrivacyScreen focusOnShow={returned} onnavigate={go} />
 {:else if path === EMAIL_PATH}
   <EmailScreen focusOnShow={returned} onnavigate={go} />
 {:else if path === SETTINGS_PATH}

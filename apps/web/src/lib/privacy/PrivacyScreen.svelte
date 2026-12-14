@@ -1,7 +1,15 @@
 <!-- Loads the privacy page when someone opens it, so that the first screen stays small. -->
 <script lang="ts">
+  import { FROM_SIGN_UP, SIGN_IN_PATH } from '../path/routes';
+
   let { focusOnShow, onnavigate }: { focusOnShow: boolean; onnavigate: (path: string) => void } =
     $props();
+
+  /** After a direct open, no page of the app is behind this one. */
+  function back() {
+    if (history.state?.[FROM_SIGN_UP]) history.back();
+    else onnavigate(SIGN_IN_PATH);
+  }
 
   function showError(heading: HTMLElement) {
     document.title = 'We could not load the privacy note - Other Tongue';
@@ -19,7 +27,7 @@
     <p role="alert">Connect to the internet, then try again.</p>
     <p>
       <button type="button" onclick={() => location.reload()}>Try again</button>
-      <button type="button" onclick={() => history.back()}>Back</button>
+      <button type="button" onclick={back}>Back</button>
     </p>
   </main>
 {/await}

@@ -10,6 +10,9 @@
   import '../path/path.css';
   import Masthead from '../path/Masthead.svelte';
   import { FROM_SIGN_UP, SIGN_UP_PATH } from '../path/routes';
+  import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
+  import UpdateNotice from '../pwa/UpdateNotice.svelte';
+  import { updateNeeded } from '../pwa/update-needed.svelte';
   import NoteText from './NoteText.svelte';
 
   let {
@@ -21,14 +24,15 @@
     onnavigate: (path: string) => void;
   } = $props();
 
-  // "Back" keeps the history clean, and the sign-up form still has what the learner typed.
+  // Sign-up is one entry back: "Back" goes there in the history, so that it adds no new entry.
+  // What the person typed is in memory, and a "Reload" would lose it.
   const fromSignUp = history.state?.[FROM_SIGN_UP] === true;
   let heading: HTMLElement;
 
   onMount(() => {
     document.title = `${note.title} - Other Tongue`;
     if (!focusOnShow) return;
-    // The link can be far down on the page before.
+    // The page before can be scrolled down, and a new page starts at its top.
     window.scrollTo(0, 0);
     heading.focus();
   });
@@ -48,6 +52,11 @@
 
 <div class="path">
   <Masthead />
+  {#if updateNeeded.active}
+    <UpdateNeededNotice />
+  {:else if !fromSignUp}
+    <UpdateNotice onlater={() => heading.focus()} />
+  {/if}
   <main>
     <div class="page">
       {@render back()}

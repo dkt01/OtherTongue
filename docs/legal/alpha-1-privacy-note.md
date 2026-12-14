@@ -18,7 +18,7 @@ Bead OtherTongue-6l7.162.3 links this note from the sign-up screen and shows it 
 - Keep the Markdown structure. Show each list as a list and each item as a list item, also in nested lists. The title "Your data in Alpha 1" is the page heading (h1). Each `###` heading is one level below it (h2). Keep the order of the sections.
 - The note is a notice only. It has no tick box and no terms version. The user does not accept it.
 - **Placeholders.** Fill each placeholder in square brackets before Alpha 1 opens:
-  - `[contact address]`: the server reads it from configuration. It is not in this file or in the release. The page is readable before sign-in, so the address must be available without a session. Today only `OT_REVIEWER_CONTACT_EMAIL` exists, for the review portal. Bead OtherTongue-6l7.162.3 must choose how the page gets the address (see open point H1). If the page cannot get the address, it shows this text in its place: "The contact address is not available now. Ask the person who sent you the invite." Alpha 1 must not open in that state.
+  - `[contact address]`: the server reads it from configuration. It is not in this file or in the release. The page is readable before sign-in, so the address must be available without a session. Today only `OT_REVIEWER_CONTACT_EMAIL` exists, for the review portal. The app shows this text in its place now: "The contact address is not available now. Ask the person who sent you the invite." Bead OtherTongue-6l7.210 adds the address after the human answers open point H1 (bead OtherTongue-5nhv). Alpha 1 must not open in that state.
   - `[off-site backup location and region]`: the human has not decided it yet (bead OtherTongue-fx8t.41, item 3). The reviewer notice has the same placeholder. Fill both with the same words. Do not put home-network detail in a committed file.
 - The strings are English. A Telugu version needs a native speaker check. Do not machine-translate it.
 - The general privacy policy for all users (gate G6) must include each point of this note.
@@ -178,7 +178,7 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
 
 ## Open points for the human
 
-1. **H1, contact address for learners.** The page is readable before sign-in. Choose one: reuse the reviewer contact address with a public route, or add a learner contact setting. Bead OtherTongue-6l7.162.3 builds the chosen way.
+1. **H1, contact address for learners.** The page is readable before sign-in. Choose one: reuse the reviewer contact address with a public route, or add a learner contact setting. Bead OtherTongue-6l7.210 builds the chosen way.
 2. **H2, answer time.** The reviewer notice says the admin answers within 30 days (reviewer notice, open point 2). This note uses the same 30 days for learners. Confirm it.
 3. **H3, problem report retention.** The text says "until the project deletes them". A fixed period (for example: delete or edit the report text when the issue closes) is a policy choice. Decide it with bead OtherTongue-6l7.28.
 4. **H4, off-site backup location and region.** Still open (bead OtherTongue-fx8t.41, item 3). This note keeps the same placeholder as the reviewer notice. Fill both before Alpha 1 opens.
