@@ -50,6 +50,11 @@ pub const EVENT_TYPES: &[EventType] = &[
         v: 1,
         check: schemas::lesson_v1,
     },
+    EventType {
+        name: "srs.reviewed",
+        v: 1,
+        check: schemas::srs_reviewed_v1,
+    },
 ];
 
 /// What the sync routes need from [`crate::state::AppState`].

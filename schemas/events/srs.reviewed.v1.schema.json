@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "srs.reviewed v1 payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["itemRef", "quizType", "promptFacet", "answerFacet", "grade", "lessonId"],
+  "properties": {
+    "itemRef": { "$ref": "#/$defs/id" },
+    "quizType": { "enum": ["recognition", "recall", "listening", "matching"] },
+    "promptFacet": { "$ref": "#/$defs/facet" },
+    "answerFacet": { "$ref": "#/$defs/facet" },
+    "grade": { "enum": ["correct", "hint", "wrong"] },
+    "lessonId": { "$ref": "#/$defs/id" }
+  },
+  "not": {
+    "anyOf": [
+      { "properties": { "promptFacet": { "const": "script" }, "answerFacet": { "const": "script" } } },
+      { "properties": { "promptFacet": { "const": "audio" }, "answerFacet": { "const": "audio" } } },
+      { "properties": { "promptFacet": { "const": "gloss" }, "answerFacet": { "const": "gloss" } } },
+      {
+        "properties": {
+          "promptFacet": { "const": "romanization" },
+          "answerFacet": { "const": "romanization" }
+        }
+      }
+    ]
+  },
+  "if": { "properties": { "quizType": { "const": "recall" } }, "required": ["quizType"] },
+  "then": { "properties": { "answerFacet": { "const": "script" } } },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]{1,64}$" },
+    "facet": { "enum": ["script", "audio", "gloss", "romanization"] }
+  }
+}

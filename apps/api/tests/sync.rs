@@ -461,7 +461,7 @@ async fn a_bad_lesson_payload_is_invalid(pool: PgPool) {
 
 /// `docs/specs/progress.md` section 2, server rules 1 to 3.
 #[sqlx::test]
-async fn a_lesson_event_needs_a_real_time_in_the_full_form(pool: PgPool) {
+async fn an_event_needs_a_real_time_in_the_full_form(pool: PgPool) {
     let app = server_app(&pool);
     let ravi = user(&pool, "ravi").await;
     let times = [
@@ -472,19 +472,108 @@ async fn a_lesson_event_needs_a_real_time_in_the_full_form(pool: PgPool) {
         // A digit that is not ASCII.
         "2026-12-0\u{0c6e}T10:00:00.000Z",
     ];
+    let good = [
+        ("lesson.completed", json!({ "lessonId": "te-1" })),
+        ("srs.reviewed", review()),
+    ];
+    for (kind, payload) in good {
+        let events: Vec<Value> = (1..)
+            .zip(times)
+            .map(|(n, time)| {
+                let event = typed(&ravi, n, kind, payload.clone());
+                with(event, "occurredAt", json!(time))
+            })
+            .collect();
+        let rejected: Vec<(u32, &str)> = (1..)
+            .zip(times)
+            .map(|(n, _)| (n, "invalid_event"))
+            .collect();
+        assert_pushed(&push(&app, &ravi, &events).await, &[], &[], &rejected);
+    }
+    assert_eq!(stored(&pool, &ravi).await, (0, 0));
+}
+
+/// An `srs.reviewed` v1 payload.
+fn review() -> Value {
+    json!({
+        "itemRef": "te-word-1",
+        "quizType": "recall",
+        "promptFacet": "gloss",
+        "answerFacet": "script",
+        "grade": "hint",
+        "lessonId": "te-1",
+    })
+}
+
+#[sqlx::test]
+async fn the_server_accepts_srs_reviewed(pool: PgPool) {
+    let app = server_app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let events = [typed(&ravi, 1, "srs.reviewed", review())];
+    assert_pushed(&push(&app, &ravi, &events).await, &[1], &[], &[]);
+    assert_pushed(&push(&app, &ravi, &events).await, &[], &[1], &[]);
+
+    let reply = pull(&app, &ravi, "").await;
+    let expected = with(events[0].clone(), "serverSeq", json!(1));
+    assert_eq!(reply.body["events"], json!([expected]));
+}
+
+/// A payload that breaks the schema is a permanent rejection, and the event is
+/// not stored. The unit tests in `sync/schemas.rs` cover each rule.
+#[sqlx::test]
+async fn a_bad_srs_payload_is_invalid_and_not_stored(pool: PgPool) {
+    let app = server_app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let mut missing = review();
+    missing.as_object_mut().unwrap().remove("lessonId");
+    let payloads = [
+        with(review(), "score", json!(80)),
+        missing,
+        with(review(), "grade", json!("skipped")),
+        with(review(), "quizType", json!("typing")),
+        with(review(), "itemRef", json!("Te Word")),
+        // The two facets are equal.
+        with(review(), "promptFacet", json!("script")),
+        // `recall` needs the answer facet `script`.
+        with(review(), "answerFacet", json!("romanization")),
+        json!({}),
+    ];
     let events: Vec<Value> = (1..)
-        .zip(times)
-        .map(|(n, time)| {
-            let lesson = json!({ "lessonId": "te-1" });
-            let event = typed(&ravi, n, "lesson.completed", lesson);
-            with(event, "occurredAt", json!(time))
-        })
+        .zip(&payloads)
+        .map(|(n, payload)| typed(&ravi, n, "srs.reviewed", payload.clone()))
         .collect();
     let rejected: Vec<(u32, &str)> = (1..)
-        .zip(times)
-        .map(|(n, _)| (n, "invalid_event"))
+        .zip(&payloads)
+        .map(|(n, _)| (n, "invalid_payload"))
         .collect();
     assert_pushed(&push(&app, &ravi, &events).await, &[], &[], &rejected);
+    assert_eq!(stored(&pool, &ravi).await, (0, 0));
+}
+
+/// The scheduler of the app does not compare the copies of one `id`, so the
+/// server must keep the first one (`docs/specs/spaced-repetition.md` section 4).
+#[sqlx::test]
+async fn a_review_with_the_same_id_and_another_payload_is_a_conflict(pool: PgPool) {
+    let app = server_app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let first = typed(&ravi, 1, "srs.reviewed", review());
+    assert_pushed(
+        &push(&app, &ravi, std::slice::from_ref(&first)).await,
+        &[1],
+        &[],
+        &[],
+    );
+    // A good payload and a bad payload.
+    for grade in ["wrong", "skipped"] {
+        let payload = with(review(), "grade", json!(grade));
+        let other = typed(&ravi, 1, "srs.reviewed", payload);
+        let reply = push(&app, &ravi, &[other]).await;
+        assert_pushed(&reply, &[], &[], &[(1, "id_conflict")]);
+    }
+    let reply = pull(&app, &ravi, "").await;
+    let expected = with(first, "serverSeq", json!(1));
+    assert_eq!(reply.body["events"], json!([expected]));
+    assert_eq!(stored(&pool, &ravi).await, (1, 1));
 }
 
 /// A type or a version with no schema on the server is retryable, so the app
@@ -503,8 +592,7 @@ async fn a_type_without_a_schema_is_retryable(pool: PgPool) {
             "feature.unlocked",
             json!({ "feature": "dictionary" }),
         ),
-        // Bead OtherTongue-1k8 adds this schema.
-        typed(&ravi, 4, "srs.reviewed", json!({})),
+        with(typed(&ravi, 4, "srs.reviewed", review()), "v", json!(2)),
         event(&ravi, 5),
     ];
     let rejected: Vec<(u32, &str)> = (1..=5).map(|n| (n, "unknown_type_or_version")).collect();

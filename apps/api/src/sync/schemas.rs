@@ -10,6 +10,35 @@ pub(super) fn lesson_v1(payload: &Map<String, Value>) -> bool {
     payload.len() == 1 && payload.get("lessonId").is_some_and(is_id)
 }
 
+/// The check of `srs.reviewed` v1 (`srs.reviewed.v1.schema.json`): these six
+/// fields and no other. The two facets differ, and `recall` has the answer facet
+/// `script`.
+pub(super) fn srs_reviewed_v1(payload: &Map<String, Value>) -> bool {
+    const QUIZ_TYPES: &[&str] = &["recognition", "recall", "listening", "matching"];
+    const FACETS: &[&str] = &["script", "audio", "gloss", "romanization"];
+    const GRADES: &[&str] = &["correct", "hint", "wrong"];
+    let id = |field| payload.get(field).is_some_and(is_id);
+    let one_of = |field, values: &[&str]| {
+        payload
+            .get(field)
+            .and_then(Value::as_str)
+            .filter(|value| values.contains(value))
+    };
+    let (Some(quiz), Some(prompt), Some(answer), Some(_grade)) = (
+        one_of("quizType", QUIZ_TYPES),
+        one_of("promptFacet", FACETS),
+        one_of("answerFacet", FACETS),
+        one_of("grade", GRADES),
+    ) else {
+        return false;
+    };
+    payload.len() == 6
+        && id("itemRef")
+        && id("lessonId")
+        && prompt != answer
+        && (quiz != "recall" || answer == "script")
+}
+
 /// A string that matches `^[a-z0-9-]{1,64}$`.
 fn is_id(value: &Value) -> bool {
     value.as_str().is_some_and(|id| {
@@ -27,6 +56,8 @@ mod tests {
 
     const SPEC: &str = include_str!("../../../../docs/specs/progress.md");
     const LESSON_V1: &str = include_str!("../../../../schemas/events/lesson.v1.schema.json");
+    const SRS_REVIEWED_V1: &str =
+        include_str!("../../../../schemas/events/srs.reviewed.v1.schema.json");
 
     /// The first JSON block of the spec after the text `lead`.
     fn spec_block(lead: &str) -> &'static str {
@@ -100,6 +131,139 @@ mod tests {
             .map(|id| json!({ "lessonId": id }));
         for payload in ids.chain(good()).chain(bad()) {
             assert_eq!(passes(&payload), schema.is_valid(&payload), "{payload}");
+        }
+    }
+
+    /// `docs/specs/progress.md` section 2, rule 3 for the schema files.
+    #[test]
+    fn the_srs_reviewed_schema_file_is_the_block_of_the_spec() {
+        let block = spec_block("`srs.reviewed` v1. This copy follows");
+        assert_eq!(SRS_REVIEWED_V1, block);
+    }
+
+    const QUIZ_TYPES: [&str; 4] = ["recognition", "recall", "listening", "matching"];
+    const FACETS: [&str; 4] = ["script", "audio", "gloss", "romanization"];
+    const GRADES: [&str; 3] = ["correct", "hint", "wrong"];
+
+    fn srs_passes(payload: &Value) -> bool {
+        srs_reviewed_v1(payload.as_object().unwrap())
+    }
+
+    /// A good `srs.reviewed` payload.
+    fn review() -> Value {
+        json!({
+            "itemRef": "te-word-1",
+            "quizType": "recognition",
+            "promptFacet": "script",
+            "answerFacet": "gloss",
+            "grade": "correct",
+            "lessonId": "te-lesson-1",
+        })
+    }
+
+    /// [`review`] with `value` in `field`.
+    fn review_with(field: &str, value: Value) -> Value {
+        let mut payload = review();
+        payload[field] = value;
+        payload
+    }
+
+    /// Each combination of the enum values.
+    fn combinations() -> Vec<Value> {
+        let mut all = Vec::new();
+        for quiz in QUIZ_TYPES {
+            for prompt in FACETS {
+                for answer in FACETS {
+                    for grade in GRADES {
+                        let mut payload = review();
+                        payload["quizType"] = json!(quiz);
+                        payload["promptFacet"] = json!(prompt);
+                        payload["answerFacet"] = json!(answer);
+                        payload["grade"] = json!(grade);
+                        all.push(payload);
+                    }
+                }
+            }
+        }
+        all
+    }
+
+    /// Payloads with a missing, extra or bad field.
+    fn bad_reviews() -> Vec<Value> {
+        let mut bad = vec![json!({})];
+        let fields = [
+            "itemRef",
+            "quizType",
+            "promptFacet",
+            "answerFacet",
+            "grade",
+            "lessonId",
+        ];
+        for field in fields {
+            let mut missing = review();
+            missing.as_object_mut().unwrap().remove(field);
+            // Six fields again, so a check of the count alone does not catch it.
+            let mut renamed = missing.clone();
+            renamed["extra"] = review()[field].clone();
+            bad.extend([missing, renamed]);
+            for value in [
+                json!(null),
+                json!(1),
+                json!(true),
+                json!([review()[field].clone()]),
+                json!({}),
+                json!(""),
+                json!("Script"),
+                json!("skipped"),
+                json!("a_b"),
+                json!("te-1\n"),
+                json!("a".repeat(65)),
+            ] {
+                // `skipped` is a good ID, but not a value of an enum.
+                if value == "skipped" && ["itemRef", "lessonId"].contains(&field) {
+                    continue;
+                }
+                bad.push(review_with(field, value));
+            }
+        }
+        bad.push(review_with("score", json!(80)));
+        bad.push(review_with("extra", json!(null)));
+        bad
+    }
+
+    #[test]
+    fn an_srs_payload_needs_two_facets_and_a_script_answer_for_recall() {
+        for payload in combinations() {
+            let (quiz, prompt, answer) = (
+                &payload["quizType"],
+                &payload["promptFacet"],
+                &payload["answerFacet"],
+            );
+            let good = prompt != answer && (quiz != "recall" || answer == "script");
+            assert_eq!(srs_passes(&payload), good, "{payload}");
+        }
+    }
+
+    #[test]
+    fn an_srs_payload_with_a_missing_extra_or_bad_field_fails() {
+        assert!(srs_passes(&review()));
+        for payload in bad_reviews() {
+            assert!(!srs_passes(&payload), "{payload}");
+        }
+    }
+
+    #[test]
+    fn the_srs_reviewed_check_agrees_with_the_schema_file() {
+        let schema: Value = serde_json::from_str(SRS_REVIEWED_V1).unwrap();
+        let schema = jsonschema::validator_for(&schema).unwrap();
+        // Each ASCII character, and each length around the limits, in both IDs.
+        let characters = (0..128_u8).map(|byte| format!("a{}", char::from(byte)));
+        let lengths = (0..=70).map(|length| "a".repeat(length));
+        let ids = characters
+            .chain(lengths)
+            .flat_map(|id| ["itemRef", "lessonId"].map(|field| review_with(field, json!(id))));
+        for payload in ids.chain(combinations()).chain(bad_reviews()) {
+            assert_eq!(srs_passes(&payload), schema.is_valid(&payload), "{payload}");
         }
     }
 }
