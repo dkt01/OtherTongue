@@ -224,7 +224,7 @@ A table with two or more answer columns cannot go into a set. On 2026-12-12 no t
 ## Amendment 1: several reviewers, split only
 
 - **Status:** Proposed (2026-12-14).
-- **Bead:** OtherTongue-fx8t.49. The decision record is in the `--design` field of the bead. `pm` accepted it on 2026-12-14, after the skeptic answer and the human's scope answers of 2026-12-14.
+- **Bead:** OtherTongue-fx8t.49. The decision record is in the `--design` field of the bead. `pm` accepted it on 2026-12-14. The skeptic answer and the human's scope answers came first, on the same day.
 - **Changes:** section 4, rule 9 and the "Revisit when" list. [ADR-0008](0008-content-schema.md) gets Amendment 3 in the same PR (section 13). Section 1, rule 4 does not change here (rule A5).
 
 ### Context
@@ -250,7 +250,7 @@ Rules P1 to P10 are the rules of ADR-0008 Amendment 2. These terms apply:
 - They ask about the same record.
 - One row must be compared with the other.
 
-A row that is in two units joins them into one unit. So a chain of rows that share records is one unit. The lines of one lesson are one unit. Rows that set a habit for many records (for example a romanization convention) all go to one reviewer. These rows do not join those records into one unit. The human can ask the linguist to move a unit to another reviewer. The repository records no reason for the move and no personal attribute of a reviewer. The linguist guide (bead OtherTongue-fx8t.51) says how to deal the units, so that the files are about equal.
+A row that is in two units joins them into one unit. So a chain of rows that share records is one unit. The lines of one lesson are one unit. Rows that set a habit for many records (for example a romanization convention) all go to one reviewer. These rows do not join those records into one unit. The human can ask the linguist to move a unit to another reviewer. The repository records no reason for the move and no personal attribute of a reviewer. The linguist guide (bead OtherTongue-fx8t.51) says how to divide the units, so that the files are about equal.
 
 **Rule A3. One reviewer for a value, in every round.** When a value has an open row or a valid answer, no row about that value goes to another reviewer. This applies in later rounds too. A follow-up row goes to the reviewer who gave the answer. A follow-up row comes from an Other answer, a comment (rule P8) or a doubt of the linguist. If that reviewer is not active, the follow-up row waits, or the human decides.
 
@@ -261,6 +261,8 @@ There is one exception (human, chat, 2026-12-14, "Yes, with limits (Recommended)
 3. The old row is not compared with rows that the first reviewer answered.
 
 The new row has a new row ID in the batch file of the other reviewer. The old row is not answered, so a PR can replace the old ID with the new ID in `questions` (ADR-0008 change rule 10).
+
+The linguist checks rules A2 and A3 for the PR, also against the open rows and valid answers in earlier batch files, and the human checks them at merge.
 
 **Rule A4. `verification.reviewer` stays one role ID.** No schema change and no validator change. ADR-0008 Amendment 3 says which role ID it holds when the evidence of a record has more than one reviewer. The credit for each answer is in `evidence[].reviewer`. It already must equal the `**Reviewer:**` line of the batch file (ADR-0008 section 10, evidence item).
 
@@ -274,7 +276,7 @@ Example: the reviewers `ns-1`, `ns-2` and `ns-3` get batches 7, 8 and 9. Before 
 2. The human runs `npm run review:set -- <batch file>` once for each file (3 runs).
 3. The admin runs `docker exec -i <api container> othertongue-api review load < <set file>` once for each set (3 runs). Each load assigns its set to the role ID of its `**Reviewer:**` line (section 2, step 3).
 4. The admin runs `review export create > <file outside the repository>` one time. The export holds the answers of the 3 sets.
-5. The human runs `npm run review:apply -- <export file>` and reads the result. Then the human runs it again with `--write` (rule P7). This one run fills the 3 files. The human commits them in one answers PR.
+5. The human runs `npm run review:apply -- <export file>` and reads the result. Then the human runs it again with `--write` (rule P7). The second run, with `--write`, fills the 3 files. The human commits them in one answers PR.
 6. After that PR merges, a linguist PR adds evidence. The admin runs `review export applied <export id> --date <merge date>` one time.
 
 ### Options not chosen
@@ -291,4 +293,4 @@ Example: the reviewers `ns-1`, `ns-2` and `ns-3` get batches 7, 8 and 9. Before 
 
 - **Good:** More reviewers share the work, and the proof rules of ADR-0008 do not change. No code, schema or spec changes.
 - **Bad:** No row gets a second answer in v1, so no other reviewer checks an answer. The admin runs one `review load` for each reviewer.
-- **Follow-up:** bead OtherTongue-fx8t.51 (linguist guide for the split), bead OtherTongue-fx8t.53 (credit and notice, the start gate), bead OtherTongue-fx8t.27 (round guide: a round with several reviewers) and bead OtherTongue-fx8t.56 (overlap ADR). Beads OtherTongue-fx8t.50 and OtherTongue-fx8t.52 wait for the overlap ADR.
+- **Follow-up:** Bead OtherTongue-fx8t.51 writes the linguist guide for the split. Bead OtherTongue-fx8t.53 adds the credit and the notice (the start gate). Bead OtherTongue-fx8t.27 adds a round with several reviewers to the round guide. Bead OtherTongue-fx8t.56 is the overlap ADR. Beads OtherTongue-fx8t.50 and OtherTongue-fx8t.52 wait for the overlap ADR.

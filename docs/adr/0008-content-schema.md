@@ -689,15 +689,15 @@ The validator checks this form for each answer cell that a PR fills in a row wit
 
 **Rule P10. Email.** The email tools of [docs/review-email.md](../review-email.md) accept portal tables. `review:email` shows the choices as numbered options. A row stays open until the first reply that the human applies, from email or from the portal. Each tool lists an answer for a row that is already filled and does not write it.
 
-### Amendment 3: `verification.reviewer` with several reviewers (bead OtherTongue-fx8t.49)
+### Amendment 3: `verification.reviewer` with several reviewers (additive, bead OtherTongue-fx8t.49)
 
-[ADR-0016](0016-native-speaker-review-portal.md) Amendment 1 splits the rows of a round between several native speaker reviewers, with one batch file for each reviewer (rule P9 does not change). So the evidence of one record can have more than one `reviewer`. This amendment says which role ID `verification.reviewer` holds. The schema, the validator and `schema_version` do not change.
+[ADR-0016](0016-native-speaker-review-portal.md) Amendment 1 splits the rows of a round between several native speaker reviewers. Each reviewer gets one batch file (rule P9 does not change). So the evidence of one record can have more than one `reviewer`. This amendment says which role ID `verification.reviewer` holds. The schema, the validator and `schema_version` do not change.
 
 1. For `native-verified`, `verification.reviewer` is the role ID of one native speaker whose evidence the record cites. This replaces "the native speaker role that gave the answers" in the field table of section 10.
-2. If the evidence items of the record have more than one `reviewer` at the promotion, it is the `reviewer` of the newest item: the item with the highest `revision`. For a tie, it is the last of those items in `evidence`.
+2. If the evidence items of the record have more than one `reviewer` at the promotion, it is the `reviewer` of the newest item. The newest item is the item with the highest `revision`. For a tie, it is the last of those items in `evidence`.
 3. The maintainer writes it in the promotion PR (change rule 8). While the state stays `native-verified`, it does not change (change rule 5), also when a later PR adds evidence of another reviewer.
 4. `evidence[].reviewer` gives the credit for each answer. It already must equal the `**Reviewer:**` line (evidence item table and rule P9).
-5. The validator does not check rules 1 and 2. It checks only that the role is of kind `native-speaker` for the record's language (rule 1 of "Rules for `native-verified`"). The human checks rules 1 and 2 at merge, with list 5 of the verification report.
+5. The validator does not check points 1 and 2 of this amendment. It checks only that the role is of kind `native-speaker` for the record's language (rule 1 of "Rules for `native-verified`"). The human checks points 1 and 2 at merge. The human uses list 5 of the verification report and the record's `evidence` list in the diff. List 5 shows only the evidence item that covers each required aspect and target, not every item.
 6. This is not a breaking change (section 13, rule 5). With one reviewer, the meaning is the same as before. On 2026-12-14 no record is `native-verified`, and each evidence item and batch file on `main` has `ns-1`. So no stored value changes.
 
 ## 14. The validator
