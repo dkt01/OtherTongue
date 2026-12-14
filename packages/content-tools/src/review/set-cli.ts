@@ -20,7 +20,7 @@ function git(cwd: string, ...args: string[]): Buffer | null {
   return r.status === 0 ? r.stdout : null;
 }
 
-const line = (b: Buffer | null) => b?.toString('utf8').trim() ?? '';
+const trimmed = (b: Buffer | null) => b?.toString('utf8').trim() ?? '';
 
 interface Committed {
   root: string;
@@ -33,16 +33,16 @@ interface Committed {
 function committed(file: string): Committed | { refusal: string } {
   const dir = dirname(file);
   const name = basename(file);
-  const root = line(git(dir, 'rev-parse', '--show-toplevel'));
+  const root = trimmed(git(dir, 'rev-parse', '--show-toplevel'));
   if (root === '') return { refusal: `${file} is not in a git repository` };
-  const path = `${line(git(dir, 'rev-parse', '--show-prefix'))}${name}`;
+  const path = `${trimmed(git(dir, 'rev-parse', '--show-prefix'))}${name}`;
   if (!BATCH_PATH.test(path)) return { refusal: `${path} is not a batch file in content/review/` };
   if (git(dir, 'cat-file', '-e', `HEAD:${path}`) === null)
     return { refusal: `${path} is not in HEAD; commit it first` };
   const status = git(dir, 'status', '--porcelain', '--', name);
   if (status === null || status.length > 0)
     return { refusal: `${path} has uncommitted changes; commit them first` };
-  const commit = line(git(dir, 'log', '-1', '--format=%H', '--', name));
+  const commit = trimmed(git(dir, 'log', '-1', '--format=%H', '--', name));
   const bytes = commit === '' ? null : git(dir, 'show', `${commit}:${path}`);
   if (bytes === null) return { refusal: `git cannot read the commit of ${path}` };
   return { root, path, commit, bytes };

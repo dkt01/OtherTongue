@@ -1,10 +1,12 @@
 // Make a review set from the text of one batch file and the records that it names
 // (docs/specs/review-portal.md section 3). Pure: the command (set-cli.ts) reads git and the files.
-import { collapse, isAudio } from '../answers.ts';
+import { isAudio } from '../answers.ts';
 import { parseBatch as checkBatch } from '../batches.ts';
 import type { Example, Form, KinRule, Lexeme } from '../records.ts';
 import { newAjv } from '../schemas.ts';
+import { compareForm } from '../portal-tables.ts';
 import { parseBatch, unsupportedReason, type Batch, type BatchRow, type Block } from './batch.ts';
+import { TELUGU } from './render.ts';
 
 /** Batch files are Telugu only, and have no line for the language. */
 const LANGUAGE = 'te';
@@ -69,7 +71,6 @@ const REASON_HEADER = 'Why we ask';
 const MAX_CONTEXT = 5;
 /** The header lines of a batch file. They are for the team, not for the card. */
 const HEADER_LINE = /^\*\*(?:Date|Bead|Batch|Reviewer):\*\*/i;
-const TELUGU = /[ఀ-౿]/;
 
 /** The `register` choices of a batch file and their record values (content-batch skill). */
 const REGISTER_VALUES: ReadonlyMap<string, string> = new Map([
@@ -79,8 +80,8 @@ const REGISTER_VALUES: ReadonlyMap<string, string> = new Map([
 ]);
 
 const nfc = (s: string) => s.normalize('NFC');
-/** The compare of ADR-0008 Amendment 2, rule P3. */
-const compareForm = (s: string) => collapse(nfc(s)).toLowerCase();
+/** The compare of rule P3. A record value can be in another Unicode form than a choice. */
+const normalized = (s: string) => compareForm(nfc(s));
 const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 /** The row ID without its letter suffix: the group of the row. */
 const groupOf = (rowId: string) => rowId.replace(/[a-z]$/, '');
@@ -154,11 +155,11 @@ function contextOf(
       },
     });
   }
-  const first = out
+  const shown = out
     .sort(byId)
     .slice(0, MAX_CONTEXT)
     .map((c) => c.record);
-  return { context: first.length > 0 ? first : null };
+  return { context: shown.length > 0 ? shown : null };
 }
 
 type WithForms = (Lexeme | Example) & { forms?: Form[] };
@@ -181,6 +182,7 @@ function currentValues(record: WithForms, category: string): string[] {
         : all.flatMap((r) => ('gloss_en' in r ? (r.gloss_en ?? []) : []));
     case 'register':
       return all.flatMap((r) => r.register ?? []);
+    // For example `confirm-list`: one row asks many facts, so no one record value answers it.
     default:
       return [];
   }
@@ -195,18 +197,19 @@ function choiceWarnings(
   named: Named,
   row: { id: string; category: string; choices: string[] },
 ): string[] {
-  const choices = new Set(row.choices.map(compareForm));
+  const choices = new Set(row.choices.map(normalized));
   if (choices.size === 0 || (choices.has('yes') && choices.has('no'))) return [];
   if (row.category === 'register')
     for (const c of [...choices]) choices.add(REGISTER_VALUES.get(c) ?? c);
   const missing = (values: string[]) =>
-    values.length > 0 && !values.some((v) => choices.has(compareForm(v)));
+    values.length > 0 && !values.some((v) => choices.has(normalized(v)));
   const warn = (id: string, values: string[]) =>
     `row ${row.id}: the current ${row.category} value "${[...new Set(values)].join('", "')}" of ${id} is not one of the choices (rule P3)`;
 
   const found: (Lexeme | Example)[] = [...named.lexemes, ...named.examples];
   if (row.category === 'kin') {
-    // One kin row names several words, so the choices need only one of them.
+    // One kin row names several words, so the choices need only one of them. With no Telugu
+    // choice (yes, no, a sentence) there is no word to compare.
     if (!row.choices.some((c) => TELUGU.test(c))) return [];
     const terms = new Set(named.kinRules.flatMap((k) => k.terms.map((t) => t.id)));
     const words = records.lexemes.flatMap((l) => [l, ...(l.forms ?? [])]);
@@ -230,8 +233,11 @@ function tableNotes(rows: BatchRow[]): Map<string, Block[]> {
   let previous = -2;
   for (const row of rows) {
     // Rows of one table are on lines that follow each other.
-    if (row.line !== previous + 1)
-      current = row.lead.filter((b) => b.kind !== 'h' && !row.chain.includes(b));
+    if (row.line !== previous + 1) {
+      // Prose before the last heading belongs to the section above, not to this table.
+      const heading = row.lead.findLastIndex((b) => b.kind === 'h');
+      current = row.lead.slice(heading + 1).filter((b) => !row.chain.includes(b));
+    }
     previous = row.line;
     notes.set(row.id, current);
   }
@@ -350,7 +356,7 @@ export function buildReviewSet(input: SetInput): SetResult {
     batch_number: checked.file.batch as string,
     reviewer: checked.file.reviewer as string,
     source: { path: input.path, sha256: input.sha256, commit: input.commit },
-    title: nfc(parseBatch(input.text).title),
+    title: nfc(batch.title),
     intro: batch.intro.filter((b) => !HEADER_LINE.test(b.text)).map(copyBlock),
     items,
   };

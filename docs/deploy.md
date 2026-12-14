@@ -760,7 +760,7 @@ Exit code 0 means success, also when nothing had to change. 1 means an error, an
 
 ### Load a review set
 
-A review set is one JSON file with the open rows of one batch file ([review portal spec](specs/review-portal.md#3-review-set-json)). The tool `npm run review:set -- <batch file>` writes it to `review-email-out/<batch>-set.json`. Bead OtherTongue-fx8t.15 adds this tool, and it does not exist yet. You load it on the Docker host. No web page loads a set. First [give the reviewer role](#give-and-remove-the-reviewer-role) to the account with the role ID of the `**Reviewer:**` line of the batch file.
+A review set is one JSON file with the open rows of one batch file ([review portal spec](specs/review-portal.md#3-review-set-json)). The tool `npm run review:set -- <batch file>` writes it to `review-email-out/<batch>-set.json`. You load it on the Docker host. No web page loads a set. First [give the reviewer role](#give-and-remove-the-reviewer-role) to the account with the role ID of the `**Reviewer:**` line of the batch file.
 
 1. Copy the set file to the Docker host.
 2. Find the name of the API container, as for an [invite code](#make-an-invite-code).

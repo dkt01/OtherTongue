@@ -215,7 +215,7 @@ export function unsupportedReason(batch: Batch): string | undefined {
   if (batch.refused.length > 0)
     return `The review tools do not handle rows of the category audio or vulgar yet (rows ${batch.refused.join(', ')}).`;
   if (batch.multiAnswer.length > 0)
-    return `A table has more than one answer column (under: ${batch.multiAnswer.join('; ')}). The email tools handle one answer column only.`;
+    return `A table has more than one answer column (under: ${batch.multiAnswer.join('; ')}). The review tools handle one answer column only.`;
   return undefined;
 }
 

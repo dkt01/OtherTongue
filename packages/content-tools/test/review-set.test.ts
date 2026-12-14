@@ -66,7 +66,8 @@ function refused(text: string, pattern: RegExp, recs?: Records): void {
 }
 
 /** A small portal batch with one table. */
-const batchOf = (rows: string, head = '**Batch:** 901') => `# Test batch
+const COLUMNS = ['#', 'Question', 'Category', 'Choices', 'Your answer'];
+const batchOf = (rows: string, head = '**Batch:** 901', columns = COLUMNS) => `# Test batch
 
 ${head}
 
@@ -74,8 +75,8 @@ ${head}
 
 ## Part A
 
-| # | Question | Category | Choices | Your answer |
-|---|---|---|---|---|
+| ${columns.join(' | ')} |
+|${columns.map(() => '---').join('|')}|
 ${rows}
 `;
 const ROW = '| B901-01 | Is it right? | meaning | yes; no | |';
@@ -195,6 +196,41 @@ describe('review set rows and text', () => {
     );
   });
 
+  it('puts a later doubtful group first, and its rows in suffix order', () => {
+    const rows = [
+      '| B901-01 | One? | | meaning | yes; no | |',
+      '| B901-02b | Two b? | | meaning | yes; no | |',
+      '| B901-03 | Three? | | meaning | yes; no | |',
+      '| B901-02a | Two a? | We are not sure. | meaning | yes; no | |',
+    ];
+    const columns = [...COLUMNS.slice(0, 2), 'Why we ask', ...COLUMNS.slice(2)];
+    const text = batchOf(rows.join('\n'), undefined, columns);
+    assert.deepEqual(
+      built(text).set.items.map((i) => i.row_id),
+      ['B901-02a', 'B901-02b', 'B901-01', 'B901-03'],
+    );
+  });
+
+  it('does not carry the prose after a table into the next section', () => {
+    const table = (id: string) =>
+      `| # | Question | Your answer |\n|---|---|---|\n| ${id} | Q? | |\n`;
+    const text = [
+      '# Old',
+      '**Batch:** 2',
+      '**Reviewer:** ns-1',
+      '## A',
+      table('B2-01'),
+      'This belongs to part A.',
+      '## B',
+      'This belongs to part B.',
+      table('B2-02'),
+    ].join('\n\n');
+    assert.deepEqual(
+      built(text).set.items[1]?.instructions.map((b) => b.text),
+      ['B', 'This belongs to part B.'],
+    );
+  });
+
   it('makes an old-style row an open question with no context', () => {
     const text = `# Old
 
@@ -286,7 +322,41 @@ describe('review set current value warnings', () => {
 
   it('skips a row with the choices yes and no', () => {
     const recs = records({ lexemes: [lexeme('te-a', { questions: ['B901-01'] })] });
-    const row = '| B901-01 | Say it? | kin | yes; only about him; no | |';
+    const row = '| B901-01 | Say it? | romanization | yes; only about him; no | |';
+    assert.deepEqual(warningsFor(row, recs), []);
+  });
+
+  it('compares the values that the category asks about, also of the forms', () => {
+    const named = { questions: ['B901-01'] };
+    const word = lexeme('te-a', {
+      ...named,
+      forms: [{ script: 'తాతలు', romanization_casual: ['thathalu'], gloss_en: ['elders'] }],
+    } as Partial<Lexeme>);
+    const sentence = example('te-ex-a', named);
+    const recs = records({ lexemes: [word], examples: [sentence] });
+    const ask = (category: string, choices: string) =>
+      warningsFor(`| B901-01 | Which? | ${category} | ${choices} | |`, recs).map(
+        (w) => /value "(.*)" of (\S+)/.exec(w)?.slice(1) ?? w,
+      );
+    const lexemeAs = (values: string) => [values, 'te-a'];
+    const exampleAs = (value: string) => [value, 'te-ex-a'];
+
+    for (const category of ['script', 'phrase', 'forms']) {
+      assert.deepEqual(ask(category, 'x; y'), [lexemeAs('తాతయ్య", "తాతలు'), exampleAs('మా తాతయ్య.')]);
+      assert.deepEqual(ask(category, 'తాతలు; మా తాతయ్య.'), [], category);
+    }
+    assert.deepEqual(ask('meaning', 'x; y'), [
+      lexemeAs('grandfather", "elders'),
+      exampleAs('My grandfather.'),
+    ]);
+    assert.deepEqual(ask('meaning', 'Elders; my  grandfather.'), []);
+    assert.deepEqual(ask('romanization', 'thathalu; maa thathayya'), []);
+    assert.deepEqual(ask('confirm-list', 'x; y'), []);
+  });
+
+  it('skips a kin row with no Telugu choice', () => {
+    const recs = records({ lexemes: [lexeme('te-a', { questions: ['B901-01'] })] });
+    const row = '| B901-01 | Which? | kin | elder brother; younger brother | |';
     assert.deepEqual(warningsFor(row, recs), []);
   });
 
@@ -337,6 +407,23 @@ describe('review set refusals', () => {
 
   it('refuses a row that it cannot read, and does not drop it', () => {
     refused(batchOf(`${ROW}\n| B901-02 | Q? | meaning | yes; no | `), /B901-02/);
+  });
+
+  it('refuses an old-style row with an extra cell, which the validator accepts', () => {
+    const text = `# Old
+
+**Batch:** 2
+
+**Reviewer:** ns-1
+
+## A
+
+| # | Question | Your answer |
+|---|---|---|
+| B2-01 | One? | |
+| B2-02 | Two? | | extra |
+`;
+    refused(text, /cannot read the table row of B2-02 /);
   });
 
   it('refuses a context record with the register vulgar', () => {
@@ -426,6 +513,29 @@ describe('review:set command', () => {
     writeFileSync(untracked, FIXTURE);
     assert.match(run(untracked).stderr, /not in HEAD/);
     assert.match(run(join(dir, 'content/te/language.json')).stderr, /not a batch file/);
+  });
+
+  it('warns for a commit that is not on origin/main and for changed content', () => {
+    const { dir, file } = repo(FIXTURE);
+    const notOnMain = /is not on origin\/main/;
+    const changed = /content\/ has uncommitted changes/;
+    git(dir, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    const clean = run(file);
+    assert.equal(clean.status, 0, clean.stderr);
+    assert.doesNotMatch(clean.stderr, notOnMain);
+    assert.doesNotMatch(clean.stderr, changed);
+
+    // Another batch file does not give context, so it gives no warning.
+    writeFileSync(join(dir, 'content/review/2026-12-13-new.md'), FIXTURE);
+    assert.doesNotMatch(run(file).stderr, changed);
+
+    writeFileSync(file, `${FIXTURE}\nMore.\n`);
+    git(dir, 'commit', '-q', '-am', 'edit the batch');
+    writeFileSync(join(dir, 'content/te/language.json'), '{ }');
+    const r = run(file);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, notOnMain);
+    assert.match(r.stderr, changed);
   });
 
   it('gives the usage with no file', () => {
