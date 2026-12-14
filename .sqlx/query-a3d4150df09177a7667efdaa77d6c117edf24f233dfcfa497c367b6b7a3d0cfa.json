@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE review_comments SET export_id = NULL WHERE export_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a3d4150df09177a7667efdaa77d6c117edf24f233dfcfa497c367b6b7a3d0cfa"
+}

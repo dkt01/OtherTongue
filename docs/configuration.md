@@ -46,7 +46,7 @@ Some names are not settings, for example `CI` and `PATH`. The `NOT_SETTINGS` set
 
 The API reads its settings once, at start (`apps/api/src/config.rs`). A wrong value stops the start, and the error names the variable. The API image sets `OT_API_ADDR=0.0.0.0:8080` and `OT_LOG_FORMAT=json`.
 
-The admin commands [`invite create`](deploy.md#make-an-invite-code) and [`reviewer grant` and `reviewer revoke`](deploy.md#give-and-remove-the-reviewer-role), and [`review load` and `review assign`](deploy.md#load-a-review-set), are subcommands of the API. They read only `OT_DATABASE_URL_FILE` and `OT_LOG_FORMAT` from this page, and `RUST_LOG`. `reviewer grant` also reads `OT_REVIEWER_CONTACT_EMAIL`.
+The admin commands [`invite create`](deploy.md#make-an-invite-code) and [`reviewer grant` and `reviewer revoke`](deploy.md#give-and-remove-the-reviewer-role), and [`review load` and `review assign`](deploy.md#load-a-review-set), and [`review set close`, `review export` and `review purge`](deploy.md#export-close-and-purge-a-review), are subcommands of the API. They read only `OT_DATABASE_URL_FILE` and `OT_LOG_FORMAT` from this page, and `RUST_LOG`. `reviewer grant` also reads `OT_REVIEWER_CONTACT_EMAIL`.
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|

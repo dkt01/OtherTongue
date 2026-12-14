@@ -10,6 +10,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
+use common::review::{read_json, schema};
 use othertongue_api::cli::{self, ReviewCommandError};
 use othertongue_api::review::reviewers::{self, RoleId};
 use othertongue_api::review::sets::SetsError;
@@ -22,10 +23,6 @@ fn repository(path: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .join(path)
-}
-
-fn read_json(path: &str) -> Value {
-    serde_json::from_slice(&std::fs::read(repository(path)).unwrap()).unwrap()
 }
 
 /// The bytes of the set example.
@@ -87,23 +84,6 @@ fn audit_row(event: &str, role_id: &str, rows: Option<i32>) -> AuditRow {
         Some(role_id.to_owned()),
         rows,
     )
-}
-
-/// A validator of one of the two review schemas. The export schema refers to
-/// the set schema.
-fn schema(name: &str) -> jsonschema::Validator {
-    let registry = jsonschema::Registry::new()
-        .add(
-            "review-set.json",
-            read_json("content/schema/review/v1/review-set.json"),
-        )
-        .unwrap()
-        .prepare()
-        .unwrap();
-    jsonschema::options()
-        .with_registry(&registry)
-        .build(&read_json(&format!("content/schema/review/v1/{name}.json")))
-        .unwrap()
 }
 
 #[test]

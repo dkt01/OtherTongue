@@ -7,17 +7,22 @@ use std::io::{Read, Write};
 
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use crate::auth::email::Email;
 use crate::auth::invite::{self, CreateInviteError, ValidDays};
+use crate::review::exports::{self, Applied, ExportError};
 use crate::review::file::{self, FileError};
+use crate::review::purge;
 use crate::review::reviewers::{self, Change, ReviewerError, RoleId};
 use crate::review::sets::{self, SetsError};
 
 /// Printed after a wrong argument.
 pub const USAGE: &str = "usage: othertongue-api [invite create [--days <1 to 90>] \
     | reviewer grant <username> <role ID> [--rebind] | reviewer revoke <username> \
-    | review load < <set file> | review assign <batch> <role ID>]";
+    | review load < <set file> | review assign <batch> <role ID> | review set close <batch> \
+    | review export create | review export void <export ID> \
+    | review export applied <export ID> --date <YYYY-MM-DD> | review purge [--dry-run]]";
 
 /// What the binary does.
 #[derive(Clone, PartialEq, Eq)]
@@ -52,6 +57,69 @@ pub enum Command {
         /// The role ID, not checked yet.
         role_id: String,
     },
+    /// Stop new answers for a set.
+    ReviewSetClose {
+        /// The batch number, not checked yet.
+        batch: String,
+    },
+    /// Claim and print the answers that no export holds.
+    ReviewExportCreate,
+    /// Release the rows of an export.
+    ReviewExportVoid {
+        /// The export.
+        id: Uuid,
+    },
+    /// Record the merge date of the answers of an export.
+    ReviewExportApplied {
+        /// The export.
+        id: Uuid,
+        /// The date, `YYYY-MM-DD`.
+        date: MergeDate,
+    },
+    /// Delete the rows that are past their retention time.
+    ReviewPurge {
+        /// Count the rows and delete none.
+        dry_run: bool,
+    },
+}
+
+/// A date of the calendar in the form `YYYY-MM-DD`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MergeDate(String);
+
+impl MergeDate {
+    /// `None` when `text` is not such a date.
+    pub fn parse(text: &str) -> Option<Self> {
+        let bytes = text.as_bytes();
+        let form = bytes.len() == 10
+            && bytes.iter().enumerate().all(|(at, byte)| match at {
+                4 | 7 => *byte == b'-',
+                _ => byte.is_ascii_digit(),
+            });
+        if !form {
+            return None;
+        }
+        let number = |range| {
+            text.get(range)
+                .and_then(|part: &str| part.parse::<u32>().ok())
+        };
+        let (year, month, day) = (number(0..4)?, number(5..7)?, number(8..10)?);
+        let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+        let days = match month {
+            1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+            4 | 6 | 9 | 11 => 30,
+            2 if leap => 29,
+            2 => 28,
+            _ => return None,
+        };
+        // The database has no year 0.
+        (year >= 1 && (1..=days).contains(&day)).then(|| Self(text.to_owned()))
+    }
+
+    /// The date as the operator wrote it.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 /// A username is personal data, so `Debug` hides the arguments of the reviewer
@@ -67,6 +135,13 @@ impl std::fmt::Debug for Command {
             Self::ReviewAssign { batch, role_id } => {
                 write!(f, "ReviewAssign({batch:?}, {role_id:?})")
             }
+            Self::ReviewSetClose { batch } => write!(f, "ReviewSetClose({batch:?})"),
+            Self::ReviewExportCreate => f.write_str("ReviewExportCreate"),
+            Self::ReviewExportVoid { id } => write!(f, "ReviewExportVoid({id})"),
+            Self::ReviewExportApplied { id, date } => {
+                write!(f, "ReviewExportApplied({id}, {date:?})")
+            }
+            Self::ReviewPurge { dry_run } => write!(f, "ReviewPurge({dry_run})"),
         }
     }
 }
@@ -108,8 +183,23 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, UsageE
                 role_id: role_id.to_owned(),
             })
         }
+        ["review", "set", "close", batch] if !is_option(batch) => Ok(Command::ReviewSetClose {
+            batch: batch.to_owned(),
+        }),
+        ["review", "export", "create"] => Ok(Command::ReviewExportCreate),
+        ["review", "export", "void", id] => Ok(Command::ReviewExportVoid { id: export_id(id)? }),
+        ["review", "export", "applied", id, "--date", date] => Ok(Command::ReviewExportApplied {
+            id: export_id(id)?,
+            date: MergeDate::parse(date).ok_or(UsageError)?,
+        }),
+        ["review", "purge"] => Ok(Command::ReviewPurge { dry_run: false }),
+        ["review", "purge", "--dry-run"] => Ok(Command::ReviewPurge { dry_run: true }),
         _ => Err(UsageError),
     }
+}
+
+fn export_id(argument: &str) -> Result<Uuid, UsageError> {
+    Uuid::try_parse(argument).map_err(|_| UsageError)
 }
 
 /// No username and no role ID starts with `-`, so such an argument is a mistake.
@@ -251,6 +341,89 @@ pub async fn assign_reviewer(
     })
 }
 
+/// Close a set. Returns the message for the operator.
+pub async fn close_set(pool: &PgPool, batch: &str) -> Result<String, SetsError> {
+    Ok(match sets::close(pool, batch).await? {
+        sets::SetChange::Stored => format!("Closed batch {batch}: it takes no more answers."),
+        sets::SetChange::Unchanged => format!("Nothing changed: batch {batch} is closed."),
+    })
+}
+
+/// Why `review export create` failed.
+#[derive(Debug, thiserror::Error)]
+pub enum CreateExportError {
+    /// No export was made.
+    #[error(transparent)]
+    Export(#[from] ExportError),
+    /// The export is stored, but the operator did not get it.
+    #[error(
+        "The export exists but was not printed. Run review export void {id}, then export again. ({error})"
+    )]
+    NotPrinted {
+        /// The export.
+        id: Uuid,
+        /// Why standard output failed.
+        error: std::io::Error,
+    },
+}
+
+/// Make an export and write its JSON, and nothing else, to `out`. Returns the
+/// message for the operator.
+pub async fn create_export(
+    pool: &PgPool,
+    out: &mut impl Write,
+) -> Result<String, CreateExportError> {
+    let Some(export) = exports::create(pool).await? else {
+        return Ok("Nothing to export.".to_owned());
+    };
+    out.write_all(export.body.as_bytes())
+        .and_then(|()| out.flush())
+        .map_err(|error| CreateExportError::NotPrinted {
+            id: export.id,
+            error,
+        })?;
+    Ok(format!(
+        "Export {}: SHA-256 {}, {} answers, {} comments.",
+        export.id, export.sha256, export.answers, export.comments
+    ))
+}
+
+/// Release the rows of an export. Returns the message for the operator.
+pub async fn void_export(pool: &PgPool, id: Uuid) -> Result<String, ExportError> {
+    Ok(match exports::void(pool, id).await? {
+        Some(rows) => {
+            format!("Voided export {id}: {rows} rows are free. Delete the export file now.")
+        }
+        None => format!("Nothing changed: export {id} is voided. Delete the export file now."),
+    })
+}
+
+/// Record the merge date of an export. Returns the message for the operator.
+pub async fn apply_export(
+    pool: &PgPool,
+    id: Uuid,
+    date: &MergeDate,
+) -> Result<String, ExportError> {
+    let date = date.as_str();
+    Ok(match exports::applied(pool, id, date).await? {
+        Applied::Marked => format!("Marked export {id} applied on {date}."),
+        Applied::Unchanged => format!("Nothing changed: export {id} is applied on {date}."),
+        Applied::Redated { old } => {
+            format!("Changed the applied date of export {id} from {old} to {date}.")
+        }
+    })
+}
+
+/// Run the retention rules. Returns one line for each rule.
+pub async fn purge_review(pool: &PgPool, dry_run: bool) -> Result<String, SetsError> {
+    let purged = purge::purge(pool, dry_run).await?;
+    Ok(if dry_run {
+        format!("{purged}\nDry run: nothing was deleted.")
+    } else {
+        purged.to_string()
+    })
+}
+
 /// Why `invite create` failed.
 #[derive(Debug, thiserror::Error)]
 pub enum InviteCommandError {
@@ -338,6 +511,26 @@ mod tests {
             &["review", "assign", "900", "ns-1", "extra"],
             &["review", "assign", "--batch", "900"],
             &["review", "assign", "900", "--rebind"],
+            &["review", "set"],
+            &["review", "set", "close"],
+            &["review", "set", "close", "--all"],
+            &["review", "set", "close", "900", "901"],
+            &["review", "export"],
+            &["review", "export", "get"],
+            &["review", "export", "create", "extra"],
+            &["review", "export", "void"],
+            &["review", "export", "void", "900"],
+            &["review", "export", "applied", ID],
+            &["review", "export", "applied", ID, "2026-12-14"],
+            &["review", "export", "applied", ID, "--date"],
+            &["review", "export", "applied", ID, "--date", "2026-12-1"],
+            &["review", "export", "applied", ID, "--date", "2026-02-29"],
+            &["review", "export", "applied", ID, "--date", "2026-13-01"],
+            &["review", "export", "applied", ID, "--date", "0000-01-01"],
+            &["review", "export", "applied", ID, "--date", "+026-01-01"],
+            &["review", "export", "applied", "x", "--date", "2026-12-14"],
+            &["review", "purge", "--before", "2026-12-14"],
+            &["review", "purge", "--dry-run", "extra"],
         ] {
             assert_eq!(run(args), Err(UsageError), "{args:?}");
         }
@@ -375,6 +568,45 @@ mod tests {
                 batch: "900".to_owned(),
                 role_id: "ns-2".to_owned(),
             })
+        );
+    }
+
+    const ID: &str = "3f1c2b6e-8a4d-4c1e-9b7a-2d5e6f708192";
+
+    #[test]
+    fn the_export_commands_take_their_arguments() {
+        let id: Uuid = ID.parse().unwrap();
+        assert_eq!(
+            run(&["review", "set", "close", "900"]),
+            Ok(Command::ReviewSetClose {
+                batch: "900".to_owned()
+            })
+        );
+        assert_eq!(
+            run(&["review", "export", "create"]),
+            Ok(Command::ReviewExportCreate)
+        );
+        assert_eq!(
+            run(&["review", "export", "void", ID]),
+            Ok(Command::ReviewExportVoid { id })
+        );
+        for date in ["2026-12-14", "2028-02-29", "2000-02-29"] {
+            assert_eq!(
+                run(&["review", "export", "applied", ID, "--date", date]),
+                Ok(Command::ReviewExportApplied {
+                    id,
+                    date: MergeDate::parse(date).unwrap(),
+                })
+            );
+        }
+        assert_eq!(MergeDate::parse("2100-02-29"), None);
+        assert_eq!(
+            run(&["review", "purge"]),
+            Ok(Command::ReviewPurge { dry_run: false })
+        );
+        assert_eq!(
+            run(&["review", "purge", "--dry-run"]),
+            Ok(Command::ReviewPurge { dry_run: true })
         );
     }
 

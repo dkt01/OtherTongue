@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id FROM review_assignments s JOIN review_sets r ON r.id = s.set_id\n             WHERE r.batch_number = $1\n             ORDER BY s.id\n             FOR UPDATE OF s",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "review_assignments",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "7c2d1fe69e2b05aa7f791904aede058f23d4bf161af92b8fb60f038b2e7b7ed4"
+}

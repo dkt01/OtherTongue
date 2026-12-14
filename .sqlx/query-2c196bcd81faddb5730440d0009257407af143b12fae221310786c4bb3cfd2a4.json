@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM review_audit_events WHERE created_at + interval '90 days' <= now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "2c196bcd81faddb5730440d0009257407af143b12fae221310786c4bb3cfd2a4"
+}

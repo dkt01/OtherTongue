@@ -726,9 +726,9 @@ othertongue-api review set close <batch>
 5. In one transaction: insert the set, the items and one assignment for that user and role ID. Write the event.
 6. Print the batch number, the item count and the role ID.
 
-**`review assign`** (bead fx8t.18): the profile of the role ID must have a user with the `reviewer` role. If the set already has an assignment for the role ID, change nothing. Otherwise insert it. Only the answers of the `**Reviewer:**` role ID fill cells (rule P9).
+**`review assign`** (bead fx8t.18): the profile of the role ID must have a user with the `reviewer` role. If the set already has an assignment for the role ID, change nothing, also when the set is closed. Otherwise, a closed set exits 1, and an open set gets the new assignment. The command locks the set row. Only the answers of the `**Reviewer:**` role ID fill cells (rule P9).
 
-**`review set close`** (bead fx8t.21): lock the assignment rows of the set in `id` order. Set `closed_at = now()` if it is null. A closed set does not change. After the close, the answer and comment routes give `409 set_closed`. The next export still takes the unexported rows of the set (ADR-0016 section 4, rule 10). Run `review purge` before the close (section 10.3, rule 3).
+**`review set close`** (bead fx8t.21): lock the assignment rows of the set in `id` order. Then lock the set row. If `review assign` added an assignment before that lock, release all locks and start again. Set `closed_at = now()` if it is null. A closed set does not change. After the close, the answer and comment routes give `409 set_closed`. The next export still takes the unexported rows of the set (ADR-0016 section 4, rule 10). Run `review purge` before the close (section 10.3, rule 3).
 
 ### 9.4 Exports (bead OtherTongue-fx8t.21)
 
@@ -846,7 +846,7 @@ WHERE a.seq = n.seq AND a.assignment_id = s.id AND s.set_id = t.id
 DELETE FROM review_audit_events WHERE created_at + interval '90 days' <= now();
 ```
 
-Then the command writes the `review_purged` event with the sum of the deleted rows, and commits.
+Then the command writes the `review_purged` event with the sum of the deleted rows, and commits. A run that deletes no row writes no event (section 9.1, rule 5).
 
 ### 10.3 Replaced versions in an open set
 

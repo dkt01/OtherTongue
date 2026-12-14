@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO review_exported_marks (assignment_id, item_id, export_id)\n         SELECT pair.assignment_id, pair.item_id, $3\n         FROM unnest($1::uuid[], $2::uuid[]) AS pair (assignment_id, item_id)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f0d6135784cc82d9e67ebcae0a56b8b3a3ba1066eb8b3b3c08c88da5c84797ed"
+}

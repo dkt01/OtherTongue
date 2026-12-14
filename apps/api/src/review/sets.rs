@@ -1,6 +1,6 @@
-//! Review sets and their assignments: the admin commands `review load` and
-//! `review assign` (`docs/specs/review-portal.md` sections 1.3 and 9.3). No
-//! HTTP route does this work.
+//! Review sets and their assignments: the admin commands `review load`,
+//! `review assign` and `review set close` (`docs/specs/review-portal.md`
+//! sections 1.3 and 9.3). No HTTP route does this work.
 
 use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
@@ -247,4 +247,58 @@ pub async fn assign(
     };
     audit::commit_with_event(tx, event).await?;
     Ok(SetChange::Stored)
+}
+
+/// Close the set of `batch_number`: its reviewers can save no more answers and
+/// comments. A closed set does not change.
+///
+/// The assignment rows are locked before the set row (section 2.1, rule 9), so
+/// a write of a reviewer is done before the close, or it waits and then sees it.
+/// `review assign` locks the set row only. If it adds a reviewer while this
+/// command takes its locks, the command releases them all and starts again.
+pub async fn close(pool: &PgPool, batch_number: &str) -> Result<SetChange, SetsError> {
+    loop {
+        let mut tx = pool.begin().await?;
+        let locked = sqlx::query_scalar!(
+            "SELECT s.id FROM review_assignments s JOIN review_sets r ON r.id = s.set_id
+             WHERE r.batch_number = $1
+             ORDER BY s.id
+             FOR UPDATE OF s",
+            batch_number,
+        )
+        .fetch_all(&mut *tx)
+        .await?;
+        let set_id = sqlx::query_scalar!(
+            "SELECT id FROM review_sets WHERE batch_number = $1 FOR UPDATE",
+            batch_number,
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(SetsError::UnknownBatch)?;
+        // With the set row locked, no assignment can come.
+        let missed = sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM review_assignments
+                   WHERE set_id = $1 AND id <> ALL($2)) AS "exists!""#,
+            set_id,
+            &locked,
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        if missed {
+            tx.rollback().await?;
+            continue;
+        }
+        let closed = sqlx::query!(
+            "UPDATE review_sets SET closed_at = now() WHERE id = $1 AND closed_at IS NULL",
+            set_id,
+        )
+        .execute(&mut *tx)
+        .await?;
+        if closed.rows_affected() == 0 {
+            tx.rollback().await?;
+            return Ok(SetChange::Unchanged);
+        }
+        audit::commit_with_event(tx, Event::SetClosed { batch_number }).await?;
+        return Ok(SetChange::Stored);
+    }
 }

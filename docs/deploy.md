@@ -783,6 +783,45 @@ Each batch file goes into the portal once. The same file again changes nothing. 
 
 Exit codes are as for the [reviewer commands](#give-and-remove-the-reviewer-role). Each change writes one log line, `review_set_loaded` or `review_assigned`, which shows in your terminal. The event also goes to the table `review_audit_events` in the database. It holds the batch number and the role ID, and no account ID.
 
+### Export, close and purge a review
+
+The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full rules of these commands. Find the name of the API container, as for an [invite code](#make-an-invite-code). The apply tool `npm run review:apply` reads an export file (bead OtherTongue-fx8t.16).
+
+1. Export the answers and comments that no earlier export holds. Run the command in a POSIX shell. Use a new file name each time, outside every git work tree. The file holds answer text, so `umask 077` lets only you read it.
+
+   ```sh
+   (umask 077; docker exec <api container> /usr/local/bin/othertongue-api review export create > <file outside the repository>)
+   ```
+
+   The command prints the export ID, the SHA-256 and the number of entries in your terminal. Write down the export ID: it is also the field `export_id` of the file. When there is nothing to export, the command says so and writes nothing to the file. Delete that empty file. After an export, the reviewer can add only a comment to an exported item.
+
+2. If the file is lost or wrong, and you did not apply it, release its rows. The next export takes them again. Delete the old file.
+
+   ```sh
+   docker exec <api container> /usr/local/bin/othertongue-api review export void <export ID>
+   ```
+
+3. When the answers PR of an export merges, record the merge date as you read it. The 90 days of its rows start on that date. A wrong date: run the command again with the right one. The date must be from 1 day before the export to 1 day after today (UTC). Then delete the export file.
+
+   ```sh
+   docker exec <api container> /usr/local/bin/othertongue-api review export applied <export ID> --date <YYYY-MM-DD>
+   ```
+
+4. Delete the rows that are past their retention time ([retention rules](specs/review-portal.md#10-retention)). `--dry-run` shows the number of rows of each rule and deletes nothing. No timer runs this command, so run it regularly. Also run it right before you close a set.
+
+   ```sh
+   docker exec <api container> /usr/local/bin/othertongue-api review purge --dry-run
+   docker exec <api container> /usr/local/bin/othertongue-api review purge
+   ```
+
+5. Close a set when it must take no more answers and comments. No command opens it again. The next export still takes its rows. `<batch>` is the batch number.
+
+   ```sh
+   docker exec <api container> /usr/local/bin/othertongue-api review set close <batch>
+   ```
+
+Exit codes are as for the [reviewer commands](#give-and-remove-the-reviewer-role). Only `review export create` writes to standard output. Each change writes one log line and one row of `review_audit_events`, with no answer text and no account ID.
+
 ## Minimum app build
 
 `OT_MIN_APP_BUILD` is the oldest app build that the API accepts ([ADR-0015](adr/0015-api-versioning.md) section 4). A request from a lower build gets `400 update_required`, and the app will show "Update needed" (bead OtherTongue-uei.70). If the variable is not set, the API accepts every build. Raise it only to force users off a build that you cannot support. The format and the check are in [configuration.md](configuration.md#api) and [App build check](building.md#app-build-check).

@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT state, to_char(applied_on, 'YYYY-MM-DD') AS applied_on,\n               ($2::text)::date BETWEEN (created_at AT TIME ZONE 'UTC')::date - 1\n                   AND (now() AT TIME ZONE 'UTC')::date + 1 AS \"in_range!\"\n           FROM review_exports WHERE id = $1 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_exports",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "applied_on",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "in_range!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "be03b351bbbbdb2cac06368f566d929045d7ab2982776075f060edb1cecbbdb3"
+}
