@@ -192,6 +192,49 @@ The [sync routes](specs/sync.md) also have rate limits and an event quota. They 
 
 A handler that panics returns `500 internal`. The log has the source location of the panic. It does not have the panic message, because the message can quote input.
 
+## API contract check
+
+CI fails a pull request that breaks the API contract inside a path prefix such as `/api/v1`. [ADR-0015](adr/0015-api-versioning.md) section 2 says which changes are breaking. The job `Rust checks (fmt, clippy, API)` does the check on pull requests only, with [oasdiff](https://github.com/oasdiff/oasdiff).
+
+The check compares two OpenAPI documents:
+
+| Document | Source |
+|---|---|
+| Old | `packages/api-client/openapi.json` at the base commit (the first parent of the merge commit). CI of the base branch showed that it is the document that the base API serves. |
+| New | `GET /api/openapi.json` of the API of the pull request. |
+
+For a stacked pull request, the base is the branch of the pull request below it.
+
+To run the check on your machine:
+
+1. Install oasdiff. Use the version of `OASDIFF_VERSION` in [`ci.yml`](../.github/workflows/ci.yml), from its [release page](https://github.com/oasdiff/oasdiff/releases). Put `oasdiff` on `PATH`.
+2. Write the changed document to `packages/api-client/openapi.json` ([API client](#api-client)).
+3. Run these commands in Git Bash or a Linux shell:
+
+```bash
+git show origin/main:packages/api-client/openapi.json > ../base-openapi.json
+node scripts/api-contract.mjs ../base-openapi.json packages/api-client/openapi.json
+npm run test:api-contract
+```
+
+The last command runs the fixture tests of the check. `npm test` does not run them, because they need oasdiff.
+
+The command prints one line for each breaking change. To correct a failure, add a new path or field and keep the old one. A new prefix (`/api/v2`) is not checked against the old one.
+
+oasdiff does not count some changes of ADR-0015 as breaking. `scripts/api-contract-levels.txt` raises them to errors. A new `5xx` status is not breaking.
+
+The OpenAPI document does not hold these changes, so the check cannot see them. A reviewer must find them:
+
+- A new unit or meaning with the same type.
+- A new or changed error code under a status that the path already has. The codes are only in the description text.
+- A request type that starts to reject unknown fields.
+
+The only breaking change that can merge inside a prefix is a security fix that the human approves on the pull request (ADR-0015 section 2, rule 8):
+
+1. Copy each printed line of the change into `scripts/api-contract-accepted.txt`, in the same pull request.
+2. Record the approval of the human on the pull request.
+3. Remove the lines in a later pull request, after this one merges.
+
 ## Check and test
 
 In a new worktree, run `npm ci` before the gates. The JavaScript checks need
@@ -1072,6 +1115,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | `cargo fmt`, `cargo clippy` | Yes (when `.rs` files change) | `Rust checks (fmt, clippy, API)` |
 | `cargo test` | No | `Rust tests` |
 | Migrations apply and revert, `cargo sqlx prepare --check`, API start, OpenAPI document, TypeScript client generation, type check and comparison with the committed client | No | `Rust checks (fmt, clippy, API)` (with a PostgreSQL service) |
+| [API contract check](#api-contract-check) against the base commit, and its fixture tests (`npm run test:api-contract`) | No | `Rust checks (fmt, clippy, API)` (pull requests only) |
 | Mail tests against Mailpit | No | `Rust tests` (with PostgreSQL and Mailpit services) |
 | Rust dependency licences and advisories (`cargo-deny`) | No | `Rust dependencies (cargo-deny)` |
 | Prettier, ESLint | Yes (staged files on commit; all files with `--all-files`) | `Web checks (format, lint, check, build)` |

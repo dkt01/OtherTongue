@@ -28,6 +28,7 @@
     "test:infra": "node --test infra/dns/updater.test.mjs infra/acme/renew-cert.test.mjs infra/backup/backup.test.mjs infra/audio-mirror/mirror.test.mjs",
     "test:config": "node --test scripts/check-config-docs.test.mjs",
     "test:release": "node --test scripts/release.test.mjs",
+    "test:api-contract": "node --test scripts/api-contract.test.mjs",
     "test:scripts": "node --test scripts/factory-status.test.mjs scripts/tool-debt.test.mjs scripts/ensure-apt-source.test.mjs scripts/doctor.test.mjs scripts/gate.test.mjs scripts/run-all.test.mjs scripts/bead.test.mjs",
     "build": "node scripts/gate.mjs npm run build --workspaces --if-present",
     "dev:web": "npm run dev -w apps/web",
