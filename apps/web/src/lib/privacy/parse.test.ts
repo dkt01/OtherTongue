@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import note from 'virtual:privacy-note';
 import { describe, expect, it } from 'vitest';
-import { NO_CONTACT_ADDRESS, parsePrivacyNote } from './parse';
+import { NO_CONTACT_ADDRESS } from './contact';
+import { parsePrivacyNote } from './parse';
 
 const wrap = (text: string) =>
   `# File\n\nInternal [link](x).\n\n<!-- screen-text:start -->\n\n${text}\n\n<!-- screen-text:end -->\n\nBead OtherTongue-1.\n`;
@@ -45,15 +46,16 @@ describe('parsePrivacyNote', () => {
     );
   });
 
-  it('fills the contact address', () => {
-    expect(parse('Contact address: [contact address]').blocks).toEqual([
-      { type: 'paragraph', content: [`Contact address: ${NO_CONTACT_ADDRESS}`] },
+  it('marks the place of the contact address', () => {
+    expect(parse('Contact address: [contact address]. Thanks.').blocks).toEqual([
+      { type: 'paragraph', content: ['Contact address: ', { contact: true }, '. Thanks.'] },
     ]);
   });
 
   it.each([
     ['a link', 'See [here](https://example.org).'],
     ['an unknown placeholder', 'Kept for [some time].'],
+    ['the address in bold', '**[contact address]**'],
     ['code', 'The `cookie`.'],
     ['italics', 'A *small* test.'],
     ['an underscore', 'A _small_ test.'],
@@ -99,6 +101,10 @@ describe('the Alpha 1 note', () => {
 
   it('gives the words that show when there is no contact address', () => {
     expect(file).toContain(`"${NO_CONTACT_ADDRESS}"`);
+  });
+
+  it('has one place for the contact address', () => {
+    expect(JSON.stringify(note).match(/\{"contact":true\}/g)).toHaveLength(1);
   });
 
   it('has the title and the sections in order', () => {

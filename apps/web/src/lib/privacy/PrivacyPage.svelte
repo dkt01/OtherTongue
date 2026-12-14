@@ -14,6 +14,7 @@
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
   import { updateNeeded } from '../pwa/update-needed.svelte';
   import NoteText from './NoteText.svelte';
+  import type { Inline } from './parse';
 
   let {
     focusOnShow,
@@ -28,6 +29,7 @@
   // What the person typed is in memory, and a "Reload" would lose it.
   const fromSignUp = history.state?.[FROM_SIGN_UP] === true;
   let heading: HTMLElement;
+  const isContact = (part: Inline) => typeof part !== 'string' && 'contact' in part;
 
   onMount(() => {
     document.title = `${note.title} - Other Tongue`;
@@ -65,7 +67,10 @@
         {#if block.type === 'heading'}
           <h2>{block.text}</h2>
         {:else if block.type === 'paragraph'}
-          <p><NoteText content={block.content} /></p>
+          <!-- The address arrives after the page: a screen reader then reads the whole line. -->
+          <p role={block.content.some(isContact) ? 'status' : undefined}>
+            <NoteText content={block.content} />
+          </p>
         {:else}
           <ul>
             {#each block.items as item, j (j)}
