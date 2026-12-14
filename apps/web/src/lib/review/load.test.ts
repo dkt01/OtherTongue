@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ReviewQueue } from '../api/client';
 import { UpdateNeededError } from '../pwa/update-needed.svelte';
-import { loadQueue, saveAcceptance, type SendQueue, type SendTerms } from './load';
+import {
+  loadItems,
+  loadQueue,
+  saveAcceptance,
+  type SendItems,
+  type SendQueue,
+  type SendTerms,
+} from './load';
 import { TERMS_VERSION } from './notice';
 
 const assignment = {
@@ -115,5 +122,37 @@ describe('the agree tap', () => {
 
   it('fails with no response', async () => {
     expect(await saveAcceptance(async () => ({ error: new TypeError() }))).toBe('failed');
+  });
+});
+
+describe('the items of a set', () => {
+  const set = { assignment_id: 'a1', intro: [], items: [] };
+  const itemsOf =
+    (status: number, body?: unknown): SendItems =>
+    async () =>
+      answer(status, body);
+
+  it.each([
+    ['no session', 401, { error: 'unauthenticated' }, 'signIn'],
+    ['no reviewer role', 403, { error: 'forbidden' }, 'notReviewer'],
+    ['a refused build', 400, { error: 'update_required' }, 'updateNeeded'],
+    ['another user', 404, { error: 'not_found' }, 'gone'],
+    ['a server fault', 500, undefined, 'error'],
+    ['a body of another shape', 200, 'live 1', 'error'],
+    ['another set', 200, { ...set, assignment_id: 'a2' }, 'error'],
+  ])('%s', async (_, status, body, kind) => {
+    expect(await loadItems('a1', online, itemsOf(status, body))).toEqual({ kind });
+  });
+
+  it('asks for the assignment, and gives the set', async () => {
+    const send = vi.fn(itemsOf(200, set));
+    expect(await loadItems('a1', online, send)).toEqual({ kind: 'ready', set });
+    expect(send.mock.calls[0]![0].path).toEqual({ assignment_id: 'a1' });
+  });
+
+  it('tells no connection from no answer', async () => {
+    const send: SendItems = async () => ({ error: new TypeError('Failed to fetch') });
+    expect(await loadItems('a1', offline, send)).toEqual({ kind: 'offline' });
+    expect(await loadItems('a1', online, send)).toEqual({ kind: 'error' });
   });
 });

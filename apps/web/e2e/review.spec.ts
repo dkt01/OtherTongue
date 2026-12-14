@@ -4,6 +4,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION } from './lib/account';
 import { openHome } from './lib/course';
+import { items, reviewSet, setQueue } from './lib/review-set';
 import { E2E_USER, SIGNED_OUT } from './lib/signed-in';
 
 const TERMS_VERSION = 'reviewer-terms-2026-12-11-1';
@@ -586,4 +587,358 @@ test('the app downloads no /review file before a visit, and it does not open off
   await expect(page.getByRole('alert')).toHaveText('Connect to the internet, then try again.');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await expect(page.getByText('You are offline. Review needs a connection.')).toBeVisible();
+});
+
+// The queue and the item cards (section 6, design option B), on a phone.
+test.describe('the item cards', () => {
+  test.use({ serviceWorkers: 'block', viewport: { width: 360, height: 800 } });
+
+  type Sent = { item: string; kind: string; choice: string | null; text: string | null };
+
+  /** A set of five rows on four cards. `refuse` answers the next saves with an error. */
+  async function cards(page: Page, set = reviewSet()) {
+    const api = await reviewApi(page);
+    api.queue.body = setQueue();
+    const stub = {
+      set: { status: 200, body: set as unknown },
+      sent: [] as Sent[],
+      replaces: [] as (string | null)[],
+      refuse: [] as [number, string][],
+      reads: 0,
+    };
+    await page.route('**/api/v1/review/assignments/*/items', (route) => {
+      stub.reads += 1;
+      return route.fulfill({ status: stub.set.status, json: stub.set.body });
+    });
+    await page.route('**/api/v1/review/answers/*', (route) => {
+      const body = route.request().postDataJSON();
+      const { item_id, kind, choice, text, replaces } = body;
+      stub.sent.push({ item: item_id.at(-1), kind, choice, text });
+      stub.replaces.push(replaces);
+      const [status, error] = stub.refuse.shift() ?? [201];
+      if (error) return route.fulfill({ status, json: { error } });
+      const key = route.request().url().split('/').pop()!;
+      return route.fulfill({ status, json: { client_answer_id: key, item_id, latest: true } });
+    });
+    await page.goto('/review');
+    await expect(h1(page)).toHaveText('Review queue');
+    return stub;
+  }
+
+  const card = (page: Page, at: number) =>
+    page.getByRole('button', { name: new RegExp(`Card ${at} of 4`) });
+  const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
+  const meaning = (page: Page) => page.getByRole('group', { name: /younger brother/ });
+  const context = (page: Page) => page.getByRole('region', { name: 'Context' });
+  const said = (page: Page) => page.getByRole('status').filter({ hasText: /^Card / });
+  const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+  test('opens the first card, with nothing chosen and no hint', async ({ page }) => {
+    await cards(page);
+    await expect(card(page, 1)).toHaveAttribute('aria-expanded', 'true');
+    await expect(card(page, 2)).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('radio')).toHaveCount(7);
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+    await expect(context(page).locator('.word')).toHaveText('తమ్ముడు');
+    await expect(context(page).locator('.word')).toHaveAttribute('lang', 'te');
+    await expect(context(page).getByText('thammudu, tammudu')).toHaveAttribute('lang', 'te-Latn');
+    // The card asks about the meaning and the register.
+    await expect(context(page).getByText('younger brother')).toHaveCount(0);
+    await expect(context(page).getByText('How formal now')).toHaveCount(0);
+    await expect(context(page).getByText('Example:')).toHaveCount(0);
+    await expect(page.getByText('Why we ask: Two lists give two meanings.')).toBeVisible();
+    // The name of a script card must not give the spelling away.
+    await expect(card(page, 2)).toHaveAccessibleName('Card 2 of 4 · Telugu spelling');
+    await expect(page.getByText('Not in this version of the app yet')).toBeVisible();
+  });
+
+  test('saves each part with a tap, and opens the next card', async ({ page }) => {
+    const stub = await cards(page);
+    await meaning(page).getByText('yes', { exact: true }).click();
+    await expect(said(page)).toHaveText('Card 1: part 1 answered. More context shows now.');
+    await expect(context(page).getByText('younger brother')).toBeVisible();
+    await expect(card(page, 1)).toHaveAttribute('aria-expanded', 'true');
+
+    await page.getByText('neutral', { exact: true }).click();
+    await expect(card(page, 2)).toHaveAttribute('aria-expanded', 'true');
+    await expect(card(page, 2)).toBeFocused();
+    await expect(card(page, 2)).toBeInViewport();
+    await expect(card(page, 1)).toContainText('Done');
+    await expect(said(page)).toHaveText('Card 1: answered. Card 2 of 4 is open.');
+    await expect.poll(() => stub.sent.length).toBe(2);
+    expect(stub.sent).toEqual([
+      { item: '1', kind: 'choice', choice: 'yes', text: null },
+      { item: '2', kind: 'choice', choice: 'neutral', text: null },
+    ]);
+    expect(stub.replaces).toEqual([null, null]);
+    expect(stub.reads).toBe(1);
+
+    // The answer shows when the card opens again, and a change replaces it.
+    await card(page, 1).click();
+    await expect(meaning(page).getByRole('radio', { name: 'yes' })).toBeChecked();
+    await meaning(page).getByText('no', { exact: true }).click();
+    await expect.poll(() => stub.sent.length).toBe(3);
+    expect(stub.replaces[2]).not.toBeNull();
+  });
+
+  test('sends the text of "Other" and of a part with no choices', async ({ page }) => {
+    const stub = await cards(page);
+    await card(page, 2).click();
+    await page.getByText('Other. I will write it.').click();
+    const field = page.getByLabel('Other: write it here');
+    await expect(field).not.toHaveAttribute('lang', /./);
+    await button(page, 'Send this answer').click({ force: true });
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await field.fill('?');
+    await expect(page.getByText('Write your text here.')).toBeVisible();
+    await expect(button(page, 'Send this answer')).toHaveAttribute('aria-disabled', 'true');
+    expect(stub.sent).toEqual([]);
+
+    await field.fill('తాతగారు');
+    await button(page, 'Send this answer').click();
+    await expect(card(page, 3)).toBeFocused();
+    await page.getByLabel('Your answer').fill('mava');
+    await button(page, 'Send this answer').click();
+    await expect.poll(() => stub.sent.length).toBe(2);
+    expect(stub.sent).toEqual([
+      { item: '3', kind: 'other', choice: null, text: 'తాతగారు' },
+      { item: '4', kind: 'text', choice: null, text: 'mava' },
+    ]);
+  });
+
+  test('takes back "Not sure" with Undo, and sends nothing', async ({ page }) => {
+    const stub = await cards(page);
+    await button(page, 'Not sure').click();
+    await expect(card(page, 2)).toBeFocused();
+    await expect(card(page, 1)).toContainText('Not sure');
+    await expect(said(page)).toHaveText(
+      'Card 1: not sure. Undo is available. Card 2 of 4 is open.',
+    );
+    await button(page, 'Undo card 1: Word').click();
+    await expect(card(page, 1)).toBeFocused();
+    await expect(card(page, 1)).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(0);
+    expect(stub.sent).toEqual([]);
+  });
+
+  test('sends a skip at the next action, and comes back to it at the end', async ({ page }) => {
+    const stub = await cards(page);
+    await button(page, 'Skip').click();
+    await expect(card(page, 2)).toBeFocused();
+    expect(stub.sent).toEqual([]);
+
+    await page.getByText('తాతయ్య', { exact: true }).last().click();
+    await expect.poll(() => stub.sent.length).toBe(3);
+    expect(stub.sent.map((s) => [s.item, s.kind])).toEqual([
+      ['1', 'skipped'],
+      ['2', 'skipped'],
+      ['3', 'choice'],
+    ]);
+    await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(0);
+
+    await button(page, 'Not sure').click();
+    // Card 4 has no card, so the skipped one comes back.
+    await expect(card(page, 1)).toBeFocused();
+    await expect(card(page, 1)).toContainText('Skipped');
+    await button(page, 'Not sure').click();
+    await expect(page.getByRole('heading', { name: /all the questions/ })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 2 }).last()).toHaveText(
+      'You answered all the questions that this version can show',
+    );
+  });
+
+  test('works with the keyboard alone, and no arrow key sends', async ({ page }) => {
+    const stub = await cards(page);
+    const first = meaning(page).getByRole('radio').first();
+    const tab = async (target: Locator) => {
+      for (let presses = 0; presses < 15; presses += 1) {
+        if (await target.evaluate((node) => node === document.activeElement)) return;
+        await page.keyboard.press('Tab');
+      }
+      await expect(target).toBeFocused();
+    };
+
+    await tab(first);
+    await page.keyboard.press('Space');
+    await expect(first).toBeChecked();
+    await page.keyboard.press('ArrowDown');
+    await expect(meaning(page).getByRole('radio').nth(1)).toBeChecked();
+    await expect(button(page, 'Save answer')).toBeVisible();
+    expect(stub.sent).toEqual([]);
+
+    await page.keyboard.press('Enter');
+    await expect.poll(() => stub.sent.length).toBe(1);
+    await expect(button(page, 'Save answer')).toHaveCount(0);
+
+    await tab(page.getByRole('radio').nth(3));
+    await page.keyboard.press('Space');
+    await tab(button(page, 'Save answer'));
+    await page.keyboard.press('Enter');
+    await expect(card(page, 2)).toBeFocused();
+    await expect.poll(() => stub.sent.length).toBe(2);
+
+    await page.keyboard.press('Enter');
+    await expect(card(page, 2)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('keeps "Not sure" and "Skip" in view', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 600 });
+    await cards(page);
+    await page.getByText('Other. I will write it.').last().scrollIntoViewIfNeeded();
+    await expect(button(page, 'Skip')).toBeInViewport();
+    await expect(button(page, 'Not sure')).toBeInViewport();
+  });
+
+  test('shows a closed set and a collected answer as read-only', async ({ page }) => {
+    const rows = items();
+    rows[2] = {
+      ...rows[2]!,
+      state: 'exported',
+      answer: { client_answer_id: 'k', kind: 'choice', choice: 'తాతయ్య', text: null },
+    };
+    await cards(page, reviewSet({ items: rows }));
+    await expect(card(page, 2)).toContainText('Collected');
+    await card(page, 2).click();
+    await expect(page.getByText('The admin has collected this answer.')).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'తాతయ్య', exact: true })).toBeDisabled();
+    await expect(button(page, 'Skip')).toHaveCount(0);
+  });
+
+  test('takes no answer for a closed set', async ({ page }) => {
+    await cards(page, reviewSet({ closed: true }));
+    await expect(
+      page.getByText('This question set is closed. You cannot change the answers.'),
+    ).toBeVisible();
+    await expect(radio(page, 'neutral')).toBeDisabled();
+    await expect(button(page, 'Not sure')).toHaveCount(0);
+  });
+
+  test('reads the items again after a refused choice, and forgets it', async ({ page }) => {
+    const stub = await cards(page);
+    stub.refuse.push([422, 'invalid_choice']);
+    await answer(page, 'session', 200, SESSION);
+    await meaning(page).getByText('yes', { exact: true }).click();
+    await expect.poll(() => stub.reads).toBe(2);
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+    await expect(context(page).getByText('younger brother')).toHaveCount(0);
+  });
+
+  test('keeps a text that the server did not take, at its field', async ({ page }) => {
+    const stub = await cards(page);
+    stub.refuse.push([422, 'invalid_text']);
+    await card(page, 3).click();
+    await page.getByLabel('Your answer').fill('mava');
+    await button(page, 'Send this answer').click();
+    await expect(card(page, 3)).toContainText('Check your text');
+    await card(page, 3).click();
+    await expect(page.getByLabel('Your answer')).toHaveValue('mava');
+    await expect(page.getByText('The server did not take this text.')).toBeVisible();
+    await expect(button(page, 'Send this answer')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('closes the intro, and hides romanization until the next visit too', async ({ page }) => {
+    await cards(page);
+    const intro = page.getByRole('region', { name: 'About these questions' });
+    await expect(intro).toContainText('How to answer:');
+    await intro.getByRole('button', { name: 'Close' }).click();
+    await expect(intro).toHaveCount(0);
+    await expect(card(page, 1)).toBeFocused();
+
+    await button(page, 'Show romanization').click();
+    await expect(context(page).getByText('thammudu, tammudu')).toHaveCount(0);
+    await page.reload();
+    await expect(button(page, 'Show romanization')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('answers offline, and keeps the answer on the page', async ({ page, context: browser }) => {
+    await cards(page);
+    await page.route('**/api/v1/review/answers/*', (route) => route.abort('internetdisconnected'));
+    await browser.setOffline(true);
+    await expect(page.getByText('You are offline. Review needs a connection.')).toBeVisible();
+    await button(page, 'Not sure').click();
+    await expect(card(page, 2)).toBeFocused();
+    await page.getByText('తాతయ్య', { exact: true }).click();
+    await expect(card(page, 3)).toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.otReviewOutbox!.unsent.answers)).toBe(3);
+  });
+
+  test('loads the items again when the connection comes back', async ({ page, context }) => {
+    const api = await reviewApi(page);
+    api.queue.body = setQueue();
+    let lost = true;
+    await page.route('**/api/v1/review/assignments/*/items', async (route) => {
+      if (!lost) return route.fulfill({ json: reviewSet() });
+      await context.setOffline(true);
+      return route.abort('internetdisconnected');
+    });
+    await page.goto('/review');
+    await expect(page.getByRole('heading', { level: 2, name: 'You are offline' })).toBeVisible();
+    lost = false;
+    await context.setOffline(false);
+    await expect(card(page, 1)).toBeFocused();
+  });
+
+  test('shows a load error, and an empty set', async ({ page }) => {
+    const api = await reviewApi(page);
+    api.queue.body = setQueue();
+    const next = { status: 500, body: { error: 'internal' } as unknown };
+    await page.route('**/api/v1/review/assignments/*/items', (route) =>
+      route.fulfill({ status: next.status, json: next.body }),
+    );
+    await page.goto('/review');
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'The questions did not load' }),
+    ).toBeVisible();
+    await expectNoViolations(page);
+
+    Object.assign(next, { status: 200, body: reviewSet({ items: [], intro: [] }) });
+    await button(page, 'Try again').click();
+    await expect(page.getByText('There are no questions in this set.')).toBeVisible();
+  });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`has no axe violations on a card, ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await cards(page);
+      await expect(card(page, 1)).toHaveAttribute('aria-expanded', 'true');
+      await expectNoViolations(page);
+      await button(page, 'Skip').click();
+      await card(page, 3).click();
+      await page.getByLabel('Your answer').fill('-');
+      await expectNoViolations(page);
+    });
+  }
+
+  test('opens another question set, and sends a held skip', async ({ page }) => {
+    const stub = await cards(page);
+    const second = 'a2';
+    const queue = setQueue();
+    queue.assignments.push({
+      ...queue.assignments[0]!,
+      assignment_id: second,
+      batch_number: '901',
+    });
+    await page.route('**/api/v1/review/queue', (route) => route.fulfill({ json: queue }));
+    await page.route(`**/api/v1/review/assignments/${second}/items`, (route) =>
+      route.fulfill({ json: reviewSet({ assignment_id: second, items: [], intro: [] }) }),
+    );
+    await page.reload();
+    await expect(button(page, 'Set 900')).toHaveAttribute('aria-current', 'true');
+    await button(page, 'Skip').click();
+    expect(stub.sent).toEqual([]);
+
+    await button(page, 'Set 901').click();
+    await expect(page.getByText('There are no questions in this set.')).toBeVisible();
+    await expect.poll(() => stub.sent.map((s) => s.kind)).toEqual(['skipped', 'skipped']);
+  });
+
+  test('reflows at 320 px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await cards(page);
+    await expect(card(page, 1)).toBeVisible();
+    await page.getByText('Other. I will write it.').last().click();
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(wide).toBeLessThanOrEqual(320);
+  });
 });

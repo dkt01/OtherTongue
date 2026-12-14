@@ -588,3 +588,54 @@ describe('sign-out', () => {
     expect(stub.counts.at(-1)).toBe(0);
   });
 });
+
+describe('after a new read of the items', () => {
+  it.each(['invalid_choice', 'item_exported', 'set_closed'])(
+    'forgets an answer that was refused with %s',
+    async (code) => {
+      const { outbox, stub } = setup();
+      stub.replies.push(refusal(code === 'invalid_choice' ? 422 : 409, code));
+      outbox.answer(draft());
+      await settle();
+      expect(state(outbox)).toMatchObject({ state: 'notSent', retry: false, code });
+      outbox.forgetSettled('a1');
+      expect(state(outbox)).toBeNull();
+    },
+  );
+
+  it('keeps a text that the server did not take', async () => {
+    const { outbox, stub } = setup();
+    stub.replies.push(refusal(422, 'invalid_text'));
+    outbox.answer(draft({ kind: 'other', choice: undefined, text: 'baava' }));
+    await settle();
+    outbox.forgetSettled('a1');
+    expect(state(outbox)).toMatchObject({ code: 'invalid_text', body: { text: 'baava' } });
+  });
+
+  it('keeps what settled after the read began', async () => {
+    const { outbox } = setup();
+    outbox.answer(draft());
+    await settle();
+    const mark = outbox.mark();
+    outbox.answer(other('i2'));
+    await settle();
+    outbox.forgetSettled('a1', mark);
+    expect(state(outbox)).toBeNull();
+    expect(state(outbox, 'i2')?.state).toBe('sent');
+  });
+});
+
+describe('one tap on a card of several parts', () => {
+  it('holds each part until the next action', async () => {
+    const { outbox, stub } = setup();
+    outbox.answer(draft({ kind: 'skipped' }));
+    outbox.answer(draft({ itemId: 'i2', kind: 'skipped' }), true);
+    await settle();
+    expect(stub.sent).toEqual([]);
+    expect([state(outbox)?.state, state(outbox, 'i2')?.state]).toEqual(['held', 'held']);
+
+    outbox.answer(other('i3'));
+    await settle();
+    expect(stub.sent).toHaveLength(3);
+  });
+});

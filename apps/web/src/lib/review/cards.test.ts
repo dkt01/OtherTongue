@@ -1,0 +1,223 @@
+import { describe, expect, it } from 'vitest';
+import type { ReviewCategory, ReviewItem } from '../api/client';
+import {
+  cardsOf,
+  cardStatus,
+  cardTitle,
+  contextOf,
+  given,
+  hiddenFields,
+  isSupported,
+  nextCard,
+  partStatus,
+  pickAssignment,
+  promptOf,
+  refusedText,
+  shuffled,
+  targets,
+} from './cards';
+import type { AnswerState } from './outbox.svelte';
+
+const record = {
+  type: 'lexeme' as const,
+  script: 'తమ్ముడు',
+  romanizations: ['thammudu'],
+  meanings_en: ['younger brother'],
+  register: 'colloquial' as const,
+  example: null,
+};
+
+const item = (over: Partial<ReviewItem> = {}): ReviewItem => ({
+  item_id: 'i1',
+  row_id: 'B900-01a',
+  group: 'B900-01',
+  position: 1,
+  category: 'meaning',
+  heading: 'Part B. English meaning',
+  instructions: [],
+  question: [{ header: 'Question', text: 'Is it right?' }],
+  choices: ['yes', 'no'],
+  reason: null,
+  context: [record],
+  state: 'not_answered',
+  answer: null,
+  comments: [],
+  ...over,
+});
+
+const saved = (kind: 'choice' | 'skipped' | 'not_sure') => ({
+  client_answer_id: 'k0',
+  kind,
+  choice: kind === 'choice' ? 'yes' : null,
+  text: null,
+});
+
+const local = (over: object, body: object = {}) =>
+  ({
+    key: 'k1',
+    body: { kind: 'choice', choice: 'no', text: null, ...body },
+    ...over,
+  }) as AnswerState;
+const refusal = (code: string, body: object = {}) =>
+  local({ state: 'notSent', retry: false, code }, body);
+
+describe('the cards of a set', () => {
+  it('puts the rows of one group on one card, in their order', () => {
+    const cards = cardsOf([
+      item(),
+      item({ item_id: 'i2', category: 'register' }),
+      item({ item_id: 'i3', group: 'B900-02' }),
+    ]);
+    expect(cards.map((c) => [c.group, c.items.map((i) => i.item_id)])).toEqual([
+      ['B900-01', ['i1', 'i2']],
+      ['B900-02', ['i3']],
+    ]);
+  });
+
+  it.each<[ReviewCategory, boolean]>([
+    ['script', true],
+    ['meaning', true],
+    ['register', true],
+    ['alt-word', true],
+    ['kin', true],
+    ['forms', true],
+    ['romanization', false],
+    ['main-spelling', false],
+    ['phrase', false],
+    ['confirm-list', false],
+    ['open-question', false],
+  ])('%s has a card: %s', (category, has) => {
+    expect(isSupported(cardsOf([item({ category })])[0]!)).toBe(has);
+  });
+
+  it('shows no card in part', () => {
+    const card = cardsOf([item(), item({ item_id: 'i2', category: 'phrase' })])[0]!;
+    expect(isSupported(card)).toBe(false);
+  });
+});
+
+describe('what the reviewer said', () => {
+  it('takes the answer of this page before the one of the items route', () => {
+    const shown = item({ answer: saved('choice'), state: 'sent' });
+    expect(given(shown, null)?.choice).toBe('yes');
+    expect(given(shown, local({ state: 'sending' }))?.choice).toBe('no');
+    expect(given(shown, refusal('invalid_choice'))?.choice).toBe('yes');
+  });
+
+  it.each([
+    [item(), null, 'open'],
+    [item({ answer: saved('choice') }), null, 'answered'],
+    [item({ answer: saved('skipped') }), null, 'skipped'],
+    [item({ answer: saved('not_sure') }), null, 'notSure'],
+    [item({ state: 'exported' }), null, 'exported'],
+    [item(), refusal('item_exported'), 'exported'],
+    [item(), refusal('invalid_text', { kind: 'other', text: 'x' }), 'open'],
+  ])('%#: the part is %3$s', (shown, state, status) => {
+    expect(partStatus(shown, state)).toBe(status);
+  });
+
+  it('keeps a text that the server did not take', () => {
+    expect(refusedText(refusal('invalid_text', { kind: 'other', text: 'x' }))).toBe('x');
+    expect(refusedText(refusal('invalid_choice'))).toBeNull();
+    expect(refusedText(local({ state: 'sent' }))).toBeNull();
+    expect(refusedText(null)).toBeNull();
+  });
+
+  it.each([
+    [['answered', 'open'], 'open'],
+    [['answered', 'skipped'], 'skipped'],
+    [['notSure', 'notSure'], 'notSure'],
+    [['answered', 'notSure'], 'done'],
+    [['exported', 'exported'], 'exported'],
+    [['exported', 'answered'], 'done'],
+  ] as const)('%j makes the card %s', (parts, status) => {
+    expect(cardStatus(parts)).toBe(status);
+  });
+
+  it('answers the open parts with "Not sure" and "Skip", or else all that can change', () => {
+    expect(targets(['answered', 'open', 'skipped', 'exported'])).toEqual([1, 2]);
+    expect(targets(['answered', 'notSure', 'exported'])).toEqual([0, 1]);
+  });
+});
+
+describe('the next card', () => {
+  it('is the next one with no answer, then a skipped one', () => {
+    expect(nextCard(['done', 'open', 'open'], -1)).toBe(1);
+    expect(nextCard(['open', 'done', 'done'], 1)).toBe(0);
+    expect(nextCard(['skipped', 'done', 'open'], 2)).toBe(0);
+    expect(nextCard(['open', 'skipped', 'open'], 0)).toBe(2);
+  });
+
+  it('is never the card just left, or one with no card', () => {
+    expect(nextCard(['skipped', 'done', null], 0)).toBeNull();
+    expect(nextCard([], -1)).toBeNull();
+  });
+});
+
+describe('the context', () => {
+  it.each<[ReviewCategory, string[]]>([
+    ['script', ['example', 'script']],
+    ['meaning', ['example', 'meanings_en']],
+    ['register', ['register']],
+    ['romanization', ['romanizations']],
+    ['main-spelling', ['romanizations']],
+    ['alt-word', []],
+  ])('hides what a %s part asks about, until it has an answer', (category, fields) => {
+    const parts = [item({ category })];
+    for (const status of ['open', 'skipped'] as const) {
+      expect([...hiddenFields(parts, [status])].sort()).toEqual(fields);
+    }
+    expect(hiddenFields(parts, ['notSure']).size).toBe(0);
+  });
+
+  it('shows each record once', () => {
+    const card = cardsOf([item(), item({ item_id: 'i2' })])[0]!;
+    expect(contextOf(card)).toEqual([record]);
+    expect(contextOf(cardsOf([item({ context: null })])[0]!)).toEqual([]);
+  });
+
+  it('keeps the word out of the name of a script card', () => {
+    const card = cardsOf([item({ category: 'script' })])[0]!;
+    expect(cardTitle(card, new Set(['script']))).toEqual({ label: 'Telugu spelling', word: null });
+    expect(cardTitle(card, new Set())).toEqual({ label: 'Telugu spelling', word: 'తమ్ముడు' });
+  });
+});
+
+describe('the question', () => {
+  it('names the control with the question cell', () => {
+    const cells = [
+      { header: 'Word', text: 'తమ్ముడు' },
+      { header: 'Question', text: 'Right?' },
+    ];
+    expect(promptOf(cells)).toEqual({ main: 'Right?', others: [cells[0]] });
+    expect(promptOf([cells[0]!])).toEqual({ main: 'తమ్ముడు', others: [] });
+  });
+
+  it('gives the choices in a new order, and loses none', () => {
+    const list = ['a', 'b', 'c'];
+    expect(shuffled(list, () => 0)).toEqual(['b', 'c', 'a']);
+    expect(shuffled(list, () => 0.999)).toEqual(list);
+    expect(list).toEqual(['a', 'b', 'c']);
+  });
+});
+
+it('opens a set with work first', () => {
+  const set = (id: string, over: object) => ({
+    assignment_id: id,
+    batch_number: id,
+    title: id,
+    language: 'te',
+    closed: false,
+    items: 2,
+    answered: 2,
+    skipped: 0,
+    left: 0,
+    exported: 0,
+    ...over,
+  });
+  expect(pickAssignment([set('1', {}), set('2', { skipped: 1 }), set('3', { left: 1 })])).toBe('3');
+  expect(pickAssignment([set('1', {}), set('2', { skipped: 1 })])).toBe('2');
+  expect(pickAssignment([set('1', { left: 1, closed: true }), set('2', { left: 1 })])).toBe('2');
+  expect(pickAssignment([set('1', {})])).toBe('1');
+  expect(pickAssignment([])).toBeNull();
+});

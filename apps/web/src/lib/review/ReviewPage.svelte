@@ -13,6 +13,7 @@
   import { loadQueue, saveAcceptance, type ReviewState } from './load';
   import Notice from './Notice.svelte';
   import { NOTICE_TITLE, PRIVACY_LINK, PRIVACY_REST, PRIVACY_WHO } from './notice';
+  import QuestionSet from './QuestionSet.svelte';
   import ReloadButton from './ReloadButton.svelte';
   import ReviewFrame from './ReviewFrame.svelte';
   import { getOutbox } from './store.svelte';
@@ -164,7 +165,7 @@
         moved = true;
         view = { kind: 'notReviewer' };
       } else if (event.type !== 'items') {
-        // Bead OtherTongue-fx8t.24 reads the items again for `items`.
+        // QuestionSet reads the items again for `items`.
         void readAgain(event.type === 'terms');
       }
     });
@@ -261,12 +262,14 @@
         onagree={agree}
       />
     {:else if view.kind === 'ready'}
-      <!-- Bead OtherTongue-fx8t.24 puts the queue here. -->
-      <p>
-        {view.queue.assignments.length === 0
-          ? 'There are no questions for you yet.'
-          : 'Your questions cannot be shown in this version of the app yet.'}
-      </p>
+      <QuestionSet
+        queue={view.queue}
+        onqueue={() => void readAgain(false)}
+        onrefused={(kind) => {
+          moved = true;
+          view = { kind };
+        }}
+      />
     {/if}
   {/if}
 </ReviewFrame>

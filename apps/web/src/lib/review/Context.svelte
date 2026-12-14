@@ -1,0 +1,97 @@
+<!--
+  The facts about the word, marked as context (section 6). The reviewer can hide the
+  romanization and the English, and the device keeps that choice. `hidden` names the fields that
+  the card asks about (section 6, rule 2).
+-->
+<script lang="ts">
+  import type { ContextRecord } from '../api/client';
+  import { REGISTER_LABELS, type HiddenField } from './cards';
+  import { readShow, writeShow } from './show';
+
+  let { records, hidden }: { records: ContextRecord[]; hidden: ReadonlySet<HiddenField> } =
+    $props();
+
+  let show = $state(readShow());
+
+  function toggle(key: 'romanization' | 'english') {
+    show = { ...show, [key]: !show[key] };
+    writeShow(show);
+  }
+</script>
+
+<section aria-label="Context" class="context">
+  <p class="kicker">Context. It is not part of the question.</p>
+  <div class="switches">
+    {#if !hidden.has('romanizations')}
+      <button
+        type="button"
+        class="chip"
+        aria-pressed={show.romanization}
+        onclick={() => toggle('romanization')}
+      >
+        Show romanization
+      </button>
+    {/if}
+    <button
+      type="button"
+      class="chip"
+      aria-pressed={show.english}
+      onclick={() => toggle('english')}
+    >
+      Show English
+    </button>
+  </div>
+  {#each records as record, at (at)}
+    <div class="record">
+      {#if !hidden.has('script')}
+        <p class="word" class:sentence={record.type === 'example'} lang="te">{record.script}</p>
+      {/if}
+      {#if show.romanization && !hidden.has('romanizations') && record.romanizations.length > 0}
+        <p lang="te-Latn">{record.romanizations.join(', ')}</p>
+      {/if}
+      {#if show.english && !hidden.has('meanings_en')}
+        <p>{record.meanings_en.join(', ')}</p>
+      {/if}
+      {#if !hidden.has('register')}
+        <p class="small">How formal now: <b>{REGISTER_LABELS[record.register]}</b></p>
+      {/if}
+      {#if record.example && !hidden.has('example')}
+        <p class="example">
+          <span class="muted">Example:</span>
+          <span lang="te">{record.example.script}</span>
+          {#if show.english}<span class="english">{record.example.translation_en}</span>{/if}
+        </p>
+      {/if}
+    </div>
+  {/each}
+</section>
+
+<style>
+  .context {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 0.375rem 0.75rem;
+    margin: 0.5rem 0 0.75rem;
+  }
+  .context p {
+    margin: 0.25rem 0;
+  }
+  .record + .record {
+    border-top: 1px solid var(--line);
+  }
+  .word:lang(te) {
+    font-size: min(var(--te-big), 15vw);
+    font-weight: 600;
+  }
+  .word.sentence:lang(te) {
+    font-size: var(--te-mid);
+    font-weight: 400;
+  }
+  .english {
+    display: block;
+  }
+  .chip {
+    scroll-margin-top: 6rem;
+  }
+</style>
