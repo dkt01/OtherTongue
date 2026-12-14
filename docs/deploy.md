@@ -958,7 +958,7 @@ The copy must follow these rules:
 - Only the backup job, with its copy step, may write the copy. `age` does not prove who made a dump. A person who has the public key and can write the copy can put a false dump there.
 - The copy must delete each dump that the job deletes. A deleted account stays in a backup for up to 6 months, and no copy may keep it longer.
 - No version history, recycle bin or snapshot may keep a dump for more than 183 days. This also applies to snapshots of the backup folder on the host.
-- A cloud provider processes personal data for you. Choose a provider that gives you a data processing agreement. A change of country also changes the two texts.
+- A cloud provider processes personal data for you. Choose a provider that gives you a data processing agreement. If you change the country, also change the reviewer notice and the Alpha 1 privacy note.
 
 If you lose the backup folder, turn off the copy step before it runs again. A copy step that deletes files can otherwise empty the off-site copy.
 

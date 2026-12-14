@@ -175,8 +175,7 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
 6. **Problem reports.** Not built and not specified. The spec is bead OtherTongue-6l7.28, the API is bead OtherTongue-6l7.79, the form is bead OtherTongue-6l7.80 (in the milestone). The screen text uses the fields of bead 6l7.28 (a text, a category, the app version, the screen or lesson ID). The report has free text. The text says "if you send", so it is not false before the feature exists. The spec must keep the promises of this note: no user name or email address in the report, and a warning not to write personal data. If the spec adds a field, it updates this note in the same PR.
 7. **Program log and database log retention.** Both logs rotate by size, not by age (bead OtherTongue-uei.77 for the program log). The text states this. If a bead sets a fixed period, it updates this note and the reviewer notice.
 8. **Contact address on this page.** No learner route gives the contact address (open point H1).
-
-9. **Off-site backup copy.** The scripts do not make this copy. The operator sets it up with a cloud storage service in the United States ([deploy.md](../deploy.md), "Choose the off-site copy"). Do this before Alpha 1 opens. Until then the screen text about the backup location is not true.
+9. **Off-site backup copy.** The scripts do not make this copy. The operator sets it up with a cloud storage service in the United States ([deploy.md](../deploy.md), "Choose the off-site copy"; bead OtherTongue-9w8y, in the milestone). The screen text about the backup location is true only after that bead is done. So Alpha 1 does not open before it.
 
 ## Open points for the human
 
