@@ -100,7 +100,7 @@ test('after the session ends, the app keeps the user and asks for a new sign-in'
   await expect(h1(page)).toHaveText('Welcome');
   await openSettings(page);
   await expect(page.getByText('Your session ended')).toBeVisible();
-  await page.getByRole('link', { name: 'Sign in again' }).click();
+  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
   await expect(page.getByLabel('Username')).toHaveValue(username);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

@@ -537,3 +537,41 @@
   font-weight: 800;
   text-decoration: underline;
 }
+
+/* The Settings link: the name, and under it the sync state in words. */
+.path .account-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+}
+
+.path .acc-sync {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+/* A state that needs the learner: sign in again, or update. */
+.path .account.warn {
+  border: 2px solid var(--warn);
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+/* A change that could not sync, until the learner presses "Got it". */
+/* The "!" is from CSS, so it is not part of the text that the link name must have. */
+.path .newmark::after {
+  content: '!';
+}
+
+.path .newmark {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-inline-start: 4px;
+  border-radius: 50%;
+  background: var(--warn);
+  color: var(--warn-bg);
+  text-align: center;
+}

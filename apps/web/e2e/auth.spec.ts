@@ -257,7 +257,7 @@ test.describe('Settings', () => {
 
   test('fits 320 px with 200% text, and the dialog starts at its warning', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    // With the "Your session ended" row too.
+    // With the "Sign in again to sync" panel too.
     await answer(page, 'session', 401, { error: 'unauthenticated' });
     await openHome(page);
     await addEvents(page, [{ type: 'lesson.started', payload: { lessonId: 'te-lesson-1' } }]);

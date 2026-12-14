@@ -23,6 +23,14 @@ export function withTimeout<T>(work: Promise<T>): Promise<T> {
   });
 }
 
+const appended = new Set<(userId: string) => void>();
+
+/** Calls `listener` after each event that this tab stores. Returns the function that stops it. */
+export function onEventAppended(listener: (userId: string) => void): () => void {
+  appended.add(listener);
+  return () => void appended.delete(listener);
+}
+
 /**
  * The append-only event log of one user, in IndexedDB. No network is used.
  *
@@ -87,6 +95,7 @@ export function createEventLog(userId: string) {
       await db.outbox.add({ id, attempts: 0 });
     });
     if (input.type === 'lesson.completed') persistInBackground(db);
+    appended.forEach((listener) => listener(userId));
     return event;
   }
 
@@ -115,7 +124,10 @@ export function createEventLog(userId: string) {
     (await opening?.catch(() => undefined))?.db.close();
   }
 
-  return { ready, appendEvent, events, progress, close };
+  /** The connection of this log, for the sync. It is closed after `close`. */
+  const database = async (): Promise<UserDb> => (await connect()).db;
+
+  return { ready, appendEvent, events, progress, database, close };
 }
 
 export type EventLog = ReturnType<typeof createEventLog>;

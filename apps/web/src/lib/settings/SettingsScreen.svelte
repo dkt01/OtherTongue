@@ -1,6 +1,6 @@
 <!--
-  Settings (design/OtherTongue-uei.42, screens 11 and 13). It has the account and the colors:
-  each other group or setting comes with the bead that builds it.
+  Settings (design/OtherTongue-uei.42, screens 11 to 13). It has the sync state, the account and
+  the colors: each other group or setting comes with the bead that builds it.
 -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
@@ -11,11 +11,12 @@
   import Masthead from '../path/Masthead.svelte';
   import '../path/path.css';
   import { plainClick } from '../path/plain-click';
-  import { SIGN_IN_PATH, type Tab } from '../path/routes';
+  import type { Tab } from '../path/routes';
   import Tabs from '../path/Tabs.svelte';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
   import { updateNeeded } from '../pwa/update-needed.svelte';
+  import SyncPanel from '../sync/SyncPanel.svelte';
   import { teluguLang } from '../telugu';
   import ColorsChoice from './ColorsChoice.svelte';
 
@@ -107,6 +108,7 @@
   <main id="content" tabindex="-1">
     <div class="page">
       <h1 tabindex="-1" bind:this={heading}>Settings</h1>
+      <SyncPanel {onnavigate} />
       <section class="group" aria-labelledby="account-title">
         <h2 id="account-title">Account</h2>
         <div class="setting">
@@ -117,21 +119,6 @@
             </strong>
           </span>
         </div>
-        {#if auth.expired}
-          <div class="setting">
-            <span class="grow">
-              <strong>Your session ended</strong>
-              <span class="hint">Sign in again. Your changes stay on this device.</span>
-            </span>
-            <a
-              class="button"
-              href={SIGN_IN_PATH}
-              onclick={plainClick(() => onnavigate(SIGN_IN_PATH))}
-            >
-              Sign in again
-            </a>
-          </div>
-        {/if}
         <div class="setting">
           <span class="grow">
             <strong>Sign out</strong>

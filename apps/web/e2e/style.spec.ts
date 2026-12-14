@@ -17,9 +17,11 @@ for (const [name, viewport] of [
     await page.setViewportSize(viewport);
     await openHome(page);
     const masthead = page.getByRole('banner');
-    await expect(masthead).toHaveText(/^\s*Other Tongue\s*Settings\s*$/);
-    // Dictionary search, the sync state and "Progress" come with their pages.
-    await expect(masthead.getByRole('link')).toHaveText(['Settings']);
+    // The Settings link also says the sync state.
+    await expect(masthead).toHaveText(/^\s*Other Tongue\s*Settings,?\s*[^]*$/);
+    // Dictionary search and "Progress" come with their pages.
+    await expect(masthead.getByRole('link')).toHaveCount(1);
+    await expect(masthead.getByRole('link')).toHaveAccessibleName(/^Settings/);
     await expect(masthead.getByRole('button')).toHaveCount(0);
     await expect(page.getByRole('main')).toHaveCount(1);
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([

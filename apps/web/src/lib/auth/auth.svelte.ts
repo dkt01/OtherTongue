@@ -14,7 +14,7 @@ import type {
   SignupRequest,
 } from '../api/client';
 import { authApi, failed, type AuthApi, type Failure, type Result } from './api';
-import { readDevice, writeDevice, type DeviceStore } from './device';
+import { readDevice, tooOld, utcNow, writeDevice, type DeviceStore } from './device';
 import { userData, type UserData } from './user-data';
 
 export interface CurrentUser {
@@ -125,16 +125,28 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     const warn = (error: unknown) => console.warn('auth: cannot clear an earlier user', error);
     cleaning = cleaning
       .then(async () => {
-        const { userId, cleanUps } = await device.read();
+        const { userId, cleanUps, waiting } = await device.read();
         for (const due of cleanUps) {
           try {
+            let left = 0;
             // The data of the current user stays: they signed in again.
             if (due.userId !== userId) {
-              await withTimeout(
-                due.keepUnsent ? users.keepOnlyUnsent(due.userId) : users.removeUser(due.userId),
-              );
+              if (due.keepUnsent) left = await withTimeout(users.keepOnlyUnsent(due.userId));
+              else await withTimeout(users.removeUser(due.userId));
             }
-            await device.write({ cleaned: due.userId });
+            await device.write({
+              cleaned: due.userId,
+              waiting: { userId: due.userId, since: left ? utcNow() : null },
+            });
+          } catch (error) {
+            warn(error);
+          }
+        }
+        for (const old of waiting) {
+          if (old.userId === userId || !tooOld(old.since)) continue;
+          try {
+            await withTimeout(users.removeUser(old.userId));
+            await device.write({ waiting: { userId: old.userId, since: null } });
           } catch (error) {
             warn(error);
           }
@@ -142,6 +154,16 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
       })
       .catch(warn);
     return cleaning;
+  }
+
+  /**
+   * Alpha 0 progress goes away when the device has a current user (docs/specs/progress.md
+   * section 10). Nothing waits for it. A failed delete is tried again at the next start.
+   */
+  function dropAlpha0() {
+    void users
+      .removeAlpha0()
+      .catch((error: unknown) => console.warn('auth: cannot delete the Alpha 0 progress', error));
   }
 
   /** Asks the server about the session of the current user. With no answer, nothing changes. */
@@ -176,6 +198,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
         user = { userId, username };
         status = 'signedIn';
         void refresh();
+        dropAlpha0();
       }
       void cleanUp();
     } catch (error) {
@@ -202,6 +225,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
         userId,
         pendingLogout: false,
         cleaned: userId,
+        waiting: { userId, since: null },
         cleanUp: other ? { userId: other, keepUnsent: true } : undefined,
       });
     } catch (error) {
@@ -218,6 +242,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     newAccount = made;
     status = 'signedIn';
     announce(previous === userId ? 'session' : 'user');
+    dropAlpha0();
     return { ok: true, value: true };
   }
 
@@ -289,6 +314,14 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     return true;
   }
 
+  /**
+   * The server deleted the account (HTTP 410): the data of this user goes away (ADR-0002,
+   * "Account deletion"). The unsent events go too: no server can take them.
+   */
+  async function accountDeleted(userId: string): Promise<void> {
+    if (user?.userId === userId) await signOut();
+  }
+
   /** A change in another tab. A new session of the same user needs no new load. */
   function hear(change: Change) {
     if (change === 'session') void refresh();
@@ -316,6 +349,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     resetPassword: (body: ResetConfirmRequest) => open(() => api.resetConfirm(body)),
     unsynced,
     signOut,
+    accountDeleted,
     dismissNotice: () => (deletionNotice = false),
     dismissCodes,
     get newAccount() {

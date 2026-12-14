@@ -18,6 +18,10 @@ void auth.start(
     ? async () => (await import('./lib/auth/e2e-user')).seedE2eUser()
     : undefined,
 );
+// The sync of the signed-in user (ADR-0002). It loads after the first screen.
+void import('./lib/sync/start.svelte')
+  .then(({ startSync }) => startSync(auth))
+  .catch((error: unknown) => console.warn('sync: cannot load', error));
 // A sign-out that the server did not get, and a session that the app did not check yet.
 window.addEventListener('online', () => void (auth.user ? auth.refresh() : auth.flushLogout()));
 // public/theme.js showed the colors of its copy. The stored setting wins.
