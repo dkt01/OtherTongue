@@ -640,6 +640,15 @@ test.describe('the item cards', () => {
   const said = (page: Page) => page.getByRole('status').filter({ hasText: /^Card / });
   const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
+  /** Presses Tab until the control has the focus. */
+  async function tab(page: Page, target: Locator) {
+    for (let presses = 0; presses < 25; presses += 1) {
+      if (await target.evaluate((node) => node === document.activeElement)) return;
+      await page.keyboard.press('Tab');
+    }
+    await expect(target).toBeFocused();
+  }
+
   test('opens the first card, with nothing chosen and no hint', async ({ page }) => {
     await cards(page);
     await expect(card(page, 1)).toHaveAttribute('aria-expanded', 'true');
@@ -813,15 +822,7 @@ test.describe('the item cards', () => {
   test('works with the keyboard alone, and no arrow key sends', async ({ page }) => {
     const stub = await cards(page);
     const first = meaning(page).getByRole('radio').first();
-    const tab = async (target: Locator) => {
-      for (let presses = 0; presses < 15; presses += 1) {
-        if (await target.evaluate((node) => node === document.activeElement)) return;
-        await page.keyboard.press('Tab');
-      }
-      await expect(target).toBeFocused();
-    };
-
-    await tab(first);
+    await tab(page, first);
     await page.keyboard.press('Space');
     await expect(first).toBeChecked();
     await page.keyboard.press('ArrowDown');
@@ -830,15 +831,15 @@ test.describe('the item cards', () => {
     expect(await sentState(page, 1)).toBeNull();
 
     // The button goes with the save, and the focus goes back to the chosen radio.
-    await tab(button(page, 'Save answer'));
+    await tab(page, button(page, 'Save answer'));
     await page.keyboard.press('Enter');
     await expect.poll(() => stub.sent.length).toBe(1);
     await expect(button(page, 'Save answer')).toHaveCount(0);
     await expect(meaning(page).getByRole('radio').nth(1)).toBeFocused();
 
-    await tab(page.getByRole('radio').nth(3));
+    await tab(page, page.getByRole('radio').nth(3));
     await page.keyboard.press('Space');
-    await tab(button(page, 'Save answer'));
+    await tab(page, button(page, 'Save answer'));
     await page.keyboard.press('Enter');
     await expect(card(page, 2)).toBeFocused();
     await expect.poll(() => stub.sent.length).toBe(2);
@@ -1093,17 +1094,52 @@ test.describe('the item cards', () => {
       ]);
   });
 
+  test('keeps the choices of all list rows in one order', async ({ page }) => {
+    // Each shuffle of two choices turns the order of the one before it around.
+    await page.addInitScript(() => {
+      let calls = 0;
+      Math.random = () => (calls++ % 2 ? 0.99 : 0);
+    });
+    await moreCards(page);
+    const orders = async () =>
+      Promise.all(
+        (await page.getByRole('group', { name: /Do people type|mean "/ }).all()).map((row) =>
+          row.locator('label').allInnerTexts(),
+        ),
+      );
+    for (const [at, rows] of [
+      [1, 2],
+      [3, 3],
+    ] as const) {
+      if (at > 1) await card(page, at).click();
+      await expect(page.getByRole('group', { name: /Do people type|mean "/ })).toHaveCount(rows);
+      const [first, ...rest] = await orders();
+      for (const order of rest) expect(order).toEqual(first);
+    }
+  });
+
   test('saves "no" of a phrase with what the reviewer says instead', async ({ page }) => {
     const stub = await moreCards(page);
     await card(page, 2).click();
     const field = page.getByLabel('What do you say instead? You can leave this empty.');
-    await expect(field).toHaveCount(0);
+    const unsaved = page.getByRole('status').filter({ hasText: 'is not saved yet' });
+    await expect(field).toBeHidden();
+    await expect(unsaved).toHaveCount(0);
 
     await pick(page, /natural way/, 'no');
     await expect(field).toBeVisible();
     await expect(field).not.toHaveAttribute('lang', /./);
     expect(await sentState(page, 4)).toBeNull();
+    await expect(unsaved).toHaveText('"no" is not saved yet. Press "Save answer".');
     await expectNoViolations(page);
+
+    // What the reviewer typed stays when the selection leaves "no" and comes back.
+    await field.fill('sare');
+    await radio(page, 'Other. I will write it.').check();
+    await expect(field).toBeHidden();
+    await expect(unsaved).toHaveCount(0);
+    await pick(page, /natural way/, 'no');
+    await expect(field).toHaveValue('sare');
 
     await field.fill('?');
     await expect(button(page, 'Save answer')).toHaveAttribute('aria-disabled', 'true');
@@ -1149,6 +1185,10 @@ test.describe('the item cards', () => {
     await expect(radio(page, 'no')).toBeChecked();
     await expect(page.getByLabel(/What do you say instead/)).toHaveValue('bye');
     await expect(page.getByText('This text was not saved.')).toBeVisible();
+    await expect(page.getByText('"no" is not saved yet.')).toBeVisible();
+    // The refused text belongs to this field only.
+    await radio(page, 'Other. I will write it.').check();
+    await expect(page.getByLabel('Other: write it here')).toHaveValue('');
   });
 
   test('takes each item of a confirm list on its own', async ({ page }) => {
@@ -1189,26 +1229,21 @@ test.describe('the item cards', () => {
 
   test('answers the new cards with the keyboard alone', async ({ page }) => {
     const stub = await moreCards(page);
-    const tab = async (target: Locator) => {
-      for (let presses = 0; presses < 25; presses += 1) {
-        if (await target.evaluate((node) => node === document.activeElement)) return;
-        await page.keyboard.press('Tab');
-      }
-      await expect(target).toBeFocused();
-    };
-    const open = async (at: number) => {
-      await card(page, at).focus();
-      await page.keyboard.press('Enter');
-      await expect(card(page, at)).toBeFocused();
-    };
 
-    await open(2);
+    // The spelling card opens first.
+    for (const name of [/as koduku\?/, /as kodukhu\?/, /do you type most often/]) {
+      await tab(page, group(page, name).getByRole('radio').first());
+      await page.keyboard.press('Space');
+      await page.keyboard.press('Enter');
+    }
+    await expect(card(page, 2)).toBeFocused();
+
     const radios = group(page, /natural way/).getByRole('radio');
     const at =
       (await radios.first().evaluate((n) => n.closest('label')!.textContent!.trim())) === 'no'
         ? 0
         : 1;
-    await tab(radios.first());
+    await tab(page, radios.first());
     await page.keyboard.press('Space');
     if (at === 1) await page.keyboard.press('ArrowDown');
     await expect(radios.nth(at)).toBeChecked();
@@ -1217,18 +1252,23 @@ test.describe('the item cards', () => {
     await expect(page.getByLabel(/What do you say instead/)).toBeFocused();
     expect(await sentState(page, 4)).toBeNull();
     await page.keyboard.type('sare');
-    await tab(button(page, 'Save answer'));
+    await tab(page, button(page, 'Save answer'));
     await page.keyboard.press('Enter');
     await expect(card(page, 3)).toBeFocused();
 
     for (const name of [/mean "mother"/, /mean "father"/, /mean "house"/]) {
       const first = group(page, name).getByRole('radio').first();
-      await tab(first);
+      await tab(page, first);
       await page.keyboard.press('Space');
       await page.keyboard.press('Enter');
     }
     await expect(card(page, 4)).toBeFocused();
-    await expect.poll(() => stub.sent.length).toBe(4);
+
+    await tab(page, page.getByLabel('Your answer'));
+    await page.keyboard.type('namaste');
+    await tab(page, button(page, 'Send this answer'));
+    await page.keyboard.press('Enter');
+    await expect.poll(() => stub.sent.length).toBe(8);
   });
 
   test('keeps the answers of the new cards made offline', async ({ page, context: browser }) => {

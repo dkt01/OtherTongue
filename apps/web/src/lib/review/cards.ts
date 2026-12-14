@@ -3,6 +3,7 @@
  * group are the parts of one card, what the reviewer said about each part, what comes next, and
  * what the card must not show yet.
  */
+import { shuffle } from '../lesson/random';
 import type {
   AnswerKind,
   ContextRecord,
@@ -11,6 +12,7 @@ import type {
   QueueAssignment,
   ReviewCategory,
   ReviewItem,
+  ReviewBlock,
 } from '../api/client';
 import type { AnswerState } from './outbox.svelte';
 
@@ -39,12 +41,42 @@ const CONTROLS: Record<ReviewCategory, Control | null> = {
 
 export const controlOf = (item: ReviewItem): Control | null => CONTROLS[item.category] ?? null;
 
-/**
- * A row of a list: one of many short yes-or-no checks, one for each spelling or list item. Its
- * choices stand side by side, and a heading that the row above has too does not repeat.
- */
+/** One of many short yes-or-no checks of a list. Its choices stand side by side. */
 export const isListRow = (item: ReviewItem) =>
   item.category === 'romanization' || item.category === 'confirm-list';
+
+/**
+ * The order of the choices of each part, for one show of a card (section 8, rule 12). List rows
+ * with the same choices share one order, so that "yes" does not change sides between rows.
+ */
+export function choiceOrders(random: () => number) {
+  const shared = new Map<string, string[]>();
+  return (item: ReviewItem): string[] => {
+    if (!isListRow(item)) return shuffle(item.choices, random);
+    const key = JSON.stringify([...item.choices].sort());
+    const order = shared.get(key) ?? shuffle(item.choices, random);
+    shared.set(key, order);
+    return order;
+  };
+}
+
+/**
+ * The line above a part, and its instructions with no heading: the card has its own heading line.
+ * A list row or a main-spelling row does not repeat what the part above it shows.
+ */
+export function partHead(items: readonly ReviewItem[], at: number) {
+  const prose = (item: ReviewItem): ReviewBlock[] =>
+    item.instructions.filter((block) => block.kind !== 'h');
+  const item = items[at]!;
+  const above = isListRow(item) || item.category === 'main-spelling' ? items[at - 1] : undefined;
+  const heading = above?.heading === item.heading ? '' : item.heading;
+  const count = items.length > 1 ? `Part ${at + 1} of ${items.length}` : '';
+  const repeated = above && JSON.stringify(prose(above)) === JSON.stringify(prose(item));
+  return {
+    kicker: [heading, count].filter(Boolean).join(' — '),
+    instructions: repeated ? [] : prose(item),
+  };
+}
 
 /**
  * The choice that opens a field for what the reviewer says instead: "no" of a phrase row
@@ -55,6 +87,9 @@ export const alternativeOf = (item: ReviewItem): string | null =>
     ? (item.choices.find((choice) => choice.trim().toLowerCase() === 'no') ?? null)
     : null;
 
+/** The name of a spelling card, which holds rows of both spelling categories. */
+const SPELLING = 'Spelling in English letters';
+
 const CATEGORY_LABELS: Record<ReviewCategory, string> = {
   script: 'Telugu spelling',
   meaning: 'Meaning',
@@ -62,8 +97,8 @@ const CATEGORY_LABELS: Record<ReviewCategory, string> = {
   kin: 'Family word',
   forms: 'Word forms',
   'alt-word': 'Another word',
-  romanization: 'Spelling in English letters',
-  'main-spelling': 'Main spelling',
+  romanization: SPELLING,
+  'main-spelling': SPELLING,
   phrase: 'Phrase',
   'confirm-list': 'Check a list',
   'open-question': 'Question',
@@ -254,7 +289,7 @@ export function cardTitle(card: Card, hidden: ReadonlySet<HiddenField>) {
   if (only('confirm-list')) return { label: CATEGORY_LABELS['confirm-list'], word: null };
   const word = hidden.has('script') ? undefined : contextOf(card)[0]?.script;
   const label = only('romanization', 'main-spelling')
-    ? CATEGORY_LABELS.romanization
+    ? SPELLING
     : card.items.length > 1
       ? 'Word'
       : CATEGORY_LABELS[card.items[0]!.category];

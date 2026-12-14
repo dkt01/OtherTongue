@@ -4,6 +4,7 @@ import {
   alternativeOf,
   canShowEnglish,
   cardsOf,
+  choiceOrders,
   cardStatus,
   cardTitle,
   contextOf,
@@ -13,6 +14,7 @@ import {
   isListRow,
   isSupported,
   nextCard,
+  partHead,
   partStatus,
   pickAssignment,
   promptOf,
@@ -109,6 +111,59 @@ describe('the cards of a set', () => {
       true,
       false,
     ]);
+  });
+
+  it('gives the list rows of one show the same order of the same choices', () => {
+    // Each shuffle of two choices turns the order of the one before it around.
+    let calls = 0;
+    const orderOf = choiceOrders(() => (calls++ % 2 ? 0.99 : 0));
+    const list = (choices: string[]) => orderOf(item({ category: 'confirm-list', choices }));
+    const first = list(['yes', 'no']);
+    expect(list(['yes', 'no'])).toEqual(first);
+    expect(list(['no', 'yes'])).toEqual(first);
+    expect(list(['a', 'b'])).toEqual(['a', 'b']);
+    // A part that is no list row has its own order.
+    const own = () => orderOf(item({ category: 'phrase', choices: ['yes', 'no'] }));
+    expect(own()).not.toEqual(own());
+  });
+
+  it('does not repeat on a row what the row above shows', () => {
+    const instructions: ReviewItem['instructions'] = [
+      { kind: 'h', level: 2, text: 'Part A' },
+      { kind: 'p', text: 'Check each.' },
+    ];
+    const rows = (category: ReviewCategory) => [
+      item({ category, heading: 'Part A', instructions }),
+      item({ category, heading: 'Part A', instructions }),
+    ];
+    const prose = [instructions[1]];
+    for (const category of ['romanization', 'confirm-list', 'main-spelling'] as const) {
+      expect(partHead(rows(category), 0)).toEqual({
+        kicker: 'Part A — Part 1 of 2',
+        instructions: prose,
+      });
+      expect(partHead(rows(category), 1)).toEqual({ kicker: 'Part 2 of 2', instructions: [] });
+    }
+    expect(partHead(rows('meaning'), 1)).toEqual({
+      kicker: 'Part A — Part 2 of 2',
+      instructions: prose,
+    });
+  });
+
+  it('shows a new heading and new instructions of a list row', () => {
+    const rows = [
+      item({ category: 'confirm-list', heading: 'A', instructions: [] }),
+      item({
+        category: 'confirm-list',
+        heading: 'B',
+        instructions: [{ kind: 'p', text: 'New.' }],
+      }),
+    ];
+    expect(partHead(rows, 1)).toEqual({
+      kicker: 'B — Part 2 of 2',
+      instructions: [{ kind: 'p', text: 'New.' }],
+    });
+    expect(partHead(rows.slice(0, 1), 0).kicker).toBe('A');
   });
 
   it('opens a field for another way to say it with the "no" of a phrase only', () => {

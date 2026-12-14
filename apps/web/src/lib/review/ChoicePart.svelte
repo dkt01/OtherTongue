@@ -7,7 +7,6 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import type { ReviewItem } from '../api/client';
-  import { shuffle } from '../lesson/random';
   import Icon from '../player/Icon.svelte';
   import { alternativeOf, isListRow, type Given } from './cards';
   import Prompt from './Prompt.svelte';
@@ -16,6 +15,7 @@
 
   let {
     item,
+    orderOf,
     answer,
     refused,
     refusedWith,
@@ -24,6 +24,8 @@
     onother,
   }: {
     item: ReviewItem;
+    /** The order of the choices for this show of the card. */
+    orderOf: (item: ReviewItem) => string[];
     answer: Given | null;
     /** The text that the server did not take. */
     refused: string | null;
@@ -34,18 +36,24 @@
     onother: (text: string) => void;
   } = $props();
 
-  // A new order for each show of the card (section 8, rule 12).
-  const order = untrack(() => shuffle(item.choices, Math.random));
+  const order = untrack(() => orderOf(item));
   const OTHER = -1;
   const alternative = $derived(alternativeOf(item));
 
   let byPointer = false;
 
+  /** Null when the card does not have the choice: -1 is "Other". */
+  const placeOf = (choice: string) => {
+    const at = order.indexOf(choice);
+    return at < 0 ? null : at;
+  };
   const saved = $derived.by(() => {
-    if (refused !== null) return refusedWith === null ? OTHER : order.indexOf(refusedWith);
+    if (refused !== null) return refusedWith === null ? OTHER : placeOf(refusedWith);
     if (answer?.kind === 'other') return OTHER;
-    return answer?.kind === 'choice' ? order.indexOf(answer.choice ?? '') : null;
+    return answer?.kind === 'choice' ? placeOf(answer.choice ?? '') : null;
   });
+  const refusedOther = $derived(refusedWith === null ? refused : null);
+  const refusedAlternative = $derived(refusedWith === alternative ? refused : null);
   /** What the reviewer selected. It goes when the saved answer changes, also after a refusal. */
   let picked = $derived.by<number | undefined>(() => {
     void saved;
@@ -54,7 +62,7 @@
   const selected = $derived(picked ?? saved);
   const unsaved = $derived(picked !== undefined && picked !== OTHER && picked !== saved);
   /** The field of the "no" of a phrase shows. */
-  const instead = $derived(
+  const asksAlternative = $derived(
     selected !== null && selected !== OTHER && order[selected] === alternative,
   );
 
@@ -80,7 +88,7 @@
     if (event.key !== 'Enter') return;
     event.preventDefault();
     // Enter on "no" of a phrase goes to its field: a save here would drop a typed text.
-    if (instead)
+    if (asksAlternative)
       void tick().then(() => document.getElementById(`instead-${item.item_id}`)?.focus());
     else save();
   }
@@ -118,24 +126,34 @@
     <TextField
       id="other-{item.item_id}"
       label="Other: write it here"
-      initial={refused ?? (answer?.kind === 'other' ? (answer.text ?? '') : '')}
-      refused={refused !== null}
+      initial={refusedOther ?? (answer?.kind === 'other' ? (answer.text ?? '') : '')}
+      refused={refusedOther !== null}
       readonly={disabled}
       onsend={onother}
     />
-  {:else if instead}
-    <TextField
-      id="instead-{item.item_id}"
-      label="What do you say instead? You can leave this empty."
-      initial={refused ?? (answer?.choice === alternative ? (answer.text ?? '') : '')}
-      refused={refused !== null}
-      readonly={disabled}
-      optional
-      action="Save answer"
-      onsend={(text) => onchoice(alternative!, text)}
-    />
-  {:else if unsaved}
+  {:else if unsaved && !asksAlternative}
     <button type="button" class="button primary" onclick={saveByButton}>Save answer</button>
+  {/if}
+  {#if alternative !== null}
+    <!-- Always in the page, so that a screen reader says the text when it comes. -->
+    <div role="status">
+      {#if asksAlternative && (unsaved || refusedAlternative !== null)}
+        <p class="unsaved">"{alternative}" is not saved yet. Press "Save answer".</p>
+      {/if}
+    </div>
+    <!-- Hidden, not removed: what the reviewer typed stays when another choice is selected. -->
+    <div hidden={!asksAlternative}>
+      <TextField
+        id="instead-{item.item_id}"
+        label="What do you say instead? You can leave this empty."
+        initial={refusedAlternative ?? (answer?.choice === alternative ? (answer.text ?? '') : '')}
+        refused={refusedAlternative !== null}
+        readonly={disabled}
+        optional
+        action="Save answer"
+        onsend={(text) => onchoice(alternative, text)}
+      />
+    </div>
   {/if}
 </fieldset>
 
@@ -190,6 +208,10 @@
     width: 1.25rem;
     height: 1.25rem;
     accent-color: var(--accent);
+  }
+  .unsaved {
+    margin: 0.25rem 0;
+    font-weight: 600;
   }
   .text {
     flex: 1;

@@ -147,7 +147,7 @@ export const moreItems = (): ReviewItem[] => [
       { kind: 'h', level: 2, text: 'Part C. Say it your way' },
       { kind: 'p', text: 'There is no wrong answer.' },
     ],
-    question: [{ header: 'Question', text: 'How do you greet a friend’s mother?' }],
+    question: [{ header: 'Question', text: "How do you greet a friend's mother?" }],
     choices: [],
   }),
 ];

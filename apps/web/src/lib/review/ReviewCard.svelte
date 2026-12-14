@@ -3,13 +3,14 @@
   context, then one part for each row.
 -->
 <script lang="ts">
-  import type { ReviewItem } from '../api/client';
   import {
+    choiceOrders,
     contextOf,
     controlOf,
     given,
     hiddenFields,
     isListRow,
+    partHead,
     refusedChoice,
     refusedText,
     type Card,
@@ -43,9 +44,9 @@
   const records = $derived(contextOf(card));
   const exported = $derived(parts.every((part) => part === 'exported'));
 
-  /** The instructions with no heading: the card has its own heading line. */
-  const prose = (item: ReviewItem) => item.instructions.filter((block) => block.kind !== 'h');
-  const text = (item: ReviewItem) => JSON.stringify(prose(item));
+  const list = $derived(card.items.every(isListRow));
+  // The card mounts at each show, so this is one order for each show.
+  const orderOf = choiceOrders(Math.random);
 </script>
 
 {#if !closed && !exported}
@@ -55,23 +56,17 @@
   </div>
 {/if}
 {#if records.length > 0}
-  <Context {records} {hidden} />
+  <Context {records} {hidden} {list} />
 {/if}
 {#each card.items as item, at (item.item_id)}
   {@const answer = given(item, states[at]!)}
   {@const refused = refusedText(states[at]!)}
   {@const disabled = closed || parts[at] === 'exported'}
-  {@const listed = isListRow(item) || item.category === 'main-spelling'}
-  {@const above = listed ? card.items[at - 1] : undefined}
-  {@const count = card.items.length > 1 ? `part ${at + 1} of ${card.items.length}` : ''}
+  {@const head = partHead(card.items, at)}
   <div class="part">
-    <p class="kicker">
-      {above?.heading === item.heading
-        ? `Part ${at + 1} of ${card.items.length}`
-        : [item.heading, count].filter(Boolean).join(' — ')}
-    </p>
-    {#if !above || text(above) !== text(item)}
-      <SetText blocks={prose(item)} />
+    <p class="kicker">{head.kicker}</p>
+    {#if head.instructions.length > 0}
+      <SetText blocks={head.instructions} />
     {/if}
     {#if parts[at] === 'exported'}
       <p class="notice">This answer is final. You cannot change it.</p>
@@ -87,6 +82,7 @@
     {:else}
       <ChoicePart
         {item}
+        {orderOf}
         {answer}
         {refused}
         {disabled}
