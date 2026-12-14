@@ -51,6 +51,22 @@ export default defineConfig({
   build: {
     // scripts/check-bundle-size.mjs reads the manifest to find the initial chunks.
     manifest: true,
+    rolldownOptions: {
+      output: {
+        // The JS and the CSS of the /review route, and no other file, get the name
+        // `review-<hash>`. The size budget and the precache exclusion find them by this name.
+        chunkFileNames: ({ facadeModuleId }) =>
+          facadeModuleId?.replaceAll('\\', '/').endsWith('/src/lib/review/ReviewPage.svelte')
+            ? 'assets/review-[hash].js'
+            : 'assets/[name]-[hash].js',
+        // The style file of that chunk arrives here as `ReviewPage.css`, the name of the
+        // component and not of the chunk. This rule gives it the name `review-<hash>.css`.
+        assetFileNames: ({ names }) =>
+          names.includes('ReviewPage.css')
+            ? 'assets/review-[hash][extname]'
+            : 'assets/[name]-[hash][extname]',
+      },
+    },
   },
   // In tests, use Svelte's browser build so `$effect` runs. Without these conditions the effect test fails.
   resolve: process.env.VITEST ? { conditions: [...defaultClientConditions] } : undefined,

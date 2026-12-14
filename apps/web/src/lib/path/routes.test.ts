@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { homePath, lessonPath, parseHomePath } from './routes';
+import { homePath, isReviewPath, lessonPath, parseHomePath } from './routes';
 
 describe('home addresses', () => {
   it.each([
@@ -24,5 +24,12 @@ describe('home addresses', () => {
 
   it('writes the address of the player', () => {
     expect(lessonPath('te-lesson-1')).toBe('/lesson/te-lesson-1');
+  });
+});
+
+describe('the review address', () => {
+  it('is /review only, with or without a slash', () => {
+    expect(['/review', '/review/'].map(isReviewPath)).toEqual([true, true]);
+    expect(['/reviews', '/review/1', '/'].map(isReviewPath)).toEqual([false, false, false]);
   });
 });

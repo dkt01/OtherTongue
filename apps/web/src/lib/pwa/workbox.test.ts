@@ -56,4 +56,8 @@ describe('caches', () => {
     expect(workboxOptions.globPatterns).toContain('**/*.{js,css,html,svg,woff2}');
     expect(workboxOptions.globIgnores).toContain('packs/**');
   });
+
+  it('precaches no script and no style of /review', () => {
+    expect(workboxOptions.globIgnores).toContain('**/review-*.{js,css}');
+  });
 });

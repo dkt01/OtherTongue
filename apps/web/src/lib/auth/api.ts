@@ -17,7 +17,7 @@ import {
 import { UpdateNeededError } from '../pwa/update-needed.svelte';
 
 /** A request that takes longer counts as "no connection", so no button waits for ever. */
-const TIMEOUT_MS = 20_000;
+export const TIMEOUT_MS = 20_000;
 
 export interface Failure {
   /** The API code (section 8), or `network`, or `unknown`. */
@@ -48,11 +48,15 @@ function recoveryCodes(data: unknown): string[] {
   return Array.isArray(codes) && codes.every((code) => typeof code === 'string') ? codes : [];
 }
 
-interface Answer {
+/** What a route of the generated client gives back. */
+export interface Answer {
   data?: unknown;
   error?: unknown;
   response?: Response;
 }
+
+/** The `error` code of the body (docs/specs/auth.md section 8), if it has one. */
+export const errorCode = (error: unknown) => (error as { error?: unknown } | undefined)?.error;
 
 async function call<T>(
   send: (signal: AbortSignal) => PromiseLike<Answer>,
@@ -61,7 +65,7 @@ async function call<T>(
   const { data, error, response } = await send(AbortSignal.timeout(TIMEOUT_MS));
   if (!response) return failed(error instanceof UpdateNeededError ? 'update_required' : 'network');
   if (!response.ok) {
-    const code = (error as { error?: unknown } | undefined)?.error;
+    const code = errorCode(error);
     const retryAfter = Number(response.headers.get('Retry-After')) || undefined;
     return {
       ok: false,
