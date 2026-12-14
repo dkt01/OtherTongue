@@ -15,6 +15,7 @@ import type {
 } from '../api/client';
 import { authApi, failed, type AuthApi, type Failure, type Result } from './api';
 import { readDevice, tooOld, utcNow, writeDevice, type DeviceStore } from './device';
+import { heldReview } from './review-unsent';
 import { userData, type UserData } from './user-data';
 
 export interface CurrentUser {
@@ -176,6 +177,8 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
       if (result.failure.code === 'unauthenticated') expired = true;
       return;
     }
+    // Unsent review answers never go out with the session of another user.
+    heldReview()?.seeUser(result.value.user_id);
     // A session of another user is not a session of this one (ADR-0002, rule 3).
     expired = result.value.user_id !== asked.userId;
     if (expired) return;
@@ -222,6 +225,8 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     made: NewAccount | null = null,
   ): Promise<Result<true>> {
     const userId = session.user_id;
+    // Before the first request of this user (portal spec section 8, rule 4).
+    heldReview()?.seeUser(userId);
     let previous: string | null;
     try {
       // A running clean-up can be of this user.
@@ -312,6 +317,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
       await setEventLogUser(current.userId);
       return false;
     }
+    heldReview()?.clear();
     await cleanUp();
     user = null;
     expired = false;

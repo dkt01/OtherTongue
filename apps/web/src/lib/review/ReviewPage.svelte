@@ -6,13 +6,16 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { getAuth } from '../auth/auth.svelte';
+  import { unsentText } from '../auth/review-unsent';
   import { REVIEW_PATH } from '../path/routes';
+  import { updateNeeded } from '../pwa/update-needed.svelte';
   import Blocks from './Blocks.svelte';
   import { loadQueue, saveAcceptance, type ReviewState } from './load';
   import Notice from './Notice.svelte';
   import { NOTICE_TITLE, PRIVACY_LINK, PRIVACY_REST, PRIVACY_WHO } from './notice';
   import ReloadButton from './ReloadButton.svelte';
   import ReviewFrame from './ReviewFrame.svelte';
+  import { getOutbox } from './store.svelte';
 
   let { focusOnShow }: { focusOnShow: boolean } = $props();
 
@@ -31,6 +34,9 @@
   };
 
   const auth = getAuth();
+  // It lives as long as the page, also while another page shows.
+  const outbox = getOutbox();
+  if (import.meta.env.MODE === 'e2e') window.otReviewOutbox = outbox;
   // `signIn` is no view: the app shows the sign-in page then.
   let view = $state.raw<Exclude<ReviewState, { kind: 'signIn' }> | null>(null);
   let busy = $state(false);
@@ -46,6 +52,7 @@
   const queue = $derived(view?.kind === 'notice' || view?.kind === 'ready' ? view.queue : null);
   const privacy = $derived(queue !== null && hash === PRIVACY_HASH);
   const title = $derived(privacy ? PRIVACY_LINK : TITLES[view?.kind ?? 'loading']);
+  const unsent = $derived(outbox.unsent);
 
   $effect(() => {
     document.title = `${title} - Other Tongue`;
@@ -66,6 +73,18 @@
     view = next.kind === 'signIn' ? { kind: 'error' } : next;
   }
 
+  /** Reads the queue again after a send. A failure keeps the page as it is. */
+  async function readAgain(termsRefused: boolean) {
+    const next = await loadQueue();
+    if (next.kind === 'signIn') await auth.refresh();
+    else if (next.kind === 'notice') {
+      // The box is ticked again for the new agreement, and the notice takes the focus.
+      if (view?.kind !== 'notice') agreed = false;
+      moved = true;
+      view = { ...next, changed: next.changed || termsRefused };
+    } else if (next.kind !== 'offline' && next.kind !== 'error') view = next;
+  }
+
   function retry() {
     moved = true;
     void load();
@@ -81,6 +100,7 @@
     if (saved === 'signIn') await auth.refresh();
     saving = false;
     if (saved === 'saved') {
+      outbox.termsAccepted();
       view = { kind: 'ready', queue: { ...asked, terms: { ...asked.terms, accepted: true } } };
     } else if (saved === 'notReviewer' || saved === 'outdated' || saved === 'updateNeeded') {
       view = { kind: saved };
@@ -118,13 +138,50 @@
     (link ?? heading)?.focus();
   }
 
-  onMount(() => void load());
+  onMount(() => {
+    // Before the first request of this user (rule 4).
+    if (auth.user) outbox.seeUser(auth.user.userId);
+    void load();
+    return outbox.subscribe((event) => {
+      if (event.type === 'notReviewer') {
+        moved = true;
+        view = { kind: 'notReviewer' };
+      } else if (event.type !== 'items') {
+        // Bead OtherTongue-fx8t.24 reads the items again for `items`.
+        void readAgain(event.type === 'terms');
+      }
+    });
+  });
+
+  function dismissLost() {
+    outbox.dismissLost();
+    heading?.focus();
+  }
 </script>
 
 <!-- A new connection loads like "Try again": the new heading takes the focus. -->
 <svelte:window onpopstate={followHistory} ononline={() => view?.kind === 'offline' && retry()} />
 
 <ReviewFrame onlater={() => heading?.focus()}>
+  {#if outbox.lost}
+    <div class="notice">
+      <p role="alert">
+        Another account signed in on this device. {unsentText(outbox.lost)} of the account before
+        {outbox.lost.answers + outbox.lost.comments === 1 ? 'was' : 'were'} not sent.
+      </p>
+      <button type="button" class="button" onclick={dismissLost}>Close</button>
+    </div>
+  {/if}
+  {#if updateNeeded.active && unsent.answers + unsent.comments > 0}
+    <p class="notice">
+      {unsentText(unsent)}
+      {unsent.answers + unsent.comments === 1 ? 'is' : 'are'} not sent. The update loses {unsent.answers +
+        unsent.comments ===
+      1
+        ? 'it'
+        : 'them'}.
+    </p>
+  {/if}
   {#if privacy && queue}
     <p>
       <button type="button" class="button" onclick={closePrivacy}>Back</button>

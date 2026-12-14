@@ -6,6 +6,7 @@
   import { onMount, tick } from 'svelte';
   import '../auth/auth.css';
   import { getAuth } from '../auth/auth.svelte';
+  import { heldReview } from '../auth/review-unsent';
   import { signOutQuestion, syncBlock } from '../auth/sign-out-text';
   import SignOutDialog from '../auth/SignOutDialog.svelte';
   import Masthead from '../path/Masthead.svelte';
@@ -76,9 +77,11 @@
   async function askSignOut() {
     if (busy) return;
     busy = true;
+    // Unsent review answers get one more try first (portal spec section 8, rule 13).
+    const review = await heldReview()?.sendAll();
     const count = await auth.unsynced();
     busy = false;
-    if (count === 0) return signOut();
+    if (count === 0 && !review?.answers && !review?.comments) return signOut();
     question = signOutQuestion(
       count,
       syncBlock({
@@ -86,6 +89,7 @@
         expired: auth.expired,
         updateNeeded: updateNeeded.active,
       }),
+      review,
     );
   }
 </script>

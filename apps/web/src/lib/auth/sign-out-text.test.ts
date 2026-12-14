@@ -32,3 +32,46 @@ describe('the sign-out question', () => {
     expect(signOutQuestion(null, 'none').title).toBe('Sign out and lose changes?');
   });
 });
+
+describe('the question with unsent review answers', () => {
+  const none = { answers: 0, comments: 0 };
+
+  it('does not change with none', () => {
+    expect(signOutQuestion(2, 'none', none)).toEqual(signOutQuestion(2, 'none'));
+  });
+
+  it.each([
+    [{ answers: 1, comments: 0 }, '1 answer'],
+    [{ answers: 3, comments: 0 }, '3 answers'],
+    [{ answers: 0, comments: 2 }, '2 comments'],
+    [{ answers: 2, comments: 1 }, '2 answers and 1 comment'],
+  ])('gives the count of %o', (review, what) => {
+    expect(signOutQuestion(0, 'none', review).title).toBe(`Sign out and lose ${what}?`);
+  });
+
+  it('says how to keep one answer', () => {
+    expect(signOutQuestion(0, 'offline', { answers: 1, comments: 0 })).toEqual({
+      title: 'Sign out and lose 1 answer?',
+      lose: '1 answer from Review is not sent yet. If you sign out now, you lose it.',
+      keep: 'To keep it, press Cancel, connect to the internet, go back to Review and send it. Do not close or reload the app first.',
+      confirm: 'Sign out and lose it',
+    });
+  });
+
+  it('says that an old version cannot keep them', () => {
+    expect(signOutQuestion(0, 'update', { answers: 2, comments: 0 }).keep).toBe(
+      'This version of the app cannot send them any more, and the new version cannot keep them.',
+    );
+  });
+
+  it('names both the changes of the lessons and the answers', () => {
+    const both = signOutQuestion(1, 'signIn', { answers: 1, comments: 0 });
+    expect(both.title).toBe('Sign out and lose changes?');
+    expect(both.lose).toContain('1 change on this device is not synced yet.');
+    expect(both.lose).toContain('1 answer from Review is not sent yet.');
+    expect(both.keep).toContain(
+      'For Review: To keep it, press Cancel, go back to Review and sign in again.',
+    );
+    expect(both.confirm).toBe('Sign out and lose them');
+  });
+});

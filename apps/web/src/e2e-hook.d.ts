@@ -1,5 +1,6 @@
 import type { EventLog } from './lib/events/log';
 import type { UserEvent } from './lib/events/types';
+import type { Outbox } from './lib/review/outbox.svelte';
 
 declare global {
   interface Window {
@@ -8,5 +9,7 @@ declare global {
     otEventLog?: EventLog;
     /** Set only in a `--mode e2e` build. Gives the full rebuild, `rebuildProgress` and `schedule`. */
     otFullRebuild?: () => Promise<(events: UserEvent[]) => void>;
+    /** Set only in a `--mode e2e` build, when /review loaded (ReviewPage.svelte). */
+    otReviewOutbox?: Outbox;
   }
 }

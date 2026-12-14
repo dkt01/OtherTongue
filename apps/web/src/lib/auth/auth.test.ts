@@ -7,6 +7,7 @@ import { getEventLog, OPEN_TIMEOUT_MS, setEventLogUser } from '../events/log';
 import { failed, type AuthApi, type Result } from './api';
 import { createAuth, RETRY_MS } from './auth.svelte';
 import { readDevice, tooOld, writeDevice } from './device';
+import { holdReview } from './review-unsent';
 import { userData } from './user-data';
 
 const session = (n: number, more: Partial<SessionInfo> = {}): SessionInfo => ({
@@ -64,6 +65,7 @@ async function stored(userId: string) {
 afterEach(async () => {
   vi.useRealTimers();
   await setEventLogUser(null);
+  holdReview(null);
   for (const { name } of await indexedDB.databases()) indexedDB.deleteDatabase(name!);
   vi.restoreAllMocks();
 });
@@ -452,6 +454,38 @@ describe('a deleted account', () => {
     await auth.accountDeleted(ASHA.user_id);
     expect(auth.status).toBe('signedOut');
     expect(await userDbs()).not.toContain(userDbName(ASHA.user_id));
+  });
+});
+
+describe('the unsent review answers', () => {
+  function review() {
+    const held = {
+      sendAll: vi.fn(async () => ({ answers: 0, comments: 0 })),
+      seeUser: vi.fn(),
+      clear: vi.fn(),
+    };
+    holdReview(held);
+    return held;
+  }
+
+  it('learn the user of each session, before anything else of that user', async () => {
+    const held = review();
+    const { auth, api } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    expect(held.seeUser).toHaveBeenLastCalledWith(ASHA.user_id);
+    // Another tab signed in as another user.
+    api.session.mockResolvedValue(ok(RAVI));
+    await auth.refresh();
+    expect(held.seeUser).toHaveBeenLastCalledWith(RAVI.user_id);
+    expect(held.clear).not.toHaveBeenCalled();
+  });
+
+  it('go at a sign-out', async () => {
+    const held = review();
+    const { auth } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    await auth.signOut();
+    expect(held.clear).toHaveBeenCalledOnce();
   });
 });
 
