@@ -924,7 +924,7 @@ A person renders audio on a local machine ([ADR-0017](adr/0017-render-audio-on-a
 
 - Node.js, Git, Docker (Linux containers) and the GitHub CLI (`gh auth status` passes). No Python.
 - A clean checkout of a commit of `main` (the tool commit). Run `npm ci` in it. The command stops if the checkout has a change or an untracked file, or if `HEAD` is not on `origin/main`.
-- A model folder outside the checkout, with about 10 GB free. The model files use about 7 GB, and the ASR conversion needs about 3 GB more for a short time. The image needs about 4 GB more. Plan for about 8 GB of free memory. The number is from the [benchmark](../spikes/tts/bench/README.md), not from this container with the real models.
+- A model folder outside the checkout, with about 10 GB free. The model files use about 7 GB. The converted ASR weights add about 3 GB while the Flax source (about 3 GB) is also there (step 2). The image needs about 4 GB more. Plan for about 8 GB of free memory. The number is from the [benchmark](../spikes/tts/bench/README.md), not from this container with the real models.
 
 **1. Download the model files, once.** Only this step gives the container a network. Write a fine-grained, read-only Hugging Face token of the project account to one file. Put the file outside the checkout and the model folder. Only you can read it.
 
@@ -937,13 +937,21 @@ Delete the token file after the step. The command refuses:
 - a model file that is missing, differs from the profile or is not in the profile;
 - a file named `token` or `stored_tokens` in the model folder.
 
-**2. Convert the ASR weights, once.** The container has no network.
+**2. Convert the ASR weights.** The container has no network.
 
 ```sh
 npm run tts -- convert --models <model folder>
 ```
 
-The command converts the pinned Flax weights to safetensors. Then it transcribes the 81 clips in `spikes/tts/samples/`. Each transcript must equal the one in `asr.json`, or the command removes the converted file and stops. It prints the SHA-256 of the result. If the profile has `null` in `models.asr.converted_sha256`, record the value there in a PR. A second run before that keeps the file and prints its SHA-256 again. After the merge, use a commit of `main` that holds the value. `render` and `screen-only` load only a file with that SHA-256. They stop before the image build if the profile has none.
+The command converts the pinned Flax weights to safetensors. Then it transcribes the 81 clips in `spikes/tts/samples/`. Each transcript must equal the one in `asr.json`, or the command removes the converted file and stops. It prints the SHA-256 of the result. `render` and `screen-only` load only a file with the SHA-256 that the profile records. They stop before the image build if the profile has none.
+
+While `models.asr.converted_sha256` is `null` in the profile:
+
+- Record the printed SHA-256 there in a PR.
+- The Flax source of about 3 GB stays in the model folder.
+- Each run of `convert` converts and checks again.
+
+After the merge, run `convert` again from a commit of `main` that holds the value. If the converted file has that SHA-256, the command keeps it and deletes the source. If not, it converts again, and the result must have that SHA-256. If the source is not there, the command stops: run `download` first.
 
 **3. Render the keys of one PR.** The PR head must be a branch of this repository with the base `main`. The command renders the requested keys (from the [audio key tool](#audio-key-tool), and `requests.json`) that have no entry on `main` or on the branch. It skips the other keys, and stops if none is left. It also stops, with no render, if one requested key differs from its rebuilt recipe.
 
@@ -972,7 +980,7 @@ npm run tts -- add-rendition --pr <number> --sha <head SHA> --out <new folder>
 
 Both modes take only entries that a holder or `requests.json` names. They print the other keys that they skip. They print the plan and ask you to type `<mode> <number of keys>`.
 
-The files of the entries come from the releases that the live `stores/` files name. To use local files, for example the [host copy](operations.md#audio-mirror), add `--from <folder>`. The command reads a file from `<folder>` or `<folder>/files`. A file that is in neither comes from the releases. Each file is checked by its SHA-256. The command refuses a master above 20 MB and a rendition above 2 MB.
+The files of the entries come from the releases that the live `stores/` files name. To use local files, for example the [host copy](operations.md#audio-mirror), add `--from <folder>`. The command reads a file from `<folder>` or `<folder>/files`. A file that is in neither comes from the releases. Each file is checked by its SHA-256. The command refuses a master above 20 MB and a rendition above 2 MB. It stops if the download of one file takes more than 120 seconds.
 
 `add-rendition` runs the encoded-file check of [ADR-0006](adr/0006-tts-model-credits-and-clip-replacement.md) D7 rule 2 on each new rendition. It leaves out a rendition that fails, and prints its key for the replacement ladder.
 

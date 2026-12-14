@@ -256,6 +256,17 @@ class ModelFiles(unittest.TestCase):
         (self.models / "asr" / "model.safetensors").unlink()
         self.refused("asr/model.safetensors")
 
+    def test_both_asr_files_can_be_there(self):
+        (self.models / "asr" / "flax_model.msgpack").write_bytes(b"{}")
+        render.verify(small_profile())
+        render.verify(small_profile(), downloaded=True)
+        render.verify(small_profile(None), downloaded=True)
+
+    def test_after_a_download_only_the_recorded_file_stands_for_the_source(self):
+        render.verify(small_profile(), downloaded=True)
+        for profile in (small_profile(None), small_profile("0" * 64)):
+            self.refused("asr/flax_model.msgpack", profile, downloaded=True)
+
     def test_before_a_conversion_the_source_must_match_and_no_converted_file_exists(self):
         (self.models / "asr" / "model.safetensors").unlink()
         self.refused("asr/flax_model.msgpack", converting=True, names=("asr",))
@@ -296,29 +307,49 @@ class Convert(unittest.TestCase):
             self.addCleanup(patch.stop)
 
     def convert(self, recorded=None):
+        self.output = io.StringIO()
         with mock.patch.object(render, "load_profile", lambda language: small_profile(recorded)), \
-                contextlib.redirect_stdout(io.StringIO()) as output:
+                contextlib.redirect_stdout(self.output):
             render.convert("te")
-        return output.getvalue()
+        return self.output.getvalue()
 
-    def test_a_checked_file_stays_and_the_source_goes(self):
-        self.assertIn(f"SHA-256 {CONVERTED}", self.convert())
+    def test_with_no_recorded_hash_the_source_stays_and_each_run_converts(self):
+        for run in (1, 2):
+            output = self.convert()
+            self.assertIn(f"SHA-256 {CONVERTED}", output)
+            self.assertIn("converted_sha256", output)
+            self.assertTrue(self.source.is_file())
+            self.assertEqual(self.conversions, run)
+
+    def test_the_source_goes_when_the_converted_file_has_the_recorded_hash(self):
+        self.convert(recorded=CONVERTED)
         self.assertTrue(self.converted.is_file())
+        self.assertFalse(self.source.exists())
+        self.assertEqual(self.conversions, 1)
+
+    def test_a_later_run_takes_the_recorded_file_and_deletes_the_source(self):
+        self.convert()
+        self.assertIn("already there", self.convert(recorded=CONVERTED))
         self.assertFalse(self.source.exists())
         self.assertIn("already there", self.convert(recorded=CONVERTED))
         self.assertEqual(self.conversions, 1)
 
-    def test_a_second_run_with_no_recorded_hash_keeps_the_converted_file(self):
-        self.convert()
-        self.assertIn(f"SHA-256 {CONVERTED}", self.convert())
-        self.assertEqual(self.converted.read_bytes(), b"safe")
-        self.assertEqual(self.conversions, 1)
+    def test_an_old_converted_file_is_converted_again(self):
+        for recorded in (None, CONVERTED):
+            with self.subTest(recorded):
+                self.source.write_bytes(b"{}")
+                self.converted.write_bytes(b"old")
+                self.assertIn(f"SHA-256 {CONVERTED}", self.convert(recorded))
+                self.assertEqual(self.converted.read_bytes(), b"safe")
 
-    def test_a_file_of_a_stopped_run_is_converted_again_while_the_source_is_there(self):
-        self.converted.write_bytes(b"part")
-        self.convert()
-        self.assertEqual(self.converted.read_bytes(), b"safe")
-        self.assertEqual(self.conversions, 1)
+    def test_an_old_converted_file_with_no_source_is_never_reported(self):
+        self.source.unlink()
+        self.converted.write_bytes(b"old")
+        with self.assertRaisesRegex(SystemExit, "asr/flax_model.msgpack") as caught:
+            self.convert()
+        self.assertNotIn(hashlib.sha256(b"old").hexdigest(), str(caught.exception) + self.output.getvalue())
+        self.assertFalse(self.converted.exists())
+        self.assertEqual(self.conversions, 0)
 
     def test_a_different_transcript_or_hash_leaves_no_converted_file(self):
         self.transcript = "అమ్మా"
@@ -393,13 +424,28 @@ class Token(unittest.TestCase):
         self.download()  # The files match their pins: nothing is fetched again.
         self.assertEqual(len(self.calls), 4)
 
-    def test_a_converted_file_replaces_the_source(self):
+    def old_converted_file(self):
+        """The models folder after a conversion whose source is gone."""
         self.download()
         asr_folder = self.models / "asr"
         (asr_folder / "flax_model.msgpack").unlink()
         (asr_folder / "model.safetensors").write_bytes(b"safe")
+        return asr_folder
+
+    def test_with_no_recorded_hash_a_converted_file_does_not_stop_the_source_download(self):
+        asr_folder = self.old_converted_file()
+        self.download()
+        self.assertEqual(len(self.calls), 5)
+        self.assertTrue((asr_folder / "flax_model.msgpack").is_file())
+        self.download()  # Both files are there: nothing is fetched.
+        self.assertEqual(len(self.calls), 5)
+
+    def test_the_recorded_converted_file_replaces_the_source(self):
+        asr_folder = self.old_converted_file()
+        (render.PROFILES / "te.json").write_text(json.dumps(small_profile()), encoding="utf-8")
         self.download()
         self.assertEqual(len(self.calls), 4)
+        self.assertFalse((asr_folder / "flax_model.msgpack").exists())
 
     def test_a_download_error_does_not_show_the_token(self):
         error = RuntimeError(f"Authorization: Bearer {self.TOKEN}")

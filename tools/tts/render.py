@@ -58,33 +58,38 @@ def matches(path: Path, pin: dict) -> bool:
     return hashlib.sha1(blob).hexdigest() == pin["git_sha1"]
 
 
+def recorded(folder: Path, pins: dict) -> bool:
+    """A converted file with the recorded SHA-256. No other converted file is trusted."""
+    converted = folder / CONVERTED
+    return converted.is_file() and core.sha256_file(converted) == pins["converted_sha256"]
+
+
 def verify(profile: dict, names=("parler", "desc", "asr"), converting: bool = False,
            downloaded: bool = False) -> None:
     """Every file that a loader can read has its pin. A file with no pin is refused too.
 
     A model with a `source` file has converted weights. Before a conversion, the source must match
-    its pin. After it, the converted file must match the SHA-256 that the profile records, and
-    nothing loads the source. The download step checks the source only if no converted file exists.
+    its pin, and no converted file exists. A load takes only the converted file with the SHA-256
+    that the profile records, and nothing loads the source. The download step checks the source
+    unless the converted file is that one.
     """
     bad = []
     for name in names:
         pins = sources(profile)[name][1]
         source = pins.get("source")
         folder = MODELS / name
-        converted = folder / CONVERTED
-        need_source = converting or (downloaded and source and not converted.is_file())
+        need_source = converting or (downloaded and source and not recorded(folder, pins))
         allowed = set(pins["files"])
         bad += [f"{name}/{f}" for f, pin in pins["files"].items()
                 if (need_source or f != source) and not matches(folder / f, pin)]
-        if source and not need_source:
+        if source and not converting:
             allowed.add(CONVERTED)
             if not downloaded:
-                want = pins["converted_sha256"]
-                if not want:
+                if not pins["converted_sha256"]:
                     raise SystemExit("the profile records no SHA-256 of the converted ASR weights. Run "
                                      "`npm run tts -- convert`. Then add the SHA-256 that "
                                      "it prints to the profile on main.")
-                if not converted.is_file() or core.sha256_file(converted) != want:
+                if not recorded(folder, pins):
                     bad.append(f"{name}/{CONVERTED}")
         for path in folder.rglob("*"):
             relative = path.relative_to(folder)
@@ -108,13 +113,9 @@ def read_token() -> str:
 def fetch(model: dict, pins: dict, folder: Path) -> None:
     from huggingface_hub import hf_hub_download
 
-    converted = folder / CONVERTED
     source = pins.get("source")
-    if source and converted.is_file():
-        if pins["converted_sha256"] not in (None, core.sha256_file(converted)):
-            converted.unlink()  # It is not the recorded file: get the source again.
     for filename, pin in pins["files"].items():
-        if filename == source and converted.is_file():
+        if filename == source and recorded(folder, pins):
             continue
         path = folder / filename
         if matches(path, pin):
@@ -151,19 +152,14 @@ def convert(language: str) -> None:
     profile = load_profile(language)
     pins = sources(profile)["asr"][1]
     folder, want = MODELS / "asr", pins["converted_sha256"]
-    converted = folder / CONVERTED
+    converted, source = folder / CONVERTED, folder / pins["source"]
     shutil.rmtree(folder / "convert", ignore_errors=True)  # From a stopped run.
-    if want and converted.is_file() and core.sha256_file(converted) == want:
+    if recorded(folder, pins):
         verify(profile, ("asr",))
+        source.unlink(missing_ok=True)
         print(f"the converted ASR weights are already there: {want}")
         return
-    if not want and converted.is_file() and not (folder / pins["source"]).is_file():
-        # The source goes only after the converted file passed its check, so keep the file.
-        verify(profile, ("asr",), downloaded=True)
-        print(f"the converted ASR weights are already there: SHA-256 {core.sha256_file(converted)}")
-        print("Add this SHA-256 to models.asr.converted_sha256 of the profile on main.")
-        return
-    converted.unlink(missing_ok=True)  # Not the recorded file, or one that no check passed.
+    converted.unlink(missing_ok=True)  # Not the recorded file, so no run can trust it.
     verify(profile, ("asr",), converting=True)
     print("convert the ASR weights to safetensors")
     asr.to_safetensors(folder)
@@ -177,10 +173,12 @@ def convert(language: str) -> None:
     except BaseException:
         converted.unlink(missing_ok=True)  # A file that fails a check does not stay.
         raise
-    (folder / pins["source"]).unlink()  # 3 GB. A new download gets it again if it is needed.
     print(f"converted: {converted.stat().st_size} bytes, SHA-256 {digest}")
-    if not want:
+    if want:
+        source.unlink()  # 3 GB. A new download gets it again if it is needed.
+    else:
         print("Add this SHA-256 to models.asr.converted_sha256 of the profile on main.")
+        print("The source file stays until the profile records it.")
 
 
 # ---------------------------------------------------------------- render and screening
