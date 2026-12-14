@@ -94,7 +94,7 @@ describe('the warning of question H13', () => {
   test('a row answered before the reopened item of the base gives a warning', () => {
     const result = validate(history(unanswered, answered, correct), cite);
     assert.deepEqual(result.warnings, [
-      'the reviewer answered row B3-01 of batch 2026-12-09-batch3 before a change reopened the record for meaning, revision 2; check that the old answer is about the current text (H13)',
+      'the reviewer answered row B3-01 of batch 2026-12-09-batch3 before a change reopened meaning, revision 2. Check that the old answer fits the current text (H13)',
     ]);
     assert.match(result.text, /1\. Anomalies.*\n(.*\n)*? {2}- warning: .*te-bava.*\(H13\)/);
   });
@@ -131,16 +131,20 @@ describe('the warning of question H13', () => {
     test('evidence for that aspect and target gives a warning', () => {
       const found = warnings('romanization', 'te-kannu-plural');
       assert.equal(found.length, 1);
-      assert.match(found[0] ?? '', /for romanization for te-kannu-plural, revision 2;/);
+      assert.match(found[0] ?? '', /reopened romanization for te-kannu-plural, revision 2\./);
     });
 
     test('evidence for another target gives no warning', () => {
       assert.deepEqual(warnings('romanization', 'te-kannu'), []);
     });
+  });
 
-    test('evidence for another aspect gives no warning', () => {
-      assert.deepEqual(warnings('meaning'), []);
+  test('evidence for another aspect gives no warning', () => {
+    // The base item has no targets, so only the aspect can reject it.
+    const result = validate(history(unanswered, answered, correct), (head) => {
+      verification(rec(head, FILES.bava)).evidence.push(evidence(2, ['register']));
     });
+    assert.deepEqual(result.warnings, []);
   });
 
   test('a row answered on a side branch and merged before the reopened item gives a warning', () => {
@@ -243,9 +247,18 @@ describe('list 5 of a re-promotion', () => {
     const head = structuredClone(tree);
     promote(head);
     writeContent(repo, head);
-    const lines = promotion(run(repo, migrationsDir));
-    assert.ok(lines.length > 1);
-    assert.ok(!lines.some((line) => line.startsWith('added since')));
+    // The lines of the promotion stay, and there are no "added since" lines.
+    assert.deepEqual(promotion(run(repo, migrationsDir)), [
+      'te-kannu (te/lexemes/te-kannu.json): reviewer ns-1, promoted_by maintainer-1',
+      'forms for te-kannu-oblique: batch 2026-12-05-seed-batch row B1 (ns-1, revision 1)',
+      'forms for te-kannu-plural: batch 2026-12-05-seed-batch row B1 (ns-1, revision 1)',
+      'meaning: batch 2026-12-09-batch3 row B3-01 (ns-1, revision 2)',
+      'register: batch 2026-12-05-seed-batch row A1 (ns-1, revision 1)',
+      'romanization for te-kannu: batch 2026-12-05-seed-batch row B1 (ns-1, revision 1)',
+      'romanization for te-kannu-oblique: batch 2026-12-05-seed-batch row B1 (ns-1, revision 1)',
+      'romanization for te-kannu-plural: batch 2026-12-05-seed-batch row B1 (ns-1, revision 1)',
+      'script: batch 2026-12-05-seed-batch row A1 (ns-1, revision 1)',
+    ]);
   });
 
   test('a first promotion has no such lines', () => {

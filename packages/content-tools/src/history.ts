@@ -63,12 +63,11 @@ export function readHistory(commit: string, root: string, cwd: string): History 
         cwd,
       );
       let next = 0;
-      found = changes.map(({ commit: hash, oid }) => ({
-        commit: hash,
-        // Each commit of a first-parent `log` is in the first-parent `rev-list`.
-        age: ages?.get(hash) as number,
-        text: deleted(oid) ? undefined : texts[next++],
-      }));
+      found = changes.map(({ commit: hash, oid }) => {
+        const age = ages?.get(hash);
+        if (age === undefined) throw new Error(`commit ${hash} is not in the first-parent history`);
+        return { commit: hash, age, text: deleted(oid) ? undefined : texts[next++] };
+      });
       cache.set(path, found);
       return found;
     },
@@ -160,7 +159,7 @@ export function checkOldAnswers(
         file,
         rec.id,
         `verification.evidence[${i}]`,
-        `the reviewer answered row ${e.item} of batch ${e.batch} before a change reopened the record for ${later.map(reopenedText).join(' and ')}; check that the old answer is about the current text (H13)`,
+        `the reviewer answered row ${e.item} of batch ${e.batch} before a change reopened ${later.map(reopenedText).join(' and ')}. Check that the old answer fits the current text (H13)`,
       );
     });
   }

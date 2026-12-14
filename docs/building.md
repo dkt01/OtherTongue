@@ -840,7 +840,7 @@ Two items read the history of the base commit. "Older" and "newer" are positions
 - **Warning of question H13.** A new evidence item cites a row. The base has a `reopened` item for an aspect (and target) that the evidence covers. The commit that filled the answer of the row is older than the commit that added that item. Then the old answer can be about old text. The warning is a `warning:` line in list 1. It does not fail the run. A `reopened` item that the same change adds does not count, so a correction in one pull request gives no warning.
 - **Re-promotion.** A record becomes `native-verified` again. List 5 also names the last commit that changed it while it was `native-verified`, and then each `evidence` and `reopened` item added since that commit.
 
-The run reads each file by its current path and each row by its current ID, so after a rename of a record file or a row ID the warning can be missing or wrong, and list 5 can omit these items (bead OtherTongue-i3w.63).
+The run reads each file by its current path and each row by its current ID. So a rename of a record file or a row ID starts its history again. After a rename, the warning can be missing or wrong. List 5 can also omit these items. Bead OtherTongue-i3w.63 tracks this.
 
 A shallow checkout has no complete history. There the run skips both items, and a `Notice:` line under the report title says so. To fix a shallow clone, run `git fetch --unshallow`. The CI job `Content (schema, validate)` needs `fetch-depth: 0` in its checkout step for these items.
 
