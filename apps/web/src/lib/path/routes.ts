@@ -31,6 +31,8 @@ export const RESET_PATH = '/reset-password';
 export const VERIFY_EMAIL_PATH = '/verify-email';
 /** Add or change the email address. It needs a session. */
 export const EMAIL_PATH = '/email';
+/** Make a new set of recovery codes. It needs a session. */
+export const NEW_CODES_PATH = '/recovery-codes';
 
 /** The privacy note. Anyone can read it, with or without a session. */
 export const PRIVACY_PATH = '/privacy';

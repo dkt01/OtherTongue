@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import {
   existsSync,
   linkSync,
@@ -290,6 +291,14 @@ export function runWith(edit: (tree: Tree) => void) {
   const tree = validTree();
   edit(tree);
   return runTree(tree);
+}
+
+/** At least one of the error lines matches `pattern`. */
+export function assertSome(errorLines: string[], pattern: RegExp): void {
+  assert.ok(
+    errorLines.some((l) => pattern.test(l)),
+    `no error matches ${pattern}:\n${errorLines.join('\n')}`,
+  );
 }
 
 /** `file: field: problem` lines, to match in a test. */

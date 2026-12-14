@@ -16,6 +16,11 @@ export function collapse(s: string): string {
   return s.trim().replace(/\s+/g, ' ');
 }
 
+/** The question columns of a table: those whose header has the whole word "your" (rule 3). */
+export function answerColumns(header: string[]): number[] {
+  return header.flatMap((h, c) => (/\byour\b/i.test(h) ? [c] : []));
+}
+
 /** Is this `**Batch:**` value the value of an audio batch file (`A<n>`)? */
 export function isAudio(batch: string | null): boolean {
   return /^A[0-9]+$/.test(batch ?? '');

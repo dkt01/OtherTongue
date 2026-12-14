@@ -17,6 +17,7 @@
   import AuthLayout from './AuthLayout.svelte';
   import BackLink from './BackLink.svelte';
   import Field from './Field.svelte';
+  import HiddenUsername from './HiddenUsername.svelte';
   import { formError, type FormError } from './messages';
   import PasswordField from './PasswordField.svelte';
 
@@ -81,19 +82,7 @@
     <AuthForm screen="email" action="Send verification link" busyText="Sending…" {submit}>
       {#snippet fields(errorFor)}
         <!-- So that a password manager does not save the email address as the username. -->
-        {#if username}
-          <input
-            class="visually-hidden"
-            type="text"
-            name="username"
-            autocomplete="username"
-            value={username}
-            lang={teluguLang(username)}
-            readonly
-            tabindex="-1"
-            aria-hidden="true"
-          />
-        {/if}
+        <HiddenUsername {username} />
         <Field
           id="email"
           label="Email address"

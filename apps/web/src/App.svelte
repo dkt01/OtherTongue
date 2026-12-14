@@ -2,13 +2,15 @@
   import { untrack } from 'svelte';
   import type { Failure } from './lib/auth/api';
   import { getAuth } from './lib/auth/auth.svelte';
+  import { askBeforeLeave } from './lib/auth/codes';
   import EmailScreen from './lib/auth/EmailScreen.svelte';
   import ForgotPassword from './lib/auth/ForgotPassword.svelte';
   import { takeLinkToken } from './lib/auth/link-token';
+  import NewCodesScreen from './lib/auth/NewCodesScreen.svelte';
   import Recover from './lib/auth/Recover.svelte';
   import RecoveryCodes from './lib/auth/RecoveryCodes.svelte';
   import ResetPassword from './lib/auth/ResetPassword.svelte';
-  import { accountScreen, isAccountPath } from './lib/auth/screens';
+  import { accountScreen, isAccountPath, needsSession } from './lib/auth/screens';
   import SignIn from './lib/auth/SignIn.svelte';
   import SignUp from './lib/auth/SignUp.svelte';
   import { clearSignUpDraft } from './lib/auth/sign-up-draft.svelte';
@@ -22,6 +24,7 @@
     isPrivacyPath,
     isReviewPath,
     lessonPath,
+    NEW_CODES_PATH,
     parseHomePath,
     RESET_PATH,
     SETTINGS_PATH,
@@ -58,16 +61,16 @@
   };
   let verification = $state.raw(takeLinkToVerify());
   /** A page of the signed-in person. */
-  const isUserPage = (at: string) => at === SETTINGS_PATH || at === EMAIL_PATH;
+  const isUserPage = (at: string) => at === SETTINGS_PATH || needsSession(at);
 
   /** The form that shows in place of the page, or `null`. */
   const authForm = $derived(accountScreen(path, auth.status, auth.expired));
   const signInProblem = $derived<Failure | undefined>(
-    path === EMAIL_PATH && auth.expired ? { code: 'unauthenticated' } : problem,
+    needsSession(path) && auth.expired ? { code: 'unauthenticated' } : problem,
   );
 
   // A signed-in person with a session has nothing to do on the account form paths, except the
-  // mailed links. After a sign-out on Settings or /email, the next person starts at home.
+  // mailed links. After a sign-out on a page of that person, the next one starts at home.
   $effect(() => {
     const signedIn = auth.status === 'signedIn' && !authForm;
     const leave =
@@ -98,11 +101,16 @@
   }
 
   /** Replaces the history entry: "Back" must not come to a page that sends the learner here. */
-  function goHome() {
+  function replace(to: string) {
     returned = true;
-    route = { tab: 'lessons', selected: null };
-    history.replaceState(null, '', homePath(route));
+    history.replaceState(null, '', to);
     path = location.pathname;
+    lessonId = null;
+  }
+
+  function goHome() {
+    route = { tab: 'lessons', selected: null };
+    replace(homePath(route));
   }
 
   function openTab(tab: Tab) {
@@ -157,11 +165,18 @@
     showHome();
   }
 
-  /** After the codes of a new account. With no session, the learner signs in first. */
+  /**
+   * After the codes. A new set goes back to Settings. After a sign-up with no session, the learner
+   * signs in first.
+   */
   function leaveCodes() {
     const account = auth.newAccount;
     auth.dismissCodes();
-    if (auth.status === 'signedIn') signedIn();
+    if (account?.renewed) {
+      returned = true;
+      // Codes that arrive after the learner went elsewhere do not move them.
+      if (path === NEW_CODES_PATH || path === SETTINGS_PATH) replace(SETTINGS_PATH);
+    } else if (auth.status === 'signedIn') signedIn();
     else go(SIGN_IN_PATH, account?.username, account?.problem);
   }
 
@@ -200,7 +215,10 @@
   }
 </script>
 
-<svelte:window onpopstate={followAddress} />
+<svelte:window
+  onpopstate={followAddress}
+  onbeforeunload={(event) => auth.renewingCodes && askBeforeLeave(event)}
+/>
 
 {#if auth.status === 'loading'}
   <main class="fallback"><p role="status">Loading…</p></main>
@@ -213,7 +231,11 @@
     </div>
   </main>
 {:else if auth.newAccount}
-  <RecoveryCodes codes={auth.newAccount.codes} ondone={leaveCodes} />
+  <RecoveryCodes
+    codes={auth.newAccount.codes}
+    renewed={auth.newAccount.renewed}
+    ondone={leaveCodes}
+  />
 {:else if authForm === 'signUp'}
   <SignUp focusOnShow={returned} onnavigate={go} ondone={signedIn} />
 {:else if authForm === 'signIn'}
@@ -241,6 +263,8 @@
   <PrivacyScreen focusOnShow={returned} onnavigate={go} />
 {:else if path === EMAIL_PATH}
   <EmailScreen focusOnShow={returned} onnavigate={go} />
+{:else if path === NEW_CODES_PATH}
+  <NewCodesScreen focusOnShow={returned} onnavigate={go} />
 {:else if path === SETTINGS_PATH}
   <SettingsScreen
     focusOnShow={returned}

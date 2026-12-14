@@ -3,8 +3,12 @@
  * frozen: its rows stay, and only empty answer cells fill (ADR-0008 batch file rules 5 and 7). The
  * one other change is the repair of a duplicate batch number. A new file has the current bars.
  */
+import { isDeepStrictEqual } from 'node:util';
+import { collapse } from '../answers.ts';
 import type { BaseTree } from '../base.ts';
 import type { BatchSet } from '../batches.ts';
+import { baseNamedBatches, noRepair } from '../check-repair.ts';
+import type { RepairReport } from '../check-repair.ts';
 import type { Corpus } from '../records.ts';
 import type { Report } from '../report.ts';
 import { splitBatch } from './batch.ts';
@@ -36,31 +40,25 @@ export interface ChangeInput {
   base: BaseTree;
   /** The batch files of the head, with any `**Batch:**` value. */
   batches?: BatchSet;
+  /** Gets the accepted repairs and the skipped files, for the verification report. */
+  repairs?: RepairReport;
 }
 
 /** Batch names that a review record or an evidence item names, on the head or on the base. */
 function namedBatches({ manifest, corpus, base }: ChangeInput): Set<string> {
-  const names = new Set<string>();
+  const names = baseNamedBatches(base);
   for (const { entry } of manifest.entries.values())
     for (const r of entry.reviews) names.add(r.batch);
-  for (const text of base.audio.values()) {
-    try {
-      for (const r of (JSON.parse(text) as { reviews?: { batch: string }[] }).reviews ?? [])
-        names.add(r.batch);
-    } catch {
-      // The entry rules report a file that is not valid.
-    }
-  }
-  const evidence = (rec: unknown) => {
-    const list = (rec as { verification?: { evidence?: { batch: string }[] } }).verification
-      ?.evidence;
-    for (const e of list ?? []) names.add(e.batch);
-  };
   for (const loaded of [...corpus.lexemes, ...corpus.examples, ...corpus.kinRules, ...corpus.notes])
-    evidence(loaded.rec);
-  for (const rec of base.records.values()) evidence(rec);
+    for (const e of loaded.rec.verification.evidence) names.add(e.batch);
   return names;
 }
+
+/** The lines outside the table, without the `**Batch:**` line and without the format. */
+const otherLines = ({ lines }: SplitBatch) =>
+  lines
+    .map(collapse)
+    .filter((line) => line !== '' && !line.startsWith('|') && !line.startsWith('**Batch:**'));
 
 /** The repair of a duplicate batch number in an audio file (section 4, rule 8, item 20). */
 function checkRepair(
@@ -72,10 +70,16 @@ function checkRepair(
   report: Report,
 ): void {
   const { base } = input;
+  const before = report.errors.length;
+  const rel = `review/${name}.md`;
   const oldBatch = headerOf(b, 'Batch')!;
   const newBatch = headerOf(h, 'Batch') ?? '';
   const named = namedBatches(input);
   const same = [...base.batches.files.values()].filter((f) => f.batch === oldBatch);
+  if (same.length > 2) {
+    const found = `batch number ${oldBatch} is in ${same.length} files`;
+    return fail('Batch', noRepair(found, 'rule 4.8.20'));
+  }
   const later = same
     .map((f) => f.name)
     .sort()
@@ -98,12 +102,17 @@ function checkRepair(
     );
   if (!isAudioBatch(newBatch) || [...base.batches.files.values()].some((f) => f.batch === newBatch))
     fail('Batch', `the new batch number ${newBatch} is not an unused A<n> value (rule 4.8.20)`);
-  const renamed: string[] = [];
+  if (!isDeepStrictEqual(otherLines(b), otherLines(h)))
+    fail('', 'the repair of a duplicate changes no other line (rule 4.8.20)');
+  const renamed: { file: string; from: string; to: string }[] = [];
   const newIds = new Map(b.rows.map((row, i) => [row[0]!, h.rows[i]![0]!]));
   b.rows.forEach((row, i) => {
     const next = h.rows[i]!;
+    const wanted = `${newBatch}-${row[0]!.slice(row[0]!.indexOf('-') + 1)}`;
     if (!next[0]!.startsWith(`${newBatch}-`))
       fail(row[0]!, `the new row ID ${next[0]} must start with ${newBatch}- (rule 4.8.20)`);
+    else if (next[0] !== wanted)
+      fail(row[0]!, `the new row ID ${next[0]} must be ${wanted} (rule 4.8.20)`);
     if (next[3] !== (row[3] === '' ? '' : newIds.get(row[3]!)))
       fail(row[0]!, 'Repeat of must name the new ID of the row that it named (rule 4.8.20)');
     for (const c of [1, 2, 4, 5, 6, 7, 8]) {
@@ -113,14 +122,18 @@ function checkRepair(
           `cell ${c + 1} changes; the repair changes only the batch number and the row IDs (rule 4.8.20)`,
         );
     }
-    if (row[0] !== next[0]) renamed.push(`${row[0]} to ${next[0]}`);
+    if (row[0] !== next[0]) renamed.push({ file: rel, from: row[0]!, to: next[0]! });
   });
-  report.warn(
-    `review/${name}.md`,
-    name,
-    'Batch',
-    `repair of a duplicate: batch ${oldBatch} is now ${newBatch}; changed rows: ${renamed.join(', ')}`,
-  );
+  if (report.errors.length === before) {
+    input.repairs?.lines.push({ file: rel, from: oldBatch, to: newBatch });
+    input.repairs?.rows.push(...renamed);
+    report.warn(
+      rel,
+      name,
+      'Batch',
+      `repair of a duplicate: batch ${oldBatch} is now ${newBatch}; changed rows: ${renamed.map((r) => `${r.from} to ${r.to}`).join(', ')}`,
+    );
+  }
 }
 
 function compareFile(name: string, text: string, input: ChangeInput, report: Report): void {
@@ -166,13 +179,15 @@ function compareFile(name: string, text: string, input: ChangeInput, report: Rep
     b.rows.length > 0 &&
     b.rows.every((r) => r.slice(5).every((c) => c === '')) &&
     h.rows.every((r) => r.slice(5).every((c) => c === '-'))
-  )
+  ) {
+    input.repairs?.skippedAudio.push(rel);
     report.warn(
       rel,
       name,
       '',
       'the open rows of this file are skipped with "-" (the repair of an open-row conflict)',
     );
+  }
 }
 
 function checkNewFile(name: string, text: string, input: ChangeInput, report: Report): void {

@@ -147,6 +147,7 @@ export function checkChanges(
   base: BaseTree,
   report: Report,
   migrationsDir?: string,
+  renames?: ReadonlyMap<string, ReadonlySet<string>>,
 ): void {
   if (headShipped !== null) checkShippedIds(base.shippedIds, headShipped, report);
   const shipped = new Set([...base.shippedIds, ...(headShipped ?? [])].map((entry) => entry.id));
@@ -200,6 +201,7 @@ export function checkChanges(
       corpus.batches,
       base.batches,
       report,
+      renames,
     );
     checkAdded(loaded, migrated.record, base.batches, corpus, closed, report);
   }

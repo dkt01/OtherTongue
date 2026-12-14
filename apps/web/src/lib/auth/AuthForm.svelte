@@ -3,7 +3,7 @@
   the error summary, which takes the focus after a failed submit.
 -->
 <script lang="ts">
-  import { tick, type Snippet } from 'svelte';
+  import { onMount, tick, type Snippet } from 'svelte';
   import { plainClick } from '../path/plain-click';
   import { SIGN_IN_PATH } from '../path/routes';
   import Icon from '../player/Icon.svelte';
@@ -15,6 +15,7 @@
     action,
     busyText,
     submit,
+    resume,
     onsignin,
     fields,
   }: {
@@ -24,6 +25,8 @@
     busyText: string;
     /** `null` when it worked. */
     submit: () => Promise<FormError[] | null>;
+    /** A send from before the form showed. The form is busy with it, then shows its result. */
+    resume?: () => Promise<FormError[] | null>;
     /** To the sign-in page, for an error with `signInAs`. */
     onsignin?: (username: string) => void;
     fields: Snippet<[(name: Field) => string | undefined]>;
@@ -39,12 +42,19 @@
   const signInAs = $derived(errors.find((e) => e.signInAs)?.signInAs);
   const errorFor = (name: Field) => errors.find((e) => e.field === name)?.text;
 
-  async function onsubmit(event: SubmitEvent) {
+  onMount(() => {
+    if (resume) void run(resume);
+  });
+
+  function onsubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (!busy) void run(submit);
+  }
+
+  async function run(send: () => Promise<FormError[] | null>) {
     busy = true;
     errors = [];
-    const found = (await submit()) ?? [];
+    const found = (await send()) ?? [];
     busy = false;
     // The offline box says it already: no second copy. The box takes the focus.
     const offline = !online && found[0]?.text === offlineText(screen);

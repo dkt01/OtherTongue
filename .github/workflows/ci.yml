@@ -91,10 +91,20 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # the app build number counts the commits (docs/building.md)
+      # A pull request or a push restores the dependency layer of the API image. A release does not.
+      - uses: ./.github/actions/api-build-cache
+        if: github.event_name != 'release'
+        with:
+          arch: amd64
       # The Compose test builds the API image. This step starts that build early and does not wait
       # for it, so the Compose test may reuse its layers. If it fails, the Compose test shows the error.
       - name: Start the API image build for the Compose test
-        run: nohup docker build -f apps/api/Dockerfile . >/dev/null 2>&1 &
+        env:
+          BUILDX_BUILDER: ${{ github.event_name != 'release' && 'ci' || '' }}
+          APP_OPT_LEVEL: ${{ github.event_name != 'release' && '0' || '3' }}
+        run: |
+          if [ -d "$RUNNER_TEMP/api-cache" ]; then set -- --cache-from "type=local,src=$RUNNER_TEMP/api-cache"; fi
+          nohup docker buildx build -f apps/api/Dockerfile --build-arg APP_OPT_LEVEL "$@" . >/dev/null 2>&1 &
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -135,7 +145,11 @@ jobs:
           cmp apps/web/dist/packs/te-core/manifest.json /tmp/caddy-manifest.json
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:$port/missing.js")" = 404
       - name: Test the Compose stack
+        env:
+          BUILDX_BUILDER: ${{ github.event_name != 'release' && 'ci' || '' }}
+          APP_OPT_LEVEL: ${{ github.event_name != 'release' && '0' || '3' }}
         run: |
+          if [ -d "$RUNNER_TEMP/api-cache" ]; then export API_BUILD_CACHE="$RUNNER_TEMP/api-cache"; fi
           docker tag caddy-test ot-compose-caddy-test:local
           sh infra/compose-test.sh
       - name: Save the tested image
@@ -186,8 +200,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A release builds with the default builder and no cache.
+      - uses: ./.github/actions/api-build-cache
+        if: github.event_name != 'release'
+        with:
+          arch: ${{ matrix.arch }}
+          save: 'true'
       - name: Build the API image
-        run: docker build -f apps/api/Dockerfile -t api-test .
+        env:
+          BUILDX_BUILDER: ${{ github.event_name != 'release' && 'ci' || '' }}
+          APP_OPT_LEVEL: ${{ github.event_name != 'release' && '0' || '3' }}
+        run: |
+          if [ -d "$RUNNER_TEMP/api-cache" ]; then set -- --cache-from "type=local,src=$RUNNER_TEMP/api-cache"; fi
+          docker buildx build -f apps/api/Dockerfile --build-arg APP_OPT_LEVEL "$@" --load -t api-test .
       - name: Check the hardened container and health route
         run: |
           set -eu
@@ -240,6 +265,32 @@ jobs:
           path: api-image.tar
           compression-level: 0
           retention-days: 30
+
+  # After a push to main, keeps only the newest API image cache of each architecture, because the
+  # repository can keep only 10 GB of caches (docs/building.md, "API image build cache"). This job
+  # can delete caches, so it checks out nothing and runs no repository code. It is not a release
+  # job: do not add it to release-ready.
+  api-cache-prune:
+    name: Remove old API image caches
+    needs: api-image
+    # `!cancelled()`: without it, the skipped release-check of a push also skips this job.
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.api-image.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Delete all but the newest cache of each architecture
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          for arch in amd64 arm64; do
+            ids=$(gh cache list --key "api-image-$arch-" --ref refs/heads/main \
+              --sort created_at --order desc --limit 100 --json id --jq '.[1:][].id')
+            for id in $ids; do gh cache delete "$id"; done
+          done
 
   rust-test:
     name: Rust tests
