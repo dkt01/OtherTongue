@@ -106,3 +106,20 @@ To give bead sessions an item again:
 - Claude in Chrome: remove the `--no-chrome` flag from the launch command in the [dispatch skill](../.claude/skills/dispatch/SKILL.md) and from the flag check in `scripts/doctor.test.mjs`.
 - The bundled skills: remove `disableBundledSkills` from the settings file. They come back only as one group.
 - A different item: remove or change its key in the settings file.
+
+### Beads context
+
+At each start, the [beads context hook](../.claude/hooks/README.md#the-beads-context-hook) adds the output of `bd prime --hook-json` to the session. Claude Code [limits the text of a hook](https://code.claude.com/docs/en/hooks) to 10,000 characters. Above the limit, the session gets only a preview of 2,000 characters, so it does not see most memories.
+
+The limit applies to the context text in that output. The text has two parts:
+
+- The content of `.beads/PRIME.md`. This file replaces the default command reference of `bd`. It is in git, and it holds the project rules and the commands that the factory uses.
+- The memories of the local beads database. You add them with `bd remember`.
+
+So keep the memories short. Do not keep a memory for a fact that a doc or an ADR records. To measure the context text, run this command. Keep the count below 10,000 characters. Above 9,000, the hook adds a warning line at the start of the text.
+
+```bash
+bd prime | wc -m
+```
+
+ADR-0002, ADR-0003, ADR-0004, ADR-0006 and ADR-0012 name a project memory, or a `bd memories` search, as a source. If that memory no longer exists, the ADR is the record. The exact old texts are in the notes of bead `OtherTongue-bh9j.16` on the owner's machine. Do not run `bd gc` without `--skip-decay`. Without that flag, it deletes old closed beads, and these notes with them. In a new ADR, give a bead id or a doc as a source, not a memory.

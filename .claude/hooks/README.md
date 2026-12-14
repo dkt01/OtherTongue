@@ -16,6 +16,7 @@ The `SessionStart` hook of both tools is `bd-prime.mjs` ([The beads context hook
 
 Each bd command waits for one lock on the beads database. With 8 sessions that started at the same time, plain `bd prime` took 10 seconds at the median. So `bd-prime.mjs` prints the output of `bd prime --hook-json` from a short cache.
 
+- If the context text is longer than 9,000 characters, the hook adds one warning line at its start. Claude Code limits this text to 10,000 characters ([docs/dev-setup.md](../../docs/dev-setup.md#beads-context)). The cache holds the text without the warning.
 - If the cached text is younger than 60 seconds, the hook prints it and does not run `bd`. So a session can miss a memory that was saved in the last 60 seconds. `bd memories` always reads the database.
 - A session that finds a text older than 60 seconds runs `bd prime` and takes its full time. The sessions that start at the same time wait for its result.
 - If there is an older text, a session waits 10 seconds at most and then prints the older text. If there is no text, it waits until the run ends. After 3 minutes, the lock of the run counts as left over, and a waiting session takes it over.
