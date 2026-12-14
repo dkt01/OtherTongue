@@ -80,9 +80,15 @@ Rules for the files:
   },
   "not": {
     "anyOf": [
-      { "properties": { "promptFacet": { "const": "script" }, "answerFacet": { "const": "script" } } },
-      { "properties": { "promptFacet": { "const": "audio" }, "answerFacet": { "const": "audio" } } },
-      { "properties": { "promptFacet": { "const": "gloss" }, "answerFacet": { "const": "gloss" } } },
+      {
+        "properties": { "promptFacet": { "const": "script" }, "answerFacet": { "const": "script" } }
+      },
+      {
+        "properties": { "promptFacet": { "const": "audio" }, "answerFacet": { "const": "audio" } }
+      },
+      {
+        "properties": { "promptFacet": { "const": "gloss" }, "answerFacet": { "const": "gloss" } }
+      },
       {
         "properties": {
           "promptFacet": { "const": "romanization" },
