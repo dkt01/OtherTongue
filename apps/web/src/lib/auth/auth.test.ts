@@ -32,6 +32,7 @@ function setup(routes: Partial<AuthApi> = {}, { reload = () => {} } = {}) {
     session: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
     login: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
     signup: vi.fn(async (): Promise<Result<string[]>> => failed('network')),
+    renewCodes: vi.fn(async (): Promise<Result<string[]>> => failed('network')),
     recover: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
     resetRequest: vi.fn(async (): Promise<Result<true>> => failed('network')),
     resetConfirm: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
@@ -219,6 +220,83 @@ describe('sign in and sign up', () => {
     expect((await stored(ASHA.user_id)).events).toEqual([unsent]);
     expect((await stored(RAVI.user_id)).events).toEqual([]);
     expect((await getEventLog().appendEvent(started)).userId).toBe(RAVI.user_id);
+  });
+});
+
+describe('a new set of recovery codes', () => {
+  /** Signed in as Asha, with a request for new codes that waits for `finish`. */
+  async function waiting(options: { reload?: () => void } = {}) {
+    let finish!: (result: Result<string[]>) => void;
+    const answer = new Promise<Result<string[]>>((resolve) => (finish = resolve));
+    const made = setup({ renewCodes: vi.fn(() => answer), login: async () => ok(ASHA) }, options);
+    await made.auth.signIn('Asha', 'pw');
+    return { ...made, finish };
+  }
+
+  it('keeps the new codes until the learner leaves them', async () => {
+    const { auth, api } = setup({ login: async () => ok(ASHA), renewCodes: async () => made });
+    await auth.signIn('Asha', 'pw');
+    expect(await auth.renewCodes('pw')).toEqual(done);
+    expect(auth.newAccount).toEqual({ username: 'Asha', codes: CODES, renewed: true });
+    auth.dismissCodes();
+    expect(auth.newAccount).toBeNull();
+    expect(api.logout).not.toHaveBeenCalled();
+  });
+
+  it('gives the failure and has no codes screen', async () => {
+    const { auth } = setup({
+      login: async () => ok(ASHA),
+      renewCodes: async () => failed('step_up_failed'),
+    });
+    await auth.signIn('Asha', 'pw');
+    expect(await auth.renewCodes('pw')).toEqual(failed('step_up_failed'));
+    expect(auth.newAccount).toBeNull();
+  });
+
+  // With two requests, the answer that arrives last can hold the set that the server replaced.
+  it('sends one request at a time', async () => {
+    const { auth, api, finish } = await waiting();
+    const first = auth.renewCodes('pw');
+    const second = auth.renewCodes('pw');
+    finish(made);
+    expect(await first).toEqual(done);
+    expect(await second).toEqual(done);
+    expect(api.renewCodes).toHaveBeenCalledExactlyOnceWith('pw');
+  });
+
+  it('sends a new request after the one before ended', async () => {
+    const { auth, api } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    await auth.renewCodes('pw');
+    await auth.renewCodes('pw');
+    expect(api.renewCodes).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops codes that arrive after a sign-out', async () => {
+    const { auth, finish } = await waiting();
+    const result = auth.renewCodes('pw');
+    await auth.signOut();
+    finish(made);
+    expect(await result).toEqual(failed('unknown'));
+    expect(auth.newAccount).toBeNull();
+  });
+
+  it('drops codes that arrive after a user change in another tab', async () => {
+    const reload = vi.fn();
+    const { auth, finish } = await waiting({ reload });
+    const result = auth.renewCodes('pw');
+    auth.hear('user');
+    expect(reload).toHaveBeenCalledOnce();
+    finish(made);
+    expect(await result).toEqual(failed('unknown'));
+    expect(auth.newAccount).toBeNull();
+  });
+
+  it('asks for no codes with no user', async () => {
+    const { auth, api } = setup();
+    await auth.start();
+    expect(await auth.renewCodes('pw')).toEqual(failed('unauthenticated'));
+    expect(api.renewCodes).not.toHaveBeenCalled();
   });
 });
 

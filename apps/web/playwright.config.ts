@@ -33,6 +33,7 @@ export default defineConfig({
         '**/e2e/auth.spec.ts',
         '**/e2e/recovery.spec.ts',
         '**/e2e/email.spec.ts',
+        '**/new-codes.spec.ts',
         '**/theme.spec.ts',
         '**/e2e/review.spec.ts',
       ],

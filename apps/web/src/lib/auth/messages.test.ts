@@ -53,6 +53,28 @@ describe('formError', () => {
     ]);
   });
 
+  it('says hours for the wait of a daily limit', () => {
+    expect([7199, 7200, 86_400].map(waitText)).toEqual(['120 minutes', '2 hours', '24 hours']);
+  });
+
+  // The server replaces the codes before it answers (docs/specs/auth.md section 5.6).
+  it.each(['network', 'unknown', 'internal'])(
+    'says that the old codes can be gone after "%s" on the new codes screen',
+    (code) => {
+      for (const online of [true, false]) {
+        const { text } = formError({ code }, 'newCodes', online);
+        expect(text).toContain('Your old codes may not work now.');
+      }
+    },
+  );
+
+  it.each(['unauthenticated', 'rate_limited', 'busy', 'update_required', 'step_up_failed'])(
+    'does not say it after "%s", which keeps the old codes',
+    (code) => {
+      expect(formError({ code }, 'newCodes', true).text).not.toContain('old codes');
+    },
+  );
+
   it('tells offline from an unreachable server', () => {
     expect(formError({ code: 'network' }, 'signIn', false).text).toBe(offlineText('signIn'));
     expect(formError({ code: 'network' }, 'signIn', true).text).toContain('could not reach');

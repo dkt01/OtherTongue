@@ -1,15 +1,24 @@
 <!--
-  The recovery codes of a new account, shown once (design/OtherTongue-uei.42, screen 9). They are
-  in memory only. This page has no update notice, because a reload would lose them. Until the
+  The recovery codes of a new account or of a new set, shown once (design/OtherTongue-uei.42,
+  screen 9). They are in memory only. This page has no update notice, because a reload would lose them. Until the
   learner says that they saved the codes, the browser asks before it leaves the page.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import Icon from '../player/Icon.svelte';
   import AuthLayout from './AuthLayout.svelte';
-  import { codesFile, CODES_FILE, copyCodes } from './codes';
+  import { askBeforeLeave, codesFile, CODES_FILE, copyCodes } from './codes';
 
-  let { codes, ondone }: { codes: readonly string[]; ondone: () => void } = $props();
+  let {
+    codes,
+    renewed = false,
+    ondone,
+  }: {
+    codes: readonly string[];
+    /** True for a new set, which replaced the old codes. */
+    renewed?: boolean;
+    ondone: () => void;
+  } = $props();
 
   let saved = $state(false);
   let missing = $state(false);
@@ -39,16 +48,16 @@
   }
 
   function onbeforeunload(event: BeforeUnloadEvent) {
-    if (saved) return;
-    event.preventDefault();
-    // Older browsers read only this.
-    event.returnValue = true;
+    if (!saved) askBeforeLeave(event);
   }
 </script>
 
 <svelte:window {onbeforeunload} />
 
 <AuthLayout title="Save your recovery codes" focusOnShow notices="none">
+  {#if renewed}
+    <p>These are your new codes. Your old codes do not work any more.</p>
+  {/if}
   <p>
     We cannot show these codes again. Each code works once. If you forget your password, a code lets
     you set a new one.

@@ -1,7 +1,8 @@
 /** The words for each failure of the account forms (design/OtherTongue-uei.42). */
 import type { Failure } from './api';
 
-export type Screen = 'signIn' | 'signUp' | 'recover' | 'forgot' | 'reset' | 'email' | 'verify';
+export type Screen =
+  'signIn' | 'signUp' | 'recover' | 'forgot' | 'reset' | 'email' | 'verify' | 'newCodes';
 export type Field = 'invite_code' | 'username' | 'password' | 'email' | 'code' | 'identifier';
 
 export interface FormError {
@@ -39,14 +40,23 @@ const TO_DO: Record<Screen, string> = {
   reset: 'set a new password',
   email: 'add or change your email address',
   verify: 'verify your email address',
+  newCodes: 'make new recovery codes',
 };
+
+/** After these, the API did not replace the recovery codes (docs/specs/auth.md section 5.6). */
+const CODES_KEPT = ['unauthenticated', 'rate_limited', 'busy', 'update_required'];
 
 export const offlineText = (screen: Screen) =>
   `You are offline. Connect to the internet to ${TO_DO[screen]}.`;
 
 export function waitText(seconds: number): string {
+  // The daily limit of new recovery codes can ask for almost a day.
   const [count, unit] =
-    seconds < 60 ? [Math.max(1, seconds), 'second'] : [Math.ceil(seconds / 60), 'minute'];
+    seconds < 60
+      ? [Math.max(1, seconds), 'second']
+      : seconds < 2 * 60 * 60
+        ? [Math.ceil(seconds / 60), 'minute']
+        : [Math.ceil(seconds / 3600), 'hour'];
   return `${count} ${unit}${count === 1 ? '' : 's'}`;
 }
 
@@ -65,6 +75,13 @@ export function formError(
   const signInAs = screen === 'signUp' && offer ? username.trim() : undefined;
   const field = FIELD_ERRORS[failure.code];
   if (field) return { field: field[0], text: field[1], signInAs };
+  // With no clear answer, the server can have made the codes, and then the old ones are gone.
+  if (screen === 'newCodes' && !CODES_KEPT.includes(failure.code)) {
+    const text =
+      'We did not get the new codes. Your old codes may not work now. Try again to get codes ' +
+      'that work.';
+    return { field: null, text };
+  }
   const text = (() => {
     switch (failure.code) {
       case 'invalid_credentials':
