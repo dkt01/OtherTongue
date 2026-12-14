@@ -142,7 +142,7 @@ ADR-0002 takes the numbers with `UPDATE ... RETURNING`. This code locks with `SE
 To add a type:
 
 1. Add its schema file to `schemas/events/`. The schema refuses extra fields, free text and values out of range.
-2. Add a check to `apps/api/src/sync/schemas.rs`. The check is Rust code. The server does not read the file.
+2. Add a check to `apps/api/src/sync/schemas.rs`. The check is Rust code. The server does not read the file. This is interim until bead OtherTongue-3l15 (a human decision) is closed.
 3. Add a test that compares the file with its block in the spec.
 4. Add a test that the check and the file give the same result.
 5. Add the name, the version and the check to `EVENT_TYPES`.

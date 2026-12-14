@@ -43,6 +43,11 @@ fn app(pool: &PgPool) -> Router {
     othertongue_api::app(state(pool).with_event_types(TYPES))
 }
 
+/// A server with the event types of the server, not [`TYPES`].
+fn server_app(pool: &PgPool) -> Router {
+    othertongue_api::app(state(pool))
+}
+
 /// An account with a session.
 struct User {
     id: Uuid,
@@ -408,11 +413,9 @@ fn typed(user: &User, n: u32, kind: &str, payload: Value) -> Value {
     )
 }
 
-/// This test and the next three use the event types of the server, not
-/// [`TYPES`].
 #[sqlx::test]
 async fn the_server_accepts_the_lesson_events(pool: PgPool) {
-    let app = othertongue_api::app(state(&pool));
+    let app = server_app(&pool);
     let ravi = user(&pool, "ravi").await;
     let events: Vec<Value> = (1..)
         .zip(LESSON_TYPES)
@@ -432,7 +435,7 @@ async fn the_server_accepts_the_lesson_events(pool: PgPool) {
 /// An extra field or a value out of range is a permanent rejection.
 #[sqlx::test]
 async fn a_bad_lesson_payload_is_invalid(pool: PgPool) {
-    let app = othertongue_api::app(state(&pool));
+    let app = server_app(&pool);
     let ravi = user(&pool, "ravi").await;
     let payloads = [
         json!({ "lessonId": "te-1", "score": 80 }),
@@ -459,7 +462,7 @@ async fn a_bad_lesson_payload_is_invalid(pool: PgPool) {
 /// `docs/specs/progress.md` section 2, server rules 1 to 3.
 #[sqlx::test]
 async fn a_lesson_event_needs_a_real_time_in_the_full_form(pool: PgPool) {
-    let app = othertongue_api::app(state(&pool));
+    let app = server_app(&pool);
     let ravi = user(&pool, "ravi").await;
     let times = [
         "2026-12-08T04:25:00Z",
@@ -488,7 +491,7 @@ async fn a_lesson_event_needs_a_real_time_in_the_full_form(pool: PgPool) {
 /// keeps the event (`docs/specs/progress.md` section 2, server rules 5 and 7).
 #[sqlx::test]
 async fn a_type_without_a_schema_is_retryable(pool: PgPool) {
-    let app = othertongue_api::app(state(&pool));
+    let app = server_app(&pool);
     let ravi = user(&pool, "ravi").await;
     let lesson = json!({ "lessonId": "te-1" });
     let events = [
