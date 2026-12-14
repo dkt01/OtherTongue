@@ -572,7 +572,7 @@ If the test fails, read the `TTI run` lines in the log. Reduce the work at start
 
 `npm run content:validate [-- [--root <content folder>] [--base <git ref>]]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
 
-Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Check 9 runs in part ([Rules against a base commit](#rules-against-a-base-commit), [Question IDs](#question-ids) and [Verification report](#verification-report)). Check 13 runs in part: the [audio rules](#audio-rules) run, except the stores files and the provenance. Check 10 is not done yet (see the end of this section).
+Status against the check table of ADR-0008 section 14: checks 1 to 9, 11 and 12 run. Check 9 is in [Rules against a base commit](#rules-against-a-base-commit), [Question IDs](#question-ids) and [Verification report](#verification-report). Check 13 runs in part: the [audio rules](#audio-rules) run, except the stores files and the provenance. Check 10 is not done yet (see the end of this section).
 
 Checks on each file (JSON Schema and layout):
 
@@ -812,14 +812,14 @@ A real promotion has one line in list 5 for each required aspect and target.
 | 2. Answer cells filled | Each answer cell that the change fills, also in audio batch files: the file, the row ID, the other cells of the row and the answer. |
 | 3. Evidence added | Each new evidence item, grouped by batch row. The question and the answer print once. Then each record with `covers` and `targets`. |
 | 4. Reopened items added | Each new `reopened` item: record, aspect, targets and revision. |
-| 5. Promotions | Each record that becomes `native-verified`, also after a re-promotion: `reviewer`, `promoted_by`, and the evidence item that covers each required aspect and target. Of several such items, it names the newest one. |
+| 5. Promotions | Each record that becomes `native-verified`, also after a re-promotion: `reviewer`, `promoted_by`, and the evidence item that covers each required aspect and target. Of several such items, it names the newest one. For a re-promotion, also the lines of [Git history](#git-history). |
 | 6. Question IDs removed | Each ID that leaves `questions`: batch, spec and `pending-*`. A deleted record loses all of its IDs. |
 
 List 1 has these lines, in this order:
 
 | Line starts with | Meaning |
 |---|---|
-| `warning:` | The [warning of batch file rule 6 or of rule P2](#new-evidence-and-reopened-items) on a new evidence item. |
+| `warning:` | The [warning of batch file rule 6 or of rule P2](#new-evidence-and-reopened-items) on a new evidence item, and the warning of question H13 ([Git history](#git-history)). |
 | `answer applied as a correction:` | The change adds evidence for an aspect (and target) and also edits a field of it. The lines below show each field, old and new. |
 | `demoted from native-verified:` | A record loses the state. |
 | `targets removed from a native-verified record:` | Form IDs or kin paths that the record no longer has. |
@@ -832,7 +832,15 @@ List 1 has these lines, in this order:
 - Records and rows are sorted, so two runs print the same text.
 - Control and format characters print as escapes (for example `\u{200c}` for ZWNJ).
 - A record file that fails the checks on each file is in no list. A line under `Verification report` then says how many.
-- The git-history warning (question H13) and the history of a re-promotion are not in the report yet (bead OtherTongue-i3w.60).
+
+##### Git history
+
+Two items read the history of the base commit. "Older" and "newer" are positions on its first-parent history.
+
+- **Warning of question H13.** A new evidence item cites a row. The base has a `reopened` item for an aspect (and target) that the evidence covers. The commit that made the row answered is older than the commit that added that item. Then the old answer can be about old text. The warning is a `warning:` line in list 1. It does not fail the run. A `reopened` item that the same change adds does not count, so a correction in one pull request gives no warning.
+- **Re-promotion.** A record becomes `native-verified` again. List 5 also names the commit where it was last `native-verified`, and then each `evidence` and `reopened` item added since that commit.
+
+A shallow checkout has no complete history. There the run skips both items, and the report starts with a `Notice:` line that says so. To fix a shallow clone, run `git fetch --unshallow`. The CI job `content` needs `fetch-depth: 0` in its checkout step for these items.
 
 #### Ready for native-verified
 
@@ -887,8 +895,6 @@ Notes:
 
 #### Not done yet
 
-- The rest of check 9:
-  - The git-history warning and the re-promotion history (bead OtherTongue-i3w.60).
 - The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
 - The audio rules that need the render workflow: rule 4.8.8 (stores files) and rule 4.8.9 (provenance) of ADR-0009 ([Audio rules](#audio-rules)).
 

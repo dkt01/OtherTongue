@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { readBase } from './base.ts';
 import { loadBatches } from './batches.ts';
 import { checkBatchFiles } from './check-batch-files.ts';
+import { checkOldAnswers, readHistory } from './history.ts';
 import { checkChanges } from './check-changes.ts';
 import { readyItems } from './ready.ts';
 import type { ReadyItem } from './ready.ts';
@@ -382,6 +383,8 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
     repairs: repairs?.report,
   });
   if (repairs) listReferences(corpus, repairs.report);
+  const history = base && readHistory(base.commit, opts.root, opts.gitDir ?? opts.root);
+  if (history && changes) checkOldAnswers(history, changes, base, report, opts.migrationsDir);
   errors.push(...report.errors);
 
   const verification =
@@ -395,6 +398,8 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
       headFiles: new Set(files.map((file) => file.rel)),
       anomalyWarnings: report.anomalies,
       repairs: repairs?.report ?? emptyRepairReport(),
+      history,
+      migrationsDir: opts.migrationsDir,
       unchecked: results.filter((r) => !r.clean && r.file.folder !== 'root').length,
     });
 

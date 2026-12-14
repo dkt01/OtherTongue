@@ -29,7 +29,7 @@ function emptyRepo(): string {
 }
 
 /** Commit `tree` as `content/`. */
-function commitContent(repo: string, tree: Tree): void {
+export function commitContent(repo: string, tree: Tree): void {
   writeContent(repo, tree);
   // With no index, git reads every file again. It cannot miss a change that keeps size and time.
   rmSync(join(repo, '.git', 'index'), { force: true });
@@ -47,12 +47,14 @@ export function repoWith(tree: Tree): string {
 /** The one repository that `compare` reuses, and the tree of its `HEAD`. */
 let reused: { repo: string; head?: string } | undefined;
 
-/** The reused repository, with `tree` committed at `HEAD`. Older commits stay in its history. */
+/** The reused repository, with `tree` as the one commit of `HEAD`. */
 function reusedRepo(tree: Tree): string {
   reused ??= { repo: emptyRepo() };
   const head = JSON.stringify([...tree]);
   if (reused.head !== head) {
     reused.head = undefined;
+    // Each base is a first commit: the history of one test is not the history of the next one.
+    git(reused.repo, 'update-ref', '-d', 'HEAD');
     commitContent(reused.repo, tree);
     reused.head = head;
   }

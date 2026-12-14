@@ -24,7 +24,7 @@ export interface BaseTree {
   audio: Map<string, string>;
 }
 
-function git(cwd: string, args: string[], input?: string): Buffer {
+export function git(cwd: string, args: string[], input?: string): Buffer {
   return execFileSync('git', args, {
     cwd,
     input,
@@ -86,7 +86,7 @@ export function readBlobs(oids: string[], cwd: string): string[] {
   return texts;
 }
 
-function parseJson(text: string): unknown {
+export function parseJson(text: string): unknown {
   return JSON.parse(text.replace(/^\uFEFF/, ''));
 }
 
