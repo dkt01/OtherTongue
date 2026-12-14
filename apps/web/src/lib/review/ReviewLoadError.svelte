@@ -23,9 +23,7 @@
 <ReviewFrame onlater={focus}>
   <h1 tabindex="-1" bind:this={heading}>Review did not load</h1>
   <p role="alert">
-    {online
-      ? 'The app may have a new version. Try again to load it.'
-      : 'Connect to the internet, then try again.'}
+    {online ? 'This page did not load. Try again.' : 'Connect to the internet, then try again.'}
   </p>
   <ReloadButton label="Try again" />
 </ReviewFrame>

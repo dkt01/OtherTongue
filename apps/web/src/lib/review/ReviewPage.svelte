@@ -82,10 +82,9 @@
     saving = false;
     if (saved === 'saved') {
       view = { kind: 'ready', queue: { ...asked, terms: { ...asked.terms, accepted: true } } };
-    } else if (saved === 'notReviewer' || saved === 'outdated') {
+    } else if (saved === 'notReviewer' || saved === 'outdated' || saved === 'updateNeeded') {
       view = { kind: saved };
-    } else if (saved !== 'updateNeeded') {
-      // For an old build, the "Update needed" notice says what to do.
+    } else {
       failed = true;
     }
   }
@@ -154,7 +153,7 @@
         {#if !busy}
           {view.kind === 'offline'
             ? 'Connect to the internet, then try again.'
-            : 'We could not reach the server.'}
+            : 'Something went wrong. Try again in a moment.'}
         {/if}
       </p>
       <button
@@ -171,6 +170,8 @@
         This page is for reviewers who check the Telugu. If you should have access, ask the admin of
         the project.
       </p>
+    {:else if view.kind === 'updateNeeded'}
+      <p>Load the new version of the app to continue.</p>
     {:else if view.kind === 'outdated'}
       <p>Reload the page to read the new terms.</p>
       <ReloadButton label="Reload" />

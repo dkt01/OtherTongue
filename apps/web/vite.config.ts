@@ -59,7 +59,8 @@ export default defineConfig({
           facadeModuleId?.replaceAll('\\', '/').endsWith('/src/lib/review/ReviewPage.svelte')
             ? 'assets/review-[hash].js'
             : 'assets/[name]-[hash].js',
-        // The bundler names a style file after its chunk, so after ReviewPage.svelte.
+        // The style file of that chunk arrives here as `ReviewPage.css`, the name of the
+        // component and not of the chunk. This rule gives it the name `review-<hash>.css`.
         assetFileNames: ({ names }) =>
           names.includes('ReviewPage.css')
             ? 'assets/review-[hash][extname]'

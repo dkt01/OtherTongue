@@ -24,6 +24,7 @@ async function reviewApi(page: Page, contact: string | null = CONTACT) {
   const api = {
     queue: { status: 200, body: queue(false, contact) as unknown },
     terms: 204,
+    termsError: 'internal',
     sent: [] as unknown[],
   };
   await page.route('**/api/v1/review/queue', (route) =>
@@ -31,7 +32,8 @@ async function reviewApi(page: Page, contact: string | null = CONTACT) {
   );
   await page.route('**/api/v1/review/terms', (route) => {
     api.sent.push(route.request().postDataJSON());
-    if (api.terms !== 204) return route.fulfill({ status: api.terms, json: { error: 'internal' } });
+    if (api.terms !== 204)
+      return route.fulfill({ status: api.terms, json: { error: api.termsError } });
     api.queue.body = queue(true, contact);
     return route.fulfill({ status: 204 });
   });
@@ -89,7 +91,9 @@ test.describe('the guard', () => {
     api.queue = { status: 500, body: { error: 'internal' } };
     await page.goto('/review');
     await expect(h1(page)).toHaveText('The queue did not load');
-    await expect(page.getByRole('alert')).toHaveText('We could not reach the server.');
+    await expect(page.getByRole('alert')).toHaveText(
+      'Something went wrong. Try again in a moment.',
+    );
     await expectNoViolations(page);
 
     api.queue = { status: 200, body: queue(true) };
@@ -105,7 +109,24 @@ test.describe('the guard', () => {
     await page.goto('/review');
     await expect(h1(page)).toHaveText('The queue did not load');
     await expect(page.getByRole('button', { name: 'Load new version' })).toBeVisible();
-    await expect(page.getByText('We could not reach the server.')).toHaveCount(0);
+    await expect(page.getByText('Load the new version of the app to continue.')).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+
+  test('shows "Update needed" when the server refuses the build at the agree tap', async ({
+    page,
+  }) => {
+    const api = await reviewApi(page);
+    await page.goto('/review');
+    await box(page).check();
+
+    api.terms = 400;
+    api.termsError = 'update_required';
+    await agreeButton(page).click();
+    await expect(h1(page)).toHaveText('The queue did not load');
+    await expect(h1(page)).toBeFocused();
+    await expect(page.getByText('Load the new version of the app to continue.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Load new version' })).toBeInViewport();
   });
 
   test('reloads for new terms', async ({ page }) => {
@@ -119,7 +140,7 @@ test.describe('the guard', () => {
     await expect(h1(page)).toHaveText('Review queue');
   });
 
-  test('says that the app may be new when the review code is gone', async ({ page }) => {
+  test('loads again when the review code is gone', async ({ page }) => {
     await reviewApi(page);
     let gone = true;
     await page.route(/\/assets\/review-[\w-]+\.js$/, (route) =>
@@ -128,9 +149,7 @@ test.describe('the guard', () => {
     await page.goto('/review');
     await expect(h1(page)).toHaveText('Review did not load');
     await expect(h1(page)).toBeFocused();
-    await expect(page.getByRole('alert')).toHaveText(
-      'The app may have a new version. Try again to load it.',
-    );
+    await expect(page.getByRole('alert')).toHaveText('This page did not load. Try again.');
 
     gone = false;
     await page.getByRole('button', { name: 'Try again' }).click();
@@ -354,6 +373,7 @@ test('a learner never downloads /review, and it does not open offline', async ({
   await page.goto('/review');
   await expect(h1(page)).toHaveText('Review did not load');
   await expect(h1(page)).toBeFocused();
+  await expect(page.getByRole('alert')).toHaveText('Connect to the internet, then try again.');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await expect(page.getByText('You are offline. Review needs a connection.')).toBeVisible();
 });
