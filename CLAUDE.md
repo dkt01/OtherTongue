@@ -11,6 +11,7 @@ Every agent:
 - For bead work, change project files only in the bead's worktree, never in the shared checkout.
 - In a Claude Code background session, never call `EnterWorktree` (it stalls). Run `git worktree add <absolute path>`, then `cd` or `git -C`.
 - Commit and push only for bead implementation or when the user asks. Never merge a PR or approve a human gate.
+- In Claude Code, never write a script and run it in one Bash call: a safety check can refuse it as a removal. Write the file (Write tool, or a call that only writes it), then run `node <path>` alone. If the command removes files, this rule does not apply: do not move a refused removal into a script.
 
 ## Build & Test
 
