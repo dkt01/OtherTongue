@@ -82,7 +82,8 @@ def verify(profile: dict, names=("parler", "desc", "asr"), converting: bool = Fa
                 want = pins["converted_sha256"]
                 if not want:
                     raise SystemExit("the profile records no SHA-256 of the converted ASR weights. Run "
-                                     "`npm run tts -- convert`, then add it to the profile on main.")
+                                     "`npm run tts -- convert`. Then add the SHA-256 that "
+                                     "it prints to the profile on main.")
                 if not converted.is_file() or core.sha256_file(converted) != want:
                     bad.append(f"{name}/{CONVERTED}")
         for path in folder.rglob("*"):
@@ -129,7 +130,7 @@ def fetch(model: dict, pins: dict, folder: Path) -> None:
                              "check the token and accept the model gate.") from None
         if not matches(path, pin):
             path.unlink()
-            raise SystemExit(f"{filename} does not match its pin; deleted")
+            raise SystemExit(f"{filename} does not match its pin. The file is deleted.")
 
 
 def download(language: str) -> None:
@@ -140,7 +141,7 @@ def download(language: str) -> None:
     finally:  # ADR-0017 section 1, rule 3: also after a failed download.
         tokens = [str(p) for p in MODELS.rglob("*") if p.name in ("token", "stored_tokens")]
         if tokens:
-            raise SystemExit(f"delete these files, they can hold the token: {', '.join(tokens)}")
+            raise SystemExit(f"delete these files. They can hold the token: {', '.join(tokens)}")
     verify(profile, downloaded=True)
     print("model files match their pins")
 
@@ -151,19 +152,25 @@ def convert(language: str) -> None:
     pins = sources(profile)["asr"][1]
     folder, want = MODELS / "asr", pins["converted_sha256"]
     converted = folder / CONVERTED
+    shutil.rmtree(folder / "convert", ignore_errors=True)  # From a stopped run.
     if want and converted.is_file() and core.sha256_file(converted) == want:
         verify(profile, ("asr",))
         print(f"the converted ASR weights are already there: {want}")
         return
+    if not want and converted.is_file() and not (folder / pins["source"]).is_file():
+        # The source goes only after the converted file passed its check, so keep the file.
+        verify(profile, ("asr",), downloaded=True)
+        print(f"the converted ASR weights are already there: SHA-256 {core.sha256_file(converted)}")
+        print("Add this SHA-256 to models.asr.converted_sha256 of the profile on main.")
+        return
     converted.unlink(missing_ok=True)  # Not the recorded file, or one that no check passed.
-    shutil.rmtree(folder / "convert", ignore_errors=True)  # From a stopped run.
     verify(profile, ("asr",), converting=True)
     print("convert the ASR weights to safetensors")
     asr.to_safetensors(folder)
     try:
         digest = core.sha256_file(converted)
         if want and digest != want:
-            raise SystemExit(f"the converted file is {digest}, not {want} of the profile")
+            raise SystemExit(f"the SHA-256 of the converted file is {digest}. The profile records {want}.")
         transcribe = asr.load(folder)
         # 64 new tokens, as in the spike run that wrote asr.json.
         asr.check_spike(SPIKE, lambda clip: transcribe(audio.decode(clip, asr.SOURCE_RATE), 64))
@@ -291,7 +298,7 @@ def render() -> None:
     unscreened = core.screen_all(clips, output, screen)
     if failed or unscreened:
         raise SystemExit(f"of {len(items)} keys, {len(failed)} were not rendered and {len(unscreened)} "
-                         "were not screened (they stay `generated`)")
+                         "were not screened. A key with no screening stays `generated`.")
     print(f"done: {len(items)} keys")
 
 

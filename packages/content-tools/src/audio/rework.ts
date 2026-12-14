@@ -3,7 +3,7 @@
  * They work on entries that exist, so no recipe is rebuilt from the current profile.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { audioId } from './key.ts';
 import { checkText, MAX_KEYS } from './plan.ts';
@@ -24,12 +24,17 @@ export interface Entry {
 export type ReworkProfile = RenderProfile & { encoding: { profile: string } };
 
 const SHA256 = /^[a-f0-9]{64}$/;
+/** The largest file of each kind, in bytes (ADR-0009 section 7.4, step 1). */
+const MAX_BYTES = { flac: 20_000_000, webm: 2_000_000 };
+const DOWNLOAD_MS = 120_000;
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
-/** An entry of the PR. It must have the canonical file form, so the tool changes nothing else. */
-function parseEntry(key: string, text: string, language: string): Entry {
+/**
+ * The checks of an entry that a mode works on. It must have the canonical file form, so the tool
+ * changes nothing else.
+ */
+function checkEntry(key: string, text: string, entry: Entry, language: string): Entry {
   const bad = (problem: string) => new Error(`The entry of ${key} ${problem}`);
-  const entry = JSON.parse(text) as Entry;
   if (JSON.stringify(entry, null, 2) + '\n' !== text) throw bad('has not the canonical file form');
   const { recipe, master, renditions } = entry;
   if (entry.id !== key || audioId(recipe) !== key)
@@ -52,7 +57,8 @@ function parseEntry(key: string, text: string, language: string): Entry {
 /**
  * The entries that one mode works on. `root` is the `content` folder of the PR head with its
  * holders and `requests.json`; `entries` maps each key of the head to the text of its entry.
- * An entry that no holder and no request names is skipped.
+ * An entry that no holder and no request names is skipped. Only a chosen entry gets the full
+ * checks, so an old entry that the mode does not take cannot block the run.
  */
 export function selectEntries(
   root: string,
@@ -71,21 +77,26 @@ export function selectEntries(
   const items: { id: string; entry: Entry }[] = [];
   const skipped: string[] = [];
   for (const [key, text] of [...entries].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    const entry = parseEntry(key, text, language);
+    // Not checked yet: an old entry can lack a field.
+    const entry = (JSON.parse(text) ?? {}) as Entry;
     const wanted =
       mode === 'screen-only'
         ? entry.status === 'generated' && entry.screening === null
-        : !entry.renditions.some((r) => r.profile === profile.encoding.profile);
+        : !(
+            Array.isArray(entry.renditions) &&
+            entry.renditions.some((r) => r?.profile === profile.encoding.profile)
+          );
     if (!wanted) continue;
     const r = entry.recipe;
     const requested = requests.some(
       (q) =>
-        q.text === r.text &&
+        q.text === r?.text &&
         q.tts_text === r.tts_text &&
         q.seed === r.seed &&
-        q.preset === r.voice.preset,
+        q.preset === r.voice?.preset,
     );
-    if (held.has(key) || requested) items.push({ id: key, entry });
+    if (held.has(key) || requested)
+      items.push({ id: key, entry: checkEntry(key, text, entry, language) });
     else skipped.push(key);
   }
   if (items.length === 0) throw new Error(`No entry needs ${mode}. Nothing to do.`);
@@ -135,6 +146,23 @@ export interface Sources {
   repo: string;
   assets: Map<string, string>;
   fetch?: typeof fetch;
+  /** The time limit of one download. */
+  timeoutMs?: number;
+}
+
+const tooLarge = (name: string, limit: number) =>
+  new Error(`${name} is larger than ${limit / 1_000_000} MB`);
+
+/** Read a response body. Stop as soon as it passes the limit. */
+async function readBody(answer: Response, name: string, limit: number): Promise<Uint8Array> {
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of answer.body ?? []) {
+    size += part.length;
+    if (size > limit) throw tooLarge(name, limit);
+    parts.push(part);
+  }
+  return Buffer.concat(parts);
 }
 
 /**
@@ -143,22 +171,27 @@ export interface Sources {
  * rule 8). The download needs no credentials: the releases are public.
  */
 export async function gatherFiles(names: string[], sources: Sources, to: string): Promise<void> {
-  const { from, repo, assets, fetch: get = fetch } = sources;
+  const { from, repo, assets, fetch: get = fetch, timeoutMs = DOWNLOAD_MS } = sources;
   for (const name of new Set(names)) {
     const digest = name.slice(0, 64);
     const local = (from ? [join(from, name), join(from, 'files', name)] : []).find(existsSync);
+    const limit = name.endsWith('.flac') ? MAX_BYTES.flac : MAX_BYTES.webm;
     let bytes: Uint8Array;
-    if (local) bytes = readFileSync(local);
-    else {
+    if (local) {
+      if (statSync(local).size > limit) throw tooLarge(name, limit);
+      bytes = readFileSync(local);
+    } else {
       const tag = assets.get(name);
       if (!tag)
         throw new Error(
           `No live stores file lists ${name}. Give its folder with the option --from.`,
         );
-      const answer = await get(`https://github.com/${repo}/releases/download/${tag}/${name}`);
+      const answer = await get(`https://github.com/${repo}/releases/download/${tag}/${name}`, {
+        signal: AbortSignal.timeout(timeoutMs),
+      });
       if (!answer.ok)
         throw new Error(`The download of ${name} from ${tag} failed: HTTP ${answer.status}`);
-      bytes = new Uint8Array(await answer.arrayBuffer());
+      bytes = await readBody(answer, name, limit);
     }
     if (sha256(bytes) !== digest) throw new Error(`${name} does not have its SHA-256`);
     writeFileSync(join(to, name), bytes);

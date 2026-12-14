@@ -21,7 +21,7 @@ Do not publish the image: the ffmpeg binary in it is under the GPL.
 
 Each file has its size. All files but four have their SHA-256. Four files of the gated model (`preprocessor_config.json`, `special_tokens_map.json`, `tokenizer.json`, `tokenizer_config.json`) have the git blob SHA-1 of the pinned commit instead. Nobody has recorded their SHA-256 yet, which [ADR-0009](../../docs/adr/0009-generated-audio-build-storage-and-pinning.md) section 1 rule 2 and section 7.6 rule 4 ask for. After the first download, record it in the profile.
 
-The ASR weights have two values. `files.flax_model.msgpack` is the pinned source. `converted_sha256` is the SHA-256 of the converted `model.safetensors`. It is `null` until a person runs `convert` and a PR records the value. Until then, `render` and `screen-only` stop.
+The ASR weights have two values in the profile. `models.asr.files["flax_model.msgpack"]` is the pin of the source. `models.asr.converted_sha256` is the SHA-256 of the converted `model.safetensors`. It is `null` until a person runs `convert` and a PR records the value. Until then, `render` and `screen-only` stop.
 
 ## Change a version
 

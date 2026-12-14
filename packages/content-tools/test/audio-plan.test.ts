@@ -203,14 +203,28 @@ test('only the download step has a network, and only it gets the token', () => {
   assert.deepEqual(down.slice(-3), ['sha256:img', 'download', 'te']);
 });
 
-test('the real path of a new folder, and of a drive that does not exist', () => {
+test('no mount takes a host path with a comma', () => {
+  const steps = [
+    () => downloadArgs('sha256:img', '1:1', '/m', '/t,x', 'te'),
+    ...['models', 'spike', 'input', 'out'].map(
+      (name) => () => offlineArgs('sha256:img', '1:1', ['render'], { [name]: '/a,x' }),
+    ),
+  ];
+  for (const step of steps) assert.throws(step, /must not contain a comma/);
+});
+
+test('the real path of a new folder', () => {
   const root = realpathSync(tempFolder());
   assert.equal(realPath(join(root, 'a', 'b')), join(root, 'a', 'b'));
-  // A drive letter with no drive: the search must stop at the root, not call itself for ever.
-  const free = [...'QXYZ'].find((letter) => !existsSync(`${letter}:\\`));
-  if (process.platform === 'win32' && free)
-    assert.throws(() => realPath(`${free}:\\x\\y`), /does not exist/);
 });
+
+// A drive letter with no drive: the search must stop at the root, not call itself for ever.
+const freeDrive = [...'QXYZ'].find((letter) => !existsSync(`${letter}:\\`));
+test(
+  'the real path of a drive that does not exist is refused',
+  { skip: (process.platform !== 'win32' || !freeDrive) && 'needs Windows and a free drive letter' },
+  () => assert.throws(() => realPath(`${freeDrive}:\\x\\y`), /does not exist/),
+);
 
 test('a mount cannot overlap the checkout, the home folder or another mount', () => {
   const home = resolve(homedir());
@@ -222,7 +236,7 @@ test('a mount cannot overlap the checkout, the home folder or another mount', ()
   assert.throws(() => checkMounts({ models: away, token: join(away, 't') }, repo, home));
 });
 
-test('a models folder holds only the two model folders', () => {
+test('a models folder holds only the three model folders', () => {
   const models = tempFolder();
   mkdirSync(join(models, 'parler'));
   mkdirSync(join(models, 'desc'));

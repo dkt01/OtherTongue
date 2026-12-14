@@ -29,6 +29,7 @@ import {
   githubRepo,
   localDate,
   planFromRepo,
+  requireAsrRecord,
   toolCommit,
 } from './render-repo.ts';
 import { gatherFiles, neededFiles } from './rework.ts';
@@ -142,6 +143,7 @@ async function main(): Promise<void> {
     console.log(formatPlan(planFromRepo(repo, pullRequest(repoName(), pr), sha, language)));
     return;
   }
+  if (command !== 'add-rendition') requireAsrRecord(repo, language);
   const mode = command === 'render' ? undefined : (command as Mode);
   const models = mode === 'add-rendition' ? undefined : realpathSync(need('models'));
   const out = realPath(need('out'));

@@ -48,10 +48,11 @@ export function checkModels(models: string): void {
     );
 }
 
-const bind = (source: string, target: string, readonly: boolean) => [
-  '--mount',
-  `type=bind,source=${source},target=${target}${readonly ? ',readonly' : ''}`,
-];
+function bind(source: string, target: string, readonly: boolean): string[] {
+  // A comma would add a field to the --mount value.
+  if (source.includes(',')) throw new Error(`The host path of ${target} must not contain a comma`);
+  return ['--mount', `type=bind,source=${source},target=${target}${readonly ? ',readonly' : ''}`];
+}
 
 const hardening = (user: string) => [
   'run',

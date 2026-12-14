@@ -163,6 +163,23 @@ class Output(unittest.TestCase):
         files = [p for p in self.out.rglob("*") if p.is_file() and p.name != "SHA256SUMS"]
         self.assertEqual(listed, {p.relative_to(self.out).as_posix(): core.sha256_file(p) for p in files})
 
+    def test_a_failed_rendition_leaves_no_kept_master(self):
+        def make_clip(recipe, stem):
+            stem.with_suffix(".flac").write_bytes(b"fLaC" + bytes([recipe["seed"]]))
+            if recipe["seed"] == 1:
+                stem.with_suffix(".webm").write_bytes(b"webm")
+            return 44100, 960, []  # No rendition file for seed 2: the master is kept, then it fails.
+
+        items = [item(seed=1), item(seed=2)]
+        self.assertEqual(self.run_render(make_clip, items), [items[1]["id"]])
+        store = json.loads((self.out / "content/audio/te/stores/audio-te-20260102-1.json").read_bytes())
+        names = [a["name"] for a in store["assets"]]
+        self.assertEqual(len(names), 2)
+        self.assertEqual(sorted(p.name for p in (self.out / "files").iterdir()), names)
+        lines = (self.out / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+        self.assertEqual([n for n in (line.split("  ")[1] for line in lines) if n.startswith("files/")],
+                         [f"files/{name}" for name in names])
+
     def test_a_stopped_run_keeps_the_lists_of_the_done_keys(self):
         def make_clip(recipe, stem):
             if recipe["seed"] == 2:
@@ -291,13 +308,25 @@ class Convert(unittest.TestCase):
         self.assertIn("already there", self.convert(recorded=CONVERTED))
         self.assertEqual(self.conversions, 1)
 
+    def test_a_second_run_with_no_recorded_hash_keeps_the_converted_file(self):
+        self.convert()
+        self.assertIn(f"SHA-256 {CONVERTED}", self.convert())
+        self.assertEqual(self.converted.read_bytes(), b"safe")
+        self.assertEqual(self.conversions, 1)
+
+    def test_a_file_of_a_stopped_run_is_converted_again_while_the_source_is_there(self):
+        self.converted.write_bytes(b"part")
+        self.convert()
+        self.assertEqual(self.converted.read_bytes(), b"safe")
+        self.assertEqual(self.conversions, 1)
+
     def test_a_different_transcript_or_hash_leaves_no_converted_file(self):
         self.transcript = "అమ్మా"
         with self.assertRaisesRegex(SystemExit, "differs from the spike on m/01.opus"):
             self.convert()
         self.assertFalse(self.converted.exists())
         self.transcript = "అమ్మ"
-        with self.assertRaisesRegex(SystemExit, "of the profile"):
+        with self.assertRaisesRegex(SystemExit, "The profile records"):
             self.convert(recorded="0" * 64)
         self.assertFalse(self.converted.exists())
         self.assertTrue(self.source.is_file())

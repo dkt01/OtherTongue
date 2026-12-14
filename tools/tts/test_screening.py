@@ -72,7 +72,7 @@ class ExistingEntries(unittest.TestCase):
     def check(self, mode, *items):
         return core.check_entries(plan(*items), PROFILE, COMMIT, mode)
 
-    def test_refused_entries(self):
+    def test_entries_that_each_mode_takes_and_refuses(self):
         self.assertEqual([key for key, _ in self.check("screen-only", entry())], [entry()["id"]])
         old = [{"profile": "old-v0", "sha256": "b" * 64, "bytes": 4}]
         self.assertEqual(len(self.check("add-rendition", entry(renditions=old))), 1)

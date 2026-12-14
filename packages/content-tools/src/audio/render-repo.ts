@@ -126,6 +126,21 @@ export function existingFromRepo(
   });
 }
 
+/**
+ * `render` and `screen-only` load only the recorded ASR file. Stop before the image build and the
+ * confirmation if the profile of the checkout records none.
+ */
+export function requireAsrRecord(repo: string, language: string): void {
+  const profile = JSON.parse(
+    readFileSync(join(repo, `tools/tts/profiles/${language}.json`), 'utf8'),
+  ) as { models?: { asr?: { converted_sha256?: string | null } } };
+  if (!profile.models?.asr?.converted_sha256)
+    throw new Error(
+      'The profile records no SHA-256 of the converted ASR weights. Run `npm run tts -- convert`. ' +
+        'Then add the SHA-256 that it prints to the profile on main.',
+    );
+}
+
 /** `YYYY-MM-DD` of the local date, with no locale data. */
 export function localDate(now: Date): string {
   const two = (n: number) => String(n).padStart(2, '0');

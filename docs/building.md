@@ -943,7 +943,7 @@ Delete the token file after the step. The command refuses:
 npm run tts -- convert --models <model folder>
 ```
 
-The command converts the pinned Flax weights to safetensors. Then it transcribes the 81 clips in `spikes/tts/samples/`. Each transcript must equal the one in `asr.json`, or the command removes the converted file and stops. It prints the SHA-256 of the result. If the profile has `null` in `models.asr.converted_sha256`, record the value there in a PR. After the merge, use a commit of `main` that holds it. `render` and `screen-only` load only a file with that SHA-256.
+The command converts the pinned Flax weights to safetensors. Then it transcribes the 81 clips in `spikes/tts/samples/`. Each transcript must equal the one in `asr.json`, or the command removes the converted file and stops. It prints the SHA-256 of the result. If the profile has `null` in `models.asr.converted_sha256`, record the value there in a PR. A second run before that keeps the file and prints its SHA-256 again. After the merge, use a commit of `main` that holds the value. `render` and `screen-only` load only a file with that SHA-256. They stop before the image build if the profile has none.
 
 **3. Render the keys of one PR.** The PR head must be a branch of this repository with the base `main`. The command renders the requested keys (from the [audio key tool](#audio-key-tool), and `requests.json`) that have no entry on `main` or on the branch. It skips the other keys, and stops if none is left. It also stops, with no render, if one requested key differs from its rebuilt recipe.
 
@@ -952,7 +952,7 @@ npm run tts -- plan   --pr <number> --sha <head SHA>
 npm run tts -- render --pr <number> --sha <head SHA> --models <model folder> --out <new folder>
 ```
 
-Give full paths: npm runs the command in the repository root. Each path is outside the checkout, does not hold the home folder, is not in another of these paths and has no comma. The model folder holds only `asr/`, `desc/` and `parler/`. The output folder is new or empty. `render` asks in the terminal, so run it in PowerShell or cmd on Windows (in the Git Bash window, put `winpty` first).
+Give full paths: npm runs the command in the repository root. Each path is outside the checkout, does not hold the home folder, is not in another of these paths and has no comma. The model folder holds only `asr/`, `desc/` and `parler/`. The output folder is new or empty. `render`, `screen-only` and `add-rendition` ask in the terminal, so run them in PowerShell or cmd on Windows (in the Git Bash window, put `winpty` first).
 
 `plan` only prints the plan: the number of keys, then each text, `tts_text`, seed, preset and key. It stops above 450 keys. `render` prints the same plan. Read each text. Then type `render <number of keys>`, for example `render 12`. The container then runs with no network, as a non-root user, on a read-only root file system. It can write only to the output folder and to a temporary `/tmp` in memory. It renders all keys first. Then it screens each clip and sets `screening` and `status` in the entry: `screened`, `screen-borderline` or `screen-failed`.
 
@@ -972,7 +972,7 @@ npm run tts -- add-rendition --pr <number> --sha <head SHA> --out <new folder>
 
 Both modes take only entries that a holder or `requests.json` names. They print the other keys that they skip. They print the plan and ask you to type `<mode> <number of keys>`.
 
-The files of the entries come from the releases that the live `stores/` files name. To use local files, for example the [host copy](operations.md#audio-mirror), add `--from <folder>`. Each file is checked by its SHA-256.
+The files of the entries come from the releases that the live `stores/` files name. To use local files, for example the [host copy](operations.md#audio-mirror), add `--from <folder>`. The command reads a file from `<folder>` or `<folder>/files`. A file that is in neither comes from the releases. Each file is checked by its SHA-256. The command refuses a master above 20 MB and a rendition above 2 MB.
 
 `add-rendition` runs the encoded-file check of [ADR-0006](adr/0006-tts-model-credits-and-clip-replacement.md) D7 rule 2 on each new rendition. It leaves out a rendition that fails, and prints its key for the replacement ladder.
 

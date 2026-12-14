@@ -8,6 +8,7 @@ import {
   githubRepo,
   localDate,
   planFromRepo,
+  requireAsrRecord,
   toolCommit,
 } from '../src/audio/render-repo.ts';
 import { audioId } from '../src/audio/key.ts';
@@ -157,6 +158,16 @@ test('the existing entries come from the PR head, the releases from live stores 
     [key],
   );
   assert.deepEqual([...found.assets], [[`${master}.flac`, 'audio-te-20260102-1']]);
+});
+
+test('render and screen-only need the recorded SHA-256 of the converted ASR weights', () => {
+  const repo = tempFolder();
+  const record = (converted_sha256: string | null) =>
+    write(repo, profilePath, { models: { asr: { converted_sha256 } } });
+  record(null);
+  assert.throws(() => requireAsrRecord(repo, 'te'), /records no SHA-256.*tts -- convert/);
+  record('a'.repeat(64));
+  requireAsrRecord(repo, 'te');
 });
 
 test('the repository of origin is read from its URL', () => {

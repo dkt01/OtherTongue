@@ -109,8 +109,60 @@ test('an entry with a wrong key, form, hash or text is refused', () => {
   refused(file({ ...good, renditions: [] }), /no valid files/);
   const other = entry('amma');
   assert.throws(
-    () => selectEntries(root, 'te', profile, 'screen-only', texts(other)),
+    () => selectEntries(content(other, other), 'te', profile, 'screen-only', texts(other)),
     /Refused text/,
+  );
+});
+
+test('an old entry that the mode does not take cannot block the run', () => {
+  const held = entry('అమ్మ');
+  const requested = entry('నాన్న');
+  // Each has a key that is not the hash of its recipe, and no file form that the tool accepts.
+  const screened = { ...entry('అక్క'), id: '0'.repeat(64), status: 'screened', screening: {} };
+  const unheld = { ...entry('అన్న'), id: '1'.repeat(64), recipe: undefined };
+  const entries = texts(held, requested);
+  entries.set(screened.id, JSON.stringify(screened));
+  entries.set(unheld.id, JSON.stringify(unheld));
+  const root = content(held, requested);
+  const { items, skipped } = selectEntries(root, 'te', profile, 'screen-only', entries);
+  assert.deepEqual(ids(items), ids([held, requested]));
+  assert.deepEqual(skipped, [unheld.id]);
+});
+
+test('a file above the size limit of its kind is refused, from the folder and the release', async () => {
+  const from = tempFolder();
+  const to = tempFolder();
+  const big = 'x'.repeat(2_000_001);
+  const [local, remote] = [`${sha(big)}.webm`, `${sha(`${big}y`)}.webm`];
+  writeFileSync(join(from, local), big);
+  const sources = {
+    from,
+    repo: 'o/r',
+    assets: new Map([[remote, 'audio-te-20260102-1']]),
+    fetch: (async () => new Response(`${big}y`)) as unknown as typeof fetch,
+  };
+  await assert.rejects(gatherFiles([local], sources, to), /larger than 2 MB/);
+  await assert.rejects(gatherFiles([remote], sources, to), /larger than 2 MB/);
+  // A master has a higher limit: the same bytes pass as a FLAC file.
+  writeFileSync(join(from, `${sha(big)}.flac`), big);
+  await gatherFiles([`${sha(big)}.flac`], sources, to);
+});
+
+test('a download has a time limit', async () => {
+  const name = `${sha('a')}.flac`;
+  // The fetch gives no answer. It ends only when its signal aborts.
+  const get = ((_url: string, init: RequestInit) =>
+    new Promise((_resolve, reject) => {
+      const alive = setInterval(() => {}, 1000);
+      init.signal!.addEventListener('abort', () => {
+        clearInterval(alive);
+        reject(init.signal!.reason as Error);
+      });
+    })) as unknown as typeof fetch;
+  const assets = new Map([[name, 'audio-te-20260102-1']]);
+  await assert.rejects(
+    gatherFiles([name], { repo: 'o/r', assets, fetch: get, timeoutMs: 10 }, tempFolder()),
+    { name: 'TimeoutError' },
   );
 });
 

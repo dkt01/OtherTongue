@@ -203,6 +203,7 @@ def render_all(items, output: Output, make_clip, encoding: str, rendered: dict, 
     failed: list[str] = []
     for n, (key, recipe) in enumerate(items, 1):
         stem = output.files / key
+        assets, sums = dict(output.assets), dict(output.sums)
         try:
             sample_rate, duration_ms, signals = make_clip(recipe, stem)
             master = output.keep(stem.with_suffix(".flac"))
@@ -210,6 +211,9 @@ def render_all(items, output: Output, make_clip, encoding: str, rendered: dict, 
         except Exception as e:  # One bad clip must not lose a run of many hours.
             for part in output.files.glob(key + ".*"):
                 part.unlink()
+            for name in output.assets.keys() - assets.keys():  # A master that was already kept.
+                (output.files / name).unlink()
+            output.assets, output.sums = assets, sums
             failed.append(key)
             log(_failure(n, len(items), key, "render", e))
             continue
