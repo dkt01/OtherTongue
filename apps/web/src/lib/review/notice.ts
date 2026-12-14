@@ -88,7 +88,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ['Data', 'Detail'],
     [
       'Account',
-      'User name, a scrambled form of your password (never the password itself), email address (optional), scrambled forms of your recovery codes, time of creation, time of last sign-in.',
+      'User name, a scrambled form of your password (never the password itself), email address (optional), a new email address that waits for your confirmation, scrambled forms of your recovery codes, time of creation, time of last sign-in.',
     ],
     ['Invite', 'Which invite you used, and when.'],
     ['Reviewer link', 'An internal link from your account to your code (for example "ns-1").'],
@@ -115,14 +115,25 @@ export const PRIVACY_REST: readonly Block[] = [
     ],
     [
       'Sessions',
-      'A sign-in session in a cookie, with a short summary of your browser. The cookie has no tracking use.',
+      'A sign-in session in a cookie. The server keeps when the session started, when you last used it, and how you signed in. The cookie has no tracking use.',
     ],
     ['Device cookie', 'A cookie that marks your device. It lasts 30 days.'],
     [
       'Security log',
       'A log of sign-in and account events, for the safety of the service. It also records the admin\'s work in the review portal. For example, the admin adds a question group, collects answers or deletes old answers. An entry can hold your code (for example "ns-1"). It holds no answer text and no comment text.',
     ],
-    ['One-time email codes', 'One-time codes in the emails that we send you.'],
+    [
+      'Program log',
+      'The technical log of the app. It records sign-in and account events and the admin\'s work on question groups. It also records each answer or comment that you save, and a line when we send you an email. A line can hold your user ID (random letters and numbers, not your name) or your code (for example "ns-1"). It holds no user name, email address or password. It holds no answer text and no comment text.',
+    ],
+    [
+      'Database log',
+      'The technical log of errors in the database. Some error lines can hold a user name, an email address or your user ID. For example, someone signs up with a user name that is already in use. The log can then hold that name.',
+    ],
+    [
+      'Email links',
+      'One-time links in the emails that we send you. The server keeps a scrambled form of each link. It also keeps the address that each link went to.',
+    ],
     [
       'Proxy log',
       'The server that receives your requests keeps a log of requests. The log holds details such as the IP address, the time, the page requested and your browser. It holds no request body and no cookie. It keeps the log for at most 14 days.',
@@ -140,7 +151,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ['Purpose', 'Data', 'Basis'],
     [
       'Let you sign in and keep your answers safe',
-      'Account, invite, sessions, device cookie, security log, proxy log',
+      'Account, invite, sessions, device cookie, email links, security log, program log, database log, proxy log, backups',
       'Needed to give the service you asked for. Security of the service.',
     ],
     [
@@ -213,10 +224,17 @@ export const PRIVACY_REST: readonly Block[] = [
       "Export files on the admin's computer",
       'The admin deletes them when the admin adds your answers to the content on GitHub. If the admin never adds your answers, the admin deletes the files 90 days after the admin collects your answers.',
     ],
-    ['One-time email codes', '30 minutes.'],
+    [
+      'Email links',
+      'The link works for 30 minutes. If you use it, the system immediately deletes the link and the address. If you do not use it, an hourly cleanup deletes them after the link stops working, normally within an hour.',
+    ],
     [
       'Security log',
       '90 days. The system deletes entries about sign-in, your account and your reviewer role after 90 days. The admin deletes entries about question groups and answers after 90 days. If you delete your account, each entry still stays for its 90 days. An entry about your account then has no link to you. An entry about question groups or answers can still hold your code.',
+    ],
+    [
+      'Program log and database log',
+      'There is no fixed time. The oldest lines are deleted when a log reaches its size limit. A line can stay after the admin deletes your account.',
     ],
     ['Proxy log', 'At most 14 days.'],
     [
@@ -239,7 +257,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ],
     [
       'Delete',
-      'Ask the admin. The admin deletes your account, your answers and comments in the portal, and your archived answers. The admin also deletes your list of question groups and your collected marks. Before the admin publishes your answers, the admin also removes them from the export and from the export files. The admin does not delete text that is already on GitHub, because the licence below covers it. Backups keep a copy until the system deletes the copies that hold it (at most 183 days). There is one exception. If the daily copy stops, the newest copy stays until a newer one exists. The admin does not delete security log entries when you delete your account. They stay for the time in "How long it is kept".',
+      'Ask the admin. The admin deletes your account, your answers and comments in the portal, and your archived answers. The admin also deletes your list of question groups and your collected marks. Before the admin publishes your answers, the admin also removes them from the export and from the export files. The admin does not delete text that is already on GitHub, because the licence below covers it. Backups keep a copy until the system deletes the copies that hold it (at most 183 days). There is one exception. If the daily copy stops, the newest copy stays until a newer one exists. The admin does not delete security log entries when you delete your account. They stay for the time in "How long it is kept". The program log and the database log also keep lines after the deletion.',
     ],
     [
       'Stop future use',

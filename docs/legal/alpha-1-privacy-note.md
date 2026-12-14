@@ -5,7 +5,7 @@
 - **Status:** Draft. The human approves the text when the human merges it. A lawyer checks it before gate G6 (see [Lawyer check](#lawyer-check-before-g6)).
 - **Decision:** human, 2026-12-13, bead OtherTongue-6l7.162.1: "Short note, 18+ (Recommended)". A short note for Alpha 1 learners, linked at sign-up. Alpha 1 invites go only to adults (18 or older).
 - **Policy:** [ADR-0004](../adr/0004-authentication-and-sessions.md) (accounts, D5 email provider, D8 18-month deletion), [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, device storage, sign-out, account deletion), [ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md) (proxy log, 14 days), [ADR-0005](../adr/0005-hosting-deployment-and-tls.md) section 5 (backups). Details: [auth spec](../specs/auth.md), [sync spec](../specs/sync.md), [progress spec](../specs/progress.md).
-- **Sibling text:** [reviewer notice](reviewer-notice.md). A reviewer who also learns reads both. The two texts use the same retention times, provider, complaint routes and "Who is responsible" wording. They differ on some facts about what is kept (open point H7). This note calls the reviewer notice's "Proxy log" the "Request log".
+- **Sibling text:** [reviewer notice](reviewer-notice.md). A reviewer who also learns reads both. The two texts use the same retention times, provider, complaint routes and "Who is responsible" wording. This note calls the reviewer notice's "Proxy log" the "Request log".
 
 > **Not legal advice.** The legal-privacy agent wrote this text. It is not a lawyer. A lawyer must check it before gate G6.
 
@@ -66,7 +66,7 @@ Alpha 1 is for adults. We send invites only to people who are 18 years old or ol
   - Events hold no text that you type.
 - **Sessions:** a sign-in session in a cookie. The server keeps when the session started, when you last used it, and how you signed in. The cookie has no tracking use.
 - **Device cookie:** a cookie that marks a device where you signed in. It helps us protect your account from attacks on sign-in. It lasts 30 days.
-- **Email links:** one-time links in the emails that we send you. The server keeps a scrambled form of each link and the address it went to.
+- **Email links:** one-time links in the emails that we send you. The server keeps a scrambled form of each link. It also keeps the address that each link went to.
 - **Security log:** a list in our database of sign-in and account events, for the safety of the service. For example: a failed sign-in or a password reset. Each entry holds your user ID (a random code, not your name), the event and the time. It holds no IP address.
 - **Program log:** the technical log of our app. It records the same events, and a line when we send you an email. A line holds your user ID, the event and the time. It holds no user name, email address or password.
 - **Database log:** the technical log of errors in our database. Some error lines hold a user name, an email address or your user ID. For example, someone signs up with a user name that is already in use. The log can then hold that name.
@@ -112,7 +112,7 @@ Progress from before you had an account does not move to your account. Your prog
 - **Invite use:** as long as the account.
 - **Sessions:** a session ends after 30 days with no use. It always ends 90 days after you sign in.
 - **Device cookie:** 30 days.
-- **Email links:** 30 minutes.
+- **Email links:** the link works for 30 minutes. If you use it, the system immediately deletes the link and the address. If you do not use it, an hourly cleanup deletes them after the link stops working, normally within an hour.
 - **Security log:** 90 days. If the admin deletes your account, each entry still stays for its 90 days. It then has no link to you.
 - **Program log and database log:** there is no fixed time. The oldest lines are deleted when a log reaches its size limit. A line can stay after the admin deletes your account.
 - **Problem reports:** until the project deletes them. You can ask the admin to delete a report. Copies that other people made can stay.
@@ -147,7 +147,7 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | Progress event fields | `..._user_events.up.sql`; [sync spec](../specs/sync.md) section 2; [progress spec](../specs/progress.md) section 1 (rule 2, no free text) and section 2 (also `onboarding.done` and `feature.unlocked`) | Device log: yes. Server: see "Not built yet", items 1 and 2 |
 | Session fields; no browser summary | `..._sessions.up.sql`; [auth spec](../specs/auth.md) section 4.2 and question S3 | Yes |
 | Device cookie, 30 days, sign-in protection | [auth spec](../specs/auth.md) sections 4.2, 7.1; `apps/api/src/auth/rate_limits.rs` (known-device cap) | Yes |
-| Email links, 30 minutes, address kept | `..._email_tokens.up.sql`; [auth spec](../specs/auth.md) sections 4.4, 4.5 | Yes |
+| Email links, 30 minutes, address kept; a used link deleted at once, an unused one by the hourly cleanup | `..._email_tokens.up.sql`; `apps/api/src/auth/email_token.rs` (`take`); `apps/api/src/auth/session.rs` (`cleanup`, `CLEANUP_EVERY`); [auth spec](../specs/auth.md) sections 4.4, 4.5 | Yes |
 | Security log fields, no IP, 90 days, link removed on deletion | `..._security_events.up.sql`; `apps/api/src/auth/session.rs` (cleanup); [auth spec](../specs/auth.md) sections 4.5, 4.6, 9 | Yes |
 | Program log: user ID, event, mail lines, size limit | `apps/api/src/auth/security_log.rs`, `apps/api/src/mail/mod.rs`; `infra/compose.yaml` (`json-file`, 10 MB x 5) | Yes |
 | Database log: user name or email in error lines, size limit | `apps/api/src/auth/users.rs` (unique constraints `users_username_canonical_key`, `users_username_skeleton_key`, `users_email_key`; PostgreSQL default error logging writes the key value); `infra/compose.yaml` (postgres, `json-file`, 10 MB x 5). Bead OtherTongue-0jgz | Yes |
@@ -184,7 +184,6 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
 4. **H4, off-site backup location and region.** Still open (bead OtherTongue-fx8t.41, item 3). This note keeps the same placeholder as the reviewer notice. Fill both before Alpha 1 opens.
 5. **H5, log retention.** The program log and the database log have no fixed time. Decide with bead OtherTongue-uei.77. Bead OtherTongue-0jgz removes user names and email addresses from the database log. When it is done, it makes the "Database log" text simpler.
 6. **H6, security log of 90 days for all users.** Bead OtherTongue-e6ej asks the human to confirm 90 days for all users. This note states 90 days, as the code does.
-7. **H7, reviewer notice.** It says that a session holds a summary of the browser, and it calls the email links "codes". It has no row for the program log or the database log. Bead OtherTongue-ff8t fixes it.
 
 ## Lawyer check before G6
 
