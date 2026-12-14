@@ -366,8 +366,6 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      # Compares the document that this API serves (fetched above) with the committed document of
-      # the base commit. That one is what the base API serves: the last step of this job checks it.
       - name: Install oasdiff
         if: github.event_name == 'pull_request'
         env:
@@ -384,6 +382,8 @@ jobs:
       - name: Test the API contract check
         if: github.event_name == 'pull_request'
         run: npm run test:api-contract
+      # Compares the document that this API serves (fetched above) with the committed document of
+      # the base commit. CI of the base branch checked the committed client against the base API.
       - name: No breaking API change inside a path prefix
         if: github.event_name == 'pull_request'
         run: |

@@ -1,6 +1,6 @@
 // Fails if the new OpenAPI document breaks the API contract of the old one inside the same
 // path prefix (ADR-0015 section 2). CI runs it on each pull request. It needs `oasdiff` on PATH.
-// Run it: node scripts/api-contract.mjs <old.json> <new.json>
+// Run it: node scripts/api-contract.mjs <old.json> <new.json> [<accepted list>]
 // Exit 0: no breaking change. Exit 1: breaking changes. Exit 2: the check could not run.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,15 +14,22 @@ const LEVELS = fileURLToPath(new URL('api-contract-levels.txt', import.meta.url)
 const ACCEPTED = new URL('api-contract-accepted.txt', import.meta.url);
 const PREFIX = /^\/api\/v(\d+)\//;
 
+const versionOf = (path) => {
+  const match = PREFIX.exec(path);
+  return match ? Number(match[1]) : undefined;
+};
+
 /** A new prefix is not checked against the old one: removes the paths of a replaced prefix. */
 export function withoutReplacedPrefixes(oldDocument, newDocument) {
-  const versions = (document) =>
-    Object.keys(document.paths).flatMap((path) => PREFIX.exec(path)?.slice(1).map(Number) ?? []);
-  const kept = new Set(versions(newDocument));
-  const newest = Math.max(0, ...kept);
+  const newVersions = new Set(
+    Object.keys(newDocument.paths)
+      .map(versionOf)
+      .filter((version) => version !== undefined),
+  );
+  const newest = Math.max(0, ...newVersions);
   const paths = Object.entries(oldDocument.paths).filter(([path]) => {
-    const version = Number(PREFIX.exec(path)?.[1]);
-    return !(version < newest && !kept.has(version));
+    const version = versionOf(path);
+    return !(version < newest && !newVersions.has(version));
   });
   return { ...oldDocument, paths: Object.fromEntries(paths) };
 }
@@ -63,8 +70,8 @@ export function breakingChanges(oldDocument, newDocument) {
 }
 
 /** One line for a change, as the command prints it and as the accepted list holds it. */
-export const line = ({ id, operation, path, text }) =>
-  `${operation ?? ''} ${path ?? ''}: ${text} [${id}]`;
+export const formatChange = ({ id, operation, path, text }) =>
+  [[operation, path].filter(Boolean).join(' '), `${text} [${id}]`].filter(Boolean).join(': ');
 
 /** The lines that are not in the accepted list. A line must match as a whole. */
 export function notAccepted(lines, list) {
@@ -72,16 +79,17 @@ export function notAccepted(lines, list) {
   return lines.filter((entry) => !accepted.has(entry));
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const [oldDocument, newDocument] = process.argv
       .slice(2, 4)
       .map((file) => JSON.parse(readFileSync(file, 'utf8')));
     const changes = breakingChanges(oldDocument, newDocument);
-    const lines = changes.map(line);
-    const refused = notAccepted(lines, readFileSync(ACCEPTED, 'utf8'));
+    const lines = changes.map(formatChange);
+    const refused = notAccepted(lines, readFileSync(process.argv[4] ?? ACCEPTED, 'utf8'));
     for (const entry of lines) {
-      console.log(refused.includes(entry) ? entry : `accepted: ${entry}`);
+      if (refused.includes(entry)) console.log(entry);
+      else console.log(`accepted: ${entry}\n::warning::Accepted breaking API change: ${entry}`);
     }
     if (refused.length) {
       console.log('::error::Breaking API change. See "API contract check" in docs/building.md.');

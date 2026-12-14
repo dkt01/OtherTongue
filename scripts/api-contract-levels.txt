@@ -9,3 +9,10 @@ api-removed-with-deprecation err
 request-parameter-removed-with-deprecation err
 request-property-removed-with-deprecation err
 response-required-property-removed-with-deprecation err
+response-property-one-of-removed err
+response-body-one-of-removed err
+response-property-any-of-removed err
+response-body-any-of-removed err
+response-property-discriminator-mapping-changed err
+response-property-discriminator-mapping-deleted err
+request-property-default-value-changed err

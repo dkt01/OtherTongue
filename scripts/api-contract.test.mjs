@@ -8,7 +8,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { breakingChanges, line, notAccepted, withoutReplacedPrefixes } from './api-contract.mjs';
+import {
+  breakingChanges,
+  formatChange,
+  notAccepted,
+  withoutReplacedPrefixes,
+} from './api-contract.mjs';
 
 // The shapes that utoipa makes: OpenAPI 3.1, `$ref` components and `type` arrays.
 const text = { type: 'string' };
@@ -77,6 +82,28 @@ const changed = (change, document = old) => {
 };
 const found = (change) => breakingChanges(old, changed(change)).map((c) => c.id);
 
+// A response field and a response body that can have two shapes, for oneOf and anyOf.
+const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
+const union = (keyword) => (d) => {
+  schemas(d).Result.properties.state = { [keyword]: [ref('State'), ref('Kind')] };
+};
+const bodyUnion = (keyword) => (d) => {
+  things(d).get.responses[200].content['application/json'].schema = {
+    [keyword]: [ref('Result'), ref('ErrorBody')],
+  };
+};
+const withMapping = (d) => {
+  schemas(d).Result.properties.state = {
+    oneOf: [ref('State'), ref('Kind')],
+    discriminator: {
+      propertyName: 'type',
+      mapping: { state: ref('State').$ref, kind: ref('Kind').$ref },
+    },
+  };
+};
+const state = (d) => schemas(d).Result.properties.state;
+const bodyOf = (d) => things(d).get.responses[200].content['application/json'].schema;
+
 // Each key is a row of the "Breaking" column. Each entry: a name, the change, and a rule that
 // oasdiff must report for it.
 const BREAKING = {
@@ -137,6 +164,49 @@ const BREAKING = {
       (d) => schemas(d).State.enum.pop(),
       'response-property-enum-value-removed',
     ],
+    [
+      'remove a response body enum value',
+      (d) => bodyOf(d).enum.pop(),
+      'response-mediatype-enum-value-removed',
+      (d) =>
+        (things(d).get.responses[200].content['application/json'].schema = {
+          type: 'string',
+          enum: ['on', 'off'],
+        }),
+    ],
+    [
+      'remove an optional response header',
+      (d) => delete things(d).get.responses[200].headers,
+      'optional-response-header-removed',
+      (d) => (things(d).get.responses[200].headers = { 'x-more': { schema: text } }),
+    ],
+    [
+      'remove a deprecated method',
+      (d) => delete things(d).get,
+      'api-removed-with-deprecation',
+      (d) => (things(d).get.deprecated = true),
+    ],
+    [
+      'remove a deprecated query parameter',
+      (d) => things(d).put.parameters.pop(),
+      'request-parameter-removed-with-deprecation',
+      (d) => (things(d).put.parameters[1].deprecated = true),
+    ],
+    [
+      'remove a deprecated request field',
+      (d) => delete schemas(d).Body.properties.note,
+      'request-property-removed-with-deprecation',
+      (d) => (schemas(d).Body.properties.note.deprecated = true),
+    ],
+    [
+      'remove a deprecated required response field',
+      (d) => {
+        delete schemas(d).Result.properties.id;
+        schemas(d).Result.required = ['state'];
+      },
+      'response-required-property-removed-with-deprecation',
+      (d) => (schemas(d).Result.properties.id = { type: 'string', deprecated: true }),
+    ],
   ],
   'change a type, a unit or a meaning': [
     [
@@ -163,6 +233,48 @@ const BREAKING = {
       'stop requiring a response field',
       (d) => (schemas(d).Result.required = ['state']),
       'response-property-became-optional',
+    ],
+    [
+      'remove a shape of a response field (oneOf)',
+      (d) => state(d).oneOf.pop(),
+      'response-property-one-of-removed',
+      union('oneOf'),
+    ],
+    [
+      'remove a shape of a response field (anyOf)',
+      (d) => state(d).anyOf.pop(),
+      'response-property-any-of-removed',
+      union('anyOf'),
+    ],
+    [
+      'remove a shape of a response body (oneOf)',
+      (d) => bodyOf(d).oneOf.pop(),
+      'response-body-one-of-removed',
+      bodyUnion('oneOf'),
+    ],
+    [
+      'remove a shape of a response body (anyOf)',
+      (d) => bodyOf(d).anyOf.pop(),
+      'response-body-any-of-removed',
+      bodyUnion('anyOf'),
+    ],
+    [
+      'point a discriminator value at another shape',
+      (d) => (state(d).discriminator.mapping.state = ref('Kind').$ref),
+      'response-property-discriminator-mapping-changed',
+      withMapping,
+    ],
+    [
+      'remove a discriminator value',
+      (d) => delete state(d).discriminator.mapping.kind,
+      'response-property-discriminator-mapping-deleted',
+      withMapping,
+    ],
+    [
+      'change a request default',
+      (d) => (schemas(d).Body.properties.count.default = 2),
+      'request-property-default-value-changed',
+      (d) => (schemas(d).Body.properties.count.default = 1),
     ],
   ],
   'make an optional request field required, or add a required request field': [
@@ -282,6 +394,15 @@ describe('not breaking', () => {
   for (const [name, change] of Object.entries(pairs)) {
     test(name, () => assert.deepEqual(found(change), []));
   }
+
+  // utoipa makes `oneOf` with `null` for an optional `$ref` field.
+  test('stop sending null in a response field', () => {
+    const base = changed((d) => {
+      schemas(d).Result.properties.state = { oneOf: [{ type: 'null' }, ref('State')] };
+    });
+    const next = changed((d) => (schemas(d).Result.properties.state = ref('State')), base);
+    assert.deepEqual(breakingChanges(base, next), []);
+  });
 });
 
 // The document does not hold these, so architect-backend checks them in review. If one of these
@@ -334,7 +455,7 @@ describe('accepted list', () => {
   const lines = breakingChanges(
     old,
     changed((d) => delete things(d).get),
-  ).map(line);
+  ).map(formatChange);
 
   test('accepts only a whole line', () => {
     assert.deepEqual(notAccepted(lines, `# why\r\n${lines[0]}\r\n`), []);
@@ -345,7 +466,7 @@ describe('accepted list', () => {
 });
 
 describe('command', () => {
-  const run = (oldDocument, newDocument) => {
+  const run = (oldDocument, newDocument, accepted) => {
     const folder = mkdtempSync(join(tmpdir(), 'api-contract-test-'));
     try {
       const files = [oldDocument, newDocument].map((document, index) => {
@@ -354,6 +475,11 @@ describe('command', () => {
         return file;
       });
       const script = fileURLToPath(new URL('api-contract.mjs', import.meta.url));
+      if (accepted !== undefined) {
+        const list = join(folder, 'accepted.txt');
+        writeFileSync(list, accepted);
+        files.push(list);
+      }
       return spawnSync(process.execPath, [script, ...files], { encoding: 'utf8' });
     } finally {
       rmSync(folder, { recursive: true, force: true });
@@ -371,6 +497,44 @@ describe('command', () => {
     );
     assert.equal(result.status, 1);
     assert.match(result.stdout, /GET \/api\/v1\/things\/\{id\}: .*\[api-removed-without/);
+  });
+
+  // The lines that the command prints for changes that no list accepts.
+  const printed = (oldDocument, newDocument) =>
+    run(oldDocument, newDocument, '')
+      .stdout.split('\n')
+      .filter((entry) => entry && !entry.startsWith('::') && entry !== 'No breaking API change.');
+
+  test('exits 0 when the list has each printed line, and warns', () => {
+    const next = changed((d) => delete things(d).get);
+    const [entry] = printed(old, next);
+    const result = run(old, next, `${entry}\n`);
+    assert.equal(result.status, 0);
+    assert.ok(result.stdout.includes(`accepted: ${entry}\n`));
+    assert.ok(result.stdout.includes(`::warning::Accepted breaking API change: ${entry}\n`));
+  });
+
+  test('exits 1 when one change is not accepted', () => {
+    const next = changed((d) => {
+      delete things(d).get;
+      delete d.paths['/api/v1/other'];
+    });
+    const entries = printed(old, next);
+    assert.equal(entries.length, 2);
+    assert.equal(run(old, next, entries[0]).status, 1);
+  });
+
+  // A change of a component has no operation and no path.
+  test('accepts the printed line of a change with no operation', () => {
+    const base = changed((d) => {
+      d.components.securitySchemes = { key: { type: 'apiKey', in: 'header', name: 'x-key' } };
+      things(d).put.security = [{ key: [] }];
+    });
+    const next = changed((d) => (d.components.securitySchemes.key.name = 'x-other'), base);
+    const [entry] = printed(base, next);
+    assert.equal(entry, entry.trim());
+    assert.doesNotMatch(entry, /\/api\//);
+    assert.equal(run(base, next, entry).status, 0);
   });
 
   // A wrong or empty document must not pass as "no change".

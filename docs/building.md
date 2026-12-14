@@ -200,26 +200,29 @@ The check compares two OpenAPI documents:
 
 | Document | Source |
 |---|---|
-| Old | `packages/api-client/openapi.json` at the base commit (the first parent of the merge commit). CI of the base branch showed that it is the document that the base API serves. |
+| Old | `packages/api-client/openapi.json` at the base commit (the first parent of the merge commit). CI of the base branch compared this committed file with the document that the base API serves. The two are the same. |
 | New | `GET /api/openapi.json` of the API of the pull request. |
 
 For a stacked pull request, the base is the branch of the pull request below it.
 
+The check uses `oasdiff breaking` with `--severity-levels`, not the `--fail-on` of ADR-0015 section 2, rule 7, because both `--fail-on` levels miss rows of the table of breaking changes.
+
 To run the check on your machine:
 
 1. Install oasdiff. Use the version of `OASDIFF_VERSION` in [`ci.yml`](../.github/workflows/ci.yml), from its [release page](https://github.com/oasdiff/oasdiff/releases). Put `oasdiff` on `PATH`.
-2. Write the changed document to `packages/api-client/openapi.json` ([API client](#api-client)).
-3. Run these commands in Git Bash or a Linux shell:
+2. Start the changed API. Then write its document to the committed file: `curl --fail http://127.0.0.1:8080/api/openapi.json -o packages/api-client/openapi.json` ([API client](#api-client)).
+3. Run these commands in Git Bash or a Linux shell. They write the old document to `scratchpad/`, which Git ignores. The first command creates the folder if it is not there.
 
 ```bash
-git show origin/main:packages/api-client/openapi.json > ../base-openapi.json
-node scripts/api-contract.mjs ../base-openapi.json packages/api-client/openapi.json
+mkdir -p scratchpad
+git show origin/main:packages/api-client/openapi.json > scratchpad/base-openapi.json
+node scripts/api-contract.mjs scratchpad/base-openapi.json packages/api-client/openapi.json
 npm run test:api-contract
 ```
 
 The last command runs the fixture tests of the check. `npm test` does not run them, because they need oasdiff.
 
-The command prints one line for each breaking change. To correct a failure, add a new path or field and keep the old one. A new prefix (`/api/v2`) is not checked against the old one.
+The command prints one line for each breaking change. To correct a failure, add a new path or field and keep the old one. A new prefix (`/api/v2`) is not checked against the old one. The served document holds the current prefix only. So after `/api/v2` exists, the check no longer guards `/api/v1`.
 
 oasdiff does not count some changes of ADR-0015 as breaking. `scripts/api-contract-levels.txt` raises them to errors. A new `5xx` status is not breaking.
 
@@ -229,7 +232,7 @@ The OpenAPI document does not hold these changes, so the check cannot see them. 
 - A new or changed error code under a status that the path already has. The codes are only in the description text.
 - A request type that starts to reject unknown fields.
 
-The only breaking change that can merge inside a prefix is a security fix that the human approves on the pull request (ADR-0015 section 2, rule 8):
+Only a security fix that the human approves can break a prefix (ADR-0015 section 2, rule 8):
 
 1. Copy each printed line of the change into `scripts/api-contract-accepted.txt`, in the same pull request.
 2. Record the approval of the human on the pull request.
@@ -257,6 +260,7 @@ the installed workspace dependencies.
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
 | `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead) and the dispatch line of `scripts/doctor.mjs` (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
+| `npm run test:api-contract` | Runs the fixture tests of the [API contract check](#api-contract-check) (`node --test`). Needs `oasdiff` on `PATH`. `npm test` does not run it. CI runs it on pull requests. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the `/review` tests and the color choice tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
 | `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end real API`. See [Tests against the real API](#tests-against-the-real-api). |
 | `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
@@ -338,7 +342,7 @@ While you work, run only the part that your change touches. Run the full `npm te
 | One content tool test file | `node --test packages/content-tools/test/<name>.test.ts` | Up to 70 s |
 | `.claude/hooks/`, agent or skill files | `npm run test:hooks` | 100 s |
 | `infra/` | `npm run test:infra` | 2 to 3 minutes |
-| `scripts/` | `npm run test:scripts`, `test:config` or `test:release` | 10 s each |
+| `scripts/` | `npm run test:scripts`, `test:config` or `test:release`. For the [API contract check](#api-contract-check), `npm run test:api-contract` | 10 s each. `test:api-contract` can take some minutes on Windows. |
 
 These commands do not use [gate output](#gate-output), so they print all their output.
 
