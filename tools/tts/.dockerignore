@@ -1,7 +1,10 @@
 # Only what the image needs.
 **
+!asr.py
+!audio.py
 !core.py
 !render.py
+!screening.py
 !profiles/*.json
 !requirements.lock
 !nodeps.lock

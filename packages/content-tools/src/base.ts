@@ -78,7 +78,7 @@ export function readBlobs(oids: string[], cwd: string): string[] {
     // Each answer is `<oid> blob <size>\n<size bytes>\n`.
     const end = out.indexOf('\n', at);
     const [, type, size] = out.toString('utf8', at, end).split(' ');
-    if (type !== 'blob') throw new Error(`Cannot read the base file object ${oid}`);
+    if (type !== 'blob') throw new Error(`Cannot read the git object ${oid}`);
     const start = end + 1;
     texts.push(out.toString('utf8', start, start + Number(size)));
     at = start + Number(size) + 1;

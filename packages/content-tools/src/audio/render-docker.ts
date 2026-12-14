@@ -1,11 +1,20 @@
 /** The `docker run` arguments of the local render (ADR-0017 section 1, rules 3 and 4). */
-import { readdirSync } from 'node:fs';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { existsSync, readdirSync, realpathSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 /** True if `path` is `dir` or is in it. Both are resolved real paths. */
 export function within(path: string, dir: string): boolean {
   const rel = relative(dir, path);
   return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+
+/** The real path, also of a folder that does not exist yet: check it before you create it. */
+export function realPath(path: string): string {
+  const full = resolve(path);
+  if (existsSync(full)) return realpathSync(full);
+  const parent = dirname(full);
+  if (parent === full) throw new Error(`The drive or root of the path does not exist: ${full}`);
+  return join(realPath(parent), basename(full));
 }
 
 /**
@@ -31,16 +40,19 @@ export function checkMounts(paths: Record<string, string>, repo: string, home: s
  */
 export function checkModels(models: string): void {
   const other = readdirSync(models, { withFileTypes: true })
-    .filter((e) => !e.isDirectory() || !['parler', 'desc'].includes(e.name))
+    .filter((e) => !e.isDirectory() || !['parler', 'desc', 'asr'].includes(e.name))
     .map((e) => e.name);
   if (other.length)
-    throw new Error(`The models folder must hold only parler/ and desc/, not: ${other.join(', ')}`);
+    throw new Error(
+      `The models folder must hold only asr/, desc/ and parler/, not: ${other.join(', ')}`,
+    );
 }
 
-const bind = (source: string, target: string, readonly: boolean) => [
-  '--mount',
-  `type=bind,source=${source},target=${target}${readonly ? ',readonly' : ''}`,
-];
+function bind(source: string, target: string, readonly: boolean): string[] {
+  // A comma would add a field to the --mount value.
+  if (source.includes(',')) throw new Error(`The host path of ${target} must not contain a comma`);
+  return ['--mount', `type=bind,source=${source},target=${target}${readonly ? ',readonly' : ''}`];
+}
 
 const hardening = (user: string) => [
   'run',
@@ -74,13 +86,28 @@ export const downloadArgs = (
   language,
 ];
 
-export function renderArgs(
+/** The host folders of a step with no network. */
+export interface Mounts {
+  models?: string;
+  /** The spike clips and their transcripts, for the check of the ASR conversion. */
+  spike?: string;
+  /** The masters and renditions of existing entries. */
+  input?: string;
+  out?: string;
+}
+
+/**
+ * Each step but the download has no network. Only `out` is writable; `convert` also writes the
+ * models folder.
+ */
+export function offlineArgs(
   image: string,
   user: string,
-  models: string,
-  out: string,
-  env: Record<string, string>,
+  command: string[],
+  mounts: Mounts,
+  env: Record<string, string> = {},
 ) {
+  const { models, spike, input, out } = mounts;
   return [
     ...hardening(user),
     '--network',
@@ -89,10 +116,12 @@ export function renderArgs(
     'HF_HUB_OFFLINE=1',
     '--env',
     'TRANSFORMERS_OFFLINE=1',
-    ...bind(models, '/models', true),
-    ...bind(out, '/out', false),
+    ...(models ? bind(models, '/models', command[0] !== 'convert') : []),
+    ...(spike ? bind(spike, '/spike', true) : []),
+    ...(input ? bind(input, '/in', true) : []),
+    ...(out ? bind(out, '/out', false) : []),
     ...Object.entries(env).flatMap(([name, value]) => ['--env', `${name}=${value}`]),
     image,
-    'render',
+    ...command,
   ];
 }

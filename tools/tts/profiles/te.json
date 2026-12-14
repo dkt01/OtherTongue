@@ -82,6 +82,13 @@
       "+bitexact"
     ]
   },
+  "screening": {
+    "profile": "screen-v1",
+    "asr": {
+      "repo": "vasista22/whisper-telugu-medium",
+      "revision": "bc8626d162a43fd3c9febcc34c27e5780815014e"
+    }
+  },
   "models": {
     "parler": {
       "gated": true,
@@ -142,6 +149,53 @@
         "tokenizer_config.json": {
           "size": 2539,
           "sha256": "5d19985330a9123285cc583fc60616d083aa9df7435812b5d8bb3e749f435d56"
+        }
+      }
+    },
+    "asr": {
+      "gated": false,
+      "source": "flax_model.msgpack",
+      "converted_sha256": null,
+      "files": {
+        "added_tokens.json": {
+          "size": 2108,
+          "sha256": "5687ef031827f4c9fa3e7cbdd7fd915de0d6c7c6416463a28c63cbe1cf99a07a"
+        },
+        "config.json": {
+          "size": 1292,
+          "sha256": "8512409f2231727cfddf8a0e7080ae373a84a95a1c1d0a6f598c3f3d481b6acc"
+        },
+        "flax_model.msgpack": {
+          "size": 3055465603,
+          "sha256": "3e1e59fe706bb5796ff15c9f2ebe7c634dd813ca8c33e5ec5adcb78b969f34b3"
+        },
+        "generation_config.json": {
+          "size": 300,
+          "sha256": "4b29269d449f2c19d43cfc8ab4a97d52e13cfa55318f24965a3e99d88e6bd336"
+        },
+        "merges.txt": {
+          "size": 493864,
+          "sha256": "78f27f801feb4283ae969d4cadacb28fc051b655647402b1a252c7079ea11c46"
+        },
+        "normalizer.json": {
+          "size": 52666,
+          "sha256": "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd"
+        },
+        "preprocessor_config.json": {
+          "size": 184990,
+          "sha256": "9b5cd03a36fbb8a627c64d98a5b5b126ead95a77720723944487311f0110b666"
+        },
+        "special_tokens_map.json": {
+          "size": 2064,
+          "sha256": "87870d95726faac1641b583cbbb6d8a0c22deab726bcaeac9bb06c350bc638b1"
+        },
+        "tokenizer_config.json": {
+          "size": 830,
+          "sha256": "d8c0be4b9e58d5be6a093f9f69004fd959f099fafe7bd3b19500c8dbf43fe1ee"
+        },
+        "vocab.json": {
+          "size": 1036558,
+          "sha256": "e2aa043ef015641d363d8288e7c241c85e36a5c761fb303598e0710233344387"
         }
       }
     }

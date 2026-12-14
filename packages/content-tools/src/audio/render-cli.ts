@@ -1,10 +1,10 @@
 /**
  * The local render (ADR-0017 section 1). Run it from a clean checkout of a commit of `main`.
- * Only `download` gives its container a network, and only it gets the model token.
+ * Only the `download` container has a network, and only it gets the model token.
  */
 import { execFileSync } from 'node:child_process';
 import {
-  existsSync,
+  chmodSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -15,37 +15,54 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { escapeControl } from '../errors.ts';
 import { formatPlan } from './plan.ts';
 import type { PlanItem } from './plan.ts';
-import { checkModels, checkMounts, downloadArgs, renderArgs } from './render-docker.ts';
-import { gitIn, githubRepo, localDate, planFromRepo, toolCommit } from './render-repo.ts';
+import { checkModels, checkMounts, downloadArgs, offlineArgs, realPath } from './render-docker.ts';
+import {
+  existingFromRepo,
+  gitIn,
+  githubRepo,
+  localDate,
+  planFromRepo,
+  requireAsrRecord,
+  toolCommit,
+} from './render-repo.ts';
+import { gatherFiles, neededFiles } from './rework.ts';
+import type { Mode } from './rework.ts';
 
 const repo = realpathSync(resolve(fileURLToPath(import.meta.url), '../../../../../'));
 const usage = `Usage:
-  npm run tts -- plan     --pr <number> --sha <head SHA>
-  npm run tts -- render   --pr <number> --sha <head SHA> --models <folder> --out <new folder>
-  npm run tts -- download --models <folder> --token-file <file>
-Option: --language <id> (default te)`;
+  npm run tts -- download      --models <folder> --token-file <file>
+  npm run tts -- convert       --models <folder>
+  npm run tts -- plan          --pr <number> --sha <head SHA>
+  npm run tts -- render        --pr <number> --sha <head SHA> --models <folder> --out <new folder>
+  npm run tts -- screen-only   --pr <number> --sha <head SHA> --models <folder> --out <new folder>
+  npm run tts -- add-rendition --pr <number> --sha <head SHA> --out <new folder>
+Options: --language <id> (default te); --from <folder> with the files of the entries, for
+screen-only and add-rendition (else they come from the releases)`;
+const COMMANDS = ['download', 'convert', 'plan', 'render', 'screen-only', 'add-rendition'];
 
 const docker = (args: string[]) => execFileSync('docker', args, { cwd: repo, stdio: 'inherit' });
 const user = () =>
   process.getuid?.() ? `${process.getuid()}:${process.getgid?.()}` : '10001:10001';
 
-function plan(pr: string, sha: string, language: string): PlanItem[] {
+function checkIds(pr: string, sha: string, language: string): void {
   if (!/^[1-9][0-9]*$/.test(pr)) throw new Error('--pr must be a number');
   // A commit ID is 40 characters with SHA-1 and 64 with SHA-256, which this repository uses.
   if (!/^[a-f0-9]{40}([a-f0-9]{24})?$/.test(sha)) throw new Error('--sha must be a full commit ID');
   if (!/^[a-z]{2,3}$/.test(language)) throw new Error('Invalid language ID');
-  // Name the repository of `origin`: gh can else pick another remote.
-  const name = githubRepo(gitIn(repo, 'remote', 'get-url', 'origin'));
-  const answer = execFileSync('gh', ['api', `repos/${name}/pulls/${pr}`], { cwd: repo });
-  return planFromRepo(repo, JSON.parse(answer.toString()), sha, language);
 }
+
+/** The repository of `origin`, named to gh: it can else pick another remote. */
+const repoName = () => githubRepo(gitIn(repo, 'remote', 'get-url', 'origin'));
+
+const pullRequest = (name: string, pr: string): unknown =>
+  JSON.parse(execFileSync('gh', ['api', `repos/${name}/pulls/${pr}`], { cwd: repo }).toString());
 
 /** Build the image of this checkout and return its digest. */
 function build(): string {
@@ -59,21 +76,14 @@ function build(): string {
   }
 }
 
-/** The real path, also of a folder that does not exist yet: check it before you create it. */
-function realPath(path: string): string {
-  const full = resolve(path);
-  if (existsSync(full)) return realpathSync(full);
-  return join(realPath(dirname(full)), basename(full));
-}
-
-async function confirm(count: number): Promise<void> {
+async function confirm(action: string, count: number): Promise<void> {
   if (!process.stdin.isTTY) throw new Error('A person must confirm the plan in a terminal');
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
   const answer = await terminal.question(
-    `\nRead each text. Then type "render ${count}" to render: `,
+    `\nRead each text. Then type "${action} ${count}" to continue: `,
   );
   terminal.close();
-  if (answer.trim() !== `render ${count}`) throw new Error('Not confirmed');
+  if (answer.trim() !== `${action} ${count}`) throw new Error('Not confirmed');
 }
 
 async function main(): Promise<void> {
@@ -85,6 +95,7 @@ async function main(): Promise<void> {
       language: { type: 'string', default: 'te' },
       models: { type: 'string' },
       out: { type: 'string' },
+      from: { type: 'string' },
       'token-file': { type: 'string' },
     },
   });
@@ -93,9 +104,10 @@ async function main(): Promise<void> {
     if (!value) throw new Error(usage);
     return value;
   };
-  const [command, ...rest] = positionals;
-  if (rest.length || !['plan', 'render', 'download'].includes(command ?? ''))
-    throw new Error(usage);
+  const [command = '', ...rest] = positionals;
+  if (rest.length || !COMMANDS.includes(command)) throw new Error(usage);
+  const { language } = values;
+  if (!/^[a-z]{2,3}$/.test(language)) throw new Error('Invalid language ID');
 
   const home = realpathSync(homedir());
   if (command === 'download') {
@@ -108,45 +120,70 @@ async function main(): Promise<void> {
     toolCommit(repo);
     const image = build();
     try {
-      docker(downloadArgs(image, user(), paths.models, paths.token, values.language));
+      docker(downloadArgs(image, user(), paths.models, paths.token, language));
     } finally {
       console.log('\nDelete the token file now.');
     }
     return;
   }
-
-  const [pr, sha] = [need('pr'), need('sha')];
-  const commit = toolCommit(repo);
-  if (command === 'plan') {
-    console.log(formatPlan(plan(pr, sha, values.language)));
+  if (command === 'convert') {
+    const paths = { models: realpathSync(need('models')) };
+    checkMounts(paths, repo, home);
+    checkModels(paths.models);
+    toolCommit(repo);
+    const spike = join(repo, 'spikes/tts/samples');
+    docker(offlineArgs(build(), user(), ['convert', language], { ...paths, spike }));
     return;
   }
-  const paths = { models: realpathSync(need('models')), out: realPath(need('out')) };
-  checkMounts(paths, repo, home);
-  checkModels(paths.models);
-  mkdirSync(paths.out, { recursive: true });
-  if (readdirSync(paths.out).length) throw new Error('The output folder is not empty');
-  const items = plan(pr, sha, values.language);
+
+  const [pr, sha] = [need('pr'), need('sha')];
+  checkIds(pr, sha, language);
+  const commit = toolCommit(repo);
+  if (command === 'plan') {
+    console.log(formatPlan(planFromRepo(repo, pullRequest(repoName(), pr), sha, language)));
+    return;
+  }
+  if (command !== 'add-rendition') requireAsrRecord(repo, language);
+  const mode = command === 'render' ? undefined : (command as Mode);
+  const models = mode === 'add-rendition' ? undefined : realpathSync(need('models'));
+  const out = realPath(need('out'));
+  checkMounts({ ...(models && { models }), out }, repo, home);
+  if (models) checkModels(models);
+  mkdirSync(out, { recursive: true });
+  if (readdirSync(out).length) throw new Error('The output folder is not empty');
+
+  const name = repoName();
+  const data = pullRequest(name, pr);
+  const existing = mode && existingFromRepo(repo, data, sha, language, mode);
+  const listed: PlanItem[] = existing
+    ? existing.items.map(({ id, entry }) => ({ id, recipe: entry.recipe }))
+    : planFromRepo(repo, data, sha, language);
+  const items = existing?.items ?? listed;
   const image = build();
-  console.log(formatPlan(items));
-  await confirm(items.length);
-  writeFileSync(
-    join(paths.out, 'plan.json'),
-    JSON.stringify(
-      { tool_commit: commit, pr: Number(pr), head_sha: sha, language_id: values.language, items },
-      null,
-      2,
-    ) + '\n',
-  );
-  // The local date: it is in the name of the store file, which a person reads.
-  const date = localDate(new Date());
-  docker(
-    renderArgs(image, user(), paths.models, paths.out, {
-      TOOL_COMMIT: commit,
-      IMAGE_DIGEST: image,
-      RENDER_DATE: date,
-    }),
-  );
+  if (existing?.skipped.length)
+    console.log(`Skipped, no holder or request names them:\n${existing.skipped.join('\n')}\n`);
+  console.log(formatPlan(listed, mode ?? 'render'));
+  await confirm(command, items.length);
+
+  const input = mode ? mkdtempSync(join(tmpdir(), 'ot-tts-input-')) : undefined;
+  try {
+    if (mode && existing && input) {
+      chmodSync(input, 0o755); // The container user reads it.
+      const from = values.from && realpathSync(values.from);
+      const names = neededFiles(existing.items, existing.profile, mode);
+      await gatherFiles(names, { from, repo: name, assets: existing.assets }, input);
+    }
+    const plan = { tool_commit: commit, pr: Number(pr), head_sha: sha, language_id: language };
+    writeFileSync(
+      join(out, 'plan.json'),
+      JSON.stringify({ ...plan, mode: command, items }, null, 2) + '\n',
+    );
+    // The local date: it is in the name of the store file, which a person reads.
+    const env = { TOOL_COMMIT: commit, IMAGE_DIGEST: image, RENDER_DATE: localDate(new Date()) };
+    docker(offlineArgs(image, user(), [command], { models, input, out }, env));
+  } finally {
+    if (input) rmSync(input, { recursive: true, force: true });
+  }
 }
 
 main().catch((error: unknown) => {
