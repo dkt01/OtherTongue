@@ -4,6 +4,7 @@
  */
 import type { BaseTree } from '../base.ts';
 import type { BatchSet } from '../batches.ts';
+import type { RepairReport } from '../check-repair.ts';
 import type { Corpus } from '../records.ts';
 import type { Report } from '../report.ts';
 import { checkBatchChanges } from './check-batch-changes.ts';
@@ -26,9 +27,12 @@ export interface AudioCheckOptions {
   base?: BaseTree;
   /** The git working folder in which rule 4.8.7 looks for audio files. Without it the rule is skipped. */
   repoDir?: string;
+  /** Gets the audio repairs and the skipped files, for the verification report. */
+  repairs?: RepairReport;
 }
 
-export function checkAudio({ root, corpus, batches, report, base, repoDir }: AudioCheckOptions) {
+export function checkAudio(options: AudioCheckOptions) {
+  const { root, corpus, batches, report, base, repoDir, repairs } = options;
   const manifest = loadManifest(root, report);
   const holders = holdersOf(corpus);
   const { parsed, texts } = loadAudioBatches(root, batches, manifest, report);
@@ -38,7 +42,7 @@ export function checkAudio({ root, corpus, batches, report, base, repoDir }: Aud
   checkRecords(parsed, manifest, report);
   if (base) {
     checkEntryChanges(manifest, holders, parsed, base, report);
-    checkBatchChanges({ texts, parsed, manifest, corpus, base, batches }, report);
+    checkBatchChanges({ texts, parsed, manifest, corpus, base, batches, repairs }, report);
   }
   if (repoDir !== undefined) checkNoAudioFiles(repoDir, report);
 }

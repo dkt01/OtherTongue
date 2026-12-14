@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BATCH_ID, splitRow } from './batches.ts';
+import { BATCH_ID, isInGroup, splitRow } from './batches.ts';
 import type { BatchRow, BatchSet } from './batches.ts';
 import type { VersionedFile } from './check-states.ts';
 import type { Corpus } from './records.ts';
@@ -28,13 +28,10 @@ export const rowKey = (batch: string, item: string): string => `${batch}/${item}
  * every row with that ID plus one letter. `batch` is the name of the batch file of the row.
  */
 export function namedRows(id: string, batches: BatchSet): (BatchRow & { batch: string })[] {
-  const group = /[0-9]$/.test(id);
   const out: (BatchRow & { batch: string })[] = [];
   for (const file of batches.files.values()) {
     for (const row of file.rows.values()) {
-      const rest = row.id.slice(id.length);
-      if (row.id === id || (group && row.id.startsWith(id) && /^[a-z]$/.test(rest)))
-        out.push({ ...row, batch: file.name });
+      if (row.id === id || isInGroup(row.id, id)) out.push({ ...row, batch: file.name });
     }
   }
   return out;
@@ -54,6 +51,17 @@ export function plannedIds(kinshipSpec: string): Set<string> {
   return ids;
 }
 
+/** The text of a spec document in the folder `specsDir`. */
+export function readSpec(specsDir: string, name: string): string {
+  const path = join(specsDir, name);
+  try {
+    return readFileSync(path, 'utf8');
+  } catch (cause) {
+    // Not an error of the content: the tool cannot do the check (exit code 2).
+    throw new Error(`cannot read the spec document ${path}`, { cause });
+  }
+}
+
 /**
  * True if `text` holds `part` as a whole word, so that `R1` is not found in `R13`. A `-` is a part
  * of a word, so that `K` is not found in `K-2`.
@@ -68,13 +76,7 @@ export function checkQuestions(corpus: Corpus, specsDir: string, report: Report)
   const spec = (name: string): string => {
     let text = texts.get(name);
     if (text === undefined) {
-      const path = join(specsDir, name);
-      try {
-        text = readFileSync(path, 'utf8');
-      } catch (cause) {
-        // Not an error of the content: the tool cannot do the check (exit code 2).
-        throw new Error(`cannot read the spec document ${path}`, { cause });
-      }
+      text = readSpec(specsDir, name);
       texts.set(name, text);
     }
     return text;
@@ -130,7 +132,9 @@ export function checkQuestions(corpus: Corpus, specsDir: string, report: Report)
  * questions: only they can have new evidence with an empty `covers`.
  *
  * The rows that an ID names are those of `batches` (the head), so that a new open row keeps its
- * group open. A row is answered only if `baseBatches` has it answered: an answer and the close of
+ * group open. `renames` holds the row IDs that the repair of a duplicate changed: the new ID can
+ * replace the old one, also if the old ID still names an answered row of the other file.
+ * A row is answered only if `baseBatches` has it answered: an answer and the close of
  * its question are never in one change.
  */
 export function checkQuestionChanges(
@@ -139,6 +143,7 @@ export function checkQuestionChanges(
   batches: BatchSet,
   baseBatches: BatchSet,
   report: Report,
+  renames: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
 ): Set<string> {
   const { questions = [], verification } = rec as VersionedFile['rec'] & { questions?: string[] };
   const before = (Array.isArray(base.questions) ? base.questions : []) as string[];
@@ -150,6 +155,7 @@ export function checkQuestionChanges(
 
   for (const id of new Set(before)) {
     if (!isBatchId(id) || questions.includes(id)) continue;
+    if (replacements.some((next) => renames.get(id)?.has(next))) continue;
     const rows = namedRows(id, batches);
     const open = rows.filter(
       (row) => !baseBatches.files.get(row.batch)?.rows.get(row.id)?.answered,

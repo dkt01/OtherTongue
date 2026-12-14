@@ -9,6 +9,8 @@ import { checkIds } from './check-ids.ts';
 import { checkKin } from './check-kin.ts';
 import { checkQuestions } from './check-questions.ts';
 import { checkRefs } from './check-refs.ts';
+import { findRepairs, listReferences } from './check-repair.ts';
+import type { RepairReport } from './check-repair.ts';
 import { checkSources, findQuoteKey } from './check-sources.ts';
 import { checkText } from './check-text.ts';
 import { checkVerification } from './check-verification.ts';
@@ -80,6 +82,8 @@ export interface ValidateResult {
   lessons: LessonState[];
   /** The commit of `base`, if the base rules ran. */
   baseCommit?: string;
+  /** The repairs of duplicates in the change, for the verification report. Only with `base`. */
+  repairs?: RepairReport;
 }
 
 const SPECS_DIR = fileURLToPath(new URL('../../../docs/specs', import.meta.url));
@@ -348,14 +352,27 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
   checkText(corpus, report);
   checkKin(corpus, report);
   checkVerification(corpus, report);
-  checkQuestions(corpus, opts.specsDir ?? SPECS_DIR, report);
+  const specsDir = opts.specsDir ?? SPECS_DIR;
+  checkQuestions(corpus, specsDir, report);
   checkSources(corpus, report);
   checkAkshara(corpus, report);
   checkCourse(corpus, report);
   checkLessons(corpus, report);
-  if (base) checkChanges(corpus, shipped, base, report, opts.migrationsDir);
-  if (base) checkBatchFiles(opts.root, set, base, report);
-  checkAudio({ root: opts.root, corpus, batches: set, report, base, repoDir: opts.repoDir });
+  const repairs = base && findRepairs(opts.root, set, base, specsDir, report);
+  if (base) {
+    checkChanges(corpus, shipped, base, report, opts.migrationsDir, repairs?.renames);
+    checkBatchFiles(opts.root, set, base, report, repairs?.files);
+  }
+  checkAudio({
+    root: opts.root,
+    corpus,
+    batches: set,
+    report,
+    base,
+    repoDir: opts.repoDir,
+    repairs: repairs?.report,
+  });
+  if (repairs) listReferences(corpus, repairs.report);
   errors.push(...report.errors);
 
   return {
@@ -366,5 +383,6 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
     corpus,
     lessons: lessonStates(corpus, opts.clipStatus),
     baseCommit: base?.commit,
+    repairs: repairs?.report,
   };
 }

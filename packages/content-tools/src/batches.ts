@@ -1,6 +1,6 @@
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { collapse, isAudio, isValidAnswer } from './answers.ts';
+import { answerColumns, collapse, isAudio, isValidAnswer } from './answers.ts';
 import type { ContentError } from './errors.ts';
 import { headerProblems, portalColumns, rowProblems } from './portal-tables.ts';
 
@@ -42,6 +42,13 @@ export function splitRow(line: string): string[] {
 
 export function isSeparator(cells: string[]): boolean {
   return cells.length > 0 && cells.every((c) => /^:?-{1,}:?$/.test(c));
+}
+
+/** True if `rowId` is the group ID `group` (it has no letter) plus one letter. */
+export function isInGroup(rowId: string, group: string): boolean {
+  return (
+    /[0-9]$/.test(group) && rowId.startsWith(group) && /^[a-z]$/.test(rowId.slice(group.length))
+  );
 }
 
 /** Is `id` a valid row ID for a batch file with this batch value (rule 2)? */
@@ -111,7 +118,7 @@ export function parseBatch(
       i++;
     }
     const headerCells = splitRow(block[0] as string);
-    const answerCols = headerCells.flatMap((h, c) => (/\byour\b/i.test(h) ? [c] : []));
+    const answerCols = answerColumns(headerCells);
     // Audio batch files have their own `Choices` column (ADR-0009), so rules P1 to P3 skip them.
     const audio = isAudio(batch);
     if (!audio) {
