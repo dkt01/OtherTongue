@@ -1,6 +1,6 @@
 # Send a review batch by email
 
-This page tells the human how to send a review batch to the native speaker (role ID `ns-1`) as an email. It also tells how to put her reply back into the batch file.
+This page tells the human how to send a review batch to the native speaker (role ID `ns-1`) as an email. It also tells how to put her reply back into the batch file, and how to put [answers from the review portal](#answers-from-the-portal) into it.
 
 The batch files are in `content/review/`. The [content-batch skill](../.claude/skills/content-batch/SKILL.md) tells how to write one. The rules for them are in [ADR-0008](adr/0008-content-schema.md) section 10 (batch file rules). The tools handle text batches with one answer column. They refuse audio batches (`**Batch:** A<n>`) and tables with more than one answer column (exit code 2). For audio batches, use the [audio review bundle](building.md#audio-review-bundle).
 
@@ -19,6 +19,44 @@ A table with the `Category` and `Choices` columns ([ADR-0008](adr/0008-content-s
   - `not sure`, `skipped` or `-`.
 - So before you commit, edit each cell that has another form. Keep her words in the text after `other: ` or `no: `. Then run `git fetch origin` and `npm run content:validate -- --base origin/main`. The validator lists each cell that is not canonical.
 - A row that is already filled, by email or from the portal, is listed as already answered and is not changed (rule P10).
+
+## Answers from the portal
+
+The review portal gives the answers as an export file ([portal spec](specs/review-portal.md) section 4). `npm run review:apply` puts them into the batch files that the export names. The rules are [ADR-0008](adr/0008-content-schema.md) section 13, Amendment 2.
+
+The export holds answer text. So keep it outside every git repository and name it `review-export-<date>.json` (git also ignores that name). The command refuses a file in any git work tree. Run it in your checkout, on a branch that has the batch files.
+
+1. **Read the export.**
+
+   ```bash
+   npm run review:apply -- ../review-export-2026-12-20.json --patch
+   ```
+
+   For each batch file, the command prints:
+   - the cells that it can fill, as row ID and cell,
+   - **CHECK THESE**, with the reason for each line,
+   - the rows of the review set that are still open and have no answer in the export,
+   - a warning when the batch file changed after the set was made.
+
+   It changes nothing. With `--patch` it also prints a unified patch.
+
+2. **Check the proposal.** Read each free text: it can name a person or a place. CHECK THESE has these lines:
+
+   | Line | In the file | What you do |
+   |---|---|---|
+   | `not sure`, `other: ...`, `no: ...` or free text | Filled | Read it |
+   | The row already has an answer (for example from an email reply). The line says if the two answers agree. | Not changed | If they differ, decide. A new question goes in a new row of a later batch |
+   | A comment. The reviewer wrote it after an export, for example to correct an answer. | Never written | The same |
+   | The question changed after the set was made | Not filled | Ask again in a new batch file |
+   | Two devices or tabs gave different answers (fork) | Not filled | Ask the reviewer. Then fill the cell by hand or leave it open |
+   | The role ID is not the one on the `**Reviewer:**` line | Not filled | Nothing. A second reviewer needs a batch file with that role ID |
+   | No such row, a row that was not in the set, or a cell that is not canonical | Not filled | Find the cause |
+
+3. **Put the answers in the files.** Run the command with `--write` in place of `--patch`. It fills open rows only, and writes `|` as `\|`. A skipped row gets `skipped`, so it is frozen: to ask again, use a new row. The command refuses when `CLAUDECODE` is set, and when a batch file that it has to change has uncommitted changes. There is no `--force`. If git cannot read the batch file of a set (the command says so), run `git fetch` and run the command again.
+
+4. **Commit.** Read `git diff content/review/`. Then do step 8 of [Steps](#steps). Do not write `-` in a row that the portal can still collect: a `-` freezes the row.
+
+5. **Delete the export file** when the answers PR merges, or 90 days after the export if the answers never merge. After the merge, record the date with the admin command `review export applied` ([portal spec](specs/review-portal.md) section 9.4).
 
 ## Who does what
 
