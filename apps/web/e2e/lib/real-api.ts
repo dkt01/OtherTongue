@@ -64,6 +64,19 @@ export async function signIn(context: BrowserContext, username: string) {
   );
 }
 
+/** `signIn`, and also the user of the device, so that the app opens signed in. */
+export async function signInDevice(
+  context: BrowserContext,
+  { userId, username }: { userId: string; username: string },
+) {
+  await signIn(context, username);
+  // The `e2e` build takes the user of the device from here (src/lib/auth/e2e-user.ts).
+  await context.addInitScript(
+    (value) => localStorage.setItem('otE2eUser', value),
+    JSON.stringify({ userId, username }),
+  );
+}
+
 /** A new invite code, from the command that the operator uses. */
 export async function makeInviteCode() {
   const answer = await command('api', 'invite', 'create');

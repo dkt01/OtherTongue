@@ -2,19 +2,14 @@
 // makes no sign-up and no sign-in request (see the limits in ../lib/real-api.ts).
 import { expect } from '@playwright/test';
 import { h1, serveCourse } from '../lib/course';
-import { apiFetch, makeUser, PASSWORD, signIn, test, waitForMail } from '../lib/real-api';
+import { apiFetch, makeUser, PASSWORD, signInDevice, test, waitForMail } from '../lib/real-api';
 
 const SESSION = '/api/v1/auth/session';
 
 test('a person adds an address and verifies it with the mailed link', async ({ page, context }) => {
   const { userId, username } = await makeUser();
   const address = `${username}@example.test`;
-  await signIn(context, username);
-  // The `e2e` build takes the user of the device from here (src/lib/auth/e2e-user.ts).
-  await context.addInitScript(
-    (value) => localStorage.setItem('otE2eUser', value),
-    JSON.stringify({ userId, username }),
-  );
+  await signInDevice(context, { userId, username });
   await serveCourse(page);
   await page.goto('/settings');
   expect(await apiFetch(page, SESSION)).toMatchObject({ body: { deletion_notice: true } });

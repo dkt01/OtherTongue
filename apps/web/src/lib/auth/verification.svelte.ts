@@ -8,9 +8,12 @@ import { authApi, type Failure, type Result } from './api';
 export type VerifyState =
   { kind: 'ready' } | { kind: 'sending' } | { kind: 'done' } | { kind: 'failed'; failure: Failure };
 
+/** After these, this page cannot do better: a new version needs a new load, without the token. */
+const FINAL = ['invalid_token', 'update_required'];
+
 /** True if the same token can still work, so the page offers another try. */
 export const canRetry = (state: VerifyState) =>
-  state.kind === 'failed' && state.failure.code !== 'invalid_token';
+  state.kind === 'failed' && !FINAL.includes(state.failure.code);
 
 export function createVerification(
   token: string,

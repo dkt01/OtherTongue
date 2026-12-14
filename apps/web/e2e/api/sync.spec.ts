@@ -2,7 +2,7 @@
 // the limits in ../lib/real-api.ts).
 import { expect, type BrowserContext, type Page } from '@playwright/test';
 import { addEvents, h1, serveCourse } from '../lib/course';
-import { apiFetch, makeUser, PASSWORD, signIn, test } from '../lib/real-api';
+import { apiFetch, makeUser, PASSWORD, signInDevice, test } from '../lib/real-api';
 import { waitForServiceWorker } from '../lib/service-worker';
 
 interface Row {
@@ -46,12 +46,7 @@ async function start(
   page: Page,
   user: { userId: string; username: string },
 ) {
-  await signIn(context, user.username);
-  // The `e2e` build takes the user of the device from here (src/lib/auth/e2e-user.ts).
-  await context.addInitScript(
-    (value) => localStorage.setItem('otE2eUser', value),
-    JSON.stringify({ userId: user.userId, username: user.username }),
-  );
+  await signInDevice(context, user);
   await serveCourse(page);
   await page.goto('/');
   await expect(h1(page)).toHaveText('Welcome');
@@ -89,11 +84,7 @@ test('events made offline reach the server and come back with serverSeq', async 
   // Another device of the same user gets them.
   const device = await browser.newContext({ baseURL });
   const second = await device.newPage();
-  await signIn(device, user.username);
-  await device.addInitScript(
-    (value) => localStorage.setItem('otE2eUser', value),
-    JSON.stringify({ userId: user.userId, username: user.username }),
-  );
+  await signInDevice(device, user);
   await serveCourse(second);
   await second.goto('/');
   await synced(second);

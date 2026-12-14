@@ -3,6 +3,11 @@
   current address, so the page does not show it. The answer never says whether another account has
   the new address.
 -->
+<script module lang="ts">
+  /** The typed address, in memory only: a new sign-in takes this page away for a moment. */
+  let draft = { userId: '', email: '' };
+</script>
+
 <script lang="ts">
   import { tick } from 'svelte';
   import { teluguLang } from '../telugu';
@@ -19,7 +24,13 @@
     $props();
 
   const auth = getAuth();
-  let email = $state('');
+  const userId = auth.user?.userId ?? '';
+  const username = auth.user?.username ?? '';
+  // Another user of the device does not get the address.
+  let email = $state(draft.userId === userId ? draft.email : '');
+  $effect(() => {
+    draft = { userId, email };
+  });
   let password = $state('');
   /** The address of the last mail, or `null`: the form shows. */
   let sent = $state<string | null>(null);
@@ -38,6 +49,7 @@
       return [formError(result.failure, 'email', navigator.onLine)];
     }
     password = '';
+    draft = { userId: '', email: '' };
     sent = address;
     await tick();
     // The button is gone, with the focus that it had.
@@ -56,7 +68,7 @@
   {#if sent !== null}
     <p class="notice" tabindex="-1" bind:this={answer}>
       We sent an email to <span lang={teluguLang(sent)}>{sent}</span>. Open the link in it to verify
-      the address. The link works for 30 minutes.
+      the address. The link works for 30 minutes. A newer email replaces the link in an older one.
     </p>
     <p>No email? Check your spam folder, or send it again.</p>
     <button type="button" class="button" onclick={again}>Send again or change the address</button>
@@ -65,9 +77,23 @@
       With a verified email address, you can reset your password. We also warn you before we delete
       an account after 18 months with no sign-in.
     </p>
-    <p>A verified address that you have now stays in use until you verify a new one.</p>
+    <p>If you already have a verified address, we keep using it until you verify the new one.</p>
     <AuthForm screen="email" action="Send verification link" busyText="Sending…" {submit}>
       {#snippet fields(errorFor)}
+        <!-- So that a password manager does not save the email address as the username. -->
+        {#if username}
+          <input
+            class="visually-hidden"
+            type="text"
+            name="username"
+            autocomplete="username"
+            value={username}
+            lang={teluguLang(username)}
+            readonly
+            tabindex="-1"
+            aria-hidden="true"
+          />
+        {/if}
         <Field
           id="email"
           label="Email address"

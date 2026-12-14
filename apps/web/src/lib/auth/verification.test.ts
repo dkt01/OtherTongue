@@ -23,7 +23,7 @@ describe('the verification of a mailed link', () => {
     expect(verified).toHaveBeenCalledOnce();
   });
 
-  it.each(['network', 'rate_limited', 'update_required', 'unknown'])(
+  it.each(['network', 'rate_limited', 'unknown'])(
     'can send the token again after %s',
     async (code) => {
       const { check, send, verified } = setup(failed(code));
@@ -36,8 +36,8 @@ describe('the verification of a mailed link', () => {
     },
   );
 
-  it('does not send a token again that the server refused', async () => {
-    const { check, send, verified } = setup(failed('invalid_token'));
+  it.each(['invalid_token', 'update_required'])('does not send it again after %s', async (code) => {
+    const { check, send, verified } = setup(failed(code));
     await check.run();
     expect(canRetry(check.state)).toBe(false);
     await check.run();

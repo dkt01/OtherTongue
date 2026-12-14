@@ -50,6 +50,10 @@ test.describe('adding an email address', () => {
     await expect(h1(page)).toHaveText('Your email address');
     await expect(h1(page)).toBeFocused();
     await expect(page).toHaveTitle('Your email address - Other Tongue');
+    const username = page.locator('input[autocomplete="username"]');
+    await expect(username).toHaveValue(SESSION.username);
+    await expect(username).toHaveAttribute('readonly');
+    await expect(username).toHaveAttribute('tabindex', '-1');
 
     await fill(page, `  ${ADDRESS}  `);
     const request = page.waitForRequest('**/api/v1/auth/email');
@@ -72,15 +76,17 @@ test.describe('adding an email address', () => {
     await expect(h1(page)).toHaveText('Welcome');
   });
 
-  test('a Telugu address has lang="te"', async ({ page }) => {
+  // The server takes only ASCII addresses (docs/specs/auth.md section 3.3).
+  test('a Telugu address has lang="te" and is refused', async ({ page }) => {
     await signIn(page, false);
-    await accept(page);
+    await answer(page, 'email', 422, { error: 'invalid_email' });
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('link', { name: 'Add or change email' }).click();
     await fill(page, 'రవి@example.test');
     await expect(address(page)).toHaveAttribute('lang', 'te');
     await submit(page).click();
-    await expect(page.getByText('రవి@example.test')).toHaveAttribute('lang', 'te');
+    await expect(summary(page)).toContainText('Only English letters, numbers and symbols work.');
+    await expect(address(page)).toHaveAttribute('lang', 'te');
   });
 
   test('says what to do for each refusal', async ({ page }) => {
@@ -122,6 +128,8 @@ test.describe('adding an email address', () => {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(h1(page)).toHaveText('Your email address');
     await expect(page).toHaveURL('/email');
+    await expect(address(page)).toHaveValue(ADDRESS);
+    await expect(password(page)).toHaveValue('');
   });
 
   test('works with the keyboard alone', async ({ page, browserName }) => {
@@ -169,18 +177,25 @@ test.describe('the verification link', () => {
   test.use({ storageState: SIGNED_OUT });
 
   test('loses its token before the token is sent', async ({ page }) => {
-    let at = '';
+    // The address at the moment of the call. A read in the route handler comes too late.
+    await page.addInitScript(() => {
+      const send = window.fetch;
+      window.fetch = (input, init) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (url.endsWith('/email/verify')) document.documentElement.dataset.sentAt = location.href;
+        return send(input, init);
+      };
+    });
     let body: unknown;
     let referrer: string | undefined = 'not sent';
     await page.route('**/api/v1/auth/email/verify', async (route) => {
-      at = page.url();
       body = route.request().postDataJSON();
       referrer = (await route.request().allHeaders())['referer'];
       await route.fulfill({ status: 204 });
     });
     await page.goto('/verify-email#token=abc-DEF_123');
     await expect(verified(page)).toBeFocused();
-    expect(at).toMatch(/\/verify-email$/);
+    await expect(page.locator('html')).toHaveAttribute('data-sent-at', /\/verify-email$/);
     expect(body).toEqual({ token: 'abc-DEF_123' });
     expect(referrer).toBeUndefined();
     await expect(page).toHaveURL('/verify-email');
@@ -251,7 +266,29 @@ test.describe('the verification link', () => {
     await expect(page).toHaveURL('/verify-email');
     online = true;
     await context.setOffline(false);
+    // The focus was on the box that goes away, so the answer takes it.
+    await expect(verified(page)).toBeFocused();
+  });
+
+  test('that the network sends later does not take the focus', async ({ page, context }) => {
+    let online = false;
+    await page.route('**/api/v1/auth/email/verify', (route) =>
+      online ? route.fulfill({ status: 204 }) : route.abort('internetdisconnected'),
+    );
+    await page.goto('/verify-email');
+    await expect(page.getByText('There is nothing to verify')).toBeVisible();
+    await context.setOffline(true);
+    await page.evaluate(() => (location.hash = 'token=abc'));
+    await expect(summary(page)).toBeFocused();
+    const back = page.getByRole('link', { name: 'Back to sign in' });
+    await back.focus();
+    online = true;
+    await context.setOffline(false);
     await expect(verified(page)).toBeVisible();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Done. The address is verified.' }),
+    ).toHaveCount(1);
+    await expect(back).toBeFocused();
   });
 
   test('a signed-in person is offered a new link', async ({ page }) => {

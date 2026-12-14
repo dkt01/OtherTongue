@@ -24,7 +24,10 @@ const FIELD_ERRORS: Record<string, [Field, string]> = {
       'them. Some names are reserved. If the app does not accept your name, choose another.',
   ],
   weak_password: ['password', 'Use 12 characters or more, and do not use a common password.'],
-  invalid_email: ['email', 'Check the email address.'],
+  invalid_email: [
+    'email',
+    'Check the email address. Only English letters, numbers and symbols work.',
+  ],
   step_up_failed: ['password', 'That password is not correct. Check it and try again.'],
 };
 
@@ -69,7 +72,9 @@ export function formError(
       case 'invalid_recovery':
         return 'We could not use that username and recovery code. Check both. Each code works once.';
       case 'invalid_token': {
-        const text = 'This link does not work. It was used, or it is older than 30 minutes.';
+        const text =
+          'This link does not work. It was used, it is older than 30 minutes, or a newer email ' +
+          'replaced it.';
         // The page of the verification link says what to do next: it depends on the sign-in.
         return screen === 'verify' ? text : `${text} Ask for a new one.`;
       }

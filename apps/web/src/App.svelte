@@ -45,23 +45,28 @@
   /** Why the learner must sign in after a sign-up. The sign-in page says it. */
   let problem = $state.raw<Failure | undefined>(undefined);
   // The token of a mailed link leaves the address before the app shows a page or sends it.
-  const tokenAt = (at: string) => (location.pathname === at ? takeLinkToken() : null);
-  let resetToken = $state(tokenAt(RESET_PATH));
-  const linkToVerify = () => {
-    const token = tokenAt(VERIFY_EMAIL_PATH);
+  const takeTokenAt = (at: string) => (location.pathname === at ? takeLinkToken() : null);
+  let resetToken = $state(takeTokenAt(RESET_PATH));
+  const takeLinkToVerify = () => {
+    const token = takeTokenAt(VERIFY_EMAIL_PATH);
     return token ? createVerification(token, () => void auth.emailVerified()) : null;
   };
-  let verification = $state.raw(linkToVerify());
+  let verification = $state.raw(takeLinkToVerify());
+  /** A page of the signed-in person. */
+  const isUserPage = (at: string) => at === SETTINGS_PATH || at === EMAIL_PATH;
 
   /** The form that shows in place of the page, or `null`. */
   const authForm = $derived(accountScreen(path, auth.status, auth.expired));
+  const signInProblem = $derived<Failure | undefined>(
+    path === EMAIL_PATH && auth.expired ? { code: 'unauthenticated' } : problem,
+  );
 
   // A signed-in person with a session has nothing to do on the account form paths, except the
   // mailed links. After a sign-out on Settings or /email, the next person starts at home.
   $effect(() => {
     const signedIn = auth.status === 'signedIn' && !authForm;
-    const ofUser = path === SETTINGS_PATH || path === EMAIL_PATH;
-    const leave = (signedIn && isAccountPath(path)) || (auth.status === 'signedOut' && ofUser);
+    const leave =
+      (signedIn && isAccountPath(path)) || (auth.status === 'signedOut' && isUserPage(path));
     if (leave) untrack(() => goHome());
   });
 
@@ -159,15 +164,10 @@
     const before = path;
     problem = undefined;
     // A second mailed link in the same tab changes only the fragment.
-    resetToken = tokenAt(RESET_PATH) ?? resetToken;
-    verification = linkToVerify() ?? verification;
+    resetToken = takeTokenAt(RESET_PATH) ?? resetToken;
+    verification = takeLinkToVerify() ?? verification;
     path = location.pathname;
-    if (
-      path === SETTINGS_PATH ||
-      path === EMAIL_PATH ||
-      isAccountPath(path) ||
-      isReviewPath(path)
-    ) {
+    if (isUserPage(path) || isAccountPath(path) || isReviewPath(path)) {
       returned = true;
       lessonId = null;
       return;
@@ -208,7 +208,7 @@
   <!-- A session that ends in /review takes the focused control away, also on the first page. -->
   <SignIn
     {prefill}
-    problem={path === EMAIL_PATH && auth.expired ? { code: 'unauthenticated' } : problem}
+    problem={signInProblem}
     focusOnShow={returned || (auth.expired && isReviewPath(path))}
     onnavigate={go}
     ondone={signedIn}

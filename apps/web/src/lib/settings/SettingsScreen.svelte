@@ -122,7 +122,9 @@
         <div class="setting">
           <span class="grow">
             <strong>Email address</strong>
-            <span class="hint">For password reset. The app does not show your address.</span>
+            <span class="hint">
+              You need it to reset your password by email. The app does not show your address.
+            </span>
           </span>
           <a class="button" href={EMAIL_PATH} onclick={plainClick(() => onnavigate(EMAIL_PATH))}>
             Add or change email

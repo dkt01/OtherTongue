@@ -68,7 +68,11 @@ describe('the email screens', () => {
   const text = (code: string, screen: 'email' | 'verify') => formError({ code }, screen, true).text;
 
   it.each([
-    ['invalid_email', 'email', 'Check the email address.'],
+    [
+      'invalid_email',
+      'email',
+      'Check the email address. Only English letters, numbers and symbols work.',
+    ],
     ['step_up_failed', 'password', 'That password is not correct. Check it and try again.'],
   ])('marks a field for %s', (code, field, words) => {
     expect(formError({ code }, 'email', true)).toMatchObject({ field, text: words });
@@ -90,7 +94,7 @@ describe('the email screens', () => {
 
   it('does not offer a new link in the words for a bad link', () => {
     expect(text('invalid_token', 'verify')).toBe(
-      'This link does not work. It was used, or it is older than 30 minutes.',
+      'This link does not work. It was used, it is older than 30 minutes, or a newer email replaced it.',
     );
   });
 
