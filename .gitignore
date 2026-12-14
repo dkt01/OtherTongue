@@ -37,6 +37,9 @@ tts-ratings-*
 # Content packs built from content/ (npm run content:pack)
 apps/web/public/packs/
 
+# Review portal exports hold answer text (npm run review:apply). Keep them outside the repository.
+review-export-*.json
+
 # Generated review emails (npm run review:email)
 review-email-out/
 # KB-0 device check log (throwaway)

@@ -1,6 +1,6 @@
 # Send a review batch by email
 
-This page tells the human how to send a review batch to the native speaker (role ID `ns-1`) as an email. It also tells how to put her reply back into the batch file.
+This page tells the human how to send a review batch to the native speaker (role ID `ns-1`) as an email. It also tells how to put her reply back into the batch file, and how to put [answers from the review portal](#answers-from-the-portal) into it.
 
 The batch files are in `content/review/`. The [content-batch skill](../.claude/skills/content-batch/SKILL.md) tells how to write one. The rules for them are in [ADR-0008](adr/0008-content-schema.md) section 10 (batch file rules). The tools handle text batches with one answer column. They refuse audio batches (`**Batch:** A<n>`) and tables with more than one answer column (exit code 2). For audio batches, use the [audio review bundle](building.md#audio-review-bundle).
 
@@ -22,7 +22,8 @@ A table with the `Category` and `Choices` columns ([ADR-0008](adr/0008-content-s
 
 ## Who does what
 
-- The human runs the two commands, sends the email, and commits the answers.
+- The human runs the review commands, sends the email, and commits the answers.
+- Only the human runs `review:apply` with `--write` ([ADR-0008](adr/0008-content-schema.md) Amendment 2, rule P7).
 - An agent PR must not fill answer cells in `content/review/` (hard rule 7 in [factory.md](factory.md); ADR-0008 H12 and the intro of section 10: the batch answers are the proof behind evidence, so the human writes them). The parse command writes to a batch file only with `--write`. Only the human uses `--write`. The command refuses to write when the environment variable `CLAUDECODE` is set (an agent session).
 - Do not put the name, email address or other contact detail of the speaker in the repository. Use the role ID `ns-1`. Keep her address in your own mail app.
 - Her reply files can show her address in the quote header. Save them only in `review-email-out/` (git ignores that folder). Never in `content/` or anywhere git tracks.
@@ -76,6 +77,50 @@ A table with the `Category` and `Choices` columns ([ADR-0008](adr/0008-content-s
    - A text batch can be committed one part at a time. Fill only the rows of the part she answered. The rows of the other parts stay open. (Batch file rule 7 asks for every open row at once only for audio batches.)
    - After you commit part 1, read the reply to part 2 with the same map. Rows with an answer are reported as already answered and are never changed.
 
+## Answers from the portal
+
+The review portal gives the answers as an export file ([portal spec](specs/review-portal.md) section 4). `npm run review:apply` puts them into the batch files that the export names. The rules are [ADR-0008](adr/0008-content-schema.md) section 13, Amendment 2.
+
+The export holds answer text. So keep it outside every git repository and name it `review-export-<date>.json` (git also ignores that name). The command refuses a file in any git work tree. Run it in your checkout, on a branch that has the batch files.
+
+1. **Read the export.**
+
+   ```bash
+   npm run review:apply -- ../review-export-2026-12-20.json --patch
+   ```
+
+   For each batch file, the command prints:
+   - the cells that it can fill, as row ID and cell,
+   - **CHECK THESE**, with the reason for each line,
+   - the rows of the review set that are still open and have no answer from the role ID of the `**Reviewer:**` line,
+   - a warning when the batch file changed after the set was made.
+
+   It changes nothing. With `--patch` it also prints a unified patch.
+
+2. **Check the proposal.** Read each free text: it can name a person or a place. CHECK THESE has these lines:
+
+   | Line | In the file | What you do |
+   |---|---|---|
+   | `not sure`, `other: ...`, `no: ...` or free text | Filled | Read it |
+   | The row already has an answer (for example from an email reply). The line says if the two answers agree. | Not changed | If they differ, decide which answer is right. To ask again, use a new row of a later batch |
+   | A comment. The reviewer wrote it after an export, for example to correct an answer. | Never written | The same |
+   | The question changed after the set was made | Not filled | Ask again in a new batch file |
+   | Two devices or tabs gave different answers (fork) | Not filled | Ask the reviewer. Then fill the cell by hand or leave it open |
+   | The role ID is not the one on the `**Reviewer:**` line | Not filled | Nothing. A second reviewer needs a batch file with that role ID |
+   | More than one answer for one row in the export | Not filled | The same as for a fork |
+   | The tool cannot read the batch file of the set | Not filled | Run `git fetch`, then run the command again |
+   | No such row, a row that was not in the set, or a cell that is not canonical | Not filled | Find the cause |
+
+3. **Put the answers in the files.** Run the command with `--write` in place of `--patch`. It fills open rows only, and writes `|` as `\|`. A skipped row gets `skipped`, so it is frozen: to ask again, use a new row. The command refuses when `CLAUDECODE` is set ([ADR-0008](adr/0008-content-schema.md) Amendment 2, rule P7). It also refuses when a batch file that it has to change has uncommitted changes. There is no `--force`.
+
+4. **Commit.** Read `git diff content/review/`. Then do step 8 of [Steps](#steps). Do not write `-` in a row that the portal can still collect: a `-` freezes the row.
+
+5. **Delete the export file** when the answers PR merges, or 90 days after the export if the answers never merge. After the merge, record the merge date with the admin command ([portal spec](specs/review-portal.md) section 9.4):
+
+   ```bash
+   docker exec <api container> /usr/local/bin/othertongue-api review export applied <export ID> --date <YYYY-MM-DD>
+   ```
+
 ## Limits
 
 - A row that has an answer is frozen. The parser does not change it.
@@ -85,4 +130,4 @@ A table with the `Category` and `Choices` columns ([ADR-0008](adr/0008-content-s
 
 ## Future work
 
-Later, after the hosting is set up, a hosted mobile page can replace the email. It will have tap buttons and audio, and the page will save the answers. The email stays until then.
+The [review portal](specs/review-portal.md) is the hosted page that can replace the email. The email stays until the portal is in use. Audio in the portal is later work.

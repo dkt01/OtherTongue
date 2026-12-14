@@ -1,24 +1,18 @@
 // npm run review:set -- <batch file>
 // Writes review-email-out/<batch>-set.json from the committed batch file (portal spec section 3).
 // The admin loads that file into the portal with `review load`.
-import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { sha256 } from '../hash.ts';
 import { discover } from '../layout.ts';
 import type { Example, KinRule, Lexeme } from '../records.ts';
+import { git } from './git.ts';
 import { repoRoot } from './map.ts';
 import { buildReviewSet, serialize, type Records } from './set.ts';
 
 const USAGE = 'Usage: npm run review:set -- <batch file>';
 const SCHEMA = join(repoRoot, 'content/schema/review/v1/review-set.json');
 const BATCH_PATH = /^content\/review\/[^/]+\.md$/;
-
-/** Run git in `cwd`. Returns the output bytes, or null when git fails. */
-function git(cwd: string, ...args: string[]): Buffer | null {
-  const r = spawnSync('git', args, { cwd, maxBuffer: 16 * 1024 * 1024 });
-  return r.status === 0 ? r.stdout : null;
-}
 
 const trimmed = (b: Buffer | null) => b?.toString('utf8').trim() ?? '';
 
