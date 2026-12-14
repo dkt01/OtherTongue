@@ -1,4 +1,4 @@
-//! Helpers of the tests of the review write routes.
+//! Helpers of the tests of the review portal.
 
 use axum::Router;
 use othertongue_api::review::reviewers::{self, RoleId};
@@ -9,6 +9,33 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::{PASSWORD, Reply, add_user, login, request, send, session_cookie};
+
+/// A JSON file of the repository.
+#[allow(dead_code)]
+pub fn read_json(path: &str) -> Value {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(path);
+    serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+}
+
+/// A validator of one of the two review schemas. The export schema refers to
+/// the set schema.
+#[allow(dead_code)]
+pub fn schema(name: &str) -> jsonschema::Validator {
+    let registry = jsonschema::Registry::new()
+        .add(
+            "review-set.json",
+            read_json("content/schema/review/v1/review-set.json"),
+        )
+        .unwrap()
+        .prepare()
+        .unwrap();
+    jsonschema::options()
+        .with_registry(&registry)
+        .build(&read_json(&format!("content/schema/review/v1/{name}.json")))
+        .unwrap()
+}
 
 const EXAMPLE: &str =
     include_str!("../../../../content/fixtures/review-portal/review-set.example.json");
@@ -26,10 +53,19 @@ pub struct Reviewer {
 /// the example set as batch `number`.
 #[allow(dead_code)]
 pub async fn reviewer(app: &Router, pool: &PgPool, name: &str, number: &str) -> Reviewer {
+    let mut reviewer = account(app, pool, name, &format!("ns-{name}")).await;
+    reviewer.assignment = load(pool, number, name).await;
+    reviewer
+}
+
+/// A new reviewer with the role ID `role_id`, who accepted the terms. The
+/// caller sets the assignment.
+#[allow(dead_code)]
+pub async fn account(app: &Router, pool: &PgPool, name: &str, role_id: &str) -> Reviewer {
     let id = add_user(pool, name).await;
     let reply = login(app.clone(), name, PASSWORD, None).await;
     let cookie = session_cookie(&reply);
-    let role_id = RoleId::parse(&format!("ns-{name}")).unwrap();
+    let role_id = RoleId::parse(role_id).unwrap();
     reviewers::grant(pool, name, &role_id, false).await.unwrap();
     sqlx::query("INSERT INTO reviewer_terms_acceptances (user_id, terms_version) VALUES ($1, $2)")
         .bind(id)
@@ -37,11 +73,10 @@ pub async fn reviewer(app: &Router, pool: &PgPool, name: &str, number: &str) -> 
         .execute(pool)
         .await
         .unwrap();
-    let assignment = load(pool, number, name).await;
     Reviewer {
         id,
         cookie,
-        assignment,
+        assignment: Uuid::nil(),
         pool: pool.clone(),
     }
 }
@@ -87,6 +122,16 @@ pub fn comment_uri(key: &str) -> String {
 /// 4 has no choices.
 #[allow(dead_code)]
 impl Reviewer {
+    /// The same reviewer on another of her assignments.
+    pub fn on(&self, assignment: Uuid) -> Reviewer {
+        Reviewer {
+            id: self.id,
+            cookie: self.cookie.clone(),
+            assignment,
+            pool: self.pool.clone(),
+        }
+    }
+
     /// The item at `position`.
     pub async fn item(&self, position: i32) -> Uuid {
         sqlx::query_scalar(

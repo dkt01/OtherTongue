@@ -1,0 +1,124 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.role_id, r.id AS set_id, r.batch, r.batch_number, r.language_id,\n             r.source_path, r.source_sha256, r.source_commit\n         FROM review_assignments s JOIN review_sets r ON r.id = s.set_id\n         WHERE s.id = ANY($1)\n         ORDER BY r.batch_number::integer",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "review_assignments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "role_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_assignments",
+            "name": "role_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "set_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "review_sets",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "batch",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_sets",
+            "name": "batch"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "batch_number",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_sets",
+            "name": "batch_number"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "language_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_sets",
+            "name": "language_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "source_path",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_sets",
+            "name": "source_path"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "source_sha256",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_sets",
+            "name": "source_sha256"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "source_commit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_sets",
+            "name": "source_commit"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b04e821101fb65a1830c14b5955551d5ebb90913279fb4ab20bfadaffb0d44bf"
+}

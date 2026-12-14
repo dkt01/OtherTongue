@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM review_assignments\n         WHERE id IN (SELECT assignment_id FROM review_answers WHERE export_id = $1\n             UNION SELECT assignment_id FROM review_comments WHERE export_id = $1)\n         ORDER BY id\n         FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "review_assignments",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "7b8d65eb88ef4c28e0da7df369717b9b46c717bbaf1393e39db8612f8033e72b"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM review_exported_marks WHERE export_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3781eda51e294c4df5e6e61daf4ead943e8011001a7fe074506015f3ec682c2f"
+}

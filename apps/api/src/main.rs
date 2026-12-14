@@ -6,13 +6,15 @@ use std::process::ExitCode;
 use othertongue_api::auth::cookie::CookieConfig;
 use othertongue_api::auth::invite::ValidDays;
 use othertongue_api::auth::rate_limits::{Clock, RateLimits};
-use othertongue_api::cli::{self, Command};
+use othertongue_api::cli::{self, Command, MergeDate};
 use othertongue_api::config::{CommandConfig, Config, reviewer_contact_email_from_env};
 use othertongue_api::db;
 use othertongue_api::mail::Mailer;
+use othertongue_api::review::exports::ExportError;
 use othertongue_api::state::AppState;
 use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::{EnvFilter, fmt};
+use uuid::Uuid;
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -34,11 +36,22 @@ async fn main() -> ExitCode {
         Command::ReviewerRevoke { username } => revoke_reviewer(&username).await,
         Command::ReviewLoad => load_review_set().await,
         Command::ReviewAssign { batch, role_id } => assign_reviewer(&batch, &role_id).await,
+        Command::ReviewSetClose { batch } => close_set(&batch).await,
+        Command::ReviewExportCreate => create_export().await,
+        Command::ReviewExportVoid { id } => void_export(id).await,
+        Command::ReviewExportApplied { id, date } => apply_export(id, &date).await,
+        Command::ReviewPurge { dry_run } => purge_review(dry_run).await,
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             eprintln!("Error: {err}");
+            // A date out of range is a wrong argument, which only the record
+            // of the export shows.
+            if matches!(err.downcast_ref(), Some(ExportError::DateOutOfRange)) {
+                eprintln!("{}", cli::USAGE);
+                return ExitCode::from(2);
+            }
             ExitCode::FAILURE
         }
     }
@@ -100,6 +113,59 @@ async fn assign_reviewer(batch: &str, role_id: &str) -> Result<(), Box<dyn std::
     init_logs(config.json_logs, std::io::stderr);
     let pool = db::connect(&config.database_url).await?;
     let message = cli::assign_reviewer(&pool, batch, role_id).await?;
+    pool.close().await;
+    eprintln!("{message}");
+    Ok(())
+}
+
+/// The database of an admin command that reads no standard input. The log goes
+/// to standard error.
+async fn command_pool() -> Result<sqlx::PgPool, Box<dyn std::error::Error>> {
+    let config = CommandConfig::from_env()?;
+    init_logs(config.json_logs, std::io::stderr);
+    Ok(db::connect(&config.database_url).await?)
+}
+
+/// Run `review set close`.
+async fn close_set(batch: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let pool = command_pool().await?;
+    let message = cli::close_set(&pool, batch).await?;
+    pool.close().await;
+    eprintln!("{message}");
+    Ok(())
+}
+
+/// Run `review export create`. Standard output holds the JSON only.
+async fn create_export() -> Result<(), Box<dyn std::error::Error>> {
+    let pool = command_pool().await?;
+    let message = cli::create_export(&pool, &mut std::io::stdout()).await?;
+    pool.close().await;
+    eprintln!("{message}");
+    Ok(())
+}
+
+/// Run `review export void`.
+async fn void_export(id: Uuid) -> Result<(), Box<dyn std::error::Error>> {
+    let pool = command_pool().await?;
+    let message = cli::void_export(&pool, id).await?;
+    pool.close().await;
+    eprintln!("{message}");
+    Ok(())
+}
+
+/// Run `review export applied`.
+async fn apply_export(id: Uuid, date: &MergeDate) -> Result<(), Box<dyn std::error::Error>> {
+    let pool = command_pool().await?;
+    let message = cli::apply_export(&pool, id, date).await?;
+    pool.close().await;
+    eprintln!("{message}");
+    Ok(())
+}
+
+/// Run `review purge`.
+async fn purge_review(dry_run: bool) -> Result<(), Box<dyn std::error::Error>> {
+    let pool = command_pool().await?;
+    let message = cli::purge_review(&pool, dry_run).await?;
     pool.close().await;
     eprintln!("{message}");
     Ok(())

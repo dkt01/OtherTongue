@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM review_answers a\n         USING (\n             SELECT seq, lead(created_at)\n                 OVER (PARTITION BY assignment_id, item_id ORDER BY seq) AS replaced_at\n             FROM review_answers\n         ) n, review_assignments s, review_sets t\n         WHERE a.seq = n.seq AND a.assignment_id = s.id AND s.set_id = t.id\n           AND a.export_id IS NULL AND t.closed_at IS NULL\n           AND n.replaced_at + interval '90 days' <= now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "d1b6ec54c71e926da93c348dcd92345c463da916d5318875a480a87847e48017"
+}

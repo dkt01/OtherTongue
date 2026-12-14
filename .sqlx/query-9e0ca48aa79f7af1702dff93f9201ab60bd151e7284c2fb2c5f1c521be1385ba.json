@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM review_exports WHERE state = 'voided'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "9e0ca48aa79f7af1702dff93f9201ab60bd151e7284c2fb2c5f1c521be1385ba"
+}

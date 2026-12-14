@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE review_exports SET state = 'applied', applied_on = ($2::text)::date WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e92e5fb8229e1fb78943922c3d9f0e6ae0a4555f3fa07c53144537acb9bb9cb7"
+}

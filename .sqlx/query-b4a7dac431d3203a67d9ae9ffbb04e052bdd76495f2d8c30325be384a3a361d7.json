@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO review_exports\n             (id, sha256, answer_count, comment_count, created_at, state)\n         VALUES ($1, $2, $3, $4, now(), 'created')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b4a7dac431d3203a67d9ae9ffbb04e052bdd76495f2d8c30325be384a3a361d7"
+}

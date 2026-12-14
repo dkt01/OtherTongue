@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM review_answers a USING review_assignments s, review_sets t\n         WHERE a.assignment_id = s.id AND s.set_id = t.id\n           AND a.export_id IS NULL AND t.closed_at + interval '90 days' <= now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "3fd8ff18df0000e6428eb48f9ad7a43e7883255548b01dae7e2e7e24ef6a6a47"
+}
