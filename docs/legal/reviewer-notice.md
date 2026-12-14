@@ -101,7 +101,7 @@ The Other Tongue project runs the portal. The admin of the project handles your 
 
 | Data | Detail |
 |---|---|
-| Account | User name, a scrambled form of your password (never the password itself), email address (optional), scrambled forms of your recovery codes, time of creation, time of last sign-in ([ADR-0004](../adr/0004-authentication-and-sessions.md)). |
+| Account | User name, a scrambled form of your password (never the password itself), email address (optional), a new email address that waits for your confirmation, scrambled forms of your recovery codes, time of creation, time of last sign-in ([ADR-0004](../adr/0004-authentication-and-sessions.md)). |
 | Invite | Which invite you used, and when. |
 | Reviewer link | An internal link from your account to your code (for example "ns-1"). |
 | Answers | The item, the choice you made, the free text that you write, and your comments on items. |
@@ -110,10 +110,12 @@ The Other Tongue project runs the portal. The admin of the project handles your 
 | Question groups | A question group is a set of questions. We keep a list of the groups that the admin gave to you. |
 | Collected marks | For each item that the admin collected from you, the portal keeps a mark. The mark names the question group, the item and the export. It holds no answer text. With this mark, the portal does not accept a new answer for that item in that question group. |
 | Terms | Each terms version that you accepted, and the time of each acceptance. We keep all of them. |
-| Sessions | A sign-in session in a cookie, with a short summary of your browser. The cookie has no tracking use. |
+| Sessions | A sign-in session in a cookie. The server keeps when the session started, when you last used it, and how you signed in. The cookie has no tracking use. |
 | Device cookie | A cookie that marks your device. It lasts 30 days. |
 | Security log | A log of sign-in and account events, for the safety of the service. It also records the admin's work in the review portal. For example, the admin adds a question group, collects answers or deletes old answers. An entry can hold your code (for example "ns-1"). It holds no answer text and no comment text. |
-| One-time email codes | One-time codes in the emails that we send you. |
+| Program log | The technical log of the app. It records sign-in and account events, the admin's work on question groups, each answer or comment that you save, and a line when we send you an email. A line can hold your user ID (a random code, not your name) or your code (for example "ns-1"). It holds no user name, email address or password. It holds no answer text and no comment text. |
+| Database log | The technical log of errors in the database. Some error lines can hold a user name, an email address or your user ID. For example, someone signs up with a user name that is already in use. The log can then hold that name. |
+| Email links | One-time links in the emails that we send you. The server keeps a scrambled form of each link and the address it went to. |
 | Proxy log | The server that receives your requests keeps a log of requests. The log holds details such as the IP address, the time, the page requested and your browser. It holds no request body and no cookie. It keeps the log for at most 14 days ([ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md)). |
 | Backups | The service that runs the portal makes an encrypted copy of the database each day. It keeps each copy for at most 183 days. If the daily copy stops, the newest copy stays until a newer one exists. |
 
@@ -123,7 +125,7 @@ The portal keeps no analytics and no advertising data. It does not use the answe
 
 | Purpose | Data | Basis |
 |---|---|---|
-| Let you sign in and keep your answers safe | Account, invite, sessions, device cookie, security log, proxy log | Needed to give the service you asked for. Security of the service. |
+| Let you sign in and keep your answers safe | Account, invite, sessions, device cookie, email links, security log, program log, database log, proxy log, backups | Needed to give the service you asked for. Security of the service. |
 | Record your answers to check the Telugu content | Answers, free text, comments, times, export, question groups, collected marks | Your consent (the terms above). You can take it back for the future. Ask the admin. |
 | Prove that you agreed | Terms versions and times | Our need to show that the licence is valid. |
 
@@ -154,8 +156,9 @@ The portal keeps no analytics and no advertising data. It does not use the answe
 | Device cookie | 30 days. |
 | Export record in the portal | The admin deletes it with the archived answers. |
 | Export files on the admin's computer | The admin deletes them when the admin adds your answers to the content on GitHub. If the admin never adds your answers, the admin deletes the files 90 days after the admin collects your answers. |
-| One-time email codes | 30 minutes ([ADR-0004](../adr/0004-authentication-and-sessions.md)). |
+| Email links | 30 minutes ([ADR-0004](../adr/0004-authentication-and-sessions.md)). |
 | Security log | 90 days. The system deletes entries about sign-in, your account and your reviewer role after 90 days. The admin deletes entries about question groups and answers after 90 days. If you delete your account, each entry still stays for its 90 days. An entry about your account then has no link to you. An entry about question groups or answers can still hold your code. |
+| Program log and database log | There is no fixed time. The oldest lines are deleted when a log reaches its size limit. A line can stay after the admin deletes your account. |
 | Proxy log | At most 14 days. |
 | Backups | At most 183 days. If the daily copy stops, the newest copy stays until a newer one exists. A deleted answer stays in the backups until the system deletes the copies that hold it. |
 
@@ -168,7 +171,7 @@ The admin does each of these by hand.
 | See | "My answers" in the portal shows your answers in the portal. |
 | Copy | Ask the admin. The admin sends your account data, your answers, your comments, the terms versions that you accepted, your list of question groups and your collected marks in one file. |
 | Correct | Change an answer in the portal until the admin collects your answers. After that, write a comment on the item in the portal, or tell the admin. The project then asks the question again. |
-| Delete | Ask the admin. The admin deletes your account, your answers and comments in the portal, and your archived answers. The admin also deletes your list of question groups and your collected marks. Before the admin publishes your answers, the admin also removes them from the export and from the export files. The admin does not delete text that is already on GitHub, because the licence below covers it. Backups keep a copy until the system deletes the copies that hold it (at most 183 days). There is one exception. If the daily copy stops, the newest copy stays until a newer one exists. The admin does not delete security log entries when you delete your account. They stay for the time in "How long it is kept". |
+| Delete | Ask the admin. The admin deletes your account, your answers and comments in the portal, and your archived answers. The admin also deletes your list of question groups and your collected marks. Before the admin publishes your answers, the admin also removes them from the export and from the export files. The admin does not delete text that is already on GitHub, because the licence below covers it. Backups keep a copy until the system deletes the copies that hold it (at most 183 days). There is one exception. If the daily copy stops, the newest copy stays until a newer one exists. The admin does not delete security log entries when you delete your account. They stay for the time in "How long it is kept". The program log and the database log also keep lines after the deletion. |
 | Stop future use | Ask the admin. Then the project does not use your answers in new content or to check new content. |
 | Take back your agreement | Ask the admin. This works for the future only. |
 | Complain | Ask the admin first. You can also complain to a data protection authority. In India this is the Data Protection Board of India. In the EU or the UK, use the authority of your country. |

@@ -5,7 +5,7 @@
 - **Status:** Draft. The human approves the text when the human merges it. A lawyer checks it before gate G6 (see [Lawyer check](#lawyer-check-before-g6)).
 - **Decision:** human, 2026-12-13, bead OtherTongue-6l7.162.1: "Short note, 18+ (Recommended)". A short note for Alpha 1 learners, linked at sign-up. Alpha 1 invites go only to adults (18 or older).
 - **Policy:** [ADR-0004](../adr/0004-authentication-and-sessions.md) (accounts, D5 email provider, D8 18-month deletion), [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, device storage, sign-out, account deletion), [ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md) (proxy log, 14 days), [ADR-0005](../adr/0005-hosting-deployment-and-tls.md) section 5 (backups). Details: [auth spec](../specs/auth.md), [sync spec](../specs/sync.md), [progress spec](../specs/progress.md).
-- **Sibling text:** [reviewer notice](reviewer-notice.md). A reviewer who also learns reads both. The two texts use the same retention times, provider, complaint routes and "Who is responsible" wording. They differ on some facts about what is kept (open point H7). This note calls the reviewer notice's "Proxy log" the "Request log".
+- **Sibling text:** [reviewer notice](reviewer-notice.md). A reviewer who also learns reads both. The two texts use the same retention times, provider, complaint routes and "Who is responsible" wording. This note calls the reviewer notice's "Proxy log" the "Request log".
 
 > **Not legal advice.** The legal-privacy agent wrote this text. It is not a lawyer. A lawyer must check it before gate G6.
 
@@ -184,7 +184,6 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
 4. **H4, off-site backup location and region.** Still open (bead OtherTongue-fx8t.41, item 3). This note keeps the same placeholder as the reviewer notice. Fill both before Alpha 1 opens.
 5. **H5, log retention.** The program log and the database log have no fixed time. Decide with bead OtherTongue-uei.77. Bead OtherTongue-0jgz removes user names and email addresses from the database log. When it is done, it makes the "Database log" text simpler.
 6. **H6, security log of 90 days for all users.** Bead OtherTongue-e6ej asks the human to confirm 90 days for all users. This note states 90 days, as the code does.
-7. **H7, reviewer notice.** It says that a session holds a summary of the browser, and it calls the email links "codes". It has no row for the program log or the database log. Bead OtherTongue-ff8t fixes it.
 
 ## Lawyer check before G6
 
