@@ -137,4 +137,12 @@ ADR-0002 takes the numbers with `UPDATE ... RETURNING`. This code locks with `SE
 
 ## 7. Add an event type
 
-`EVENT_TYPES` in `apps/api/src/sync/mod.rs` lists the types that the server accepts. It is empty until bead OtherTongue-6l7.65. To add a type, add its name, its version and a payload check. The check refuses extra fields and values out of range. [specs/progress.md](progress.md) section 2 gives the schemas of the Phase 3 types.
+`EVENT_TYPES` in `apps/api/src/sync/mod.rs` lists the types that the server accepts. It holds `lesson.started`, `lesson.completed` and `lesson.reset` v1. [specs/progress.md](progress.md) section 2 gives the schemas of the Phase 3 types.
+
+To add a type:
+
+1. Add its schema file to `schemas/events/`. The schema refuses extra fields, free text and values out of range.
+2. Add a check to `apps/api/src/sync/schemas.rs`. The check is Rust code. The server does not read the file.
+3. Add a test that compares the file with its block in the spec.
+4. Add a test that the check and the file give the same result.
+5. Add the name, the version and the check to `EVENT_TYPES`.

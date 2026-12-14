@@ -2,6 +2,7 @@
 //! `docs/specs/sync.md`). The routes are in `routes/sync.rs`.
 
 pub mod limits;
+mod schemas;
 pub mod store;
 
 use serde::{Deserialize, Serialize, de::IgnoredAny};
@@ -30,10 +31,26 @@ pub struct EventType {
     pub check: fn(&Map<String, Value>) -> bool,
 }
 
-/// The event types of this server. Empty: the Phase 3 types come with bead
-/// OtherTongue-6l7.65. Until then each event gets `unknown_type_or_version`,
-/// which is retryable, so the app keeps it.
-pub const EVENT_TYPES: &[EventType] = &[];
+/// The event types of this server (`docs/specs/progress.md` section 2). An event
+/// of another type or version gets `unknown_type_or_version`, which is
+/// retryable, so the app keeps it.
+pub const EVENT_TYPES: &[EventType] = &[
+    EventType {
+        name: "lesson.started",
+        v: 1,
+        check: schemas::lesson_v1,
+    },
+    EventType {
+        name: "lesson.completed",
+        v: 1,
+        check: schemas::lesson_v1,
+    },
+    EventType {
+        name: "lesson.reset",
+        v: 1,
+        check: schemas::lesson_v1,
+    },
+];
 
 /// What the sync routes need from [`crate::state::AppState`].
 #[derive(Debug, Clone)]

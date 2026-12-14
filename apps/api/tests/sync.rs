@@ -22,8 +22,8 @@ const SYNC: &str = "/api/v1/sync/events";
 const DEVICE: &str = "3f2b8c1e-9d4a-4f6b-a1c2-d3e4f5a6b7c8";
 const TIME: &str = "2026-01-15T10:20:30.456Z";
 
-/// `{ "n": 0 to 10 }` and no other field. The real types come with bead
-/// OtherTongue-6l7.65.
+/// `{ "n": 0 to 10 }` and no other field. A made-up type for the tests of the
+/// sync rules. The tests of the real types use the types of the server.
 fn counted(payload: &Map<String, Value>) -> bool {
     payload.len() == 1
         && payload
@@ -397,18 +397,116 @@ async fn a_bad_event_is_rejected_and_the_others_are_stored(pool: PgPool) {
     assert_eq!(sequences(&reply.body["events"]), [1, 2]);
 }
 
-/// The server of this bead knows no type, so the app keeps each event.
+const LESSON_TYPES: [&str; 3] = ["lesson.started", "lesson.completed", "lesson.reset"];
+
+/// An event of `kind` v1.
+fn typed(user: &User, n: u32, kind: &str, payload: Value) -> Value {
+    with(
+        with(event(user, n), "type", json!(kind)),
+        "payload",
+        payload,
+    )
+}
+
+/// This test and the next three use the event types of the server, not
+/// [`TYPES`].
 #[sqlx::test]
-async fn without_event_types_each_event_is_retryable(pool: PgPool) {
+async fn the_server_accepts_the_lesson_events(pool: PgPool) {
     let app = othertongue_api::app(state(&pool));
     let ravi = user(&pool, "ravi").await;
-    let lesson = with(
-        with(event(&ravi, 1), "type", json!("lesson.started")),
-        "payload",
-        json!({ "lessonId": "te-1" }),
-    );
-    let reply = push(&app, &ravi, &[lesson]).await;
-    assert_pushed(&reply, &[], &[], &[(1, "unknown_type_or_version")]);
+    let events: Vec<Value> = (1..)
+        .zip(LESSON_TYPES)
+        .map(|(n, kind)| typed(&ravi, n, kind, json!({ "lessonId": "te-1" })))
+        .collect();
+    assert_pushed(&push(&app, &ravi, &events).await, &[1, 2, 3], &[], &[]);
+    assert_pushed(&push(&app, &ravi, &events).await, &[], &[1, 2, 3], &[]);
+
+    let reply = pull(&app, &ravi, "").await;
+    let expected: Vec<Value> = (1..)
+        .zip(events)
+        .map(|(seq, event)| with(event, "serverSeq", json!(seq)))
+        .collect();
+    assert_eq!(reply.body["events"], json!(expected));
+}
+
+/// An extra field or a value out of range is a permanent rejection.
+#[sqlx::test]
+async fn a_bad_lesson_payload_is_invalid(pool: PgPool) {
+    let app = othertongue_api::app(state(&pool));
+    let ravi = user(&pool, "ravi").await;
+    let payloads = [
+        json!({ "lessonId": "te-1", "score": 80 }),
+        json!({ "lessonId": "Te-Lesson-1" }),
+        json!({ "lessonId": "a".repeat(65) }),
+        json!({ "lessonId": "" }),
+        json!({ "lessonId": 1 }),
+        json!({}),
+    ];
+    for kind in LESSON_TYPES {
+        let events: Vec<Value> = (1..)
+            .zip(&payloads)
+            .map(|(n, payload)| typed(&ravi, n, kind, payload.clone()))
+            .collect();
+        let rejected: Vec<(u32, &str)> = (1..)
+            .zip(&payloads)
+            .map(|(n, _)| (n, "invalid_payload"))
+            .collect();
+        assert_pushed(&push(&app, &ravi, &events).await, &[], &[], &rejected);
+    }
+    assert_eq!(stored(&pool, &ravi).await, (0, 0));
+}
+
+/// `docs/specs/progress.md` section 2, server rules 1 to 3.
+#[sqlx::test]
+async fn a_lesson_event_needs_a_real_time_in_the_full_form(pool: PgPool) {
+    let app = othertongue_api::app(state(&pool));
+    let ravi = user(&pool, "ravi").await;
+    let times = [
+        "2026-12-08T04:25:00Z",
+        "2026-02-30T10:00:00.000Z",
+        "2026-12-08T24:00:00.000Z",
+        "2026-12-08T10:00:60.000Z",
+        // A digit that is not ASCII.
+        "2026-12-0\u{0c6e}T10:00:00.000Z",
+    ];
+    let events: Vec<Value> = (1..)
+        .zip(times)
+        .map(|(n, time)| {
+            let lesson = json!({ "lessonId": "te-1" });
+            let event = typed(&ravi, n, "lesson.completed", lesson);
+            with(event, "occurredAt", json!(time))
+        })
+        .collect();
+    let rejected: Vec<(u32, &str)> = (1..)
+        .zip(times)
+        .map(|(n, _)| (n, "invalid_event"))
+        .collect();
+    assert_pushed(&push(&app, &ravi, &events).await, &[], &[], &rejected);
+}
+
+/// A type or a version with no schema on the server is retryable, so the app
+/// keeps the event (`docs/specs/progress.md` section 2, server rules 5 and 7).
+#[sqlx::test]
+async fn a_type_without_a_schema_is_retryable(pool: PgPool) {
+    let app = othertongue_api::app(state(&pool));
+    let ravi = user(&pool, "ravi").await;
+    let lesson = json!({ "lessonId": "te-1" });
+    let events = [
+        with(typed(&ravi, 1, "lesson.completed", lesson), "v", json!(2)),
+        typed(&ravi, 2, "onboarding.done", json!({})),
+        typed(
+            &ravi,
+            3,
+            "feature.unlocked",
+            json!({ "feature": "dictionary" }),
+        ),
+        // Bead OtherTongue-1k8 adds this schema.
+        typed(&ravi, 4, "srs.reviewed", json!({})),
+        event(&ravi, 5),
+    ];
+    let rejected: Vec<(u32, &str)> = (1..=5).map(|n| (n, "unknown_type_or_version")).collect();
+    assert_pushed(&push(&app, &ravi, &events).await, &[], &[], &rejected);
+    assert_eq!(stored(&pool, &ravi).await, (0, 0));
 }
 
 /// ADR-0002 question Q1.
