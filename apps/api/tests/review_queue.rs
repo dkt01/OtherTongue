@@ -407,7 +407,8 @@ async fn the_items_are_in_position_order_with_the_own_answers(pool: PgPool) {
     assert_eq!(body["items"][0]["answer"]["choice"], "yes");
 }
 
-/// Each value that the tables take has a value in the response enum.
+/// Each category and each answer kind that the tables take can be read. The
+/// OpenAPI document lists the values of the response enums.
 #[sqlx::test]
 async fn every_stored_category_and_kind_can_be_read(pool: PgPool) {
     let app = othertongue_api::app(state(&pool));
@@ -460,6 +461,20 @@ async fn every_stored_category_and_kind_can_be_read(pool: PgPool) {
         schemas["ItemState"]["enum"],
         json!(["not_answered", "sent", "exported"])
     );
+    assert_eq!(
+        schemas["ContextRegister"]["enum"],
+        json!([
+            "colloquial",
+            "neutral",
+            "formal",
+            "literary",
+            "old-fashioned",
+            "slang",
+            "vulgar"
+        ])
+    );
+    assert_eq!(schemas["ContextType"]["enum"], json!(["lexeme", "example"]));
+    assert_eq!(schemas["BlockKind"]["enum"], json!(["h", "p", "li"]));
 }
 
 #[sqlx::test]

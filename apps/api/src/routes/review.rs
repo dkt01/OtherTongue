@@ -104,7 +104,8 @@ pub(crate) struct QueueTerms {
 #[derive(Serialize, ToSchema)]
 pub(crate) struct ReviewQueue {
     terms: QueueTerms,
-    /// Whom a reviewer can write to, or null when the server has no address.
+    /// The address that reviewers can write to, or null when the server has no
+    /// address.
     #[schema(required = true)]
     contact_email: Option<String>,
     /// Each assignment of the user, ordered by batch number.
@@ -113,7 +114,7 @@ pub(crate) struct ReviewQueue {
 
 /// The review queue of the user.
 ///
-/// It does not need an acceptance of the terms, because the app reads here if
+/// The route does not need accepted terms, because the app reads here whether
 /// the user accepted them.
 #[utoipa::path(
     get,
@@ -147,7 +148,7 @@ pub(crate) async fn review_queue(
     }))
 }
 
-/// The items of one assignment of the user, with her answers and comments.
+/// The items of one assignment of the user, with the answers and comments of the user.
 ///
 /// An assignment of another user is `404`, as one that does not exist.
 #[utoipa::path(
@@ -183,7 +184,8 @@ pub(crate) async fn review_items(
     Ok(Json(items))
 }
 
-/// A UUID of a path, in the one form that the API takes (section 2.1, rule 6).
+/// A UUID of a path, in the one form that the API takes
+/// (`docs/specs/review-portal.md` section 2.1, rule 6).
 fn path_uuid(text: &str) -> Result<Uuid, ApiError> {
     Uuid::try_parse(text)
         .ok()

@@ -259,7 +259,7 @@ export const signup = <ThrowOnError extends boolean = false>(options: Options<Si
 });
 
 /**
- * The items of one assignment of the user, with her answers and comments.
+ * The items of one assignment of the user, with the answers and comments of the user.
  *
  * An assignment of another user is `404`, as one that does not exist.
  */
@@ -276,7 +276,7 @@ export const reviewItems = <ThrowOnError extends boolean = false>(options: Optio
 /**
  * The review queue of the user.
  *
- * It does not need an acceptance of the terms, because the app reads here if
+ * The route does not need accepted terms, because the app reads here whether
  * the user accepted them.
  */
 export const reviewQueue = <ThrowOnError extends boolean = false>(options?: Options<ReviewQueueData, ThrowOnError>): RequestResult<ReviewQueueResponses, ReviewQueueErrors, ThrowOnError> => (options?.client ?? client).get<ReviewQueueResponses, ReviewQueueErrors, ThrowOnError>({

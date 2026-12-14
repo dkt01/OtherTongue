@@ -5,49 +5,14 @@ export type ClientOptions = {
 };
 
 /**
- * The latest own answer of an item.
- */
-export type Answer = {
-    choice: string | null;
-    client_answer_id: string;
-    kind: AnswerKind;
-    text: string | null;
-};
-
-/**
  * The kind of an answer.
  */
 export type AnswerKind = 'choice' | 'other' | 'text' | 'not_sure' | 'skipped';
 
 /**
- * A heading, a paragraph or a list entry. Its text keeps `**bold**` and
- * `*italic*` marks.
- */
-export type Block = {
-    kind: BlockKind;
-    /**
-     * 2 to 6, for a heading only.
-     */
-    level?: number;
-    text: string;
-};
-
-/**
  * The kind of a block of text.
  */
 export type BlockKind = 'h' | 'p' | 'li';
-
-/**
- * An own comment on an exported item.
- */
-export type Comment = {
-    client_comment_id: string;
-    /**
-     * An export has taken the comment.
-     */
-    exported: boolean;
-    text: string;
-};
 
 /**
  * The first usage example of a word.
@@ -407,15 +372,50 @@ export type ResetRequest = {
 };
 
 /**
+ * The latest own answer of an item.
+ */
+export type ReviewAnswer = {
+    choice: string | null;
+    client_answer_id: string;
+    kind: AnswerKind;
+    text: string | null;
+};
+
+/**
+ * A heading, a paragraph or a list entry. Its text keeps `**bold**` and
+ * `*italic*` marks.
+ */
+export type ReviewBlock = {
+    kind: BlockKind;
+    /**
+     * 2 to 6, for a heading only.
+     */
+    level?: number;
+    text: string;
+};
+
+/**
  * The category of an item (ADR-0008 Amendment 2, rule P2).
  */
 export type ReviewCategory = 'romanization' | 'main-spelling' | 'script' | 'meaning' | 'register' | 'alt-word' | 'phrase' | 'confirm-list' | 'kin' | 'forms' | 'open-question' | 'audio' | 'vulgar';
 
 /**
+ * An own comment on an exported item.
+ */
+export type ReviewComment = {
+    client_comment_id: string;
+    /**
+     * An export has taken the comment.
+     */
+    exported: boolean;
+    text: string;
+};
+
+/**
  * One item of an assignment, with what this reviewer sent for it.
  */
 export type ReviewItem = {
-    answer: Answer | null;
+    answer: ReviewAnswer | null;
     category: ReviewCategory;
     /**
      * Empty for a row with no choices.
@@ -424,7 +424,12 @@ export type ReviewItem = {
     /**
      * Own comments, in the order that the server stored them.
      */
-    comments: Array<Comment>;
+    comments: Array<ReviewComment>;
+    /**
+     * Facts to show with the item, at most 5 records. They are display-only.
+     * Null when no record gives context, for example on a row of an old-style
+     * table.
+     */
     context: Array<ContextRecord> | null;
     /**
      * The row ID without its letter suffix. The items of one group show as
@@ -432,7 +437,7 @@ export type ReviewItem = {
      */
     group: string;
     heading: string;
-    instructions: Array<Block>;
+    instructions: Array<ReviewBlock>;
     item_id: string;
     position: number;
     question: Array<QuestionCell>;
@@ -457,7 +462,7 @@ export type ReviewItems = {
     /**
      * The prose before the first section of the batch file.
      */
-    intro: Array<Block>;
+    intro: Array<ReviewBlock>;
     /**
      * In `position` order.
      */
@@ -475,7 +480,8 @@ export type ReviewQueue = {
      */
     assignments: Array<QueueAssignment>;
     /**
-     * Whom a reviewer can write to, or null when the server has no address.
+     * The address that reviewers can write to, or null when the server has no
+     * address.
      */
     contact_email: string | null;
     terms: QueueTerms;

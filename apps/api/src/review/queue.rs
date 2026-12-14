@@ -4,8 +4,8 @@
 //! Every query takes the user ID of the session, or an assignment ID that was
 //! checked against it. So one reviewer never reads the data of another.
 //!
-//! The enums of the response types are response enums, so a new value after the
-//! first release needs a new API prefix (ADR-0015 section 2, rule 2).
+//! A new value in an enum of a response needs a new API prefix (ADR-0015
+//! section 2, rule 2).
 
 use std::collections::HashMap;
 
@@ -99,11 +99,11 @@ pub(crate) enum BlockKind {
 /// A heading, a paragraph or a list entry. Its text keeps `**bold**` and
 /// `*italic*` marks.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
-pub(crate) struct Block {
+pub(crate) struct ReviewBlock {
     kind: BlockKind,
     /// 2 to 6, for a heading only.
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[schema(nullable = false)]
+    #[schema(nullable = false, minimum = 2, maximum = 6)]
     level: Option<u8>,
     text: String,
 }
@@ -161,7 +161,7 @@ pub(crate) struct ContextRecord {
 
 /// The latest own answer of an item.
 #[derive(Debug, Serialize, ToSchema)]
-pub(crate) struct Answer {
+pub(crate) struct ReviewAnswer {
     #[schema(value_type = String)]
     client_answer_id: Uuid,
     kind: AnswerKind,
@@ -173,7 +173,7 @@ pub(crate) struct Answer {
 
 /// An own comment on an exported item.
 #[derive(Debug, Serialize, ToSchema)]
-pub(crate) struct Comment {
+pub(crate) struct ReviewComment {
     #[schema(value_type = String)]
     client_comment_id: Uuid,
     text: String,
@@ -193,21 +193,24 @@ pub(crate) struct ReviewItem {
     position: u32,
     category: ReviewCategory,
     heading: String,
-    instructions: Vec<Block>,
+    instructions: Vec<ReviewBlock>,
     question: Vec<QuestionCell>,
     /// Empty for a row with no choices.
     choices: Vec<String>,
     /// Why the row is asked.
     #[schema(required = true)]
     reason: Option<String>,
+    /// Facts to show with the item, at most 5 records. They are display-only.
+    /// Null when no record gives context, for example on a row of an old-style
+    /// table.
     #[schema(required = true)]
     context: Option<Vec<ContextRecord>>,
     state: ItemState,
     /// The latest own answer, or null.
     #[schema(required = true)]
-    answer: Option<Answer>,
+    answer: Option<ReviewAnswer>,
     /// Own comments, in the order that the server stored them.
-    comments: Vec<Comment>,
+    comments: Vec<ReviewComment>,
 }
 
 /// Response body of `GET /api/v1/review/assignments/{assignment_id}/items`.
@@ -219,21 +222,21 @@ pub(crate) struct ReviewItems {
     title: String,
     language: String,
     /// The prose before the first section of the batch file.
-    intro: Vec<Block>,
+    intro: Vec<ReviewBlock>,
     /// The set takes no more answers.
     closed: bool,
     /// In `position` order.
     items: Vec<ReviewItem>,
 }
 
-/// A stored value that does not have its type. `review load` checks each value,
-/// so this is a fault of the server.
+/// A stored value that does not match its expected type. `review load` checks
+/// each value, so this is a fault of the server.
 fn stored<T: DeserializeOwned>(value: Value) -> Result<T, ApiError> {
     serde_json::from_value(value).map_err(|err| ApiError::Internal(Box::new(err)))
 }
 
 /// A count or a position, which the database keeps far below the limit.
-fn number<T: TryInto<u32>>(value: T) -> Result<u32, ApiError>
+fn to_u32<T: TryInto<u32>>(value: T) -> Result<u32, ApiError>
 where
     T::Error: std::error::Error + Send + Sync + 'static,
 {
@@ -274,9 +277,9 @@ pub(crate) async fn assignments(
     .await?;
     rows.into_iter()
         .map(|row| {
-            let items = number(row.items)?;
-            let skipped = number(row.skipped)?;
-            let left = number(row.left)?;
+            let items = to_u32(row.items)?;
+            let skipped = to_u32(row.skipped)?;
+            let left = to_u32(row.left)?;
             Ok(QueueAssignment {
                 assignment_id: row.id,
                 batch_number: row.batch_number,
@@ -284,13 +287,70 @@ pub(crate) async fn assignments(
                 language: row.language_id,
                 closed: row.closed,
                 items,
-                answered: number(row.items - row.skipped - row.left)?,
+                answered: to_u32(row.items - row.skipped - row.left)?,
                 skipped,
                 left,
-                exported: number(row.exported)?,
+                exported: to_u32(row.exported)?,
             })
         })
         .collect()
+}
+
+/// The latest answer of each item of an assignment, by item ID. The caller
+/// checks the owner of the assignment first.
+async fn latest_answers(
+    pool: &PgPool,
+    assignment_id: Uuid,
+) -> Result<HashMap<Uuid, ReviewAnswer>, ApiError> {
+    sqlx::query!(
+        "SELECT DISTINCT ON (item_id) item_id, client_answer_id, kind, choice, text
+         FROM review_answers
+         WHERE assignment_id = $1
+         ORDER BY item_id, seq DESC",
+        assignment_id,
+    )
+    .fetch_all(pool)
+    .await?
+    .into_iter()
+    .map(|row| {
+        let answer = ReviewAnswer {
+            client_answer_id: row.client_answer_id,
+            kind: stored(Value::String(row.kind))?,
+            choice: row.choice,
+            text: row.text,
+        };
+        Ok((row.item_id, answer))
+    })
+    .collect()
+}
+
+/// The comments of each item of an assignment, by item ID, in the order that
+/// the server stored them. The caller checks the owner of the assignment first.
+async fn own_comments(
+    pool: &PgPool,
+    assignment_id: Uuid,
+) -> Result<HashMap<Uuid, Vec<ReviewComment>>, ApiError> {
+    let mut comments: HashMap<Uuid, Vec<ReviewComment>> = HashMap::new();
+    for row in sqlx::query!(
+        r#"SELECT item_id, client_comment_id, text, export_id IS NOT NULL AS "exported!"
+           FROM review_comments
+           WHERE assignment_id = $1
+           ORDER BY seq"#,
+        assignment_id,
+    )
+    .fetch_all(pool)
+    .await?
+    {
+        comments
+            .entry(row.item_id)
+            .or_default()
+            .push(ReviewComment {
+                client_comment_id: row.client_comment_id,
+                text: row.text,
+                exported: row.exported,
+            });
+    }
+    Ok(comments)
 }
 
 /// The items of an assignment of the user. An assignment that does not exist and
@@ -329,45 +389,8 @@ pub(crate) async fn items(
     .fetch_all(pool)
     .await?;
 
-    let mut answers = HashMap::new();
-    for row in sqlx::query!(
-        "SELECT DISTINCT ON (item_id) item_id, client_answer_id, kind, choice, text
-         FROM review_answers
-         WHERE assignment_id = $1
-         ORDER BY item_id, seq DESC",
-        assignment_id,
-    )
-    .fetch_all(pool)
-    .await?
-    {
-        answers.insert(
-            row.item_id,
-            Answer {
-                client_answer_id: row.client_answer_id,
-                kind: stored(Value::String(row.kind))?,
-                choice: row.choice,
-                text: row.text,
-            },
-        );
-    }
-
-    let mut comments: HashMap<Uuid, Vec<Comment>> = HashMap::new();
-    for row in sqlx::query!(
-        r#"SELECT item_id, client_comment_id, text, export_id IS NOT NULL AS "exported!"
-           FROM review_comments
-           WHERE assignment_id = $1
-           ORDER BY seq"#,
-        assignment_id,
-    )
-    .fetch_all(pool)
-    .await?
-    {
-        comments.entry(row.item_id).or_default().push(Comment {
-            client_comment_id: row.client_comment_id,
-            text: row.text,
-            exported: row.exported,
-        });
-    }
+    let mut answers = latest_answers(pool, assignment_id).await?;
+    let mut comments = own_comments(pool, assignment_id).await?;
 
     let items = rows
         .into_iter()
@@ -382,7 +405,7 @@ pub(crate) async fn items(
                 item_id: row.id,
                 row_id: row.row_id,
                 group: row.group_id,
-                position: number(row.position)?,
+                position: to_u32(row.position)?,
                 category: stored(Value::String(row.category))?,
                 heading: row.heading,
                 instructions: stored(row.instructions)?,
