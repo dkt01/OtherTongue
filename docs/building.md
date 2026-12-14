@@ -570,7 +570,7 @@ If the test fails, read the `TTI run` lines in the log. Reduce the work at start
 
 `npm run content:validate [-- [--root <content folder>] [--base <git ref>]]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
 
-Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Check 9 runs in part ([Rules against a base commit](#rules-against-a-base-commit) and [Question IDs](#question-ids)). Check 13 runs in part: the [audio rules](#audio-rules) run, except the stores files and the provenance. Check 10 is not done yet (see the end of this section).
+Status against the check table of ADR-0008 section 14: checks 1 to 8, 11 and 12 run. Check 9 runs in part ([Rules against a base commit](#rules-against-a-base-commit), [Question IDs](#question-ids) and [Verification report](#verification-report)). Check 13 runs in part: the [audio rules](#audio-rules) run, except the stores files and the provenance. Check 10 is not done yet (see the end of this section).
 
 Checks on each file (JSON Schema and layout):
 
@@ -601,7 +601,9 @@ Output and exit codes:
 - The summary has `Entries`, `By state`, `By type` and `By tag`, then the counts of errors and warnings. `Entries` counts the lexemes, examples, kin rules and notes. The G1 report uses the summary. `By tag` ends with `(no tag) N` for entries with no tag. The counts include only files that passed the checks on each file.
 - After the summary, a lesson report gives one line for each lesson with its state in strict mode and in alpha mode ([specs/lessons.md](specs/lessons.md), "Lesson states in the report"). A state never fails the run. The validator has no mode option. With no lesson, it prints `Lessons: (none)`.
 - With errors, the errors and the summary go to stderr. Without errors, the summary goes to stdout.
-- Without `--base`, the run skips the rules against a base commit and prints a notice. With `--base`, it prints the hash of the base commit.
+- Every run prints the [list of items that are ready for `native-verified`](#ready-for-native-verified).
+- With `--base`, the run also prints the [verification report](#verification-report).
+- Without `--base`, the run skips the rules against a base commit and prints no report. A notice says so. With `--base`, it prints the hash of the base commit.
 - Exit code 0: no error.
 - Exit code 1: errors in the content.
 - Exit code 2: the tool cannot do the check. The causes are:
@@ -693,7 +695,7 @@ Two pull requests can each pass, and give a duplicate after both merge. Each lat
 - The new batch number is unused: no batch file of the base has it.
 - The new row ID has the `B<n>-` form of its file and is unused. No batch file and no `questions` list of the base has it. It is also not in the planned questions of [specs/kinship.md](specs/kinship.md) section 9. The letter counts too. If any `B2-05<letter>` is used, you cannot take `B2-05`. If `B2-05` is used, you cannot take `B2-05a`.
 - In the same pull request, a record can replace the old ID with the new ID in `questions` (change rule 10). After a new batch number, a group ID can change in the same way. For example, `B3-01`, the group of row `B3-01a`, can become `B4-01`.
-- Each accepted repair of a duplicate gives a warning that lists the changed rows. `validateContent` also returns `repairs`, which the verification report will print. It holds the changed `**Batch:**` lines and row IDs, and the audio files filled with `-`. It also holds the records whose `questions` names an old or a new ID, and the evidence items that cite an old ID.
+- Each accepted repair of a duplicate gives a warning that lists the changed rows. The [verification report](#verification-report) lists the changed `**Batch:**` lines and row IDs, and the audio files filled with `-` with their rows. It also lists the records whose `questions` name an old or a new ID, and the evidence items that cite an old ID.
 - Search the records for each old and new ID. Each use must mean the correct file and row.
 
 In change rules 9 and 10, a row is answered only if it is answered at the base. The rows that an ID names include the rows in your folder, so a new open row in a group keeps the group open. So merge the answer first. Then close the question in a later pull request.
@@ -773,6 +775,82 @@ An item is shipped when its ID is in `shipped-ids.json`, at the base or in your 
 - A record or form that has `superseded_by` at the base is frozen. You can change the value of `superseded_by`, but you cannot remove it. The `revision` of the record still goes up.
 - A superseded kin rule keeps its state, also when one of its terms drops from `native-verified`.
 
+#### Verification report
+
+With `--base`, the validator prints the verification report of the change (ADR-0008 section 10, question H10). The Review Packet of each pull request that changes `content/` includes it ([factory.md](factory.md#review-packet-top-of-every-pr)). The report never changes the exit code. It stands after the ready list and before the `Checked` line. This is its format, with one item in each list:
+
+```text
+Verification report
+1. Anomalies (check these first)
+  - answer applied as a correction: te-bava: meaning (batch 2026-12-09-batch3 row B3-01)
+      gloss_en: ["brother-in-law"] -> ["cousin"]
+2. Answer cells filled
+  - review/2026-12-09-batch3.md row B3-02
+      question: Is it right?
+      answer (Your answer): yes
+3. Evidence added
+  - batch 2026-12-09-batch3 row B3-01
+      question: What is this word?
+      answer (Your answer): a brother-in-law
+      te-bava: covers meaning; targets (none)
+4. Reopened items added
+  - te-bava: meaning, revision 2
+5. Promotions to native-verified
+  - te-kannu (te/lexemes/te-kannu.json): reviewer ns-1, promoted_by maintainer-1
+      meaning: batch 2026-12-05-seed-batch row A1 (ns-1, revision 1)
+6. Question IDs removed
+  - te-bava: B3-01
+```
+
+A real promotion has one line in list 5 for each required aspect and target.
+
+| List | What it holds |
+|---|---|
+| 1. Anomalies | See the table below. |
+| 2. Answer cells filled | Each answer cell that the change fills, also in audio batch files: the file, the row ID, the other cells of the row and the answer. |
+| 3. Evidence added | Each new evidence item, grouped by batch row. The question and the answer print once. Then each record with `covers` and `targets`. |
+| 4. Reopened items added | Each new `reopened` item: record, aspect, targets and revision. |
+| 5. Promotions | Each record that becomes `native-verified`, also after a re-promotion: `reviewer`, `promoted_by`, and the evidence item that covers each required aspect and target. Of several such items, it names the newest one. |
+| 6. Question IDs removed | Each ID that leaves `questions`: batch, spec and `pending-*`. A deleted record loses all of its IDs. |
+
+List 1 has these lines, in this order:
+
+| Line starts with | Meaning |
+|---|---|
+| `warning:` | The [warning of batch file rule 6 or of rule P2](#new-evidence-and-reopened-items) on a new evidence item. |
+| `answer applied as a correction:` | The change adds evidence for an aspect (and target) and also edits a field of it. The lines below show each field, old and new. |
+| `demoted from native-verified:` | A record loses the state. |
+| `targets removed from a native-verified record:` | Form IDs or kin paths that the record no longer has. |
+| `native-verified record removed:` | A record file in that state is deleted. |
+| `question replaced:` | Change rule 10: a batch question ID and the IDs that the record adds in the same change. |
+| `repair:` | The [repair of a duplicate](#repair-of-a-duplicate): each changed `**Batch:**` line and row ID, each record whose `questions` names an old or a new ID, and each evidence item that cites an old ID. |
+| `open audio rows filled with "-":` | The repair of an open-row conflict, with the rows. An audio file whose rows are all skipped by the speaker shows here too. |
+
+- A list with no item prints `(none)`.
+- Records and rows are sorted, so two runs print the same text.
+- Control and format characters print as escapes (for example `\u{200c}` for ZWNJ).
+- A record file that fails the checks on each file is in no list. A line under `Verification report` then says how many.
+- The git-history warning (question H13) and the history of a re-promotion are not in the report yet (bead OtherTongue-i3w.60).
+
+#### Ready for native-verified
+
+Every run, with or without `--base`, lists the items that a promotion can take now:
+
+```text
+Ready for native-verified: 1
+  te-kannu (lexeme, agent-checked)
+```
+
+With no such item, the line is `Ready for native-verified: (none)`. An item is ready when all of these are true:
+
+- It is not `native-verified` and has no `superseded_by`.
+- Its record file has no error.
+- Evidence covers each required aspect and target, and one or more items are from a native speaker of the language.
+- `questions` is empty.
+- For a kin rule: each term lexeme is `native-verified`, and no path has a provisional prefix.
+
+The list does not change a record. Only a maintainer writes the state (ADR-0008 section 10).
+
 #### Audio rules
 
 The validator reads `content/audio/` and the audio batch files (`**Batch:** A<n>`) of `content/review/`. It runs the rules of [ADR-0009](adr/0009-generated-audio-build-storage-and-pinning.md) section 4, rule 8, and section 6 that need no render workflow and no network. They are errors from the first day. CI runs them in `Content (schema, validate)`. The pack build runs them too, because it calls the validator.
@@ -808,7 +886,6 @@ Notes:
 #### Not done yet
 
 - The rest of check 9:
-  - The verification report and the list of items that are ready for `native-verified` (bead OtherTongue-i3w.59).
   - The git-history warning and the re-promotion history (bead OtherTongue-i3w.60).
 - The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
 - The audio rules that need the render workflow: rule 4.8.8 (stores files) and rule 4.8.9 (provenance) of ADR-0009 ([Audio rules](#audio-rules)).

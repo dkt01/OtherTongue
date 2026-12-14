@@ -35,11 +35,11 @@ const formsOf = (record: Json): Item[] =>
     ? (record.forms as unknown[]).filter((f): f is Item => typeof f === 'object' && f !== null)
     : [];
 
-const verificationOf = (record: Json): Partial<Verification> =>
-  (record.verification ?? {}) as Partial<Verification>;
+export const verificationOf = (record: Json | undefined): Partial<Verification> =>
+  (record?.verification ?? {}) as Partial<Verification>;
 
 /** The `reopened` items of the head that the base does not have. */
-function addedReopened(rec: Versioned, base: Json): Reopened[] {
+export function addedReopened(rec: Versioned, base: Json): Reopened[] {
   const old = [...(verificationOf(base).reopened ?? [])];
   return rec.verification.reopened.filter((item) => {
     const at = old.findIndex((candidate) => isDeepStrictEqual(candidate, item));

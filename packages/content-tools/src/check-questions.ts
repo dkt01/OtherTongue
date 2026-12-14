@@ -124,12 +124,19 @@ export function checkQuestions(corpus: Corpus, specsDir: string, report: Report)
   }
 }
 
+/** A batch question ID that a change replaces, with the new IDs that can stand for it. */
+export interface Replaced {
+  id: string;
+  by: string[];
+}
+
 /**
  * Change rules 9 and 10: each batch question ID that a change removes from `questions` is closed
  * (every row of it is answered, and evidence of the record cites one) or replaced by a new batch
  * or `pending-*` ID (the old ID names no row, or a row that is not answered). The removal of a spec
  * or `pending-*` ID is always allowed. Returns the keys (`rowKey`) of the rows of the closed
- * questions: only they can have new evidence with an empty `covers`.
+ * questions (only they can have new evidence with an empty `covers`), and the replaced IDs for
+ * the verification report.
  *
  * The rows that an ID names are those of `batches` (the head), so that a new open row keeps its
  * group open. `renames` holds the row IDs that the repair of a duplicate changed: the new ID can
@@ -144,7 +151,7 @@ export function checkQuestionChanges(
   baseBatches: BatchSet,
   report: Report,
   renames: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
-): Set<string> {
+): { closed: Set<string>; replaced: Replaced[] } {
   const { questions = [], verification } = rec as VersionedFile['rec'] & { questions?: string[] };
   const before = (Array.isArray(base.questions) ? base.questions : []) as string[];
   const replacements = questions.filter(
@@ -152,10 +159,15 @@ export function checkQuestionChanges(
   );
   const cited = new Set(verification.evidence.map((e) => rowKey(e.batch, e.item)));
   const closed = new Set<string>();
+  const replaced: Replaced[] = [];
 
   for (const id of new Set(before)) {
     if (!isBatchId(id) || questions.includes(id)) continue;
-    if (replacements.some((next) => renames.get(id)?.has(next))) continue;
+    const renamed = replacements.filter((next) => renames.get(id)?.has(next));
+    if (renamed.length > 0) {
+      replaced.push({ id, by: renamed });
+      continue;
+    }
     const rows = namedRows(id, batches);
     const open = rows.filter(
       (row) => !baseBatches.files.get(row.batch)?.rows.get(row.id)?.answered,
@@ -166,7 +178,10 @@ export function checkQuestionChanges(
       for (const key of keys) closed.add(key);
       continue;
     }
-    if (!answered && replacements.length > 0) continue;
+    if (!answered && replacements.length > 0) {
+      replaced.push({ id, by: replacements });
+      continue;
+    }
 
     let problem: string;
     if (rows.length === 0) {
@@ -179,5 +194,5 @@ export function checkQuestionChanges(
     }
     report.error(file, rec.id, 'questions', problem);
   }
-  return closed;
+  return { closed, replaced };
 }

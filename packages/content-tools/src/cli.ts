@@ -5,6 +5,8 @@ import { escapeControl, formatError } from './errors.ts';
 import { formatSummary } from './summary.ts';
 import { formatLessonStates } from './lesson-states.ts';
 import { validateContent } from './validate.ts';
+import { formatReady } from './ready.ts';
+import { formatReport } from './verification-report.ts';
 
 const repoRoot = resolve(fileURLToPath(import.meta.url), '../../../..');
 
@@ -38,22 +40,24 @@ function main(argv: string[]): number {
     console.error(`Content folder not found: ${root}`);
     return 2;
   }
-  const { errors, warnings, filesChecked, summary, lessons, baseCommit } = validateContent({
+  const result = validateContent({
     root,
     schemaDir: resolve(repoRoot, 'content', 'schema', 'v1'),
     base,
     repoDir: root === resolve(repoRoot, 'content') ? repoRoot : root,
   });
+  const { errors, warnings, filesChecked, summary, lessons, baseCommit } = result;
   for (const w of warnings) console.error(`warning: ${formatError(w)}`);
   for (const e of errors) console.error(formatError(e));
   const line = `Checked ${filesChecked} content file(s): ${errors.length} error(s), ${warnings.length} warning(s).`;
   const notice =
     baseCommit === undefined
-      ? 'Notice: the rules that compare with a base commit are skipped. To run them, add --base <git ref>.'
+      ? 'Notice: the rules that compare with a base commit are skipped, and the verification report is not printed. To run them, add --base <git ref>.'
       : `Base rules compared with commit ${baseCommit}.`;
   const text = `${formatSummary(summary)}
 ${formatLessonStates(lessons)}
-${line}
+${formatReady(result.ready)}
+${result.verification ? `${formatReport(result.verification)}\n` : ''}${line}
 ${notice}`;
   if (errors.length > 0) {
     console.error(text);

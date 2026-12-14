@@ -89,6 +89,15 @@ describe('class 1: one batch number in two files', () => {
     assert.ok(
       result.warnings.some((w) => /repair of a duplicate: batch 3 is now 4/.test(w.problem)),
     );
+    assert.deepEqual(result.verification?.anomalies, [
+      [`repair: ${path(SECOND)}: **Batch:** 3 -> 4`],
+      [`repair: ${path(SECOND)}: row B3-02 -> B4-02`],
+    ]);
+  });
+
+  test('a renamed answered row is not an answer that the change fills', () => {
+    const setup = twoBatches([['B3-01', '']], [['B3-02', 'yes']]);
+    assert.deepEqual(compare(renumber(SECOND), setup).verification?.answers, []);
   });
 
   test('an answered row of the repaired file keeps its other cells', () => {
@@ -459,6 +468,13 @@ describe('a repair and the questions of a record (change rule 10)', () => {
     assert.deepEqual(result.repairs?.evidence, [
       { file: FILES.bava, id: 'te-bava', batch: FIRST, item: 'B3-01' },
     ]);
+    const report = (result.verification?.anomalies ?? []).map((entry) => entry.join('\n'));
+    for (const line of [
+      `repair: te-bava (${FILES.bava}) has "B4-01" in questions; check the row`,
+      `repair: te-bava (${FILES.bava}) cites the old ID B3-01 of batch ${FIRST}; check the file`,
+    ]) {
+      assert.ok(report.includes(line), report.join('\n'));
+    }
   });
 
   test('a group ID follows its renumbered rows', () => {
@@ -517,7 +533,12 @@ describe('the open-row conflict of audio rows', () => {
   test('a "-" in each answer cell of every open row of one file is accepted and returned', () => {
     const result = compare((head) => fill(head, skip), conflict);
     assert.deepEqual(result.errorLines, []);
-    assert.deepEqual(result.repairs?.skippedAudio, [path(OTHER)]);
+    const rows = [1, 2, 3, 4, 5, 6].map((n) => `A2-00${n}`);
+    assert.deepEqual(result.repairs?.skippedAudio, [{ file: path(OTHER), rows }]);
+    assert.deepEqual(result.verification?.anomalies, [
+      [`open audio rows filled with "-": ${path(OTHER)}: rows ${rows.join(', ')}`],
+    ]);
+    assert.equal(result.verification?.answers.length, 6);
   });
 
   test('the conflict stays an error without the fill, and a partial fill fails', () => {

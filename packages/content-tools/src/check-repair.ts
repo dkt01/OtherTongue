@@ -25,8 +25,8 @@ export interface RepairReport {
   questions: { file: string; id: string; question: string }[];
   /** Each evidence item of the head that cites an old ID. */
   evidence: { file: string; id: string; batch: string; item: string }[];
-  /** Each audio batch file whose open rows the change filled with `-`. */
-  skippedAudio: string[];
+  /** Each audio batch file whose open rows the change filled with `-`, and those rows. */
+  skippedAudio: { file: string; rows: string[] }[];
 }
 
 export interface Repairs {

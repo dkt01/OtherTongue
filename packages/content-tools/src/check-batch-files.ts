@@ -20,20 +20,20 @@ const SHORT_ID = /^[A-Z][0-9]{1,2}[a-z]?$/;
 /** Header lines of a text batch file that do not change once they are in the base (rule 1). */
 const FROZEN_LINES = ['Batch', 'Reviewer'];
 
-interface Table {
+export interface Table {
   header: string[];
   /** The question columns: those whose header has the whole word "your" (rule 3). */
   answerCols: number[];
   rows: string[][];
 }
 
-interface Parsed {
+export interface Parsed {
   lines: Map<string, string>;
   tables: Table[];
 }
 
 /** Not `parseBatch`: this parser keeps the tables and the header lines, which the compare needs. */
-function parse(text: string): Parsed {
+export function parseBatchTables(text: string): Parsed {
   const lines = text.split(/\r?\n/);
   const first = lines.findIndex((l) => l.trimStart().startsWith('|'));
   const lineValues = new Map<string, string>();
@@ -245,10 +245,20 @@ export function checkBatchFiles(
       report.error(rel, name, '', 'a batch file of the base is not deleted (batch file rule 5)');
       continue;
     }
-    compare(name, rel, parse(text), parse(readFileSync(join(root, rel), 'utf8')));
+    compare(
+      name,
+      rel,
+      parseBatchTables(text),
+      parseBatchTables(readFileSync(join(root, rel), 'utf8')),
+    );
   }
   for (const [name, file] of head.files) {
     if (base.batchTexts.has(name) || isAudio(file.batch)) continue;
-    compare(name, file.rel, undefined, parse(readFileSync(join(root, file.rel), 'utf8')));
+    compare(
+      name,
+      file.rel,
+      undefined,
+      parseBatchTables(readFileSync(join(root, file.rel), 'utf8')),
+    );
   }
 }

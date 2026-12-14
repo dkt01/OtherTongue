@@ -1,11 +1,11 @@
 import {
   foldLeadingPrefix,
-  hasProvisionalPrefix,
   normalFormProblems,
   parsePath,
   sexProblems,
 } from '@othertongue/lang-te/kinpath';
 import type { Step } from '@othertongue/lang-te/kinpath';
+import { nativeGaps } from './check-verification.ts';
 import type { Corpus, KinRule } from './records.ts';
 import type { Report } from './report.ts';
 
@@ -25,6 +25,8 @@ export function checkKin(corpus: Corpus, r: Report): void {
   for (const { file, rec } of corpus.kinRules) {
     const id = rec.id;
     const live = rec.superseded_by === undefined;
+    const gaps = nativeGaps(rec, corpus);
+    const provisional = new Set(gaps.flatMap((g) => (g.rule === 'provisional' ? [g.index] : [])));
     rec.paths.forEach((path, i) => {
       const field = `paths[${i}]`;
       const parsed = parsePath(path);
@@ -48,7 +50,7 @@ export function checkKin(corpus: Corpus, r: Report): void {
           `"${path}" (${implied}) contradicts rel_age_to_speaker "${rec.rel_age_to_speaker}"`,
         );
       }
-      if (hasProvisionalPrefix(steps)) {
+      if (provisional.has(i)) {
         if (rec.verification.state === 'native-verified') {
           r.error(
             file,
@@ -93,17 +95,16 @@ export function checkKin(corpus: Corpus, r: Report): void {
     // Native-verified rule 9: every term lexeme is native-verified too. A superseded rule is
     // frozen and keeps its state (change rule 12), so a later change of a term cannot lower it.
     if (v.state === 'native-verified' && rec.superseded_by === undefined) {
-      rec.terms.forEach((t, i) => {
-        const lex = corpus.lexemeById.get(t.id);
-        if (lex && lex.rec.verification.state !== 'native-verified') {
-          r.error(
-            file,
-            id,
-            `terms[${i}].id`,
-            `"${t.id}" is ${lex.rec.verification.state}; the terms of a native-verified rule must be native-verified`,
-          );
-        }
-      });
+      for (const gap of gaps) {
+        // `checkRefs` reports a missing term.
+        if (gap.rule !== 'term' || gap.state === 'missing') continue;
+        r.error(
+          file,
+          id,
+          `terms[${gap.index}].id`,
+          `"${gap.id}" is ${gap.state}; the terms of a native-verified rule must be native-verified`,
+        );
+      }
     }
   }
 
