@@ -36,6 +36,13 @@ describe('accountScreen', () => {
     expect(shown).toEqual(['signIn', 'recover', 'forgot', null, null]);
   });
 
+  // /review is online only, and it comes back after the sign-in: the address does not change.
+  it('asks for a sign-in at /review, signed out or with an ended session', () => {
+    expect(accountScreen('/review', 'signedOut', false)).toBe('signIn');
+    expect(accountScreen('/review', 'signedIn', true)).toBe('signIn');
+    expect(accountScreen('/review', 'signedIn', false)).toBeNull();
+  });
+
   it('knows the paths of the forms', () => {
     expect(isAccountPath('/recover')).toBe(true);
     expect(isAccountPath('/settings')).toBe(false);

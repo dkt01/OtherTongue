@@ -1,5 +1,12 @@
 /** Which account form takes the place of the page. */
-import { FORGOT_PATH, RECOVER_PATH, RESET_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from '../path/routes';
+import {
+  FORGOT_PATH,
+  isReviewPath,
+  RECOVER_PATH,
+  RESET_PATH,
+  SIGN_IN_PATH,
+  SIGN_UP_PATH,
+} from '../path/routes';
 import type { Status } from './auth.svelte';
 import type { Screen } from './messages';
 
@@ -22,6 +29,8 @@ export function accountScreen(path: string, status: Status, expired: boolean): S
   const page = isAccountPath(path) ? PAGES[path]! : null;
   if (page === 'reset' || page === 'forgot') return page;
   if (status === 'signedOut') return page ?? 'signIn';
+  // /review works only online, so it asks for the sign-in on the spot, and shows again after it.
+  if (expired && isReviewPath(path)) return 'signIn';
   // A person whose session ended signs in again, or first gets a new password.
   return expired && page !== 'signUp' ? page : null;
 }

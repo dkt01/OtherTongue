@@ -18,6 +18,9 @@ export function parseHomePath(pathname: string): HomeRoute {
 export const SIGN_IN_PATH = '/sign-in';
 export const SIGN_UP_PATH = '/sign-up';
 export const SETTINGS_PATH = '/settings';
+/** The review portal (docs/specs/review-portal.md section 8). */
+export const REVIEW_PATH = '/review';
+export const isReviewPath = (path: string) => path === REVIEW_PATH || path === `${REVIEW_PATH}/`;
 /** A new password with a recovery code. */
 export const RECOVER_PATH = '/recover';
 /** Ask for a reset email. */

@@ -13,6 +13,7 @@
   import Home from './lib/path/Home.svelte';
   import {
     homePath,
+    isReviewPath,
     lessonPath,
     parseHomePath,
     RESET_PATH,
@@ -21,6 +22,7 @@
     type HomeRoute,
     type Tab,
   } from './lib/path/routes';
+  import ReviewLoadError from './lib/review/ReviewLoadError.svelte';
   import SettingsScreen from './lib/settings/SettingsScreen.svelte';
 
   const LESSON_PATH = /^\/lesson\/([a-z0-9-]{1,64})\/?$/;
@@ -148,7 +150,7 @@
     // A second mailed link in the same tab changes only the fragment.
     resetToken = tokenFromAddress() ?? resetToken;
     path = location.pathname;
-    if (path === SETTINGS_PATH || isAccountPath(path)) {
+    if (path === SETTINGS_PATH || isAccountPath(path) || isReviewPath(path)) {
       returned = true;
       lessonId = null;
       return;
@@ -202,6 +204,15 @@
     ontab={openTab}
     onsignout={() => (returned = true)}
   />
+{:else if isReviewPath(path)}
+  <!-- The review portal is online only. A learner never downloads it. -->
+  {#await import('./lib/review/ReviewPage.svelte')}
+    <main class="fallback"><p role="status">Loading…</p></main>
+  {:then { default: ReviewPage }}
+    <ReviewPage focusOnShow={returned} />
+  {:catch}
+    <ReviewLoadError />
+  {/await}
 {:else if lessonId}
   <!-- The player, the engine and the Telugu answer rules load only for a lesson. -->
   {#key lessonId}
