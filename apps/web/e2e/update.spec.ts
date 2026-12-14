@@ -11,6 +11,7 @@ import { buildSecondRelease, MARK, serveReleases } from './lib/releases';
 import { waitForServiceWorker } from './lib/service-worker';
 import { signedIn } from './lib/signed-in';
 import { fakeSpeech } from './lib/speech';
+import { BUILD_TIMEOUT_MS } from './lib/timeouts';
 
 type Site = Awaited<ReturnType<typeof serveReleases>>;
 
@@ -23,7 +24,7 @@ const test = base.extend<{ site: Site }, { secondRelease: string }>({
       await use(folder);
       await rm(folder, { recursive: true, force: true });
     },
-    { scope: 'worker', timeout: 120_000 },
+    { scope: 'worker', timeout: BUILD_TIMEOUT_MS },
   ],
   // Each test has its own origin, so it starts with release 1 and no service worker.
   site: async ({ secondRelease }, use) => {
@@ -129,7 +130,7 @@ test('"Reload" right after the app starts loads the new version, with no settle'
   // This test does not force the stall, so it may not reach the fallback; the unit tests do.
   const start = Date.now();
   await reload(page).click();
-  await expect.poll(() => isNewVersion(page).catch(() => false), { timeout: 8000 }).toBe(true);
+  await expect.poll(() => isNewVersion(page).catch(() => false)).toBe(true);
   console.log(`update-timing: new version after ${Date.now() - start} ms`);
   await expect(h1(page)).toBeVisible();
 });
