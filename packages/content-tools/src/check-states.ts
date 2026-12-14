@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { changedAspects } from './aspects.ts';
 import type { Corpus, Reopened, Verification } from './records.ts';
 import type { Report } from './report.ts';
+import { compareIds } from './sort.ts';
 
 type Json = Record<string, unknown>;
 
@@ -37,6 +38,10 @@ const formsOf = (record: Json): Item[] =>
 
 export const verificationOf = (record: Json | undefined): Partial<Verification> =>
   (record?.verification ?? {}) as Partial<Verification>;
+
+/** A `reopened` item as the report and the warnings show it. */
+export const reopenedText = ({ aspect, targets, revision }: Reopened): string =>
+  `${aspect}${targets ? ` for ${[...targets].sort(compareIds).join(', ')}` : ''}, revision ${revision}`;
 
 /** The `reopened` items of the head that the base does not have. */
 export function addedReopened(rec: Versioned, base: Json): Reopened[] {

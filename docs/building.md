@@ -812,7 +812,7 @@ A real promotion has one line in list 5 for each required aspect and target.
 | 2. Answer cells filled | Each answer cell that the change fills, also in audio batch files: the file, the row ID, the other cells of the row and the answer. |
 | 3. Evidence added | Each new evidence item, grouped by batch row. The question and the answer print once. Then each record with `covers` and `targets`. |
 | 4. Reopened items added | Each new `reopened` item: record, aspect, targets and revision. |
-| 5. Promotions | Each record that becomes `native-verified`, also after a re-promotion: `reviewer`, `promoted_by`, and the evidence item that covers each required aspect and target. Of several such items, it names the newest one. For a re-promotion, also the lines of [Git history](#git-history). |
+| 5. Promotions | Each record that becomes `native-verified`, also after a re-promotion: `reviewer`, `promoted_by`, and the evidence item that covers each required aspect and target. Of several such items, it names the newest one. For a re-promotion, it also shows the items of [Git history](#git-history). |
 | 6. Question IDs removed | Each ID that leaves `questions`: batch, spec and `pending-*`. A deleted record loses all of its IDs. |
 
 List 1 has these lines, in this order:
@@ -837,10 +837,12 @@ List 1 has these lines, in this order:
 
 Two items read the history of the base commit. "Older" and "newer" are positions on its first-parent history.
 
-- **Warning of question H13.** A new evidence item cites a row. The base has a `reopened` item for an aspect (and target) that the evidence covers. The commit that made the row answered is older than the commit that added that item. Then the old answer can be about old text. The warning is a `warning:` line in list 1. It does not fail the run. A `reopened` item that the same change adds does not count, so a correction in one pull request gives no warning.
-- **Re-promotion.** A record becomes `native-verified` again. List 5 also names the commit where it was last `native-verified`, and then each `evidence` and `reopened` item added since that commit.
+- **Warning of question H13.** A new evidence item cites a row. The base has a `reopened` item for an aspect (and target) that the evidence covers. The commit that filled the answer of the row is older than the commit that added that item. Then the old answer can be about old text. The warning is a `warning:` line in list 1. It does not fail the run. A `reopened` item that the same change adds does not count, so a correction in one pull request gives no warning.
+- **Re-promotion.** A record becomes `native-verified` again. List 5 also names the last commit that changed it while it was `native-verified`, and then each `evidence` and `reopened` item added since that commit.
 
-A shallow checkout has no complete history. There the run skips both items, and the report starts with a `Notice:` line that says so. To fix a shallow clone, run `git fetch --unshallow`. The CI job `content` needs `fetch-depth: 0` in its checkout step for these items.
+The run reads each file by its current path and each row by its current ID, so after a rename of a record file or a row ID the warning can be missing or wrong, and list 5 can omit these items (bead OtherTongue-i3w.63).
+
+A shallow checkout has no complete history. There the run skips both items, and a `Notice:` line under the report title says so. To fix a shallow clone, run `git fetch --unshallow`. The CI job `Content (schema, validate)` needs `fetch-depth: 0` in its checkout step for these items.
 
 #### Ready for native-verified
 

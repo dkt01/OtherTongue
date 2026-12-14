@@ -10,14 +10,14 @@ import { isNewEvidence } from './check-added.ts';
 import type { RecordChange } from './check-changes.ts';
 import { rowKey } from './check-questions.ts';
 import type { RepairReport } from './check-repair.ts';
-import { addedReopened, verificationOf } from './check-states.ts';
+import { addedReopened, reopenedText, verificationOf } from './check-states.ts';
 import { coveringEvidence, requiredCoverage } from './check-verification.ts';
 import type { Verified } from './check-verification.ts';
 import { escapeControl, formatError } from './errors.ts';
 import type { ContentError } from './errors.ts';
 import { lastVerified } from './history.ts';
 import type { History } from './history.ts';
-import type { Evidence, Reopened } from './records.ts';
+import type { Evidence } from './records.ts';
 import { filledRows, headRows, rowText } from './report-rows.ts';
 import type { ReportRow } from './report-rows.ts';
 import { compareIds } from './sort.ts';
@@ -37,7 +37,7 @@ export interface VerificationReport {
   /** Record files that failed the checks on each file. No list covers them. */
   unchecked: number;
   /** True in a shallow checkout: the checks that read the git history did not run. */
-  noHistory: boolean;
+  shallow: boolean;
 }
 
 const strings = (value: unknown): string[] =>
@@ -161,9 +161,6 @@ function evidenceEntries(changes: RecordChange[], rows: ReportRow[]): Entry[] {
     });
 }
 
-const reopenedText = ({ aspect, targets, revision }: Reopened): string =>
-  `${aspect}${targets ? ` for ${sorted(targets).join(', ')}` : ''}, revision ${revision}`;
-
 const coversText = ({ covers, targets }: Evidence): string =>
   `covers ${sorted(covers).join(', ') || '(none)'}; targets ${sorted(targets ?? []).join(', ') || '(none)'}`;
 
@@ -275,7 +272,7 @@ export function buildReport(input: ReportInput): VerificationReport {
     promotions: each((change) => promotionEntries(change, input)),
     removedQuestions: removedQuestionEntries(changes, base, input.headFiles),
     unchecked: input.unchecked,
-    noHistory: input.history === undefined,
+    shallow: input.history === undefined,
   };
 }
 
@@ -286,9 +283,9 @@ export function formatReport(report: VerificationReport): string {
       `Not complete: ${report.unchecked} record(s) failed the checks on each file and are not in these lists.`,
     );
   }
-  if (report.noHistory) {
+  if (report.shallow) {
     out.push(
-      'Notice: this is a shallow checkout, so the git-history warning (H13) and the history of a re-promotion are skipped. To run them, fetch the full history (git fetch --unshallow).',
+      'Notice: this shallow checkout has no complete history, so the run skips the git-history warning (H13) and the history of a re-promotion. To run them, fetch the full history (git fetch --unshallow).',
     );
   }
   const list = (title: string, entries: Entry[]) => {

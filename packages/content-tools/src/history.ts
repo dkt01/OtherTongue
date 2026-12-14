@@ -3,16 +3,14 @@
  * of question H13 and, for a re-promotion, the last `native-verified` version of a record. "Before"
  * and "after" are positions on the first-parent history of the base.
  */
-import { relative, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { git, parseJson, readBlobs } from './base.ts';
+import { git, parseJson, readBlobs, repoPath } from './base.ts';
 import type { BaseTree } from './base.ts';
 import { parseBatch } from './batches.ts';
 import { isNewEvidence } from './check-added.ts';
 import type { RecordChange } from './check-changes.ts';
-import { verificationOf } from './check-states.ts';
+import { reopenedText, verificationOf } from './check-states.ts';
 import { migrateRecord } from './migrate.ts';
-import type { Reopened } from './records.ts';
 import type { Report } from './report.ts';
 
 type Json = Record<string, unknown>;
@@ -34,11 +32,14 @@ export interface History {
 /**
  * The first-parent history of the content folder `root` up to `commit`. Undefined in a shallow
  * checkout, where the history is not complete.
+ *
+ * Known gap (bead OtherTongue-i3w.63): the history is read by the current file path and row ID, so
+ * it starts again at the commit that renames a record file or a row ID.
  */
 export function readHistory(commit: string, root: string, cwd: string): History | undefined {
   const lines = (args: string[]) => git(cwd, args).toString('utf8').split('\n');
   if (lines(['rev-parse', '--is-shallow-repository'])[0] === 'true') return undefined;
-  const prefix = relative(cwd, root).split(sep).join('/') || '.';
+  const prefix = repoPath(root, cwd) || '.';
   let ages: Map<string, number> | undefined;
   const cache = new Map<string, Version[]>();
   return {
@@ -64,7 +65,8 @@ export function readHistory(commit: string, root: string, cwd: string): History 
       let next = 0;
       found = changes.map(({ commit: hash, oid }) => ({
         commit: hash,
-        age: ages?.get(hash) ?? 0,
+        // Each commit of a first-parent `log` is in the first-parent `rev-list`.
+        age: ages?.get(hash) as number,
         text: deleted(oid) ? undefined : texts[next++],
       }));
       cache.set(path, found);
@@ -92,8 +94,13 @@ function recordOf(text: string, schema: unknown, migrationsDir?: string): Json |
     return undefined;
   }
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return undefined;
-  const migrated = migrateRecord(data as Json, schema, migrationsDir);
-  return 'record' in migrated ? migrated.record : undefined;
+  try {
+    const migrated = migrateRecord(data as Json, schema, migrationsDir);
+    return 'record' in migrated ? migrated.record : undefined;
+  } catch {
+    // These checks only warn. A script that fails on an old version does not fail the run.
+    return undefined;
+  }
 }
 
 /** The newest version of the record that was `native-verified`, or undefined if there is none. */
@@ -109,9 +116,6 @@ export function lastVerified(
   }
   return undefined;
 }
-
-const reopenedName = ({ aspect, targets, revision }: Reopened) =>
-  `${aspect}${targets ? ` for ${targets.join(', ')}` : ''} (revision ${revision})`;
 
 /**
  * Question H13: warn when new evidence cites a row that was answered before a `reopened` item of
@@ -137,8 +141,6 @@ export function checkOldAnswers(
           (!x.targets || x.targets.some((target) => e.targets?.includes(target))),
       );
       if (covered.length === 0) return;
-      // ponytail: a row ID that the repair of a duplicate renamed counts from the repair commit,
-      // so that row can miss the warning. Follow the old ID if this happens.
       const rel = `review/${e.batch}.md`;
       const answered = since(
         history.versions(rel),
@@ -158,7 +160,7 @@ export function checkOldAnswers(
         file,
         rec.id,
         `verification.evidence[${i}]`,
-        `row ${e.item} of batch ${e.batch} was answered before the record was reopened for ${later.map(reopenedName).join(' and ')}; check that the old answer is about the current text (H13)`,
+        `the reviewer answered row ${e.item} of batch ${e.batch} before a change reopened the record for ${later.map(reopenedText).join(' and ')}; check that the old answer is about the current text (H13)`,
       );
     });
   }

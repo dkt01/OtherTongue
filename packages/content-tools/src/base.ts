@@ -33,6 +33,10 @@ export function git(cwd: string, args: string[], input?: string): Buffer {
   });
 }
 
+/** `root` as git names it from the working folder `cwd`. Empty if they are the same folder. */
+export const repoPath = (root: string, cwd: string): string =>
+  relative(cwd, root).split(sep).join('/');
+
 /** The commit that `ref` names. Throws if git cannot read it. */
 function resolveCommit(ref: string, cwd: string): string {
   const fail = (why: string, cause?: unknown) =>
@@ -97,7 +101,7 @@ export function parseJson(text: string): unknown {
  */
 export function readBase(ref: string, root: string, cwd: string = root): BaseTree {
   const commit = resolveCommit(ref, cwd);
-  const prefix = relative(cwd, root).split(sep).join('/');
+  const prefix = repoPath(root, cwd);
   const listing = git(cwd, ['ls-tree', '-r', '-z', commit, '--', prefix || '.']).toString('utf8');
   const wanted: { path: string; oid: string }[] = [];
   for (const line of listing.split('\0')) {

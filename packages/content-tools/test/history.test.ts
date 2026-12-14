@@ -29,11 +29,12 @@ const batch = (tree: Tree, answer: string) =>
 const verification = (record: Json) =>
   record.verification as { evidence: Json[]; reopened: Json[] } & Json;
 
-const evidence = (revision: number): Json => ({
+const evidence = (revision: number, covers = ['meaning'], targets?: string[]): Json => ({
   batch: '2026-12-09-batch3',
   item: 'B3-01',
   reviewer: 'ns-1',
-  covers: ['meaning'],
+  covers,
+  ...(targets && { targets }),
   revision,
 });
 
@@ -69,12 +70,13 @@ function validate({ repo, tree }: { repo: string; tree: Tree }, edit: Step) {
   return run(repo);
 }
 
-function run(repo: string) {
+function run(repo: string, migrationsDir?: string) {
   const result = validateContent({
     root: join(repo, 'content'),
     gitDir: repo,
     base: 'HEAD',
     schemaDir,
+    migrationsDir,
   });
   assert.deepEqual(result.errors, []);
   const report = result.verification!;
@@ -92,7 +94,7 @@ describe('the warning of question H13', () => {
   test('a row answered before the reopened item of the base gives a warning', () => {
     const result = validate(history(unanswered, answered, correct), cite);
     assert.deepEqual(result.warnings, [
-      'row B3-01 of batch 2026-12-09-batch3 was answered before the record was reopened for meaning (revision 2); check that the old answer is about the current text (H13)',
+      'the reviewer answered row B3-01 of batch 2026-12-09-batch3 before a change reopened the record for meaning, revision 2; check that the old answer is about the current text (H13)',
     ]);
     assert.match(result.text, /1\. Anomalies.*\n(.*\n)*? {2}- warning: .*te-bava.*\(H13\)/);
   });
@@ -108,6 +110,49 @@ describe('the warning of question H13', () => {
   test('a row answered after the reopened item gives no warning', () => {
     const result = validate(history(unanswered, correct, answered), cite);
     assert.deepEqual(result.warnings, []);
+  });
+
+  describe('a reopened item of one target', () => {
+    const reopenPlural: Step = (tree) => {
+      const kannu = rec(tree, FILES.kannu);
+      kannu.revision = 2;
+      verification(kannu).reopened.push({
+        aspect: 'romanization',
+        targets: ['te-kannu-plural'],
+        revision: 2,
+      });
+    };
+    const warnings = (covers: string, target?: string) =>
+      validate(history(unanswered, answered, reopenPlural), (head) => {
+        const item = evidence(2, [covers], target ? [target] : undefined);
+        verification(rec(head, FILES.kannu)).evidence.push(item);
+      }).warnings;
+
+    test('evidence for that aspect and target gives a warning', () => {
+      const found = warnings('romanization', 'te-kannu-plural');
+      assert.equal(found.length, 1);
+      assert.match(found[0] ?? '', /for romanization for te-kannu-plural, revision 2;/);
+    });
+
+    test('evidence for another target gives no warning', () => {
+      assert.deepEqual(warnings('romanization', 'te-kannu'), []);
+    });
+
+    test('evidence for another aspect gives no warning', () => {
+      assert.deepEqual(warnings('meaning'), []);
+    });
+  });
+
+  test('a row answered on a side branch and merged before the reopened item gives a warning', () => {
+    const { repo, tree } = history(unanswered);
+    git(repo, 'checkout', '-q', '-b', 'side');
+    answered(tree);
+    commitContent(repo, tree);
+    git(repo, 'checkout', '-q', '-');
+    git(repo, 'merge', '-q', '--no-ff', '-m', 'merge', 'side');
+    correct(tree);
+    commitContent(repo, tree);
+    assert.equal(validate({ repo, tree }, cite).warnings.length, 1);
   });
 
   test('a merge counts where it joins the first-parent history', () => {
@@ -135,7 +180,7 @@ describe('the warning of question H13', () => {
     writeFileSync(join(clone, 'content', FILES.bava), JSON.stringify(head.get(FILES.bava)));
     const result = run(clone);
     assert.deepEqual(result.warnings, []);
-    assert.match(result.text, /^Notice: this is a shallow checkout/m);
+    assert.match(result.text, /^Notice: this shallow checkout has no complete history/m);
   });
 });
 
@@ -166,13 +211,41 @@ describe('list 5 of a re-promotion', () => {
   const promotion = (result: ReturnType<typeof run>) => result.report.promotions[0] ?? [];
 
   test('it lists the items added since the record was last native-verified', () => {
-    const lines = promotion(validate(history(verified, demote, reverify), promote));
+    const past = history(verified, demote, reverify);
+    const commit = String(git(past.repo, 'rev-parse', 'HEAD~2')).slice(0, 12);
+    const lines = promotion(validate(past, promote));
     const at = lines.findIndex((line) => line.startsWith('added since'));
-    assert.match(lines[at] ?? '', /last native-verified \(commit [0-9a-f]{12}\):$/);
+    assert.equal(lines[at], `added since it was last native-verified (commit ${commit}):`);
     assert.deepEqual(lines.slice(at + 1), [
       '  evidence: batch 2026-12-09-batch3 row B3-01: covers meaning; targets (none)',
       '  reopened: meaning, revision 2',
     ]);
+  });
+
+  test('a migration script that fails on an old version does not fail the run', () => {
+    const migrationsDir = tempFolder();
+    writeFileSync(
+      join(migrationsDir, '0000-to-0001.ts'),
+      `export function migrate() {
+  throw new Error('this script cannot read the old record');
+}
+`,
+    );
+    const old: Step = (tree) => {
+      verified(tree);
+      rec(tree, FILES.kannu).schema_version = 0;
+    };
+    const current: Step = (tree) => {
+      rec(tree, FILES.kannu).schema_version = 1;
+      demote(tree);
+    };
+    const { repo, tree } = history(old, current, reverify);
+    const head = structuredClone(tree);
+    promote(head);
+    writeContent(repo, head);
+    const lines = promotion(run(repo, migrationsDir));
+    assert.ok(lines.length > 1);
+    assert.ok(!lines.some((line) => line.startsWith('added since')));
   });
 
   test('a first promotion has no such lines', () => {
