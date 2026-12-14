@@ -1,7 +1,7 @@
 /** The words for each failure of the account forms (design/OtherTongue-uei.42). */
 import type { Failure } from './api';
 
-export type Screen = 'signIn' | 'signUp' | 'recover' | 'forgot' | 'reset';
+export type Screen = 'signIn' | 'signUp' | 'recover' | 'forgot' | 'reset' | 'email' | 'verify';
 export type Field = 'invite_code' | 'username' | 'password' | 'email' | 'code' | 'identifier';
 
 export interface FormError {
@@ -24,7 +24,11 @@ const FIELD_ERRORS: Record<string, [Field, string]> = {
       'them. Some names are reserved. If the app does not accept your name, choose another.',
   ],
   weak_password: ['password', 'Use 12 characters or more, and do not use a common password.'],
-  invalid_email: ['email', 'Check the email address.'],
+  invalid_email: [
+    'email',
+    'Check the email address. Only English letters, numbers and symbols work.',
+  ],
+  step_up_failed: ['password', 'That password is not correct. Check it and try again.'],
 };
 
 const TO_DO: Record<Screen, string> = {
@@ -33,6 +37,8 @@ const TO_DO: Record<Screen, string> = {
   recover: 'use a recovery code',
   forgot: 'ask for a reset email',
   reset: 'set a new password',
+  email: 'add or change your email address',
+  verify: 'verify your email address',
 };
 
 export const offlineText = (screen: Screen) =>
@@ -65,16 +71,28 @@ export function formError(
         return 'We could not sign you in with that username and password. Check both and try again.';
       case 'invalid_recovery':
         return 'We could not use that username and recovery code. Check both. Each code works once.';
-      case 'invalid_token':
-        return 'This link does not work. It was used, or it is older than 30 minutes. Ask for a new one.';
+      case 'invalid_token': {
+        const text =
+          'This link does not work. It was used, it is older than 30 minutes, or a newer email ' +
+          'replaced it.';
+        // The page of the verification link says what to do next: it depends on the sign-in.
+        return screen === 'verify' ? text : `${text} Ask for a new one.`;
+      }
       case 'email_unavailable':
-        return 'We cannot send email now. Use a recovery code instead.';
+        return screen === 'email'
+          ? 'We cannot send email now. Try again later.'
+          : 'We cannot send email now. Use a recovery code instead.';
+      case 'unauthenticated':
+        return 'Your session ended. Sign in again to continue.';
       case 'rate_limited':
         return `Too many tries. Wait ${failure.retryAfter ? waitText(failure.retryAfter) : 'a minute'}, then try again.`;
       case 'busy':
         return 'The server is busy. Try again in a moment.';
-      case 'update_required':
-        return 'Update needed. This version of the app is too old. Load the new version, then try again.';
+      case 'update_required': {
+        // A load of the new version drops the token of the link.
+        const then = screen === 'verify' ? 'open the link in your email again' : 'try again';
+        return `Update needed. This version of the app is too old. Load the new version, then ${then}.`;
+      }
       case 'network':
         return online
           ? 'We could not reach the server. Check your connection, then try again.'

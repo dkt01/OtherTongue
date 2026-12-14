@@ -178,7 +178,10 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     }
     // A session of another user is not a session of this one (ADR-0002, rule 3).
     expired = result.value.user_id !== asked.userId;
-    if (expired || result.value.username === asked.username) return;
+    if (expired) return;
+    // A verified address ends the notice. Only a sign-in shows it.
+    if (result.value.deletion_notice === false) deletionNotice = false;
+    if (result.value.username === asked.username) return;
     user = { userId: asked.userId, username: result.value.username };
     await users.saveUsername(asked.userId, result.value.username).catch(() => undefined);
   }
@@ -205,6 +208,12 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
       console.warn('auth: cannot read the current user', error);
       status = 'error';
     }
+  }
+
+  /** A mailed link verified an address: maybe of this user, also in another tab. */
+  async function emailVerified(): Promise<void> {
+    announce('session');
+    await refresh();
   }
 
   /** Makes the user of a session the current user of the device. `made`: by a sign-up. */
@@ -348,6 +357,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     /** A new password with the token of a mailed link. */
     resetPassword: (body: ResetConfirmRequest) => open(() => api.resetConfirm(body)),
     unsynced,
+    emailVerified,
     signOut,
     accountDeleted,
     dismissNotice: () => (deletionNotice = false),

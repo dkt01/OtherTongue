@@ -36,6 +36,8 @@ function setup(routes: Partial<AuthApi> = {}, { reload = () => {} } = {}) {
     resetRequest: vi.fn(async (): Promise<Result<true>> => failed('network')),
     resetConfirm: vi.fn(async (): Promise<Result<SessionInfo>> => failed('network')),
     logout: vi.fn(async (): Promise<Result<true>> => failed('network')),
+    setEmail: vi.fn(async (): Promise<Result<true>> => failed('network')),
+    verifyEmail: vi.fn(async (): Promise<Result<true>> => failed('network')),
   };
   Object.assign(api, routes);
   const announce = vi.fn();
@@ -561,5 +563,34 @@ describe('sign out', () => {
     await vi.advanceTimersByTimeAsync(RETRY_MS * 2 ** tries);
     await vi.waitFor(async () => expect((await readDevice()).pendingLogout).toBe(false));
     expect(logout).toHaveBeenCalledTimes(tries + 1);
+  });
+});
+
+describe('a verified email address', () => {
+  it('ends the deletion notice and tells the other tabs', async () => {
+    const { auth, api, announce } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    expect(auth.deletionNotice).toBe(true);
+
+    api.session.mockResolvedValue(ok({ ...ASHA, deletion_notice: false }));
+    await auth.emailVerified();
+    expect(auth.deletionNotice).toBe(false);
+    expect(announce).toHaveBeenLastCalledWith('session');
+  });
+
+  it('keeps the notice while the session says so, or with no answer', async () => {
+    const { auth, api } = setup({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    await auth.emailVerified();
+    api.session.mockResolvedValue(ok(ASHA));
+    await auth.emailVerified();
+    expect(auth.deletionNotice).toBe(true);
+  });
+
+  it('asks the server nothing with nobody signed in', async () => {
+    const { auth, api } = setup();
+    await auth.start();
+    await auth.emailVerified();
+    expect(api.session).not.toHaveBeenCalled();
   });
 });

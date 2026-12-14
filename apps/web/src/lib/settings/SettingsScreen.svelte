@@ -11,7 +11,7 @@
   import Masthead from '../path/Masthead.svelte';
   import '../path/path.css';
   import { plainClick } from '../path/plain-click';
-  import type { Tab } from '../path/routes';
+  import { EMAIL_PATH, type Tab } from '../path/routes';
   import Tabs from '../path/Tabs.svelte';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
@@ -118,6 +118,17 @@
               Signed in{name ? ' as ' : ''}<span lang={teluguLang(name)}>{name}</span>
             </strong>
           </span>
+        </div>
+        <div class="setting">
+          <span class="grow">
+            <strong>Email address</strong>
+            <span class="hint">
+              You need it to reset your password by email. The app does not show your address.
+            </span>
+          </span>
+          <a class="button" href={EMAIL_PATH} onclick={plainClick(() => onnavigate(EMAIL_PATH))}>
+            Add or change email
+          </a>
         </div>
         <div class="setting">
           <span class="grow">

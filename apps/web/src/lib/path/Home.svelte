@@ -22,7 +22,7 @@
   import { mainNext, scriptNext } from './next';
   import './path.css';
   import { plainClick } from './plain-click';
-  import type { HomeRoute, Tab } from './routes';
+  import { EMAIL_PATH, type HomeRoute, type Tab } from './routes';
   import Tabs from './Tabs.svelte';
   import UnitList from './UnitList.svelte';
   import {
@@ -41,6 +41,7 @@
     onback,
     onopen,
     onsettings,
+    onemail,
     focusOnShow = false,
   }: {
     route: HomeRoute;
@@ -49,6 +50,8 @@
     onback: () => void;
     onopen: (lessonId: string) => void;
     onsettings: () => void;
+    /** To the page that adds an email address. */
+    onemail: () => void;
     /** True when the learner comes back from a lesson. The first load moves no focus. */
     focusOnShow?: boolean;
   } = $props();
@@ -270,7 +273,10 @@
         <strong>Your account has no verified email address.</strong> We delete an account after 18 months
         with no sign-in. With a verified email address, we warn you first.
       </p>
-      <button type="button" class="button" onclick={closeNotice}>Not now</button>
+      <div class="notice-actions">
+        <a class="button" href={EMAIL_PATH} onclick={plainClick(onemail)}>Add email address</a>
+        <button type="button" class="button" onclick={closeNotice}>Not now</button>
+      </div>
     </div>
   {/if}
 {/snippet}

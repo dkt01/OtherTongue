@@ -117,6 +117,22 @@ describe('authApi', () => {
     expect(await requests[0]!.json()).toEqual({ username: 'Asha' });
   });
 
+  it('sends the address with the current password, and takes 202', async () => {
+    const requests = answer(() => new Response(null, { status: 202 }));
+    const body = { email: 'asha@example.test', current_password: 'pw' };
+    expect(await authApi.setEmail(body)).toEqual({ ok: true, value: true });
+    expect(new URL(requests[0]!.url).pathname).toBe('/api/v1/auth/email');
+    expect(await requests[0]!.json()).toEqual(body);
+  });
+
+  it('sends the token of a verification link, and takes 204', async () => {
+    const requests = answer(() => new Response(null, { status: 204 }));
+    expect(await authApi.verifyEmail('t')).toEqual({ ok: true, value: true });
+    expect(new URL(requests[0]!.url).pathname).toBe('/api/v1/auth/email/verify');
+    expect(requests[0]!.mode).toBe('cors');
+    expect(await requests[0]!.json()).toEqual({ token: 't' });
+  });
+
   it('takes 204 as a sign-out', async () => {
     answer(() => new Response(null, { status: 204 }));
     expect(await authApi.logout()).toEqual({ ok: true, value: true });
