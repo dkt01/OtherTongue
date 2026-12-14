@@ -124,7 +124,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ],
     [
       'Program log',
-      'The technical log of the app. It records sign-in and account events, the admin\'s work on question groups, each answer or comment that you save, and a line when we send you an email. A line can hold your user ID (a random code, not your name) or your code (for example "ns-1"). It holds no user name, email address or password. It holds no answer text and no comment text.',
+      'The technical log of the app. It records sign-in and account events and the admin\'s work on question groups. It also records each answer or comment that you save, and a line when we send you an email. A line can hold your user ID (random letters and numbers, not your name) or your reviewer code (for example "ns-1"). It holds no user name, email address or password. It holds no answer text and no comment text.',
     ],
     [
       'Database log',
@@ -224,7 +224,10 @@ export const PRIVACY_REST: readonly Block[] = [
       "Export files on the admin's computer",
       'The admin deletes them when the admin adds your answers to the content on GitHub. If the admin never adds your answers, the admin deletes the files 90 days after the admin collects your answers.',
     ],
-    ['Email links', '30 minutes.'],
+    [
+      'Email links',
+      'The link works for 30 minutes. If you use it, the system deletes it at once. If you do not use it, the system deletes the link and the address within an hour after it stops working.',
+    ],
     [
       'Security log',
       '90 days. The system deletes entries about sign-in, your account and your reviewer role after 90 days. The admin deletes entries about question groups and answers after 90 days. If you delete your account, each entry still stays for its 90 days. An entry about your account then has no link to you. An entry about question groups or answers can still hold your code.',

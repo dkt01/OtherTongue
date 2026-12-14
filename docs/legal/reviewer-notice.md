@@ -113,7 +113,7 @@ The Other Tongue project runs the portal. The admin of the project handles your 
 | Sessions | A sign-in session in a cookie. The server keeps when the session started, when you last used it, and how you signed in. The cookie has no tracking use. |
 | Device cookie | A cookie that marks your device. It lasts 30 days. |
 | Security log | A log of sign-in and account events, for the safety of the service. It also records the admin's work in the review portal. For example, the admin adds a question group, collects answers or deletes old answers. An entry can hold your code (for example "ns-1"). It holds no answer text and no comment text. |
-| Program log | The technical log of the app. It records sign-in and account events, the admin's work on question groups, each answer or comment that you save, and a line when we send you an email. A line can hold your user ID (a random code, not your name) or your code (for example "ns-1"). It holds no user name, email address or password. It holds no answer text and no comment text. |
+| Program log | The technical log of the app. It records sign-in and account events and the admin's work on question groups. It also records each answer or comment that you save, and a line when we send you an email. A line can hold your user ID (random letters and numbers, not your name) or your reviewer code (for example "ns-1"). It holds no user name, email address or password. It holds no answer text and no comment text. |
 | Database log | The technical log of errors in the database. Some error lines can hold a user name, an email address or your user ID. For example, someone signs up with a user name that is already in use. The log can then hold that name. |
 | Email links | One-time links in the emails that we send you. The server keeps a scrambled form of each link and the address it went to. |
 | Proxy log | The server that receives your requests keeps a log of requests. The log holds details such as the IP address, the time, the page requested and your browser. It holds no request body and no cookie. It keeps the log for at most 14 days ([ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md)). |
@@ -156,7 +156,7 @@ The portal keeps no analytics and no advertising data. It does not use the answe
 | Device cookie | 30 days. |
 | Export record in the portal | The admin deletes it with the archived answers. |
 | Export files on the admin's computer | The admin deletes them when the admin adds your answers to the content on GitHub. If the admin never adds your answers, the admin deletes the files 90 days after the admin collects your answers. |
-| Email links | 30 minutes ([ADR-0004](../adr/0004-authentication-and-sessions.md)). |
+| Email links | The link works for 30 minutes ([ADR-0004](../adr/0004-authentication-and-sessions.md)). If you use it, the system deletes it at once. If you do not use it, the system deletes the link and the address within an hour after it stops working. |
 | Security log | 90 days. The system deletes entries about sign-in, your account and your reviewer role after 90 days. The admin deletes entries about question groups and answers after 90 days. If you delete your account, each entry still stays for its 90 days. An entry about your account then has no link to you. An entry about question groups or answers can still hold your code. |
 | Program log and database log | There is no fixed time. The oldest lines are deleted when a log reaches its size limit. A line can stay after the admin deletes your account. |
 | Proxy log | At most 14 days. |

@@ -112,7 +112,7 @@ Progress from before you had an account does not move to your account. Your prog
 - **Invite use:** as long as the account.
 - **Sessions:** a session ends after 30 days with no use. It always ends 90 days after you sign in.
 - **Device cookie:** 30 days.
-- **Email links:** 30 minutes.
+- **Email links:** the link works for 30 minutes. If you use it, the system deletes it at once. If you do not use it, the system deletes the link and the address within an hour after it stops working.
 - **Security log:** 90 days. If the admin deletes your account, each entry still stays for its 90 days. It then has no link to you.
 - **Program log and database log:** there is no fixed time. The oldest lines are deleted when a log reaches its size limit. A line can stay after the admin deletes your account.
 - **Problem reports:** until the project deletes them. You can ask the admin to delete a report. Copies that other people made can stay.
@@ -147,7 +147,7 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | Progress event fields | `..._user_events.up.sql`; [sync spec](../specs/sync.md) section 2; [progress spec](../specs/progress.md) section 1 (rule 2, no free text) and section 2 (also `onboarding.done` and `feature.unlocked`) | Device log: yes. Server: see "Not built yet", items 1 and 2 |
 | Session fields; no browser summary | `..._sessions.up.sql`; [auth spec](../specs/auth.md) section 4.2 and question S3 | Yes |
 | Device cookie, 30 days, sign-in protection | [auth spec](../specs/auth.md) sections 4.2, 7.1; `apps/api/src/auth/rate_limits.rs` (known-device cap) | Yes |
-| Email links, 30 minutes, address kept | `..._email_tokens.up.sql`; [auth spec](../specs/auth.md) sections 4.4, 4.5 | Yes |
+| Email links, 30 minutes, address kept; a used link deleted at once, an unused one by the hourly cleanup | `..._email_tokens.up.sql`; `apps/api/src/auth/email_token.rs` (`take`); `apps/api/src/auth/session.rs` (`cleanup`, `CLEANUP_EVERY`); [auth spec](../specs/auth.md) sections 4.4, 4.5 | Yes |
 | Security log fields, no IP, 90 days, link removed on deletion | `..._security_events.up.sql`; `apps/api/src/auth/session.rs` (cleanup); [auth spec](../specs/auth.md) sections 4.5, 4.6, 9 | Yes |
 | Program log: user ID, event, mail lines, size limit | `apps/api/src/auth/security_log.rs`, `apps/api/src/mail/mod.rs`; `infra/compose.yaml` (`json-file`, 10 MB x 5) | Yes |
 | Database log: user name or email in error lines, size limit | `apps/api/src/auth/users.rs` (unique constraints `users_username_canonical_key`, `users_username_skeleton_key`, `users_email_key`; PostgreSQL default error logging writes the key value); `infra/compose.yaml` (postgres, `json-file`, 10 MB x 5). Bead OtherTongue-0jgz | Yes |
