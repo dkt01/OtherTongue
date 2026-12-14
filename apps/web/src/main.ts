@@ -42,6 +42,7 @@ if (import.meta.env.PROD) {
       void Promise.all([
         import('./lib/player/LessonPlayer.svelte'),
         import('./lib/path/load'),
+        import('./lib/privacy/PrivacyPage.svelte'),
       ]).catch((error: unknown) => console.warn('update: cannot load the app code', error));
     });
   });

@@ -2,6 +2,7 @@
 import {
   EMAIL_PATH,
   FORGOT_PATH,
+  isPrivacyPath,
   isReviewPath,
   RECOVER_PATH,
   RESET_PATH,
@@ -25,10 +26,11 @@ const PAGES: Record<string, Screen> = {
 export const isAccountPath = (path: string) => Object.hasOwn(PAGES, path);
 
 /**
- * `null`: the page of the path shows. With no user, every path shows a form. The mailed links and
- * the request for a reset link work for anyone, also for a signed-in person.
+ * `null`: the page of the path shows. With no user, every path but the privacy note shows a form.
+ * The mailed links and the request for a reset link work for anyone, also for a signed-in person.
  */
 export function accountScreen(path: string, status: Status, expired: boolean): Screen | null {
+  if (isPrivacyPath(path)) return null;
   const page = isAccountPath(path) ? PAGES[path]! : null;
   if (page === 'reset' || page === 'forgot' || page === 'verify') return page;
   if (status === 'signedOut') return page ?? 'signIn';

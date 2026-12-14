@@ -51,7 +51,11 @@ export async function capture(
     await fakeSpeech(page, 'te-IN', 'works');
     if (isSignedOutRoute(route)) {
       await page.goto(route);
-      await expect(page.getByLabel('Username')).toBeVisible();
+      const ready =
+        route === '/privacy'
+          ? page.getByRole('heading', { level: 1, name: 'Your data in Alpha 1' })
+          : page.getByLabel('Username');
+      await expect(ready).toBeVisible();
     } else {
       // The home screen first: it installs the test course, which a lesson route needs.
       await openHome(page);

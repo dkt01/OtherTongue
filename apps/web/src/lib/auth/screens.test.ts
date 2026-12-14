@@ -53,6 +53,14 @@ describe('accountScreen', () => {
     expect(isAccountPath('/email')).toBe(false);
   });
 
+  it('shows the privacy note to everyone, in place of a form', () => {
+    for (const path of ['/privacy', '/privacy/']) {
+      expect(accountScreen(path, 'signedOut', false)).toBeNull();
+      expect(accountScreen(path, 'signedIn', false)).toBeNull();
+      expect(accountScreen(path, 'signedIn', true)).toBeNull();
+    }
+  });
+
   it('knows the paths of the forms', () => {
     expect(isAccountPath('/recover')).toBe(true);
     expect(isAccountPath('/settings')).toBe(false);
