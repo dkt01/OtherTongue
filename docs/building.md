@@ -389,7 +389,7 @@ Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` 
 
 To run only the TTI budget, run `npm run test:e2e -w apps/web -- --project=tti --no-deps`.
 
-Both Playwright configurations get their default time limits from `apps/web/e2e/lib/timeouts.ts`. An assertion has 15 s, a test has 60 s, and a step that builds the app has 5 minutes. These limits leave room for a busy computer. For the [real API](#tests-against-the-real-api), the API server keeps its own limit of 15 minutes for the first Cargo build. Do not set a shorter limit in one test. The [TTI budget](#tti-budget) test and the fold-time test also use the default limits. Only the TTI test sets a longer test limit. Each budget number stays with its test.
+Both Playwright configurations get their default time limits from `apps/web/e2e/lib/timeouts.ts`. An assertion has 15 s, a test has 60 s, and a step that builds the app has 5 minutes. These limits leave room for a busy computer. For the [real API](#tests-against-the-real-api), the API server keeps its own limit of 15 minutes for the first Cargo build. Do not set a shorter limit in one test. A test can set a longer limit when it needs one, for example the [TTI budget](#tti-budget) test and the lesson axe tests. The performance budgets are not in `timeouts.ts`: each one stays with its test.
 
 #### Run in two worktrees at the same time
 
