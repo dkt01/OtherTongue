@@ -165,9 +165,9 @@ If the bead changes the UI of `apps/web`, add screenshots to the packet after th
 6. After the human merges, list the Python venvs, model downloads and caches that the bead created outside the worktree. Delete them. Check free disk space with `Get-PSDrive C` in PowerShell.
 
 ## 9. Working with agents
-1. A subagent runs to the end and then reports. It cannot pause to wait for the orchestrator, and it cannot start reviewer agents. Give it the full task. Run the review panel yourself.
+1. A subagent runs to the end and then reports. It cannot pause to wait for the orchestrator, and it cannot start reviewer agents. A wait for its own moved command (section 10, rule 4) is not a report. Give it the full task. Run the review panel yourself.
 2. Send a message only to an agent that is running (`docs/factory.md` section 10, rule 2). A message to a running agent arrives at its next step, or after it finishes. After you send a late instruction, check that its next report covers it. Check the branch too: run `git fetch origin`, then `git log origin/<branch>`.
-3. Run reviewers in the background. Work on other beads while they run.
+3. Run authors and reviewers in the background. Work on other beads while they run. A foreground subagent loses its moved commands when it ends (section 10, rule 4).
 4. Tell each reviewer to read the branch with the diff file that the `/review-panel` brief names, or with `git show`. Do not check out the branch, because the working tree is shared.
 5. After a subagent ends, file each `[DEBT]` line of its report (`docs/factory.md` section 4): `node scripts/tool-debt.mjs file ... --from <id>` (see `--help`). Put each value in single quotes. First remove each `'` from the value. This stops the shell from running the text. If the script lists a candidate for the same problem, run `node scripts/bead.mjs <candidate-id>`. This bead already filed it if the candidate has a `discovered-from` link to this bead, or a note `seen again <date> from <id>` with the id of this bead. Then skip it. Do not use `--seen-again` for a repeat from the same bead. `/review-panel` files the lines of its reviewers, so do not file those.
 
@@ -180,12 +180,12 @@ Each status check reads the whole context again. A subagent loses its cache afte
      ```sh
      gh pr checks <pr-number> --watch --interval 30 >/dev/null; gh pr checks <pr-number>
      ```
-   - Subagent: run it in the foreground, with a tool timeout of 290000 ms.
+   - Subagent: run it in the foreground, with a tool timeout of 290000 ms. The watch stops after 170 s, before the move in rule 4.
      ```sh
-     timeout 270 gh pr checks <pr-number> --watch --interval 30 >/dev/null; gh pr checks <pr-number>
+     timeout 170 gh pr checks <pr-number> --watch --interval 30 >/dev/null; gh pr checks <pr-number>
      ```
    - A tool with no background option uses the subagent form.
-   - The `timeout` form needs Git Bash. In PowerShell, `timeout.exe` is a different program that fails at once. Use this command in PowerShell. A subagent uses a tool timeout of 290000 ms at most. If the tool stops the command, run it again.
+   - The `timeout` form needs Git Bash. In PowerShell, `timeout.exe` is a different program that fails at once. Use this command in PowerShell. A subagent uses a tool timeout of 290000 ms at most. If the command moves to the background, obey rule 4. If the tool stops it, run it again.
      ```powershell
      gh pr checks <pr-number> --watch --interval 30 > $null; gh pr checks <pr-number>
      ```
@@ -194,8 +194,15 @@ Each status check reads the whole context again. A subagent loses its cache afte
    - Exit 8: checks are pending. Run the command again.
    - `no checks reported`: CI did not register yet. Do the next step of your task, then run the command again. If you have no other step, run it again and count it. After 3 such results, run `gh pr view <pr-number> --json mergeable`, and report.
    - Exit 1 with failed checks: read each failed log with `gh run view <run-id> --log-failed`. The run id is in the link of the check. Do not filter the log.
-4. A subagent keeps each tool call below 5 minutes. Use a tool timeout of 290000 ms at most. Do not start a run in the background and then wait for it. A run that the timeout stops is not a pass. Split it, and run all the parts.
-5. A subagent runs `npm test` as these parts, one call for each. The full run takes about 5 minutes. A split run, here or in rule 6, passes only if every part passes. The wrapper keeps the short [gate output](../../../docs/building.md#gate-output).
+4. A subagent makes each tool call end in less than 180 s. Split a long run, and run all the parts (rules 5 and 6). Use a tool timeout of 290000 ms at most. Do not set `run_in_background`. A run that a timeout stops is not a pass.
+   - In Git Bash, put `timeout 900` before a command that can hang. Exit 124 is not a pass.
+   - Claude Code can move your command to the background, and the command still runs. For a background subagent, it can do this after 180 s, before the tool timeout. It also does this when a command reaches its tool timeout. A longer timeout does not prevent the move.
+   - A moved command is not a failure. Do not start a second copy.
+   - A foreground subagent loses its moved commands when it ends. If it cannot get a result before it ends, it reports that command as not passed.
+   - Do the steps that do not need the result and do not change files that the command reads.
+   - A background subagent with no such steps writes one line that names what it waits for, and calls no tool. The completion notification starts it again. Do not use `sleep`, and do not read the output file in a loop.
+   - The command passed only if the notification shows that it passed. A background subagent writes its final report only after it has the result of each moved command.
+5. A subagent runs `npm test` as these parts, one call for each. The full run takes about 5 minutes. A split run, here or in rule 6, passes only if every part passes. The wrapper keeps the short [gate output](../../../docs/building.md#gate-output). The `test:infra` part can take more than 180 s. If it moves, obey rule 4.
    ```sh
    gate='npm exec --offline -- node scripts/gate.mjs npm'
    $gate run test:hooks
@@ -208,7 +215,7 @@ Each status check reads the whole context again. A subagent loses its cache afte
    $gate run test:scripts
    ```
    Set `gate` again in each call, because shell variables do not last. The list must cover `test:ungated` and each workspace `test` script in `package.json`. Also run each part that the list does not have.
-6. Other long runs of a subagent:
-   - End-to-end: run the same projects as CI, with the same `OT_E2E_PORT` prefix as in section 4. CI uses 5 shards. Use 3 here on purpose, because each shard builds the app. Run `npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=<i>/3` for `<i>` 1, 2 and 3. Then run `npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1`. If the timeout stops a shard, use more shards: `--shard=<i>/6`, and run all 6.
-   - Rust: run `cargo test --locked --no-run` first, then `cargo test --locked`. If the timeout stops a compile, run the same command again. Cargo keeps the compiled parts.
-   - If the timeout stops the Rust test run, run these parts, one call for each. They cover each target that `cargo test` builds: `cargo test --locked --lib --bins`, `cargo test --locked --examples`, `cargo test --locked --doc`, and `cargo test --locked --test <name>` for every file `apps/api/tests/<name>.rs`.
+6. Other long runs of a subagent. Run them in parts from the start:
+   - End-to-end: run the same projects as CI, with the same `OT_E2E_PORT` prefix as in section 4. CI uses 5 shards. Use 6 here, to make each call shorter. Each shard builds the app, so more shards cost more builds. Run `npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=<i>/6` for each `<i>` from 1 to 6. Then run `npm run test:e2e -- --project=fold-time --project=tti --no-deps --workers=1`. A moved shard obeys rule 4, and it counts if it passes. If a shard moves, finish the set of 6, and use 12 for the next end-to-end set. If a timeout stops a shard, run the whole set again with `--shard=<i>/12`, all 12. Never combine results from different splits.
+   - Rust: run `cargo test --locked --no-run` first. If it moves to the background, obey rule 4. If a timeout stops it, run it again. Cargo keeps the compiled parts.
+   - Then run these parts. They cover each target that `cargo test` builds: `cargo test --locked --lib --bins`, `cargo test --locked --examples`, `cargo test --locked --doc`, and `cargo test --locked --test <name>` for every file `apps/api/tests/<name>.rs`. One call can have more than one `--test <name>`. Put these tests in groups that end in less than 180 s. Each file must be in one group.
