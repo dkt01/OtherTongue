@@ -7,6 +7,7 @@
 - **Decision record:** in the `--design` field of the bead. Accepted by the human on 2026-12-12 ("I accept fx8t.7."), after the skeptic answer and the human's scope answer of 2026-12-11.
 - **Spec:** [docs/specs/review-portal.md](../specs/review-portal.md): tables, routes, the review set and export JSON Schemas, admin commands and retention. Bead OtherTongue-fx8t.8 completed it from the stub of this ADR.
 - **Relation to other ADRs:** [ADR-0008](0008-content-schema.md) gets Amendment 2 in the same PR (section 13, "Amendment 2: portal batch tables"). This ADR adds a fourth role to [ADR-0004](0004-authentication-and-sessions.md) section 7 and to the example of [ADR-0015](0015-api-versioning.md) section 2, rule 2 (bead OtherTongue-fx8t.6 built the role). It does not change [ADR-0002](0002-offline-storage-and-sync.md) (sections "Service worker caching" and "User event log"). Section 7 of this ADR gives the reason.
+- **Amendments:** [Amendment 1: several reviewers, split only](#amendment-1-several-reviewers-split-only) (bead OtherTongue-fx8t.49, Proposed). It adds ADR-0008 Amendment 3 in the same PR.
 
 ## Context
 
@@ -79,7 +80,7 @@ The spec gives the DDL. Each migration has a down step. These rules are fixed he
 6. **After export.** When an export holds the latest answer of a pair, that pair is read-only. A new answer for it gets `409 item_exported`. The reviewer can add a short comment to it. A comment is append-only, idempotent like an answer, and goes into the next export. The apply tool never writes a comment into an answer cell (ADR-0008 Amendment 2, rule P8). If a comment shows a wrong answer, the linguist asks the question again in a new batch file (rules P6 and P8).
 7. **Exported mark.** The export claim also writes an exported mark for each pair that it claims. The mark holds the pair and the export ID, and no answer text. Purge deletes the answer rows and the export record, but it keeps the marks (section 10, rule 1). So a pair stays read-only after its answers are purged. Account deletion deletes the marks with the assignments of the user (section 10, rule 3). A void (section 9, rule 4) removes the marks of its export. Void refuses an export that purge deleted.
 8. **No lost change.** An answer write, a comment write and the export claim all lock the assignment row first. So they run one after the other. An answer or comment that commits first goes into the export. An answer that comes after the claim gets `409 item_exported`. A comment that comes after the claim waits for the next export. A change never lands unseen behind an export.
-9. **Two reviewers.** A set can have more than one assignment. `review load` makes the first one. `review assign <batch> <role ID>` adds another. Each assignment has its own answers. Only the answers of the role ID on the `**Reviewer:**` line can fill the cells of that batch file (ADR-0008 Amendment 2, rule P9). What to do when two reviewers disagree is the deferred human bead OtherTongue-fx8t.5.
+9. **Two reviewers.** A set can have more than one assignment. `review load` makes the first one. `review assign <batch> <role ID>` adds another. Each assignment has its own answers. Only the answers of the role ID on the `**Reviewer:**` line can fill the cells of that batch file (ADR-0008 Amendment 2, rule P9). The human accepted the rules for a disagreement between reviewers (bead OtherTongue-fx8t.5, 2026-12-13). They belong to the later overlap work (bead OtherTongue-fx8t.56). A round with several reviewers does not use `review assign`. It has one batch file for each reviewer (Amendment 1).
 10. **Closed sets.** `review set close <batch>` stops new answers and comments for the set (`409 set_closed`). The export still takes its unexported answers and comments. The reviewer notice says that a question group is "cancelled or closed". Both use `review set close`.
 11. **Terms.** Before the first answer, the reviewer accepts the contribution terms (CC BY-SA 4.0) of the reviewer notice. The server stores each acceptance with the terms version and the time. It never overwrites an earlier acceptance. Each answer and comment route refuses a reviewer with no acceptance of the current version (`403 terms_required`). The spec says where the server reads the current version.
 
@@ -216,6 +217,78 @@ A table with two or more answer columns cannot go into a set. On 2026-12-12 no t
 ## Revisit when
 
 - The pilot (bead OtherTongue-fx8t.30) shows that manual Retry loses answers or time: reconsider an offline queue.
-- A second reviewer starts (bead OtherTongue-fx8t.5): decide the rules for disagreement.
+- The overlap work starts (bead OtherTongue-fx8t.56): it designs the rows that two or more reviewers answer, with the accepted rules for disagreement (bead OtherTongue-fx8t.5). Amendment 1 splits the rows until then.
 - The admin runs the commands more than about once a week: reconsider the admin page.
 - The audio and vulgar milestone starts (epic OtherTongue-kd8s): its ADR amendment adds the item rules.
+
+## Amendment 1: several reviewers, split only
+
+- **Status:** Proposed (2026-12-14).
+- **Bead:** OtherTongue-fx8t.49. The decision record is in the `--design` field of the bead. `pm` accepted it on 2026-12-14, after the skeptic answer and the human's scope answers of 2026-12-14.
+- **Changes:** section 4, rule 9 and the "Revisit when" list. [ADR-0008](0008-content-schema.md) gets Amendment 3 in the same PR (section 13). Section 1, rule 4 does not change here (rule A5).
+
+### Context
+
+The human plans more than one native speaker reviewer. The human chose to split the rows first (chat, 2026-12-14, "Split only first (Recommended)"): "Each reviewer gets different rows, in their own batch file. No row is asked twice yet." The human answers of beads OtherTongue-fx8t.5, OtherTongue-fx8t.44 and OtherTongue-fx8t.45 (two answers for a row, sample rows) stay accepted. The overlap ADR (bead OtherTongue-fx8t.56) restates them and designs their rows. This amendment does not restate them.
+
+### Decision
+
+V1 splits the rows of a review round between the active reviewers. Each reviewer gets a separate batch file, with a separate `**Batch:**` number and that reviewer's `**Reviewer:**` line. In v1, no open row and no valid answer goes to two reviewers. ADR-0008 rule P9 and the built portal tables and commands stay as they are.
+
+Rules P1 to P10 are the rules of ADR-0008 Amendment 2. These terms apply:
+
+- **Round:** the text batch files that one linguist PR adds for the active reviewers.
+- **Active reviewer:** a role ID of kind `native-speaker` in `content/reviewers.json` that the human puts in the round. Its account has the `reviewer` role (section 3, rule 2).
+- **Value:** a value that a row asks the reviewer to confirm, for example a spelling, a meaning or a form (ADR-0008 Amendment 2, rule P3).
+- **Valid answer:** an answer cell that passes ADR-0008 batch file rule 4.
+
+**Rule A1. One file for each reviewer.** For each active reviewer, the linguist writes one text batch file in the round. All files of a round go in one PR. Batch file rules 1 and 2 of ADR-0008 apply to each file: a unique batch number, and row IDs with that number. Rule P9 does not change. Only the answers of the role ID on the `**Reviewer:**` line fill the cells of a file. The split covers text batch files only. Audio batch files stay under ADR-0009.
+
+**Rule A2. Split by unit.** The linguist gives out units, not single rows. Two rows are in one unit if one of these is true:
+
+- They share a group ID (ADR-0008 change rule 9 and rule P4).
+- They ask about the same record.
+- One row must be compared with the other.
+
+A row that is in two units joins them into one unit. So a chain of rows that share records is one unit. The lines of one lesson are one unit. Rows that set a habit for many records (for example a romanization convention) all go to one reviewer. These rows do not join those records into one unit. The human can ask the linguist to move a unit to another reviewer. The repository records no reason for the move and no personal attribute of a reviewer. The linguist guide (bead OtherTongue-fx8t.51) says how to deal the units, so that the files are about equal.
+
+**Rule A3. One reviewer for a value, in every round.** When a value has an open row or a valid answer, no row about that value goes to another reviewer. This applies in later rounds too. A follow-up row goes to the reviewer who gave the answer. A follow-up row comes from an Other answer, a comment (rule P8) or a doubt of the linguist. If that reviewer is not active, the follow-up row waits, or the human decides.
+
+There is one exception (human, chat, 2026-12-14, "Yes, with limits (Recommended)"). A row with no valid answer can go to another reviewer as a new row. All of these must be true:
+
+1. On `main`, each answer cell of the old row is `not sure`, `skipped` or `-` (the texts of rule P5). Rule P5 also accepts `not sure` and `skipped` in any case and with one trailing `.`.
+2. The old row has no comment (rule P8).
+3. The old row is not compared with rows that the first reviewer answered.
+
+The new row has a new row ID in the batch file of the other reviewer. The old row is not answered, so a PR can replace the old ID with the new ID in `questions` (ADR-0008 change rule 10).
+
+**Rule A4. `verification.reviewer` stays one role ID.** No schema change and no validator change. ADR-0008 Amendment 3 says which role ID it holds when the evidence of a record has more than one reviewer. The credit for each answer is in `evidence[].reviewer`. It already must equal the `**Reviewer:**` line of the batch file (ADR-0008 section 10, evidence item).
+
+**Rule A5. Built commands stay, and a start gate.** `review assign` stays as built (section 4, rule 9, and section 8). A round does not use it (human, chat, 2026-12-14, "Keep, unused (Recommended)"). No code changes, and [docs/specs/review-portal.md](../specs/review-portal.md) does not change. A reviewer other than `ns-1` starts only after bead OtherTongue-fx8t.53 merges. Until then, section 1, rule 4 stays in force. That bead, not this amendment, removes the "`ns-1` only" text from section 1, rule 4 and from the reviewer notice. Bead OtherTongue-fx8t.55 (start the first reviewer other than `ns-1`) waits for it.
+
+### A round with 3 reviewers
+
+Example: the reviewers `ns-1`, `ns-2` and `ns-3` get batches 7, 8 and 9. Before their first round, the human adds `ns-2` and `ns-3` to `content/reviewers.json` (ADR-0008 section 11, rule 4). The admin runs `reviewer grant` for each (section 3, rule 2, and bead OtherTongue-fx8t.55).
+
+1. A linguist PR adds the 3 batch files. The human merges it.
+2. The human runs `npm run review:set -- <batch file>` once for each file (3 runs).
+3. The admin runs `docker exec -i <api container> othertongue-api review load < <set file>` once for each set (3 runs). Each load assigns its set to the role ID of its `**Reviewer:**` line (section 2, step 3).
+4. The admin runs `review export create > <file outside the repository>` one time. The export holds the answers of the 3 sets.
+5. The human runs `npm run review:apply -- <export file>` and reads the result. Then the human runs it again with `--write` (rule P7). This one run fills the 3 files. The human commits them in one answers PR.
+6. After that PR merges, a linguist PR adds evidence. The admin runs `review export applied <export id> --date <merge date>` one time.
+
+### Options not chosen
+
+| Option | Why not |
+|---|---|
+| Overlap in v1 (a link column, a validator link check, merge rules, a seeded sample) | The human chose split only first (2026-12-14). Bead OtherTongue-fx8t.56 designs it. |
+| Split by row, by record or by category | Rows that must be compared, rows of one group and the lines of one lesson can then go to 2 reviewers. |
+| `verification.reviewer` as an array of role IDs | A breaking change: a `schema_version` bump, a migration and a pack change. `evidence[].reviewer` already holds each author. |
+| Cut `review assign` | It is built and tested. A cut costs code, spec and doc changes and reverses the scope answer of bead fx8t.7. The human chose to keep it. |
+| `review load` with several files in one run | It saves 2 commands in a round, but changes a built command. A shell loop does the same. |
+
+### Consequences
+
+- **Good:** More reviewers share the work, and the proof rules of ADR-0008 do not change. No code, schema or spec changes.
+- **Bad:** No row gets a second answer in v1, so no other reviewer checks an answer. The admin runs one `review load` for each reviewer.
+- **Follow-up:** bead OtherTongue-fx8t.51 (linguist guide for the split), bead OtherTongue-fx8t.53 (credit and notice, the start gate), bead OtherTongue-fx8t.27 (round guide: a round with several reviewers) and bead OtherTongue-fx8t.56 (overlap ADR). Beads OtherTongue-fx8t.50 and OtherTongue-fx8t.52 wait for the overlap ADR.
