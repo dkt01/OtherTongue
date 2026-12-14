@@ -141,6 +141,8 @@ A clip in state `screen-failed` or `rejected` goes up this ladder. Stop at the f
 | 5 | **Human recording** by a native speaker (D8). Optional. | — | Replaces the synthetic clip for this item, if a consented speaker is available. |
 | 6 | **No audio.** The item ships without a clip (D12). | — | The item is listed in the pack report. The device voice does not speak pack items (D9 rule 6). |
 
+- [ADR-0008](0008-content-schema.md#amendment-1-lesson-records-additive-bead-othertongue-6l748) Amendment 1, row "6, rule 3": an `akshara` clip is the exception to the rule that the step 4 hint keeps the same Telugu letters. The clip text follows [ADR-0010](0010-lesson-and-quiz-format.md) section 4. The human confirmed the exception on 2026-12-09 (bead OtherTongue-641).
+
 Candidates from steps 2 to 4 do not count toward the limit in D6. Only the first clip of each item counts.
 
 ### D6. Maximum share of bad clips
