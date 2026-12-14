@@ -410,7 +410,7 @@ Each refusal is `429 rate_limited` with `Retry-After`: whole seconds until a req
 | Step-up failures | User ID | After 5 wrong `current_password` values in 15 minutes: the doubling time of the sign-in delay | recovery-codes, email |
 | New recovery-code sets | User ID | 5 each day (ADR-0004 section 3, row "Security notice limits") | recovery-codes |
 | Failed sign-ins, global | none | More than 1,000 in one hour: log an alert at `error`, once each hour. No refusal. | login |
-| Review writes | User ID | 120 requests each minute, all routes together ([review portal spec](review-portal.md#29-rate-limit)) | review/terms. Bead OtherTongue-fx8t.20 adds the answer and comment routes. |
+| Review writes | User ID | 120 requests each minute, all routes together ([review portal spec](review-portal.md#29-rate-limit)) | review/terms, review/answers, review/comments |
 
 A key that is a username uses the submitted value, whether or not the account exists (ADR-0004 section 6, row "Account key"). A successful sign-in clears the sign-in delay of its pair. A correct current password clears the step-up delay of its user.
 
@@ -472,6 +472,8 @@ The extractor `CurrentUser` (bead OtherTongue-uei.37) reads the session cookie. 
 | `invalid_credentials` | 401 | Wrong username or password | uei.37 |
 | `forbidden` | 403 | The user does not have the role of the route ([review portal spec](review-portal.md#210-error-codes)) | fx8t.17 |
 | `invalid_terms_version` | 422 | Not the current reviewer terms ([review portal spec](review-portal.md#26-post-apiv1reviewterms)) | fx8t.17 |
+| `terms_required` | 403 | No acceptance of the current reviewer terms ([review portal spec](review-portal.md#210-error-codes)) | fx8t.20 |
+| `idempotency_conflict` (409), `set_closed` (409), `item_exported` (409), `item_not_exported` (409), `comment_limit` (409), `invalid_choice` (422), `invalid_text` (422) | as shown | The review write routes ([review portal spec](review-portal.md#210-error-codes)) | fx8t.20 |
 | `invalid_invite` | 403 | Wrong, used or expired invite code | uei.36 |
 | `username_taken` | 409 | The canonical form or the skeleton is in use | uei.35 |
 | `invalid_username` | 422 | Section 3.1 | uei.36 |

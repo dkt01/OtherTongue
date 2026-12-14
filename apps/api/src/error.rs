@@ -86,6 +86,31 @@ pub enum ApiError {
     /// (`docs/specs/review-portal.md` section 2.6).
     #[error("invalid terms version")]
     InvalidTermsVersion,
+    /// The user did not accept the current reviewer terms
+    /// (`docs/specs/review-portal.md` section 2.10, as the next codes).
+    #[error("terms required")]
+    TermsRequired,
+    /// The same idempotency key with another body.
+    #[error("idempotency conflict")]
+    IdempotencyConflict,
+    /// The review set is closed.
+    #[error("set closed")]
+    SetClosed,
+    /// An export took the item, so it takes no more answers.
+    #[error("item exported")]
+    ItemExported,
+    /// No export took the item yet, so it takes no comment.
+    #[error("item not exported")]
+    ItemNotExported,
+    /// The item has the most comments that it takes.
+    #[error("comment limit")]
+    CommentLimit,
+    /// The answer does not fit the choices of the item.
+    #[error("invalid choice")]
+    InvalidChoice,
+    /// A text of an answer or a comment breaks a rule of section 7.
+    #[error("invalid text")]
+    InvalidText,
     /// A rate limit or a quota is reached. The client keeps its data and
     /// waits `retry_after` seconds.
     #[error("rate limited")]
@@ -150,6 +175,14 @@ impl ApiError {
             Self::InvalidTermsVersion => {
                 (StatusCode::UNPROCESSABLE_ENTITY, "invalid_terms_version")
             }
+            Self::TermsRequired => (StatusCode::FORBIDDEN, "terms_required"),
+            Self::IdempotencyConflict => (StatusCode::CONFLICT, "idempotency_conflict"),
+            Self::SetClosed => (StatusCode::CONFLICT, "set_closed"),
+            Self::ItemExported => (StatusCode::CONFLICT, "item_exported"),
+            Self::ItemNotExported => (StatusCode::CONFLICT, "item_not_exported"),
+            Self::CommentLimit => (StatusCode::CONFLICT, "comment_limit"),
+            Self::InvalidChoice => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_choice"),
+            Self::InvalidText => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_text"),
             Self::RateLimited { .. } => (StatusCode::TOO_MANY_REQUESTS, "rate_limited"),
             Self::StepUpFailed => (StatusCode::FORBIDDEN, "step_up_failed"),
             Self::InvalidRecovery => (StatusCode::BAD_REQUEST, "invalid_recovery"),
@@ -296,6 +329,14 @@ mod tests {
             (ApiError::InvalidCredentials, 401, "invalid_credentials"),
             (ApiError::Forbidden, 403, "forbidden"),
             (ApiError::InvalidTermsVersion, 422, "invalid_terms_version"),
+            (ApiError::TermsRequired, 403, "terms_required"),
+            (ApiError::IdempotencyConflict, 409, "idempotency_conflict"),
+            (ApiError::SetClosed, 409, "set_closed"),
+            (ApiError::ItemExported, 409, "item_exported"),
+            (ApiError::ItemNotExported, 409, "item_not_exported"),
+            (ApiError::CommentLimit, 409, "comment_limit"),
+            (ApiError::InvalidChoice, 422, "invalid_choice"),
+            (ApiError::InvalidText, 422, "invalid_text"),
             (
                 ApiError::RateLimited {
                     limit: "test",

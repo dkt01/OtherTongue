@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO review_comments (user_id, client_comment_id, assignment_id, item_id,\n             language_id, text, created_at)\n         VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp())\n         ON CONFLICT (user_id, client_comment_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3c53f09bf6fff84a4af8c035c872778ed2f3aea730d1ca0cf8b31aca33288151"
+}

@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM review_exported_marks\n               WHERE assignment_id = $1 AND item_id = $2) AS \"exported!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exported!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "3567fb26eed9e3cc7f851028eb424f9d9374e2f00acc8f5735536ca3a5d7ea99"
+}

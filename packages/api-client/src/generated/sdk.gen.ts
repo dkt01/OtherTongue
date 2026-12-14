@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptTermsData, AcceptTermsErrors, AcceptTermsResponses, ConfirmResetData, ConfirmResetErrors, ConfirmResetResponses, CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, RecoverData, RecoverErrors, RecoverResponses, RenewRecoveryCodesData, RenewRecoveryCodesErrors, RenewRecoveryCodesResponses, RequestResetData, RequestResetErrors, RequestResetResponses, ReviewItemsData, ReviewItemsErrors, ReviewItemsResponses, ReviewQueueData, ReviewQueueErrors, ReviewQueueResponses, SetEmailData, SetEmailErrors, SetEmailResponses, SignupData, SignupErrors, SignupResponses, VerifyEmailData, VerifyEmailErrors, VerifyEmailResponses } from './types.gen';
+import type { AcceptTermsData, AcceptTermsErrors, AcceptTermsResponses, ConfirmResetData, ConfirmResetErrors, ConfirmResetResponses, CurrentSessionData, CurrentSessionErrors, CurrentSessionResponses, HealthData, HealthResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, OpenapiJsonData, OpenapiJsonResponses, PullEventsData, PullEventsErrors, PullEventsResponses, PushEventsData, PushEventsErrors, PushEventsResponses, RecoverData, RecoverErrors, RecoverResponses, RenewRecoveryCodesData, RenewRecoveryCodesErrors, RenewRecoveryCodesResponses, RequestResetData, RequestResetErrors, RequestResetResponses, ReviewItemsData, ReviewItemsErrors, ReviewItemsResponses, ReviewQueueData, ReviewQueueErrors, ReviewQueueResponses, SaveAnswerData, SaveAnswerErrors, SaveAnswerResponses, SaveCommentData, SaveCommentErrors, SaveCommentResponses, SetEmailData, SetEmailErrors, SetEmailResponses, SignupData, SignupErrors, SignupResponses, VerifyEmailData, VerifyEmailErrors, VerifyEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -259,6 +259,30 @@ export const signup = <ThrowOnError extends boolean = false>(options: Options<Si
 });
 
 /**
+ * Save one answer.
+ *
+ * The app makes the key, a new one for each answer. A repeat with the same key
+ * and the same body is safe: it stores nothing and gets `200`, also after the
+ * set is closed or the item is exported. An exported item takes no new answer,
+ * only a comment.
+ *
+ * A reviewer can write 120 times each minute to the review routes.
+ */
+export const saveAnswer = <ThrowOnError extends boolean = false>(options: Options<SaveAnswerData, ThrowOnError>): RequestResult<SaveAnswerResponses, SaveAnswerErrors, ThrowOnError> => (options.client ?? client).put<SaveAnswerResponses, SaveAnswerErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-ot_session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/review/answers/{client_answer_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * The items of one assignment of the user, with the answers and comments of the user.
  *
  * An assignment of another user is `404`, as one that does not exist.
@@ -271,6 +295,29 @@ export const reviewItems = <ThrowOnError extends boolean = false>(options: Optio
         }],
     url: '/api/v1/review/assignments/{assignment_id}/items',
     ...options
+});
+
+/**
+ * Save one comment on an exported item.
+ *
+ * The app makes the key, a new one for each comment. A repeat with the same key
+ * and the same body is safe: it stores nothing and gets `200`, also after the
+ * set is closed. An item takes 20 comments.
+ *
+ * A reviewer can write 120 times each minute to the review routes.
+ */
+export const saveComment = <ThrowOnError extends boolean = false>(options: Options<SaveCommentData, ThrowOnError>): RequestResult<SaveCommentResponses, SaveCommentErrors, ThrowOnError> => (options.client ?? client).put<SaveCommentResponses, SaveCommentErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-ot_session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/review/comments/{client_comment_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**

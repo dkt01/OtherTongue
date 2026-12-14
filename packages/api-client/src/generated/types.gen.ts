@@ -5,14 +5,78 @@ export type ClientOptions = {
 };
 
 /**
+ * Request body of `PUT /api/v1/review/answers/{client_answer_id}`. A missing
+ * field is the same as null.
+ */
+export type AnswerBody = {
+    /**
+     * The assignment that showed the card. It is one of the session user.
+     */
+    assignment_id: string;
+    /**
+     * Required for `choice`, and not allowed for the other kinds.
+     */
+    choice?: string | null;
+    item_id: string;
+    kind: AnswerKind;
+    /**
+     * The `client_answer_id` of the answer that the card showed as the latest
+     * one, or null when the card showed no answer.
+     */
+    replaces?: string | null;
+    /**
+     * Required for `other` and `text`. A `choice` takes it for the choice `no`
+     * only. Not allowed for `not_sure` and `skipped`. At most 1000 characters
+     * after NFC and a trim.
+     */
+    text?: string | null;
+};
+
+/**
  * The kind of an answer.
  */
 export type AnswerKind = 'choice' | 'other' | 'text' | 'not_sure' | 'skipped';
 
 /**
+ * Response body of `PUT /api/v1/review/answers/{client_answer_id}`.
+ */
+export type AnswerSaved = {
+    client_answer_id: string;
+    item_id: string;
+    /**
+     * The answer is the latest one of the item. False for a repeat of an answer
+     * that a newer one replaced: the app then reads the items again.
+     */
+    latest: boolean;
+};
+
+/**
  * The kind of a block of text.
  */
 export type BlockKind = 'h' | 'p' | 'li';
+
+/**
+ * Request body of `PUT /api/v1/review/comments/{client_comment_id}`.
+ */
+export type CommentBody = {
+    /**
+     * The assignment that showed the card. It is one of the session user.
+     */
+    assignment_id: string;
+    item_id: string;
+    /**
+     * At most 1000 characters after NFC and a trim.
+     */
+    text: string;
+};
+
+/**
+ * Response body of `PUT /api/v1/review/comments/{client_comment_id}`.
+ */
+export type CommentSaved = {
+    client_comment_id: string;
+    item_id: string;
+};
 
 /**
  * The first usage example of a word.
@@ -1182,6 +1246,76 @@ export type SignupResponses = {
 
 export type SignupResponse2 = SignupResponses[keyof SignupResponses];
 
+export type SaveAnswerData = {
+    body: AnswerBody;
+    path: {
+        /**
+         * The idempotency key: a UUIDv7, lowercase with hyphens
+         */
+        client_answer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/review/answers/{client_answer_id}';
+};
+
+export type SaveAnswerErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_path`: the key is not a UUIDv7 in lowercase with hyphens. Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read
+     */
+    400: ErrorBody;
+    /**
+     * `unauthenticated`: no valid session
+     */
+    401: ErrorBody;
+    /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `forbidden`: the user does not have the `reviewer` role. Or `terms_required`: the user did not accept the current terms
+     */
+    403: ErrorBody;
+    /**
+     * `not_found`: the user has no assignment with this ID, or the item is not in it
+     */
+    404: ErrorBody;
+    /**
+     * `idempotency_conflict`: the key has another body. Or `set_closed`. Or `item_exported`
+     */
+    409: ErrorBody;
+    /**
+     * `payload_too_large`: the body is larger than 16 KiB
+     */
+    413: ErrorBody;
+    /**
+     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     */
+    415: ErrorBody;
+    /**
+     * `invalid_body`: a field is missing or has the wrong type, or the kind does not take it. Or `invalid_text`: a text breaks a rule. Or `invalid_choice`: the answer does not fit the choices of the item
+     */
+    422: ErrorBody;
+    /**
+     * `rate_limited`: a rate limit is reached. Try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+};
+
+export type SaveAnswerError = SaveAnswerErrors[keyof SaveAnswerErrors];
+
+export type SaveAnswerResponses = {
+    /**
+     * The server had this answer already
+     */
+    200: AnswerSaved;
+    /**
+     * The answer is stored
+     */
+    201: AnswerSaved;
+};
+
+export type SaveAnswerResponse = SaveAnswerResponses[keyof SaveAnswerResponses];
+
 export type ReviewItemsData = {
     body?: never;
     path: {
@@ -1227,6 +1361,76 @@ export type ReviewItemsResponses = {
 };
 
 export type ReviewItemsResponse = ReviewItemsResponses[keyof ReviewItemsResponses];
+
+export type SaveCommentData = {
+    body: CommentBody;
+    path: {
+        /**
+         * The idempotency key: a UUIDv7, lowercase with hyphens
+         */
+        client_comment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/review/comments/{client_comment_id}';
+};
+
+export type SaveCommentErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_path`: the key is not a UUIDv7 in lowercase with hyphens. Or `invalid_json`: the body is not JSON. Or `bad_request`: the body cannot be read
+     */
+    400: ErrorBody;
+    /**
+     * `unauthenticated`: no valid session
+     */
+    401: ErrorBody;
+    /**
+     * `bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `forbidden`: the user does not have the `reviewer` role. Or `terms_required`: the user did not accept the current terms
+     */
+    403: ErrorBody;
+    /**
+     * `not_found`: the user has no assignment with this ID, or the item is not in it
+     */
+    404: ErrorBody;
+    /**
+     * `idempotency_conflict`: the key has another body. Or `set_closed`. Or `item_not_exported`. Or `comment_limit`
+     */
+    409: ErrorBody;
+    /**
+     * `payload_too_large`: the body is larger than 16 KiB
+     */
+    413: ErrorBody;
+    /**
+     * `unsupported_media_type`: the `Content-Type` is not `application/json`
+     */
+    415: ErrorBody;
+    /**
+     * `invalid_body`: a field is missing or has the wrong type. Or `invalid_text`: the text breaks a rule
+     */
+    422: ErrorBody;
+    /**
+     * `rate_limited`: a rate limit is reached. Try again after `Retry-After` seconds
+     */
+    429: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+};
+
+export type SaveCommentError = SaveCommentErrors[keyof SaveCommentErrors];
+
+export type SaveCommentResponses = {
+    /**
+     * The server had this comment already
+     */
+    200: CommentSaved;
+    /**
+     * The comment is stored
+     */
+    201: CommentSaved;
+};
+
+export type SaveCommentResponse = SaveCommentResponses[keyof SaveCommentResponses];
 
 export type ReviewQueueData = {
     body?: never;
