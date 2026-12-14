@@ -111,6 +111,14 @@ function checkCitedRow(
   return row;
 }
 
+/** True for an `evidence` item that is new: the base record cites no item with its batch and row. */
+export function isNewEvidence(base: Json | undefined): (item: Evidence) => boolean {
+  const old = (base?.verification ?? {}) as Partial<Verification>;
+  const key = (e: Partial<Evidence> | null) => rowKey(String(e?.batch), String(e?.item));
+  const cited = new Set((old.evidence ?? []).map(key));
+  return (item) => !cited.has(key(item));
+}
+
 /**
  * Run the rules on the items that one record adds. `base` is undefined for a new file, so every
  * item of a new file is added. `batches` holds the batch files of the base. `closed` holds the
@@ -125,13 +133,12 @@ export function checkAdded(
   report: Report,
 ): void {
   const old = (base?.verification ?? {}) as Partial<Verification>;
-  const pair = (e: Partial<Evidence> | null) => JSON.stringify([e?.batch, e?.item]);
-  const cited = new Set((old.evidence ?? []).map(pair));
+  const isNew = isNewEvidence(base);
   const wrongRevision = (revision: number) =>
     `a new item needs the revision of the record, ${rec.revision}, not ${revision}`;
 
   rec.verification.evidence.forEach((item, i) => {
-    if (cited.has(pair(item))) return;
+    if (!isNew(item)) return;
     const fail = (field: string, problem: string) =>
       report.error(file, rec.id, `verification.evidence[${i}].${field}`, problem);
     if (item.revision !== rec.revision) fail('revision', wrongRevision(item.revision));

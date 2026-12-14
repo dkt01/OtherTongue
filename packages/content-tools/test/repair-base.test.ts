@@ -468,6 +468,13 @@ describe('a repair and the questions of a record (change rule 10)', () => {
     assert.deepEqual(result.repairs?.evidence, [
       { file: FILES.bava, id: 'te-bava', batch: FIRST, item: 'B3-01' },
     ]);
+    const report = (result.verification?.anomalies ?? []).map((entry) => entry.join('\n'));
+    for (const line of [
+      `repair: te-bava (${FILES.bava}) has "B4-01" in questions; check the row`,
+      `repair: te-bava (${FILES.bava}) cites the old ID B3-01 of batch ${FIRST}; check the file`,
+    ]) {
+      assert.ok(report.includes(line), report.join('\n'));
+    }
   });
 
   test('a group ID follows its renumbered rows', () => {

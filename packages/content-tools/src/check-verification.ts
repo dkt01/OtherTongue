@@ -1,3 +1,4 @@
+import { hasProvisionalPrefix, parsePath } from '@othertongue/lang-te/kinpath';
 import type { Corpus, Evidence, Example, KinRule, Lexeme, Note, Role } from './records.ts';
 import type { Report } from './report.ts';
 
@@ -57,6 +58,44 @@ export function coveringEvidence(
       (best, e) => (best && best.revision > e.revision ? best : e),
       undefined,
     );
+}
+
+/** One "Rules for native-verified" check of section 10 that a record does not meet. */
+export type NativeGap =
+  | { rule: 'evidence' }
+  | { rule: 'coverage'; aspect: string; target: string | null }
+  | { rule: 'questions'; questions: string[] }
+  /** `state` is `missing` if no lexeme has the ID. */
+  | { rule: 'term'; index: number; id: string; state: string }
+  | { rule: 'provisional'; index: number; path: string };
+
+/**
+ * The checks of "Rules for native-verified" that do not read `state`, `reviewer` or
+ * `promoted_by`. The errors on a `native-verified` record and the ready list both use them.
+ */
+export function nativeGaps(rec: Verified, corpus: Corpus): NativeGap[] {
+  const gaps: NativeGap[] = [];
+  if (rec.verification.evidence.length === 0) gaps.push({ rule: 'evidence' });
+  for (const { aspect, target } of requiredCoverage(rec)) {
+    if (coveringEvidence(rec, aspect, target) === undefined) {
+      gaps.push({ rule: 'coverage', aspect, target });
+    }
+  }
+  const questions = rec.questions ?? [];
+  if (questions.length > 0) gaps.push({ rule: 'questions', questions });
+  if (rec.type !== 'kin-rule') return gaps;
+  const rule = rec as KinRule;
+  rule.terms.forEach(({ id }, index) => {
+    const state = corpus.lexemeById.get(id)?.rec.verification.state ?? 'missing';
+    if (state !== 'native-verified') gaps.push({ rule: 'term', index, id, state });
+  });
+  rule.paths.forEach((path, index) => {
+    const parsed = parsePath(path);
+    if (parsed.ok && hasProvisionalPrefix(parsed.steps)) {
+      gaps.push({ rule: 'provisional', index, path });
+    }
+  });
+  return gaps;
 }
 
 type Roles = Map<string, Role>;
@@ -183,7 +222,13 @@ function checkAgentChecked(r: Report, roles: Roles, file: string, rec: Verified)
 }
 
 /** Rules for state `native-verified` (section 10, "Rules for native-verified"). */
-function checkNativeVerified(r: Report, roles: Roles, file: string, rec: Verified): void {
+function checkNativeVerified(
+  corpus: Corpus,
+  r: Report,
+  roles: Roles,
+  file: string,
+  rec: Verified,
+): void {
   const v = rec.verification;
   const id = rec.id;
   const rr = v.reviewer === null ? undefined : roles.get(v.reviewer);
@@ -211,21 +256,26 @@ function checkNativeVerified(r: Report, roles: Roles, file: string, rec: Verifie
       `role "${v.promoted_by}" is a ${pr.kind}; native-verified needs a maintainer role`,
     );
   }
-  if (v.evidence.length === 0) {
-    r.error(file, id, 'verification.evidence', 'native-verified needs one or more evidence items');
-  }
-  for (const { aspect, target } of requiredCoverage(rec)) {
-    if (coveringEvidence(rec, aspect, target) === undefined) {
+  // `checkKin` reports the kin gaps (terms and provisional prefixes).
+  for (const gap of nativeGaps(rec, corpus)) {
+    if (gap.rule === 'evidence') {
       r.error(
         file,
         id,
         'verification.evidence',
-        `native-verified needs coverage of ${aspect}${target === null ? '' : ` for ${target}`}, and no evidence covers it`,
+        'native-verified needs one or more evidence items',
       );
+    } else if (gap.rule === 'coverage') {
+      const what = gap.target === null ? gap.aspect : `${gap.aspect} for ${gap.target}`;
+      r.error(
+        file,
+        id,
+        'verification.evidence',
+        `native-verified needs coverage of ${what}, and no evidence covers it`,
+      );
+    } else if (gap.rule === 'questions') {
+      r.error(file, id, 'questions', 'a native-verified item must have no open questions');
     }
-  }
-  if ((rec.questions ?? []).length > 0) {
-    r.error(file, id, 'questions', 'a native-verified item must have no open questions');
   }
 }
 
@@ -242,6 +292,7 @@ export function checkVerification(corpus: Corpus, r: Report): void {
     checkEvidence(corpus, r, roles, file, rec);
     checkReopened(r, file, rec);
     if (rec.verification.state === 'agent-checked') checkAgentChecked(r, roles, file, rec);
-    if (rec.verification.state === 'native-verified') checkNativeVerified(r, roles, file, rec);
+    if (rec.verification.state === 'native-verified')
+      checkNativeVerified(corpus, r, roles, file, rec);
   }
 }

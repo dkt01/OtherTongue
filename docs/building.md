@@ -695,7 +695,7 @@ Two pull requests can each pass, and give a duplicate after both merge. Each lat
 - The new batch number is unused: no batch file of the base has it.
 - The new row ID has the `B<n>-` form of its file and is unused. No batch file and no `questions` list of the base has it. It is also not in the planned questions of [specs/kinship.md](specs/kinship.md) section 9. The letter counts too. If any `B2-05<letter>` is used, you cannot take `B2-05`. If `B2-05` is used, you cannot take `B2-05a`.
 - In the same pull request, a record can replace the old ID with the new ID in `questions` (change rule 10). After a new batch number, a group ID can change in the same way. For example, `B3-01`, the group of row `B3-01a`, can become `B4-01`.
-- Each accepted repair of a duplicate gives a warning that lists the changed rows. The [verification report](#verification-report) lists the changed `**Batch:**` lines and row IDs, and the audio files filled with `-` with their rows. It also lists the records whose `questions` names an old or a new ID, and the evidence items that cite an old ID.
+- Each accepted repair of a duplicate gives a warning that lists the changed rows. The [verification report](#verification-report) lists the changed `**Batch:**` lines and row IDs, and the audio files filled with `-` with their rows. It also lists the records whose `questions` name an old or a new ID, and the evidence items that cite an old ID.
 - Search the records for each old and new ID. Each use must mean the correct file and row.
 
 In change rules 9 and 10, a row is answered only if it is answered at the base. The rows that an ID names include the rows in your folder, so a new open row in a group keeps the group open. So merge the answer first. Then close the question in a later pull request.
@@ -811,7 +811,7 @@ A real promotion has one line in list 5 for each required aspect and target.
 | 3. Evidence added | Each new evidence item, grouped by batch row. The question and the answer print once. Then each record with `covers` and `targets`. |
 | 4. Reopened items added | Each new `reopened` item: record, aspect, targets and revision. |
 | 5. Promotions | Each record that becomes `native-verified`, also after a re-promotion: `reviewer`, `promoted_by`, and the evidence item that covers each required aspect and target. Of several such items, it names the newest one. |
-| 6. Question IDs removed | Each ID that leaves `questions`: batch, spec and `pending-*`. |
+| 6. Question IDs removed | Each ID that leaves `questions`: batch, spec and `pending-*`. A deleted record loses all of its IDs. |
 
 List 1 has these lines, in this order:
 

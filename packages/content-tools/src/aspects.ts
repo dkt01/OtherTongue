@@ -14,30 +14,45 @@ const differs = (a: Json, b: Json, fields: string[]): boolean =>
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
-const objects = (value: unknown): Json[] =>
-  list(value).filter((x): x is Json => typeof x === 'object' && x !== null);
+/** The entries of an array that are objects. */
+export const objects = (value: unknown): Json[] =>
+  list(value).filter((x): x is Json => typeof x === 'object' && x !== null && !Array.isArray(x));
 
-const FORM_FIELDS = ['kind', 'features', 'script', 'accepted_spellings', 'gloss_en'];
+/**
+ * The fields of each aspect (section 10, aspect table). `register`, `romanization` and `forms` are
+ * also fields of a form. A change of `paths` adds a target of each kin aspect.
+ */
+const FIELDS: Record<string, string[]> = {
+  script: ['script', 'accepted_spellings'],
+  meaning: ['gloss_en', 'part_of_speech'],
+  register: ['register'],
+  romanization: ['romanization_casual'],
+  forms: ['kind', 'features', 'script', 'accepted_spellings', 'gloss_en'],
+  text: ['script', 'romanization_casual', 'translation_en', 'literal_en'],
+  note: ['text_en', 'items'],
+  'kin-term': ['terms'],
+  'kin-use': ['terms'],
+  'kin-path': ['speaker', 'rel_age_to_speaker'],
+};
+
+const fieldsOf = (aspect: string): string[] => FIELDS[aspect] ?? [];
 
 function lexemeChanges(base: Json, head: Json): AspectChange[] {
   const out: AspectChange[] = [];
   const whole = (aspect: string) => out.push({ aspect, target: null });
-  if (differs(base, head, ['script', 'accepted_spellings'])) whole('script');
-  if (differs(base, head, ['gloss_en', 'part_of_speech'])) whole('meaning');
-  if (differs(base, head, ['romanization_casual'])) {
-    out.push({ aspect: 'romanization', target: String(head.id) });
-  }
-  let register = differs(base, head, ['register']);
+  const changed = (aspect: string, a = base, b = head) => differs(a, b, fieldsOf(aspect));
+  if (changed('script')) whole('script');
+  if (changed('meaning')) whole('meaning');
+  if (changed('romanization')) out.push({ aspect: 'romanization', target: String(head.id) });
+  let register = changed('register');
   const oldForms = new Map(objects(base.forms).map((form) => [form.id, form]));
   for (const form of objects(head.forms)) {
     const target = String(form.id);
     const old = oldForms.get(form.id);
     // A new form is a new target. Its own `register`, if it has one, is also new.
-    register ||= old ? differs(old, form, ['register']) : form.register !== undefined;
-    if (!old || differs(old, form, ['romanization_casual'])) {
-      out.push({ aspect: 'romanization', target });
-    }
-    if (!old || differs(old, form, FORM_FIELDS)) out.push({ aspect: 'forms', target });
+    register ||= old ? changed('register', old, form) : form.register !== undefined;
+    if (!old || changed('romanization', old, form)) out.push({ aspect: 'romanization', target });
+    if (!old || changed('forms', old, form)) out.push({ aspect: 'forms', target });
   }
   if (register) whole('register');
   return out;
@@ -51,7 +66,7 @@ function kinChanges(base: Json, head: Json): AspectChange[] {
   // order or a removed term gives no new value.
   const oldUses = new Set(terms(base).map((term) => JSON.stringify([term.id, term.use])));
   const useChanged = terms(head).some((term) => !oldUses.has(JSON.stringify([term.id, term.use])));
-  const conditionChanged = differs(base, head, ['speaker', 'rel_age_to_speaker']);
+  const conditionChanged = differs(base, head, fieldsOf('kin-path'));
   const oldPaths = new Set(list(base.paths));
   return list(head.paths).flatMap((path) => {
     const added = !oldPaths.has(path);
@@ -63,17 +78,6 @@ function kinChanges(base: Json, head: Json): AspectChange[] {
     ];
   });
 }
-
-/** The fields of the aspects that are fields of the record itself (section 10, aspect table). */
-const RECORD_FIELDS: Record<string, string[]> = {
-  script: ['script', 'accepted_spellings'],
-  meaning: ['gloss_en', 'part_of_speech'],
-  text: ['script', 'romanization_casual', 'translation_en', 'literal_en'],
-  note: ['text_en', 'items'],
-  'kin-term': ['terms', 'paths'],
-  'kin-use': ['terms', 'paths'],
-  'kin-path': ['speaker', 'rel_age_to_speaker', 'paths'],
-};
 
 export interface FieldDiff {
   field: string;
@@ -98,17 +102,16 @@ export function aspectDiff(
   const targetForm = objects(head.forms).find((form) => form.id === target);
   if (aspect === 'register') {
     return [
-      ...diff(base, head, ['register']),
-      ...objects(head.forms).flatMap((form) => formDiff(form, ['register'])),
+      ...diff(base, head, fieldsOf(aspect)),
+      ...objects(head.forms).flatMap((form) => formDiff(form, fieldsOf(aspect))),
     ];
   }
   if (aspect === 'romanization') {
-    return targetForm
-      ? formDiff(targetForm, ['romanization_casual'])
-      : diff(base, head, ['romanization_casual']);
+    return targetForm ? formDiff(targetForm, fieldsOf(aspect)) : diff(base, head, fieldsOf(aspect));
   }
-  if (aspect === 'forms') return targetForm ? formDiff(targetForm, FORM_FIELDS) : [];
-  return diff(base, head, RECORD_FIELDS[aspect] ?? []);
+  if (aspect === 'forms') return targetForm ? formDiff(targetForm, fieldsOf(aspect)) : [];
+  const paths = aspect.startsWith('kin-') ? ['paths'] : [];
+  return diff(base, head, [...fieldsOf(aspect), ...paths]);
 }
 
 /**
@@ -117,20 +120,17 @@ export function aspectDiff(
  * removed target gives nothing.
  */
 export function changedAspects(base: Json, head: Json): AspectChange[] {
-  const whole = (aspect: string, fields: string[]) =>
-    differs(base, head, fields) ? [{ aspect, target: null }] : [];
+  const whole = (aspect: string) =>
+    differs(base, head, fieldsOf(aspect)) ? [{ aspect, target: null }] : [];
   switch (head.type) {
     case 'lexeme':
       return lexemeChanges(base, head);
     case 'example':
-      return [
-        ...whole('text', ['script', 'romanization_casual', 'translation_en', 'literal_en']),
-        ...whole('register', ['register']),
-      ];
+      return [...whole('text'), ...whole('register')];
     case 'kin-rule':
       return kinChanges(base, head);
     case 'note':
-      return whole('note', ['text_en', 'items']);
+      return whole('note');
     default:
       return [];
   }

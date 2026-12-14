@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { formatReady, notReadyReasons } from '../src/ready.ts';
-import { FILES, makeKannuVerified, runWith } from './helpers.ts';
+import { FILES, makeKannuVerified, makeTinuShip, runWith } from './helpers.ts';
 import type { Json, Tree } from './helpers.ts';
 
 /** te-kannu with all the evidence of a verified item, and still `agent-checked`. */
@@ -38,14 +38,18 @@ describe('ready for native-verified', () => {
   });
 
   test('an open question, a verified state and a superseded record are not listed', () => {
-    assert.deepEqual(
-      ids(runWith((tree) => Object.assign(checkedKannu(tree), { questions: ['pending-x'] }))),
-      [],
-    );
-    assert.deepEqual(ids(runWith((tree) => void makeKannuVerified(tree))), []);
+    const open = runWith((tree) => Object.assign(checkedKannu(tree), { questions: ['pending-x'] }));
+    assert.deepEqual(open.errors, []);
+    assert.deepEqual(ids(open), []);
+    const verified = runWith((tree) => void makeKannuVerified(tree));
+    assert.deepEqual(verified.errors, []);
+    assert.deepEqual(ids(verified), []);
+    // The target of `superseded_by` ships, so that only the superseded filter leaves it out.
     const superseded = runWith((tree) => {
-      Object.assign(checkedKannu(tree), { superseded_by: 'te-bava' });
+      makeTinuShip(tree);
+      Object.assign(checkedKannu(tree), { superseded_by: 'te-tinu' });
     });
+    assert.deepEqual(superseded.errors, []);
     assert.deepEqual(ids(superseded), []);
   });
 

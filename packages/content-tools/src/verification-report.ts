@@ -3,18 +3,19 @@
  * Packet of a content PR includes it. It reports and never fails a run. The git-history items
  * (question H13 and the history of a re-promotion) are not here (bead OtherTongue-i3w.60).
  */
-import { aspectDiff, changedAspects } from './aspects.ts';
+import { aspectDiff, changedAspects, objects } from './aspects.ts';
 import type { BaseTree } from './base.ts';
 import type { BatchSet } from './batches.ts';
+import { isNewEvidence } from './check-added.ts';
 import type { RecordChange } from './check-changes.ts';
 import { rowKey } from './check-questions.ts';
 import type { RepairReport } from './check-repair.ts';
-import { addedReopened } from './check-states.ts';
+import { addedReopened, verificationOf } from './check-states.ts';
 import { coveringEvidence, requiredCoverage } from './check-verification.ts';
 import type { Verified } from './check-verification.ts';
-import { escapeControl } from './errors.ts';
+import { escapeControl, formatError } from './errors.ts';
 import type { ContentError } from './errors.ts';
-import type { Evidence, Verification } from './records.ts';
+import type { Evidence } from './records.ts';
 import { filledRows, headRows, rowText } from './report-rows.ts';
 import type { ReportRow } from './report-rows.ts';
 import { compareIds } from './sort.ts';
@@ -38,21 +39,11 @@ export interface VerificationReport {
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string') : [];
 
-const objects = (value: unknown): Json[] =>
-  Array.isArray(value)
-    ? value.filter((x): x is Json => typeof x === 'object' && x !== null && !Array.isArray(x))
-    : [];
-
-const verificationOf = (record: Json | undefined): Partial<Verification> =>
-  (record?.verification ?? {}) as Partial<Verification>;
-
 const sorted = (list: string[]): string[] => [...list].sort(compareIds);
 
-/** The evidence items that the change adds: those with a batch and row that the base does not cite. */
-function addedEvidence({ rec, base }: RecordChange): Evidence[] {
-  const cited = new Set((verificationOf(base).evidence ?? []).map((e) => rowKey(e.batch, e.item)));
-  return rec.verification.evidence.filter((e) => !cited.has(rowKey(e.batch, e.item)));
-}
+/** The evidence items that the change adds. */
+const addedEvidence = ({ rec, base }: RecordChange): Evidence[] =>
+  rec.verification.evidence.filter(isNewEvidence(base));
 
 const value = (v: unknown): string => (v === undefined ? '(absent)' : JSON.stringify(v));
 
@@ -142,7 +133,7 @@ function repairEntries(repairs: RepairReport): Entry[] {
 
 const warningEntries = (warnings: ContentError[]): Entry[] =>
   warnings
-    .map((w) => `warning: ${w.file}: ${w.id}: ${w.field}: ${w.problem}`)
+    .map((w) => `warning: ${formatError(w)}`)
     .sort(compareIds)
     .map((line) => [line]);
 
@@ -197,10 +188,28 @@ function promotionEntries({ file, rec, base }: RecordChange): Entry[] {
   return [[`${rec.id} (${file}): reviewer ${reviewer}, promoted_by ${promotedBy}`, ...coverage]];
 }
 
-function removedQuestionEntries({ rec, base }: RecordChange): Entry[] {
-  const now = new Set(strings((rec as unknown as Json).questions));
-  const gone = [...new Set(strings(base?.questions))].filter((id) => !now.has(id));
-  return sorted(gone).map((id) => [`${rec.id}: ${id}`]);
+/** List 6: the IDs that leave `questions`. A deleted record loses all of its IDs. */
+function removedQuestionEntries(
+  changes: RecordChange[],
+  base: BaseTree,
+  headFiles: ReadonlySet<string>,
+): Entry[] {
+  const gone = (id: string, before: unknown, after: unknown) => {
+    const now = new Set(strings(after));
+    return [...new Set(strings(before))]
+      .filter((question) => !now.has(question))
+      .map((question) => ({ id, question }));
+  };
+  return [
+    ...changes.flatMap(({ rec, base: old }) =>
+      gone(rec.id, old?.questions, (rec as unknown as Json).questions),
+    ),
+    ...[...base.records]
+      .filter(([file]) => !headFiles.has(file))
+      .flatMap(([, record]) => gone(String(record.id), record.questions, [])),
+  ]
+    .sort((a, b) => compareIds(a.id, b.id) || compareIds(a.question, b.question))
+    .map(({ id, question }) => [`${id}: ${question}`]);
 }
 
 export interface ReportInput {
@@ -212,7 +221,7 @@ export interface ReportInput {
   /** The record files of the head, also those that failed a check. */
   headFiles: ReadonlySet<string>;
   /** The warnings that are anomalies: batch file rule 6 and rule P2. */
-  warnings: ContentError[];
+  anomalyWarnings: ContentError[];
   repairs: RepairReport;
   unchecked: number;
 }
@@ -225,7 +234,7 @@ export function buildReport(input: ReportInput): VerificationReport {
   return {
     // The order of the list in ADR-0008 section 10.
     anomalies: [
-      ...warningEntries(input.warnings),
+      ...warningEntries(input.anomalyWarnings),
       ...each(corrections),
       ...each(demotions),
       ...each(removedTargets),
@@ -240,7 +249,7 @@ export function buildReport(input: ReportInput): VerificationReport {
     evidence: evidenceEntries(changes, rows),
     reopened: each(reopenedEntries),
     promotions: each(promotionEntries),
-    removedQuestions: each(removedQuestionEntries),
+    removedQuestions: removedQuestionEntries(changes, base, input.headFiles),
     unchecked: input.unchecked,
   };
 }

@@ -393,7 +393,7 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
       base,
       changes,
       headFiles: new Set(files.map((file) => file.rel)),
-      warnings: report.anomalies,
+      anomalyWarnings: report.anomalies,
       repairs: repairs?.report ?? emptyRepairReport(),
       unchecked: results.filter((r) => !r.clean && r.file.folder !== 'root').length,
     });

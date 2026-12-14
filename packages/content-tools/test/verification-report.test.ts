@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
+import { aspectDiff } from '../src/aspects.ts';
+import { coveringEvidence } from '../src/check-verification.ts';
+import type { Verified } from '../src/check-verification.ts';
 import { formatReport } from '../src/verification-report.ts';
 import { compare, repoWith } from './base-helpers.ts';
 import { FILES, makeKannuVerified, rec, repoRoot, validTree } from './helpers.ts';
@@ -94,6 +97,82 @@ const EXPECTED = `Verification report
 const anomalies = (result: ReturnType<typeof compare>) =>
   (result.verification?.anomalies ?? []).map((entry) => entry.join('\n'));
 
+describe('the covering evidence item', () => {
+  const covering = (...items: [item: string, revision: number][]) =>
+    coveringEvidence(
+      {
+        verification: {
+          evidence: items.map(([item, revision]) => evidence(item, ['meaning'], revision)),
+          reopened: [],
+        },
+      } as unknown as Verified,
+      'meaning',
+      null,
+    )?.item;
+
+  test('it has the highest revision, and it is the last one of a tie', () => {
+    assert.equal(covering(['A1', 2], ['A2', 1]), 'A1');
+    assert.equal(covering(['A1', 1], ['A2', 2]), 'A2');
+    assert.equal(covering(['A1', 2], ['A2', 2], ['A3', 1]), 'A2');
+  });
+});
+
+describe('the field diff of an aspect', () => {
+  const form = (id: string, extra: Json = {}): Json => ({ id, ...extra });
+  const lexeme = {
+    register: 'neutral',
+    romanization_casual: ['a'],
+    forms: [form('f1', { register: 'neutral', romanization_casual: ['b'] })],
+  };
+  const edited = {
+    register: 'formal',
+    romanization_casual: ['c'],
+    forms: [
+      form('f1', { register: 'informal', romanization_casual: ['d'] }),
+      form('f2', { kind: 'plural' }),
+    ],
+  };
+  const diff = (aspect: string, target: string | null) =>
+    aspectDiff(lexeme, edited, aspect, target);
+
+  test('register: of the record and of each form', () => {
+    assert.deepEqual(diff('register', null), [
+      { field: 'register', from: 'neutral', to: 'formal' },
+      { field: 'forms[f1].register', from: 'neutral', to: 'informal' },
+    ]);
+  });
+
+  test('romanization: of a form target and of the lexeme ID', () => {
+    assert.deepEqual(diff('romanization', 'f1'), [
+      { field: 'forms[f1].romanization_casual', from: ['b'], to: ['d'] },
+    ]);
+    assert.deepEqual(diff('romanization', 'te-x'), [
+      { field: 'romanization_casual', from: ['a'], to: ['c'] },
+    ]);
+  });
+
+  test('forms: an added form', () => {
+    assert.deepEqual(diff('forms', 'f2'), [
+      { field: 'forms[f2].kind', from: undefined, to: 'plural' },
+    ]);
+  });
+
+  test('kin-path: the condition and the paths', () => {
+    assert.deepEqual(
+      aspectDiff(
+        { speaker: 'male', paths: ['B'], terms: [] },
+        { speaker: 'any', paths: ['B', 'Z'], terms: [{ id: 'x' }] },
+        'kin-path',
+        'Z',
+      ),
+      [
+        { field: 'speaker', from: 'male', to: 'any' },
+        { field: 'paths', from: ['B'], to: ['B', 'Z'] },
+      ],
+    );
+  });
+});
+
 describe('the verification report', () => {
   test('the full text of a change with one item of each list', () => {
     const result = compare(after, before);
@@ -146,6 +225,14 @@ describe('the verification report', () => {
     ]);
   });
 
+  test('the question IDs of a deleted record are removed', () => {
+    const result = compare(
+      (head) => void head.delete(FILES.bava),
+      (base) => void Object.assign(rec(base, FILES.bava), { questions: ['pending-bava'] }),
+    );
+    assert.deepEqual(result.verification?.removedQuestions, [['te-bava: pending-bava']]);
+  });
+
   test('a covers aspect outside the row category is an anomaly (rule P2)', () => {
     const result = compare(
       (head) =>
@@ -170,7 +257,7 @@ describe('the verification report', () => {
 
   test('a cell cannot hide text or add a line', () => {
     const result = compare(
-      (head) => batch(head, [['B3-01', 'Right?', 'yes‮on']]),
+      (head) => batch(head, [['B3-01', 'Right?', 'yes\u202eon']]),
       (base) => batch(base, [['B3-01', 'Right?', '']]),
     );
     assert.match(formatReport(result.verification!), /answer \(Your answer\): yes\\u\{202e\}on/);
