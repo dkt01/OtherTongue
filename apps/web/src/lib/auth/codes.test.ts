@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { codesFile, codesText, copyCodes } from './codes';
+import { askBeforeLeave, codesFile, codesText, copyCodes } from './codes';
 
 const CODES = ['AAAA-BBBB-CCCC-DDDD', 'EEEE-FFFF-GGGG-HHHH'];
 
@@ -19,5 +19,13 @@ describe('recovery codes', () => {
     const writeText = async () => Promise.reject(new DOMException('no', 'NotAllowedError'));
     expect(await copyCodes(CODES, { writeText })).toBe(false);
     expect(await copyCodes(CODES, null)).toBe(false);
+  });
+});
+
+describe('askBeforeLeave', () => {
+  it('asks the browser to warn before the page goes away', () => {
+    const event = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent;
+    askBeforeLeave(event);
+    expect(event.defaultPrevented).toBe(true);
   });
 });

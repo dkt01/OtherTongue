@@ -53,6 +53,13 @@ describe('accountScreen', () => {
     expect(isAccountPath('/email')).toBe(false);
   });
 
+  it('asks for a sign-in at /recovery-codes only after the session ended', () => {
+    expect(accountScreen('/recovery-codes', 'signedIn', false)).toBeNull();
+    expect(accountScreen('/recovery-codes', 'signedIn', true)).toBe('signIn');
+    expect(accountScreen('/recovery-codes', 'signedOut', false)).toBe('signIn');
+    expect(isAccountPath('/recovery-codes')).toBe(false);
+  });
+
   it('knows the paths of the forms', () => {
     expect(isAccountPath('/recover')).toBe(true);
     expect(isAccountPath('/settings')).toBe(false);

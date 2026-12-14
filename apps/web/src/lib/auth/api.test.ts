@@ -32,6 +32,26 @@ afterEach(() => {
 });
 
 describe('authApi', () => {
+  it('sends the current password for new codes, and gives the codes', async () => {
+    const codes = ['AAAA-BBBB-CCCC-DDDD'];
+    const requests = answer(() => json(200, { recovery_codes: codes }));
+    expect(await authApi.renewCodes('secret words')).toEqual({ ok: true, value: codes });
+    expect(requests[0]!.method).toBe('POST');
+    expect(new URL(requests[0]!.url).pathname).toBe('/api/v1/auth/recovery-codes');
+    expect(await requests[0]!.json()).toEqual({ current_password: 'secret words' });
+  });
+
+  it.each([{}, { recovery_codes: [] }, { recovery_codes: [1] }])(
+    'gives "unknown" for new codes that the body %o does not have',
+    async (body) => {
+      answer(() => json(200, body));
+      expect(await authApi.renewCodes('pw')).toEqual({
+        ok: false,
+        failure: { code: 'unknown' },
+      });
+    },
+  );
+
   it('sends the sign-in to the API with the build number', async () => {
     const requests = answer(() => json(200, SESSION));
     expect(await authApi.login('Asha', 'secret words')).toEqual({ ok: true, value: SESSION });
