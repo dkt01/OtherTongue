@@ -262,8 +262,6 @@ There is one exception (human, chat, 2026-12-14, "Yes, with limits (Recommended)
 
 The new row has a new row ID in the batch file of the other reviewer. The old row is not answered, so a PR can replace the old ID with the new ID in `questions` (ADR-0008 change rule 10).
 
-The linguist checks rules A2 and A3 for the PR, also against the open rows and valid answers in earlier batch files, and the human checks them at merge.
-
 **Rule A4. `verification.reviewer` stays one role ID.** No schema change and no validator change. ADR-0008 Amendment 3 says which role ID it holds when the evidence of a record has more than one reviewer. The credit for each answer is in `evidence[].reviewer`. It already must equal the `**Reviewer:**` line of the batch file (ADR-0008 section 10, evidence item).
 
 **Rule A5. Built commands stay, and a start gate.** `review assign` stays as built (section 4, rule 9, and section 8). A round does not use it (human, chat, 2026-12-14, "Keep, unused (Recommended)"). No code changes, and [docs/specs/review-portal.md](../specs/review-portal.md) does not change. A reviewer other than `ns-1` starts only after bead OtherTongue-fx8t.53 merges. Until then, section 1, rule 4 stays in force. That bead, not this amendment, removes the "`ns-1` only" text from section 1, rule 4 and from the reviewer notice. Bead OtherTongue-fx8t.55 (start the first reviewer other than `ns-1`) waits for it.
