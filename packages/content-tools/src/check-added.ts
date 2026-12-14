@@ -155,7 +155,7 @@ export function checkAdded(
     if (allowed) {
       const outside = item.covers.filter((aspect) => !allowed.includes(aspect));
       if (outside.length > 0) {
-        report.warn(
+        report.anomaly(
           file,
           rec.id,
           `verification.evidence[${i}].covers`,
@@ -164,7 +164,7 @@ export function checkAdded(
       }
     }
     if (row && !rowNamesRecord(row, rec, corpus)) {
-      report.warn(
+      report.anomaly(
         file,
         rec.id,
         `verification.evidence[${i}]`,

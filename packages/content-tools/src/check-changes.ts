@@ -8,6 +8,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { BaseTree } from './base.ts';
 import { checkAdded } from './check-added.ts';
 import { checkQuestionChanges } from './check-questions.ts';
+import type { Replaced } from './check-questions.ts';
 import { checkStates } from './check-states.ts';
 import type { Versioned } from './check-states.ts';
 import { isContentChange } from './content-change.ts';
@@ -137,9 +138,19 @@ function checkShippedIds(base: ShippedId[], head: ShippedId[], report: Report): 
   }
 }
 
+/** One record of the head with the record of the base that the rules compared it with. */
+export interface RecordChange {
+  file: string;
+  rec: Versioned;
+  /** The migrated base record. Undefined for a new file. */
+  base: Json | undefined;
+  replaced: Replaced[];
+}
+
 /**
  * Run the base rules on the records that passed the head checks. `headShipped` is null if the
- * shipped ID file of the head cannot be read (the head checks report that).
+ * shipped ID file of the head cannot be read (the head checks report that). Returns each record
+ * that has a base to compare with, or is new, for the verification report.
  */
 export function checkChanges(
   corpus: Corpus,
@@ -148,7 +159,8 @@ export function checkChanges(
   report: Report,
   migrationsDir?: string,
   renames?: ReadonlyMap<string, ReadonlySet<string>>,
-): void {
+): RecordChange[] {
+  const changes: RecordChange[] = [];
   if (headShipped !== null) checkShippedIds(base.shippedIds, headShipped, report);
   const shipped = new Set([...base.shippedIds, ...(headShipped ?? [])].map((entry) => entry.id));
 
@@ -179,6 +191,7 @@ export function checkChanges(
       checkShippedState(loaded, undefined, shipped, report);
       checkStates(loaded, undefined, corpus, shipped, report);
       checkAdded(loaded, undefined, base.batches, corpus, new Set(), report);
+      changes.push({ file, rec, base: undefined, replaced: [] });
       continue;
     }
     const migrated = migrateRecord(old, rec.schema_version, migrationsDir);
@@ -195,7 +208,7 @@ export function checkChanges(
     checkAppendOnly(loaded, migrated.record, report);
     checkShippedState(loaded, migrated.record, shipped, report);
     checkStates(loaded, migrated.record, corpus, shipped, report);
-    const closed = checkQuestionChanges(
+    const { closed, replaced } = checkQuestionChanges(
       loaded,
       migrated.record,
       corpus.batches,
@@ -204,5 +217,7 @@ export function checkChanges(
       renames,
     );
     checkAdded(loaded, migrated.record, base.batches, corpus, closed, report);
+    changes.push({ file, rec, base: migrated.record, replaced });
   }
+  return changes;
 }

@@ -1,7 +1,7 @@
-import type { Corpus, Example, KinRule, Lexeme, Note, Role } from './records.ts';
+import type { Corpus, Evidence, Example, KinRule, Lexeme, Note, Role } from './records.ts';
 import type { Report } from './report.ts';
 
-type Verified = Lexeme | Example | KinRule | Note;
+export type Verified = Lexeme | Example | KinRule | Note;
 
 /** Every aspect target a record requires for `native-verified` (section 10, rule 4). */
 export function requiredCoverage(rec: Verified): { aspect: string; target: string | null }[] {
@@ -31,22 +31,32 @@ export function requiredCoverage(rec: Verified): { aspect: string; target: strin
 }
 
 /**
- * Is the aspect (and target) covered? An evidence item has the aspect in `covers` (and the
+ * The evidence item that covers the aspect (and target): it has the aspect in `covers` (and the
  * target in `targets`), and its revision is at least that of every `reopened` item for the same
- * aspect and target (section 10, "Coverage").
+ * aspect and target (section 10, "Coverage"). Of several such items, the newest: the highest
+ * `revision`, and the last one in `evidence` for a tie.
  */
-export function isCovered(rec: Verified, aspect: string, target: string | null): boolean {
+export function coveringEvidence(
+  rec: Verified,
+  aspect: string,
+  target: string | null,
+): Evidence | undefined {
   const v = rec.verification;
   const reopened = v.reopened.filter(
     (x) => x.aspect === aspect && (target === null || (x.targets ?? []).includes(target)),
   );
   const minRevision = Math.max(0, ...reopened.map((x) => x.revision));
-  return v.evidence.some(
-    (e) =>
-      e.covers.includes(aspect) &&
-      (target === null || (e.targets ?? []).includes(target)) &&
-      e.revision >= minRevision,
-  );
+  return v.evidence
+    .filter(
+      (e) =>
+        e.covers.includes(aspect) &&
+        (target === null || (e.targets ?? []).includes(target)) &&
+        e.revision >= minRevision,
+    )
+    .reduce<Evidence | undefined>(
+      (best, e) => (best && best.revision > e.revision ? best : e),
+      undefined,
+    );
 }
 
 type Roles = Map<string, Role>;
@@ -205,7 +215,7 @@ function checkNativeVerified(r: Report, roles: Roles, file: string, rec: Verifie
     r.error(file, id, 'verification.evidence', 'native-verified needs one or more evidence items');
   }
   for (const { aspect, target } of requiredCoverage(rec)) {
-    if (!isCovered(rec, aspect, target)) {
+    if (coveringEvidence(rec, aspect, target) === undefined) {
       r.error(
         file,
         id,

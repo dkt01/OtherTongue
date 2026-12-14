@@ -5,11 +5,15 @@ import { readBase } from './base.ts';
 import { loadBatches } from './batches.ts';
 import { checkBatchFiles } from './check-batch-files.ts';
 import { checkChanges } from './check-changes.ts';
+import { readyItems } from './ready.ts';
+import type { ReadyItem } from './ready.ts';
+import { buildReport } from './verification-report.ts';
+import type { VerificationReport } from './verification-report.ts';
 import { checkIds } from './check-ids.ts';
 import { checkKin } from './check-kin.ts';
 import { checkQuestions } from './check-questions.ts';
 import { checkRefs } from './check-refs.ts';
-import { findRepairs, listReferences } from './check-repair.ts';
+import { emptyRepairReport, findRepairs, listReferences } from './check-repair.ts';
 import type { RepairReport } from './check-repair.ts';
 import { checkSources, findQuoteKey } from './check-sources.ts';
 import { checkText } from './check-text.ts';
@@ -84,6 +88,10 @@ export interface ValidateResult {
   baseCommit?: string;
   /** The repairs of duplicates in the change, for the verification report. Only with `base`. */
   repairs?: RepairReport;
+  /** The verification report of the change. Only with `base`. It never adds an error. */
+  verification?: VerificationReport;
+  /** The items that are ready for `native-verified`, sorted by ID. */
+  ready: ReadyItem[];
 }
 
 const SPECS_DIR = fileURLToPath(new URL('../../../docs/specs', import.meta.url));
@@ -359,8 +367,9 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
   checkCourse(corpus, report);
   checkLessons(corpus, report);
   const repairs = base && findRepairs(opts.root, set, base, specsDir, report);
+  const changes =
+    base && checkChanges(corpus, shipped, base, report, opts.migrationsDir, repairs?.renames);
   if (base) {
-    checkChanges(corpus, shipped, base, report, opts.migrationsDir, repairs?.renames);
     checkBatchFiles(opts.root, set, base, report, repairs?.files);
   }
   checkAudio({
@@ -375,6 +384,20 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
   if (repairs) listReferences(corpus, repairs.report);
   errors.push(...report.errors);
 
+  const verification =
+    base &&
+    changes &&
+    buildReport({
+      root: opts.root,
+      head: set,
+      base,
+      changes,
+      headFiles: new Set(files.map((file) => file.rel)),
+      warnings: report.anomalies,
+      repairs: repairs?.report ?? emptyRepairReport(),
+      unchecked: results.filter((r) => !r.clean && r.file.folder !== 'root').length,
+    });
+
   return {
     errors,
     warnings: report.warnings,
@@ -384,5 +407,7 @@ export function validateContent(opts: ValidateOptions): ValidateResult {
     lessons: lessonStates(corpus, opts.clipStatus),
     baseCommit: base?.commit,
     repairs: repairs?.report,
+    verification,
+    ready: readyItems(corpus, new Set(errors.map((e) => e.file))),
   };
 }

@@ -133,6 +133,8 @@ If an agent must push more commits after that (for example, to fix a review comm
 
 The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Native speaker` row when the PR asks the native speaker a question. The `/review-packet` skill has the full rules.
 
+**Verification report** ([ADR-0008](adr/0008-content-schema.md) section 10, question H10). The Review Packet of a PR that changes `content/` includes the verification report of the content validator. Put it in its own section, `### Verification report`. The [`/review-packet`](../.claude/skills/review-packet/SKILL.md) skill says how to make it, and what to do when it is too long for the PR body.
+
 ````markdown
 ## Review Packet
 
@@ -163,6 +165,10 @@ The packet must be fast to scan on GitHub. Use this layout exactly. Add the `Nat
 - Self-review: <done / what was found and fixed> (only for PRs that change ADRs, specs, rules or prompts)
 - <reviewer>: PASS
 - <reviewer>: <finding> → <resolution>
+
+### Verification report
+
+<PRs that change `content/` only: the report in a `text` code block. Otherwise delete this section.>
 
 ### Screenshots
 

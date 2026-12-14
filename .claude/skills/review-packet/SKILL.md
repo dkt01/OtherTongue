@@ -42,6 +42,18 @@ Check off an acceptance criterion only if there is evidence (a test name, a scre
 
 Keep any line that the existing body has above the packet. For a stacked PR above the bottom layer, the first line is `Stacked on #N (merge #N first)`. The bottom PR has no such line (`docs/stacked-prs.md`). For a stacked PR, record the reviewed head commit in the `Head SHA` row of the packet table. Put these lines first, then a blank line, then the packet.
 
+### Verification report
+
+A PR that changes a file under `content/` has this section (`docs/factory.md` section 5). `<base>` is the base branch of the PR.
+
+1. In a worktree that is at the head commit of the PR, run `git fetch origin`.
+2. Run `npm run content:validate -- --base "$(git merge-base origin/<base> HEAD)" > <file in your folder> 2>&1`. The merge base keeps newer changes of the base branch out of the report. If the command fails, list its errors under "Not tested".
+3. Copy the lines from `Verification report` to the line before `Checked` into a `text` code block. Do not edit them. Keep a list that says `(none)`.
+4. Make the report again after each push that changes `content/`.
+5. A PR body holds 65536 characters at most. If the body would be longer than 60000, post the report as PR comments. Put each list 1 line in the body, and link the comments.
+
+See [Verification report](../../../docs/building.md#verification-report) for the lines. Use list 1 when you choose the items of "Human, look at these" (section 3).
+
 ### Screenshots
 
 For a PR that changes the UI of `apps/web`, the Screenshots section has one table for each screen: rows Light and Dark, columns Phone and Desktop, with alt text on each image. To make and upload the images, follow "Screenshots in a PR" in `docs/factory.md` section 5, with its privacy rule.

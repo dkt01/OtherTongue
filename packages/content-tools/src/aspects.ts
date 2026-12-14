@@ -64,6 +64,53 @@ function kinChanges(base: Json, head: Json): AspectChange[] {
   });
 }
 
+/** The fields of the aspects that are fields of the record itself (section 10, aspect table). */
+const RECORD_FIELDS: Record<string, string[]> = {
+  script: ['script', 'accepted_spellings'],
+  meaning: ['gloss_en', 'part_of_speech'],
+  text: ['script', 'romanization_casual', 'translation_en', 'literal_en'],
+  note: ['text_en', 'items'],
+  'kin-term': ['terms', 'paths'],
+  'kin-use': ['terms', 'paths'],
+  'kin-path': ['speaker', 'rel_age_to_speaker', 'paths'],
+};
+
+export interface FieldDiff {
+  field: string;
+  from: unknown;
+  to: unknown;
+}
+
+/** The fields of one changed aspect (and target) that differ, for the verification report. */
+export function aspectDiff(
+  base: Json,
+  head: Json,
+  aspect: string,
+  target: string | null,
+): FieldDiff[] {
+  const diff = (a: Json, b: Json, fields: string[], prefix = ''): FieldDiff[] =>
+    fields
+      .filter((field) => !isDeepStrictEqual(a[field], b[field]))
+      .map((field) => ({ field: `${prefix}${field}`, from: a[field], to: b[field] }));
+  const oldForms = new Map(objects(base.forms).map((form) => [form.id, form]));
+  const formDiff = (form: Json, fields: string[]) =>
+    diff(oldForms.get(form.id) ?? {}, form, fields, `forms[${String(form.id)}].`);
+  const targetForm = objects(head.forms).find((form) => form.id === target);
+  if (aspect === 'register') {
+    return [
+      ...diff(base, head, ['register']),
+      ...objects(head.forms).flatMap((form) => formDiff(form, ['register'])),
+    ];
+  }
+  if (aspect === 'romanization') {
+    return targetForm
+      ? formDiff(targetForm, ['romanization_casual'])
+      : diff(base, head, ['romanization_casual']);
+  }
+  if (aspect === 'forms') return targetForm ? formDiff(targetForm, FORM_FIELDS) : [];
+  return diff(base, head, RECORD_FIELDS[aspect] ?? []);
+}
+
 /**
  * Each aspect, and each target that the head still has, whose fields differ between `base` and
  * `head`. A target that only the head has counts as changed in each of its per-target aspects. A

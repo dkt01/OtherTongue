@@ -180,7 +180,7 @@ function compareFile(name: string, text: string, input: ChangeInput, report: Rep
     b.rows.every((r) => r.slice(5).every((c) => c === '')) &&
     h.rows.every((r) => r.slice(5).every((c) => c === '-'))
   ) {
-    input.repairs?.skippedAudio.push(rel);
+    input.repairs?.skippedAudio.push({ file: rel, rows: b.rows.map((r) => r[0]!) });
     report.warn(
       rel,
       name,

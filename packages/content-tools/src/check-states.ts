@@ -39,7 +39,7 @@ const verificationOf = (record: Json): Partial<Verification> =>
   (record.verification ?? {}) as Partial<Verification>;
 
 /** The `reopened` items of the head that the base does not have. */
-function addedReopened(rec: Versioned, base: Json): Reopened[] {
+export function addedReopened(rec: Versioned, base: Json): Reopened[] {
   const old = [...(verificationOf(base).reopened ?? [])];
   return rec.verification.reopened.filter((item) => {
     const at = old.findIndex((candidate) => isDeepStrictEqual(candidate, item));
