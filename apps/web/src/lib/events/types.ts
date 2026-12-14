@@ -17,8 +17,8 @@ export interface UserEvent {
   /** Set by the server. */
   serverSeq?: number;
   /**
-   * The server rejected the event for good (ADR-0002, "Rejected events"). The sync loop
-   * (bead OtherTongue-uei.47) sets it; nothing does yet. The fold skips such an event.
+   * The server rejected the event for good (ADR-0002, "Rejected events"). The sync sets the
+   * reason here (lib/sync/engine.ts). The fold skips such an event.
    */
   rejected?: string;
 }

@@ -13,6 +13,7 @@
   import HelperSwitches, { type Helpers } from '../player/HelperSwitches.svelte';
   import Icon from '../player/Icon.svelte';
   import { getSettings } from '../settings/settings.svelte';
+  import { syncStore } from '../sync/store.svelte';
   import { scriptLetters, type CourseLesson, type Unit } from './course';
   import LessonCard from './LessonCard.svelte';
   import LetterGrid from './LetterGrid.svelte';
@@ -127,7 +128,30 @@
     );
   }
 
+  /** Shows new data. If that removes the focused control, the focus goes to the heading. */
+  async function showKeepingFocus(found: HomeData) {
+    const active = document.activeElement as HTMLElement | null;
+    const held = active && root.contains(active) ? active : null;
+    show(found);
+    await tick();
+    if (held && !held.isConnected) void focus('heading', 'lesson-heading');
+  }
+
+  /** The sync version of the events that the page shows. */
+  let dataVersion = 0;
+
+  // A sync can bring progress of another device. Read it with no loading state.
+  $effect(() => {
+    const version = syncStore.version;
+    if (phase !== 'ready' || version === dataVersion) return;
+    dataVersion = version;
+    void read()
+      .then((found) => (found ? showKeepingFocus(found) : undefined))
+      .catch((error: unknown) => console.warn('home: cannot show the synced progress', error));
+  });
+
   async function load(again = false) {
+    dataVersion = syncStore.version;
     phase = 'loading';
     announcement = '';
     // The status region is in the page first, then it gets its text.
@@ -293,10 +317,7 @@
   {/if}
   {#if firstRun}
     <div class="tip">
-      <p>
-        Start with lesson 1. What you answer comes back later for review, inside new lessons. Your
-        progress is saved on this device only.
-      </p>
+      <p>Start with lesson 1. What you answer comes back later for review, inside new lessons.</p>
       <button type="button" class="button link" data-focus="tip" onclick={closeTip}>Got it</button>
     </div>
   {/if}

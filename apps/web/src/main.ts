@@ -6,6 +6,7 @@ import { getEventLog } from './lib/events/log';
 import { packsReady, updatePack } from './lib/packs/startup';
 import { appUpdate } from './lib/pwa/update.svelte';
 import { getThemeChoice } from './lib/settings/theme.svelte';
+import { syncStore } from './lib/sync/store.svelte';
 
 const target = document.getElementById('app');
 if (!target) throw new Error('Missing #app element');
@@ -18,6 +19,13 @@ void auth.start(
     ? async () => (await import('./lib/auth/e2e-user')).seedE2eUser()
     : undefined,
 );
+// The sync of the signed-in user (ADR-0002). It loads after the first screen.
+void import('./lib/sync/start.svelte')
+  .then(({ startSync }) => startSync(auth))
+  .catch((error: unknown) => {
+    syncStore.failed = true;
+    console.warn('sync: cannot load', error);
+  });
 // A sign-out that the server did not get, and a session that the app did not check yet.
 window.addEventListener('online', () => void (auth.user ? auth.refresh() : auth.flushLogout()));
 // public/theme.js showed the colors of its copy. The stored setting wins.

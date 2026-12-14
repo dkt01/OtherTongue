@@ -9,6 +9,14 @@ export interface DeviceState {
   pendingLogout: boolean;
   /** Data of earlier users that the app did not delete yet. */
   cleanUps: CleanUp[];
+  /** Databases that keep unsent events until their user signs in again. */
+  waiting: Waiting[];
+}
+
+export interface Waiting {
+  userId: string;
+  /** When the database started to wait. ISO 8601 UTC. */
+  since: string;
 }
 
 export interface CleanUp {
@@ -24,22 +32,42 @@ export interface DeviceChange {
   cleanUp?: CleanUp;
   /** The user ID of a clean-up to take off the list. */
   cleaned?: string;
+  /** Starts the wait of a database, or ends it with `since: null`. */
+  waiting?: { userId: string; since: string | null };
 }
 
 /** One row for each clean-up: `cleanUp:<userId>`. */
 const CLEAN_UP = 'cleanUp:';
+/** One row for each waiting database: `waiting:<userId>`. */
+const WAITING = 'waiting:';
+
+/** A database that waits for its user is deleted after this (ADR-0002, Q6). */
+export const MAX_WAIT_MONTHS = 18;
+
+export const utcNow = () => new Date().toISOString();
+
+export function tooOld(since: string, now = new Date()): boolean {
+  const end = new Date(since);
+  end.setUTCMonth(end.getUTCMonth() + MAX_WAIT_MONTHS);
+  return end <= now;
+}
 
 export async function readDevice(): Promise<DeviceState> {
   const db = await openContentDb();
   try {
     const [user, logout] = await db.device.bulkGet(['currentUserId', 'pendingLogout']);
     const cleanUps = await db.device.where('key').startsWith(CLEAN_UP).toArray();
+    const waiting = await db.device.where('key').startsWith(WAITING).toArray();
     return {
       userId: typeof user?.value === 'string' ? user.value : null,
       pendingLogout: logout?.value === true,
       cleanUps: cleanUps.map((row) => ({
         userId: row.key.slice(CLEAN_UP.length),
         keepUnsent: row.value === true,
+      })),
+      waiting: waiting.map((row) => ({
+        userId: row.key.slice(WAITING.length),
+        since: String(row.value),
       })),
     };
   } finally {
@@ -59,9 +87,12 @@ export async function writeDevice(change: DeviceChange): Promise<void> {
     if (change.cleanUp) {
       rows.push({ key: CLEAN_UP + change.cleanUp.userId, value: change.cleanUp.keepUnsent });
     }
+    const wait = change.waiting;
+    if (wait?.since) rows.push({ key: WAITING + wait.userId, value: wait.since });
     await db.transaction('rw', db.device, async () => {
       await db.device.bulkPut(rows);
       if (change.cleaned !== undefined) await db.device.delete(CLEAN_UP + change.cleaned);
+      if (wait && !wait.since) await db.device.delete(WAITING + wait.userId);
     });
   } finally {
     db.close();

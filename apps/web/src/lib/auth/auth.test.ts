@@ -6,7 +6,7 @@ import { openUserDb, userDbName } from '../events/db';
 import { getEventLog, OPEN_TIMEOUT_MS, setEventLogUser } from '../events/log';
 import { failed, type AuthApi, type Result } from './api';
 import { createAuth, RETRY_MS } from './auth.svelte';
-import { readDevice, writeDevice } from './device';
+import { readDevice, tooOld, writeDevice } from './device';
 import { userData } from './user-data';
 
 const session = (n: number, more: Partial<SessionInfo> = {}): SessionInfo => ({
@@ -110,6 +110,7 @@ describe('sign in and sign up', () => {
       userId: ASHA.user_id,
       pendingLogout: false,
       cleanUps: [],
+      waiting: [],
     });
     expect(auth.deletionNotice).toBe(true);
     auth.dismissNotice();
@@ -309,6 +310,149 @@ describe('recovery codes and password reset', () => {
   });
 });
 
+/** Databases of this device, by name. */
+const databases = async () => (await indexedDB.databases()).map((db) => db.name);
+
+/** The progress of Alpha 0: one event of `local` (docs/specs/progress.md section 10). */
+async function addAlpha0() {
+  const db = await openUserDb('local');
+  await db.events.add({
+    id: '01890a5d-ac96-774b-bcce-b302099a8057',
+    userId: 'local',
+    deviceId: 'd',
+    type: 'lesson.completed',
+    v: 1,
+    occurredAt: '2026-12-01T00:00:00.000Z',
+    payload: { lessonId: 'l1' },
+  });
+  db.close();
+}
+
+// The 6 cases of the table in docs/specs/progress.md section 10.
+describe('Alpha 0 progress', () => {
+  const login = async () => ok(ASHA);
+
+  it('goes away at a sign-in, and the account gets none of it', async () => {
+    await addAlpha0();
+    const { auth } = setup({ login });
+    await auth.start();
+    await auth.signIn('Asha', 'pw');
+    await vi.waitFor(async () => expect(await databases()).not.toContain('ot-user-local'));
+    expect(await stored(ASHA.user_id)).toEqual({ events: [], outbox: [] });
+  });
+
+  it('stays while no user has signed in', async () => {
+    await addAlpha0();
+    const { auth } = setup();
+    await auth.start();
+    expect(await databases()).toContain('ot-user-local');
+    // Nor can the app write a learner event with no current user.
+    expect(() => getEventLog()).toThrow();
+  });
+
+  it('does not stop a sign-in when the delete fails, and the next start tries again', async () => {
+    await addAlpha0();
+    const fail = vi.spyOn(userData, 'removeAlpha0').mockRejectedValue(new Error('blocked'));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { auth } = setup({ login });
+    expect(await auth.signIn('Asha', 'pw')).toEqual(done);
+    expect(await getEventLog().events()).toEqual([]);
+    expect(await databases()).toContain('ot-user-local');
+
+    fail.mockRestore();
+    await setEventLogUser(null);
+    await setup().auth.start();
+    await vi.waitFor(async () => expect(await databases()).not.toContain('ot-user-local'));
+  });
+
+  it('makes no database for the delete', async () => {
+    const { auth } = setup({ login });
+    await auth.signIn('Asha', 'pw');
+    await userData.removeAlpha0();
+    expect(await databases()).not.toContain('ot-user-local');
+  });
+
+  it('does not make the app start wait for the delete', async () => {
+    await setup({ login }).auth.signIn('Asha', 'pw');
+    await setEventLogUser(null);
+    await addAlpha0();
+    const hang = vi.spyOn(userData, 'removeAlpha0').mockReturnValue(new Promise(() => undefined));
+    const { auth } = setup();
+    await auth.start();
+    expect(auth.status).toBe('signedIn');
+    expect(hang).toHaveBeenCalledOnce();
+  });
+});
+
+describe('waiting databases', () => {
+  async function leaveUnsent() {
+    const first = setup({ login: async () => ok(ASHA) });
+    await first.auth.signIn('Asha', 'pw');
+    await getEventLog().appendEvent(started);
+    const second = setup({ login: async () => ok(RAVI) });
+    await second.auth.start();
+    await second.auth.signIn('Ravi', 'pw');
+    await setEventLogUser(null);
+  }
+
+  const since = async () => (await readDevice()).waiting;
+
+  it('records when a database starts to wait, and ends the wait at the next sign-in', async () => {
+    await leaveUnsent();
+    expect(await since()).toEqual([{ userId: ASHA.user_id, since: expect.any(String) }]);
+
+    const again = setup({ login: async () => ok(ASHA) });
+    await again.auth.start();
+    await again.auth.signIn('Asha', 'pw');
+    expect(await since()).toEqual([]);
+  });
+
+  it.each([
+    ['2028-06-12T23:59:59.999Z', false],
+    ['2028-06-13T00:00:00.000Z', true],
+  ])('is too old at %s: %s, 18 months after it started to wait', (now, old) => {
+    expect(tooOld('2026-12-13T00:00:00.000Z', new Date(now))).toBe(old);
+  });
+
+  it.each([
+    [17, true],
+    [19, false],
+  ])('after %i months, the database is still there: %s', async (months, kept) => {
+    await leaveUnsent();
+    const ago = (n: number) => {
+      const then = new Date();
+      then.setUTCMonth(then.getUTCMonth() - n);
+      return then.toISOString();
+    };
+    // The clean-up takes the waiting databases in the order of their user IDs. So when this
+    // later one is gone, the clean-up is done with Asha's.
+    const last = session(9).user_id;
+    (await openUserDb(last)).close();
+    await writeDevice({ waiting: { userId: ASHA.user_id, since: ago(months) } });
+    await writeDevice({ waiting: { userId: last, since: ago(40) } });
+
+    await setup().auth.start();
+    await setEventLogUser(null);
+    await vi.waitFor(async () => expect(await userDbs()).not.toContain(userDbName(last)));
+    expect((await userDbs()).includes(userDbName(ASHA.user_id))).toBe(kept);
+  });
+});
+
+describe('a deleted account', () => {
+  it('deletes the database, with its outbox, and signs out', async () => {
+    const { auth } = setup({ login: async () => ok(ASHA), logout: async () => done });
+    await auth.signIn('Asha', 'pw');
+    await getEventLog().appendEvent(started);
+
+    await auth.accountDeleted(RAVI.user_id);
+    expect(auth.status).toBe('signedIn');
+
+    await auth.accountDeleted(ASHA.user_id);
+    expect(auth.status).toBe('signedOut');
+    expect(await userDbs()).not.toContain(userDbName(ASHA.user_id));
+  });
+});
+
 describe('sign out', () => {
   it('counts the unsynced changes', async () => {
     const { auth } = setup({ login: async () => ok(ASHA) });
@@ -328,7 +472,12 @@ describe('sign out', () => {
     expect(await userDbs()).toEqual([]);
     expect(() => getEventLog()).toThrow();
     await vi.waitFor(async () =>
-      expect(await readDevice()).toEqual({ userId: null, pendingLogout: false, cleanUps: [] }),
+      expect(await readDevice()).toEqual({
+        userId: null,
+        pendingLogout: false,
+        cleanUps: [],
+        waiting: [],
+      }),
     );
     expect(api.logout).toHaveBeenCalledOnce();
   });

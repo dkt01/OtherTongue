@@ -21,6 +21,13 @@ export async function openUserDb(userId: string): Promise<UserDb> {
     outbox: 'id',
     kv: 'key',
   });
+  // A delete from another tab (sign-out): close for good. By default Dexie opens again at the
+  // next call, which would make the deleted database again.
+  db.on('versionchange', (change) => {
+    if (change.newVersion) return;
+    db.close();
+    return false;
+  });
   await db.open();
   return db;
 }

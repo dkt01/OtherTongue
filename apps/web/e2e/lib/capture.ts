@@ -38,6 +38,15 @@ export async function capture(
       (url) => url.origin !== new URL(baseURL).origin,
       (request) => request.abort(),
     );
+    // A sync with nothing to get, so that the images show the state "Synced".
+    await context.route('**/api/v1/sync/events*', (request) =>
+      request.fulfill({
+        json:
+          request.request().method() === 'POST'
+            ? { accepted: [], duplicates: [], rejected: [] }
+            : { events: [], cursor: 0, hasMore: false },
+      }),
+    );
     const page = await context.newPage();
     await fakeSpeech(page, 'te-IN', 'works');
     if (isSignedOutRoute(route)) {

@@ -24,6 +24,7 @@
   } from './lib/path/routes';
   import ReviewLoadError from './lib/review/ReviewLoadError.svelte';
   import SettingsScreen from './lib/settings/SettingsScreen.svelte';
+  import SyncAnnouncer from './lib/sync/SyncAnnouncer.svelte';
 
   const LESSON_PATH = /^\/lesson\/([a-z0-9-]{1,64})\/?$/;
   const lessonInPath = () => LESSON_PATH.exec(location.pathname)?.[1] ?? null;
@@ -248,6 +249,9 @@
     onsettings={() => go(SETTINGS_PATH)}
   />
 {/if}
+
+<!-- Last, so that the status region of a page stays the first one. -->
+<SyncAnnouncer />
 
 <style>
   .fallback {
