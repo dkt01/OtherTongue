@@ -4,7 +4,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION } from './lib/account';
 import { openHome } from './lib/course';
-import { items, reviewSet, SET_ID, setQueue } from './lib/review-set';
+import { items, moreItems, reviewSet, SET_ID, setQueue } from './lib/review-set';
 import { E2E_USER, SIGNED_OUT } from './lib/signed-in';
 
 const TERMS_VERSION = 'reviewer-terms-2026-12-11-1';
@@ -1046,6 +1046,211 @@ test.describe('the item cards', () => {
     await button(page, 'Set 901').click();
     await expect(page.getByText('There are no questions in this set.')).toBeVisible();
     await expect.poll(() => stub.sent.map((s) => s.kind)).toEqual(['skipped', 'skipped']);
+  });
+
+  /** The cards of the other categories: spelling, phrase, confirm list, open question. */
+  const moreCards = (page: Page, over: Partial<ReturnType<typeof reviewSet>> = {}) =>
+    cards(page, reviewSet({ items: moreItems(), ...over }));
+  const group = (page: Page, name: RegExp) => page.getByRole('group', { name });
+  const pick = (page: Page, name: RegExp, choice: string) =>
+    group(page, name).getByText(choice, { exact: true }).click();
+
+  test('checks each spelling, then the main spelling, with no romanization hint', async ({
+    page,
+  }) => {
+    const stub = await moreCards(page);
+    await expect(card(page, 1)).toHaveAccessibleName(
+      'Card 1 of 4 · Spelling in English letters కొడుకు',
+    );
+    await expect(context(page).locator('.word')).toHaveText('కొడుకు');
+    await expect(context(page).getByText('koduku, kodukhu')).toHaveCount(0);
+    await expect(button(page, 'Show romanization')).toHaveCount(0);
+    // The two rows share their heading, so it shows one time.
+    await expect(page.locator('.kicker', { hasText: 'Spelling in English letters' })).toHaveCount(
+      1,
+    );
+    await expect(page.locator('.kicker', { hasText: 'Part 2 of 3' })).toBeVisible();
+
+    const first = group(page, /as koduku\?/);
+    const yes = (await first.locator('label', { hasText: 'yes' }).boundingBox())!;
+    const no = (await first.locator('label', { hasText: 'no' }).boundingBox())!;
+    expect(yes.y).toBe(no.y);
+    for (const box of [yes, no]) expect(box.height).toBeGreaterThanOrEqual(48);
+    await expectNoViolations(page);
+
+    const main = group(page, /do you type most often/);
+    await expect(main.locator('[lang="te-Latn"]')).toHaveCount(2);
+    await pick(page, /as koduku\?/, 'yes');
+    await pick(page, /as kodukhu\?/, 'no');
+    await pick(page, /do you type most often/, 'koduku');
+    await expect(card(page, 2)).toBeFocused();
+    await expect
+      .poll(() => stub.sent.map((s) => [s.item, s.choice]))
+      .toEqual([
+        ['1', 'yes'],
+        ['2', 'no'],
+        ['3', 'koduku'],
+      ]);
+  });
+
+  test('saves "no" of a phrase with what the reviewer says instead', async ({ page }) => {
+    const stub = await moreCards(page);
+    await card(page, 2).click();
+    const field = page.getByLabel('What do you say instead? You can leave this empty.');
+    await expect(field).toHaveCount(0);
+
+    await pick(page, /natural way/, 'no');
+    await expect(field).toBeVisible();
+    await expect(field).not.toHaveAttribute('lang', /./);
+    expect(await sentState(page, 4)).toBeNull();
+    await expectNoViolations(page);
+
+    await field.fill('?');
+    await expect(button(page, 'Save answer')).toHaveAttribute('aria-disabled', 'true');
+    await field.fill('మళ్ళీ చూద్దాం');
+    await button(page, 'Save answer').click();
+    await expect(card(page, 3)).toBeFocused();
+    await expect
+      .poll(() => stub.sent)
+      .toEqual([{ item: '4', kind: 'choice', choice: 'no', text: 'మళ్ళీ చూద్దాం' }]);
+
+    // The saved text shows again, and an empty field saves a plain "no".
+    await card(page, 2).click();
+    await expect(field).toHaveValue('మళ్ళీ చూద్దాం');
+    await field.fill('');
+    await button(page, 'Save answer').click();
+    await expect
+      .poll(() => stub.sent.at(-1))
+      .toEqual({
+        item: '4',
+        kind: 'choice',
+        choice: 'no',
+        text: null,
+      });
+  });
+
+  test('saves "yes" of a phrase with a tap', async ({ page }) => {
+    const stub = await moreCards(page);
+    await card(page, 2).click();
+    await pick(page, /natural way/, 'yes');
+    await expect(card(page, 3)).toBeFocused();
+    await expect.poll(() => stub.sent.map((s) => [s.choice, s.text])).toEqual([['yes', null]]);
+  });
+
+  test('keeps a refused alternative of a phrase at its field', async ({ page }) => {
+    const stub = await moreCards(page);
+    stub.refuse.push([422, 'invalid_text']);
+    await card(page, 2).click();
+    await pick(page, /natural way/, 'no');
+    await page.getByLabel(/What do you say instead/).fill('bye');
+    await button(page, 'Save answer').click();
+    await expect(card(page, 2)).toContainText('Check your text');
+    await card(page, 2).click();
+    await expect(radio(page, 'no')).toBeChecked();
+    await expect(page.getByLabel(/What do you say instead/)).toHaveValue('bye');
+    await expect(page.getByText('This text was not saved.')).toBeVisible();
+  });
+
+  test('takes each item of a confirm list on its own', async ({ page }) => {
+    const stub = await moreCards(page);
+    await card(page, 3).click();
+    await expect(card(page, 3)).toHaveAccessibleName('Card 3 of 4 · Check a list');
+    await expect(context(page).locator('.word')).toHaveText(['అమ్మ', 'నాన్న', 'ఇల్లు']);
+    await expect(page.getByRole('button', { name: /all/i })).toHaveCount(0);
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+    await expectNoViolations(page);
+
+    await pick(page, /mean "mother"/, 'yes');
+    await pick(page, /mean "father"/, 'yes');
+    await expect(card(page, 3)).toHaveAttribute('aria-expanded', 'true');
+    await pick(page, /mean "house"/, 'no');
+    await expect(card(page, 4)).toBeFocused();
+    await expect
+      .poll(() => stub.sent.map((s) => [s.item, s.choice]))
+      .toEqual([
+        ['5', 'yes'],
+        ['6', 'yes'],
+        ['7', 'no'],
+      ]);
+  });
+
+  test('takes the free text of an open question', async ({ page }) => {
+    const stub = await moreCards(page);
+    await card(page, 4).click();
+    await expect(page.getByText('There is no wrong answer.')).toBeVisible();
+    await expect(page.getByRole('radio')).toHaveCount(0);
+    await expectNoViolations(page);
+    await page.getByLabel('Your answer').fill('నమస్తే అండి');
+    await button(page, 'Send this answer').click();
+    await expect
+      .poll(() => stub.sent)
+      .toEqual([{ item: '8', kind: 'text', choice: null, text: 'నమస్తే అండి' }]);
+  });
+
+  test('answers the new cards with the keyboard alone', async ({ page }) => {
+    const stub = await moreCards(page);
+    const tab = async (target: Locator) => {
+      for (let presses = 0; presses < 25; presses += 1) {
+        if (await target.evaluate((node) => node === document.activeElement)) return;
+        await page.keyboard.press('Tab');
+      }
+      await expect(target).toBeFocused();
+    };
+    const open = async (at: number) => {
+      await card(page, at).focus();
+      await page.keyboard.press('Enter');
+      await expect(card(page, at)).toBeFocused();
+    };
+
+    await open(2);
+    const radios = group(page, /natural way/).getByRole('radio');
+    const at =
+      (await radios.first().evaluate((n) => n.closest('label')!.textContent!.trim())) === 'no'
+        ? 0
+        : 1;
+    await tab(radios.first());
+    await page.keyboard.press('Space');
+    if (at === 1) await page.keyboard.press('ArrowDown');
+    await expect(radios.nth(at)).toBeChecked();
+    // Enter on "no" goes to its field, and sends nothing.
+    await page.keyboard.press('Enter');
+    await expect(page.getByLabel(/What do you say instead/)).toBeFocused();
+    expect(await sentState(page, 4)).toBeNull();
+    await page.keyboard.type('sare');
+    await tab(button(page, 'Save answer'));
+    await page.keyboard.press('Enter');
+    await expect(card(page, 3)).toBeFocused();
+
+    for (const name of [/mean "mother"/, /mean "father"/, /mean "house"/]) {
+      const first = group(page, name).getByRole('radio').first();
+      await tab(first);
+      await page.keyboard.press('Space');
+      await page.keyboard.press('Enter');
+    }
+    await expect(card(page, 4)).toBeFocused();
+    await expect.poll(() => stub.sent.length).toBe(4);
+  });
+
+  test('keeps the answers of the new cards made offline', async ({ page, context: browser }) => {
+    await moreCards(page);
+    await page.route('**/api/v1/review/answers/*', (route) => route.abort('internetdisconnected'));
+    await browser.setOffline(true);
+    await pick(page, /as koduku\?/, 'yes');
+    await card(page, 4).click();
+    await page.getByLabel('Your answer').fill('namaste');
+    await button(page, 'Send this answer').click();
+    await expect.poll(() => page.evaluate(() => window.otReviewOutbox!.unsent.answers)).toBe(2);
+  });
+
+  test('reflows the new cards at 320 px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await moreCards(page);
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth);
+    for (const at of [2, 3, 4]) {
+      expect(await wide()).toBeLessThanOrEqual(320);
+      await card(page, at).click();
+    }
+    expect(await wide()).toBeLessThanOrEqual(320);
   });
 
   test('reflows at 320 px', async ({ page }) => {

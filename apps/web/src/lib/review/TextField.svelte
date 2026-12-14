@@ -14,6 +14,8 @@
     initial,
     refused,
     readonly,
+    optional = false,
+    action = 'Send this answer',
     onsend,
   }: {
     id: string;
@@ -24,6 +26,10 @@
     refused: boolean;
     /** The part takes no more answers, so there is no send button. */
     readonly: boolean;
+    /** An empty field is fine: it sends an empty text. */
+    optional?: boolean;
+    /** The words of the send button. */
+    action?: string;
     onsend: (text: string) => void;
   } = $props();
 
@@ -32,13 +38,15 @@
   let field: HTMLTextAreaElement;
 
   const checked = $derived(checkText(value));
+  const empty = $derived(optional && !value.trim());
   const problem = $derived.by(() => {
+    if (empty) return null;
     if (!checked.ok) return pressed || value ? TEXT_PROBLEMS[checked.problem] : null;
     return refused && value === initial
       ? 'This text was not saved. Change it and send it again.'
       : null;
   });
-  const ready = $derived(checked.ok && !(refused && value === initial));
+  const ready = $derived(empty || (checked.ok && !(refused && value === initial)));
 
   function send() {
     pressed = true;
@@ -71,7 +79,7 @@
     aria-disabled={ready ? undefined : 'true'}
     onclick={send}
   >
-    Send this answer
+    {action}
   </button>
 {/if}
 

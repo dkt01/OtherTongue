@@ -1,14 +1,15 @@
 <!--
   A part with choices (section 6): radio buttons in a random order with none selected at the start,
   then "Other" with a text field. A tap or a click saves at once. A key only selects: then "Save
-  answer", or Enter, saves. So the arrow keys never send an answer.
+  answer", or Enter, saves. So the arrow keys never send an answer. The "no" of a phrase does not
+  save at once: it opens a field for what the reviewer says instead, which can stay empty.
 -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import type { ReviewItem } from '../api/client';
   import { shuffle } from '../lesson/random';
   import Icon from '../player/Icon.svelte';
-  import type { Given } from './cards';
+  import { alternativeOf, isListRow, type Given } from './cards';
   import Prompt from './Prompt.svelte';
   import RichText from './RichText.svelte';
   import TextField from './TextField.svelte';
@@ -17,27 +18,32 @@
     item,
     answer,
     refused,
+    refusedWith,
     disabled,
     onchoice,
     onother,
   }: {
     item: ReviewItem;
     answer: Given | null;
-    /** The text of "Other" that the server did not take. */
+    /** The text that the server did not take. */
     refused: string | null;
+    /** The choice that went with the refused text. Null: it was the text of "Other". */
+    refusedWith: string | null;
     disabled: boolean;
-    onchoice: (choice: string) => void;
+    onchoice: (choice: string, text?: string) => void;
     onother: (text: string) => void;
   } = $props();
 
   // A new order for each show of the card (section 8, rule 12).
   const order = untrack(() => shuffle(item.choices, Math.random));
   const OTHER = -1;
+  const alternative = $derived(alternativeOf(item));
 
   let byPointer = false;
 
   const saved = $derived.by(() => {
-    if (refused !== null || answer?.kind === 'other') return OTHER;
+    if (refused !== null) return refusedWith === null ? OTHER : order.indexOf(refusedWith);
+    if (answer?.kind === 'other') return OTHER;
     return answer?.kind === 'choice' ? order.indexOf(answer.choice ?? '') : null;
   });
   /** What the reviewer selected. It goes when the saved answer changes, also after a refusal. */
@@ -47,6 +53,10 @@
   });
   const selected = $derived(picked ?? saved);
   const unsaved = $derived(picked !== undefined && picked !== OTHER && picked !== saved);
+  /** The field of the "no" of a phrase shows. */
+  const instead = $derived(
+    selected !== null && selected !== OTHER && order[selected] === alternative,
+  );
 
   function save() {
     if (unsaved) onchoice(order[picked!]!);
@@ -61,7 +71,7 @@
 
   function press(at: number) {
     picked = at;
-    if (byPointer && at !== OTHER) save();
+    if (byPointer && at !== OTHER && order[at] !== alternative) save();
     byPointer = false;
   }
 
@@ -69,16 +79,24 @@
     byPointer = false;
     if (event.key !== 'Enter') return;
     event.preventDefault();
-    save();
+    // Enter on "no" of a phrase goes to its field: a save here would drop a typed text.
+    if (instead)
+      void tick().then(() => document.getElementById(`instead-${item.item_id}`)?.focus());
+    else save();
   }
 </script>
 
-<fieldset {disabled}>
+<fieldset {disabled} class:listed={isListRow(item)}>
   <Prompt {item} />
   <div class="choices">
     {#each [...order.keys(), OTHER] as at (at)}
       {@const text = at === OTHER ? 'Other. I will write it.' : order[at]!}
-      <label class="choice" class:on={selected === at} onpointerdown={() => (byPointer = true)}>
+      <label
+        class="choice"
+        class:on={selected === at}
+        class:other={at === OTHER}
+        onpointerdown={() => (byPointer = true)}
+      >
         <input
           type="radio"
           name={item.item_id}
@@ -86,7 +104,12 @@
           onclick={() => press(at)}
           onkeydown={key}
         />
-        <span class="text"><RichText {text} /></span>
+        <span
+          class="text"
+          lang={at !== OTHER && item.category === 'main-spelling' ? 'te-Latn' : null}
+        >
+          <RichText {text} />
+        </span>
         {#if selected === at}<Icon name="check" />{/if}
       </label>
     {/each}
@@ -99,6 +122,17 @@
       refused={refused !== null}
       readonly={disabled}
       onsend={onother}
+    />
+  {:else if instead}
+    <TextField
+      id="instead-{item.item_id}"
+      label="What do you say instead? You can leave this empty."
+      initial={refused ?? (answer?.choice === alternative ? (answer.text ?? '') : '')}
+      refused={refused !== null}
+      readonly={disabled}
+      optional
+      action="Save answer"
+      onsend={(text) => onchoice(alternative!, text)}
     />
   {:else if unsaved}
     <button type="button" class="button primary" onclick={saveByButton}>Save answer</button>
@@ -114,6 +148,19 @@
   }
   .choices {
     clear: both;
+  }
+  /* The short choices of a list row stand side by side, and "Other" takes its own line. */
+  .listed .choices {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.5rem;
+  }
+  .listed .choice {
+    flex: 1 1 6rem;
+    min-width: 0;
+  }
+  .listed .choice.other {
+    flex-basis: 100%;
   }
   .choice {
     display: flex;

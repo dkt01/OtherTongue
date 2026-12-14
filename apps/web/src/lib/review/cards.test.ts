@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ReviewCategory, ReviewItem } from '../api/client';
 import {
+  alternativeOf,
   canShowEnglish,
   cardsOf,
   cardStatus,
@@ -9,11 +10,13 @@ import {
   endText,
   given,
   hiddenFields,
+  isListRow,
   isSupported,
   nextCard,
   partStatus,
   pickAssignment,
   promptOf,
+  refusedChoice,
   refusedText,
   targets,
 } from './cards';
@@ -82,18 +85,36 @@ describe('the cards of a set', () => {
     ['alt-word', true],
     ['kin', true],
     ['forms', true],
-    ['romanization', false],
-    ['main-spelling', false],
-    ['phrase', false],
-    ['confirm-list', false],
-    ['open-question', false],
+    ['romanization', true],
+    ['main-spelling', true],
+    ['phrase', true],
+    ['confirm-list', true],
+    ['open-question', true],
+    ['audio', false],
+    ['vulgar', false],
   ])('%s has a card: %s', (category, has) => {
     expect(isSupported(cardsOf([item({ category })])[0]!)).toBe(has);
   });
 
   it('shows no card in part', () => {
-    const card = cardsOf([item(), item({ item_id: 'i2', category: 'phrase' })])[0]!;
+    const card = cardsOf([item(), item({ item_id: 'i2', category: 'audio' })])[0]!;
     expect(isSupported(card)).toBe(false);
+  });
+
+  it('knows the rows of a list', () => {
+    const listed: ReviewCategory[] = ['romanization', 'main-spelling', 'confirm-list', 'meaning'];
+    expect(listed.map((category) => isListRow(item({ category })))).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it('opens a field for another way to say it with the "no" of a phrase only', () => {
+    expect(alternativeOf(item({ category: 'phrase', choices: ['yes', 'No'] }))).toBe('No');
+    expect(alternativeOf(item({ category: 'phrase', choices: ['common', 'rare'] }))).toBeNull();
+    expect(alternativeOf(item({ category: 'meaning' }))).toBeNull();
   });
 });
 
@@ -122,6 +143,13 @@ describe('what the reviewer said', () => {
     expect(refusedText(refusal('invalid_choice'))).toBeNull();
     expect(refusedText(local({ state: 'sent' }))).toBeNull();
     expect(refusedText(null)).toBeNull();
+  });
+
+  it('keeps the choice that went with a refused text', () => {
+    expect(refusedChoice(refusal('invalid_text', { text: 'x' }))).toBe('no');
+    expect(refusedChoice(refusal('invalid_text', { kind: 'other', choice: null }))).toBeNull();
+    expect(refusedChoice(refusal('invalid_choice'))).toBeNull();
+    expect(refusedChoice(null)).toBeNull();
   });
 
   it.each([
@@ -185,6 +213,18 @@ describe('the context', () => {
     const card = cardsOf([item({ category: 'script' })])[0]!;
     expect(cardTitle(card, new Set(['script']))).toEqual({ label: 'Telugu spelling', word: null });
     expect(cardTitle(card, new Set())).toEqual({ label: 'Telugu spelling', word: 'తమ్ముడు' });
+  });
+
+  it.each<[ReviewCategory[], string, string | null]>([
+    [['romanization', 'main-spelling'], 'Spelling in English letters', 'తమ్ముడు'],
+    [['main-spelling'], 'Spelling in English letters', 'తమ్ముడు'],
+    [['confirm-list', 'confirm-list'], 'Check a list', null],
+    [['confirm-list'], 'Check a list', null],
+    [['meaning', 'register'], 'Word', 'తమ్ముడు'],
+    [['open-question'], 'Question', 'తమ్ముడు'],
+  ])('names a card of %j', (categories, label, word) => {
+    const parts = categories.map((category, at) => item({ item_id: `i${at}`, category }));
+    expect(cardTitle(cardsOf(parts)[0]!, new Set())).toEqual({ label, word });
   });
 });
 

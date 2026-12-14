@@ -18,9 +18,8 @@ import type { AnswerState } from './outbox.svelte';
 export type Control = 'choice' | 'text';
 
 /**
- * The control of each category. `null`: this version has no card for it. Bead OtherTongue-fx8t.25
- * adds the cards of the romanization, phrase, confirm-list and open-question rows. A set never
- * holds `audio` or `vulgar` (section 6, rule 6).
+ * The control of each category. `null`: this version has no card for it. A set never holds
+ * `audio` or `vulgar` (section 6, rule 6).
  */
 const CONTROLS: Record<ReviewCategory, Control | null> = {
   script: 'choice',
@@ -29,16 +28,32 @@ const CONTROLS: Record<ReviewCategory, Control | null> = {
   kin: 'choice',
   forms: 'choice',
   'alt-word': 'text',
-  romanization: null,
-  'main-spelling': null,
-  phrase: null,
-  'confirm-list': null,
-  'open-question': null,
+  romanization: 'choice',
+  'main-spelling': 'choice',
+  phrase: 'choice',
+  'confirm-list': 'choice',
+  'open-question': 'text',
   audio: null,
   vulgar: null,
 };
 
 export const controlOf = (item: ReviewItem): Control | null => CONTROLS[item.category] ?? null;
+
+/**
+ * A row of a list: one of many short yes-or-no checks, one for each spelling or list item. Its
+ * choices stand side by side, and a heading that the row above has too does not repeat.
+ */
+export const isListRow = (item: ReviewItem) =>
+  item.category === 'romanization' || item.category === 'confirm-list';
+
+/**
+ * The choice that opens a field for what the reviewer says instead: "no" of a phrase row
+ * (section 6). The server takes a text with this choice only (section 2.5, step 7).
+ */
+export const alternativeOf = (item: ReviewItem): string | null =>
+  item.category === 'phrase'
+    ? (item.choices.find((choice) => choice.trim().toLowerCase() === 'no') ?? null)
+    : null;
 
 const CATEGORY_LABELS: Record<ReviewCategory, string> = {
   script: 'Telugu spelling',
@@ -110,6 +125,12 @@ export function given(item: ReviewItem, local: AnswerState | null): Given | null
 export function refusedText(local: AnswerState | null): string | null {
   const last = refused(local);
   return last?.code === 'invalid_text' ? (last.body.text ?? '') : null;
+}
+
+/** The choice that went with a text that the server did not take. Null: the text of "Other". */
+export function refusedChoice(local: AnswerState | null): string | null {
+  const last = refused(local);
+  return last?.code === 'invalid_text' && 'choice' in last.body ? (last.body.choice ?? null) : null;
 }
 
 export type PartStatus = 'open' | 'answered' | 'notSure' | 'skipped' | 'exported';
@@ -227,8 +248,16 @@ export function endText(statuses: readonly (CardStatus | null)[]) {
 
 /** The name of a card in the list. The word comes from the context, when it may show. */
 export function cardTitle(card: Card, hidden: ReadonlySet<HiddenField>) {
+  const only = (...wanted: ReviewCategory[]) =>
+    card.items.every((item) => wanted.includes(item.category));
+  // A list has many words, so no one word names it.
+  if (only('confirm-list')) return { label: CATEGORY_LABELS['confirm-list'], word: null };
   const word = hidden.has('script') ? undefined : contextOf(card)[0]?.script;
-  const label = card.items.length > 1 ? 'Word' : CATEGORY_LABELS[card.items[0]!.category];
+  const label = only('romanization', 'main-spelling')
+    ? CATEGORY_LABELS.romanization
+    : card.items.length > 1
+      ? 'Word'
+      : CATEGORY_LABELS[card.items[0]!.category];
   return { label, word: word ?? null };
 }
 

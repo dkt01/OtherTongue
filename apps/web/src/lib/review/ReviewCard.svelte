@@ -3,11 +3,14 @@
   context, then one part for each row.
 -->
 <script lang="ts">
+  import type { ReviewItem } from '../api/client';
   import {
     contextOf,
     controlOf,
     given,
     hiddenFields,
+    isListRow,
+    refusedChoice,
     refusedText,
     type Card,
     type PartStatus,
@@ -39,6 +42,10 @@
   const hidden = $derived(hiddenFields(card.items, parts));
   const records = $derived(contextOf(card));
   const exported = $derived(parts.every((part) => part === 'exported'));
+
+  /** The instructions with no heading: the card has its own heading line. */
+  const prose = (item: ReviewItem) => item.instructions.filter((block) => block.kind !== 'h');
+  const text = (item: ReviewItem) => JSON.stringify(prose(item));
 </script>
 
 {#if !closed && !exported}
@@ -54,11 +61,18 @@
   {@const answer = given(item, states[at]!)}
   {@const refused = refusedText(states[at]!)}
   {@const disabled = closed || parts[at] === 'exported'}
+  {@const listed = isListRow(item) || item.category === 'main-spelling'}
+  {@const above = listed ? card.items[at - 1] : undefined}
+  {@const count = card.items.length > 1 ? `part ${at + 1} of ${card.items.length}` : ''}
   <div class="part">
     <p class="kicker">
-      {item.heading}{card.items.length > 1 ? ` — part ${at + 1} of ${card.items.length}` : ''}
+      {above?.heading === item.heading
+        ? `Part ${at + 1} of ${card.items.length}`
+        : [item.heading, count].filter(Boolean).join(' — ')}
     </p>
-    <SetText blocks={item.instructions.filter((block) => block.kind !== 'h')} />
+    {#if !above || text(above) !== text(item)}
+      <SetText blocks={prose(item)} />
+    {/if}
     {#if parts[at] === 'exported'}
       <p class="notice">This answer is final. You cannot change it.</p>
     {/if}
@@ -76,7 +90,8 @@
         {answer}
         {refused}
         {disabled}
-        onchoice={(choice) => onanswer(at, { kind: 'choice', choice })}
+        refusedWith={refusedChoice(states[at]!)}
+        onchoice={(choice, text) => onanswer(at, { kind: 'choice', choice, text })}
         onother={(text) => onanswer(at, { kind: 'other', text })}
       />
     {/if}

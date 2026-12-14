@@ -20,7 +20,8 @@
   });
 </script>
 
-<section aria-label="Context" class="context">
+<!-- More than one record: a list card. Its words are smaller, so the questions stay near. -->
+<section aria-label="Context" class="context" class:many={records.length > 1}>
   <p class="kicker">Context. It is not part of the question.</p>
   <div class="switches">
     {#if !hidden.has('romanizations')}
@@ -95,5 +96,18 @@
   }
   .english {
     display: block;
+  }
+  /* Each record takes a line or two, not a screen of its own. */
+  .many .record {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.75rem;
+  }
+  .many .word:lang(te) {
+    font-size: var(--te-mid);
+  }
+  .many .example {
+    flex-basis: 100%;
   }
 </style>
