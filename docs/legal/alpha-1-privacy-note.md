@@ -66,7 +66,7 @@ Alpha 1 is for adults. We send invites only to people who are 18 years old or ol
   - Events hold no text that you type.
 - **Sessions:** a sign-in session in a cookie. The server keeps when the session started, when you last used it, and how you signed in. The cookie has no tracking use.
 - **Device cookie:** a cookie that marks a device where you signed in. It helps us protect your account from attacks on sign-in. It lasts 30 days.
-- **Email links:** one-time links in the emails that we send you. The server keeps a scrambled form of each link and the address it went to.
+- **Email links:** one-time links in the emails that we send you. The server keeps a scrambled form of each link. It also keeps the address that each link went to.
 - **Security log:** a list in our database of sign-in and account events, for the safety of the service. For example: a failed sign-in or a password reset. Each entry holds your user ID (a random code, not your name), the event and the time. It holds no IP address.
 - **Program log:** the technical log of our app. It records the same events, and a line when we send you an email. A line holds your user ID, the event and the time. It holds no user name, email address or password.
 - **Database log:** the technical log of errors in our database. Some error lines hold a user name, an email address or your user ID. For example, someone signs up with a user name that is already in use. The log can then hold that name.
@@ -112,7 +112,7 @@ Progress from before you had an account does not move to your account. Your prog
 - **Invite use:** as long as the account.
 - **Sessions:** a session ends after 30 days with no use. It always ends 90 days after you sign in.
 - **Device cookie:** 30 days.
-- **Email links:** the link works for 30 minutes. If you use it, the system deletes it at once. If you do not use it, the system deletes the link and the address within an hour after it stops working.
+- **Email links:** the link works for 30 minutes. If you use it, the system immediately deletes the link and the address. If you do not use it, an hourly cleanup deletes them after the link stops working, normally within an hour.
 - **Security log:** 90 days. If the admin deletes your account, each entry still stays for its 90 days. It then has no link to you.
 - **Program log and database log:** there is no fixed time. The oldest lines are deleted when a log reaches its size limit. A line can stay after the admin deletes your account.
 - **Problem reports:** until the project deletes them. You can ask the admin to delete a report. Copies that other people made can stay.

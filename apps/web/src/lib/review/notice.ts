@@ -124,7 +124,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ],
     [
       'Program log',
-      'The technical log of the app. It records sign-in and account events and the admin\'s work on question groups. It also records each answer or comment that you save, and a line when we send you an email. A line can hold your user ID (random letters and numbers, not your name) or your reviewer code (for example "ns-1"). It holds no user name, email address or password. It holds no answer text and no comment text.',
+      'The technical log of the app. It records sign-in and account events and the admin\'s work on question groups. It also records each answer or comment that you save, and a line when we send you an email. A line can hold your user ID (random letters and numbers, not your name) or your code (for example "ns-1"). It holds no user name, email address or password. It holds no answer text and no comment text.',
     ],
     [
       'Database log',
@@ -132,7 +132,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ],
     [
       'Email links',
-      'One-time links in the emails that we send you. The server keeps a scrambled form of each link and the address it went to.',
+      'One-time links in the emails that we send you. The server keeps a scrambled form of each link. It also keeps the address that each link went to.',
     ],
     [
       'Proxy log',
@@ -226,7 +226,7 @@ export const PRIVACY_REST: readonly Block[] = [
     ],
     [
       'Email links',
-      'The link works for 30 minutes. If you use it, the system deletes it at once. If you do not use it, the system deletes the link and the address within an hour after it stops working.',
+      'The link works for 30 minutes. If you use it, the system immediately deletes the link and the address. If you do not use it, an hourly cleanup deletes them after the link stops working, normally within an hour.',
     ],
     [
       'Security log',
