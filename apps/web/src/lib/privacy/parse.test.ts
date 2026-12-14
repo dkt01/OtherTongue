@@ -45,12 +45,10 @@ describe('parsePrivacyNote', () => {
     );
   });
 
-  it('fills the contact address, and keeps the other placeholder', () => {
+  it('fills the contact address', () => {
     expect(parse('Contact address: [contact address]').blocks).toEqual([
       { type: 'paragraph', content: [`Contact address: ${NO_CONTACT_ADDRESS}`] },
     ]);
-    const backups = 'Kept at [off-site backup location and region].';
-    expect(parse(backups).blocks).toEqual([{ type: 'paragraph', content: [backups] }]);
   });
 
   it.each([

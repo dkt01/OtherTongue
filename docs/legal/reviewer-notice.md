@@ -18,7 +18,7 @@ The web bead (OtherTongue-fx8t.22) shows the text in [Part 1](#part-1-first-sign
 - Screen text is Part 1 and the Part 2 words from "Who is responsible" to "Changes". Do not show bead ids or ADR links on the screen. Nothing else in this file is screen text.
 - **Contact address:** it is not in this file or in the release. The server reads it from configuration. The API bead (OtherTongue-fx8t.8) provides the value. The web bead (OtherTongue-fx8t.22) shows it on the Part 2 page.
 - **Reviewers in v1:** the portal has reviewer "ns-1" only. More reviewers need a review of the credit line first ([ADR-0007](../adr/0007-content-licence-and-source-use.md) section 5).
-- Fill the placeholder in square brackets in Part 2 before release. Do not change the button labels in Part 1. The open points at the end say who decides.
+- Do not change the button labels in Part 1. The open points at the end say who decides.
 - **Public** means: the admin publishes the answers on GitHub. Use it only for the licence and for the rule that public text is not deleted.
 - **Export** means: the admin collects your answers and comments from the portal into one file. From then on you cannot change them. The screen says "until the admin collects your answers".
 - **Archived answers** means: your answers in the portal after the export. The admin deletes them 90 days after the admin adds your answers to the content on GitHub. The exact trigger for the 90 days is the merge of the answers into main on GitHub (human decision in bead OtherTongue-fx8t.4). Keep this trigger in notes only. Do not put it in screen text.
@@ -134,7 +134,7 @@ The portal keeps no analytics and no advertising data. It does not use the answe
 - While the answers are in the portal, only the admin sees them.
 - When the admin publishes answers on GitHub, they carry your code (for example "ns-1"). They never carry your user name or email. GitHub shows the code and the credit line only.
 - Account emails (sign-in, reset, notices and warnings) go through the email provider of the project (Zoho ZeptoMail, US data centre, [ADR-0004](../adr/0004-authentication-and-sessions.md) D5). The provider sees your email address and the text of the message. It does not see your answers.
-- The service that runs the portal keeps its encrypted backups at [off-site backup location and region].
+- The service that runs the portal keeps its encrypted backups at a cloud storage service in the United States.
 - The data can be stored and processed outside India.
 
 ### How long it is kept
@@ -201,7 +201,7 @@ These points are open. The legal-privacy agent is not a lawyer. A lawyer must an
 | L3 | Is a reviewer in India covered by the Digital Personal Data Protection Act 2023? Is the owner a "data fiduciary" with a duty of notice and consent? Is the complaint line (Data Protection Board of India) right? | The notice of Part 1 and Part 2 is written to be close to the notice and consent duties. The DPDP Rules 2025 (Rule 3, notice) apply from 13 May 2027. They may add exact wording, a consent manager and a breach duty. |
 | L4 | Does GDPR or UK GDPR apply if a reviewer lives in the EU or the UK? | The right to erase would then be stronger. The 90-day rule for archived answers and the "public content" exception need a check. |
 | L5 | Is the deletion right (Part 2) compatible with GitHub? | The text says the admin does not delete text that is already public. A lawyer should confirm the text is enough. Backups keep deleted data for at most 183 days. If the daily copy stops, the newest copy stays longer. Confirm that this is acceptable. |
-| L6 | The text allows data to leave India (US email provider). Is a notice enough? | See L3. |
+| L6 | The text allows data to leave India (US email provider and US backup storage). Is a notice enough? | See L3. |
 | L7 | Is a minimum age of 18 right? Under the DPDP Act a child is a person under 18. Consent of a parent is then needed. | The tick box in Part 1 states the age. The invite process also limits who signs up. |
 
 The same lawyer check covers the contributor clause for the repository ([ADR-0007](../adr/0007-content-licence-and-source-use.md) section 1) because the grant is the same. `CONTRIBUTING.md` has no such clause yet.
@@ -215,6 +215,6 @@ The same lawyer check covers the contributor clause for the repository ([ADR-000
 5. **Answers that are never exported or never added to the content.** Decided: for an export that the admin never adds to the content, 90 days after the admin collects the answers. Decided: for cancelled or closed question groups, 90 days after the cancel or close. Decided (2026-12-12): in a question group that stays open and is never collected, the admin deletes an older version of an answer 90 days after a newer answer replaces it.
 6. **Security log.** Decided: 90 days.
 7. **Export files.** Decided: the admin deletes export files on the admin's computer when the content update with the answers merges. If it never merges, the admin deletes them 90 days after collection. The export record in the portal is deleted with the archived answers.
-8. **Off-site backup.** Open. The human did not decide it yet (bead OtherTongue-fx8t.41, 2026-12-12). This is the only open point in this list. Part 2 has a placeholder for the location and region of the encrypted backups. Fill it in. Do not put home-network detail in a committed file.
+8. **Off-site backup.** Decided (human, 2026-12-14, bead OtherTongue-fx8t.41): cloud storage in the US. Part 2 says "a cloud storage service in the United States". The [Alpha 1 privacy note](alpha-1-privacy-note.md) uses the same words. The sentence is true only after the operator sets up the copy (bead OtherTongue-9w8y, which blocks the pilot). No point in this list is open.
 
 Also decided: the portal has reviewer "ns-1" only in v1, and nobody has accepted the terms yet.

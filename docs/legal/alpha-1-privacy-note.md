@@ -17,9 +17,8 @@ Bead OtherTongue-6l7.162.3 links this note from the sign-up screen and shows it 
 - **Stable path:** `docs/legal/alpha-1-privacy-note.md`. Do not move or rename this file. The sign-up link bead uses this path.
 - Keep the Markdown structure. Show each list as a list and each item as a list item, also in nested lists. The title "Your data in Alpha 1" is the page heading (h1). Each `###` heading is one level below it (h2). Keep the order of the sections.
 - The note is a notice only. It has no tick box and no terms version. The user does not accept it.
-- **Placeholders.** Fill each placeholder in square brackets before Alpha 1 opens:
+- **Placeholder.** Fill the placeholder in square brackets before Alpha 1 opens:
   - `[contact address]`: the server reads it from configuration. It is not in this file or in the release. The page is readable before sign-in, so the address must be available without a session. Today only `OT_REVIEWER_CONTACT_EMAIL` exists, for the review portal. The app shows this text in its place now: "The contact address is not available now. Ask the person who sent you the invite." Bead OtherTongue-6l7.210 adds the address after the human answers open point H1 (bead OtherTongue-5nhv). Alpha 1 must not open in that state.
-  - `[off-site backup location and region]`: the human has not decided it yet (bead OtherTongue-fx8t.41, item 3). The reviewer notice has the same placeholder. Fill both with the same words. Do not put home-network detail in a committed file.
 - The strings are English. A Telugu version needs a native speaker check. Do not machine-translate it.
 - The general privacy policy for all users (gate G6) must include each point of this note.
 
@@ -102,7 +101,7 @@ Progress from before you had an account does not move to your account. Your prog
 
 - Account emails (address confirmation, password reset, security notices and warnings) go through the email provider of the project (Zoho ZeptoMail, US data centre). The provider sees your email address and the text of the message. It does not see your progress.
 - Problem reports go to GitHub, a website where the project keeps its code and its list of problems. The list is public, so anyone can read your report. Other people can copy it, and we cannot delete their copies. Do not write personal data in a report. For example, do not write your name, your address, a phone number or another person's name.
-- Our encrypted backups are kept at [off-site backup location and region].
+- Our encrypted backups are kept at a cloud storage service in the United States.
 - The data can be stored and processed outside India.
 - Do you also check Telugu content for us in the review portal? Then read the page "How we keep your data" in the portal. It covers your answers there.
 
@@ -154,6 +153,7 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | Problem reports are public | [plan.md](../plan.md), stack table, row "Error reports" (GitHub Issues); the repository is public. The API is not built (see "Not built yet", item 6) | No |
 | Request log (proxy log), 14 days | [ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md), row "Access log" | Front proxy; outside this repository |
 | Backups: daily, encrypted, 183 days, newest kept | `infra/backup/backup.sh`; [deploy.md](../deploy.md), "Choose the off-site copy" | Yes (the off-site copy is an operator step) |
+| Off-site backup copy in a cloud storage service in the United States | Human, 2026-12-14, bead OtherTongue-fx8t.41; [deploy.md](../deploy.md), "Choose the off-site copy" | No. See "Not built yet", item 9 |
 | No analytics, no advertising | `apps/web/src` has no analytics or advertising code. Later telemetry is anonymous ([plan.md](../plan.md), stack table, row "Telemetry") | Yes |
 | Device storage and sign-out | [ADR-0002](../adr/0002-offline-storage-and-sync.md) "Local databases" and "Shared devices and sign-out"; `apps/web/src/lib/auth/user-data.ts` (`keepOnlyUnsent`, `removeUser`) | Yes |
 | Alpha 0 progress does not move; progress can reset | [progress spec](../specs/progress.md) section 10 (human, 2026-12-09) | No move code exists, so true. The app deletes `ot-user-local` (`apps/web/src/lib/auth/user-data.ts`, `removeAlpha0`) |
@@ -175,13 +175,14 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
 6. **Problem reports.** Not built and not specified. The spec is bead OtherTongue-6l7.28, the API is bead OtherTongue-6l7.79, the form is bead OtherTongue-6l7.80 (in the milestone). The screen text uses the fields of bead 6l7.28 (a text, a category, the app version, the screen or lesson ID). The report has free text. The text says "if you send", so it is not false before the feature exists. The spec must keep the promises of this note: no user name or email address in the report, and a warning not to write personal data. If the spec adds a field, it updates this note in the same PR.
 7. **Program log and database log retention.** Both logs rotate by size, not by age (bead OtherTongue-uei.77 for the program log). The text states this. If a bead sets a fixed period, it updates this note and the reviewer notice.
 8. **Contact address on this page.** No learner route gives the contact address (open point H1).
+9. **Off-site backup copy.** The scripts do not make this copy. The operator sets it up with a cloud storage service in the United States ([deploy.md](../deploy.md), "Choose the off-site copy"; bead OtherTongue-9w8y, in the milestone). The screen text about the backup location is true only after that bead is done. So Alpha 1 does not open before it.
 
 ## Open points for the human
 
 1. **H1, contact address for learners.** The page is readable before sign-in. Choose one: reuse the reviewer contact address with a public route, or add a learner contact setting. Bead OtherTongue-6l7.210 builds the chosen way.
 2. **H2, answer time.** The reviewer notice says the admin answers within 30 days (reviewer notice, open point 2). This note uses the same 30 days for learners. Confirm it.
 3. **H3, problem report retention.** The text says "until the project deletes them". A fixed period (for example: delete or edit the report text when the issue closes) is a policy choice. Decide it with bead OtherTongue-6l7.28.
-4. **H4, off-site backup location and region.** Still open (bead OtherTongue-fx8t.41, item 3). This note keeps the same placeholder as the reviewer notice. Fill both before Alpha 1 opens.
+4. **H4, off-site backup location and region.** Decided (human, 2026-12-14, bead OtherTongue-fx8t.41): cloud storage in the US. This note and the reviewer notice say "a cloud storage service in the United States".
 5. **H5, log retention.** The program log and the database log have no fixed time. Decide with bead OtherTongue-uei.77. Bead OtherTongue-0jgz removes user names and email addresses from the database log. When it is done, it makes the "Database log" text simpler.
 6. **H6, security log of 90 days for all users.** Bead OtherTongue-e6ej asks the human to confirm 90 days for all users. This note states 90 days, as the code does.
 

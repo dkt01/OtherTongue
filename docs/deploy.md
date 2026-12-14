@@ -951,14 +951,14 @@ A task that is deleted or turned off gives no notice. Then no run makes a dump, 
 
 ### 4. Choose the off-site copy
 
-A lost disk or a lost host must not lose the backups ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5, question Q5). Choose a second disk or a cloud bucket. Copy the `*.dump.age` files there each day, after the backup. The files are encrypted. The scripts do not make this copy.
+A lost disk or a lost host must not lose the backups ([ADR-0005](adr/0005-hosting-deployment-and-tls.md) section 5, question Q5). Use a bucket of a cloud storage service in a region in the United States. The [reviewer notice](legal/reviewer-notice.md) and the [Alpha 1 privacy note](legal/alpha-1-privacy-note.md) tell users this. Set up the copy before the first user or reviewer. Copy the `*.dump.age` files there each day, after the backup. The files are encrypted. The scripts do not make this copy.
 
 The copy must follow these rules:
 
 - Only the backup job, with its copy step, may write the copy. `age` does not prove who made a dump. A person who has the public key and can write the copy can put a false dump there.
 - The copy must delete each dump that the job deletes. A deleted account stays in a backup for up to 6 months, and no copy may keep it longer.
 - No version history, recycle bin or snapshot may keep a dump for more than 183 days. This also applies to snapshots of the backup folder on the host.
-- A cloud provider processes personal data for you. Choose a provider that gives you a data processing agreement. Choose a region that the privacy policy names.
+- A cloud provider processes personal data for you. Choose a provider that gives you a data processing agreement. If you change the country, also change the reviewer notice and the Alpha 1 privacy note.
 
 If you lose the backup folder, turn off the copy step before it runs again. A copy step that deletes files can otherwise empty the off-site copy.
 
