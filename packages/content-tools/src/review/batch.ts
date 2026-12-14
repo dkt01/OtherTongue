@@ -8,7 +8,7 @@ export interface Block {
   kind: 'h' | 'p' | 'li';
   /** Heading level (2 or more) when kind is `h`. */
   level?: number;
-  /** Plain text. Bold marks become CAPS, other marks are removed. */
+  /** Plain text. Bold marks become CAPS, other marks are removed (but see `ParseOptions`). */
   text: string;
 }
 
@@ -63,14 +63,17 @@ export function splitRow(line: string): string[] | undefined {
 
 const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
 
-/** Remove Markdown marks. With `caps`, bold text becomes CAPS (plain text has no bold). */
-export function stripMarkdown(s: string, caps = false): string {
-  return clean(s)
-    .replace(/\\\|/g, '|')
-    .replace(/\*\*([^*]+)\*\*/g, (_m, t: string) => (caps ? t.toUpperCase() : t))
-    .replace(/\*([^*]+)\*/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+/**
+ * Remove Markdown marks. With `caps`, bold text becomes CAPS (plain text has no bold). With
+ * `marks`, the `**bold**` and `*italic*` marks stay: the portal shows them.
+ */
+export function stripMarkdown(s: string, mode: 'plain' | 'caps' | 'marks' = 'plain'): string {
+  let out = clean(s).replace(/\\\|/g, '|');
+  if (mode !== 'marks')
+    out = out
+      .replace(/\*\*([^*]+)\*\*/g, (_m, t: string) => (mode === 'caps' ? t.toUpperCase() : t))
+      .replace(/\*([^*]+)\*/g, '$1');
+  return out.replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
 }
 
 function isSeparator(parts: string[]): boolean {
@@ -81,7 +84,13 @@ function isAnswerHeader(h: string): boolean {
   return /\byour\b/i.test(h);
 }
 
-export function parseBatch(source: string): Batch {
+export interface ParseOptions {
+  /** Keep the bold and italic marks in blocks and question cells (`review:set`). */
+  keepMarks?: boolean;
+}
+
+export function parseBatch(source: string, { keepMarks = false }: ParseOptions = {}): Batch {
+  const text = (s: string) => stripMarkdown(s, keepMarks ? 'marks' : 'caps');
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   const lines = source.split(/\r?\n/);
   const title = stripMarkdown((lines.find((l) => /^#\s/.test(l)) ?? '').replace(/^#\s*/, ''));
@@ -111,7 +120,7 @@ export function parseBatch(source: string): Batch {
     if (!rowsUnderTop) (stack[stack.length - 1] as (typeof stack)[number]).prose.push(b);
   };
   const flush = () => {
-    if (para.length > 0) emit({ kind: 'p', text: stripMarkdown(para.join(' '), true) });
+    if (para.length > 0) emit({ kind: 'p', text: text(para.join(' ')) });
     para = [];
   };
 
@@ -125,7 +134,7 @@ export function parseBatch(source: string): Batch {
       const block: Block = {
         kind: 'h',
         level: (h[1] as string).length,
-        text: stripMarkdown(h[2] as string, true),
+        text: text(h[2] as string),
       };
       while (stack.length > 0 && (stack[stack.length - 1]?.block.level ?? 0) >= (block.level ?? 0))
         stack.pop();
@@ -141,7 +150,7 @@ export function parseBatch(source: string): Batch {
       if (t === '' || /^-{3,}$/.test(t) || /^#\s/.test(t)) flush();
       else if (/^[-*]\s+/.test(t)) {
         flush();
-        emit({ kind: 'li', text: stripMarkdown(t.replace(/^[-*]\s+/, ''), true) });
+        emit({ kind: 'li', text: text(t.replace(/^[-*]\s+/, '')) });
       } else para.push(t);
       continue;
     }
@@ -167,8 +176,8 @@ export function parseBatch(source: string): Batch {
     if (portal && REFUSED_CATEGORIES.includes(clean(parts[portal.category] as string)))
       refused.push(id);
     const cells = parts.flatMap((p, c) => {
-      const text = stripMarkdown(p, true);
-      if (c === 0 || answerCols.includes(c) || text === '') return [];
+      const cell = text(p);
+      if (c === 0 || answerCols.includes(c) || cell === '') return [];
       // The category is for the portal. The choices are a list of their own.
       if (c === portal?.category || c === portal?.choices) return [];
       const hd = header?.[c] ?? '';
@@ -177,7 +186,7 @@ export function parseBatch(source: string): Batch {
         : /guess|current value|understanding/i.test(hd)
           ? ('guess' as const)
           : ('other' as const);
-      return [{ header: stripMarkdown(hd), text, kind }];
+      return [{ header: stripMarkdown(hd), text: cell, kind }];
     });
     rows.push({
       id,
@@ -206,7 +215,7 @@ export function unsupportedReason(batch: Batch): string | undefined {
   if (batch.refused.length > 0)
     return `The review tools do not handle rows of the category audio or vulgar yet (rows ${batch.refused.join(', ')}).`;
   if (batch.multiAnswer.length > 0)
-    return `A table has more than one answer column (under: ${batch.multiAnswer.join('; ')}). The email tools handle one answer column only.`;
+    return `A table has more than one answer column (under: ${batch.multiAnswer.join('; ')}). The review tools handle one answer column only.`;
   return undefined;
 }
 

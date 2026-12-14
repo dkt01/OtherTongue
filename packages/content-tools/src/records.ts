@@ -35,6 +35,7 @@ export interface Form {
   search_spellings?: string[];
   accepted_spellings?: string[];
   gloss_en?: string[];
+  register?: string;
   regions?: string[];
   region_notes?: string | null;
   audio?: string[];
@@ -56,6 +57,7 @@ export interface Lexeme extends Base {
   part_of_speech: string;
   akshara_kind?: AksharaKind;
   gloss_en: string[];
+  register: string;
   audio?: string[];
   forms?: Form[];
   regions?: string[];
@@ -71,6 +73,7 @@ export interface Lexeme extends Base {
 }
 export interface Example extends Base {
   translation_en: string;
+  register: string;
   audio?: string[];
   script: string;
   romanization_casual: string[];

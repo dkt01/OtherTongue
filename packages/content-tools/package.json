@@ -8,6 +8,7 @@
     "validate": "node src/cli.ts",
     "review:email": "node src/review/email-cli.ts",
     "review:parse": "node src/review/parse-cli.ts",
+    "review:set": "node src/review/set-cli.ts",
     "check": "tsc -p .",
     "test": "node --test \"test/*.test.ts\""
   },

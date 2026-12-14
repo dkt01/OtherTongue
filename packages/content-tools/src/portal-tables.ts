@@ -44,7 +44,8 @@ const NEAR_HEADERS = new Map<string, (typeof HEADERS)[number]>([
 /** The marks that rule 7 of section 3.5 of the portal spec refuses in a choice. */
 const MARKDOWN_MARK = /[*`[]/;
 
-const compareForm = (s: string) => collapse(s).toLowerCase();
+/** The compare of two choices of rule P3. */
+export const compareForm = (s: string) => collapse(s).toLowerCase();
 
 export interface PortalColumns {
   category: number;

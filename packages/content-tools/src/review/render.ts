@@ -17,7 +17,7 @@ export interface Email {
 type Item =
   Block | { kind: 'row'; n: number; lines: string[]; choices: string[] } | { kind: 'rule' };
 
-const TELUGU = /[\u0C00-\u0C7F]/;
+export const TELUGU = /[\u0C00-\u0C7F]/;
 
 export function rowMinutes(row: BatchRow): number {
   const texts = [...row.cells.map((c) => c.text), ...row.choices];

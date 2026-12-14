@@ -414,13 +414,13 @@ Schema: [review-set.json](../../content/schema/review/v1/review-set.json). Examp
 | `items[].position` | Section 3.4 |
 | `items[].category` | The `Category` cell. `open-question` for a row of an old-style table (ADR-0016 section 11). |
 | `items[].heading` | The nearest heading above the table |
-| `items[].instructions` | The headings above the row, each with the prose right under it. This is the `chain` of `parseBatch` in `packages/content-tools/src/review/batch.ts`. |
+| `items[].instructions` | The headings above the row, each with the prose right under it. This is the `chain` of `parseBatch` in `packages/content-tools/src/review/batch.ts`. After it comes the prose between the table above and the table of the row (ADR-0016 section 11). This applies only when no heading is between the two tables. |
 | `items[].question` | Each question cell as `{"header", "text"}`, in column order. It does not hold the row ID, the `Category` cell, the `Choices` cell, the `Why we ask` cell or the answer cell. An empty cell is left out. |
 | `items[].choices` | The `Choices` cell, split at `;`. Each choice is trimmed, and its runs of spaces are collapsed. Nothing else changes: section 3.5, rule 7 refuses a choice with a Markdown mark or text that is not NFC. Empty for `alt-word`, `open-question` and an old-style row. |
 | `items[].reason` | The cell under the header `Why we ask`, or null |
 | `items[].context` | Section 3.3. Null for an old-style row. |
 
-A **block** is `{"kind": "h", "level": <2 to 6>, "text"}`, `{"kind": "p", "text"}` or `{"kind": "li", "text"}`. The text of a block and of a question cell keeps `**bold**` and `*italic*` marks, because batch files use italics for "our guess". The tool removes code marks, and a link becomes its text. The client shows a `**` pair as bold and a `*` pair as italic (section 8, rule 10). `parseBatch` now turns bold into CAPS and drops italics for the email. Bead OtherTongue-fx8t.15 adds an option that keeps the two marks for `review:set`. The email output does not change.
+A **block** is `{"kind": "h", "level": <2 to 6>, "text"}`, `{"kind": "p", "text"}` or `{"kind": "li", "text"}`. The text of a block and of a question cell keeps `**bold**` and `*italic*` marks, because batch files use italics for "our guess". The tool removes code marks, and a link becomes its text. The client shows a `**` pair as bold and a `*` pair as italic (section 8, rule 10). `parseBatch` now turns bold into CAPS and drops italics for the email. For `review:set`, its option `keepMarks` keeps the two marks. The email output does not change. The tool drops an intro paragraph that starts with `**Date:**`, `**Bead:**`, `**Batch:**` or `**Reviewer:**`.
 
 The `Why we ask` column is a question column of a portal table. Rule P1 allows such columns. Bead OtherTongue-fx8t.13 adds it to the batch guide. Its cell is frozen like the other question cells (rule P6), and the apply tool compares it with them.
 
@@ -460,8 +460,13 @@ The tool exits with code 2 and writes nothing in these cases:
 6. The set fails the schema. This includes a context record above a cap of section 3.3, rule 2.
 7. A choice has a Markdown mark (`*`, `` ` ``, `[`) or a `|`, or its text is not NFC. The tool names the row. It never rewrites a choice.
 8. A context record has the register `vulgar`. Vulgar words are not in v1 (ADR-0016 section 1).
+9. The batch file is not in `content/review/`. Or it fails a check that the content validator makes on the text of this one file. Or the tool cannot read one of its question rows, so no open row drops out in silence. Checks against other batch files or the base commit do not run here. CI runs them.
 
 `review:set` warns, and still writes the set, when the current value of a record is not one of the choices of its row (rule P3). A row with no `Choices` column is an open question, not a refusal (ADR-0016 section 11).
+
+The warning skips a row whose choices hold both `yes` and `no`, because the value is in the question cell. It also skips a `confirm-list` row. The values of the forms of a record count too. A `register` row compares `casual`, `normal` and `bookish` as the record values `colloquial`, `neutral` and `literary`. A `kin` row with no choice in Telugu script is skipped. Any other `kin` row needs only one of its words among the choices.
+
+The tool also warns when the commit of the batch file is not on `origin/main`, and when `content/` outside `content/review/` has uncommitted changes.
 
 ### 3.6 Checks of `review load` beyond the schema
 
