@@ -785,7 +785,7 @@ Exit codes are as for the [reviewer commands](#give-and-remove-the-reviewer-role
 
 ### Export, close and purge a review
 
-The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full rules of these commands. Find the name of the API container, as for an [invite code](#make-an-invite-code). The apply tool `npm run review:apply` reads an export file (bead OtherTongue-fx8t.16).
+The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full rules of these commands. Find the name of the API container, as for an [invite code](#make-an-invite-code). The apply tool `npm run review:apply` is not built yet (bead OtherTongue-fx8t.16). It will read the export file.
 
 1. Export the answers and comments that no earlier export holds. Run the command in a POSIX shell. Use a new file name each time, outside every git work tree. The file holds answer text, so `umask 077` lets only you read it.
 
@@ -793,7 +793,7 @@ The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full
    (umask 077; docker exec <api container> /usr/local/bin/othertongue-api review export create > <file outside the repository>)
    ```
 
-   The command prints the export ID, the SHA-256 and the number of entries in your terminal. Write down the export ID: it is also the field `export_id` of the file. When there is nothing to export, the command says so and writes nothing to the file. Delete that empty file. After an export, the reviewer can add only a comment to an exported item.
+   The command prints the export ID, the SHA-256 and the number of answers and comments in your terminal. Write down the export ID: it is also the field `export_id` of the file. When there is nothing to export, the command says so and writes nothing to the file. Delete that empty file. After an export, the reviewer can add only a comment to an exported item. If a message says that the export exists but was not printed, release its rows with step 2. Use the export ID in the message. Then export again.
 
 2. If the file is lost or wrong, and you did not apply it, release its rows. The next export takes them again. Delete the old file.
 
@@ -801,13 +801,13 @@ The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full
    docker exec <api container> /usr/local/bin/othertongue-api review export void <export ID>
    ```
 
-3. When the answers PR of an export merges, record the merge date as you read it. The 90 days of its rows start on that date. A wrong date: run the command again with the right one. The date must be from 1 day before the export to 1 day after today (UTC). Then delete the export file.
+3. When the answers PR of an export merges, record the merge date as you read it. The 90 days of its rows start on that date. If you recorded a wrong date, run the command again with the correct date. The date must be from 1 day before the export to 1 day after today (UTC). Then delete the export file. If you do not mark an export applied, `review purge` deletes its rows 90 days after the export ([rule R2](specs/review-portal.md#101-rules)).
 
    ```sh
    docker exec <api container> /usr/local/bin/othertongue-api review export applied <export ID> --date <YYYY-MM-DD>
    ```
 
-4. Delete the rows that are past their retention time ([retention rules](specs/review-portal.md#10-retention)). `--dry-run` shows the number of rows of each rule and deletes nothing. No timer runs this command, so run it regularly. Also run it right before you close a set.
+4. Delete the rows that are past their retention time ([retention rules](specs/review-portal.md#10-retention)). `--dry-run` shows the number of rows of each rule and deletes nothing. No timer runs this command. So rows stay past their retention time until you run it. Run it after each export round. Also run it right before you close a set.
 
    ```sh
    docker exec <api container> /usr/local/bin/othertongue-api review purge --dry-run

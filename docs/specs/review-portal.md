@@ -786,6 +786,8 @@ R5 replaced answers of open sets: 3
 R6 audit events: 0
 ```
 
+`--dry-run` also prints one more line after these lines: "Dry run: nothing was deleted."
+
 ## 10. Retention
 
 ### 10.1 Rules
