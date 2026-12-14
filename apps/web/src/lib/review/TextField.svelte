@@ -13,6 +13,7 @@
     label,
     initial,
     refused,
+    readonly,
     onsend,
   }: {
     id: string;
@@ -21,6 +22,8 @@
     initial: string;
     /** The server did not take `initial`. */
     refused: boolean;
+    /** The part takes no more answers, so there is no send button. */
+    readonly: boolean;
     onsend: (text: string) => void;
   } = $props();
 
@@ -32,7 +35,7 @@
   const problem = $derived.by(() => {
     if (!checked.ok) return pressed || value ? TEXT_PROBLEMS[checked.problem] : null;
     return refused && value === initial
-      ? 'The server did not take this text. Change it and send it again.'
+      ? 'This text was not saved. Change it and send it again.'
       : null;
   });
   const ready = $derived(checked.ok && !(refused && value === initial));
@@ -60,15 +63,17 @@
 <div role="status">
   {#if problem}<p id="{id}-problem" class="problem">{problem}</p>{/if}
 </div>
-<button
-  type="button"
-  class="button primary"
-  class:unready={!ready}
-  aria-disabled={ready ? undefined : 'true'}
-  onclick={send}
->
-  Send this answer
-</button>
+{#if !readonly}
+  <button
+    type="button"
+    class="button primary"
+    class:unready={!ready}
+    aria-disabled={ready ? undefined : 'true'}
+    onclick={send}
+  >
+    Send this answer
+  </button>
+{/if}
 
 <style>
   label {
@@ -82,13 +87,13 @@
     min-height: 6rem;
     padding: 0.625rem 0.75rem;
     font: inherit;
-    font-size: 1.1rem;
+    /* The Telugu size, also for typed Telugu: the field has no `lang`. */
+    font-size: var(--te);
     line-height: 1.8;
     color: var(--fg);
     background: var(--bg);
     border: 2px solid var(--fg);
     border-radius: var(--radius);
-    scroll-margin-top: 6rem;
   }
   textarea:focus-visible {
     outline: 3px solid var(--accent);

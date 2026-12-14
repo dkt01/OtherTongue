@@ -4,9 +4,12 @@
  */
 import {
   acceptTerms,
-  reviewItems,
+  client,
   reviewQueue,
   type ReviewItems,
+  type ReviewItemsData,
+  type ReviewItemsErrors,
+  type ReviewItemsResponses,
   type ReviewQueue,
 } from '../api/client';
 import { errorCode, TIMEOUT_MS, type Answer } from '../auth/api';
@@ -104,6 +107,16 @@ export type SendItems = (options: {
   path: { assignment_id: string };
   signal: AbortSignal;
 }) => PromiseLike<Answer>;
+
+/**
+ * The items route, on the generated client and its types. The generated `reviewItems` would land
+ * in the initial chunk, which has a small budget.
+ */
+const reviewItems: SendItems = (options) =>
+  client.get<ReviewItemsResponses, ReviewItemsErrors>({
+    url: '/api/v1/review/assignments/{assignment_id}/items' satisfies ReviewItemsData['url'],
+    ...options,
+  });
 
 function isSet(data: unknown, assignmentId: string): data is ReviewItems {
   const set = data as Partial<ReviewItems> | null | undefined;

@@ -6,10 +6,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { ReviewItem } from '../api/client';
+  import { shuffle } from '../lesson/random';
   import Icon from '../player/Icon.svelte';
-  import { teluguLang } from '../telugu';
-  import { shuffled, type Given } from './cards';
+  import type { Given } from './cards';
   import Prompt from './Prompt.svelte';
+  import RichText from './RichText.svelte';
   import TextField from './TextField.svelte';
 
   let {
@@ -29,8 +30,8 @@
     onother: (text: string) => void;
   } = $props();
 
-  // One order for each show of the card.
-  const order = untrack(() => shuffled(item.choices));
+  // A new order for each show of the card (section 8, rule 12).
+  const order = untrack(() => shuffle(item.choices, Math.random));
   const OTHER = -1;
 
   let byPointer = false;
@@ -49,6 +50,13 @@
 
   function save() {
     if (unsaved) onchoice(order[picked!]!);
+  }
+
+  /** The button goes with the save, so the chosen radio takes the focus first. */
+  function saveByButton(event: MouseEvent) {
+    const part = (event.currentTarget as HTMLElement).closest('fieldset');
+    part?.querySelector<HTMLInputElement>('input:checked')?.focus();
+    save();
   }
 
   function press(at: number) {
@@ -78,7 +86,7 @@
           onclick={() => press(at)}
           onkeydown={key}
         />
-        <span class="text" lang={teluguLang(text)}>{text}</span>
+        <span class="text"><RichText {text} /></span>
         {#if selected === at}<Icon name="check" />{/if}
       </label>
     {/each}
@@ -89,10 +97,11 @@
       label="Other: write it here"
       initial={refused ?? (answer?.kind === 'other' ? (answer.text ?? '') : '')}
       refused={refused !== null}
+      readonly={disabled}
       onsend={onother}
     />
   {:else if unsaved}
-    <button type="button" class="button primary" onclick={save}>Save answer</button>
+    <button type="button" class="button primary" onclick={saveByButton}>Save answer</button>
   {/if}
 </fieldset>
 
@@ -134,7 +143,6 @@
     width: 1.25rem;
     height: 1.25rem;
     accent-color: var(--accent);
-    scroll-margin-top: 6rem;
   }
   .text {
     flex: 1;

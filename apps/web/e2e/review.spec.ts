@@ -4,7 +4,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION } from './lib/account';
 import { openHome } from './lib/course';
-import { items, reviewSet, setQueue } from './lib/review-set';
+import { items, reviewSet, SET_ID, setQueue } from './lib/review-set';
 import { E2E_USER, SIGNED_OUT } from './lib/signed-in';
 
 const TERMS_VERSION = 'reviewer-terms-2026-12-11-1';
@@ -625,6 +625,13 @@ test.describe('the item cards', () => {
     return stub;
   }
 
+  /** What the outbox of the page did with an item. Null: the page made no answer for it. */
+  const sentState = (page: Page, item: number) =>
+    page.evaluate(
+      ([set, id]) => window.otReviewOutbox!.answerState(set!, id!)?.state ?? null,
+      [SET_ID, `00000000-0000-4000-8000-00000000000${item}`],
+    );
+
   const card = (page: Page, at: number) =>
     page.getByRole('button', { name: new RegExp(`Card ${at} of 4`) });
   const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
@@ -644,7 +651,9 @@ test.describe('the item cards', () => {
     await expect(context(page).getByText('thammudu, tammudu')).toHaveAttribute('lang', 'te-Latn');
     // The card asks about the meaning and the register.
     await expect(context(page).getByText('younger brother')).toHaveCount(0);
-    await expect(context(page).getByText('How formal now')).toHaveCount(0);
+    await expect(context(page).getByText('How formal it is now')).toHaveCount(0);
+    // Only the context has English here, and the card hides it.
+    await expect(button(page, 'Show English')).toHaveCount(0);
     await expect(context(page).getByText('Example:')).toHaveCount(0);
     await expect(page.getByText('Why we ask: Two lists give two meanings.')).toBeVisible();
     // The name of a script card must not give the spelling away.
@@ -658,6 +667,13 @@ test.describe('the item cards', () => {
     await expect(said(page)).toHaveText('Card 1: part 1 answered. More context shows now.');
     await expect(context(page).getByText('younger brother')).toBeVisible();
     await expect(card(page, 1)).toHaveAttribute('aria-expanded', 'true');
+    const english = button(page, 'Show English');
+    await expect(english).toHaveAttribute('aria-pressed', 'true');
+    await expect(english.locator('svg')).toHaveCount(1);
+    // A second change of the same part is said too.
+    await meaning(page).getByText('no', { exact: true }).click();
+    await expect(said(page)).toHaveText('Card 1: part 1 changed.');
+    await meaning(page).getByText('yes', { exact: true }).click();
 
     await page.getByText('neutral', { exact: true }).click();
     await expect(card(page, 2)).toHaveAttribute('aria-expanded', 'true');
@@ -665,20 +681,22 @@ test.describe('the item cards', () => {
     await expect(card(page, 2)).toBeInViewport();
     await expect(card(page, 1)).toContainText('Done');
     await expect(said(page)).toHaveText('Card 1: answered. Card 2 of 4 is open.');
-    await expect.poll(() => stub.sent.length).toBe(2);
-    expect(stub.sent).toEqual([
-      { item: '1', kind: 'choice', choice: 'yes', text: null },
-      { item: '2', kind: 'choice', choice: 'neutral', text: null },
+    await expect.poll(() => stub.sent.length).toBe(4);
+    expect(stub.sent.map((s) => [s.item, s.choice])).toEqual([
+      ['1', 'yes'],
+      ['1', 'no'],
+      ['1', 'yes'],
+      ['2', 'neutral'],
     ]);
-    expect(stub.replaces).toEqual([null, null]);
+    expect([stub.replaces[0], stub.replaces[3]]).toEqual([null, null]);
     expect(stub.reads).toBe(1);
 
     // The answer shows when the card opens again, and a change replaces it.
     await card(page, 1).click();
     await expect(meaning(page).getByRole('radio', { name: 'yes' })).toBeChecked();
     await meaning(page).getByText('no', { exact: true }).click();
-    await expect.poll(() => stub.sent.length).toBe(3);
-    expect(stub.replaces[2]).not.toBeNull();
+    await expect.poll(() => stub.sent.length).toBe(5);
+    expect(stub.replaces[4]).not.toBeNull();
   });
 
   test('sends the text of "Other" and of a part with no choices', async ({ page }) => {
@@ -693,7 +711,7 @@ test.describe('the item cards', () => {
     await field.fill('?');
     await expect(page.getByText('Write your text here.')).toBeVisible();
     await expect(button(page, 'Send this answer')).toHaveAttribute('aria-disabled', 'true');
-    expect(stub.sent).toEqual([]);
+    expect(await sentState(page, 3)).toBeNull();
 
     await field.fill('తాతగారు');
     await button(page, 'Send this answer').click();
@@ -719,14 +737,58 @@ test.describe('the item cards', () => {
     await expect(card(page, 1)).toBeFocused();
     await expect(card(page, 1)).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(0);
-    expect(stub.sent).toEqual([]);
+    for (const item of [1, 2]) expect(await sentState(page, item)).toBeNull();
+    // The next action would send a held answer first, so only the choice goes.
+    await card(page, 2).click();
+    await page.getByText('తాతయ్య', { exact: true }).last().click();
+    await expect.poll(() => stub.sent.map((s) => s.item)).toEqual(['3']);
+  });
+
+  test('keeps the card with the Undo in view', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 600 });
+    await cards(page);
+    await button(page, 'Not sure').click();
+    await expect(card(page, 2)).toBeFocused();
+    await expect(card(page, 2)).toBeInViewport();
+    await expect(button(page, 'Undo card 1: Word')).toBeInViewport({ ratio: 1 });
+  });
+
+  test('keeps a skipped card held until "Not sure" replaces it', async ({ page }) => {
+    const stub = await cards(page);
+    await button(page, 'Skip').click();
+    await expect(card(page, 2)).toBeFocused();
+    await card(page, 1).click();
+    await button(page, 'Not sure').click();
+    await expect(card(page, 2)).toBeFocused();
+    await page.getByText('తాతయ్య', { exact: true }).last().click();
+    await expect.poll(() => stub.sent.length).toBe(3);
+    expect(stub.sent.map((s) => [s.item, s.kind])).toEqual([
+      ['1', 'not_sure'],
+      ['2', 'not_sure'],
+      ['3', 'choice'],
+    ]);
+  });
+
+  test('sends nothing for "Skip" on an answered card', async ({ page }) => {
+    const stub = await cards(page);
+    await card(page, 2).click();
+    await page.getByText('తాతయ్య', { exact: true }).last().click();
+    await expect.poll(() => stub.sent.length).toBe(1);
+    await card(page, 2).click();
+    await button(page, 'Skip').click();
+    await expect(said(page)).toHaveText('Card 2: not changed. Card 3 of 4 is open.');
+    await expect(card(page, 3)).toBeFocused();
+    await expect(card(page, 2)).toContainText('Done');
+    await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(0);
+    expect(await sentState(page, 3)).toBe('sent');
+    expect(stub.sent).toHaveLength(1);
   });
 
   test('sends a skip at the next action, and comes back to it at the end', async ({ page }) => {
     const stub = await cards(page);
     await button(page, 'Skip').click();
     await expect(card(page, 2)).toBeFocused();
-    expect(stub.sent).toEqual([]);
+    for (const item of [1, 2]) expect(await sentState(page, item)).toBe('held');
 
     await page.getByText('తాతయ్య', { exact: true }).last().click();
     await expect.poll(() => stub.sent.length).toBe(3);
@@ -765,11 +827,14 @@ test.describe('the item cards', () => {
     await page.keyboard.press('ArrowDown');
     await expect(meaning(page).getByRole('radio').nth(1)).toBeChecked();
     await expect(button(page, 'Save answer')).toBeVisible();
-    expect(stub.sent).toEqual([]);
+    expect(await sentState(page, 1)).toBeNull();
 
+    // The button goes with the save, and the focus goes back to the chosen radio.
+    await tab(button(page, 'Save answer'));
     await page.keyboard.press('Enter');
     await expect.poll(() => stub.sent.length).toBe(1);
     await expect(button(page, 'Save answer')).toHaveCount(0);
+    await expect(meaning(page).getByRole('radio').nth(1)).toBeFocused();
 
     await tab(page.getByRole('radio').nth(3));
     await page.keyboard.press('Space');
@@ -780,6 +845,30 @@ test.describe('the item cards', () => {
 
     await page.keyboard.press('Enter');
     await expect(card(page, 2)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('keeps each focused control below the sticky row on Shift+Tab', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 600 });
+    await cards(page);
+    await meaning(page).getByRole('radio').first().focus();
+    await page.keyboard.press('Space');
+    await page.getByRole('radio').last().focus();
+    const covered = () =>
+      page.evaluate(() => {
+        const row = document.querySelector('.card-actions')!.getBoundingClientRect();
+        const active = document.activeElement!;
+        return active.closest('.body') && !active.closest('.card-actions')
+          ? row.bottom - active.getBoundingClientRect().top
+          : null;
+      });
+    let save = false;
+    for (let presses = 0; presses < 15; presses += 1) {
+      await page.keyboard.press('Shift+Tab');
+      const over = await covered();
+      if (over !== null) expect(over).toBeLessThanOrEqual(0);
+      save ||= await button(page, 'Save answer').evaluate((n) => n === document.activeElement);
+    }
+    expect(save).toBe(true);
   });
 
   test('keeps "Not sure" and "Skip" in view', async ({ page }) => {
@@ -798,9 +887,9 @@ test.describe('the item cards', () => {
       answer: { client_answer_id: 'k', kind: 'choice', choice: 'తాతయ్య', text: null },
     };
     await cards(page, reviewSet({ items: rows }));
-    await expect(card(page, 2)).toContainText('Collected');
+    await expect(card(page, 2)).toContainText('Final');
     await card(page, 2).click();
-    await expect(page.getByText('The admin has collected this answer.')).toBeVisible();
+    await expect(page.getByText('This answer is final. You cannot change it.')).toBeVisible();
     await expect(page.getByRole('radio', { name: 'తాతయ్య', exact: true })).toBeDisabled();
     await expect(button(page, 'Skip')).toHaveCount(0);
   });
@@ -812,6 +901,9 @@ test.describe('the item cards', () => {
     ).toBeVisible();
     await expect(radio(page, 'neutral')).toBeDisabled();
     await expect(button(page, 'Not sure')).toHaveCount(0);
+    await card(page, 3).click();
+    await expect(page.getByLabel('Your answer')).toBeDisabled();
+    await expect(button(page, 'Send this answer')).toHaveCount(0);
   });
 
   test('reads the items again after a refused choice, and forgets it', async ({ page }) => {
@@ -833,7 +925,7 @@ test.describe('the item cards', () => {
     await expect(card(page, 3)).toContainText('Check your text');
     await card(page, 3).click();
     await expect(page.getByLabel('Your answer')).toHaveValue('mava');
-    await expect(page.getByText('The server did not take this text.')).toBeVisible();
+    await expect(page.getByText('This text was not saved.')).toBeVisible();
     await expect(button(page, 'Send this answer')).toHaveAttribute('aria-disabled', 'true');
   });
 
@@ -847,6 +939,24 @@ test.describe('the item cards', () => {
 
     await button(page, 'Show romanization').click();
     await expect(context(page).getByText('thammudu, tammudu')).toHaveCount(0);
+    // The write to the settings database can end after the screen changes.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            new Promise((resolve) => {
+              const open = indexedDB.open('ot-settings');
+              open.onsuccess = () => {
+                const get = open.result
+                  .transaction('kv')
+                  .objectStore('kv')
+                  .get('setting:showRomanization');
+                get.onsuccess = () => resolve(get.result?.value);
+              };
+            }),
+        ),
+      )
+      .toBe(false);
     await page.reload();
     await expect(button(page, 'Show romanization')).toHaveAttribute('aria-pressed', 'false');
   });
@@ -892,6 +1002,11 @@ test.describe('the item cards', () => {
     ).toBeVisible();
     await expectNoViolations(page);
 
+    // A failed second try keeps the button and its focus.
+    await button(page, 'Try again').click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Something went wrong' })).toBeVisible();
+    await expect(button(page, 'Try again')).toBeFocused();
+
     Object.assign(next, { status: 200, body: reviewSet({ items: [], intro: [] }) });
     await button(page, 'Try again').click();
     await expect(page.getByText('There are no questions in this set.')).toBeVisible();
@@ -926,7 +1041,7 @@ test.describe('the item cards', () => {
     await page.reload();
     await expect(button(page, 'Set 900')).toHaveAttribute('aria-current', 'true');
     await button(page, 'Skip').click();
-    expect(stub.sent).toEqual([]);
+    expect(await sentState(page, 1)).toBe('held');
 
     await button(page, 'Set 901').click();
     await expect(page.getByText('There are no questions in this set.')).toBeVisible();

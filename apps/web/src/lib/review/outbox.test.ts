@@ -470,7 +470,7 @@ describe('an error', () => {
     [409, 'item_exported', items, false],
     [409, 'item_not_exported', items, false],
     [409, 'comment_limit', [], false],
-    [409, 'set_closed', [], false],
+    [409, 'set_closed', items, false],
     [409, 'idempotency_conflict', items, true],
     [422, 'invalid_text', [], false],
     [422, 'invalid_choice', items, false],
@@ -629,7 +629,7 @@ describe('one tap on a card of several parts', () => {
   it('holds each part until the next action', async () => {
     const { outbox, stub } = setup();
     outbox.answer(draft({ kind: 'skipped' }));
-    outbox.answer(draft({ itemId: 'i2', kind: 'skipped' }), true);
+    outbox.answer(draft({ itemId: 'i2', kind: 'skipped' }), ['i1', 'i2']);
     await settle();
     expect(stub.sent).toEqual([]);
     expect([state(outbox)?.state, state(outbox, 'i2')?.state]).toEqual(['held', 'held']);
@@ -637,5 +637,31 @@ describe('one tap on a card of several parts', () => {
     outbox.answer(other('i3'));
     await settle();
     expect(stub.sent).toHaveLength(3);
+  });
+
+  it('sends two requests, both "Not sure", after a skip of the same card', async () => {
+    const { outbox, stub } = setup();
+    const card = ['i1', 'i2'];
+    for (const kind of ['skipped', 'not_sure'] as const) {
+      for (const itemId of card) outbox.answer(draft({ itemId, kind }), card);
+    }
+    await settle();
+    expect(stub.sent).toEqual([]);
+    outbox.releaseHeld();
+    await settle();
+    expect(stub.sent.map((each) => (each.body as AnswerBody).kind)).toEqual([
+      'not_sure',
+      'not_sure',
+    ]);
+  });
+
+  it('keeps the held part of the card when a choice answers the other part', async () => {
+    const { outbox, stub } = setup();
+    const card = ['i1', 'i2'];
+    for (const itemId of card) outbox.answer(draft({ itemId, kind: 'skipped' }), card);
+    outbox.answer(draft(), card);
+    await settle();
+    expect(stub.sent).toHaveLength(1);
+    expect(state(outbox, 'i2')?.state).toBe('held');
   });
 });

@@ -5,18 +5,19 @@
 -->
 <script lang="ts">
   import type { ContextRecord } from '../api/client';
-  import { REGISTER_LABELS, type HiddenField } from './cards';
-  import { readShow, writeShow } from './show';
+  import Icon from '../player/Icon.svelte';
+  import { getSettings } from '../settings/settings.svelte';
+  import { canShowEnglish, REGISTER_LABELS, type HiddenField } from './cards';
 
   let { records, hidden }: { records: ContextRecord[]; hidden: ReadonlySet<HiddenField> } =
     $props();
 
-  let show = $state(readShow());
-
-  function toggle(key: 'romanization' | 'english') {
-    show = { ...show, [key]: !show[key] };
-    writeShow(show);
-  }
+  // The same two settings as the lessons.
+  const settings = getSettings();
+  const show = $derived({
+    romanization: settings.get('showRomanization'),
+    english: settings.get('showEnglish'),
+  });
 </script>
 
 <section aria-label="Context" class="context">
@@ -27,19 +28,23 @@
         type="button"
         class="chip"
         aria-pressed={show.romanization}
-        onclick={() => toggle('romanization')}
+        onclick={() => void settings.set('showRomanization', !show.romanization)}
       >
+        {#if show.romanization}<Icon name="check" />{/if}
         Show romanization
       </button>
     {/if}
-    <button
-      type="button"
-      class="chip"
-      aria-pressed={show.english}
-      onclick={() => toggle('english')}
-    >
-      Show English
-    </button>
+    {#if canShowEnglish(records, hidden)}
+      <button
+        type="button"
+        class="chip"
+        aria-pressed={show.english}
+        onclick={() => void settings.set('showEnglish', !show.english)}
+      >
+        {#if show.english}<Icon name="check" />{/if}
+        Show English
+      </button>
+    {/if}
   </div>
   {#each records as record, at (at)}
     <div class="record">
@@ -53,7 +58,7 @@
         <p>{record.meanings_en.join(', ')}</p>
       {/if}
       {#if !hidden.has('register')}
-        <p class="small">How formal now: <b>{REGISTER_LABELS[record.register]}</b></p>
+        <p class="small">How formal it is now: <b>{REGISTER_LABELS[record.register]}</b></p>
       {/if}
       {#if record.example && !hidden.has('example')}
         <p class="example">
@@ -90,8 +95,5 @@
   }
   .english {
     display: block;
-  }
-  .chip {
-    scroll-margin-top: 6rem;
   }
 </style>

@@ -12,11 +12,13 @@
     cardsOf,
     cardStatus,
     cardTitle,
+    endText,
     hiddenFields,
     isSupported,
     nextCard,
     partStatus,
     pickAssignment,
+    refusedText,
     targets,
     waits,
     type Card,
@@ -44,7 +46,7 @@
     done: 'Done',
     notSure: 'Not sure',
     skipped: 'Skipped',
-    exported: 'Collected',
+    exported: 'Final',
   };
 
   const auth = getAuth();
@@ -58,7 +60,9 @@
   let said = $state('');
   let list = $state<HTMLElement>();
   let end = $state<HTMLElement>();
-  let failedHeading = $state<HTMLElement>();
+  let title = $state<HTMLElement>();
+  /** "Try again" runs. The button stays in the page, so it keeps the focus. */
+  let retrying = $state(false);
   /** The last read that started: an older one that ends later does not count. */
   let reads = 0;
 
@@ -76,31 +80,36 @@
         status: supported ? cardStatus(parts) : null,
         title: cardTitle(card, hiddenFields(card.items, parts)),
         held: states.some((state) => state?.state === 'held'),
-        refused: states.some(
-          (state) => state?.state === 'notSent' && !state.retry && state.code === 'invalid_text',
-        ),
+        refused: states.some((state) => refusedText(state) !== null),
       };
     }),
   );
-  const count = (status: CardStatus | null) =>
-    views.filter((view) => view.status === status).length;
-  const finished = $derived(set !== null && openGroup === null && count('open') === 0);
-  const endTitle = $derived.by(() => {
-    if (count('skipped') > 0) return 'You went through all the questions';
-    return count(null) > 0
-      ? 'You answered all the questions that this version can show'
-      : 'Everything is answered';
-  });
+  const finished = $derived(
+    set !== null && openGroup === null && !views.some((view) => view.status === 'open'),
+  );
+  const ending = $derived(endText(views.map((view) => view.status)));
 
   const groupHeading = (group: string | null) =>
     list?.querySelector<HTMLButtonElement>(`button[data-group="${CSS.escape(group ?? '')}"]`);
 
-  /** Puts a card at the top of the view and the focus on its heading. */
-  async function focusCard(group: string | null) {
+  /**
+   * Puts the focus on the heading of a card, and the card at the top of the view. `keep`: the
+   * card with the Undo. When it is near above, it goes to the top, so that the Undo stays in view.
+   */
+  async function focusCard(group: string | null, keep: string | null = null) {
     await tick();
-    const target = group === null ? end : groupHeading(group);
-    target?.scrollIntoView({ block: 'start' });
+    const target = group === null ? (end ?? title) : groupHeading(group);
+    const kept = keep === null ? null : groupHeading(keep)?.closest('li');
+    const gap =
+      kept && target ? target.getBoundingClientRect().top - kept.getBoundingClientRect().top : -1;
+    const top = gap >= 0 && gap < window.innerHeight / 2 ? kept : target;
+    top?.scrollIntoView({ block: 'start' });
     target?.focus({ preventScroll: true });
+  }
+
+  /** A text that repeats gets a space at its end, so that a screen reader says it again. */
+  function say(text: string) {
+    said = said === text ? `${text}\u00a0` : text;
   }
 
   async function read() {
@@ -136,6 +145,7 @@
     loaded = null;
     openGroup = null;
     intro = true;
+    retrying = false;
     said = '';
     if (id) void read();
   }
@@ -147,10 +157,11 @@
   }
 
   async function retry() {
-    loaded = null;
+    if (retrying) return;
+    retrying = true;
     await read();
-    await tick();
-    if (loaded) await (set ? focusCard(openGroup) : failedHeading?.focus());
+    retrying = false;
+    if (set) await focusCard(openGroup);
   }
 
   function toggle(card: Card, held: boolean) {
@@ -164,15 +175,17 @@
     void focusCard(card.group);
   }
 
-  /** Closes the card `at` and opens the next one. */
-  function move(at: number, what: string) {
+  /** Closes the card `at` and opens the next one. `held`: the card `at` has an Undo. */
+  function move(at: number, what: string, held = false) {
     const next = nextCard(
       views.map((view) => view.status),
       at,
     );
     openGroup = next === null ? null : views[next]!.card.group;
-    said = `Card ${at + 1}: ${what}. ${next === null ? 'No more cards are open.' : `Card ${next + 1} of ${views.length} is open.`}`;
-    void focusCard(openGroup);
+    say(
+      `Card ${at + 1}: ${what}. ${next === null ? 'No more cards are open.' : `Card ${next + 1} of ${views.length} is open.`}`,
+    );
+    void focusCard(openGroup, held ? views[at]!.card.group : null);
   }
 
   const draftFor = (card: Card, part: number) => ({
@@ -181,31 +194,35 @@
     shown: card.items[part]!.answer?.client_answer_id ?? null,
   });
 
+  const itemIds = (card: Card) => card.items.map((item) => item.item_id);
+
   function answer(at: number, part: number, draft: Pick<AnswerDraft, 'kind' | 'choice' | 'text'>) {
-    const { card } = views[at]!;
-    const hiddenBefore = hiddenFields(card.items, views[at]!.parts).size;
+    const { card, parts: before } = views[at]!;
+    const hiddenBefore = hiddenFields(card.items, before).size;
+    const verb = waits(before[part]!) ? 'answered' : 'changed';
     // The field checked the text already.
-    if (!outbox.answer({ ...draftFor(card, part), ...draft }).ok) return;
+    if (!outbox.answer({ ...draftFor(card, part), ...draft }, itemIds(card)).ok) return;
     const { parts } = views[at]!;
     if (!parts.some(waits)) return move(at, 'answered');
     const revealed = hiddenFields(card.items, parts).size < hiddenBefore;
-    said = `Card ${at + 1}: part ${part + 1} answered.${revealed ? ' More context shows now.' : ''}`;
+    say(`Card ${at + 1}: part ${part + 1} ${verb}.${revealed ? ' More context shows now.' : ''}`);
   }
 
   /** "Not sure" or "Skip": each open part of the card, with one Undo. */
   function hold(at: number, kind: 'not_sure' | 'skipped') {
     const { card, parts } = views[at]!;
-    targets(parts).forEach((part, nth) => {
-      outbox.answer({ ...draftFor(card, part), kind }, nth > 0);
-    });
-    move(at, `${kind === 'skipped' ? 'skipped' : 'not sure'}. Undo is available`);
+    const asked = targets(parts, kind);
+    for (const part of asked) outbox.answer({ ...draftFor(card, part), kind }, itemIds(card));
+    // "Skip" on a card with no waiting part sends nothing: it only goes to the next card.
+    if (asked.length === 0) return move(at, 'not changed');
+    move(at, `${kind === 'skipped' ? 'skipped' : 'not sure'}. Undo is available`, true);
   }
 
   function undo(at: number) {
     const { card } = views[at]!;
     for (const item of card.items) outbox.undo(assignmentId!, item.item_id);
     openGroup = card.group;
-    said = `Card ${at + 1}: undone. It is open again.`;
+    say(`Card ${at + 1}: undone. It is open again.`);
     void focusCard(card.group);
   }
 
@@ -260,17 +277,27 @@
     <div class="skeleton" aria-hidden="true"></div>
     <p class="muted" role="status">Loading the questions…</p>
   {:else if loaded.kind !== 'ready'}
-    <h2 tabindex="-1" bind:this={failedHeading}>
-      {loaded.kind === 'offline' ? 'You are offline' : 'The questions did not load'}
-    </h2>
+    <h2>{loaded.kind === 'offline' ? 'You are offline' : 'The questions did not load'}</h2>
     <p role="alert">
-      {loaded.kind === 'offline'
-        ? 'Connect to the internet, then try again.'
-        : 'Something went wrong. Try again in a moment.'}
+      {#if !retrying}
+        {loaded.kind === 'offline'
+          ? 'Connect to the internet, then try again.'
+          : 'Something went wrong. Wait a short time, then try again.'}
+      {/if}
     </p>
-    <button type="button" class="button primary" onclick={retry}>Try again</button>
+    <button
+      type="button"
+      class="button primary"
+      aria-disabled={retrying ? 'true' : undefined}
+      onclick={retry}
+    >
+      Try again
+    </button>
+    <p class="muted" role="status">{retrying ? 'Loading…' : ''}</p>
   {:else}
-    <p class="muted"><SetText blocks={[{ kind: 'p', text: loaded.set.title }]} /></p>
+    <div class="muted" tabindex="-1" bind:this={title}>
+      <SetText blocks={[{ kind: 'p', text: loaded.set.title }]} />
+    </div>
     {#if loaded.set.closed}
       <p class="notice">This question set is closed. You cannot change the answers.</p>
     {/if}
@@ -318,6 +345,7 @@
                     </span>
                   {/if}
                   {@render name()}
+                  <Icon name={open ? 'up' : 'down'} />
                 </button>
               {/if}
             </h2>
@@ -348,12 +376,8 @@
       {/each}
     </ul>
     {#if finished && loaded.set.items.length > 0}
-      <h2 tabindex="-1" bind:this={end}>{endTitle}</h2>
-      <p>
-        {count('skipped') > 0
-          ? 'Thank you. The skipped questions stay in the list.'
-          : 'Thank you. There are no more questions for now.'}
-      </p>
+      <h2 tabindex="-1" bind:this={end}>{ending.title}</h2>
+      <p>{ending.body}</p>
     {/if}
   {/if}
 {/if}
@@ -418,7 +442,7 @@
   .name {
     display: flex;
     flex-direction: column;
-    flex: 1 1 10rem;
+    flex: 1 1 6rem;
     min-width: 0;
   }
   .kind {
@@ -435,6 +459,10 @@
   }
   .body {
     padding: 0 0.75rem 0.75rem;
+  }
+  /* The sticky "Not sure" and "Skip" row must not hide the control that has the focus. */
+  .body :global(:is(button, input, textarea, a):not(.card-actions *)) {
+    scroll-margin-top: 6rem;
   }
   @media (forced-colors: active) {
     li.open {

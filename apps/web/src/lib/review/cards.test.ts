@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { ReviewCategory, ReviewItem } from '../api/client';
 import {
+  canShowEnglish,
   cardsOf,
   cardStatus,
   cardTitle,
   contextOf,
+  endText,
   given,
   hiddenFields,
   isSupported,
@@ -13,7 +15,6 @@ import {
   pickAssignment,
   promptOf,
   refusedText,
-  shuffled,
   targets,
 } from './cards';
 import type { AnswerState } from './outbox.svelte';
@@ -135,8 +136,12 @@ describe('what the reviewer said', () => {
   });
 
   it('answers the open parts with "Not sure" and "Skip", or else all that can change', () => {
-    expect(targets(['answered', 'open', 'skipped', 'exported'])).toEqual([1, 2]);
-    expect(targets(['answered', 'notSure', 'exported'])).toEqual([0, 1]);
+    for (const kind of ['not_sure', 'skipped'] as const) {
+      expect(targets(['answered', 'open', 'skipped', 'exported'], kind)).toEqual([1, 2]);
+    }
+    expect(targets(['answered', 'notSure', 'exported'], 'not_sure')).toEqual([0, 1]);
+    // A skip takes no answer away.
+    expect(targets(['answered', 'notSure', 'exported'], 'skipped')).toEqual([]);
   });
 });
 
@@ -183,6 +188,31 @@ describe('the context', () => {
   });
 });
 
+describe('"Show English"', () => {
+  const example = { script: 'నా', translation_en: 'my' };
+
+  it('shows only when English can show', () => {
+    expect(canShowEnglish([record], new Set())).toBe(true);
+    expect(canShowEnglish([record], new Set(['meanings_en']))).toBe(false);
+    expect(canShowEnglish([{ ...record, example }], new Set(['meanings_en']))).toBe(true);
+    expect(canShowEnglish([{ ...record, example }], new Set(['meanings_en', 'example']))).toBe(
+      false,
+    );
+    expect(canShowEnglish([], new Set())).toBe(false);
+  });
+});
+
+describe('the end of a set', () => {
+  it.each([
+    [['done', 'exported'], 'Everything is answered'],
+    [['done', 'skipped', null], 'You went through all the questions'],
+    [['done', null], 'You answered all the questions that this version can show'],
+    [[null, null], 'No questions for this version yet'],
+  ] as const)('%j says %s', (statuses, title) => {
+    expect(endText(statuses).title).toBe(title);
+  });
+});
+
 describe('the question', () => {
   it('names the control with the question cell', () => {
     const cells = [
@@ -191,13 +221,6 @@ describe('the question', () => {
     ];
     expect(promptOf(cells)).toEqual({ main: 'Right?', others: [cells[0]] });
     expect(promptOf([cells[0]!])).toEqual({ main: 'తమ్ముడు', others: [] });
-  });
-
-  it('gives the choices in a new order, and loses none', () => {
-    const list = ['a', 'b', 'c'];
-    expect(shuffled(list, () => 0)).toEqual(['b', 'c', 'a']);
-    expect(shuffled(list, () => 0.999)).toEqual(list);
-    expect(list).toEqual(['a', 'b', 'c']);
   });
 });
 

@@ -31,6 +31,7 @@
       label="Your answer"
       initial={saved}
       refused={refused !== null}
+      readonly={disabled}
       onsend={ontext}
     />
   </div>

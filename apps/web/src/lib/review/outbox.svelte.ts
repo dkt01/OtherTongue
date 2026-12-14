@@ -120,6 +120,7 @@ const READ_ITEMS = new Set([
   'item_not_exported',
   'idempotency_conflict',
   'invalid_choice',
+  'set_closed',
 ]);
 
 const chainOf = (type: Entry['type'], assignmentId: string, itemId: string) =>
@@ -332,10 +333,10 @@ export function createOutbox(deps: OutboxDeps) {
     drop(entry, typeof code === 'string' ? code : 'unknown');
   }
 
-  /** Ends the Undo of each held answer, except in the chain `keep`, so that the answer goes. */
-  function release(keep?: string) {
+  /** Ends the Undo of each held answer, except in the chains `keep`, so that the answer goes. */
+  function release(...keep: string[]) {
     for (const entry of entries) {
-      if (entry.status !== 'held' || entry.chain === keep) continue;
+      if (entry.status !== 'held' || keep.includes(entry.chain)) continue;
       if (stopped) fail(entry, 'update');
       else entry.status = 'queued';
     }
@@ -386,8 +387,11 @@ export function createOutbox(deps: OutboxDeps) {
     return known && (shown === null || replaced.has(shown)) ? known : shown;
   }
 
-  /** `sameTap`: one more answer of the last tap, so the held answers of that tap stay held. */
-  function answer(draft: AnswerDraft, sameTap = false): Made {
+  /**
+   * `card`: the items of the card of this answer. Their held answers stay held until a newer
+   * answer of the same item replaces them.
+   */
+  function answer(draft: AnswerDraft, card: readonly string[] = []): Made {
     const { assignmentId, itemId, kind, shown } = draft;
     let text: string | null = null;
     const needed = kind === 'other' || kind === 'text';
@@ -398,7 +402,7 @@ export function createOutbox(deps: OutboxDeps) {
     }
     const userId = user();
     const name = chainOf('answer', assignmentId, itemId);
-    if (!sameTap) release(name);
+    release(name, ...card.map((id) => chainOf('answer', assignmentId, id)));
     const replaces = nextReplaces(name, shown);
     const entry = newEntry(name, userId, kind === 'not_sure' || kind === 'skipped');
     const choice = kind === 'choice' ? (draft.choice ?? null) : null;
@@ -510,7 +514,7 @@ export function createOutbox(deps: OutboxDeps) {
     comments,
     /** The reviewer did something else: a held answer of another pair goes (rule 7). */
     actedOn: (assignmentId: string, itemId?: string) =>
-      release(itemId === undefined ? undefined : chainOf('answer', assignmentId, itemId)),
+      release(...(itemId === undefined ? [] : [chainOf('answer', assignmentId, itemId)])),
     /** The page became hidden: every held answer goes. */
     releaseHeld: () => release(),
     termsAccepted() {

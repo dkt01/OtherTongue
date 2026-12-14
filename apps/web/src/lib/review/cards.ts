@@ -57,13 +57,14 @@ const CATEGORY_LABELS: Record<ReviewCategory, string> = {
 };
 
 export const REGISTER_LABELS: Record<ContextRegister, string> = {
-  colloquial: 'Casual',
-  neutral: 'Neutral',
-  formal: 'Formal',
-  literary: 'Literary',
-  'old-fashioned': 'Old-fashioned',
-  slang: 'Slang',
-  vulgar: 'Vulgar',
+  // The words of the register choices (spec section 3.5).
+  colloquial: 'casual',
+  neutral: 'normal',
+  formal: 'formal',
+  literary: 'bookish',
+  'old-fashioned': 'old-fashioned',
+  slang: 'slang',
+  vulgar: 'vulgar',
 };
 
 /** The rows of one group, in position order. */
@@ -135,12 +136,13 @@ export const waits = (part: PartStatus) => part === 'open' || part === 'skipped'
 
 /**
  * The parts that "Not sure" or "Skip" answers: those with no answer. On a card with an answer for
- * each part, all parts that can still change.
+ * each part, "Not sure" answers all parts that can still change, and "Skip" answers none, so no
+ * answer is lost.
  */
-export function targets(parts: readonly PartStatus[]): number[] {
+export function targets(parts: readonly PartStatus[], kind: 'not_sure' | 'skipped'): number[] {
   const all = parts.map((_, at) => at).filter((at) => parts[at] !== 'exported');
   const waiting = all.filter((at) => waits(parts[at]!));
-  return waiting.length > 0 ? waiting : all;
+  return waiting.length > 0 || kind === 'skipped' ? waiting : all;
 }
 
 /**
@@ -189,6 +191,40 @@ export function contextOf(card: Card): ContextRecord[] {
   return [...records.values()];
 }
 
+/** True when "Show English" can change what the card shows. */
+export function canShowEnglish(
+  records: readonly ContextRecord[],
+  hidden: ReadonlySet<HiddenField>,
+): boolean {
+  return records.some(
+    (record) =>
+      (!hidden.has('meanings_en') && record.meanings_en.length > 0) ||
+      (!hidden.has('example') && Boolean(record.example)),
+  );
+}
+
+/** What the page says when no card is open. `null`: a card that this version cannot show. */
+export function endText(statuses: readonly (CardStatus | null)[]) {
+  if (statuses.every((status) => status === null)) {
+    return {
+      title: 'No questions for this version yet',
+      body: 'This version of the app cannot show these questions.',
+    };
+  }
+  if (statuses.includes('skipped')) {
+    return {
+      title: 'You went through all the questions',
+      body: 'Thank you. The skipped questions stay in the list.',
+    };
+  }
+  return {
+    title: statuses.includes(null)
+      ? 'You answered all the questions that this version can show'
+      : 'Everything is answered',
+    body: 'Thank you. There are no more questions for now.',
+  };
+}
+
 /** The name of a card in the list. The word comes from the context, when it may show. */
 export function cardTitle(card: Card, hidden: ReadonlySet<HiddenField>) {
   const word = hidden.has('script') ? undefined : contextOf(card)[0]?.script;
@@ -200,16 +236,6 @@ export function cardTitle(card: Card, hidden: ReadonlySet<HiddenField>) {
 export function promptOf(cells: readonly QuestionCell[]) {
   const main = cells.find((cell) => cell.header === 'Question') ?? cells.at(-1);
   return { main: main?.text ?? '', others: cells.filter((cell) => cell !== main) };
-}
-
-/** A new random order (section 8, rule 12). */
-export function shuffled<T>(list: readonly T[], random: () => number = Math.random): T[] {
-  const result = [...list];
-  for (let at = result.length - 1; at > 0; at -= 1) {
-    const other = Math.floor(random() * (at + 1));
-    [result[at], result[other]] = [result[other]!, result[at]!];
-  }
-  return result;
 }
 
 /** The set that opens first: one with new items, then one with skipped items, then the first. */

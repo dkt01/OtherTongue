@@ -60,7 +60,7 @@
     </p>
     <SetText blocks={item.instructions.filter((block) => block.kind !== 'h')} />
     {#if parts[at] === 'exported'}
-      <p class="notice">The admin has collected this answer. You cannot change it.</p>
+      <p class="notice">This answer is final. You cannot change it.</p>
     {/if}
     {#if controlOf(item) === 'text'}
       <TextPart
