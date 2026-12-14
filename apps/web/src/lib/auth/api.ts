@@ -6,7 +6,10 @@ import {
   logout,
   recover,
   requestReset,
+  setEmail,
   signup,
+  verifyEmail,
+  type EmailRequest,
   type RecoverRequest,
   type ResetConfirmRequest,
   type ResetRequest,
@@ -76,6 +79,9 @@ async function call<T>(
   return value === null ? failed('unknown') : { ok: true, value };
 }
 
+/** For a route whose answer has no body to read. */
+const done = (): true => true;
+
 export const authApi = {
   session: () => call((signal) => currentSession({ signal }), sessionInfo),
   login: (username: string, password: string) =>
@@ -87,18 +93,13 @@ export const authApi = {
   signup: (body: SignupRequest) => call((signal) => signup({ body, signal }), recoveryCodes),
   recover: (body: RecoverRequest) => call((signal) => recover({ body, signal }), sessionInfo),
   /** The answer is the same whether or not an account matches. */
-  resetRequest: (body: ResetRequest) =>
-    call(
-      (signal) => requestReset({ body, signal }),
-      () => true,
-    ),
+  resetRequest: (body: ResetRequest) => call((signal) => requestReset({ body, signal }), done),
   resetConfirm: (body: ResetConfirmRequest) =>
     call((signal) => confirmReset({ body, signal }), sessionInfo),
-  logout: () =>
-    call(
-      (signal) => logout({ body: {}, signal }),
-      () => true,
-    ),
+  /** The answer is the same when another account has the address. */
+  setEmail: (body: EmailRequest) => call((signal) => setEmail({ body, signal }), done),
+  verifyEmail: (token: string) => call((signal) => verifyEmail({ body: { token }, signal }), done),
+  logout: () => call((signal) => logout({ body: {}, signal }), done),
 };
 
 export type AuthApi = typeof authApi;

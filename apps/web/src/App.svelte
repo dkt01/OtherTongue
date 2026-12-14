@@ -2,16 +2,20 @@
   import { untrack } from 'svelte';
   import type { Failure } from './lib/auth/api';
   import { getAuth } from './lib/auth/auth.svelte';
+  import EmailScreen from './lib/auth/EmailScreen.svelte';
   import ForgotPassword from './lib/auth/ForgotPassword.svelte';
+  import { takeLinkToken } from './lib/auth/link-token';
   import Recover from './lib/auth/Recover.svelte';
   import RecoveryCodes from './lib/auth/RecoveryCodes.svelte';
-  import { takeResetToken } from './lib/auth/reset';
   import ResetPassword from './lib/auth/ResetPassword.svelte';
   import { accountScreen, isAccountPath } from './lib/auth/screens';
   import SignIn from './lib/auth/SignIn.svelte';
   import SignUp from './lib/auth/SignUp.svelte';
+  import { createVerification } from './lib/auth/verification.svelte';
+  import VerifyEmail from './lib/auth/VerifyEmail.svelte';
   import Home from './lib/path/Home.svelte';
   import {
+    EMAIL_PATH,
     homePath,
     isReviewPath,
     lessonPath,
@@ -19,6 +23,7 @@
     RESET_PATH,
     SETTINGS_PATH,
     SIGN_IN_PATH,
+    VERIFY_EMAIL_PATH,
     type HomeRoute,
     type Tab,
   } from './lib/path/routes';
@@ -39,19 +44,24 @@
   let prefill = $state('');
   /** Why the learner must sign in after a sign-up. The sign-in page says it. */
   let problem = $state.raw<Failure | undefined>(undefined);
-  /** The token of a mailed reset link. It leaves the address before the app shows a page. */
-  const tokenFromAddress = () => (location.pathname === RESET_PATH ? takeResetToken() : null);
-  let resetToken = $state(tokenFromAddress());
+  // The token of a mailed link leaves the address before the app shows a page or sends it.
+  const tokenAt = (at: string) => (location.pathname === at ? takeLinkToken() : null);
+  let resetToken = $state(tokenAt(RESET_PATH));
+  const linkToVerify = () => {
+    const token = tokenAt(VERIFY_EMAIL_PATH);
+    return token ? createVerification(token, () => void auth.emailVerified()) : null;
+  };
+  let verification = $state.raw(linkToVerify());
 
   /** The form that shows in place of the page, or `null`. */
   const authForm = $derived(accountScreen(path, auth.status, auth.expired));
 
   // A signed-in person with a session has nothing to do on the account form paths, except the
-  // mailed link. After a sign-out on Settings, the next person starts at home.
+  // mailed links. After a sign-out on Settings or /email, the next person starts at home.
   $effect(() => {
     const signedIn = auth.status === 'signedIn' && !authForm;
-    const leave =
-      (signedIn && isAccountPath(path)) || (auth.status === 'signedOut' && path === SETTINGS_PATH);
+    const ofUser = path === SETTINGS_PATH || path === EMAIL_PATH;
+    const leave = (signedIn && isAccountPath(path)) || (auth.status === 'signedOut' && ofUser);
     if (leave) untrack(() => goHome());
   });
 
@@ -149,9 +159,15 @@
     const before = path;
     problem = undefined;
     // A second mailed link in the same tab changes only the fragment.
-    resetToken = tokenFromAddress() ?? resetToken;
+    resetToken = tokenAt(RESET_PATH) ?? resetToken;
+    verification = linkToVerify() ?? verification;
     path = location.pathname;
-    if (path === SETTINGS_PATH || isAccountPath(path) || isReviewPath(path)) {
+    if (
+      path === SETTINGS_PATH ||
+      path === EMAIL_PATH ||
+      isAccountPath(path) ||
+      isReviewPath(path)
+    ) {
       returned = true;
       lessonId = null;
       return;
@@ -192,7 +208,7 @@
   <!-- A session that ends in /review takes the focused control away, also on the first page. -->
   <SignIn
     {prefill}
-    {problem}
+    problem={path === EMAIL_PATH && auth.expired ? { code: 'unauthenticated' } : problem}
     focusOnShow={returned || (auth.expired && isReviewPath(path))}
     onnavigate={go}
     ondone={signedIn}
@@ -205,6 +221,12 @@
   {#key resetToken}
     <ResetPassword token={resetToken} focusOnShow={returned} onnavigate={go} ondone={passwordSet} />
   {/key}
+{:else if authForm === 'verify'}
+  {#key verification}
+    <VerifyEmail {verification} focusOnShow={returned} onnavigate={go} />
+  {/key}
+{:else if path === EMAIL_PATH}
+  <EmailScreen focusOnShow={returned} onnavigate={go} />
 {:else if path === SETTINGS_PATH}
   <SettingsScreen
     focusOnShow={returned}
@@ -247,6 +269,7 @@
     onback={backToList}
     onopen={openLesson}
     onsettings={() => go(SETTINGS_PATH)}
+    onemail={() => go(EMAIL_PATH)}
   />
 {/if}
 

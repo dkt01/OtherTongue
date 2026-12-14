@@ -62,3 +62,47 @@ describe('formError', () => {
     expect(offlineText('reset')).toContain('set a new password');
   });
 });
+
+// Each error code of the email routes (docs/specs/auth.md sections 5.8, 5.9 and 8).
+describe('the email screens', () => {
+  const text = (code: string, screen: 'email' | 'verify') => formError({ code }, screen, true).text;
+
+  it.each([
+    ['invalid_email', 'email', 'Check the email address.'],
+    ['step_up_failed', 'password', 'That password is not correct. Check it and try again.'],
+  ])('marks a field for %s', (code, field, words) => {
+    expect(formError({ code }, 'email', true)).toMatchObject({ field, text: words });
+  });
+
+  it.each([
+    ['unauthenticated', 'Your session ended. Sign in again to continue.'],
+    ['email_unavailable', 'We cannot send email now. Try again later.'],
+    ['busy', 'The server is busy. Try again in a moment.'],
+  ])('has words for %s', (code, words) => {
+    expect(formError({ code }, 'email', true)).toMatchObject({ field: null, text: words });
+  });
+
+  it('says how long to wait after too many tries', () => {
+    expect(formError({ code: 'rate_limited', retryAfter: 90 }, 'email', true).text).toBe(
+      'Too many tries. Wait 2 minutes, then try again.',
+    );
+  });
+
+  it('does not offer a new link in the words for a bad link', () => {
+    expect(text('invalid_token', 'verify')).toBe(
+      'This link does not work. It was used, or it is older than 30 minutes.',
+    );
+  });
+
+  it('sends the learner back to the mail after an update', () => {
+    expect(text('update_required', 'verify')).toContain('open the link in your email again');
+    expect(text('update_required', 'email')).toContain('then try again');
+  });
+
+  it('says what needs the network', () => {
+    expect(formError({ code: 'network' }, 'verify', false).text).toBe(
+      'You are offline. Connect to the internet to verify your email address.',
+    );
+    expect(offlineText('email')).toContain('add or change your email address');
+  });
+});

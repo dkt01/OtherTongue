@@ -10,6 +10,8 @@ describe('accountScreen', () => {
     ['/recover', 'recover'],
     ['/forgot-password', 'forgot'],
     ['/reset-password', 'reset'],
+    ['/verify-email', 'verify'],
+    ['/email', 'signIn'],
     ['constructor', 'signIn'],
   ])('with nobody signed in, shows for %s the form %s', (path, screen) => {
     expect(accountScreen(path, 'signedOut', false)).toBe(screen);
@@ -25,6 +27,7 @@ describe('accountScreen', () => {
   it.each([
     ['/reset-password', 'reset'],
     ['/forgot-password', 'forgot'],
+    ['/verify-email', 'verify'],
   ])('shows %s also to a signed-in person', (path, screen) => {
     expect(accountScreen(path, 'signedIn', false)).toBe(screen);
   });
@@ -41,6 +44,13 @@ describe('accountScreen', () => {
     expect(accountScreen('/review', 'signedOut', false)).toBe('signIn');
     expect(accountScreen('/review', 'signedIn', true)).toBe('signIn');
     expect(accountScreen('/review', 'signedIn', false)).toBeNull();
+  });
+
+  it('asks for a sign-in at /email only after the session ended', () => {
+    expect(accountScreen('/email', 'signedIn', false)).toBeNull();
+    expect(accountScreen('/email', 'signedIn', true)).toBe('signIn');
+    expect(accountScreen('/verify-email', 'signedIn', true)).toBe('verify');
+    expect(isAccountPath('/email')).toBe(false);
   });
 
   it('knows the paths of the forms', () => {

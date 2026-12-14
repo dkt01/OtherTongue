@@ -1,11 +1,13 @@
 /** Which account form takes the place of the page. */
 import {
+  EMAIL_PATH,
   FORGOT_PATH,
   isReviewPath,
   RECOVER_PATH,
   RESET_PATH,
   SIGN_IN_PATH,
   SIGN_UP_PATH,
+  VERIFY_EMAIL_PATH,
 } from '../path/routes';
 import type { Status } from './auth.svelte';
 import type { Screen } from './messages';
@@ -16,21 +18,23 @@ const PAGES: Record<string, Screen> = {
   [RECOVER_PATH]: 'recover',
   [FORGOT_PATH]: 'forgot',
   [RESET_PATH]: 'reset',
+  [VERIFY_EMAIL_PATH]: 'verify',
 };
 
 /** True for the address of an account form. */
 export const isAccountPath = (path: string) => Object.hasOwn(PAGES, path);
 
 /**
- * `null`: the page of the path shows. With no user, every path shows a form. The mailed link and
- * the request for one work for anyone, also for a signed-in person.
+ * `null`: the page of the path shows. With no user, every path shows a form. The mailed links and
+ * the request for a reset link work for anyone, also for a signed-in person.
  */
 export function accountScreen(path: string, status: Status, expired: boolean): Screen | null {
   const page = isAccountPath(path) ? PAGES[path]! : null;
-  if (page === 'reset' || page === 'forgot') return page;
+  if (page === 'reset' || page === 'forgot' || page === 'verify') return page;
   if (status === 'signedOut') return page ?? 'signIn';
-  // /review works only online, so it asks for the sign-in on the spot, and shows again after it.
-  if (expired && isReviewPath(path)) return 'signIn';
+  // /review and /email work only online, with a session. So they ask for the sign-in on the spot,
+  // and show again after it.
+  if (expired && (isReviewPath(path) || path === EMAIL_PATH)) return 'signIn';
   // A person whose session ended signs in again, or first gets a new password.
   return expired && page !== 'signUp' ? page : null;
 }

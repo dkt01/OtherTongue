@@ -265,6 +265,12 @@
   margin: 0.625rem 0;
 }
 
+.path .notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /* --- Layout --------------------------------------------------------------------------------- */
 
 .path .page {

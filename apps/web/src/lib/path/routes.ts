@@ -27,6 +27,10 @@ export const RECOVER_PATH = '/recover';
 export const FORGOT_PATH = '/forgot-password';
 /** The page of the mailed link. The API mail templates have the same path. */
 export const RESET_PATH = '/reset-password';
+/** The page of the mailed verification link. The API mail templates have the same path. */
+export const VERIFY_EMAIL_PATH = '/verify-email';
+/** Add or change the email address. It needs a session. */
+export const EMAIL_PATH = '/email';
 
 /** The address of the player for one lesson. */
 export const lessonPath = (lessonId: string) => `/lesson/${lessonId}`;

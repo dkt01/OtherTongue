@@ -32,6 +32,7 @@ export default defineConfig({
         '**/path-focus.spec.ts',
         '**/e2e/auth.spec.ts',
         '**/e2e/recovery.spec.ts',
+        '**/e2e/email.spec.ts',
         '**/theme.spec.ts',
         '**/e2e/review.spec.ts',
       ],
