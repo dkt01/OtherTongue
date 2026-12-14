@@ -49,7 +49,7 @@ pub struct AppState {
 
 impl AppState {
     /// State for a server that uses `db`, with mail off, no minimum app build,
-    /// no public origin, no trusted proxy, no reviewer contact address and the
+    /// no public origin, no trusted proxy, no contact address and the
     /// rate limits of the server.
     pub fn new(db: PgPool) -> Self {
         Self {
@@ -86,7 +86,7 @@ impl AppState {
         }
     }
 
-    /// The same state with `email` as the reviewer contact address.
+    /// The same state with `email` as the public contact address.
     #[must_use]
     pub fn with_contact_email(self, email: Option<Email>) -> Self {
         Self {
