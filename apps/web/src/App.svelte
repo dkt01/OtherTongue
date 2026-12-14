@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import type { Failure } from './lib/auth/api';
   import { getAuth } from './lib/auth/auth.svelte';
+  import { askBeforeLeave } from './lib/auth/codes';
   import EmailScreen from './lib/auth/EmailScreen.svelte';
   import ForgotPassword from './lib/auth/ForgotPassword.svelte';
   import { takeLinkToken } from './lib/auth/link-token';
@@ -159,8 +160,11 @@
   function leaveCodes() {
     const account = auth.newAccount;
     auth.dismissCodes();
-    if (account?.renewed) replace(SETTINGS_PATH);
-    else if (auth.status === 'signedIn') signedIn();
+    if (account?.renewed) {
+      returned = true;
+      // Codes that arrive after the learner went elsewhere do not move them.
+      if (path === NEW_CODES_PATH || path === SETTINGS_PATH) replace(SETTINGS_PATH);
+    } else if (auth.status === 'signedIn') signedIn();
     else go(SIGN_IN_PATH, account?.username, account?.problem);
   }
 
@@ -199,7 +203,10 @@
   }
 </script>
 
-<svelte:window onpopstate={followAddress} />
+<svelte:window
+  onpopstate={followAddress}
+  onbeforeunload={(event) => auth.renewingCodes && askBeforeLeave(event)}
+/>
 
 {#if auth.status === 'loading'}
   <main class="fallback"><p role="status">Loading…</p></main>

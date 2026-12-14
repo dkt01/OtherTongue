@@ -1,6 +1,6 @@
 <!--
-  The name of the account, for a password manager, on a form that asks only for the password of the
-  signed-in person. The person does not see it.
+  The name of the account, for a password manager, on a form where the signed-in person types their
+  password but no username. The person does not see it.
 -->
 <script lang="ts">
   import { teluguLang } from '../telugu';

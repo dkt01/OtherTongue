@@ -228,9 +228,9 @@ describe('a new set of recovery codes', () => {
   async function waiting(options: { reload?: () => void } = {}) {
     let finish!: (result: Result<string[]>) => void;
     const answer = new Promise<Result<string[]>>((resolve) => (finish = resolve));
-    const made = setup({ renewCodes: vi.fn(() => answer), login: async () => ok(ASHA) }, options);
-    await made.auth.signIn('Asha', 'pw');
-    return { ...made, finish };
+    const app = setup({ renewCodes: vi.fn(() => answer), login: async () => ok(ASHA) }, options);
+    await app.auth.signIn('Asha', 'pw');
+    return { ...app, finish };
   }
 
   it('keeps the new codes until the learner leaves them', async () => {
@@ -290,6 +290,64 @@ describe('a new set of recovery codes', () => {
     finish(made);
     expect(await result).toEqual(failed('unknown'));
     expect(auth.newAccount).toBeNull();
+  });
+
+  // The codes of that request could not show, and the old set would be gone.
+  it('sends nothing after a user change in another tab, and loads again', async () => {
+    const reload = vi.fn();
+    const { auth, api } = await waiting({ reload });
+    auth.hear('user');
+    expect(await auth.renewCodes('pw')).toEqual(failed('stale'));
+    expect(api.renewCodes).not.toHaveBeenCalled();
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it('says that a request runs until it ends', async () => {
+    const { auth, finish } = await waiting();
+    expect(auth.renewingCodes).toBe(false);
+    expect(auth.unseenRenewal).toBeUndefined();
+    const result = auth.renewCodes('pw');
+    expect(auth.renewingCodes).toBe(true);
+    expect(auth.unseenRenewal).toBe(result);
+    finish(made);
+    await result;
+    expect(auth.renewingCodes).toBe(false);
+    expect(auth.unseenRenewal).toBeUndefined();
+  });
+
+  it('keeps a failure until a form shows it, a new request or a sign-out', async () => {
+    const renewCodes = async () => failed('internal');
+    const { auth } = setup({ login: async () => ok(ASHA), renewCodes });
+    await auth.signIn('Asha', 'pw');
+    await auth.renewCodes('pw');
+    expect(await auth.unseenRenewal).toEqual(failed('internal'));
+    auth.renewalShown();
+    expect(auth.unseenRenewal).toBeUndefined();
+
+    await auth.renewCodes('pw');
+    await auth.signIn('Asha', 'pw');
+    expect(await auth.unseenRenewal).toEqual(failed('internal'));
+    await auth.signOut();
+    expect(auth.unseenRenewal).toBeUndefined();
+  });
+
+  it('does not keep the failure of an ended session', async () => {
+    const renewCodes = async () => failed('unauthenticated');
+    const { auth } = setup({ login: async () => ok(ASHA), renewCodes });
+    await auth.signIn('Asha', 'pw');
+    await auth.renewCodes('pw');
+    expect(auth.unseenRenewal).toBeUndefined();
+  });
+
+  it('does not keep a failure for the user who signed in after', async () => {
+    let user = ASHA;
+    const renewCodes = async () => failed('internal');
+    const { auth } = setup({ login: async () => ok(user), renewCodes });
+    await auth.signIn('Asha', 'pw');
+    await auth.renewCodes('pw');
+    user = RAVI;
+    await auth.signIn('రవి', 'pw');
+    expect(auth.unseenRenewal).toBeUndefined();
   });
 
   it('asks for no codes with no user', async () => {

@@ -68,12 +68,16 @@ describe('formError', () => {
     },
   );
 
-  it.each(['unauthenticated', 'rate_limited', 'busy', 'update_required', 'step_up_failed'])(
-    'does not say it after "%s", which keeps the old codes',
-    (code) => {
-      expect(formError({ code }, 'newCodes', true).text).not.toContain('old codes');
-    },
-  );
+  it.each([
+    'unauthenticated',
+    'rate_limited',
+    'busy',
+    'update_required',
+    'step_up_failed',
+    'stale',
+  ])('does not say it after "%s", which keeps the old codes', (code) => {
+    expect(formError({ code }, 'newCodes', true).text).not.toContain('old codes');
+  });
 
   it('tells offline from an unreachable server', () => {
     expect(formError({ code: 'network' }, 'signIn', false).text).toBe(offlineText('signIn'));

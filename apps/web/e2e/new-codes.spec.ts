@@ -60,7 +60,9 @@ test('gives a new set of codes with the current password', async ({ page }) => {
   await expect(page).toHaveURL('/recovery-codes');
   await expect(page).toHaveTitle('Make new recovery codes - Other Tongue');
   await expect(h1(page)).toBeFocused();
-  await expect(page.getByText('Your old codes stop working when we make')).toBeVisible();
+  await expect(password(page)).toHaveAccessibleDescription(
+    'Your old codes stop working when we make the new ones.',
+  );
   await expect(page.locator('input[autocomplete="username"]')).toHaveValue(SESSION.username);
   await expectNoViolations(page);
 
@@ -89,7 +91,18 @@ test('works with the keyboard alone', async ({ page, browserName }) => {
   test.skip(browserName === 'firefox', 'the tab order of links differs');
   await signIn(page);
   await makes(page);
-  await openForm(page);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(h1(page)).toBeFocused();
+  const link = page.getByRole('link', { name: 'Make new codes' });
+  // Settings has more controls before the link. 20 is more than all of them.
+  for (let tab = 0; tab < 20; tab += 1) {
+    await page.keyboard.press('Tab');
+    if (await link.evaluate((element) => element === document.activeElement)) break;
+  }
+  await expect(link).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(h1(page)).toHaveText('Make new recovery codes');
+  await expect(h1(page)).toBeFocused();
   await tabTo(page, 'Current password');
   await page.keyboard.type(PASSWORD);
   await tabTo(page, 'Show password');
@@ -199,6 +212,69 @@ test('shows codes that arrive after the person went back', async ({ page }) => {
   await expect(h1(page)).toHaveText('Settings');
   held.send();
   await expect(codes(page)).toHaveText(CODES);
+});
+
+test('keeps the request after the person went back', async ({ page }) => {
+  const warnings: string[] = [];
+  page.on('dialog', (dialog) => {
+    warnings.push(dialog.type());
+    void dialog.dismiss();
+  });
+  await signIn(page);
+  await openForm(page);
+  const held = await holdAnswer(page);
+  await send(page);
+  await page.goBack();
+  await expect(h1(page)).toHaveText('Settings');
+  await page.evaluate(() => location.reload());
+  await expect.poll(() => warnings).toEqual(['beforeunload']);
+  await page.getByRole('link', { name: 'Make new codes' }).click();
+  await expect(submit(page)).toHaveText('Making codes…');
+  await password(page).fill(PASSWORD);
+  await submit(page).click({ force: true });
+  held.send();
+  await expect(codes(page)).toHaveText(CODES);
+  expect(held.count).toBe(1);
+});
+
+test('shows on return a failure that arrived after the person went back', async ({ page }) => {
+  await signIn(page);
+  await openForm(page);
+  let fail!: () => void;
+  const failed = new Promise<void>((resolve) => (fail = resolve));
+  await page.route(ROUTE, async (route) => {
+    await failed;
+    await route.fulfill({ status: 500, json: { error: 'internal' } });
+  });
+  await send(page);
+  await page.goBack();
+  await expect(h1(page)).toHaveText('Settings');
+  const answered = page.waitForResponse(ROUTE);
+  fail();
+  await (await answered).finished();
+  await page.getByRole('link', { name: 'Make new codes' }).click();
+  await expect(summary(page)).toContainText(MAYBE_GONE);
+  await expect(submit(page)).toHaveText('Make new codes');
+  // It shows once.
+  await page.goBack();
+  await page.getByRole('link', { name: 'Make new codes' }).click();
+  await expect(h1(page)).toHaveText('Make new recovery codes');
+  await expect(summary(page)).toHaveCount(0);
+});
+
+test('stays on the page where the person was when the codes arrived', async ({ page }) => {
+  await signIn(page);
+  await openForm(page);
+  const held = await holdAnswer(page);
+  await send(page);
+  await page.goBack();
+  await page.goBack();
+  await expect(h1(page)).toHaveText('Welcome');
+  held.send();
+  await saved(page).check();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(h1(page)).toHaveText('Welcome');
+  await expect(page).toHaveURL('/');
 });
 
 test('does not show codes after a sign-out', async ({ page }) => {

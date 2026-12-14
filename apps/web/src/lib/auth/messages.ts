@@ -43,8 +43,11 @@ const TO_DO: Record<Screen, string> = {
   newCodes: 'make new recovery codes',
 };
 
-/** After these, the API did not replace the recovery codes (docs/specs/auth.md section 5.6). */
-const CODES_KEPT = ['unauthenticated', 'rate_limited', 'busy', 'update_required'];
+/**
+ * After these, the API did not replace the recovery codes (docs/specs/auth.md section 5.6), or
+ * the app sent nothing (`stale`). `step_up_failed` keeps them too: it is a field error above.
+ */
+const CODES_KEPT = ['unauthenticated', 'rate_limited', 'busy', 'update_required', 'stale'];
 
 export const offlineText = (screen: Screen) =>
   `You are offline. Connect to the internet to ${TO_DO[screen]}.`;
@@ -78,8 +81,8 @@ export function formError(
   // With no clear answer, the server can have made the codes, and then the old ones are gone.
   if (screen === 'newCodes' && !CODES_KEPT.includes(failure.code)) {
     const text =
-      'We did not get the new codes. Your old codes may not work now. Try again to get codes ' +
-      'that work.';
+      'We did not get the new codes. Your old codes may not work now. Make new codes again, ' +
+      'then save the set that shows.';
     return { field: null, text };
   }
   const text = (() => {
@@ -114,6 +117,8 @@ export function formError(
         return online
           ? 'We could not reach the server. Check your connection, then try again.'
           : offlineText(screen);
+      case 'stale':
+        return 'Another tab changed who is signed in. Load this page again.';
       case 'sign_in_needed':
         return 'Your account is ready, but you are not signed in yet. Sign in to continue.';
       case 'storage':

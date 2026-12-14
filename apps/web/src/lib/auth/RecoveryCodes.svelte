@@ -1,7 +1,8 @@
 <!--
   The recovery codes of a new account or of a new set, shown once (design/OtherTongue-uei.42,
-  screen 9). They are in memory only. This page has no update notice, because a reload would lose them. Until the
-  learner says that they saved the codes, the browser asks before it leaves the page.
+  screen 9). They are in memory only. This page has no update notice, because a reload would lose
+  them. Until the learner says that they saved the codes, the browser asks before it leaves the
+  page.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
