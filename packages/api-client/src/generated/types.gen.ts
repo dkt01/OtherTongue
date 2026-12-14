@@ -5,6 +5,83 @@ export type ClientOptions = {
 };
 
 /**
+ * The latest own answer of an item.
+ */
+export type Answer = {
+    choice: string | null;
+    client_answer_id: string;
+    kind: AnswerKind;
+    text: string | null;
+};
+
+/**
+ * The kind of an answer.
+ */
+export type AnswerKind = 'choice' | 'other' | 'text' | 'not_sure' | 'skipped';
+
+/**
+ * A heading, a paragraph or a list entry. Its text keeps `**bold**` and
+ * `*italic*` marks.
+ */
+export type Block = {
+    kind: BlockKind;
+    /**
+     * 2 to 6, for a heading only.
+     */
+    level?: number;
+    text: string;
+};
+
+/**
+ * The kind of a block of text.
+ */
+export type BlockKind = 'h' | 'p' | 'li';
+
+/**
+ * An own comment on an exported item.
+ */
+export type Comment = {
+    client_comment_id: string;
+    /**
+     * An export has taken the comment.
+     */
+    exported: boolean;
+    text: string;
+};
+
+/**
+ * The first usage example of a word.
+ */
+export type ContextExample = {
+    script: string;
+    translation_en: string;
+};
+
+/**
+ * Display-only facts about the word or the sentence of a row. It is not part
+ * of the question.
+ */
+export type ContextRecord = {
+    example: ContextExample | null;
+    meanings_en: Array<string>;
+    register: ContextRegister;
+    romanizations: Array<string>;
+    script: string;
+    type: ContextType;
+};
+
+/**
+ * The register of a context record (ADR-0008). `review load` refuses `vulgar`
+ * in v1.
+ */
+export type ContextRegister = 'colloquial' | 'neutral' | 'formal' | 'literary' | 'old-fashioned' | 'slang' | 'vulgar';
+
+/**
+ * The record type of a context.
+ */
+export type ContextType = 'lexeme' | 'example';
+
+/**
  * Request body of `POST /api/v1/auth/email`. It holds a secret and an
  * address, so it has no `Debug`.
  */
@@ -42,6 +119,11 @@ export type Health = {
      */
     version: string;
 };
+
+/**
+ * Where an item is for this reviewer.
+ */
+export type ItemState = 'not_answered' | 'sent' | 'exported';
 
 /**
  * Request body of `POST /api/v1/auth/login`. It holds a secret, so it has no
@@ -153,6 +235,70 @@ export type PushResponse = {
 };
 
 /**
+ * One question cell of a batch row.
+ */
+export type QuestionCell = {
+    /**
+     * The column header.
+     */
+    header: string;
+    text: string;
+};
+
+/**
+ * One assignment of the queue, with the counts of its items.
+ * `answered + skipped + left` is `items`.
+ */
+export type QueueAssignment = {
+    /**
+     * Items that were exported, and items whose latest answer is not
+     * `skipped`.
+     */
+    answered: number;
+    assignment_id: string;
+    batch_number: string;
+    /**
+     * The set takes no more answers.
+     */
+    closed: boolean;
+    /**
+     * Items that were exported.
+     */
+    exported: number;
+    /**
+     * The number of items of the set.
+     */
+    items: number;
+    language: string;
+    /**
+     * Items with no answer that were not exported.
+     */
+    left: number;
+    /**
+     * Items that were not exported and whose latest answer is `skipped`.
+     */
+    skipped: number;
+    /**
+     * The `#` heading of the batch file.
+     */
+    title: string;
+};
+
+/**
+ * The reviewer terms, as they are for this user.
+ */
+export type QueueTerms = {
+    /**
+     * The user accepted the current version.
+     */
+    accepted: boolean;
+    /**
+     * The version that `POST /api/v1/review/terms` takes.
+     */
+    current_version: string;
+};
+
+/**
  * Request body of `POST /api/v1/auth/recover`. It holds secrets, so it has no
  * `Debug`.
  */
@@ -258,6 +404,81 @@ export type ResetRequest = {
      * The username, in any case and Unicode form.
      */
     username?: string | null;
+};
+
+/**
+ * The category of an item (ADR-0008 Amendment 2, rule P2).
+ */
+export type ReviewCategory = 'romanization' | 'main-spelling' | 'script' | 'meaning' | 'register' | 'alt-word' | 'phrase' | 'confirm-list' | 'kin' | 'forms' | 'open-question' | 'audio' | 'vulgar';
+
+/**
+ * One item of an assignment, with what this reviewer sent for it.
+ */
+export type ReviewItem = {
+    answer: Answer | null;
+    category: ReviewCategory;
+    /**
+     * Empty for a row with no choices.
+     */
+    choices: Array<string>;
+    /**
+     * Own comments, in the order that the server stored them.
+     */
+    comments: Array<Comment>;
+    context: Array<ContextRecord> | null;
+    /**
+     * The row ID without its letter suffix. The items of one group show as
+     * parts of one card.
+     */
+    group: string;
+    heading: string;
+    instructions: Array<Block>;
+    item_id: string;
+    position: number;
+    question: Array<QuestionCell>;
+    /**
+     * Why the row is asked.
+     */
+    reason: string | null;
+    row_id: string;
+    state: ItemState;
+};
+
+/**
+ * Response body of `GET /api/v1/review/assignments/{assignment_id}/items`.
+ */
+export type ReviewItems = {
+    assignment_id: string;
+    batch_number: string;
+    /**
+     * The set takes no more answers.
+     */
+    closed: boolean;
+    /**
+     * The prose before the first section of the batch file.
+     */
+    intro: Array<Block>;
+    /**
+     * In `position` order.
+     */
+    items: Array<ReviewItem>;
+    language: string;
+    title: string;
+};
+
+/**
+ * Response body of `GET /api/v1/review/queue`.
+ */
+export type ReviewQueue = {
+    /**
+     * Each assignment of the user, ordered by batch number.
+     */
+    assignments: Array<QueueAssignment>;
+    /**
+     * Whom a reviewer can write to, or null when the server has no address.
+     */
+    contact_email: string | null;
+    terms: QueueTerms;
 };
 
 /**
@@ -954,6 +1175,89 @@ export type SignupResponses = {
 };
 
 export type SignupResponse2 = SignupResponses[keyof SignupResponses];
+
+export type ReviewItemsData = {
+    body?: never;
+    path: {
+        /**
+         * A UUID, lowercase with hyphens, as the queue gives it
+         */
+        assignment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/review/assignments/{assignment_id}/items';
+};
+
+export type ReviewItemsErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. Or `invalid_path`: `assignment_id` is not a UUID in lowercase with hyphens
+     */
+    400: ErrorBody;
+    /**
+     * `unauthenticated`: no valid session
+     */
+    401: ErrorBody;
+    /**
+     * `forbidden`: the user does not have the `reviewer` role
+     */
+    403: ErrorBody;
+    /**
+     * `not_found`: the user has no assignment with this ID
+     */
+    404: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+};
+
+export type ReviewItemsError = ReviewItemsErrors[keyof ReviewItemsErrors];
+
+export type ReviewItemsResponses = {
+    /**
+     * All items of the assignment, in position order
+     */
+    200: ReviewItems;
+};
+
+export type ReviewItemsResponse = ReviewItemsResponses[keyof ReviewItemsResponses];
+
+export type ReviewQueueData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/review/queue';
+};
+
+export type ReviewQueueErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old
+     */
+    400: ErrorBody;
+    /**
+     * `unauthenticated`: no valid session
+     */
+    401: ErrorBody;
+    /**
+     * `forbidden`: the user does not have the `reviewer` role
+     */
+    403: ErrorBody;
+    /**
+     * `internal`
+     */
+    500: ErrorBody;
+};
+
+export type ReviewQueueError = ReviewQueueErrors[keyof ReviewQueueErrors];
+
+export type ReviewQueueResponses = {
+    /**
+     * The assignments of the user, with their progress
+     */
+    200: ReviewQueue;
+};
+
+export type ReviewQueueResponse = ReviewQueueResponses[keyof ReviewQueueResponses];
 
 export type AcceptTermsData = {
     body: TermsRequest;

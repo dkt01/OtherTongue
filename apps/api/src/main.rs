@@ -177,6 +177,7 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
         .with_mail(mail)
         .with_min_app_build(config.min_app_build)
         .with_trusted_proxy(config.trusted_proxy)
+        .with_reviewer_contact_email(config.reviewer_contact_email)
         .with_rate_limits(RateLimits::alpha1(), Clock::system());
     othertongue_api::serve(listener, state, shutdown_signal()).await?;
     Ok(())

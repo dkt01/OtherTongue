@@ -6,6 +6,7 @@ use std::sync::Arc;
 use sqlx::PgPool;
 
 use crate::auth::cookie::CookieConfig;
+use crate::auth::email::Email;
 use crate::auth::password::HashQueue;
 use crate::auth::rate_limits::{Clock, Limiter, RateLimits};
 use crate::auth::reset::ResetTasks;
@@ -42,11 +43,15 @@ pub struct AppState {
     /// The address of the proxy whose `X-Forwarded-For` the API reads
     /// (`OT_TRUSTED_PROXY`).
     pub trusted_proxy: Option<IpAddr>,
+    /// The contact address that the review portal shows
+    /// (`OT_REVIEWER_CONTACT_EMAIL`).
+    pub reviewer_contact_email: Option<Email>,
 }
 
 impl AppState {
     /// State for a server that uses `db`, with mail off, no minimum app build,
-    /// no public origin, no trusted proxy and the rate limits of the server.
+    /// no public origin, no trusted proxy, no reviewer contact address and the
+    /// rate limits of the server.
     pub fn new(db: PgPool) -> Self {
         Self {
             version: env!("CARGO_PKG_VERSION"),
@@ -60,6 +65,7 @@ impl AppState {
             public_origin: None,
             limits: Limiter::default(),
             trusted_proxy: None,
+            reviewer_contact_email: None,
         }
     }
 
@@ -77,6 +83,15 @@ impl AppState {
     pub fn with_trusted_proxy(self, proxy: Option<IpAddr>) -> Self {
         Self {
             trusted_proxy: proxy,
+            ..self
+        }
+    }
+
+    /// The same state with `email` as the reviewer contact address.
+    #[must_use]
+    pub fn with_reviewer_contact_email(self, email: Option<Email>) -> Self {
+        Self {
+            reviewer_contact_email: email,
             ..self
         }
     }

@@ -1,0 +1,99 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, r.batch_number, r.title, r.language_id,\n                  r.closed_at IS NOT NULL AS \"closed!\",\n                  count(*) AS \"items!\",\n                  count(*) FILTER (WHERE m.item_id IS NOT NULL) AS \"exported!\",\n                  count(*) FILTER (WHERE m.item_id IS NULL AND a.kind = 'skipped') AS \"skipped!\",\n                  count(*) FILTER (WHERE m.item_id IS NULL AND a.kind IS NULL) AS \"left!\"\n           FROM review_assignments s\n           JOIN review_sets r ON r.id = s.set_id\n           JOIN review_items i ON i.set_id = r.id\n           LEFT JOIN review_exported_marks m ON m.assignment_id = s.id AND m.item_id = i.id\n           LEFT JOIN LATERAL (\n               SELECT kind FROM review_answers\n               WHERE assignment_id = s.id AND item_id = i.id\n               ORDER BY seq DESC\n               LIMIT 1\n           ) a ON true\n           WHERE s.user_id = $1\n           GROUP BY s.id, r.id\n           ORDER BY r.batch_number::integer",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "review_assignments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "batch_number",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_sets",
+            "name": "batch_number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_sets",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "language_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_sets",
+            "name": "language_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "closed!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "items!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "exported!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "skipped!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "left!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "72fe47cfacc8f9cbbbb8b516a1ebfabdb8dc3bc686e656b0310355d997c3edde"
+}

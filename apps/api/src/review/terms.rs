@@ -21,6 +21,22 @@ pub async fn accept(pool: &PgPool, user_id: Uuid, terms_version: &str) -> Result
     Ok(())
 }
 
+/// Did the user accept `terms_version`?
+pub async fn accepted(
+    pool: &PgPool,
+    user_id: Uuid,
+    terms_version: &str,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM reviewer_terms_acceptances
+               WHERE user_id = $1 AND terms_version = $2) AS "accepted!""#,
+        user_id,
+        terms_version,
+    )
+    .fetch_one(pool)
+    .await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

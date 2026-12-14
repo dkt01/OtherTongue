@@ -770,7 +770,7 @@ A review set is one JSON file with the open rows of one batch file ([review port
    docker exec -i <api container> /usr/local/bin/othertongue-api review load < <batch>-set.json
    ```
 
-4. The command prints the batch number, the number of items and the role ID. The portal view that shows the set to the reviewer does not exist yet. Bead OtherTongue-fx8t.19 adds the routes for it, and beads OtherTongue-fx8t.22 and OtherTongue-fx8t.24 add its pages.
+4. The command prints the batch number, the number of items and the role ID. The API can give the set to the reviewer, but the portal has no page that shows it yet. Beads OtherTongue-fx8t.22 and OtherTongue-fx8t.24 add its pages.
 5. Do this step only if one more reviewer must answer the same set. First give that person the role. Then give that person the set. `<batch>` is the batch number, for example `900`.
 
    ```sh

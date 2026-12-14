@@ -398,6 +398,8 @@ mod tests {
             "post /api/v1/auth/logout",
             "get /api/v1/auth/session",
             "post /api/v1/auth/login",
+            "get /api/v1/review/queue",
+            "get /api/v1/review/assignments/{assignment_id}/items",
         ] {
             assert!(names.iter().any(|n| n == expected), "{expected}");
         }
