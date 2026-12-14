@@ -1,0 +1,45 @@
+name: API image build cache
+description: >
+  Makes the buildx builder `ci` and restores the cache of the dependency layer of
+  apps/api/Dockerfile into <runner temp>/api-cache. It builds no final image. A release run does not
+  use it, so published images are built with no cache (docs/building.md, "API image build cache").
+
+inputs:
+  arch:
+    description: Architecture of the runner, amd64 or arm64. Each one has its own cache.
+    required: true
+  save:
+    description: >
+      'true' lets a push to main save a new cache when no cache has the key, that is, when a file
+      that the key hashes changed. Set it in one job per architecture only.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # The default Docker builder cannot export a build cache. Update the pin by hand
+    # (docs/dependencies.md).
+    - name: Make a builder that can export a build cache
+      shell: bash
+      run: >-
+        docker buildx create --name ci --driver docker-container
+        --driver-opt image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+    - name: Restore the dependency layer cache
+      id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/api-cache
+        key: api-image-${{ inputs.arch }}-${{ hashFiles('apps/api/Dockerfile', '.dockerignore', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'apps/api/Cargo.toml') }}
+    # Only the `deps` stage goes into the cache, so it stays small. zstd unpacks faster than gzip.
+    - name: Export the dependency layer cache
+      if: inputs.save == 'true' && github.event_name == 'push' && steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      run: >-
+        docker buildx build --builder ci -f apps/api/Dockerfile --target deps
+        --cache-to "type=local,mode=max,compression=zstd,force-compression=true,dest=$RUNNER_TEMP/api-cache" .
+    - name: Save the dependency layer cache
+      if: inputs.save == 'true' && github.event_name == 'push' && steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/api-cache
+        key: ${{ steps.restore.outputs.cache-primary-key }}

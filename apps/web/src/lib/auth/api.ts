@@ -5,6 +5,7 @@ import {
   login,
   logout,
   recover,
+  renewRecoveryCodes,
   requestReset,
   setEmail,
   signup,
@@ -45,10 +46,16 @@ function sessionInfo(data: unknown): SessionInfo | null {
     : null;
 }
 
-/** The codes of a new account. Empty if the body has none: the account exists all the same. */
+/** The codes of a body. Empty if it has none: the account or the new set exists all the same. */
 function recoveryCodes(data: unknown): string[] {
   const codes: unknown = (data as Partial<SignupResponse> | null | undefined)?.recovery_codes;
   return Array.isArray(codes) && codes.every((code) => typeof code === 'string') ? codes : [];
+}
+
+/** A new set with no codes is no success: the learner must make another one. */
+function newCodes(data: unknown): string[] | null {
+  const codes = recoveryCodes(data);
+  return codes.length ? codes : null;
 }
 
 /** What a route of the generated client gives back. */
@@ -91,6 +98,9 @@ export const authApi = {
    * signed in until `session` says so (bead OtherTongue-uei.44).
    */
   signup: (body: SignupRequest) => call((signal) => signup({ body, signal }), recoveryCodes),
+  /** A new set of recovery codes. The old ones stop working. */
+  renewCodes: (current_password: string) =>
+    call((signal) => renewRecoveryCodes({ body: { current_password }, signal }), newCodes),
   recover: (body: RecoverRequest) => call((signal) => recover({ body, signal }), sessionInfo),
   /** The answer is the same whether or not an account matches. */
   resetRequest: (body: ResetRequest) => call((signal) => requestReset({ body, signal }), done),

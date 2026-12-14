@@ -269,7 +269,7 @@ the installed workspace dependencies.
 | `docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile` | Checks the Caddyfile (needs Docker). Use `caddy fmt --diff` instead of `validate` to check the format. It exits 1 on a difference. CI runs both as `Caddyfile (validate, format)`. |
 | `docker build -f apps/api/Dockerfile -t othertongue-api .` | Builds the API image from the repository root. CI builds and tests it on pull requests and pushes to `main` for both Linux amd64 and arm64. Only a release publishes it. See [API image](deploy.md#api-image). |
 | `npm run build -w apps/web` then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t othertongue-caddy .` | Builds the PWA and its content packs, then the Caddy image. CI tests it on pull requests and pushes to `main`. Only a release publishes it. See [Caddy image](deploy.md#caddy-image). |
-| `npm run build -w apps/web`, then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t ot-compose-caddy-test:local .`, then `sh infra/compose-test.sh` | Tests Compose configuration and runs the stack with disposable networks, secrets and volumes. It also builds the API image. It checks `/api/health` through Caddy, the response headers and the `Origin` check through Caddy, that no service has a host port, the networks of each service, the mail settings with mail off and on, that the minimum app build (`OT_MIN_APP_BUILD`) reaches the API and refuses an older build, the database role, and the client address that reaches the API. If that tag is already in use, build the Caddy image with another tag and set `CADDY_TEST_IMAGE` to that tag. Needs Docker and a POSIX shell. CI runs it in `Caddy image (amd64)`. |
+| `npm run build -w apps/web`, then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t ot-compose-caddy-test:local .`, then `sh infra/compose-test.sh` | Tests Compose configuration and runs the stack with disposable networks, secrets and volumes. It also builds the API image. It checks `/api/health` through Caddy, the response headers and the `Origin` check through Caddy, that no service has a host port, the networks of each service, the mail settings with mail off and on, that the minimum app build (`OT_MIN_APP_BUILD`) reaches the API and refuses an older build, the database role, and the client address that reaches the API. If that tag is already in use, build the Caddy image with another tag and set `CADDY_TEST_IMAGE` to that tag. You can set `API_BUILD_CACHE` (a local build cache folder) and `APP_OPT_LEVEL` for the API image build, as CI does ([API image build cache](#api-image-build-cache)). Needs Docker and a POSIX shell. CI runs it in `Caddy image (amd64)`. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:set -- <batch file>` | Makes the review set JSON of the review portal ([portal spec](specs/review-portal.md) section 3). It reads the open rows of a committed batch file and the records that name them. It writes `review-email-out/<batch>-set.json` (git ignores that folder) for `review load`. It exits 2 and writes nothing in the cases of spec section 3.5, for example uncommitted changes, an audio batch or no open row. A warning goes to standard error. Needs `git`. Not part of CI. |
@@ -358,6 +358,7 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | `event-log.spec.ts` | Offline case: events stay after a reload with no network. |
 | `auth.spec.ts` | The sign-in, sign-up and Settings screens with a pretend API. It checks that a lesson address shows sign-in first, and it checks `autocomplete` values, `lang="te"`, keyboard-only use, focus moves, the error messages and no network. It checks reflow at 320 px with 200% text, forced colors, the sign-out question for unsynced events and axe in both themes. It runs in Chromium and in Firefox. Firefox skips the forced colors test and the Settings axe test. |
 | `recovery.spec.ts` | The recovery code screen and the 3 password reset screens with a pretend API. It checks that the codes show once, with copy and download, and that the browser asks before it leaves them. It also checks that the token leaves the address and that the mailed link sends no referrer. It checks a signed-in person, keyboard-only use, the error messages and no network. It checks axe in both themes and reflow at 320 px with 200% text. It runs in Chromium and in Firefox. Firefox skips the keyboard order test of the codes screen. |
+| `new-codes.spec.ts` | The screen that makes a new set of [recovery codes](specs/auth.md#56-recovery-codes), with a pretend API. It checks that the codes show once. It checks the error messages, the text for a lost answer and the case with no network. It checks that only one request goes at a time. It checks a request that runs after the learner left the form: the leave warning, the busy form on return, a failure on return, and the page after the codes. It checks a sign-out during a request and a new sign-in after an ended session. It checks keyboard-only use, `lang="te"`, axe in both themes and 320 px with 200% text. It runs in Chromium and in Firefox. Firefox skips the keyboard order test. |
 | `email.spec.ts` | The screen that adds or changes the email address and the `/verify-email` page ([auth spec sections 5.8](specs/auth.md#58-post-apiv1authemail) and [5.9](specs/auth.md#59-post-apiv1authemailverify)) with a pretend API. It checks that the token leaves the address before it is sent, that the token is sent once, the error messages, a new sign-in after an ended session, no network, keyboard-only use, `lang="te"`, the end of the deletion notice, axe in both themes and 320 px with 200% text. It runs in Chromium and in Firefox. Firefox skips the keyboard order test. |
 | `path.spec.ts` | The home screen, on a phone and a wide viewport, with a test course from the real pack installer (`e2e/lib/course.ts`): the next lesson from progress, also with no network; the script path and its letter tiles; the helper switches; due reviews, also with a voice list that never arrives; the loading, empty, error and no "Next" states; axe in both themes; and reflow with large text. |
 | `path-focus.spec.ts` | The focus rules and keyboard-only use of the home screen ([design](../design/OtherTongue-6l7.32/README.md#focus-order-for-builders)), on both layouts. It runs in Chromium and in Firefox (Playwright project `firefox`). |
@@ -441,7 +442,7 @@ A run does these things:
 
 It uses the first 2 ports of the [port block](#run-in-two-worktrees-at-the-same-time). Do not run it at the same time as `npm run test:e2e` in the same worktree.
 
-`auth.spec.ts` there runs sign-up, sign-in, sign-out, a start with no network and an ended session. `recovery.spec.ts` uses a recovery code after sign-up, and a mailed reset link. `email.spec.ts` adds an address and opens the mailed verification link. `harness.spec.ts` checks the helpers.
+`auth.spec.ts` there runs sign-up, sign-in, sign-out, a start with no network and an ended session. `recovery.spec.ts` uses a recovery code after sign-up, and a mailed reset link. It also makes a new set of codes and checks that the old set stops working. `email.spec.ts` adds an address and opens the mailed verification link. `harness.spec.ts` checks the helpers.
 
 Rules for a test:
 
@@ -669,7 +670,26 @@ No check can tell that each row asks for one answer (P4), or that the question c
 | Batch file row IDs (batch file rule 2) | A new row (not at the base) with the short ID form `^[A-Z][0-9]{1,2}[a-z]?$`. A new row uses the `B<n>-` form. |
 | Batch file tables, rows and files (batch file rule 5) | A deleted batch file. A removed table. A table header row that changes (tables match by position and header text). A base row that is removed, moved to another table, or has a changed row ID. A new row with a filled answer cell. A change to a cell that is not an answer cell, or to any cell of a frozen row (a row with an answer at the base). A fill of only some answer cells of an open row. |
 
-The batch file rules cover the text batch files (`**Batch:** <n>`). Audio batch files (`A<n>`) have their own rules ([Audio rules](#audio-rules)). The repair of a duplicate is not done yet, so any change of a `**Batch:**` line or of a row ID is an error. PR #54 already puts the one-time edit of batch 2 on `main`. The validator has no exception for it. Every compare trims each cell and collapses runs of spaces, so a change of format alone is not an error.
+The batch file rules cover the text batch files (`**Batch:** <n>`). Audio batch files (`A<n>`) have their own rules ([Audio rules](#audio-rules)). A change of a `**Batch:**` line or of a row ID is an error, except in the [repair of a duplicate](#repair-of-a-duplicate). PR #54 already puts the one-time edit of batch 2 on `main`. The validator has no exception for it. Every compare trims each cell and collapses runs of spaces, so a change of format alone is not an error.
+
+##### Repair of a duplicate
+
+Two pull requests can each pass, and give a duplicate after both merge. Each later pull request then fails until one repair merges (ADR-0008 batch file rule 5). These are the only changes that the frozen rules allow.
+
+| Duplicate | Repair |
+|---|---|
+| Class 1: one `**Batch:**` value, or one row ID, in two files | Change one file only: the later file by name. An `evidence` item or an audio review record of the base can name that file as `batch`. Then change the other file. If such records name both files, no repair is possible. A new `**Batch:**` value also changes the batch part of each row ID in the file (`B3-02` becomes `B4-02`). In an audio file, each `Repeat of` cell changes with the row that it names. |
+| Class 2: one row ID twice in one text file | Rename one open row, in its first cell: the lower one if both are open. If no row of the ID is open, no repair is possible. |
+| An open-row conflict of audio rows (not a duplicate ID) | Write `-` in each answer cell of every open row of one of the two audio batch files. |
+
+- Change no other line and no other cell of the repaired file. A change of format alone is allowed.
+- An audio file has one more limit. An evidence item or a review record blocks the file also when it is only in your folder, not at the base (ADR-0009 rule 4.8.20).
+- A repair needs exactly two copies. No repair is possible for a value in three or more files, or for a row ID three or more times in one file. Ask the human.
+- The new batch number is unused: no batch file of the base has it.
+- The new row ID has the `B<n>-` form of its file and is unused. No batch file and no `questions` list of the base has it. It is also not in the planned questions of [specs/kinship.md](specs/kinship.md) section 9. The letter counts too. If any `B2-05<letter>` is used, you cannot take `B2-05`. If `B2-05` is used, you cannot take `B2-05a`.
+- In the same pull request, a record can replace the old ID with the new ID in `questions` (change rule 10). After a new batch number, a group ID can change in the same way. For example, `B3-01`, the group of row `B3-01a`, can become `B4-01`.
+- Each accepted repair of a duplicate gives a warning that lists the changed rows. `validateContent` also returns `repairs`, which the verification report will print. It holds the changed `**Batch:**` lines and row IDs, and the audio files filled with `-`. It also holds the records whose `questions` names an old or a new ID, and the evidence items that cite an old ID.
+- Search the records for each old and new ID. Each use must mean the correct file and row.
 
 In change rules 9 and 10, a row is answered only if it is answered at the base. The rows that an ID names include the rows in your folder, so a new open row in a group keeps the group open. So merge the answer first. Then close the question in a later pull request.
 
@@ -768,7 +788,7 @@ The validator reads `content/audio/` and the audio batch files (`**Batch:** A<n>
 | 4.8.15, 4.8.18 | A record does not equal its batch row. Or a row that gives a record has none. Or a date is not a real date. Or one row has two records. |
 | 4.8.17 | `superseded_by` does not name an entry of the same text group with an `approve` record. |
 | 4.8.19 | An audio batch breaks the header, the table, the pair floor, the pair and set rows, or the open-row rules. Or its reviewer is not a native-speaker role of the language. |
-| 4.8.20 | A batch file of the base is deleted, gets a row, or changes a cell that is not an empty answer cell. Or a new batch file has other values than the bars 4 and 3, the pair floor 3 and the noise 2/3 of ADR-0006 D4. Or a new row is filled, or has the wrong `Choices` value for its entry (needs `--base`). The repair of a duplicate batch number is allowed in the later file. A repair, and an open file that is skipped with `-`, give a warning that lists the rows. |
+| 4.8.20 | A batch file of the base is deleted, gets a row, or changes a cell that is not an empty answer cell. Or a new batch file has other values than the bars 4 and 3, the pair floor 3 and the noise 2/3 of ADR-0006 D4. Or a new row is filled, or has the wrong `Choices` value for its entry (needs `--base`). The [repair of a duplicate](#repair-of-a-duplicate) batch number is allowed: it changes no other line, and each row ID keeps its number part. A repair, and an open file that is skipped with `-`, give a warning that lists the rows. |
 | Section 6 rules 1 to 3, 14 | An entry changes its machine part, a record or an allowed status path. Or an entry with a record, a batch row or a user is deleted (needs `--base`). |
 
 Section 6 rule 8 (pairs and noise) decides which rows give a record. The validator reads the bars, the pair floor and the noise of an existing batch from its own header. It never uses a constant for them. Only the check of a new batch file uses the constants `BATCH_VALUES` in `packages/content-tools/src/audio/check-batch-changes.ts`, to test its header values. If ADR-0006 D4 changes, change them in the same PR.
@@ -783,7 +803,6 @@ Notes:
 #### Not done yet
 
 - The rest of check 9:
-  - Repair of a duplicate and the audio open-row fill (bead OtherTongue-i3w.58). Until then, a changed `**Batch:**` line or row ID in a text batch file is an error.
   - The verification report and the list of items that are ready for `native-verified` (bead OtherTongue-i3w.59).
   - The git-history warning and the re-promotion history (bead OtherTongue-i3w.60).
 - The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
@@ -1189,13 +1208,29 @@ Rules for `ci.yml`:
 
 - A gate job has `if: always()`. GitHub counts a skipped required check as passed, so a gate job must not be skipped. `npm run test:release` checks this.
 - To find a failure, open the job that failed, not the gate job.
-- A new job must be in the `needs` list of `release-ready`. `npm run test:release` checks this.
+- A new job must be in the `needs` list of `release-ready`. `npm run test:release` checks this. The exception is a job that runs only on a push to `main` (`Remove old API image caches`): a release run skips it, so `release-ready` must not need it. The test names each such job.
 - A new Playwright project must run in a shard job or in the timing job. `npm run test:release` checks this.
 - The shards use `--fully-parallel`, so the tests of one file can run in different shards. To run one part on your machine, use `npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=1/5`.
 - Only a run on `main` saves the Rust caches, because the repository can keep only 10 GB of caches. A pull request reads them. After a change to `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, the runs of that pull request are slower.
-- `Caddy image (amd64)` starts the API image build early, beside the web build. The step does not wait for that build. The Compose test may reuse its layers.
+- `Caddy image (amd64)` starts the API image build early, beside the web build. The step does not wait for that build. The Compose test may reuse its layers. Both use the [API image build cache](#api-image-build-cache).
 - `Cargo.toml` compiles `argon2` and `blake2` optimized in development and test builds. Without this, the tests with password hashes take much longer.
 - The free GitHub plan runs at most 20 jobs at the same time. One run uses up to 19 at the same time, so runs of two pull requests can wait for each other.
+
+### API image build cache
+
+`apps/api/Dockerfile` has a `deps` stage. It compiles the dependency crates from the manifests, `Cargo.lock` and the toolchain file only. So a change to the API source does not compile the dependencies again.
+
+On a pull request and a push to `main`, `API image (amd64)`, `API image (arm64)` and `Caddy image (amd64)` use the local action [`api-build-cache`](../.github/actions/api-build-cache/action.yml):
+
+- It restores the `deps` stage from the GitHub Actions cache. The cache key has the architecture and the hashes of `apps/api/Dockerfile`, `.dockerignore`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` and `apps/api/Cargo.toml`.
+- Only an `API image` job of a push to `main` saves a cache, and only when no cache has that key. A pull request that changes one of those files builds with no cache.
+- The jobs set the build argument `APP_OPT_LEVEL` to `0`, so that the API crate compiles faster. The dependency crates stay optimized. So these images are not the same as a release image.
+
+A release run uses no build cache and keeps the default `APP_OPT_LEVEL` of `3`. It builds and tests the image that it publishes.
+
+After both `API image` jobs of a push to `main` pass, the job `Remove old API image caches` deletes the `api-image-*` caches of `main` except the newest one of each architecture. It does not touch the caches of pull requests. It is the only job in `ci.yml` with `actions: write`, so it checks out nothing and runs no code from the repository. If a delete fails, the job fails, but it is not a required check. After a delete, a re-run of an older pull request run that needs the deleted cache builds with no cache.
+
+GitHub keeps at most 10 GB of caches for the repository, and removes a cache that no run read for 7 days. To see the size, run `gh api repos/dkt01/OtherTongue/actions/cache/usage`.
 
 ## Reproduce a CI failure on your machine
 

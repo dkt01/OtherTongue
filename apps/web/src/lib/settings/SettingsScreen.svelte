@@ -12,7 +12,7 @@
   import Masthead from '../path/Masthead.svelte';
   import '../path/path.css';
   import { plainClick } from '../path/plain-click';
-  import { EMAIL_PATH, type Tab } from '../path/routes';
+  import { EMAIL_PATH, NEW_CODES_PATH, type Tab } from '../path/routes';
   import Tabs from '../path/Tabs.svelte';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
   import UpdateNotice from '../pwa/UpdateNotice.svelte';
@@ -144,6 +144,19 @@
           </span>
           <a class="button" href={EMAIL_PATH} onclick={plainClick(() => onnavigate(EMAIL_PATH))}>
             Add or change email
+          </a>
+        </div>
+        <div class="setting">
+          <span class="grow">
+            <strong>Recovery codes</strong>
+            <span class="hint">With a code, you can set a new password if you forget yours.</span>
+          </span>
+          <a
+            class="button"
+            href={NEW_CODES_PATH}
+            onclick={plainClick(() => onnavigate(NEW_CODES_PATH))}
+          >
+            Make new codes
           </a>
         </div>
         <div class="setting">

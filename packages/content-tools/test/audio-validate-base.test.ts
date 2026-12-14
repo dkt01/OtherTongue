@@ -18,19 +18,12 @@ import {
 } from './audio-helpers.ts';
 import type { Answer, Clip } from './audio-helpers.ts';
 import { compare } from './base-helpers.ts';
-import { FILES, rec } from './helpers.ts';
+import { assertSome, FILES, rec } from './helpers.ts';
 import type { Json, Tree } from './helpers.ts';
 
 const path = (name = NAME) => `review/${name}.md`;
 const text = (tree: Tree, name = NAME) => tree.get(path(name)) as string;
 const entry = (tree: Tree, clip: Clip) => tree.get(clip.path) as Json;
-
-function assertSome(lines: string[], pattern: RegExp) {
-  assert.ok(
-    lines.some((l) => pattern.test(l)),
-    `no error matches ${pattern}:\n${lines.join('\n')}`,
-  );
-}
 
 /** The base has the entries and an open batch file (the PR before the speaker answers). */
 const open = (base: Tree) => void scenario(base);

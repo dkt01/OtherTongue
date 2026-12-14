@@ -23,13 +23,15 @@ export interface CurrentUser {
   username: string;
 }
 
-/** A sign-up that the learner did not leave yet. */
+/** Recovery codes that the learner did not leave yet: of a sign-up, or a new set. */
 export interface NewAccount {
   username: string;
   /** The recovery codes. No later response shows them again. */
   codes: readonly string[];
   /** Why the new account got no session. The sign-in page says it after the codes. */
   problem?: Failure;
+  /** A new set for an account that had codes: the old ones do not work any more. */
+  renewed?: boolean;
 }
 
 export type Status = 'loading' | 'error' | 'signedOut' | 'signedIn';
@@ -58,8 +60,12 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   let deletionNotice = $state(false);
   /** In memory only, until the learner leaves the screen of the recovery codes. */
   let newAccount = $state.raw<NewAccount | null>(null);
-  /** Another tab changed the user while the codes showed: the load waits for the codes. */
+  /** Another tab changed the user: this page must load again, after any codes that show. */
   let stale = false;
+  /** The request for a new set of codes that runs now. It goes on after the learner leaves. */
+  let renewing = $state.raw<Promise<Result<true>> | undefined>(undefined);
+  /** A failure of that request that no form showed yet. */
+  let renewFailure = $state.raw<Failure | undefined>(undefined);
   /** One sign-out request at a time, and a sign-in waits for it. */
   let flushing = Promise.resolve();
   /** True during a sign-in or a sign-up. Then no sign-out goes to the server. */
@@ -252,6 +258,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     }
     await cleanUp();
     await setEventLogUser(userId);
+    if (user?.userId !== userId) renewFailure = undefined;
     user = { userId, username: session.username };
     expired = false;
     heldReview()?.resume();
@@ -291,6 +298,42 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     });
   }
 
+  async function sendRenew(password: string): Promise<Result<true>> {
+    const asked = user;
+    if (!asked) return failed('unauthenticated');
+    // The page must load again, so it would drop the codes that replace the old set.
+    if (stale) {
+      loadAgain();
+      return failed('stale');
+    }
+    const result = await api.renewCodes(password);
+    if (!result.ok) return result;
+    // The codes of a user who is not the user of this page any more must not show.
+    if (stale || user?.userId !== asked.userId) return failed('unknown');
+    newAccount = { username: user.username, codes: result.value, renewed: true };
+    return { ok: true, value: true };
+  }
+
+  /**
+   * Replaces the recovery codes, and keeps the new ones as `newAccount`. One request at a time:
+   * with two, the answer that arrives last can hold the set that the server replaced.
+   */
+  function renewCodes(password: string): Promise<Result<true>> {
+    if (renewing) return renewing;
+    renewFailure = undefined;
+    const asked = user?.userId;
+    const request = sendRenew(password)
+      .then((result) => {
+        // An ended session asks for a new sign-in, and another user must not see the failure.
+        const keep = user?.userId === asked && !result.ok;
+        if (keep && result.failure.code !== 'unauthenticated') renewFailure = result.failure;
+        return result;
+      })
+      .finally(() => (renewing = undefined));
+    renewing = request;
+    return request;
+  }
+
   /** The number of unsynced changes, or `null` if the app cannot read it. */
   async function unsynced(): Promise<number | null> {
     if (!user) return 0;
@@ -327,6 +370,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     expired = false;
     deletionNotice = false;
     newAccount = null;
+    renewFailure = undefined;
     status = 'signedOut';
     announce('user');
     void flushLogout();
@@ -352,16 +396,18 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
 
   /** A change in another tab. A new session of the same user needs no new load. */
   function hear(change: Change) {
-    if (change === 'session') void refresh();
+    if (change === 'session') return void refresh();
+    stale = true;
     // A load now would lose the codes.
-    else if (newAccount) stale = true;
-    else loadAgain();
+    if (!newAccount) loadAgain();
   }
 
   /** The codes are gone after this: nothing stores them. */
   function dismissCodes() {
+    // With no codes, `hear` loaded the page already.
+    const load = stale && newAccount !== null;
     newAccount = null;
-    if (stale) loadAgain();
+    if (load) loadAgain();
   }
 
   return {
@@ -371,6 +417,9 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     flushLogout,
     signIn: (username: string, password: string) => open(() => api.login(username, password)),
     signUp,
+    renewCodes,
+    /** A form showed the failure of the request for new codes. */
+    renewalShown: () => (renewFailure = undefined),
     /** A new password with a recovery code. */
     recover: (body: RecoverRequest) => open(() => api.recover(body)),
     /** A new password with the token of a mailed link. */
@@ -383,6 +432,14 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     dismissCodes,
     get newAccount() {
       return newAccount;
+    },
+    /** True while a request for new codes runs. The server can have replaced the old set. */
+    get renewingCodes() {
+      return renewing !== undefined;
+    },
+    /** The request for new codes that runs, or its failure that no form showed yet. */
+    get unseenRenewal(): Promise<Result<true>> | undefined {
+      return renewing ?? (renewFailure && Promise.resolve({ ok: false, failure: renewFailure }));
     },
     get status() {
       return status;

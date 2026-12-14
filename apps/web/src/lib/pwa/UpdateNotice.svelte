@@ -1,10 +1,12 @@
 <!--
   The "Update ready" notice (design/OtherTongue-uei.42, option C screen 14), under the masthead.
   Only the home screen has it, so it never shows during a lesson. It does not close by itself
-  and does not take the focus.
+  and does not take the focus. It hides while a request for new recovery codes runs, because
+  "Reload" would lose the codes.
 -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import { getAuth } from '../auth/auth.svelte';
   import Icon from '../player/Icon.svelte';
   import { noticeText } from './notice-text';
   import { appUpdate } from './update.svelte';
@@ -14,8 +16,9 @@
 
   /** The empty status region is in the page first, then it gets its text, so it is announced. */
   let mounted = $state(false);
+  const auth = getAuth();
   onMount(() => void tick().then(() => (mounted = true)));
-  const shown = $derived(mounted && appUpdate.visible);
+  const shown = $derived(mounted && appUpdate.visible && !auth.renewingCodes);
   const text = $derived(noticeText(appUpdate.reloading));
 
   function later() {
