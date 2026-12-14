@@ -10,8 +10,8 @@ inputs:
     required: true
   save:
     description: >
-      'true' lets a push to main save a new cache when a manifest, the lock file, the toolchain or
-      the Dockerfile changed. Set it in one job per architecture only.
+      'true' lets a push to main save a new cache when no cache has the key, that is, when a file
+      that the key hashes changed. Set it in one job per architecture only.
     default: 'false'
 
 runs:

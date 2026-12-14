@@ -266,6 +266,32 @@ jobs:
           compression-level: 0
           retention-days: 30
 
+  # After a push to main, keeps only the newest API image cache of each architecture, because the
+  # repository can keep only 10 GB of caches (docs/building.md, "API image build cache"). This job
+  # can delete caches, so it checks out nothing and runs no repository code. It is not a release
+  # job: do not add it to release-ready.
+  api-cache-prune:
+    name: Remove old API image caches
+    needs: api-image
+    # `!cancelled()`: without it, the skipped release-check of a push also skips this job.
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.api-image.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Delete all but the newest cache of each architecture
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          for arch in amd64 arm64; do
+            ids=$(gh cache list --key "api-image-$arch-" --ref refs/heads/main \
+              --sort created_at --order desc --limit 100 --json id --jq '.[1:][].id')
+            for id in $ids; do gh cache delete "$id"; done
+          done
+
   rust-test:
     name: Rust tests
     needs: release-check

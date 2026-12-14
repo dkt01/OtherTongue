@@ -903,10 +903,34 @@ describe('workflow', () => {
       (m) => m[1],
     );
     const publish = /^release-(ready|tags)$|-push(-amd64|-arm64)?$/;
+    // api-cache-prune runs after a push to main only. A release run skips it, so release-ready
+    // must not need it: that would skip the release gate.
+    const pushOnly = ['api-cache-prune'];
     const gate = /\n {2}release-ready:\n[\s\S]*?needs:\n((?: {6}- \S+\n)+)/.exec(ci)[1];
     assert.deepEqual(
       [...gate.matchAll(/- (\S+)/g)].map((m) => m[1]).sort(),
-      jobs.filter((j) => !publish.test(j)).sort(),
+      jobs.filter((j) => !publish.test(j) && !pushOnly.includes(j)).sort(),
     );
+  });
+
+  // A release must build with no cache and with the default optimization level of the Dockerfile.
+  test('a release uses no API build cache, builder or lower optimization level', () => {
+    const uses = [
+      ...ci.matchAll(/- uses: \.\/\.github\/actions\/api-build-cache\n(?: {8}(if: .*)\n)?/g),
+    ];
+    assert.ok(uses.length > 0);
+    assert.equal(uses.length, ci.match(/uses: \.\/\.github\/actions\/api-build-cache/g).length);
+    for (const [, condition] of uses) {
+      assert.equal(condition, "if: github.event_name != 'release'");
+    }
+    const guarded = {
+      APP_OPT_LEVEL: "${{ github.event_name != 'release' && '0' || '3' }}",
+      BUILDX_BUILDER: "${{ github.event_name != 'release' && 'ci' || '' }}",
+    };
+    for (const [name, expression] of Object.entries(guarded)) {
+      const values = [...ci.matchAll(new RegExp(`\\b${name}: (.*)`, 'g'))];
+      assert.ok(values.length > 0, name);
+      for (const [, value] of values) assert.equal(value, expression, name);
+    }
   });
 });

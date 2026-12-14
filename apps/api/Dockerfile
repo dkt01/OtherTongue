@@ -1,11 +1,14 @@
 # The dependency layer. It changes only when a manifest, the lock file or the toolchain changes, so
 # a build cache can keep it (docs/building.md, "API image build cache").
+# Slim base: the CI cache and the pull are smaller, and the build needs no package beyond the C
+# compiler that slim has.
 FROM rust:1.100.1-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc AS deps
 WORKDIR /src
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY apps/api/Cargo.toml ./apps/api/
-# Stub sources, so that Cargo compiles the dependencies. `cargo clean` then removes the stub
-# binary: without that, Cargo can treat it as newer than the real sources and keep it.
+# Stub sources, so that Cargo compiles the dependencies. The stub build prints "unused dependency"
+# warnings, which are expected. `cargo clean` then removes the stub binary and library: without
+# that, Cargo can treat them as newer than the real sources and keep them.
 RUN mkdir -p apps/api/src \
  && touch apps/api/src/lib.rs \
  && echo 'fn main() {}' > apps/api/src/main.rs \

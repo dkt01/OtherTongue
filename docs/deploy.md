@@ -128,6 +128,8 @@ Nothing is built again. Do not delete or move any release, tag or image. To take
 
 `apps/api/Dockerfile` builds the API with the pinned Rust toolchain and copies the release binary into a pinned distroless Debian runtime. The process runs as UID and GID 10001. It listens on port 8080 and logs JSON by default. The image has no shell. See [configuration.md](configuration.md#api) for API settings.
 
+The `deps` stage of the Dockerfile compiles the dependency crates first, so that CI can cache them ([API image build cache](building.md#api-image-build-cache)). The build argument `APP_OPT_LEVEL` sets the optimization level of the API crate only, not of the dependencies. The default is `3`, the value of a release.
+
 CI builds and tests Linux amd64 and arm64 images on every pull request and push to `main`. It starts each with a read-only root file system, drops all capabilities, and checks `/api/health`. Only a [release](#make-a-release) publishes them, to `ghcr.io/dkt01/othertongue/api`. The version tag (for example `v0.1.0`) and `sha-<full commit SHA>` name one multi-architecture image. The release also pushes `sha-<full commit SHA>-amd64` and `sha-<full commit SHA>-arm64`. Deploy with the version tag and the digest from the release run. The [Compose stack](#compose-stack) runs it.
 
 New GHCR packages are private by default. To pull a private image, sign in to GHCR on the deployment host. Use a credential that has `read:packages` and access to the package. Keep that credential out of the repository. The package owner can instead make the package public in its GitHub package settings.
