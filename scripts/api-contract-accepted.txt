@@ -1,0 +1,2 @@
+# Breaking changes that the human accepted: security fixes only (ADR-0015 section 2, rule 8).
+# See "API contract check" in docs/building.md. Remove a line after its pull request merges.

@@ -318,6 +318,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2 # the API contract check reads the base commit
       # rust-toolchain.toml pins the version; rustup installs it on first use.
       - run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -365,6 +366,30 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Install oasdiff
+        if: github.event_name == 'pull_request'
+        env:
+          OASDIFF_VERSION: 1.42.0
+          # From the release's checksums.txt. Update both together.
+          OASDIFF_SHA256: 38e86350eac8a1cb6e0dfe2e87b0fee04ebb44f552e2db693ce7284cbaed9462
+        run: |
+          tarball="oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz"
+          curl -sSfLo "$RUNNER_TEMP/$tarball" "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/${tarball}"
+          echo "${OASDIFF_SHA256}  $RUNNER_TEMP/${tarball}" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/oasdiff"
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP/oasdiff" oasdiff
+          echo "$RUNNER_TEMP/oasdiff" >> "$GITHUB_PATH"
+      - name: Test the API contract check
+        if: github.event_name == 'pull_request'
+        run: npm run test:api-contract
+      # Compares the document that this API serves (fetched above) with the committed document of
+      # the base commit. CI of the base branch checked the committed client against the base API.
+      - name: No breaking API change inside a path prefix
+        if: github.event_name == 'pull_request'
+        run: |
+          set -eu
+          git show HEAD^1:packages/api-client/openapi.json > "$RUNNER_TEMP/base-openapi.json"
+          node scripts/api-contract.mjs "$RUNNER_TEMP/base-openapi.json" packages/api-client/openapi.json
       - run: npm ci --workspace packages/api-client --include-workspace-root
       - name: Generate and type-check the TypeScript API client
         run: |
