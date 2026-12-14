@@ -205,12 +205,12 @@ The check compares two OpenAPI documents:
 
 For a stacked pull request, the base is the branch of the pull request below it.
 
-The check uses `oasdiff breaking` with `--severity-levels`, not the `--fail-on` of ADR-0015 section 2, rule 7, because both `--fail-on` levels miss rows of the table of breaking changes.
+The check fails on each error and warning that `oasdiff breaking` reports. This is the `--fail-on WARN` level of ADR-0015 section 2, rule 7. A new `5xx` status and an accepted line do not fail the check. This level misses some changes that ADR-0015 counts as breaking. `scripts/api-contract-levels.txt` raises those rules to errors.
 
 To run the check on your machine:
 
 1. Install oasdiff. Use the version of `OASDIFF_VERSION` in [`ci.yml`](../.github/workflows/ci.yml), from its [release page](https://github.com/oasdiff/oasdiff/releases). Put `oasdiff` on `PATH`.
-2. Start the changed API. Then write its document to the committed file: `curl --fail http://127.0.0.1:8080/api/openapi.json -o packages/api-client/openapi.json` ([API client](#api-client)).
+2. Start the changed API with `cargo run -p othertongue-api`. It needs a [database](#database) and `OT_PUBLIC_ORIGIN` ([configuration.md](configuration.md#api)). Then, in a second shell, write its document to the committed file: `curl --fail http://127.0.0.1:8080/api/openapi.json -o packages/api-client/openapi.json` ([API client](#api-client)).
 3. Run these commands in Git Bash or a Linux shell. They write the old document to `scratchpad/`, which Git ignores. The first command creates the folder if it is not there.
 
 ```bash
@@ -224,7 +224,7 @@ The last command runs the fixture tests of the check. `npm test` does not run th
 
 The command prints one line for each breaking change. To correct a failure, add a new path or field and keep the old one. A new prefix (`/api/v2`) is not checked against the old one. The served document holds the current prefix only. So after `/api/v2` exists, the check no longer guards `/api/v1`.
 
-oasdiff does not count some changes of ADR-0015 as breaking. `scripts/api-contract-levels.txt` raises them to errors. A new `5xx` status is not breaking.
+A new name for a type inside `oneOf` or `anyOf` is reported as breaking, but the JSON does not change. This applies to each `Option<T>` field where `T` is a struct. To correct it, keep the old schema name with `#[schema(as = OldName)]` on the renamed type.
 
 The OpenAPI document does not hold these changes, so the check cannot see them. A reviewer must find them:
 
@@ -234,7 +234,7 @@ The OpenAPI document does not hold these changes, so the check cannot see them. 
 
 Only a security fix that the human approves can break a prefix (ADR-0015 section 2, rule 8):
 
-1. Copy each printed line of the change into `scripts/api-contract-accepted.txt`, in the same pull request.
+1. Copy each printed line of a change that has no prefix (not the `::error::` line) into `scripts/api-contract-accepted.txt`, in the same pull request.
 2. Record the approval of the human on the pull request.
 3. Remove the lines in a later pull request, after this one merges.
 
@@ -342,7 +342,7 @@ While you work, run only the part that your change touches. Run the full `npm te
 | One content tool test file | `node --test packages/content-tools/test/<name>.test.ts` | Up to 70 s |
 | `.claude/hooks/`, agent or skill files | `npm run test:hooks` | 100 s |
 | `infra/` | `npm run test:infra` | 2 to 3 minutes |
-| `scripts/` | `npm run test:scripts`, `test:config` or `test:release`. For the [API contract check](#api-contract-check), `npm run test:api-contract` | 10 s each. `test:api-contract` can take some minutes on Windows. |
+| `scripts/` | `npm run test:scripts`, `test:config` or `test:release`. For the [API contract check](#api-contract-check), `npm run test:api-contract` | `test:scripts`, `test:config` and `test:release`: 10 s each. `test:api-contract` can take some minutes on Windows. |
 
 These commands do not use [gate output](#gate-output), so they print all their output.
 
