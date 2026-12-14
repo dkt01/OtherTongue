@@ -32,13 +32,13 @@ runs:
         key: api-image-${{ inputs.arch }}-${{ hashFiles('apps/api/Dockerfile', '.dockerignore', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'apps/api/Cargo.toml') }}
     # Only the `deps` stage goes into the cache, so it stays small. zstd unpacks faster than gzip.
     - name: Export the dependency layer cache
-      if: inputs.save == 'true' && github.event_name == 'push' && steps.restore.outputs.cache-hit != 'true'
+      if: inputs.save == 'true' && github.event_name != 'release' && steps.restore.outputs.cache-hit != 'true'
       shell: bash
       run: >-
         docker buildx build --builder ci -f apps/api/Dockerfile --target deps
         --cache-to "type=local,mode=max,compression=zstd,force-compression=true,dest=$RUNNER_TEMP/api-cache" .
     - name: Save the dependency layer cache
-      if: inputs.save == 'true' && github.event_name == 'push' && steps.restore.outputs.cache-hit != 'true'
+      if: inputs.save == 'true' && github.event_name != 'release' && steps.restore.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/api-cache
