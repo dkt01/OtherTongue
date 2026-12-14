@@ -5,6 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { ports } from './e2e/lib/ports';
 import { previewServer } from './e2e/lib/preview';
 import { realApiSettings } from './e2e/lib/real-api-env';
+import { testTimeouts } from './e2e/lib/timeouts';
 
 const { origin, apiUrl } = realApiSettings();
 
@@ -12,6 +13,7 @@ export default defineConfig({
   testDir: './e2e/api',
   forbidOnly: !!process.env.CI,
   reporter: 'list',
+  ...testTimeouts,
   // A test does not run again after a 429 (docs/specs/auth.md section 6.5, rule 4).
   retries: 0,
   use: { baseURL: origin },
@@ -25,7 +27,6 @@ export default defineConfig({
       timeout: 15 * 60_000,
       stdout: 'pipe',
     },
-    // The web build can take more than the default 60 s after a Cargo build.
-    { ...previewServer(ports.app, apiUrl), timeout: 5 * 60_000 },
+    previewServer(ports.app, apiUrl),
   ],
 });

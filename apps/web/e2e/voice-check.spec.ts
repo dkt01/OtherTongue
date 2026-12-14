@@ -218,9 +218,7 @@ test('says that there is no Telugu voice when the list stays empty', async ({ pa
   await pretendSpeech(page, []);
   await open(page);
 
-  await expect(voiceStatus(page)).toHaveText('No Telugu voice: this browser lists no voices.', {
-    timeout: 10_000,
-  });
+  await expect(voiceStatus(page)).toHaveText('No Telugu voice: this browser lists no voices.');
 });
 
 test('works without speech synthesis', async ({ page }) => {
