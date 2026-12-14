@@ -20,7 +20,14 @@ import {
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
-import { cachedPrime, isContext, TTL_MS } from '../bd-prime-cache.mjs';
+import {
+  cachedPrime,
+  isContext,
+  TTL_MS,
+  warnIfLong,
+  CONTEXT_LIMIT,
+  WARN_AT,
+} from '../bd-prime-cache.mjs';
 
 const hooks = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -1001,6 +1008,23 @@ test('bd-prime: output that is not a context is not saved', async (t) => {
   assert.equal(await cachedPrime({ ...c, run: async () => '' }), '');
   assert.equal(existsSync(c.file), false);
   assert.equal(isContext('{}'), false);
+});
+
+test('bd-prime: a context near the limit starts with a warning line', () => {
+  const short = context('a'.repeat(WARN_AT));
+  assert.equal(warnIfLong(short), short);
+  const text = 'a'.repeat(WARN_AT + 1);
+  const out = JSON.parse(warnIfLong(context(text))).hookSpecificOutput.additionalContext;
+  const [line, ...rest] = out.split('\n');
+  assert.ok(line.startsWith('WARNING: '), line);
+  for (const part of [`${text.length}`, `${CONTEXT_LIMIT}`, 'docs/dev-setup.md'])
+    assert.ok(line.includes(part), part);
+  assert.equal(rest.join('\n'), text);
+});
+
+test('bd-prime: output that cannot be parsed gets no warning', () => {
+  for (const output of ['', 'x'.repeat(WARN_AT + 1), '{}', 'null'])
+    assert.equal(warnIfLong(output), output);
 });
 
 test('bd-prime: a cache time in the future is not fresh', async (t) => {

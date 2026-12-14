@@ -21,6 +21,29 @@ const STALE_LOCK_MS = RUN_LIMIT_MS + 30_000;
 /** How long to wait for the run of another session when there is an older text. */
 const WAIT_MS = 10_000;
 
+/** Above this count of characters, Claude Code gives the session only a preview. */
+export const CONTEXT_LIMIT = 10_000;
+/** Above this count, the hook warns. */
+export const WARN_AT = 9_000;
+
+/**
+ * `output`, with a warning line at the start of a context that is near the limit.
+ * The line is first, so the preview has it. Other output stays as it is.
+ */
+export function warnIfLong(output) {
+  try {
+    const json = JSON.parse(output);
+    const text = json.hookSpecificOutput.additionalContext;
+    if (!(text.length > WARN_AT)) return output;
+    json.hookSpecificOutput.additionalContext =
+      `WARNING: the beads context has ${text.length} characters, and the limit is ${CONTEXT_LIMIT}. ` +
+      `Shorten or remove memories that a doc records (see docs/dev-setup.md, "Beads context").\n${text}`;
+    return JSON.stringify(json);
+  } catch {
+    return output;
+  }
+}
+
 /** True if `output` is the JSON that a SessionStart hook can use. */
 export function isContext(output) {
   try {

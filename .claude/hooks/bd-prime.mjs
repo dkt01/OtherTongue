@@ -3,7 +3,7 @@
 import { exec, execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { cachedPrime, RUN_LIMIT_MS } from './bd-prime-cache.mjs';
+import { cachedPrime, RUN_LIMIT_MS, warnIfLong } from './bd-prime-cache.mjs';
 
 const run = async () => {
   const { stdout } = await promisify(exec)('bd prime --hook-json', {
@@ -31,4 +31,4 @@ function cacheFile() {
 
 const file = cacheFile();
 const key = process.env.BEADS_DIR ?? '';
-process.stdout.write(file ? await cachedPrime({ file, key, run }) : await run());
+process.stdout.write(warnIfLong(file ? await cachedPrime({ file, key, run }) : await run()));
