@@ -39,7 +39,8 @@
     "tts": "node packages/content-tools/src/audio/render-cli.ts",
     "content:audio-bundle": "node packages/content-tools/src/audio/bundle-cli.ts",
     "review:email": "node packages/content-tools/src/review/email-cli.ts",
-    "review:parse": "node packages/content-tools/src/review/parse-cli.ts"
+    "review:parse": "node packages/content-tools/src/review/parse-cli.ts",
+    "review:set": "node packages/content-tools/src/review/set-cli.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
