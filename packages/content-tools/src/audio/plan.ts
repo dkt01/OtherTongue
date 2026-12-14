@@ -38,9 +38,11 @@ export function checkPr(pr: unknown, sha: string): void {
   if (p.head.sha !== sha) throw new Error(`The PR head is ${p.head.sha}, not ${sha}`);
 }
 
+export type TreeFile = { oid: string; path: string };
+
 /**
- * Sort the `git ls-tree -r -z` records of `content/` into the files to read and the keys that have
- * an entry. A symbolic link or a submodule anywhere under `content/` is refused (rule 4).
+ * Sort the `git ls-tree -r -z` records of `content/` into the files to read, the entries and the
+ * `stores/` files. A symbolic link or a submodule anywhere under `content/` is refused (rule 4).
  */
 export function readTree(listing: string, language: string) {
   const source = `^content/${language}/(lexemes|examples)/.*\\.json$`;
@@ -48,8 +50,12 @@ export function readTree(listing: string, language: string) {
     `^content/(${language}/(lexemes|examples)(/[\\w-][\\w.-]*)+|audio/${language}/(requests|overrides))\\.json$`,
   );
   const entry = new RegExp(`^content/audio/${language}/entries/[a-f0-9]{2}/([a-f0-9]{64})\\.json$`);
-  const files: { oid: string; path: string }[] = [];
-  const entries = new Set<string>();
+  const store = new RegExp(
+    `^content/audio/${language}/stores/audio-[a-z]{2,3}-[0-9]{8}-[0-9]{1,3}\\.json$`,
+  );
+  const files: TreeFile[] = [];
+  const stores: TreeFile[] = [];
+  const entries = new Map<string, TreeFile>();
   const folded = new Set<string>();
   for (const record of listing.split('\0').filter(Boolean)) {
     const tab = record.indexOf('\t');
@@ -58,7 +64,8 @@ export function readTree(listing: string, language: string) {
     if (type !== 'blob' || (mode !== '100644' && mode !== '100755'))
       throw new Error(`Not a regular file in the PR: ${JSON.stringify(path)} (mode ${mode})`);
     const key = entry.exec(path)?.[1];
-    if (key) entries.add(key);
+    if (key) entries.set(key, { oid, path });
+    else if (store.test(path)) stores.push({ oid, path });
     else if (data.test(path)) {
       // On Windows and macOS, the second file would overwrite the first.
       if (folded.has(path.toLowerCase()))
@@ -70,11 +77,11 @@ export function readTree(listing: string, language: string) {
     else if (new RegExp(source).test(path))
       throw new Error(`Unexpected file name in the PR: ${JSON.stringify(path)}`);
   }
-  return { files, entries };
+  return { files, entries, stores };
 }
 
 /** ADR-0009 section 7.2, rule 6. The message never holds the refused text. */
-function checkText(language: string, text: unknown, kind: ScriptKind, where: string): void {
+export function checkText(language: string, text: unknown, kind: ScriptKind, where: string): void {
   const rules = TEXT_MODULES[language];
   if (!rules) throw new Error(`No text rules for ${language}`);
   if (
@@ -168,10 +175,10 @@ export function buildPlan(
 }
 
 /** The number of keys first, then each text (ADR-0009 section 7.3). */
-export function formatPlan(items: PlanItem[]): string {
+export function formatPlan(items: PlanItem[], action = 'render'): string {
   const rows = items.map(
     ({ id, recipe: r }, i) =>
       `${i + 1}. text: ${r.text}\n   tts_text: ${r.tts_text ?? '-'}  seed: ${r.seed}  preset: ${r.voice.preset}\n   key: ${id}`,
   );
-  return [`Keys to render: ${items.length}`, '', ...rows].join('\n');
+  return [`Keys to ${action}: ${items.length}`, '', ...rows].join('\n');
 }

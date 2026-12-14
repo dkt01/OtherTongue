@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { audioId } from '../src/audio/key.ts';
 import { buildPlan, checkPr, formatPlan, readTree } from '../src/audio/plan.ts';
 import type { RenderProfile } from '../src/audio/plan.ts';
-import { checkModels, checkMounts, downloadArgs, renderArgs } from '../src/audio/render-docker.ts';
+import {
+  checkModels,
+  checkMounts,
+  downloadArgs,
+  offlineArgs,
+  realPath,
+} from '../src/audio/render-docker.ts';
 import { AudioTool } from '../src/audio/tool.ts';
 import { repoRoot, tempFolder } from './helpers.ts';
 
@@ -143,7 +149,15 @@ test('readTree takes JSON data only and refuses links', () => {
       'content/audio/te/requests.json',
     ],
   );
-  assert.deepEqual([...tree.entries], [id]);
+  assert.deepEqual([...tree.entries.keys()], [id]);
+  const stores = readTree(
+    list('content/audio/te/stores/audio-te-20260102-1.json', 'content/audio/te/stores/x.json'),
+    'te',
+  ).stores;
+  assert.deepEqual(
+    stores.map((f) => f.path),
+    ['content/audio/te/stores/audio-te-20260102-1.json'],
+  );
   for (const mode of ['120000 blob', '160000 commit'])
     assert.throws(() => readTree(`${mode} abc\tcontent/te/lexemes\0`, 'te'), /Not a regular file/);
   for (const path of ['content/te/lexemes/../../x.json', 'content/te/lexemes/.git/x.json'])
@@ -154,18 +168,48 @@ test('readTree takes JSON data only and refuses links', () => {
 
 test('only the download step has a network, and only it gets the token', () => {
   const down = downloadArgs('sha256:img', '1:1', '/m', '/t', 'te');
-  const render = renderArgs('sha256:img', '1:1', '/m', '/o', { TOOL_COMMIT: 'c' });
-  for (const args of [down, render]) {
+  const env = { TOOL_COMMIT: 'c' };
+  const step = (name: string, mounts: object) =>
+    offlineArgs('sha256:img', '1:1', [name], mounts, env);
+  const render = step('render', { models: '/m', out: '/o' });
+  const screen = step('screen-only', { models: '/m', input: '/i', out: '/o' });
+  const add = step('add-rendition', { input: '/i', out: '/o' });
+  const convert = offlineArgs('sha256:img', '1:1', ['convert', 'te'], {
+    models: '/m',
+    spike: '/s',
+  });
+  for (const args of [down, render, screen, add, convert]) {
     const line = args.join(' ');
     for (const flag of ['--read-only', '--cap-drop ALL', 'no-new-privileges:true', '--user 1:1'])
       assert.ok(line.includes(flag), flag);
   }
-  assert.ok(render.join(' ').includes('--network none'));
-  assert.ok(render.includes('type=bind,source=/m,target=/models,readonly'));
+  for (const args of [render, screen, add, convert]) {
+    assert.ok(args.join(' ').includes('--network none'));
+    assert.ok(!args.join(' ').includes('token'));
+  }
+  const models = 'type=bind,source=/m,target=/models';
+  assert.ok(render.includes(`${models},readonly`));
+  assert.ok(screen.includes(`${models},readonly`));
+  assert.ok(screen.includes('type=bind,source=/i,target=/in,readonly'));
   assert.ok(render.includes('type=bind,source=/o,target=/out'));
-  assert.ok(!render.join(' ').includes('token'));
+  assert.ok(!add.join(' ').includes('/models'));
+  // Only the conversion writes the models folder. It has no output folder.
+  assert.ok(convert.includes(models));
+  assert.ok(convert.includes('type=bind,source=/s,target=/spike,readonly'));
+  assert.ok(!convert.join(' ').includes('target=/out'));
+  assert.deepEqual(convert.slice(-3), ['sha256:img', 'convert', 'te']);
   assert.ok(down.includes('type=bind,source=/t,target=/run/secrets/hf_token,readonly'));
   assert.ok(!down.includes('--network'));
+  assert.deepEqual(down.slice(-3), ['sha256:img', 'download', 'te']);
+});
+
+test('the real path of a new folder, and of a drive that does not exist', () => {
+  const root = realpathSync(tempFolder());
+  assert.equal(realPath(join(root, 'a', 'b')), join(root, 'a', 'b'));
+  // A drive letter with no drive: the search must stop at the root, not call itself for ever.
+  const free = [...'QXYZ'].find((letter) => !existsSync(`${letter}:\\`));
+  if (process.platform === 'win32' && free)
+    assert.throws(() => realPath(`${free}:\\x\\y`), /does not exist/);
 });
 
 test('a mount cannot overlap the checkout, the home folder or another mount', () => {
@@ -182,7 +226,8 @@ test('a models folder holds only the two model folders', () => {
   const models = tempFolder();
   mkdirSync(join(models, 'parler'));
   mkdirSync(join(models, 'desc'));
+  mkdirSync(join(models, 'asr'));
   checkModels(models);
   mkdirSync(join(models, 'gh'));
-  assert.throws(() => checkModels(models), /only parler\/ and desc\/, not: gh/);
+  assert.throws(() => checkModels(models), /only asr\/, desc\/ and parler\/, not: gh/);
 });

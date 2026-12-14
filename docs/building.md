@@ -229,7 +229,7 @@ the installed workspace dependencies.
 | `npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict\|alpha] [--previous-manifest <file>]... [--new-pack <pack id>]... [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build) and [Pack mode and release check](#pack-mode-and-release-check). |
 | `node packages/content-tools/src/pack/check-base-cli.ts <base commit>` | Compares `content/pack-version.json` with the file at the base commit. Run it from the repository root. It exits 1 if a pack entry is removed, a version goes down, a hash changes with no higher version, or a new shipped ID names a version that is not the current version of its pack. It exits 2 if the argument is missing, is not one value, or starts with `-`. It also exits 2 if it cannot read the base. CI runs it in `Content (schema, validate)`. See [Pack version](#pack-version). |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
-| `npm run tts -- <plan\|render\|download> ...` | Renders audio on a local machine. See [Audio render](#audio-render). |
+| `npm run tts -- <download\|convert\|plan\|render\|screen-only\|add-rendition> ...` | Renders and screens audio on a local machine. See [Audio render](#audio-render). |
 | `python3 -m unittest discover -s tools/tts` | Unit tests of the render logic ([Audio render](#audio-render)). Python 3.11 or later, standard library only. CI runs them in `Content (schema, validate)`. |
 | `npm run content:audio-bundle -- --language <id> --store <folder> <key>...` | Makes an audio review batch, the listening list for the speaker and the private map. Not part of CI. See [Audio review bundle](#audio-review-bundle). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
@@ -918,34 +918,63 @@ The file is append-only. `npm run content:validate -- --base <git ref>` rejects 
 
 ## Audio render
 
-A person renders audio on a local machine ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 1). The container code and the profile are in `tools/tts/`. The render writes entries with the status `generated`. Screening, `screen-only` and `add-rendition` are not built yet (bead OtherTongue-6l7.202). The import of the output is bead OtherTongue-6l7.174.
+A person renders audio on a local machine ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 1). The container code and the profile are in `tools/tts/`. The render makes each clip and screens it ([tools/tts/README.md](../tools/tts/README.md#screening)). The import of the output is bead OtherTongue-6l7.174.
 
 **You need:**
 
 - Node.js, Git, Docker (Linux containers) and the GitHub CLI (`gh auth status` passes). No Python.
 - A clean checkout of a commit of `main` (the tool commit). Run `npm ci` in it. The command stops if the checkout has a change or an untracked file, or if `HEAD` is not on `origin/main`.
-- A model folder outside the checkout, with about 4 GB free. The image needs about 3 GB more. Plan for about 8 GB of free memory. The number is from the [benchmark](../spikes/tts/bench/README.md), not from this container with the real models.
+- A model folder outside the checkout, with about 10 GB free. The model files use about 7 GB, and the ASR conversion needs about 3 GB more for a short time. The image needs about 4 GB more. Plan for about 8 GB of free memory. The number is from the [benchmark](../spikes/tts/bench/README.md), not from this container with the real models.
 
-**1. Download the model files, once.** Only this step gives the container a network. Write a fine-grained, read-only Hugging Face token of the project account to one file outside the checkout and the model folder. Only you can read it.
+**1. Download the model files, once.** Only this step gives the container a network. Write a fine-grained, read-only Hugging Face token of the project account to one file. Put the file outside the checkout and the model folder. Only you can read it.
 
 ```sh
 npm run tts -- download --models <model folder> --token-file <token file>
 ```
 
-Delete the token file after the step. The command refuses a model file that is missing, differs from the profile or is not in the profile, and a file named `token` in the model folder.
+Delete the token file after the step. The command refuses:
 
-**2. Render the keys of one PR.** The PR head must be a branch of this repository with the base `main`. The command renders the requested keys (from the [audio key tool](#audio-key-tool), and `requests.json`) that have no entry on `main` or on the branch. It skips the other keys, and stops if none is left.
+- a model file that is missing, differs from the profile or is not in the profile;
+- a file named `token` or `stored_tokens` in the model folder.
+
+**2. Convert the ASR weights, once.** The container has no network.
+
+```sh
+npm run tts -- convert --models <model folder>
+```
+
+The command converts the pinned Flax weights to safetensors. Then it transcribes the 81 clips in `spikes/tts/samples/`. Each transcript must equal the one in `asr.json`, or the command removes the converted file and stops. It prints the SHA-256 of the result. If the profile has `null` in `models.asr.converted_sha256`, record the value there in a PR. After the merge, use a commit of `main` that holds it. `render` and `screen-only` load only a file with that SHA-256.
+
+**3. Render the keys of one PR.** The PR head must be a branch of this repository with the base `main`. The command renders the requested keys (from the [audio key tool](#audio-key-tool), and `requests.json`) that have no entry on `main` or on the branch. It skips the other keys, and stops if none is left. It also stops, with no render, if one requested key differs from its rebuilt recipe.
 
 ```sh
 npm run tts -- plan   --pr <number> --sha <head SHA>
 npm run tts -- render --pr <number> --sha <head SHA> --models <model folder> --out <new folder>
 ```
 
-Give full paths: npm runs the command in the repository root. Each path is outside the checkout, does not hold the home folder, is not in another of these paths and has no comma. The model folder holds only `parler/` and `desc/`. The output folder is new or empty. `render` asks in the terminal, so run it in PowerShell or cmd on Windows (in the Git Bash window, put `winpty` first).
+Give full paths: npm runs the command in the repository root. Each path is outside the checkout, does not hold the home folder, is not in another of these paths and has no comma. The model folder holds only `asr/`, `desc/` and `parler/`. The output folder is new or empty. `render` asks in the terminal, so run it in PowerShell or cmd on Windows (in the Git Bash window, put `winpty` first).
 
-`plan` only prints the plan: the number of keys, then each text, `tts_text`, seed, preset and key. It stops above 450 keys. `render` prints the same plan. Read each text. Then type `render <number of keys>`, for example `render 12`. The container then runs with no network, as a non-root user, on a read-only root file system. It can write only to the output folder and to a temporary `/tmp` in memory.
+`plan` only prints the plan: the number of keys, then each text, `tts_text`, seed, preset and key. It stops above 450 keys. `render` prints the same plan. Read each text. Then type `render <number of keys>`, for example `render 12`. The container then runs with no network, as a non-root user, on a read-only root file system. It can write only to the output folder and to a temporary `/tmp` in memory. It renders all keys first. Then it screens each clip and sets `screening` and `status` in the entry: `screened`, `screen-borderline` or `screen-failed`.
 
-The output folder holds `files/` (masters and renditions), `content/audio/<language>/` (entries and a draft `stores/` file), `plan.json` and `SHA256SUMS`. If a key fails, the command exits 1 and the output holds the other keys. The entries do not pass `npm run content:validate` until the import step (bead OtherTongue-6l7.174) is built.
+The output folder holds `files/` (masters and renditions), `content/audio/<language>/` (entries and a draft `stores/` file), `plan.json` and `SHA256SUMS`. If a key fails, the command exits 1 and the output holds the other keys. A key that renders but is not screened stays `generated`. Use `screen-only` for it after its entry is on a PR branch. The entries do not pass `npm run content:validate` until the import step (bead OtherTongue-6l7.174) is built.
+
+**4. Work on entries that exist.** Two more modes read the entries on a PR head ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 1, rule 8). Neither runs the TTS model.
+
+```sh
+npm run tts -- screen-only   --pr <number> --sha <head SHA> --models <model folder> --out <new folder>
+npm run tts -- add-rendition --pr <number> --sha <head SHA> --out <new folder>
+```
+
+| Mode | Entries it takes | What it writes |
+|---|---|---|
+| `screen-only` | `generated`, with no screening | The entries, with new `screening` and `status`. No audio files and no `stores/` file, so no release. |
+| `add-rendition` | With no rendition of the encoding profile of the tool commit | The new renditions, the entries with them added, and a draft `stores/` file. |
+
+Both modes take only entries that a holder or `requests.json` names. They print the other keys that they skip. They print the plan and ask you to type `<mode> <number of keys>`.
+
+The files of the entries come from the releases that the live `stores/` files name. To use local files, for example the [host copy](operations.md#audio-mirror), add `--from <folder>`. Each file is checked by its SHA-256.
+
+`add-rendition` runs the encoded-file check of [ADR-0006](adr/0006-tts-model-credits-and-clip-replacement.md) D7 rule 2 on each new rendition. It leaves out a rendition that fails, and prints its key for the replacement ladder.
 
 ## PR screenshots
 

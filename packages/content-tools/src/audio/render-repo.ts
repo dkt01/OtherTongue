@@ -8,7 +8,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { readBlobs } from '../base.ts';
 import { buildPlan, checkPr, readTree } from './plan.ts';
-import type { PlanItem, RenderProfile } from './plan.ts';
+import type { PlanItem, TreeFile } from './plan.ts';
+import { selectEntries, storeAssets } from './rework.ts';
+import type { Mode, ReworkProfile } from './rework.ts';
 
 export const gitIn = (repo: string, ...args: string[]): string =>
   execFileSync('git', args, {
@@ -54,31 +56,74 @@ function writeBlobs(repo: string, files: { oid: string; path: string }[], to: st
 }
 
 /**
- * The keys to render for one PR head. `pr` is the pull request object of the GitHub API. The
- * profile comes from the checkout; the data comes from `sha`; entries from `sha` and origin/main.
+ * Run `use` on the data of one PR head: the profile of the checkout, the trees of `sha` and
+ * origin/main, and a temporary folder with the JSON data of `sha`.
  */
-export function planFromRepo(repo: string, pr: unknown, sha: string, language: string): PlanItem[] {
+function withPr<T>(
+  repo: string,
+  pr: unknown,
+  sha: string,
+  language: string,
+  use: (data: {
+    content: string;
+    profile: ReworkProfile;
+    head: ReturnType<typeof readTree>;
+    main: ReturnType<typeof readTree>;
+  }) => T,
+): T {
   checkPr(pr, sha);
-  gitIn(repo, 'fetch', '--quiet', 'origin', sha);
+  gitIn(repo, 'fetch', '--quiet', 'origin', 'main', sha);
   const profile = JSON.parse(
     readFileSync(join(repo, `tools/tts/profiles/${language}.json`), 'utf8'),
-  ) as RenderProfile;
+  ) as ReworkProfile;
   const tree = (ref: string) =>
     readTree(gitIn(repo, 'ls-tree', '-r', '-z', '--full-tree', ref, '--', 'content'), language);
   const head = tree(sha);
   const main = tree('origin/main');
-  const data = mkdtempSync(join(tmpdir(), 'ot-tts-plan-'));
+  const folder = mkdtempSync(join(tmpdir(), 'ot-tts-plan-'));
   try {
-    writeBlobs(repo, head.files, data);
-    return buildPlan(
-      join(data, 'content'),
-      language,
-      profile,
-      (id) => head.entries.has(id) || main.entries.has(id),
-    );
+    writeBlobs(repo, head.files, folder);
+    return use({ content: join(folder, 'content'), profile, head, main });
   } finally {
-    rmSync(data, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true });
   }
+}
+
+/**
+ * The keys to render for one PR head. `pr` is the pull request object of the GitHub API. The
+ * profile comes from the checkout; the data comes from `sha`; entries from `sha` and origin/main.
+ */
+export function planFromRepo(repo: string, pr: unknown, sha: string, language: string): PlanItem[] {
+  return withPr(repo, pr, sha, language, ({ content, profile, head, main }) =>
+    buildPlan(content, language, profile, (id) => head.entries.has(id) || main.entries.has(id)),
+  );
+}
+
+/**
+ * The entries of one PR head for `screen-only` or `add-rendition`, and the release of each asset
+ * of the live `stores/` files of the head and of origin/main.
+ */
+export function existingFromRepo(
+  repo: string,
+  pr: unknown,
+  sha: string,
+  language: string,
+  mode: Mode,
+) {
+  return withPr(repo, pr, sha, language, ({ content, profile, head, main }) => {
+    const texts = (files: TreeFile[]) =>
+      readBlobs(
+        files.map((f) => f.oid),
+        repo,
+      );
+    const read = texts([...head.entries.values()]);
+    const entries = new Map([...head.entries.keys()].map((key, i) => [key, read[i]!]));
+    return {
+      ...selectEntries(content, language, profile, mode, entries),
+      profile,
+      assets: storeAssets(texts([...main.stores, ...head.stores])),
+    };
+  });
 }
 
 /** `YYYY-MM-DD` of the local date, with no locale data. */

@@ -10,13 +10,13 @@ RUN pip install --require-hashes -r /tmp/requirements.lock \
     && pip install --require-hashes --no-deps --no-build-isolation -r /tmp/nodeps.lock \
     && rm /tmp/requirements.lock /tmp/nodeps.lock
 
-COPY core.py render.py /app/
+COPY asr.py audio.py core.py render.py screening.py /app/
 COPY profiles /app/profiles/
 
 # The root filesystem is read-only at run time. Everything that writes goes to /tmp.
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 HOME=/tmp HF_HOME=/tmp/hf \
     HF_HUB_DISABLE_TELEMETRY=1 HF_HUB_DISABLE_XET=1 HF_HUB_DISABLE_PROGRESS_BARS=1 \
-    NUMBA_CACHE_DIR=/tmp/numba MPLCONFIGDIR=/tmp/mpl
+    NUMBA_CACHE_DIR=/tmp/numba MPLCONFIGDIR=/tmp/mpl JAX_PLATFORMS=cpu
 
 WORKDIR /app
 USER 10001:10001

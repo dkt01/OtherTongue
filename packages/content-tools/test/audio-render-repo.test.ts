@@ -3,7 +3,14 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { RenderProfile } from '../src/audio/plan.ts';
-import { githubRepo, localDate, planFromRepo, toolCommit } from '../src/audio/render-repo.ts';
+import {
+  existingFromRepo,
+  githubRepo,
+  localDate,
+  planFromRepo,
+  toolCommit,
+} from '../src/audio/render-repo.ts';
+import { audioId } from '../src/audio/key.ts';
 import { AudioTool } from '../src/audio/tool.ts';
 import { git } from './base-helpers.ts';
 import { repoRoot, tempFolder } from './helpers.ts';
@@ -108,6 +115,48 @@ test('the plan refuses a symbolic link in the PR data', () => {
   git(origin, 'commit', '-q', '-m', 'link');
   const sha = head(origin);
   assert.throws(() => planFromRepo(work, pr(sha), sha, 'te'), /Not a regular file/);
+});
+
+test('the existing entries come from the PR head, the releases from live stores files', () => {
+  const { origin, clone } = repos();
+  const work = clone();
+  git(origin, 'checkout', '-q', '-b', 'words');
+  const recipe = {
+    ...(profile as unknown as { recipe: object }).recipe,
+    language_id: 'te',
+    text: 'అమ్మ',
+    tts_text: null,
+    voice: { preset: profile.default_preset, ...profile.presets[profile.default_preset] },
+    seed: 0,
+  };
+  const key = audioId(recipe);
+  const [master, rendition] = ['a'.repeat(64), 'b'.repeat(64)];
+  write(origin, `content/audio/te/entries/${key.slice(0, 2)}/${key}.json`, {
+    id: key,
+    recipe,
+    master: { sha256: master },
+    renditions: [{ profile: 'webm-opus-32k-v1', sha256: rendition }],
+    status: 'generated',
+    screening: null,
+  });
+  write(origin, 'content/audio/te/requests.json', {
+    language_id: 'te',
+    requests: [{ text: 'అమ్మ', tts_text: null, seed: 0, preset: profile.default_preset }],
+  });
+  write(origin, 'content/audio/te/stores/audio-te-20260102-1.json', {
+    tag: 'audio-te-20260102-1',
+    replaced_by: null,
+    assets: [{ name: `${master}.flac` }],
+  });
+  const sha = commit(origin);
+  git(origin, 'checkout', '-q', 'main');
+
+  const found = existingFromRepo(work, pr(sha), sha, 'te', 'screen-only');
+  assert.deepEqual(
+    found.items.map((i) => i.id),
+    [key],
+  );
+  assert.deepEqual([...found.assets], [[`${master}.flac`, 'audio-te-20260102-1']]);
 });
 
 test('the repository of origin is read from its URL', () => {

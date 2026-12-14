@@ -1,26 +1,37 @@
 """The steps in the render container (ADR-0017 section 1). `npm run tts` starts them.
 
     render.py download <language>   # needs a network and the token file; fills /models
+    render.py convert <language>    # no network; ASR weights to safetensors, checked on /spike
     render.py render                # no network; reads /out/plan.json and writes to /out
+    render.py screen-only           # no network; also reads the files of the entries from /in
+    render.py add-rendition         # no network; the same, and needs no models
 """
 
 from __future__ import annotations
 
+import gc
 import hashlib
 import json
 import os
 import platform
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+import asr
+import audio
 import core
+import screening
 
 PROFILES = Path(__file__).resolve().parent / "profiles"
 MODELS = Path("/models")
 OUT = Path("/out")
+INPUT = Path("/in")
+SPIKE = Path("/spike")
 TOKEN_FILE = Path("/run/secrets/hf_token")
+CONVERTED = "model.safetensors"
 
 
 def load_profile(language: str) -> dict:
@@ -33,7 +44,8 @@ def sources(profile: dict) -> dict:
     """Folder name under /models: the repository and commit from the recipe, and the file pins."""
     model = profile["recipe"]["model"]
     return {"parler": (model, profile["models"]["parler"]),
-            "desc": (model["text_encoder"], profile["models"]["desc"])}
+            "desc": (model["text_encoder"], profile["models"]["desc"]),
+            "asr": (profile["screening"]["asr"], profile["models"]["asr"])}
 
 
 def matches(path: Path, pin: dict) -> bool:
@@ -46,16 +58,37 @@ def matches(path: Path, pin: dict) -> bool:
     return hashlib.sha1(blob).hexdigest() == pin["git_sha1"]
 
 
-def verify(profile: dict) -> None:
-    """Every file that a loader can read has its pin. A file with no pin is refused too."""
+def verify(profile: dict, names=("parler", "desc", "asr"), converting: bool = False,
+           downloaded: bool = False) -> None:
+    """Every file that a loader can read has its pin. A file with no pin is refused too.
+
+    A model with a `source` file has converted weights. Before a conversion, the source must match
+    its pin. After it, the converted file must match the SHA-256 that the profile records, and
+    nothing loads the source. The download step checks the source only if no converted file exists.
+    """
     bad = []
-    for name, (_, pins) in sources(profile).items():
+    for name in names:
+        pins = sources(profile)[name][1]
+        source = pins.get("source")
         folder = MODELS / name
-        bad += [f"{name}/{f}" for f, pin in pins["files"].items() if not matches(folder / f, pin)]
+        converted = folder / CONVERTED
+        need_source = converting or (downloaded and source and not converted.is_file())
+        allowed = set(pins["files"])
+        bad += [f"{name}/{f}" for f, pin in pins["files"].items()
+                if (need_source or f != source) and not matches(folder / f, pin)]
+        if source and not need_source:
+            allowed.add(CONVERTED)
+            if not downloaded:
+                want = pins["converted_sha256"]
+                if not want:
+                    raise SystemExit("the profile records no SHA-256 of the converted ASR weights. Run "
+                                     "`npm run tts -- convert`, then add it to the profile on main.")
+                if not converted.is_file() or core.sha256_file(converted) != want:
+                    bad.append(f"{name}/{CONVERTED}")
         for path in folder.rglob("*"):
             relative = path.relative_to(folder)
             # huggingface_hub keeps its download records in .cache. No loader reads them.
-            if path.is_file() and relative.parts[0] != ".cache" and relative.as_posix() not in pins["files"]:
+            if path.is_file() and relative.parts[0] != ".cache" and relative.as_posix() not in allowed:
                 bad.append(f"{name}/{relative.as_posix()} (no pin)")
     if bad:
         raise SystemExit(f"model files are missing, changed or unknown: {', '.join(bad)}")
@@ -74,7 +107,14 @@ def read_token() -> str:
 def fetch(model: dict, pins: dict, folder: Path) -> None:
     from huggingface_hub import hf_hub_download
 
+    converted = folder / CONVERTED
+    source = pins.get("source")
+    if source and converted.is_file():
+        if pins["converted_sha256"] not in (None, core.sha256_file(converted)):
+            converted.unlink()  # It is not the recorded file: get the source again.
     for filename, pin in pins["files"].items():
+        if filename == source and converted.is_file():
+            continue
         path = folder / filename
         if matches(path, pin):
             continue
@@ -101,52 +141,42 @@ def download(language: str) -> None:
         tokens = [str(p) for p in MODELS.rglob("*") if p.name in ("token", "stored_tokens")]
         if tokens:
             raise SystemExit(f"delete these files, they can hold the token: {', '.join(tokens)}")
-    verify(profile)
+    verify(profile, downloaded=True)
     print("model files match their pins")
 
 
-# ---------------------------------------------------------------- render
-# trim and loudness come from spikes/tts (generate.py and bench/bench.py).
+def convert(language: str) -> None:
+    """The ASR weights to safetensors, checked with the spike clips (ADR-0017 section 1, rule 5)."""
+    profile = load_profile(language)
+    pins = sources(profile)["asr"][1]
+    folder, want = MODELS / "asr", pins["converted_sha256"]
+    converted = folder / CONVERTED
+    if want and converted.is_file() and core.sha256_file(converted) == want:
+        verify(profile, ("asr",))
+        print(f"the converted ASR weights are already there: {want}")
+        return
+    converted.unlink(missing_ok=True)  # Not the recorded file, or one that no check passed.
+    shutil.rmtree(folder / "convert", ignore_errors=True)  # From a stopped run.
+    verify(profile, ("asr",), converting=True)
+    print("convert the ASR weights to safetensors")
+    asr.to_safetensors(folder)
+    try:
+        digest = core.sha256_file(converted)
+        if want and digest != want:
+            raise SystemExit(f"the converted file is {digest}, not {want} of the profile")
+        transcribe = asr.load(folder)
+        # 64 new tokens, as in the spike run that wrote asr.json.
+        asr.check_spike(SPIKE, lambda clip: transcribe(audio.decode(clip, asr.SOURCE_RATE), 64))
+    except BaseException:
+        converted.unlink(missing_ok=True)  # A file that fails a check does not stay.
+        raise
+    (folder / pins["source"]).unlink()  # 3 GB. A new download gets it again if it is needed.
+    print(f"converted: {converted.stat().st_size} bytes, SHA-256 {digest}")
+    if not want:
+        print("Add this SHA-256 to models.asr.converted_sha256 of the profile on main.")
 
 
-def trim(wav, sr: int):
-    """trim-40db-100ms-v1: 10 ms frames more than 40 dB below the loudest are silence. Keep 100 ms."""
-    import numpy as np
-
-    frame = max(1, sr // 100)
-    n = len(wav) // frame
-    if n == 0:
-        return wav
-    rms = np.sqrt(np.mean(wav[: n * frame].reshape(n, frame) ** 2, axis=1))
-    loud = np.where(rms > max(1e-5, float(rms.max()) / 100))[0]
-    if not len(loud):
-        return wav
-    pad = sr // 10
-    return wav[max(0, loud[0] * frame - pad): min(len(wav), (loud[-1] + 1) * frame + pad)]
-
-
-def loudness(wav, sr: int):
-    """lufs16-tp1.5-short3-v1 (ADR-0006 D7): one linear gain, -16 LUFS, true peak -1.5 dBTP at most.
-
-    Under 0.4 s of voiced audio, the true peak is -3 dBTP.
-    """
-    import numpy as np
-    import pyloudnorm
-    from scipy.signal import resample_poly
-
-    peak = float(np.max(np.abs(resample_poly(wav, 4, 1)))) if len(wav) else 0.0
-    if peak == 0.0:
-        raise ValueError("the clip is silent")
-    frame = max(1, sr // 50)
-    n = len(wav) // frame
-    rms = np.sqrt(np.mean(wav[: n * frame].reshape(n, frame) ** 2, axis=1))
-    voiced_s = int(np.sum(rms > max(1e-4, 0.05 * float(rms.max(initial=0))))) * frame / sr
-    if voiced_s < 0.4:
-        gain = 10 ** (-3 / 20) / peak
-    else:
-        lufs = pyloudnorm.Meter(sr).integrated_loudness(wav.astype(np.float64))
-        gain = min(10 ** ((-16 - lufs) / 20), 10 ** (-1.5 / 20) / peak)
-    return (wav * gain).astype("float32")
+# ---------------------------------------------------------------- render and screening
 
 
 def load_synth():
@@ -178,30 +208,68 @@ def load_synth():
     return synth
 
 
-def clip_maker(synth, ffmpeg: str, encoding_args: list[str]):
+def clip_maker(synth, encoding_args: list[str]):
     import soundfile as sf
 
     def make_clip(recipe: dict, stem: Path):
         raw, sr = synth(recipe)
-        wav = loudness(trim(raw, sr), sr)
+        trimmed = audio.trim(raw, sr)
+        # The signal checks see the waveform before the loudness gain, as in the spike.
+        signals = sorted({*audio.signal_flags(raw, sr), *audio.signal_flags(trimmed, sr)})
+        wav = audio.loudness(trimmed, sr)
         master = stem.with_suffix(".flac")
         sf.write(master, wav, sr, subtype="PCM_16", format="FLAC")
-        subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(master), *encoding_args,
-                        str(stem.with_suffix(".webm"))], check=True)
-        return sr, round(len(wav) * 1000 / sr)
+        audio.encode(master, stem.with_suffix(".webm"), encoding_args)
+        return sr, round(len(wav) * 1000 / sr), signals
 
     return make_clip
 
 
-def render() -> None:
-    import imageio_ffmpeg
+def clip_screener(asr_model: dict, transcribe, paths):
+    """`paths(entry)` gives the master and the rendition of an entry."""
+    def screen(entry: dict, signals):
+        master, rendition = paths(entry)
+        wav, sr = audio.read_master(master)
+        if signals is None:  # An existing entry: only the master is left to check.
+            signals = audio.signal_flags(wav, sr)
+        return screening.record(
+            asr_model, entry["recipe"]["text"], transcribe(audio.decode(rendition, asr.SOURCE_RATE)),
+            len(wav) / sr, signals, audio.encoded_ok(master, rendition))
 
+    return screen
+
+
+def kept(folder: Path, file: dict, suffix: str) -> Path:
+    """The file of an entry, by its SHA-256, checked before use (ADR-0017 section 1, rule 8)."""
+    path = folder / (file["sha256"] + suffix)
+    if not path.is_file() or core.sha256_file(path) != file["sha256"]:
+        raise ValueError(f"{path.name} is missing or changed")
+    return path
+
+
+def rendition_of(entry: dict, encoding: str) -> dict:
+    return next((r for r in entry["renditions"] if r["profile"] == encoding), entry["renditions"][0])
+
+
+def read_plan():
     plan = json.loads((OUT / "plan.json").read_text(encoding="utf-8"))
-    profile = load_profile(plan["language_id"])
+    return plan, load_profile(plan["language_id"])
+
+
+def release_memory() -> None:
+    """Give the memory of the TTS model back before the ASR model loads."""
+    import ctypes
+
+    gc.collect()
+    ctypes.CDLL("libc.so.6").malloc_trim(0)
+
+
+def render() -> None:
+    plan, profile = read_plan()
     items = core.check_plan(plan, profile, os.environ["TOOL_COMMIT"])
-    verify(profile)
-    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-    version = subprocess.run([ffmpeg, "-version"], capture_output=True, text=True, check=True).stdout
+    verify(profile)  # Also the ASR files: fail now, not after hours of rendering.
+    version = subprocess.run([audio.ffmpeg_exe(), "-version"], capture_output=True, text=True,
+                             check=True).stdout
     rendered = {
         "date": os.environ["RENDER_DATE"],
         "tool_commit": os.environ["TOOL_COMMIT"],
@@ -209,22 +277,75 @@ def render() -> None:
         "toolchain": {"ffmpeg": version.split()[2], "arch": platform.machine()},
     }
     encoding = profile["encoding"]
-    make_clip = clip_maker(load_synth(), ffmpeg, encoding["args"])
-    failed = core.render_all(items, plan["language_id"], OUT, make_clip, encoding["profile"], rendered)
+    output = core.Output(OUT, plan["language_id"], os.environ["RENDER_DATE"])
+    make_clip = clip_maker(load_synth(), encoding["args"])
+    clips, failed = core.render_all(items, output, make_clip, encoding["profile"], rendered)
+    del make_clip
+    release_memory()
+
+    def paths(entry: dict):
+        return (kept(output.files, entry["master"], ".flac"),
+                kept(output.files, entry["renditions"][0], ".webm"))
+
+    screen = clip_screener(profile["screening"]["asr"], asr.load(MODELS / "asr"), paths)
+    unscreened = core.screen_all(clips, output, screen)
+    if failed or unscreened:
+        raise SystemExit(f"of {len(items)} keys, {len(failed)} were not rendered and {len(unscreened)} "
+                         "were not screened (they stay `generated`)")
+    print(f"done: {len(items)} keys")
+
+
+def screen_only() -> None:
+    plan, profile = read_plan()
+    items = core.check_entries(plan, profile, os.environ["TOOL_COMMIT"], "screen-only")
+    verify(profile, ("asr",))
+    encoding = profile["encoding"]["profile"]
+
+    def paths(entry: dict):
+        return (kept(INPUT, entry["master"], ".flac"),
+                kept(INPUT, rendition_of(entry, encoding), ".webm"))
+
+    output = core.Output(OUT, plan["language_id"], os.environ["RENDER_DATE"])
+    screen = clip_screener(profile["screening"]["asr"], asr.load(MODELS / "asr"), paths)
+    failed = core.screen_all([(key, entry, None) for key, entry in items], output, screen)
+    if failed:
+        raise SystemExit(f"{len(failed)} of {len(items)} keys were not screened")
+    print(f"done: {len(items)} keys")
+
+
+def add_rendition() -> None:
+    plan, profile = read_plan()
+    items = core.check_entries(plan, profile, os.environ["TOOL_COMMIT"], "add-rendition")
+    encoding = profile["encoding"]
+
+    def make_rendition(entry: dict, stem: Path) -> bool:
+        master = kept(INPUT, entry["master"], ".flac")
+        rendition = stem.with_suffix(".webm")
+        audio.encode(master, rendition, encoding["args"])
+        return audio.encoded_ok(master, rendition)
+
+    output = core.Output(OUT, plan["language_id"], os.environ["RENDER_DATE"])
+    refused, failed = core.add_renditions(items, output, make_rendition, encoding["profile"])
+    if refused:
+        print("These keys got no rendition. Use the replacement ladder (ADR-0006 D5):")
+        print("\n".join(refused))
     if failed:
         raise SystemExit(f"{len(failed)} of {len(items)} keys failed")
-    print(f"done: {len(items)} keys")
+    print(f"done: {len(items) - len(refused)} renditions added")
 
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     args = sys.argv[1:]
-    if len(args) == 2 and args[0] == "download":
-        download(args[1])
-    elif args == ["render"]:
-        render()
+    steps = {"render": render, "screen-only": screen_only, "add-rendition": add_rendition}
+    if len(args) == 2 and args[0] in ("download", "convert"):
+        {"download": download, "convert": convert}[args[0]](args[1])
+    elif len(args) == 1 and args[0] in steps:
+        steps[args[0]]()
     else:
-        raise SystemExit("usage: render.py download <language> | render")
+        raise SystemExit("usage: render.py download <language> | convert <language> | render | "
+                         "screen-only | add-rendition")
+
 
 if __name__ == "__main__":
     main()
