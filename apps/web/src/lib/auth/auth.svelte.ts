@@ -180,8 +180,11 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     // Unsent review answers never go out with the session of another user.
     heldReview()?.seeUser(result.value.user_id);
     // A session of another user is not a session of this one (ADR-0002, rule 3).
+    const ended = expired;
     expired = result.value.user_id !== asked.userId;
     if (expired) return;
+    // Only after an ended session: a `401` with a good session must not send again and again.
+    if (ended) heldReview()?.resume();
     // A verified address ends the notice. Only a sign-in shows it.
     if (result.value.deletion_notice === false) deletionNotice = false;
     if (result.value.username === asked.username) return;
@@ -251,6 +254,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     await setEventLogUser(userId);
     user = { userId, username: session.username };
     expired = false;
+    heldReview()?.resume();
     deletionNotice = session.deletion_notice === true;
     // With the status, so that no other page shows first.
     newAccount = made;
@@ -337,18 +341,27 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     if (user?.userId === userId) await signOut();
   }
 
+  /**
+   * Loads the page after another tab changed the user. The unsent review entries go first: the
+   * question of the browser before a close must not keep the old user in this tab.
+   */
+  function loadAgain() {
+    heldReview()?.clear();
+    reload();
+  }
+
   /** A change in another tab. A new session of the same user needs no new load. */
   function hear(change: Change) {
     if (change === 'session') void refresh();
     // A load now would lose the codes.
     else if (newAccount) stale = true;
-    else reload();
+    else loadAgain();
   }
 
   /** The codes are gone after this: nothing stores them. */
   function dismissCodes() {
     newAccount = null;
-    if (stale) reload();
+    if (stale) loadAgain();
   }
 
   return {

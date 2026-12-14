@@ -53,7 +53,7 @@ describe('the question with unsent review answers', () => {
     expect(signOutQuestion(0, 'offline', { answers: 1, comments: 0 })).toEqual({
       title: 'Sign out and lose 1 answer?',
       lose: '1 answer from Review is not sent yet. If you sign out now, you lose it.',
-      keep: 'To keep it, press Cancel, connect to the internet, go back to Review and send it. Do not close or reload the app first.',
+      keep: 'To keep it, press Cancel. Do not close or reload the app. Connect to the internet. Then press Sign out again. The app tries to send it first.',
       confirm: 'Sign out and lose it',
     });
   });
@@ -67,11 +67,20 @@ describe('the question with unsent review answers', () => {
   it('names both the changes of the lessons and the answers', () => {
     const both = signOutQuestion(1, 'signIn', { answers: 1, comments: 0 });
     expect(both.title).toBe('Sign out and lose changes?');
-    expect(both.lose).toContain('1 change on this device is not synced yet.');
-    expect(both.lose).toContain('1 answer from Review is not sent yet.');
-    expect(both.keep).toContain(
-      'For Review: To keep it, press Cancel, go back to Review and sign in again.',
+    expect(both.lose).toBe(
+      '1 change on this device is not synced yet. 1 answer from Review is not sent yet. If you sign out now, you lose them.',
+    );
+    expect(both.keep).toBe(
+      'To keep them, press Cancel. Do not close or reload the app. Connect to the internet and sign in again. The app then sends them. Sign out after that.',
     );
     expect(both.confirm).toBe('Sign out and lose them');
+  });
+
+  it('says that the new version loses what Review did not send', () => {
+    const both = signOutQuestion(null, 'update', { answers: 0, comments: 2 });
+    expect(both.lose).toBe(
+      'We could not check for changes that are not synced. 2 comments from Review are not sent yet. If you sign out now, you lose them.',
+    );
+    expect(both.keep).toContain('That loses what Review did not send.');
   });
 });

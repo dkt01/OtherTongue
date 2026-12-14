@@ -12,7 +12,7 @@
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { AnswerBody, AnswerKind, CommentBody } from '../api/client';
 import { errorCode, TIMEOUT_MS, type Answer } from '../auth/api';
-import type { HeldReview, Unsent } from '../auth/review-unsent';
+import { unsentCount, type HeldReview, type Unsent } from '../auth/review-unsent';
 import { UpdateNeededError } from '../pwa/update-needed.svelte';
 import { checkText, type TextProblem } from './text-rules';
 
@@ -99,6 +99,8 @@ type Settled = {
 
 /** Wait after a `429` with no `Retry-After`: one window of the limit (section 2.9). */
 const RETRY_AFTER_S = 60;
+/** The longest wait that a `Retry-After` can ask for. */
+const MAX_RETRY_AFTER_S = 3600;
 
 const CLIENT_FAULTS = new Set([
   'bad_origin',
@@ -179,9 +181,11 @@ export function createOutbox(deps: OutboxDeps) {
     const count = unsent();
     const before = lost;
     clear();
-    const answers = count.answers + (before?.answers ?? 0);
-    const comments = count.comments + (before?.comments ?? 0);
-    lost = answers || comments ? { answers, comments } : null;
+    const sum = {
+      answers: count.answers + (before?.answers ?? 0),
+      comments: count.comments + (before?.comments ?? 0),
+    };
+    lost = unsentCount(sum) ? sum : null;
   }
 
   function dispatch(entry: Entry) {
@@ -303,7 +307,8 @@ export function createOutbox(deps: OutboxDeps) {
     }
     if (status === 429) {
       fail(entry, 'rateLimited');
-      const seconds = Number(response!.headers.get('Retry-After')) || RETRY_AFTER_S;
+      const asked = Number(response!.headers.get('Retry-After')) || RETRY_AFTER_S;
+      const seconds = Math.min(Math.max(asked, 1), MAX_RETRY_AFTER_S);
       clearTimeout(rateTimer);
       rateTimer = setTimeout(() => {
         rateTimer = undefined;
@@ -323,7 +328,7 @@ export function createOutbox(deps: OutboxDeps) {
     drop(entry, typeof code === 'string' ? code : 'unknown');
   }
 
-  /** The Undo of a held answer goes, so the client sends it. */
+  /** Ends the Undo of each held answer, except in the chain `keep`, so that the answer goes. */
   function release(keep?: string) {
     for (const entry of entries) {
       if (entry.status !== 'held' || entry.chain === keep) continue;
@@ -483,7 +488,12 @@ export function createOutbox(deps: OutboxDeps) {
     }
   }
 
-  const held: HeldReview = { sendAll, seeUser, clear };
+  const held: Omit<HeldReview, 'unsent'> = {
+    sendAll,
+    seeUser,
+    resume: () => requeue('signIn'),
+    clear,
+  };
 
   return {
     ...held,
@@ -502,10 +512,14 @@ export function createOutbox(deps: OutboxDeps) {
       terms = false;
       requeue('terms');
     },
-    /** The items of the assignment were read again, so their answers are newer than these. */
+    /**
+     * The items of the assignment were read again, so their answers are newer than the sent
+     * ones. An entry that was refused stays: its card and its field still show it.
+     */
     forgetSettled(assignmentId: string) {
       for (const [id, last] of settled) {
-        if (last.body.assignment_id === assignmentId) settled.delete(id);
+        const sent = last.state.state === 'sent';
+        if (sent && last.body.assignment_id === assignmentId) settled.delete(id);
       }
     },
     subscribe(listener: (event: OutboxEvent) => void): () => void {

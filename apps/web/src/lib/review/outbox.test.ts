@@ -402,6 +402,33 @@ describe('an error', () => {
   });
 
   it.each([
+    ['0', 60],
+    ['-5', 1],
+    ['999999', 3600],
+  ])('waits a bounded time for a Retry-After of %s', async (header, seconds) => {
+    vi.useFakeTimers();
+    const { outbox, stub } = setup();
+    stub.replies.push(refusal(429, 'rate_limited', { 'Retry-After': header }));
+    outbox.answer(draft());
+    await vi.advanceTimersByTimeAsync(seconds * 1000 - 1);
+    expect(stub.sent).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(stub.sent).toHaveLength(2);
+  });
+
+  it('sends what waited for a sign-in when the session is back', async () => {
+    const { outbox, stub } = setup();
+    stub.session = null;
+    stub.replies.push(refusal(401, 'unauthenticated'));
+    outbox.answer(draft());
+    await settle();
+    outbox.resume();
+    await settle();
+    expect(keys(stub.sent)).toEqual(['key-1', 'key-1']);
+    expect(state(outbox)).toMatchObject({ state: 'sent' });
+  });
+
+  it.each([
     ['the server refusal', refusal(400, 'update_required')],
     ['a later call', { error: new UpdateNeededError() }],
   ])('stops the loop at %s, and keeps the entries', async (_, answer) => {
@@ -491,6 +518,18 @@ describe('a comment', () => {
     ]);
     outbox.forgetSettled('a1');
     expect(outbox.comments('a1', 'i1')).toEqual([]);
+  });
+
+  it('keeps a refused one when the items are read again', async () => {
+    const { outbox, stub } = setup();
+    stub.replies.push(saved(), refusal(409, 'comment_limit'));
+    outbox.comment(comment);
+    outbox.comment({ ...comment, text: 'second' });
+    await settle();
+    outbox.forgetSettled('a1');
+    expect(outbox.comments('a1', 'i1').map((c) => [c.state, c.body.text])).toEqual([
+      ['notSent', 'second'],
+    ]);
   });
 
   it('is not made from an empty text', () => {

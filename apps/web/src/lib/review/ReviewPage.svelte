@@ -6,7 +6,7 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { getAuth } from '../auth/auth.svelte';
-  import { unsentText } from '../auth/review-unsent';
+  import { unsentCount, unsentText } from '../auth/review-unsent';
   import { REVIEW_PATH } from '../path/routes';
   import { updateNeeded } from '../pwa/update-needed.svelte';
   import Blocks from './Blocks.svelte';
@@ -52,7 +52,7 @@
   const queue = $derived(view?.kind === 'notice' || view?.kind === 'ready' ? view.queue : null);
   const privacy = $derived(queue !== null && hash === PRIVACY_HASH);
   const title = $derived(privacy ? PRIVACY_LINK : TITLES[view?.kind ?? 'loading']);
-  const unsent = $derived(outbox.unsent);
+  const unsent = $derived(unsentCount(outbox.unsent));
 
   $effect(() => {
     document.title = `${title} - Other Tongue`;
@@ -60,6 +60,19 @@
 
   function arrive(node: HTMLElement) {
     if (moved) node.focus();
+  }
+
+  /** True after a queue that said "accepted" let refused answers go again. */
+  let resent = false;
+
+  /**
+   * The queue says that the terms are accepted, maybe in another tab, so the answers that waited
+   * go. Once after a refusal: the two routes must not repeat each other with no end.
+   */
+  function termsAreAccepted(afterRefusal: boolean) {
+    if (afterRefusal && resent) return;
+    resent = afterRefusal;
+    outbox.termsAccepted();
   }
 
   async function load() {
@@ -71,6 +84,7 @@
     if (next.kind === 'signIn') await auth.refresh();
     busy = false;
     view = next.kind === 'signIn' ? { kind: 'error' } : next;
+    if (next.kind === 'ready') termsAreAccepted(false);
   }
 
   /** Reads the queue again after a send. A failure keeps the page as it is. */
@@ -82,7 +96,10 @@
       if (view?.kind !== 'notice') agreed = false;
       moved = true;
       view = { ...next, changed: next.changed || termsRefused };
-    } else if (next.kind !== 'offline' && next.kind !== 'error') view = next;
+    } else if (next.kind !== 'offline' && next.kind !== 'error') {
+      view = next;
+      if (next.kind === 'ready') termsAreAccepted(termsRefused);
+    }
   }
 
   function retry() {
@@ -166,22 +183,22 @@
   {#if outbox.lost}
     <div class="notice">
       <p role="alert">
-        Another account signed in on this device. {unsentText(outbox.lost)} of the account before
-        {outbox.lost.answers + outbox.lost.comments === 1 ? 'was' : 'were'} not sent.
+        Another account signed in on this device. {unsentText(outbox.lost)} from the earlier account
+        {unsentCount(outbox.lost) === 1 ? 'was' : 'were'} not sent.
       </p>
       <button type="button" class="button" onclick={dismissLost}>Close</button>
     </div>
   {/if}
-  {#if updateNeeded.active && unsent.answers + unsent.comments > 0}
-    <p class="notice">
-      {unsentText(unsent)}
-      {unsent.answers + unsent.comments === 1 ? 'is' : 'are'} not sent. The update loses {unsent.answers +
-        unsent.comments ===
-      1
-        ? 'it'
-        : 'them'}.
-    </p>
-  {/if}
+  <!-- Always in the page, so that a screen reader says the text when it comes. -->
+  <div role="alert">
+    {#if updateNeeded.active && unsent > 0}
+      <p class="notice">
+        {unsentText(outbox.unsent)}
+        {unsent === 1 ? 'is' : 'are'} not sent. Loading the new version of the app loses
+        {unsent === 1 ? 'it' : 'them'}.
+      </p>
+    {/if}
+  </div>
   {#if privacy && queue}
     <p>
       <button type="button" class="button" onclick={closePrivacy}>Back</button>
