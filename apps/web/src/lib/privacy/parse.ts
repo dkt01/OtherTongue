@@ -26,9 +26,6 @@ export interface PrivacyNote {
 export const NO_CONTACT_ADDRESS =
   'The contact address is not available now. Ask the person who sent you the invite.';
 
-/** A placeholder that the app shows as the note writes it, until the human fills it. */
-const AS_WRITTEN = '[off-site backup location and region]';
-
 const START = '<!-- screen-text:start -->';
 const END = '<!-- screen-text:end -->';
 
@@ -55,7 +52,7 @@ function inline(text: string): Inline[] {
   const parts = filled.split('**');
   if (parts.length % 2 === 0) unknown(text);
   return parts.flatMap((part, i): Inline[] => {
-    if (UNKNOWN_INLINE.test(part.replaceAll(AS_WRITTEN, ''))) unknown(text);
+    if (UNKNOWN_INLINE.test(part)) unknown(text);
     if (i % 2 === 0) return part ? [part] : [];
     if (!part || part !== part.trim()) unknown(text);
     return [{ strong: part }];
