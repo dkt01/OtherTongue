@@ -1,0 +1,204 @@
+# Alpha 1 privacy note for learners
+
+- **Bead:** OtherTongue-6l7.162.2 (milestone OtherTongue-6l7.162, Alpha 1)
+- **Author:** legal-privacy agent
+- **Status:** Draft. The human approves the text when the human merges it. A lawyer checks it before gate G6 (see [Lawyer check](#lawyer-check-before-g6)).
+- **Decision:** human, 2026-12-13, bead OtherTongue-6l7.162.1: "Short note, 18+ (Recommended)". A short note for Alpha 1 learners, linked at sign-up. Alpha 1 invites go only to adults (18 or older).
+- **Policy:** [ADR-0004](../adr/0004-authentication-and-sessions.md) (accounts, D5 email provider, D8 18-month deletion), [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, device storage, sign-out, account deletion), [ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md) (proxy log, 14 days), [ADR-0005](../adr/0005-hosting-deployment-and-tls.md) section 5 (backups). Details: [auth spec](../specs/auth.md), [sync spec](../specs/sync.md), [progress spec](../specs/progress.md).
+- **Sibling text:** [reviewer notice](reviewer-notice.md). A reviewer who also learns reads both. The two texts use the same retention times, provider, complaint routes and "Who is responsible" wording. They differ on some facts about what is kept (open point H7). This note calls the reviewer notice's "Proxy log" the "Request log".
+
+> **Not legal advice.** The legal-privacy agent wrote this text. It is not a lawyer. A lawyer must check it before gate G6.
+
+## How the app uses this file
+
+Bead OtherTongue-6l7.162.3 links this note from the sign-up screen and shows it in the app.
+
+- **Screen text** is everything between the comment `screen-text:start` and the comment `screen-text:end`. Nothing else in this file is screen text. The screen text has no bead ids, no ADR links and no file paths.
+- **Stable path:** `docs/legal/alpha-1-privacy-note.md`. Do not move or rename this file. The sign-up link bead uses this path.
+- Keep the Markdown structure. Show each list as a list and each item as a list item, also in nested lists. The title "Your data in Alpha 1" is the page heading (h1). Each `###` heading is one level below it (h2). Keep the order of the sections.
+- The note is a notice only. It has no tick box and no terms version. The user does not accept it.
+- **Placeholders.** Fill each placeholder in square brackets before Alpha 1 opens:
+  - `[contact address]`: the server reads it from configuration. It is not in this file or in the release. The page is readable before sign-in, so the address must be available without a session. Today only `OT_REVIEWER_CONTACT_EMAIL` exists, for the review portal. Bead OtherTongue-6l7.162.3 must choose how the page gets the address (see open point H1). If the page cannot get the address, it shows this text in its place: "The contact address is not available now. Ask the person who sent you the invite." Alpha 1 must not open in that state.
+  - `[off-site backup location and region]`: the human has not decided it yet (bead OtherTongue-fx8t.41, item 3). The reviewer notice has the same placeholder. Fill both with the same words. Do not put home-network detail in a committed file.
+- The strings are English. A Telugu version needs a native speaker check. Do not machine-translate it.
+- The general privacy policy for all users (gate G6) must include each point of this note.
+
+<!-- screen-text:start -->
+
+## Your data in Alpha 1
+
+Alpha 1 is a small test of the Other Tongue app. It is by invitation only. This note tells you what data we keep about you and why. It also says how long we keep it and what you can ask us to do.
+
+### In short
+
+- Alpha 1 is only for people who are 18 or older.
+- We keep your account, your study progress and records that keep the service safe.
+- We do not sell your data, and we show no advertisements.
+- Problem reports are public. Do not write personal data in them.
+- You can ask for a copy or a deletion. Some logs and backups stay for a time.
+
+### Who is responsible
+
+The Other Tongue project runs the app. The admin of the project handles your requests. Write to the contact address shown on this page to ask for a copy or a deletion.
+
+Contact address: [contact address]
+
+### Adults only
+
+Alpha 1 is for adults. We send invites only to people who are 18 years old or older. Do not create an account if you are under 18.
+
+### What our server keeps
+
+- **Account:**
+  - your user name
+  - a scrambled form of your password (never the password itself)
+  - your email address, if you gave one
+  - a new email address that waits for your confirmation
+  - scrambled forms of your recovery codes
+  - the time you made the account, and the time of your last sign-in
+- **Invite:** which invite you used, and when.
+- **Progress:** the app records your study as small events.
+  - An event can say that you started, finished or reset a lesson.
+  - It can say how you answered a quiz question: right, with a hint, or wrong.
+  - It can say that you are done with the first tour, or that a new feature opened for you.
+  - An event can name the lesson or the word, and the type of question.
+  - Each event holds the time on your device, a random code for your device and the time our server got it.
+  - Events hold no text that you type.
+- **Sessions:** a sign-in session in a cookie. The server keeps when the session started, when you last used it, and how you signed in. The cookie has no tracking use.
+- **Device cookie:** a cookie that marks a device where you signed in. It helps us protect your account from attacks on sign-in. It lasts 30 days.
+- **Email links:** one-time links in the emails that we send you. The server keeps a scrambled form of each link and the address it went to.
+- **Security log:** a list in our database of sign-in and account events, for the safety of the service. For example: a failed sign-in or a password reset. Each entry holds your user ID (a random code, not your name), the event and the time. It holds no IP address.
+- **Program log:** the technical log of our app. It records the same events, and a line when we send you an email. A line holds your user ID, the event and the time. It holds no user name, email address or password.
+- **Database log:** the technical log of errors in our database. Some error lines hold a user name, an email address or your user ID. For example, someone signs up with a user name that is already in use. The log can then hold that name.
+- **Problem reports:** if you send a problem report, it holds the text that you write and the type of problem. It also holds the app version and the screen or lesson that you were on. We do not add your user name or email address to it.
+- **Request log:** a log of the requests to our web server. It holds details such as the IP address, the time, the page requested and your browser. It holds no request body and no cookie.
+- **Backups:** we make an encrypted copy of the database each day.
+
+We keep no analytics and no advertising data. We do not sell your data. We do not show advertisements.
+
+### What the app keeps on your device
+
+- Your progress, your user name, your personal settings and a random code for your device.
+- Changes that the app has not sent to our server yet.
+- Settings that every user of the device shares: the keyboard choices and the color choice.
+- Lessons, audio and fonts that the app downloaded. They hold no personal data.
+- The two cookies above.
+
+When you sign out, the app deletes your progress, your settings and your user name from the device. The shared settings, lessons, audio and fonts stay.
+
+**Changes that are not sent to our server yet are lost when you sign out.** The app asks you first. You can cancel and sign out later, after the app sends them.
+
+Your session can also end when you did not sign out. Then your data stays on the device. If another person signs in on it, the app keeps only your unsent changes and your device code. The app sends those changes when you sign in again.
+
+Progress from before you had an account does not move to your account. Your progress can also reset during the alpha, while we build the app.
+
+### Why, and on what basis
+
+- **To give you the app that you asked for.** Account, invite, progress, sessions, device cookie and emails. Basis: needed to give the service you asked for.
+- **To keep the service safe.** Device cookie, security log, program log, database log, request log and backups. Basis: security of the service.
+- **To fix problems in the app.** Problem reports. Basis: you choose to send a report.
+
+### Where it goes
+
+- Account emails (address confirmation, password reset, security notices and warnings) go through the email provider of the project (Zoho ZeptoMail, US data centre). The provider sees your email address and the text of the message. It does not see your progress.
+- Problem reports go to GitHub, a website where the project keeps its code and its list of problems. The list is public, so anyone can read your report. Other people can copy it, and we cannot delete their copies. Do not write personal data in a report. For example, do not write your name, your address, a phone number or another person's name.
+- Our encrypted backups are kept at [off-site backup location and region].
+- The data can be stored and processed outside India.
+- Do you also check Telugu content for us in the review portal? Then read the page "How we keep your data" in the portal. It covers your answers there.
+
+### How long it is kept
+
+- **Account and progress:** until you ask us to delete them, or 18 months after your last sign-in. Each sign-in starts the 18 months again. If you gave a verified email address, we send warning emails first: 30 days before, 7 days before and on the day.
+- **Invite use:** as long as the account.
+- **Sessions:** a session ends after 30 days with no use. It always ends 90 days after you sign in.
+- **Device cookie:** 30 days.
+- **Email links:** 30 minutes.
+- **Security log:** 90 days. If the admin deletes your account, each entry still stays for its 90 days. It then has no link to you.
+- **Program log and database log:** there is no fixed time. The oldest lines are deleted when a log reaches its size limit. A line can stay after the admin deletes your account.
+- **Problem reports:** until the project deletes them. You can ask the admin to delete a report. Copies that other people made can stay.
+- **Request log:** at most 14 days.
+- **Backups:** at most 183 days, but if the daily copy stops, the newest copy stays until a newer one exists. Deleted data stays in backups until the system deletes the copies that hold it.
+- **Data on your device:** until you sign out, or until you or your browser clear the data of the app. Unsent changes that stay after another person signs in wait for you.
+
+### Your rights
+
+To use a right, ask the admin. The admin does the work by hand and answers within 30 days.
+
+- **See:** the app shows your progress. Ask the admin for the rest of your data.
+- **Copy:** ask the admin. The admin sends your account data, your progress and the security log entries with your user ID in one file.
+- **Correct:** ask the admin to correct your data.
+- **Delete:** ask the admin. The admin deletes your account and your progress on our server. To delete the copy on a device, sign out on that device. Backups and logs keep some data for the times above.
+- **Complain:** you can tell the admin, and you can complain to a data protection authority. In India this is the Data Protection Board of India. Indian law asks you to tell the admin first. In the EU or the UK, use the authority of your country.
+
+### Changes
+
+If we change this note, this page shows the new text. Read it again from time to time.
+
+<!-- screen-text:end -->
+
+## Sources of each fact
+
+Each fact of the screen text was checked against `origin/main` at `de15bed` (2026-12-13). "Built" means that code at that commit does it.
+
+| Screen fact | Source | Built |
+|---|---|---|
+| Account fields | `apps/api/migrations/20261211134103_users_and_invites.up.sql`, `..._recovery_codes.up.sql`; [auth spec](../specs/auth.md) sections 4.1, 4.3 | Yes |
+| Invite use | `invites.used_at`, `invites.used_by` (same migration) | Yes |
+| Progress event fields | `..._user_events.up.sql`; [sync spec](../specs/sync.md) section 2; [progress spec](../specs/progress.md) section 1 (rule 2, no free text) and section 2 (also `onboarding.done` and `feature.unlocked`) | Device log: yes. Server: see "Not built yet", items 1 and 2 |
+| Session fields; no browser summary | `..._sessions.up.sql`; [auth spec](../specs/auth.md) section 4.2 and question S3 | Yes |
+| Device cookie, 30 days, sign-in protection | [auth spec](../specs/auth.md) sections 4.2, 7.1; `apps/api/src/auth/rate_limits.rs` (known-device cap) | Yes |
+| Email links, 30 minutes, address kept | `..._email_tokens.up.sql`; [auth spec](../specs/auth.md) sections 4.4, 4.5 | Yes |
+| Security log fields, no IP, 90 days, link removed on deletion | `..._security_events.up.sql`; `apps/api/src/auth/session.rs` (cleanup); [auth spec](../specs/auth.md) sections 4.5, 4.6, 9 | Yes |
+| Program log: user ID, event, mail lines, size limit | `apps/api/src/auth/security_log.rs`, `apps/api/src/mail/mod.rs`; `infra/compose.yaml` (`json-file`, 10 MB x 5) | Yes |
+| Database log: user name or email in error lines, size limit | `apps/api/src/auth/users.rs` (unique constraints `users_username_canonical_key`, `users_username_skeleton_key`, `users_email_key`; PostgreSQL default error logging writes the key value); `infra/compose.yaml` (postgres, `json-file`, 10 MB x 5). Bead OtherTongue-0jgz | Yes |
+| Problem reports are public | [plan.md](../plan.md), stack table, row "Error reports" (GitHub Issues); the repository is public. The API is not built (see "Not built yet", item 6) | No |
+| Request log (proxy log), 14 days | [ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md), row "Access log" | Front proxy; outside this repository |
+| Backups: daily, encrypted, 183 days, newest kept | `infra/backup/backup.sh`; [deploy.md](../deploy.md), "Choose the off-site copy" | Yes (the off-site copy is an operator step) |
+| No analytics, no advertising | `apps/web/src` has no analytics or advertising code. Later telemetry is anonymous ([plan.md](../plan.md), stack table, row "Telemetry") | Yes |
+| Device storage and sign-out | [ADR-0002](../adr/0002-offline-storage-and-sync.md) "Local databases" and "Shared devices and sign-out"; `apps/web/src/lib/auth/user-data.ts` (`keepOnlyUnsent`, `removeUser`) | Yes |
+| Alpha 0 progress does not move; progress can reset | [progress spec](../specs/progress.md) section 10 (human, 2026-12-09) | No move code exists, so true. The delete of `ot-user-local` is not built (bead OtherTongue-uei.47) |
+| Zoho ZeptoMail, US data centre | [ADR-0004](../adr/0004-authentication-and-sessions.md) D5 | Yes |
+| 18 months; each sign-in restarts it; warnings 30 days, 7 days, on the day | [ADR-0004](../adr/0004-authentication-and-sessions.md) D8 and section 9 (sign-in is the only activity); `apps/web/src/lib/path/Home.svelte` shows the same rule | No. See "Not built yet", item 3 |
+| 18+ invites only | Human, 2026-12-13, bead OtherTongue-6l7.162.1. The operator rule goes in [deploy.md](../deploy.md) with bead OtherTongue-uei.59 | Process, not code |
+| In India, tell the admin first | Digital Personal Data Protection Act 2023, section 13(3); [commentary on section 13](https://www.dpdpa.com/dpdpa2023/chapter-3/section13.html) (read as a search result, 2026-12-13, not the Gazette text). The lawyer check covers it (point L3) | Law, not code |
+| 30-day answer time | Reviewer notice, open point 2 (reviewers). For learners: open point H2 | Process |
+
+## Not built yet
+
+These facts are true at Alpha 1 only when the named bead is done. The milestone bead OtherTongue-6l7.162 lists which beads must close before Alpha 1 opens. The text is worded so that it is not false before then.
+
+1. **Progress sync to the server.** The app has no sync loop (bead OtherTongue-uei.47). The server accepts no event type: `EVENT_TYPES` in `apps/api/src/sync/mod.rs` is empty (bead OtherTongue-6l7.65 for `lesson.*`, bead OtherTongue-1k8 for `srs.reviewed`, bead OtherTongue-m2z for `onboarding.done` and `feature.unlocked`). Both beads uei.47 and 6l7.65 block the milestone. Until then, progress stays on the device.
+2. **Server rejects free text in events.** The progress spec forbids it (section 1, rule 2, and the schemas of section 2). The server checks come with beads OtherTongue-6l7.65 and OtherTongue-1k8.
+3. **18-month deletion and the warning emails.** No job deletes inactive accounts, and no warning email exists (bead OtherTongue-uei.26, not in the milestone). The first Alpha 1 account reaches 17 months (the first warning) in about mid-2028. Bead uei.26 must ship before then. Until then the text states a rule, which is true as long as no account reaches the limit.
+4. **Account deletion on request.** No route and no admin command deletes an account. The admin deletes it by hand in the database (`DELETE FROM users`, which cascades to sessions, devices, tokens, recovery codes, roles and events, and sets `security_events.user_id` and `invites.used_by` to null). The tombstone and the `410 account_deleted` answer of ADR-0002 are not built (bead OtherTongue-uei.26). So a device of a deleted user keeps its copy until sign-out. The text says "sign out on that device" for this reason.
+5. **Copy of your data.** No export exists (bead OtherTongue-0qc, not in the milestone). The admin makes the file by hand from `users`, `invites`, `user_events` and `security_events`. Bead OtherTongue-0qc must include the security log entries (its notes say so).
+6. **Problem reports.** Not built and not specified. The spec is bead OtherTongue-6l7.28, the API is bead OtherTongue-6l7.79, the form is bead OtherTongue-6l7.80 (in the milestone). The screen text uses the fields of bead 6l7.28 (a text, a category, the app version, the screen or lesson ID). The report has free text. The text says "if you send", so it is not false before the feature exists. The spec must keep the promises of this note: no user name or email address in the report, and a warning not to write personal data. If the spec adds a field, it updates this note in the same PR.
+7. **Program log and database log retention.** Both logs rotate by size, not by age (bead OtherTongue-uei.77 for the program log). The text states this. If a bead sets a fixed period, it updates this note and the reviewer notice.
+8. **Contact address on this page.** No learner route gives the contact address (open point H1).
+
+## Open points for the human
+
+1. **H1, contact address for learners.** The page is readable before sign-in. Choose one: reuse the reviewer contact address with a public route, or add a learner contact setting. Bead OtherTongue-6l7.162.3 builds the chosen way.
+2. **H2, answer time.** The reviewer notice says the admin answers within 30 days (reviewer notice, open point 2). This note uses the same 30 days for learners. Confirm it.
+3. **H3, problem report retention.** The text says "until the project deletes them". A fixed period (for example: delete or edit the report text when the issue closes) is a policy choice. Decide it with bead OtherTongue-6l7.28.
+4. **H4, off-site backup location and region.** Still open (bead OtherTongue-fx8t.41, item 3). This note keeps the same placeholder as the reviewer notice. Fill both before Alpha 1 opens.
+5. **H5, log retention.** The program log and the database log have no fixed time. Decide with bead OtherTongue-uei.77. Bead OtherTongue-0jgz removes user names and email addresses from the database log. When it is done, it makes the "Database log" text simpler.
+6. **H6, security log of 90 days for all users.** Bead OtherTongue-e6ej asks the human to confirm 90 days for all users. This note states 90 days, as the code does.
+7. **H7, reviewer notice.** It says that a session holds a summary of the browser, and it calls the email links "codes". It has no row for the program log or the database log. Bead OtherTongue-ff8t fixes it.
+
+## Lawyer check before G6
+
+The legal-privacy agent is not a lawyer. These points are open. The reviewer notice has points L1 to L7. Points L3 (DPDP Act), L4 (GDPR and UK GDPR), L6 (data leaves India) and L7 (age 18) also apply to this note. New points:
+
+| # | Question | Why it matters |
+|---|---|---|
+| A1 | "The Other Tongue project" is not a legal person. Who is the data fiduciary (DPDP Act) or controller (GDPR)? | A notice must name who is responsible. The reviewer notice uses the same words (its open point 1). |
+| A2 | Is "needed to give the service you asked for" a valid basis under the DPDP Act section 7 ("certain legitimate uses"), or is consent with a notice needed? | The DPDP Act has fewer bases than GDPR. Under the DPDP Rules 2025, Rule 3 (notice) applies from 13 May 2027. |
+| A3 | Problem reports go to GitHub (US) and are public. Is a notice enough for the transfer and for publication? | Free text can hold personal data even with the warning. Other people can keep copies. |
+| A4 | Is "no fixed time" for the program log and the database log acceptable? | GDPR Article 13(2)(a) asks for the period, or the criteria for it. |
+| A5 | Does the progress log (study history) count as profiling? | We use it only to schedule reviews on the device. No automated decision affects the user. |
+| A6 | Is a new text on the page enough notice of a change? | The app has no way to tell every user. An email address is optional. A change of purpose can need new notice or consent. |
+
+## Gate G6
+
+The general privacy policy for all users comes later. No open bead owns it yet (bead OtherTongue-e6ej covers its security log section). [plan.md](../plan.md) puts "privacy policy & terms final" in Phase 5, before gate G5; the reviewer notice says gate G6. That policy must include every point of this note and of the reviewer notice. Then this note can point to it, or be removed.
