@@ -1,6 +1,6 @@
 # Operations
 
-This guide is a stub. It has only upgrade notes, notes on database migrations, the database backup part, the audio mirror part and the rate limit alerts. Bead OtherTongue-tqm.1 writes the full runbook.
+This guide is a stub. It has only upgrade notes, notes on database migrations, the database backup part, the audio mirror part, the review data purge and the rate limit alerts. Bead OtherTongue-tqm.1 writes the full runbook.
 
 ## Upgrade notes
 
@@ -140,6 +140,10 @@ Bead OtherTongue-tqm.1 adds these parts:
 
 - A restore into the live database after a loss. Before the restore, it must check that the dump is authentic. After the restore, it must delete again the accounts that the restore brings back.
 - The full restore drill (gate G6).
+
+## Review data purge
+
+The review portal deletes old data only when the admin runs a command. Run it each day. [Recurring review purge](deploy.md#recurring-review-purge) gives the owners, the checks and the steps for a missed or failed run.
 
 ## Audio mirror
 

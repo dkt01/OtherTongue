@@ -795,7 +795,7 @@ The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full
    (umask 077; docker exec <api container> /usr/local/bin/othertongue-api review export create > <file outside the repository>)
    ```
 
-   The command prints the export ID, the SHA-256 and the number of answers and comments in your terminal. Write down the export ID: it is also the field `export_id` of the file. When there is nothing to export, the command says so and writes nothing to the file. Delete that empty file. After an export, the reviewer can add only a comment to an exported item. If a message says that the export exists but was not printed, release its rows with step 2. Use the export ID in the message. Then export again.
+   The command prints the export ID, the SHA-256 and the number of answers and comments in your terminal. Write down the export ID: it is also the field `export_id` of the file. If the answers are not added to GitHub, delete the file no later than 90 days after collection. Set a private reminder for that day. When there is nothing to export, the command says so and writes nothing to the file. Delete that empty file. After an export, the reviewer can add only a comment to an exported item. If a message says that the export exists but was not printed, release its rows with step 2. Use the export ID in the message. Then export again.
 
 2. If the file is lost or wrong, and you did not apply it, release its rows. The next export takes them again. Delete the old file.
 
@@ -803,13 +803,13 @@ The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full
    docker exec <api container> /usr/local/bin/othertongue-api review export void <export ID>
    ```
 
-3. When the answers PR of an export merges, record the merge date as you read it. The 90 days of its rows start on that date. If you recorded a wrong date, run the command again with the correct date. The date must be from 1 day before the export to 1 day after today (UTC). Then delete the export file. If you do not mark an export applied, `review purge` deletes its rows 90 days after the export ([rule R2](specs/review-portal.md#101-rules)).
+3. When the answers PR of an export merges, record the UTC date of the merge. It is the date part of `gh pr view <number> --json mergedAt`. The 90 days of its rows start on that date. If you recorded a wrong date, run the command again with the correct date. The date must be from 1 day before the export to 1 day after today (UTC). Then delete the export file. If you do not mark an export applied, `review purge` deletes its rows 90 days after the export ([rule R2](specs/review-portal.md#101-rules)).
 
    ```sh
    docker exec <api container> /usr/local/bin/othertongue-api review export applied <export ID> --date <YYYY-MM-DD>
    ```
 
-4. Delete the rows that are past their retention time ([retention rules](specs/review-portal.md#10-retention)). `--dry-run` shows the number of rows of each rule and deletes nothing. No timer runs this command. So rows stay past their retention time until you run it. Run it after each export round. Also run it right before you close a set.
+4. Delete rows due under the [retention rules](specs/review-portal.md#10-retention). Run the [recurring purge procedure](#recurring-review-purge), including after each export round and before you close a set. `--dry-run` shows counts and deletes nothing. It does not replace the deletion run.
 
    ```sh
    docker exec <api container> /usr/local/bin/othertongue-api review purge --dry-run
@@ -823,6 +823,31 @@ The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full
    ```
 
 Exit codes are as for the [reviewer commands](#give-and-remove-the-reviewer-role). Only `review export create` writes to standard output. Each change writes one log line and one row of `review_audit_events`, with no answer text and no account ID.
+
+### Recurring review purge
+
+The admin runs `review purge` by hand. There is no automatic timer.
+
+Do these steps before the first pilot. Do not start the pilot until they are complete.
+
+1. Name a primary operator and a backup. Each must be an admin of the portal, because access to the container gives access to all review data.
+2. Set a daily reminder for each of them.
+3. Make sure that each of them can run the command and gets the reminder.
+4. Record the two owners, the reminder, the first due date and the check results in the private operations record. This record is a local bead or a private document. Do not put names or host details in this repository.
+
+Run the purge each day at the same UTC time. Do this also when no review is active, and after the last set closes. Continue for as long as the database holds review data.
+
+After each run:
+
+1. Check the exit status and the output of the command.
+2. Run `review purge --dry-run`. If it shows due rows, find the cause and run the purge again.
+3. Record the time, the result and the next due time in the private operations record.
+
+A dry run alone is not a purge. The backup checks the record after each due time. If no success is recorded, the backup runs the purge.
+
+If a run is missed or fails, run it as soon as possible. Find and correct the cause. Record the delay and the result. If no run succeeds for 48 hours, tell the person who is responsible for operations. Data can then stay longer than the notice window. Try again each day.
+
+The 90-day rules select a row only when its time has arrived. A voided export record is due on any run. The [reviewer notice](legal/reviewer-notice.md#how-long-it-is-kept) allows up to two days after the 90-day mark. The notice window does not apply to export files on the admin's computer. Delete those files as the row "Export files on the admin's computer" of the notice says.
 
 ## Minimum app build
 
