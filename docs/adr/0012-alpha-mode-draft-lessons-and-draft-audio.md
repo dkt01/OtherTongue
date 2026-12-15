@@ -122,7 +122,7 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 10. **No other skips.** Only a step with an audio facet offers a skip (ADR-0010 section 5, rule 8; AH8). Other quiz steps have no skip (AH7).
 11. This answers the question in ADR-0010 section 6.
 12. **Strict mode.** ADR-0006 D6 rule 4, D9 rule 6 and D12 rule 4 apply with no change. The device voice never speaks a pack item.
-    - [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E6: the device voice never speaks a lesson item in strict mode. It can speak a dictionary item.
+    - [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E6: in strict mode the device voice never speaks on a lesson screen. It can speak a dictionary item, also on the dictionary entry page of a lesson word.
 
 ## 7. Release paths, origin and pack versions
 

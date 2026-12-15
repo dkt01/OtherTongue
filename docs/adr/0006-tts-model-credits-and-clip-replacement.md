@@ -233,6 +233,7 @@ The device voice (`speechSynthesis`) speaks only text that is not in a pack: use
 3. After the first press of the speak button on a device, play a short Telugu word. Ask the learner: "Did you hear Telugu?" Offer three answers as a radio group or as three buttons: "Yes", "No" and "I cannot hear audio". Move focus to the question. After the answer, move focus back to the speak button. Store the answer for that voice (`voiceURI`) in the device settings. A control in the settings lets the learner do the check again.
    - "No": hide the speak button and say why.
    - "I cannot hear audio": hide the speak button. Do not ask again until the learner changes the setting.
+     - [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E1: this answer does not hide dictionary play controls.
 4. Start speech only from a user gesture (iOS needs it).
 5. The speak button has an accessible name that includes the text it speaks (the naming rules in D12 rule 5 apply). For runtime user input, the name is "Speak" plus the input text. The ux-designer sets the rest. In a quiz, D12 rule 5 wins: the name does not include the text, because that would give the answer away.
 6. Pack items never use the device voice, also when they have no clip. The quality of the device voice is not reviewed.

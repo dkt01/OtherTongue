@@ -4,9 +4,9 @@
 - **Date:** 2026-12-15
 - **Deciders:** Project owner (human approver); architect-frontend
 - **Bead:** OtherTongue-a2gs
-- **Decision record:** in the `--design` field of the bead. Accepted by the human's scope answer, 2026-12-14. The skeptic answered on 2026-12-15, and the record applies its changes. The human reviews the no-audio count (section 6) and the open questions (section 7) in the PR of this ADR.
-- **Spec:** none. [docs/specs/dictionary.md](../specs/dictionary.md) section 11.2 gives the dictionary audio rules. The implementing bead changes its rules 1 and 3 (section 9, "Follow-up").
-- **Relation to other ADRs:** This ADR amends rules in [ADR-0006](0006-tts-model-credits-and-clip-replacement.md), [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) and [ADR-0017](0017-render-audio-on-a-local-machine.md). Section 8 lists each rule. Each amended rule gets a one-line pointer. The rule text does not change.
+- **Decision record:** in the `--design` field of the bead. The human's scope answer of 2026-12-14 accepted the record. The skeptic answered on 2026-12-15, and the record applies its changes. This ADR stays Proposed until the human accepts it in its PR. There the human reviews the no-audio count (section 6) and the open questions (section 7).
+- **Spec:** none. [docs/specs/dictionary.md](../specs/dictionary.md) section 11.2 gives the dictionary audio rules. The implementing bead changes its rules 1 and 3 (Consequences, "Follow-up").
+- **Relation to other ADRs:** This ADR amends rules in [ADR-0006](0006-tts-model-credits-and-clip-replacement.md), [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) and [ADR-0017](0017-render-audio-on-a-local-machine.md). Section 8 lists each rule and its change. Each amended rule keeps its text and gets a one-line pointer to its row in section 8.
 
 ## Context
 
@@ -38,13 +38,13 @@ Other forces:
 
 ## Decision
 
-In alpha packs and in strict packs, the device `te` voice can speak a dictionary item (a lexeme, a form or an example) that has no shipped clip. Each such control shows the visible label "Draft audio". Lessons do not change: the device voice speaks a lesson item only in an alpha pack (ADR-0012 section 6).
+The device `te` voice can speak a dictionary item that has no shipped clip. A dictionary item is a lexeme, a form or an example. This holds in alpha packs and in strict packs. Each such control shows the visible label "Draft audio". Lessons do not change: the device voice speaks on a lesson screen only in an alpha pack (ADR-0012 section 6).
 
 | # | Decision | Section |
 |---|---|---|
 | D1 | The device voice speaks the NFC `script` of a dictionary item with no shipped clip, in both modes. A shipped `approved` clip always wins. | 1 |
 | D2 | Each device-voice control shows "Draft audio", as visible text and in its accessible description. | 2 |
-| D3 | With no `te` voice, or a stored answer "No" or "I cannot hear audio", the item shows the no-audio text. | 3 |
+| D3 | With no `te` voice, or a stored answer "No" for the picked voice, the item shows the no-audio text. This is the lesson test (`usableVoice`). | 3 |
 | D4 | Failure shows "Audio is not available on this device". The app stores nothing about the source that played. | 4 |
 | D5 | A later approved clip replaces the device voice with no migration. | 5 |
 | D6 | The pack build prints two no-audio lines. The 5 % limit applies to the lesson line only. | 6 |
@@ -56,33 +56,34 @@ In alpha packs and in strict packs, the device `te` voice can speak a dictionary
 2. **Which items.** A lexeme, each form and each example of the entry page (dictionary.md section 11.2, rule 1). An akshara lexeme is not a dictionary entry (dictionary.md section 2, rule 2), so this ADR does not apply to it.
 3. **Clip first.** A shipped `approved` clip always wins over the device voice. The device voice speaks an item only if the item has no shipped clip in the installed pack.
 4. **Text.** The voice speaks the `script` of the item, in NFC. It never speaks `ttsText`. That field is a hint for the build-time model ([ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D5 step 4), not for a device voice.
-5. **ADR-0006 D9 rules 1 to 5 apply with no change.** A `te` voice only. Never a voice of another language. The "Did you hear Telugu?" check, with one stored answer for each `voiceURI`. The dictionary and the lessons share this answer. Speech starts only from a user gesture. The control name follows D12 rule 5.
+5. **ADR-0006 D9 rules 1 to 5 apply.** One exception: the answer "I cannot hear audio" does not hide dictionary controls (section 3, rule 4). A `te` voice only. Never a voice of another language. The "Did you hear Telugu?" check, with one stored answer for each `voiceURI`. The dictionary and the lessons share this answer. Speech starts only from a user gesture. The control name follows D12 rule 5.
 6. **One voice pick.** The dictionary uses the voice pick of the speech module of bead OtherTongue-6l7.158 (`apps/web/src/lib/player/voice.ts`). That pick already ranks a voice on the device first (`localService`). The dictionary has no pick of its own. So the voice that speaks is the voice of the stored check answer.
 7. **Language module.** The voice language tag (`te`) belongs to the language, not to the dictionary. The dictionary adds no language code of its own. Today the tag is in `voice.ts`. The bead that adds a second language moves it into the per-language module.
-8. **Control behavior.** ADR-0012 section 6, rule 3 applies. A press starts speech. A second press stops it. A press on another play control stops the first one. Speech stops when the learner leaves the entry page. The slow toggle of ADR-0006 D12 rule 6 sets the speech rate to 0.75.
+8. **Control behavior.** ADR-0012 section 6, rule 3 applies. A press starts speech. A second press stops it. Speech stops when the learner leaves the entry page. The slow toggle of ADR-0006 D12 rule 6 sets the speech rate to 0.75. A dictionary addition: one entry page has many play controls, so a press on another play control stops the first one.
+9. **Control state.** The control name does not change while it speaks. The control has `aria-pressed="true"` while it speaks and `aria-pressed="false"` when it is still. The icon also changes, as in a lesson. A "Stop" name is not used.
 
 ## 2. The "Draft audio" label
 
 1. **Text.** The text is exactly "Draft audio", as in ADR-0012 section 5, rule 5. The text is the same in alpha packs and in strict packs (DH4).
 2. **On each control.** The label is visible text next to each device-voice play control. It is also in the accessible description of that control (for example with `aria-describedby`).
 3. **Why each control.** One entry page can mix clips ("synthetic voice", ADR-0006 D10 rule 6) and the device voice. So one label for the page cannot tell which control uses which source. This is different from a lesson step, which shows the label once (ADR-0012 section 5, rule 6).
-4. **Name.** The control name is visible text: "Play", the `script` in a `lang="te"` span, then the main romanization in parentheses (ADR-0006 D12 rule 5). Example: "Play అమ్మ (amma)". The romanization has `lang="te-Latn"` (dictionary.md section 11).
+4. **Name.** The control name is visible text: "Play", the `script` in a `lang="te"` span, then the main romanization in parentheses (ADR-0006 D12 rule 5). Example: "Play అమ్మ (amma)". The romanization has `lang="te-Latn"` (dictionary.md section 11). The romanization stays visible also for a one-letter lexeme, for example "Play ఆ (aa)". It shows the vowel length that the iOS voice can lose (bead OtherTongue-6l7.199).
 5. **Language.** The label is English. It has no `lang="te"`.
 6. **Not color alone.** The label is not color alone, and not only a tooltip or a `title` attribute (ADR-0006 D10 rule 6). Its text has a contrast of 4.5:1 or more in both themes. It stays visible in forced-colors mode.
 7. **With "Unverified".** An `agent-checked` item shows "Unverified" too (dictionary.md section 11.1). The two labels are separate text. One does not replace the other.
-8. **Silent Mode hint.** The Silent Mode hint of bead OtherTongue-m29i shows next to dictionary device-voice controls too, on the devices where that bead shows it.
+8. **Silent Mode hint.** The Silent Mode hint of bead OtherTongue-m29i shows next to dictionary device-voice controls too, on the devices where that bead shows it. It is visible text in reading order after the control, not only a description or a tooltip.
 
 ## 3. No voice, or a "No" answer
 
 1. If the device has no `te` voice, the item shows the no-audio text (section 7, rule 2). The page shows no play control and no "Draft audio" label for that item.
-2. If the stored answer for the picked voice is "No" or "I cannot hear audio", the item shows the no-audio text too. A control in the settings lets the learner do the check again (ADR-0006 D9 rule 3).
+2. If the stored answer for the picked voice is "No", the item shows the no-audio text too. Rules 1 and 2 are the `usableVoice` test of `apps/web/src/lib/player/voice.ts`, the same test as in lessons (ADR-0012 section 6, rule 7, case 2). A control in the settings lets the learner do the check again (ADR-0006 D9 rule 3). This is also the way back from a mistaken "No".
 3. A shipped clip still plays in these cases. The answer is about the device voice only.
-4. **"Sound steps" is a lesson setting** (ADR-0012 section 6, rule 5). It does not hide dictionary controls.
+4. **"I cannot hear audio" does not hide dictionary controls.** The answer is about the learner, not the voice. In lessons it turns "Sound steps" off (ADR-0012 section 6, rule 6). "Sound steps" is a lesson setting (ADR-0012 section 6, rule 5). It does not hide dictionary controls, whether the learner sets it in the settings, with the lesson header button or with this answer. An entry page needs no sound: the script, the romanization and the meaning are text.
 5. **Accepted gap.** A "No" answer hides the device voice for every dictionary item. The app does not try a second `te` voice. This gap comes from PR #147 (bead OtherTongue-6l7.158). This ADR does not fix it.
 
 ## 4. Failure, offline and storage
 
-1. **Failure.** If the speech module reports `failed` (for example an `error` event, or no start within its time limit), the item shows "Audio is not available on this device" (ADR-0006 D12 rule 7). A polite live region announces it. The region is on the page, empty, before the first play (dictionary.md section 11.2, rule 6). The focus stays on the control.
+1. **Failure.** If the speech module reports `failed` (for example an `error` event, or no start within its time limit), the item shows "Audio is not available on this device" (ADR-0006 D12 rule 7). The text is visible next to the control. It stays until the next press of that control or until the learner leaves the page. A polite live region also announces it. The region is on the page, empty, before the first play (dictionary.md section 11.2, rule 6). Polite, not `role="alert"`: the failure follows the learner's own press, the focus stays on the control, and nothing is lost if the announcement waits.
 2. **Offline.** The dictionary needs no network (dictionary.md section 12). A voice that needs the network fails offline. Rule 1 then applies. The front-end bead tests airplane mode on the Android test phone.
 3. **No new storage.** The app stores nothing about which source played. It adds no event type, no setting and no Dexie table. The only stored data is the existing check answer of ADR-0006 D9 rule 3.
 4. **Source on each render.** The page reads the clip, or its absence, from the installed pack on each render. The label and the source follow from it.
@@ -99,15 +100,17 @@ In alpha packs and in strict packs, the device `te` voice can speak a dictionary
 
 The human confirms this section in the PR of this ADR.
 
+**Effect, for the human.** In v1 no rule gates dictionary audio. A strict release can ship with zero approved clips for the dictionary items that no lesson uses. A lesson word keeps the lesson-line limit (rule 4). The only pressure to review dictionary clips is the printed dictionary line (rule 2) and the "Draft audio" label that learners see.
+
 1. **A device-voice item counts as "no audio".** A dictionary item with no shipped clip counts as an item with no audio, also when the device voice can speak it. Reasons:
    - The build cannot know if a device has a working `te` voice.
-   - Nobody reviews the device voice, so it cannot close a limit on reviewed audio.
-   - If it counted as audio, the limit for the dictionary would be 0 % in every pack. The pressure to review dictionary clips would go.
+   - Nobody reviews the device voice, so it is not reviewed audio.
+   - If it counted as audio, the printed dictionary line would show 0 % in every pack. It would hide the review gap, which is the only pressure that is left.
 2. **Two lines.** The pack build prints the no-audio count in two lines: lesson items and dictionary items. Each line gives the number of items with an audio slot and no shipped clip, and their share. The counts go into the Review Packet of the content PR (ADR-0006 D6 rule 5).
 3. **Which items.** A lesson item is an item that a lesson of the pack uses. A dictionary item is a lexeme, form or example of section 1, rule 2. An item that is in a lesson and in the dictionary counts in each line. The build does not add the two lines together.
 4. **The 5 % limit applies to the lesson line only.** In strict mode, ADR-0006 D6 rule 4 checks the 5 % limit on the lesson line. The rule that every lesson dialogue line has audio stays. Above the limit, the path of D6 rule 4 stays: content fixes first, then the human decides.
-5. **The dictionary line has no limit in v1.** The build prints it. It does not stop the build. The "Draft audio" label shows the gap to the learner. The human can add a dictionary limit later, when there is data. This adds no new number.
-6. **Why not one combined limit.** Dictionary slots (lexemes, forms and examples) far outnumber lesson slots. A combined limit fails every strict release. A real lesson gap then becomes a routine approval.
+5. **The dictionary line has no limit in v1.** The build prints it. It does not stop the build. The learner sees the gap as "Draft audio", or as the no-audio text on a device with no usable voice. The human can add a dictionary limit later, when there is data. This adds no new number.
+6. **Why not one combined limit.** A combined limit mixes the two lines. Dictionary gaps (lexemes, forms and examples) could then fail a strict release that has no lesson gap. The human would approve such gaps as routine, and a real lesson gap would then look like one more routine approval.
 7. **Alpha packs.** ADR-0012 section 2, rule 5 applies: no limit. The build prints both lines.
 
 ## 7. Open questions settled here
@@ -123,17 +126,17 @@ The decision record left three questions to this ADR. Each rule gives the recomm
 
 ## 8. Changes to accepted rules
 
-Each accepted ADR gets a one-line pointer at the rule. The rule text does not change.
+Each amended rule keeps its text and gets a one-line pointer to its row. The row gives the change.
 
 | # | Accepted rule | Change |
 |---|---|---|
-| E1 | ADR-0006 D9, intro and rule 6 | A dictionary item with no shipped clip can use the device voice, in both modes (sections 1 to 5). Other pack items keep rule 6. |
+| E1 | ADR-0006 D9, intro and rules 3 and 6 | A dictionary item with no shipped clip can use the device voice, in both modes (sections 1 to 5). Other pack items keep rule 6. The answer "I cannot hear audio" does not hide dictionary controls (section 3, rule 4). |
 | E2 | ADR-0006 D10 rule 6 | "Draft audio" also shows in strict packs, on dictionary device-voice controls (section 2). |
 | E3 | ADR-0006 D6 rule 4 | A dictionary item with no clip counts as "no audio". The pack build prints two lines. The 5 % limit applies to the lesson line only (section 6). |
 | E4 | ADR-0006 D12 rule 3 | An example with no audio shows "No audio for this example" (section 7, rule 2). |
 | E5 | ADR-0012 section 6, rule 2 | A lesson rule only. The dictionary follows this ADR. |
-| E6 | ADR-0012 section 6, rule 12 | Strict mode: the device voice never speaks a lesson item. It can speak a dictionary item (this ADR). |
-| E7 | ADR-0017 section 5, rule 1, and the paragraph at the end of section 9 | Only `approved` clips ship (no change). The device voice fills dictionary gaps (this ADR). |
+| E6 | ADR-0012 section 6, rule 12 | Strict mode: the device voice never speaks on a lesson screen. It can speak a dictionary item, also the dictionary entry page of a lesson word (this ADR). |
+| E7 | ADR-0017 section 5, rule 1; the paragraph at the end of section 9; "For the human at gate OtherTongue-6l7.170", items 1 and 5; Consequences, Bad | Only `approved` clips ship (no change). The device voice fills dictionary gaps (this ADR). The 5 % limit applies to lesson items only, so the figure of about 95 % approved clips applies to lesson items only (section 6). |
 
 ## Options considered
 
@@ -144,7 +147,7 @@ Each accepted ADR gets a one-line pointer at the rule. The rule text does not ch
 | C. No device voice (ADR-0017 status quo) | Only reviewed audio. | Most items have no audio until review catches up. The human rated the voice "acceptable" (DH1). |
 | D. Lexemes only, no forms and examples | Less sentence-length device speech. | Saves almost no code. Adds a branch for each item kind. The human heard phrases on both phones. |
 | E. Device voice in strict lessons too | Full lesson audio at G3. | Lessons need reviewed audio ([pedagogy](../pedagogy.md) section 8, principle 7; Gate G3). Not asked. |
-| F. A device-voice item counts as audio in D6 rule 4 | Fewer items count as gaps. | Turns the limit off for the dictionary (section 6, rule 1). |
+| F. A device-voice item counts as audio in D6 rule 4 | Fewer items count as gaps. | The printed dictionary line shows 0 % and hides the review gap (section 6, rule 1). With either counting, no rule gates dictionary audio in v1 (section 6, rule 5). |
 | G. A separate, higher limit for the dictionary line | Some pressure on dictionary review. | A new number with no data (section 6, rule 5). |
 | H. A dictionary voice pick that prefers `localService` | Better offline. | `voice.ts` already ranks it first. A second pick could differ from the voice of the stored check answer. Cut by the skeptic. |
 
@@ -154,13 +157,15 @@ Each accepted ADR gets a one-line pointer at the rule. The rule text does not ch
   - A learner can hear most dictionary items in Alpha 1 and after G3.
   - No pack bytes, no new storage, no new event and no new setting.
   - Approved clips replace the device voice item by item, with no migration.
-  - The 5 % limit stays a lesson limit, so G3 needs fewer approved dictionary clips than ADR-0017 "For the human", item 1, assumed.
+  - The 5 % limit stays a lesson limit, so G3 needs no approved clips for items that no lesson uses. ADR-0017 "For the human at gate OtherTongue-6l7.170", item 1, assumed about 95 % of all holders.
 - **Bad:**
   - Release packs play unreviewed audio. The label tells the learner, and "Draft audio" can look unfinished in a release.
+  - In strict mode a lesson word with no approved clip is silent in the lesson, but its dictionary entry page can speak it with the device voice.
+  - A learner who answered "I cannot hear audio" still sees dictionary play controls (section 3, rule 4).
   - On iOS a one-letter lexeme (for example ఆ) can sound wrong (bead OtherTongue-6l7.199).
   - On some iPhones Silent Mode mutes the voice with no error (bead OtherTongue-m29i).
   - Many "Draft audio" descriptions on one entry page add screen reader speech.
-  - The dictionary line has no limit, so dictionary review can lag with no gate.
+  - The dictionary line has no limit, so dictionary review can lag with no gate. A strict release can ship with zero approved clips for the dictionary items that no lesson uses (section 6).
 - **Follow-up** (the `pm` files or changes these beads):
   - Bead OtherTongue-6l7.73 (entry page) or a new bead: the device-voice controls of sections 1 to 5 and the no-audio texts of section 7. It changes dictionary.md section 11.2, rules 1 and 3, and section 14. Tests: Vitest for the source choice, Playwright with the pretend voice (as `device-voice.spec.ts`), offline, keyboard and axe in both themes.
   - Bead OtherTongue-6l7.50 (pack build): the two no-audio lines and the lesson-line limit of section 6.
