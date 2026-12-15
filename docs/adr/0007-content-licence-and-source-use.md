@@ -1,6 +1,6 @@
 # ADR-0007: Content licence and source-use policy
 
-- **Status:** Accepted (2026-12-05). The human accepted this ADR in chat: "I accept that ADR as well." Amended 2026-12-09: section 4 item 5 (Q10, bead OtherTongue-d55; Q11, bead OtherTongue-8cw).
+- **Status:** Accepted (2026-12-05). The human accepted this ADR in chat: "I accept that ADR as well." Amended 2026-12-09: section 4 item 5 (Q10, bead OtherTongue-d55; Q11, bead OtherTongue-8cw). Amended 2026-12-14: section 5 credit text and more reviewers (Q12, human answer of 2026-12-13 in bead OtherTongue-fx8t.46; bead OtherTongue-fx8t.53).
 - **Date:** 2026-12-05
 - **Deciders:** Project owner (human approver); legal-privacy
 - **Bead:** OtherTongue-i3w.9 (proposal). The human decides in OtherTongue-i3w.10.
@@ -168,7 +168,7 @@ If one person's date of death is unknown, the proof fails. Use the 1852 edition.
 
 The speaker asked to stay anonymous (seed batch item E4).
 
-- **Public credit text:** "Seed vocabulary and review by a native Telugu speaker, who asked not to be named." Use it on the credits page, in `content/NOTICE.md` and in content pack credits.
+- **Public credit text:** "Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers who asked not to be named." Use it on the credits page, in `content/NOTICE.md` and in content pack credits. The text is for any number of reviewers and names nobody (Q12). Do not add a role ID or a count of reviewers to it.
 - **Do not publish** the name, initials, region of origin, relation to the project owner, or any detail that can identify the speaker together with other public facts.
 - **In the data:** set `reviewer` to an opaque ID (for example `ns-1`). Keep the map from ID to person outside the repository. See Q3 for where.
 - **In the app:** if the speaker later reviews in the app ([ADR-0004](0004-authentication-and-sessions.md) accounts), content packs carry only `ns-1`. They never carry the account ID, the username or the email. See Q8.
@@ -176,6 +176,7 @@ The speaker asked to stay anonymous (seed batch item E4).
 - **Region labels:** the linguist labels region ([linguist](../../.claude/agents/linguist.md), item 5). A region label comes from the linguist's cited sources. It never comes from "what `ns-1` speaks". Give region at state or zone level only (for example Telangana, coastal Andhra, Rayalaseema). Region labels on entries that `ns-1` reviewed must not point to the speaker's district.
 - **Licence right:** CC 4.0 section 3(a)(1)(A)(i) and 3(a)(3) let a licensor ask for a pseudonym or for no name. So anonymous credit is compatible with CC BY-SA 4.0. Reusers must keep the credit text above.
 - **Permission:** the speaker owns the rights in their word lists and corrections, to the extent that rights exist. A plain word list has little copyright, but its selection can. The speaker gave written permission to license them under CC BY-SA 4.0 (Q3). It is stored privately, not in git.
+- **More reviewers (Q12):** each other native speaker reviewer gets an opaque role ID of their own (for example `ns-2`). The rules above for `ns-1` apply to each of them: in the data, in the app, in git and for region labels. The grant of such a reviewer is the tick box of the [reviewer notice](../legal/reviewer-notice.md). No separate written permission is needed for alpha. The admin keeps the map from each role ID to the person in the same private document as for `ns-1`, outside git and beads. **Lawyer:** check L1 of the reviewer notice (is the tick box a signed writing in India) before Gate G6.
 - **Existing exposure:** answer E2 in the seed batch file gives the speaker's district and state. It has been in the public repository since commit `bedfa06` (PR #23). The project owner's name is public in LICENSE. A change to the file now does not remove E2 from git history. The human accepted this exposure (Q4): E2 stays, with no history rewrite. The region-label rule above still applies.
 
 ### 6. Compatibility with the TTS model licence
@@ -269,6 +270,7 @@ All questions are answered. The human can now accept this ADR, or send it back.
 | Q9 | Brown's dictionary: 1852 first edition (Internet Archive, Public Domain Mark) only, or the 1903 edition after a check? DSAL's 1903 copy is CC BY-NC-ND 2.0 and is excluded. | 1852 only, unless the 1903 check passes. | **Use the 1903 edition only if it is definitively proven public domain. Otherwise use the 1852 edition.** Default: 1852 until the proof in section 4 passes. |
 | Q10 | May agents read sites that block AI crawlers in `robots.txt`, through an archive or curl? (Bead OtherTongue-d55.) | Do not read them. | **No to the recommendation (2026-12-09, chat).** An agent may read single archived pages, one page for each fact, to check a fact. It copies no text. The human accepts the legal risk. Omniglot: keep existing citations, add none. A 403 site that does not block AI crawlers keeps the `fetch-source` fallbacks. See section 4 item 5. |
 | Q11 | May Ling blog pages be cited as fact-check evidence? The Ling terms of service forbid data mining and robots. (Bead OtherTongue-8cw.) | Choose: keep the citations and accept the risk, or remove Ling as a source. | **Backup only (2026-12-09, chat).** Ling cannot be a primary source, like Omniglot, but can back up a valid source. See section 4 item 5d. |
+| Q12 | More than one native speaker reviewer (bead OtherTongue-fx8t.46): (1) lift the "`ns-1` only" rule of the review portal? (2) Which credit text? (3) Is the tick box of the reviewer notice enough as the grant of a new reviewer? (4) Keep the terms version if nobody accepted yet? | (1) Yes. (2) One text for any number of reviewers, with no names. (3) Yes for alpha; lawyer check L1 before Gate G6. (4) Yes. | **"Accept all (Recommended)" (2026-12-13, chat).** The credit text in section 5 changed to "Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers who asked not to be named." See section 5, "More reviewers". |
 
 ## Sources checked
 
