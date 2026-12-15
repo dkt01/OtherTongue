@@ -7,7 +7,14 @@
 <script lang="ts">
   import type { VoiceCheck } from '../settings/definitions';
   import Icon from './Icon.svelte';
-  import { AUDIO_FAILED, DRAFT_AUDIO, VOICE_KIND } from './messages';
+  import {
+    AUDIO_FAILED,
+    DRAFT_AUDIO,
+    SILENT_MODE_ADVICE,
+    SILENT_MODE_DIALOG_ID,
+    VOICE_KIND,
+  } from './messages';
+  import { isIosDevice } from './voice';
 
   let {
     open,
@@ -24,6 +31,7 @@
     onclose: () => void;
   } = $props();
 
+  const ios = isIosDevice(navigator);
   let dialog: HTMLDialogElement;
   let question: HTMLElement;
 
@@ -49,10 +57,18 @@
 >
   <h2 id="voice-check-title">Check the sound</h2>
   <p id="voice-check-label"><span class="tag">{DRAFT_AUDIO}</span> {VOICE_KIND}</p>
-  <button type="button" class="btn play wide" aria-describedby="voice-check-label" onclick={onplay}>
+  <button
+    type="button"
+    class="btn play wide"
+    aria-describedby={ios ? `voice-check-label ${SILENT_MODE_DIALOG_ID}` : 'voice-check-label'}
+    onclick={onplay}
+  >
     <Icon name="speaker" />
     Play a test word
   </button>
+  {#if ios}
+    <p id={SILENT_MODE_DIALOG_ID}>{SILENT_MODE_ADVICE}</p>
+  {/if}
   <p role="status">{failed ? AUDIO_FAILED : ''}</p>
   <p tabindex="-1" bind:this={question} aria-describedby="voice-check-replay voice-check-help">
     <strong>Did you hear Telugu?</strong>

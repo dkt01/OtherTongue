@@ -133,7 +133,9 @@ export function summary(session: Session): string {
   return `${parts.join(', ')}.`;
 }
 
-/** iPhone only: Silent Mode can mute the device voice with no error (OtherTongue-m29i). */
+/** iPhone, iPad and iPod: Silent Mode can mute the device voice with no error (OtherTongue-m29i). */
 export const SILENT_MODE_ID = 'silent-mode-advice';
 export const SILENT_MODE_ADVICE =
-  "Can't hear it? Turn off Silent Mode (the switch on the side of the phone). Then turn up the volume.";
+  "Can't hear it? Turn off Silent Mode. Use Control Center, or the switch or Action button on the side. Then turn up the volume.";
+/** The same advice in the dialog, which has its own id so that no id repeats. */
+export const SILENT_MODE_DIALOG_ID = 'voice-check-silent-mode';
