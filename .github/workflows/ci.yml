@@ -566,16 +566,17 @@ jobs:
             [ "$result" = success ] || exit 1
           done
 
-  # The tests of the stub API, in 5 parts. The 2 projects that measure time are in e2e-timing.
+  # The tests of the stub API, in 4 parts with 3 workers each.
+  # The 2 projects that measure time are in e2e-timing.
   # A new Playwright project must go into one of the 2 jobs (scripts/release.test.mjs checks).
   e2e-shard:
-    name: End-to-end shard ${{ matrix.shard }} of 5
+    name: End-to-end shard ${{ matrix.shard }} of 4
     needs: release-check
     if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -593,7 +594,7 @@ jobs:
         run: sudo sh scripts/ensure-apt-source.sh
       - run: npx playwright install --with-deps chromium firefox
       # --fully-parallel splits the tests of one file, so that the parts have about equal size.
-      - run: npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=${{ matrix.shard }}/5
+      - run: npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --workers=3 --shard=${{ matrix.shard }}/4
 
   # Alone on a runner and with 1 worker, so that no other test takes CPU time from a measurement.
   e2e-timing:
