@@ -40,7 +40,7 @@ export function realApiSettings(env: Env = process.env) {
     OT_SMTP_PORT: env.OT_TEST_SMTP_PORT || '1025',
     OT_SMTP_TLS: 'none',
     OT_MAIL_FROM: 'noreply@mail.example.test',
-    // `reviewer grant` refuses to run without a contact address (docs/specs/review-portal.md 9.2).
+    // `reviewer grant` refuses to run without a contact address (docs/specs/review-portal.md section 9.2).
     OT_CONTACT_EMAIL: 'reviews@example.test',
   };
   return {
