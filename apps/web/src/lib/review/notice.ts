@@ -176,7 +176,7 @@ export const PRIVACY_REST: readonly Block[] = [
   ),
   heading('How long it is kept'),
   text(
-    'The admin deletes old data from the portal in one run each day. So where this table says that the admin deletes data from the portal after 90 days, the data can stay up to one day longer. If a run is missed or fails, the data stays until the next successful run.',
+    'The admin deletes old data from the portal in one run each day. Some rows in the table below say that the admin deletes data from the portal after 90 days. That data can stay for up to two more days. If the daily run is missed or fails, the data can stay longer, until the next successful run.',
   ),
   table(
     ['Data', 'Time'],

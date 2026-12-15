@@ -141,7 +141,7 @@ The portal keeps no analytics and no advertising data. It does not use the answe
 
 ### How long it is kept
 
-The admin deletes old data from the portal in one run each day. So where this table says that the admin deletes data from the portal after 90 days, the data can stay up to one day longer. If a run is missed or fails, the data stays until the next successful run.
+The admin deletes old data from the portal in one run each day. Some rows in the table below say that the admin deletes data from the portal after 90 days. That data can stay for up to two more days. If the daily run is missed or fails, the data can stay longer, until the next successful run.
 
 | Data | Time |
 |---|---|
@@ -207,7 +207,7 @@ These points are open. The legal-privacy agent is not a lawyer. A lawyer must an
 | L5 | Is the deletion right (Part 2) compatible with GitHub? | The text says the admin does not delete text that is already public. A lawyer should confirm the text is enough. Backups keep deleted data for at most 183 days. If the daily copy stops, the newest copy stays longer. Confirm that this is acceptable. |
 | L6 | The text allows data to leave India (US email provider and US backup storage). Is a notice enough? | See L3. |
 | L7 | Is a minimum age of 18 right? Under the DPDP Act a child is a person under 18. Consent of a parent is then needed. | The tick box in Part 1 states the age. The invite process also limits who signs up. |
-| L8 | **Privacy review of the daily window.** Part 2 says that data can stay up to one day after a 90-day time, and longer if a run is missed or fails. Is this wording clear and acceptable? Does the second case need a fixed upper limit? | The admin runs the deletion by hand once a day, so deletion at the exact 90-day mark is not possible. A statement with no upper limit for a failed run may be too open. |
+| L8 | **Privacy review of the daily window.** Part 2 says that data can stay up to two days after a 90-day time, and longer if a run is missed or fails. Is this wording clear and acceptable? Does the second case need a fixed upper limit? | The admin runs the deletion by hand once a day, so deletion at the exact 90-day mark is not practical. A statement with no upper limit for a failed run may be too open. |
 
 The same lawyer check covers the contributor clause for the repository ([ADR-0007](../adr/0007-content-licence-and-source-use.md) section 1) because the grant is the same. `CONTRIBUTING.md` has no such clause yet.
 
