@@ -39,6 +39,7 @@ const NOT_SETTINGS = new Set([
   'CLAUDE_CONFIG_DIR', // a Claude Code variable: its settings folder (scripts/doctor.mjs reads it)
   'NODE_ENV', // the Node convention; the hook tests set it to `test`
   'GITHUB_OUTPUT', // set by GitHub Actions
+  'GITHUB_EVENT_NAME', // set by GitHub Actions (scripts/ci-changes.mjs reads it)
   'OT_TEST_PANIC_CHILD', // apps/api/tests/panic_hook.rs sets it for its own child process
 ]);
 

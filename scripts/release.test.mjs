@@ -861,7 +861,7 @@ describe('workflow', () => {
   });
 
   // A required check must fail when one of its parts fails. A skipped job counts as passed, so
-  // the gate job must always run.
+  // the gate job must always run. scripts/ci-changes.test.mjs runs the script of each gate.
   test('each split required check needs all of its parts and always runs', () => {
     const gates = {
       rust: ['rust-test', 'rust-check'],
@@ -870,10 +870,8 @@ describe('workflow', () => {
     };
     for (const [name, parts] of Object.entries(gates)) {
       const text = job(name);
-      assert.ok(text.includes(`\n    needs: [${parts.join(', ')}]\n`), name);
+      assert.ok(text.includes(`\n    needs: [changes, ${parts.join(', ')}]\n`), name);
       assert.ok(text.includes('\n    if: ${{ always() }}\n'), name);
-      assert.ok(text.includes("RESULTS: ${{ join(needs.*.result, ' ') }}"), name);
-      assert.ok(text.includes('[ "$result" = success ] || exit 1'), name);
     }
   });
 

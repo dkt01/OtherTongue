@@ -80,10 +80,29 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # Finds the jobs that the changes of a pull request cannot affect (docs/building.md, "Jobs that
+  # a pull request skips"). A push and a release skip nothing. This job must run on every event:
+  # if it were skipped, release-ready would be skipped too.
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.changes.outputs.skip }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # the diff reads the base commit
+      - id: changes
+        run: node scripts/ci-changes.mjs
+
   caddy-image:
     name: Caddy image (amd64)
-    needs: release-check
-    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    needs: [release-check, changes]
+    if: >-
+      ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped')
+      && !contains(needs.changes.outputs.skip, ',caddy-image,') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -167,8 +186,10 @@ jobs:
   # Separate from the Caddy image, so that the two run at the same time.
   infra-tests:
     name: Certificate and backup tests
-    needs: release-check
-    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    needs: [release-check, changes]
+    if: >-
+      ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped')
+      && !contains(needs.changes.outputs.skip, ',infra-tests,') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -194,8 +215,10 @@ jobs:
             runner: ubuntu-24.04-arm
     timeout-minutes: 30
     runs-on: ${{ matrix.runner }}
-    needs: release-check
-    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    needs: [release-check, changes]
+    if: >-
+      ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped')
+      && !contains(needs.changes.outputs.skip, ',api-image,') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -294,8 +317,10 @@ jobs:
 
   rust-test:
     name: Rust tests
-    needs: release-check
-    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    needs: [release-check, changes]
+    if: >-
+      ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped')
+      && !contains(needs.changes.outputs.skip, ',rust-test,') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -343,8 +368,10 @@ jobs:
   # Also checks the database and makes the API client.
   rust-check:
     name: Rust checks (fmt, clippy, API)
-    needs: release-check
-    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    needs: [release-check, changes]
+    if: >-
+      ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped')
+      && !contains(needs.changes.outputs.skip, ',rust-check,') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -469,25 +496,36 @@ jobs:
   # `!cancelled()`.
   rust:
     name: Rust (fmt, clippy, test)
-    needs: [rust-test, rust-check]
+    needs: [changes, rust-test, rust-check]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Every part passed
+      - name: Every part passed, or was skipped on purpose
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          SKIP: ${{ needs.changes.outputs.skip }}
+          RESULTS: >-
+            changes=${{ needs.changes.result }}
+            rust-test=${{ needs.rust-test.result }}
+            rust-check=${{ needs.rust-check.result }}
         run: |
           echo "Results: $RESULTS"
-          for result in $RESULTS; do
-            [ "$result" = success ] || exit 1
+          echo "Skipped on purpose: $SKIP"
+          for part in $RESULTS; do
+            case "${part#*=}" in
+              success) ;;
+              skipped) case "$SKIP" in *",${part%=*},"*) ;; *) exit 1 ;; esac ;;
+              *) exit 1 ;;
+            esac
           done
 
   rust-deps:
     name: Rust dependencies (cargo-deny)
-    needs: release-check
-    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    needs: [release-check, changes]
+    if: >-
+      ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped')
+      && !contains(needs.changes.outputs.skip, ',rust-deps,') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -500,8 +538,10 @@ jobs:
   # Separate from the other web checks, because the tests take most of the time.
   web-test:
     name: Web tests
-    needs: release-check
-    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    needs: [release-check, changes]
+    if: >-
+      ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped')
+      && !contains(needs.changes.outputs.skip, ',web-test,') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -518,8 +558,10 @@ jobs:
 
   web-build:
     name: Web checks (format, lint, check, build)
-    needs: release-check
-    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    needs: [release-check, changes]
+    if: >-
+      ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped')
+      && !contains(needs.changes.outputs.skip, ',web-build,') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -551,19 +593,28 @@ jobs:
   # `!cancelled()`.
   web:
     name: Web (format, lint, check, test, build)
-    needs: [web-test, web-build]
+    needs: [changes, web-test, web-build]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Every part passed
+      - name: Every part passed, or was skipped on purpose
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          SKIP: ${{ needs.changes.outputs.skip }}
+          RESULTS: >-
+            changes=${{ needs.changes.result }}
+            web-test=${{ needs.web-test.result }}
+            web-build=${{ needs.web-build.result }}
         run: |
           echo "Results: $RESULTS"
-          for result in $RESULTS; do
-            [ "$result" = success ] || exit 1
+          echo "Skipped on purpose: $SKIP"
+          for part in $RESULTS; do
+            case "${part#*=}" in
+              success) ;;
+              skipped) case "$SKIP" in *",${part%=*},"*) ;; *) exit 1 ;; esac ;;
+              *) exit 1 ;;
+            esac
           done
 
   # The tests of the stub API, in 4 parts with 3 workers each.
@@ -571,8 +622,10 @@ jobs:
   # A new Playwright project must go into one of the 2 jobs (scripts/release.test.mjs checks).
   e2e-shard:
     name: End-to-end shard ${{ matrix.shard }} of 4
-    needs: release-check
-    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    needs: [release-check, changes]
+    if: >-
+      ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped')
+      && !contains(needs.changes.outputs.skip, ',e2e-shard,') }}
     strategy:
       fail-fast: false
       matrix:
@@ -599,8 +652,10 @@ jobs:
   # Alone on a runner and with 1 worker, so that no other test takes CPU time from a measurement.
   e2e-timing:
     name: End-to-end timing (fold-time, TTI)
-    needs: release-check
-    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    needs: [release-check, changes]
+    if: >-
+      ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped')
+      && !contains(needs.changes.outputs.skip, ',e2e-timing,') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -621,8 +676,10 @@ jobs:
 
   e2e-api:
     name: End-to-end real API
-    needs: release-check
-    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    needs: [release-check, changes]
+    if: >-
+      ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped')
+      && !contains(needs.changes.outputs.skip, ',e2e-api,') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # For the tests against the real API (npm run test:e2e:api).
@@ -680,19 +737,29 @@ jobs:
   # `!cancelled()`.
   e2e:
     name: End-to-end (Playwright, axe, TTI)
-    needs: [e2e-shard, e2e-timing, e2e-api]
+    needs: [changes, e2e-shard, e2e-timing, e2e-api]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Every part passed
+      - name: Every part passed, or was skipped on purpose
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          SKIP: ${{ needs.changes.outputs.skip }}
+          RESULTS: >-
+            changes=${{ needs.changes.result }}
+            e2e-shard=${{ needs.e2e-shard.result }}
+            e2e-timing=${{ needs.e2e-timing.result }}
+            e2e-api=${{ needs.e2e-api.result }}
         run: |
           echo "Results: $RESULTS"
-          for result in $RESULTS; do
-            [ "$result" = success ] || exit 1
+          echo "Skipped on purpose: $SKIP"
+          for part in $RESULTS; do
+            case "${part#*=}" in
+              success) ;;
+              skipped) case "$SKIP" in *",${part%=*},"*) ;; *) exit 1 ;; esac ;;
+              *) exit 1 ;;
+            esac
           done
 
   secrets:
@@ -772,8 +839,10 @@ jobs:
 
   caddy:
     name: Caddyfile (validate, format)
-    needs: release-check
-    if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
+    needs: [release-check, changes]
+    if: >-
+      ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped')
+      && !contains(needs.changes.outputs.skip, ',caddy,') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -793,6 +862,7 @@ jobs:
     if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
     needs:
       - release-check
+      - changes
       - caddy-image
       - infra-tests
       - api-image

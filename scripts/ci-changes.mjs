@@ -1,0 +1,88 @@
+// Finds the CI jobs that the changes of a pull request cannot affect (docs/building.md,
+// "Jobs that a pull request skips"). The `changes` job of .github/workflows/ci.yml runs it and
+// writes the output `skip`. Only Node.js built-in modules, so it needs no `npm ci`.
+//
+// The filter fails closed. A file that no rule names affects every job. A job is skipped only
+// when every changed file has a rule that leaves the job out. A push to main and a release
+// skip nothing.
+//
+//   node scripts/ci-changes.mjs
+import { execFileSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// The jobs that a pull request can skip. The secret scan and the content job are not in the
+// list: they always run (ADR-0008 section 14, CI job rule 2).
+export const JOBS = [
+  'rust-test',
+  'rust-check',
+  'rust-deps',
+  'web-test',
+  'web-build',
+  'e2e-shard',
+  'e2e-timing',
+  'e2e-api',
+  'caddy-image',
+  'caddy',
+  'infra-tests',
+  'api-image',
+];
+
+const RUST = ['rust-test', 'rust-check'];
+// The jobs that use the web app or its content packs.
+const WEB = ['web-test', 'web-build', 'e2e-shard', 'e2e-timing', 'e2e-api', 'caddy-image'];
+// The jobs that use the Rust code of the API. `web-test` checks its settings (test:config).
+const API = [...RUST, 'api-image', 'e2e-api', 'caddy-image', 'web-test'];
+
+// `[pattern, jobs that the file can affect]`. The first pattern that matches wins. A test or a
+// build reads some documents, so those rules come before the rule for all other documents.
+// scripts/ci-changes.test.mjs fails if code names a file that these rules hide from its job.
+const RULES = [
+  [/^docs\/configuration\.md$/, [...RUST, 'web-test']],
+  [/^docs\/(specs|legal)\//, [...RUST, ...WEB]],
+  [/^docs\/(factory|review-rules)\.md$/, ['web-test']],
+  [/^docs\/adr\/0008-content-schema\.md$/, ['web-test']],
+  [/^(CLAUDE|AGENTS)\.md$/, ['web-test']],
+  [/^\.(claude|agents|codex)\/.*\.(md|toml)$/, ['web-test']],
+  [/^(docs|design|spikes)\/.*\.md$/, []],
+  [/^(README|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)\.md$/, []],
+  [/^content\/(review|te)\//, WEB],
+  [/^apps\/api\/Cargo\.toml$/, [...API, 'rust-deps']],
+  [/^(apps\/api\/.*\.(rs|sql)|\.sqlx\/.*)$/, API],
+  [/^apps\/(web|site)\//, WEB],
+];
+
+/** The jobs that a change of one file can affect. */
+export function affects(file) {
+  return RULES.find(([pattern]) => pattern.test(file))?.[1] ?? JOBS;
+}
+
+/** The jobs that no file of the change can affect. An empty list of files skips nothing. */
+export function skipped(files) {
+  if (files.length === 0) return [];
+  const run = new Set(files.flatMap(affects));
+  return JOBS.filter((job) => !run.has(job));
+}
+
+/**
+ * The files that the pull request changes. The checkout of a pull request is the test merge
+ * commit, so its first parent is the base branch. A rename gives the old and the new path.
+ */
+export function changedFiles(cwd) {
+  const args = ['diff', '--no-renames', '--name-only', '-z', 'HEAD^1', 'HEAD'];
+  return execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    .split('\0')
+    .filter(Boolean);
+}
+
+function main() {
+  const skip =
+    process.env.GITHUB_EVENT_NAME === 'pull_request' ? skipped(changedFiles(process.cwd())) : [];
+  console.log(`Skipped jobs: ${skip.join(', ') || 'none'}`);
+  // Commas on both ends, so that `contains(skip, ',<job>,')` matches a whole job id only.
+  const line = `skip=,${skip.join(',')},\n`;
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, line);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

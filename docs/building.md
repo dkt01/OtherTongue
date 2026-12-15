@@ -259,7 +259,7 @@ the installed workspace dependencies.
 | `sh infra/audio-mirror/test.sh` | Runs the [audio mirror](deploy.md#audio-mirror) service of `infra/audio-mirror/compose.yaml` against a fake GitHub in a container with no network, and checks its hardening rules. Needs Docker with Compose and a POSIX shell. Do not run it on the deploy host. CI runs it in `Certificate and backup tests`. |
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
-| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead) and the dispatch line of `scripts/doctor.mjs` (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
+| `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead), the dispatch line of `scripts/doctor.mjs` and the [CI change filter](#jobs-that-a-pull-request-skips) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests need `sh` (Git Bash on Windows). CI runs it inside `npm test`. |
 | `npm run test:api-contract` | Runs the fixture tests of the [API contract check](#api-contract-check) (`node --test`). Needs `oasdiff` on `PATH`. `npm test` does not run it. CI runs it on pull requests. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the `/review` tests and the color choice tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
 | `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end real API`. See [Tests against the real API](#tests-against-the-real-api). |
@@ -1288,7 +1288,7 @@ Do not rename a job unless you also change the branch ruleset.
 
 ### CI jobs
 
-The slow checks run in several jobs at the same time, so that a run ends sooner. Three required checks are gate jobs: they run no test, and they pass only if every job that they need passed.
+The slow checks run in several jobs at the same time, so that a run ends sooner. Three required checks are gate jobs: they run no test. A gate job passes only if every job that it needs passed, or was [skipped on purpose](#jobs-that-a-pull-request-skips).
 
 | Required check | Jobs that it needs |
 |---|---|
@@ -1300,6 +1300,7 @@ Rules for `ci.yml`:
 
 - A gate job has `if: always()`. GitHub counts a skipped required check as passed, so a gate job must not be skipped. `npm run test:release` checks this.
 - To find a failure, open the job that failed, not the gate job.
+- A job that a pull request can skip needs `changes`, and its `if` tests the output `skip` for its own job ID. Its ID is also in `JOBS` of `scripts/ci-changes.mjs`. `npm run test:scripts` checks this.
 - A new job must be in the `needs` list of `release-ready`. `npm run test:release` checks this. The exception is a job that runs only on a push to `main` (`Remove old API image caches`): a release run skips it, so `release-ready` must not need it. The test names each such job.
 - A new Playwright project must run in a shard job or in the timing job. `npm run test:release` checks this.
 - The shards use `--fully-parallel`, so the tests of one file can run in different shards. To run one part on your machine, use `npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=1/4`. In CI each shard also has `--workers=3`. The Playwright default is half of the cores.
@@ -1307,6 +1308,30 @@ Rules for `ci.yml`:
 - `Caddy image (amd64)` starts the API image build early, beside the web build. The step does not wait for that build. The Compose test may reuse its layers. Both use the [API image build cache](#api-image-build-cache).
 - `Cargo.toml` compiles `argon2` and `blake2` optimized in development and test builds. Without this, the tests with password hashes take much longer.
 - The free GitHub plan runs at most 20 jobs at the same time. One run uses up to 18 at the same time, so runs of two pull requests can wait for each other.
+
+### Jobs that a pull request skips
+
+On a pull request, the job `Changed files` runs first. It runs [`scripts/ci-changes.mjs`](../scripts/ci-changes.mjs), which lists the files that the pull request changes. A job is skipped only when no changed file can affect it. A push to `main` and a release run skip nothing.
+
+The filter fails closed. A file that no rule names runs every job. Some examples are a workflow file, a script, `package.json`, `Cargo.lock`, a file in `packages/` and a file in `infra/`. If `Changed files` fails, every job runs, and the 3 gate jobs fail.
+
+| Changed files | Jobs that run |
+|---|---|
+| Documents that no test or build reads: most of `docs/`, the Markdown files in `design/` and `spikes/`, `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` | None of the jobs that can be skipped |
+| Agent files (`.claude/`, `.agents/` and `.codex/` Markdown and TOML, `CLAUDE.md`, `AGENTS.md`), `docs/factory.md`, `docs/review-rules.md`, `docs/adr/0008-content-schema.md` | `Web tests` |
+| `docs/configuration.md` | The 2 Rust jobs and `Web tests` |
+| `docs/specs/`, `docs/legal/` | The 2 Rust jobs and the web jobs |
+| `apps/web/`, `apps/site/`, `content/te/`, `content/review/` | The web jobs |
+| `.rs` and `.sql` files in `apps/api/`, `.sqlx/` | The 2 Rust jobs, the 2 `API image` jobs, `End-to-end real API`, `Caddy image (amd64)` and `Web tests` |
+| `apps/api/Cargo.toml` | The jobs of the row above and `Rust dependencies (cargo-deny)` |
+
+The web jobs are `Web tests`, `Web checks`, the `End-to-end` shard, timing and real API jobs, and `Caddy image (amd64)`. The 2 Rust jobs are `Rust tests` and `Rust checks`.
+
+`Secret scan (gitleaks)` and `Content (schema, validate)` always run ([ADR-0008](adr/0008-content-schema.md) section 14, CI job rule 2). A skipped required check counts as passed, so all 7 required checks report.
+
+Because a skipped job does not run, a pull request that skips `Web checks` or `Rust dependencies (cargo-deny)` does not see a new advisory. The push to `main` runs them.
+
+A test or a build can start to read a new document. Then add a rule to `scripts/ci-changes.mjs`. `npm run test:scripts` fails if code names a file that the filter hides from the job of that code. It cannot see a path that code joins from folder names at run time.
 
 ### API image build cache
 
