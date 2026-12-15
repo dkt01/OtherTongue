@@ -4,7 +4,7 @@ import { untrack } from 'svelte';
  * Panel placement (keyboard spec section 5.3, rules 1 and 2). The dock is fixed to the bottom.
  * While the panel is open, the scroll container gets bottom padding equal to the panel height,
  * and the target field scrolls into view above the panel, so that the panel never hides the
- * focused field (WCAG 2.4.11). Rule 3, the height cap, is bead 6l7.10.
+ * focused field (WCAG 2.4.11). Rule 3, the height cap, is in the panel (KB-6).
  */
 
 export interface Placement {

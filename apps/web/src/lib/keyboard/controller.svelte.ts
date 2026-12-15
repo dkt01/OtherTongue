@@ -4,7 +4,13 @@
  * source of the text. The controller holds no copy.
  */
 
-import type { Edit, EditState, KeyDef } from '@othertongue/lang-te/keyboard';
+import type {
+  Composer,
+  Edit,
+  EditState,
+  KeyboardLayout,
+  KeyDef,
+} from '@othertongue/lang-te/keyboard';
 import { keyboardText as text } from '../i18n/en';
 import { keyboardLanguages, type KeyboardLanguage, type KeyboardLanguages } from './languages';
 
@@ -64,6 +70,10 @@ export class KeyboardController {
   context = $state('');
   /** The visible message line of the panel (section 7.1, item 9). */
   message = $state('');
+  /** Ids of the keys that the composer ignores here, or of all keys in a read-only field. */
+  // A set that is replaced as a whole, never changed: `$state.raw` tracks the assignment.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  unavailable = $state.raw<ReadonlySet<string>>(new Set());
   /** The two hidden live regions (section 7.3, item 1). */
   live = $state.raw<readonly [string, string]>(['', '']);
   loaded = $state.raw<Loaded | null>(null);
@@ -97,7 +107,17 @@ export class KeyboardController {
 
   release(field: KeyboardField): void {
     this.#fields.delete(field);
-    if (this.target === field) this.close();
+    if (this.target !== field) return;
+    const inPanel = this.#panel?.contains(document.activeElement) ?? false;
+    this.close();
+    if (!inPanel) return;
+    // Focus must not fall to the body (section 7.2, item 10): hand it to the toggle, or to
+    // the next attached field.
+    const toggle = toggleOf(field);
+    const next = toggle?.isConnected
+      ? toggle
+      : [...this.#fields.keys()].find((other) => other !== field && (other as Node).isConnected);
+    (next as HTMLElement | undefined)?.focus();
   }
 
   /** The field got focus: it is the target, and the panel shows. */
@@ -128,6 +148,40 @@ export class KeyboardController {
     this.open = false;
     this.#wantsFocus = false;
     this.#clearMessage();
+  }
+
+  /**
+   * The touch hide key: closes the panel, and moves focus to the toggle of the field. With no
+   * toggle, the field blurs, so that no system keyboard opens (section 5.1).
+   */
+  hideKey(): void {
+    const field = this.target;
+    this.close();
+    const toggle = field && toggleOf(field);
+    if (toggle instanceof HTMLElement) toggle.focus();
+    else field?.blur();
+  }
+
+  /**
+   * The hide button of the header (fine pointer): the panel collapses and the field stays the
+   * target. Focus moves only if it was in the panel. KB-8 keeps the hidden state.
+   */
+  collapse(): void {
+    const field = this.target;
+    if (!field) return;
+    const inPanel = this.#panel?.contains(document.activeElement) ?? false;
+    this.open = false;
+    this.#wantsFocus = false;
+    this.#clearMessage();
+    if (!inPanel) return;
+    const toggle = toggleOf(field);
+    if (toggle instanceof HTMLElement) toggle.focus();
+    else field.blur();
+  }
+
+  /** The sign row hid under a focused sign key (section 7.3, item 7). */
+  announceSignsHidden(name: string): void {
+    this.#announce(name ? `${name}, ${text.signsHidden}` : text.signsHidden);
   }
 
   /** The focus-leave check of the field and of the panel root (section 4.1.1). */
@@ -162,7 +216,34 @@ export class KeyboardController {
     const field = this.target;
     if (!field || !this.loaded) return;
     const { text: value, start } = editState(field);
-    this.context = this.loaded.language.composer.context(value.slice(0, start));
+    const { composer, layout } = this.loaded.language;
+    const before = value.slice(0, start);
+    this.context = composer.context(before);
+    this.#markUnavailable(field, before, composer, layout);
+  }
+
+  #markUnavailable(
+    field: KeyboardField,
+    before: string,
+    composer: Composer,
+    layout: KeyboardLayout,
+  ): void {
+    const locked = field.readOnly || field.disabled;
+    // The sign row does not use the unavailable state (spec section 7.1, item 6).
+    const keys = [...layout.pages.flatMap((page) => page.rows.flat()), ...layout.bottomRow];
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const ignored = new Set<string>();
+    for (const key of keys) {
+      if (key.role === 'hide' || key.role === 'page') continue;
+      // Backspace and Enter are not composed. They answer with a message.
+      const composed = key.output !== '\b' && key.output !== '\n';
+      const unavailable = locked || (composed && !composer.accepts(before, key.output));
+      if (unavailable) ignored.add(key.id);
+    }
+    const same =
+      ignored.size === this.unavailable.size &&
+      [...ignored].every((id) => this.unavailable.has(id));
+    if (!same) this.unavailable = ignored;
   }
 
   /** One press of a panel key. `repeat` is a step of hold-to-repeat. */

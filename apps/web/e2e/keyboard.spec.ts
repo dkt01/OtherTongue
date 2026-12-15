@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { link, serveCourse } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
 
-// Keyboard spec sections 4.1.1 (tests 1 to 6) and 4.2, step 1. The app has no screen with a
-// keyboard field yet, so the tests add the fields of E2eHarness.svelte, with a stand-in language.
+// Keyboard spec sections 4.1.1 (tests 1 to 6 and 8), 4.2, 5.3 and 7. The app has no screen with
+// a keyboard field yet, so the tests add the fields of E2eHarness.svelte.
 
 const panel = (page: Page) => page.getByRole('region', { name: 'Telugu keyboard' });
 const key = (page: Page, id: string) => page.locator(`[data-key-id="te-${id}"]`);
@@ -41,10 +41,10 @@ async function expectOpenOn(page: Page, field: ReturnType<typeof first>) {
 /** A point in the gap between the first two keys, and one in the padding of the panel. */
 async function deadPoints(page: Page) {
   const ka = (await key(page, 'ka').boundingBox())!;
-  const sign = (await key(page, 'sign-i').boundingBox())!;
+  const kha = (await key(page, 'kha').boundingBox())!;
   const box = (await panel(page).boundingBox())!;
   return [
-    { x: (ka.x + ka.width + sign.x) / 2, y: ka.y + ka.height / 2 },
+    { x: (ka.x + ka.width + kha.x) / 2, y: ka.y + ka.height / 2 },
     { x: box.x + 2, y: box.y + box.height - 2 },
   ];
 }
@@ -144,7 +144,7 @@ test('a caret move updates the context', async ({ page }) => {
   await key(page, 'ka').click();
   await expect(panel(page)).toHaveAttribute('data-context', 'after-consonant');
   await page.keyboard.press('ArrowLeft');
-  await expect(panel(page)).toHaveAttribute('data-context', 'start');
+  await expect(panel(page)).toHaveAttribute('data-context', 'default');
 });
 
 test('a drag off a key, then Enter on it, types one character each time', async ({ page }) => {
@@ -164,6 +164,101 @@ test('a drag off a key, then Enter on it, types one character each time', async 
 
 test.describe('touch', () => {
   test.use({ hasTouch: true });
+
+  test('a drag that scrolls the key area types nothing, a tap types one character', async ({
+    browserName,
+    page,
+  }) => {
+    // Playwright has no touch drag. The CDP session sends the touch points (Chromium only).
+    test.skip(browserName !== 'chromium', 'needs a CDP touch drag');
+    await page.setViewportSize({ width: 568, height: 320 });
+    await focusFirst(page);
+    const scroll = panel(page).locator('.scroll');
+    expect(await scroll.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    const box = (await key(page, 'ka').boundingBox())!;
+    const area = (await scroll.boundingBox())!;
+    const x = box.x + box.width / 2;
+    // Start in the middle of the scroll area, on the key under it, and drag upwards.
+    const y = Math.min(box.y + box.height / 2, area.y + area.height - 8);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', dy: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y: y - dy }],
+      });
+    await touch('touchStart', 0);
+    for (let dy = 6; dy <= 48; dy += 6) await touch('touchMove', dy);
+    await touch('touchEnd', 0);
+    await expect.poll(() => scroll.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await expect(first(page)).toHaveValue('');
+    await scroll.evaluate((el) => (el.scrollTop = 0));
+    await key(page, 'ka').tap();
+    await expect(first(page)).toHaveValue('క');
+    // The sign row shows after the consonant. The click that follows the tap must not press a sign.
+    await expect(key(page, 'sign-i')).toBeVisible();
+    // The click of the tap comes at once. Wait past the 300 ms of click rule 7, then check once.
+    await page.waitForTimeout(400);
+    await expect(first(page)).toHaveValue('క');
+  });
+
+  test('two overlapping touches in the scrolling key area type both keys, in order', async ({
+    browserName,
+    page,
+  }) => {
+    test.skip(browserName !== 'chromium', 'needs a CDP touch drag');
+    await page.setViewportSize({ width: 568, height: 320 });
+    await focusFirst(page);
+    const point = async (id: string) => {
+      const box = (await key(page, id).boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const a = { ...(await point('ka')), id: 1 };
+    const b = { ...(await point('kha')), id: 2 };
+    const cdp = await page.context().newCDPSession(page);
+    const send = (
+      type: 'touchStart' | 'touchEnd',
+      touchPoints: { x: number; y: number; id: number }[],
+    ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await send('touchStart', [a]);
+    await send('touchStart', [a, b]);
+    await send('touchEnd', [b]);
+    await send('touchEnd', []);
+    await expect(first(page)).toHaveValue('కఖ');
+  });
+
+  test('the reveal scroll waits for the last finger to lift', async ({ browserName, page }) => {
+    test.skip(browserName !== 'chromium', 'needs a CDP touch drag');
+    await page.setViewportSize({ width: 320, height: 256 });
+    await focusFirst(page);
+    const scroll = panel(page).locator('.scroll');
+    const top = () => scroll.evaluate((el) => el.scrollTop);
+    // The panel opens with the sign row hidden: the area is scrolled to the first key row.
+    await expect.poll(top).toBeGreaterThan(0);
+    const before = await top();
+    const point = async (id: string) => {
+      const box = (await key(page, id).boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const a = { ...(await point('ka')), id: 1 };
+    const b = { ...(await point('kha')), id: 2 };
+    const cdp = await page.context().newCDPSession(page);
+    const send = (
+      type: 'touchStart' | 'touchEnd',
+      touchPoints: { x: number; y: number; id: number }[],
+    ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await send('touchStart', [a]);
+    await send('touchStart', [a, b]);
+    // The points of touchEnd are the fingers that lift.
+    await send('touchEnd', [a]);
+    // ka typed and the signs show, but finger 2 is still down: the keys must not move.
+    await expect(first(page)).toHaveValue('క');
+    await expect(key(page, 'sign-i')).toBeAttached();
+    await page.waitForTimeout(200);
+    expect(await top()).toBe(before);
+    await send('touchEnd', [b]);
+    await expect(first(page)).toHaveValue('కఖ');
+    await expect.poll(top).toBe(0);
+  });
 
   test('one tap on a letter and one on a sign each type one character', async ({ page }) => {
     await open(page);
@@ -226,4 +321,206 @@ test('the panel loads with no network', async ({ context, page }) => {
   await first(page).focus();
   await key(page, 'ka').click();
   await expect(first(page)).toHaveValue('క');
+});
+
+test('4.1.1 test 8: Enter on a sign key hides the sign row, and the target stays', async ({
+  page,
+}) => {
+  await focusFirst(page);
+  await key(page, 'ka').click();
+  const sign = key(page, 'sign-i');
+  await sign.focus();
+  await page.keyboard.press('Enter');
+  await expect(first(page)).toHaveValue('కి');
+  await expect(sign).toHaveCount(0);
+  await expect(key(page, 'ka')).toBeFocused();
+  await expect(panel(page)).toBeVisible();
+  await expect(
+    liveRegions(page).filter({ hasText: 'vowel sign i, vowel signs hidden' }),
+  ).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(first(page)).toHaveValue('కిక');
+});
+
+test('the sign row slot keeps the height, and the keys do not move', async ({ page }) => {
+  await focusFirst(page);
+  const before = (await key(page, 'ka').boundingBox())!;
+  await key(page, 'ka').click();
+  await expect(key(page, 'sign-i')).toBeVisible();
+  const after = (await key(page, 'ka').boundingBox())!;
+  expect(after.y).toBe(before.y);
+});
+
+test('unavailable keys are aria-disabled and stay focusable', async ({ page }) => {
+  await focusFirst(page);
+  await expect(key(page, 'virama')).toHaveAttribute('aria-disabled', 'true');
+  // Playwright treats aria-disabled as not enabled; the key stays pressable.
+  await key(page, 'virama').click({ force: true });
+  await expect(panel(page).getByRole('status')).toHaveText('not available here');
+  await expect(first(page)).toHaveValue('');
+  await key(page, 'ka').click();
+  await expect(key(page, 'virama')).not.toHaveAttribute('aria-disabled');
+});
+
+test.describe('scroll rules of spec 5.3, with no room for the slot', () => {
+  const scrollTop = (page: Page) =>
+    panel(page)
+      .locator('.scroll')
+      .evaluate((el) => el.scrollTop);
+
+  test('open and hide scroll to the first row only near the top, show scrolls to 0', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await focusFirst(page);
+    const scroll = panel(page).locator('.scroll');
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(0);
+    const firstRow = await scrollTop(page);
+    // A consonant shows the sign row: the area scrolls to the top.
+    await key(page, 'ka').click();
+    await expect(key(page, 'sign-i')).toBeAttached();
+    await expect.poll(() => scrollTop(page)).toBe(0);
+    // A sign hides the row near the top: the area scrolls to the first row again.
+    await key(page, 'sign-i').click();
+    await expect(key(page, 'sign-i')).toHaveCount(0);
+    await expect.poll(() => scrollTop(page)).toBe(firstRow);
+    // Show the row, scroll to a lower row, hide the row: the area keeps the lower row.
+    await key(page, 'ka').click();
+    await expect.poll(() => scrollTop(page)).toBe(0);
+    const lower = firstRow + 60;
+    await scroll.evaluate((el, top) => (el.scrollTop = top), lower);
+    await key(page, 'sign-i').evaluate((el) => (el as HTMLElement).click());
+    await expect(key(page, 'sign-i')).toHaveCount(0);
+    await page.waitForTimeout(200);
+    expect(await scrollTop(page)).toBe(lower);
+  });
+});
+
+const SHORT_VIEWPORTS = [
+  [568, 320],
+  [320, 256],
+] as const;
+
+/** The key `ka` shows in full in the scroll area, and nothing (the sign slot) covers its centre. */
+async function expectKaShows(page: Page) {
+  const visible = await panel(page)
+    .locator('.scroll')
+    .evaluate((area) => {
+      const ka = area.querySelector<HTMLElement>('[data-key-id="te-ka"]')!;
+      const a = area.getBoundingClientRect();
+      const k = ka.getBoundingClientRect();
+      const top = document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2);
+      return {
+        inside: k.top >= a.top && k.bottom <= a.bottom,
+        hit: top === ka || ka.contains(top),
+      };
+    });
+  expect(visible).toEqual({ inside: true, hit: true });
+}
+
+async function expectKeysUnderCap(page: Page, height: number) {
+  const box = (await panel(page).boundingBox())!;
+  // Firefox rounds to 1/64 px: allow a small step.
+  expect(box.height).toBeLessThanOrEqual(height / 2 + 0.1);
+  const scroll = panel(page).locator('.scroll');
+  expect(await scroll.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  await expect(key(page, 'backspace')).toBeInViewport();
+  await expectKaShows(page);
+}
+
+test.describe('layout by width', () => {
+  test('two sign rows below 480 px, one row from 480 px', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 700 });
+    await focusFirst(page);
+    await key(page, 'ka').click();
+    const rows = async () => {
+      const boxes = await panel(page)
+        .locator('[role="group"] button')
+        .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+      return new Set(boxes).size;
+    };
+    expect(await rows()).toBe(2);
+    await page.setViewportSize({ width: 600, height: 700 });
+    await expect.poll(rows).toBe(1);
+  });
+
+  for (const [width, height] of SHORT_VIEWPORTS) {
+    test(`at ${width}x${height} the panel stays under half of the height, and a page key scrolls into view`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await focusFirst(page);
+      await expectKeysUnderCap(page, height);
+      await key(page, 'ka').click();
+      await expect(first(page)).toHaveValue('క');
+    });
+
+    test(`at ${width}x${height} the first key row shows at the open, and a long message moves no key`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await focusFirst(page);
+      await expectKaShows(page);
+      const before = (await key(page, 'ka').boundingBox())!;
+      const head = (await panel(page).boundingBox())!;
+      await first(page).dispatchEvent('compositionstart');
+      await key(page, 'ka').dispatchEvent('click');
+      await expect(panel(page).getByRole('status')).toHaveText(
+        'Finish the word in your system keyboard first',
+      );
+      expect((await key(page, 'ka').boundingBox())!).toEqual(before);
+      expect((await panel(page).boundingBox())!.height).toBe(head.height);
+    });
+  }
+});
+
+test('the hide button collapses the panel and the field keeps the focus', async ({ page }) => {
+  await focusFirst(page);
+  await panel(page).getByRole('button', { name: 'Hide keyboard' }).click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(first(page)).toBeFocused();
+});
+
+test.describe('touch hide key', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  // The viewport is an option here: Firefox does not resize a touch page with setViewportSize.
+  for (const [width, height] of SHORT_VIEWPORTS) {
+    test.describe(`at ${width}x${height}`, () => {
+      test.use({ viewport: { width, height } });
+
+      test('the panel stays under half of the height, with a touch screen', async ({ page }) => {
+        await open(page);
+        await first(page).tap();
+        await expect(panel(page)).toBeVisible();
+        await expectKeysUnderCap(page, height);
+      });
+    });
+  }
+
+  test('closes the panel and moves focus to the toggle', async ({ page }) => {
+    await open(page);
+    await first(page).tap();
+    await key(page, 'hide').tap();
+    await expect(panel(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Toggle of the first field' })).toBeFocused();
+  });
+});
+
+test('hold on backspace repeats, and a short press deletes once', async ({ page }) => {
+  await focusFirst(page);
+  await first(page).fill('కకకకకకకకకక');
+  const box = (await key(page, 'backspace').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  const length = () => first(page).evaluate((field: HTMLInputElement) => field.value.length);
+  // The first step comes after the delay, and then more steps follow: more than two deletions.
+  await expect.poll(length).toBeLessThan(8);
+  await page.mouse.up();
+  const kept = await length();
+  expect(kept).toBeGreaterThan(0);
+  // The hold is over: a click adds one, and a short press deletes one.
+  await key(page, 'ka').click();
+  await key(page, 'backspace').click();
+  await expect(first(page)).toHaveValue('క'.repeat(kept));
 });

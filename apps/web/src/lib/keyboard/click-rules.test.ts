@@ -56,9 +56,22 @@ describe('click rules', () => {
     expect(rules.click('ka', 1)).toBe(true);
   });
 
-  it('presses on a click of a key other than the flagged one', () => {
+  it('ignores the click of another key within 300 ms of the pointerup', () => {
     press('ka');
-    expect(rules.click('space', 1)).toBe(true);
+    time = 300;
+    expect(rules.click('sign-aa', 1)).toBe(false);
+    expect(rules.click('sign-aa', 1)).toBe(true);
+  });
+
+  it('presses on a click of another key after 300 ms', () => {
+    press('ka');
+    time = 301;
+    expect(rules.click('sign-aa', 1)).toBe(true);
+  });
+
+  it('presses on a click of another key with detail 0', () => {
+    press('ka');
+    expect(rules.click('sign-aa', 0)).toBe(true);
   });
 
   it('holds the flag for 1000 ms after pointerup, not longer', () => {

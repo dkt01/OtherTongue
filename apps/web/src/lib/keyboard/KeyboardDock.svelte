@@ -41,7 +41,7 @@
 {/if}
 
 <style>
-  /* Rule 1 and rule 4 of spec section 5.3. */
+  /* Rule 1 and rule 4 of spec section 5.3. The panel applies the height cap of rule 3. */
   .dock {
     position: fixed;
     inset-inline: 0;
@@ -51,11 +51,6 @@
     max-width: 720px;
     margin-inline: auto;
     padding-bottom: env(safe-area-inset-bottom);
-    /* Interim cap, so that the field stays visible in landscape. Bead 6l7.10 (KB-6) builds the
-       real rule 3 (shrinking keys, a fixed header row) and replaces this. */
-    max-height: 50dvh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
     background: var(--surface);
   }
   .announce {
