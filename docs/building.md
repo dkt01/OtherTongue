@@ -1290,6 +1290,8 @@ Do not rename a job unless you also change the branch ruleset.
 
 The slow checks run in several jobs at the same time, so that a run ends sooner. Three required checks are gate jobs: they run no test. A gate job passes only if every job that it needs passed, or was [skipped on purpose](#jobs-that-a-pull-request-skips). Each gate job also needs `Changed files`, which gives the list of the jobs to skip.
 
+The `Changed files`, three required gate, `Release builds and tests passed`, `Secret scan (gitleaks)` and `Content (schema, validate)` jobs use the one-CPU `ubuntu-slim` runner. Docker, service container, Rust, web and Playwright test jobs use the larger runners. The end-to-end timing job also uses a larger runner to keep its measurements comparable.
+
 | Required check | Jobs that it needs |
 |---|---|
 | `Rust (fmt, clippy, test)` | `Rust tests`, `Rust checks (fmt, clippy, API)` |
