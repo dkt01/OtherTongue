@@ -88,6 +88,14 @@ export function normalizeLatin(s: string): string {
     .replace(/[\s\-'\u2019]/g, '');
 }
 
+/** Loose key for dictionary search only. Quiz answers use normalizeLatin instead. */
+export function searchKey(s: string): string {
+  return normalizeLatin(s)
+    .replace(/w/g, 'v')
+    .replace(/([bcdgjkpst])h+/g, '$1')
+    .replace(/([a-z])\1+/g, '$1');
+}
+
 /** Casual romanization: lower-case ASCII letters, space, hyphen and apostrophe only (section 12, rule 6). */
 export function isCasualRomanization(s: string): boolean {
   return /^[a-z '-]+$/.test(s);
