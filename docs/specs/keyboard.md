@@ -242,6 +242,7 @@ Tests (KB-5a):
    - If `onsubmit` is set, the controller calls it.
    - If there is no `onsubmit` and the target is a `<textarea>`, the controller inserts `\n`.
    - If there is no `onsubmit` and the target is an `<input>` in a `<form>`, the controller calls `form.requestSubmit()`.
+   - If there is no `onsubmit` and the target is an `<input>` that is not in a `<form>`, the key does nothing except the message "not available here" (section 7.3, item 5).
 
 The native field is the single source of truth for the text. The controller holds no copy.
 

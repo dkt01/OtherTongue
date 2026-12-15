@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { link, serveCourse } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
 
-// Keyboard spec sections 4.1.1 (tests 1 to 6) and 4.2, step 1. The app has no screen with a
-// keyboard field yet, so the tests add the fields of E2eHarness.svelte, with a stand-in language.
+// Keyboard spec sections 4.1.1, 4.2 and 7. The app has no screen with a keyboard field yet, so
+// the tests add the fields of E2eHarness.svelte.
 
 const panel = (page: Page) => page.getByRole('region', { name: 'Telugu keyboard' });
 const key = (page: Page, id: string) => page.locator(`[data-key-id="te-${id}"]`);
@@ -41,10 +41,10 @@ async function expectOpenOn(page: Page, field: ReturnType<typeof first>) {
 /** A point in the gap between the first two keys, and one in the padding of the panel. */
 async function deadPoints(page: Page) {
   const ka = (await key(page, 'ka').boundingBox())!;
-  const sign = (await key(page, 'sign-i').boundingBox())!;
+  const kha = (await key(page, 'kha').boundingBox())!;
   const box = (await panel(page).boundingBox())!;
   return [
-    { x: (ka.x + ka.width + sign.x) / 2, y: ka.y + ka.height / 2 },
+    { x: (ka.x + ka.width + kha.x) / 2, y: ka.y + ka.height / 2 },
     { x: box.x + 2, y: box.y + box.height - 2 },
   ];
 }
@@ -144,7 +144,7 @@ test('a caret move updates the context', async ({ page }) => {
   await key(page, 'ka').click();
   await expect(panel(page)).toHaveAttribute('data-context', 'after-consonant');
   await page.keyboard.press('ArrowLeft');
-  await expect(panel(page)).toHaveAttribute('data-context', 'start');
+  await expect(panel(page)).toHaveAttribute('data-context', 'default');
 });
 
 test('a drag off a key, then Enter on it, types one character each time', async ({ page }) => {
@@ -226,4 +226,106 @@ test('the panel loads with no network', async ({ context, page }) => {
   await first(page).focus();
   await key(page, 'ka').click();
   await expect(first(page)).toHaveValue('క');
+});
+
+test('8: Enter on a sign key hides the sign row, and the target stays', async ({ page }) => {
+  await focusFirst(page);
+  await key(page, 'ka').click();
+  const sign = key(page, 'sign-i');
+  await sign.focus();
+  await page.keyboard.press('Enter');
+  await expect(first(page)).toHaveValue('కి');
+  await expect(sign).toHaveCount(0);
+  await expect(key(page, 'ka')).toBeFocused();
+  await expect(panel(page)).toBeVisible();
+  await expect(
+    liveRegions(page).filter({ hasText: 'vowel sign i, vowel signs hidden' }),
+  ).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(first(page)).toHaveValue('కిక');
+});
+
+test('the sign row slot keeps the height, and the keys do not move', async ({ page }) => {
+  await focusFirst(page);
+  const before = (await key(page, 'ka').boundingBox())!;
+  await key(page, 'ka').click();
+  await expect(key(page, 'sign-i')).toBeVisible();
+  const after = (await key(page, 'ka').boundingBox())!;
+  expect(after.y).toBe(before.y);
+});
+
+test('unavailable keys are aria-disabled and stay focusable', async ({ page }) => {
+  await focusFirst(page);
+  await expect(key(page, 'virama')).toHaveAttribute('aria-disabled', 'true');
+  // Playwright treats aria-disabled as not enabled; the key stays pressable.
+  await key(page, 'virama').click({ force: true });
+  await expect(panel(page).getByRole('status')).toHaveText('not available here');
+  await expect(first(page)).toHaveValue('');
+  await key(page, 'ka').click();
+  await expect(key(page, 'virama')).not.toHaveAttribute('aria-disabled');
+});
+
+test.describe('layout by width', () => {
+  test('two sign rows below 480 px, one row from 480 px', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 700 });
+    await focusFirst(page);
+    await key(page, 'ka').click();
+    const rows = async () => {
+      const boxes = await panel(page)
+        .locator('[role="group"] button')
+        .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+      return new Set(boxes).size;
+    };
+    expect(await rows()).toBe(2);
+    await page.setViewportSize({ width: 600, height: 700 });
+    await expect.poll(rows).toBe(1);
+  });
+
+  test('the panel stays under half of the viewport height, and the keys scroll', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await focusFirst(page);
+    const box = (await panel(page).boundingBox())!;
+    expect(box.height).toBeLessThanOrEqual(160);
+    const scroll = panel(page).locator('.scroll');
+    expect(await scroll.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    await expect(key(page, 'backspace')).toBeInViewport();
+  });
+});
+
+test('the hide button collapses the panel and the field keeps the focus', async ({ page }) => {
+  await focusFirst(page);
+  await panel(page).getByRole('button', { name: 'Hide keyboard' }).click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(first(page)).toBeFocused();
+});
+
+test.describe('touch hide key', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test('closes the panel and moves focus to the toggle', async ({ page }) => {
+    await open(page);
+    await first(page).tap();
+    await key(page, 'hide').tap();
+    await expect(panel(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Toggle of the first field' })).toBeFocused();
+  });
+});
+
+test('hold on backspace repeats, and a short press deletes once', async ({ page }) => {
+  await focusFirst(page);
+  await first(page).fill('కకకకకకకకకక');
+  const box = (await key(page, 'backspace').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(900);
+  await page.mouse.up();
+  const length = await first(page).evaluate((field: HTMLInputElement) => field.value.length);
+  expect(length).toBeLessThan(8);
+  const deleted = 10 - length;
+  await key(page, 'ka').click();
+  await key(page, 'backspace').click();
+  await expect(first(page)).toHaveValue('క'.repeat(length));
+  expect(deleted).toBeGreaterThan(2);
 });

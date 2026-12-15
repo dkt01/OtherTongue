@@ -444,3 +444,52 @@ describe('a field with bind:value', () => {
     }
   });
 });
+
+describe('release with focus in the panel', () => {
+  async function inPanel() {
+    const field = await target();
+    const toggle = toggleAfter(field);
+    const panel = document.createElement('section');
+    const key = document.createElement('button');
+    panel.append(key);
+    document.body.append(panel);
+    controller.panelRoot(panel);
+    key.focus();
+    return { field, toggle, key };
+  }
+
+  it('hands the focus to the toggle (section 7.2, item 10)', async () => {
+    const { field, toggle } = await inPanel();
+    controller.release(field);
+    expect(controller.open).toBe(false);
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it('hands the focus to another attached field if the toggle is gone', async () => {
+    const { field, toggle } = await inPanel();
+    const other = attach();
+    toggle.remove();
+    controller.release(field);
+    expect(document.activeElement).toBe(other);
+  });
+
+  it('does not move the focus if it is outside the panel', async () => {
+    const field = await target();
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.focus();
+    controller.release(field);
+    expect(document.activeElement).toBe(outside);
+  });
+});
+
+describe('unavailable keys', () => {
+  it('lists the keys that the composer ignores', async () => {
+    const field = await target();
+    expect([...controller.unavailable]).toEqual([KEYS.virama.id]);
+    field.value = 'క';
+    field.setSelectionRange(1, 1);
+    controller.refresh();
+    expect([...controller.unavailable]).toEqual([]);
+  });
+});
