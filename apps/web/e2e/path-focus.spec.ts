@@ -24,6 +24,53 @@ const tabsAreFirst = (page: Page) =>
     return !!(nav.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
+/** Runs in the page after a failed test. It gives the address, the load times and the script loads. */
+function readLoadTimes() {
+  return {
+    url: location.href,
+    timeOrigin: Math.round(performance.timeOrigin),
+    msSinceNavigation: Math.round(performance.now()),
+    scripts: performance
+      .getEntriesByType('resource')
+      .filter((entry) => entry.name.endsWith('.js'))
+      .map((entry) => ({
+        file: entry.name.split('/').pop(),
+        start: Math.round(entry.startTime),
+        duration: Math.round(entry.duration),
+      })),
+  };
+}
+
+/** Runs in the page after a failed test. It gives the rows of the settings database. It does not create it. */
+async function readDatabase() {
+  const wait = <R>(request: IDBRequest<R>) =>
+    new Promise<R>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  const databases = await indexedDB.databases();
+  let settings: unknown = 'no ot-settings database';
+  if (databases.some((db) => db.name === 'ot-settings')) {
+    const db = await wait(indexedDB.open('ot-settings'));
+    const stores = [...db.objectStoreNames];
+    const rows: unknown = stores.includes('kv')
+      ? await wait(db.transaction('kv').objectStore('kv').getAll())
+      : 'no kv store';
+    settings = { version: db.version, rows };
+    db.close();
+  }
+  return { databases, settings };
+}
+
+// A trace of a failure, in test-results/ (bead OtherTongue-zodj). Local runs only: CI does not upload
+// that folder, and a trace there would change the timing of the race under study. No screenshots, to
+// add less load.
+test.use(
+  process.env.CI
+    ? {}
+    : { trace: { mode: 'retain-on-failure', screenshots: false, snapshots: true } },
+);
+
 test.describe('phone', () => {
   test.use({ viewport: PHONE });
 
@@ -117,19 +164,62 @@ test.describe('wide', () => {
     await expect(english).toBeFocused();
   });
 
-  test('"Got it" moves the focus to the first lesson, and the tip stays away', async ({ page }) => {
-    await openHome(page);
-    await tabTo(page, button(page, 'Got it'));
-    await page.keyboard.press('Enter');
-    await expect(link(page, 'Open next lesson')).toBeFocused();
-    await expect(h1(page)).toHaveText('Lessons');
-    // The write ends a moment after the key press. A reload before that can lose it.
-    await expect.poll(() => storedSetting(page, 'homeTipSeen')).toBe(true);
-    await page.reload();
-    // The heading is "Lessons" while the page loads. Wait for the list first.
-    await expect(button(page, 'Romanization')).toBeVisible();
-    await expect(h1(page)).toHaveText('Lessons');
-    await expect(button(page, 'Got it')).toHaveCount(0);
+  // Diagnostics only, for a failure in Firefox with no known cause (bead OtherTongue-zodj). The
+  // hooks listen while the test runs, and read the page only after a failure.
+  test.describe(() => {
+    let messages: string[];
+
+    test.beforeEach(({ page }) => {
+      messages = [];
+      // The epoch time compares with `timeOrigin` of the page state, the start of the last page load.
+      const note = (text: string) => messages.push(`epoch ${Date.now()} ${text}`);
+      page.on('console', (message) => {
+        if (message.type() === 'warning' || message.type() === 'error') {
+          note(`console.${message.type()}: ${message.text()}`);
+        }
+      });
+      page.on('pageerror', (error) => note(`page error: ${error.stack ?? error.message}`));
+    });
+
+    test.afterEach(async ({ page }, testInfo) => {
+      if (testInfo.status === testInfo.expectedStatus) return;
+      const print = (label: string, value: unknown) =>
+        console.log(`[zodj] ${testInfo.project.name}: ${label}: ${JSON.stringify(value, null, 2)}`);
+      print('console warnings, console errors and page errors', messages);
+      // An error here must not hide the failure of the test. The load times print first, so a stuck
+      // database loses nothing else.
+      const limited = async (read: () => Promise<unknown>) => {
+        let timer: NodeJS.Timeout | undefined;
+        const limit = new Promise((resolve) => {
+          timer = setTimeout(() => resolve('no answer in 5 s'), 5000);
+        });
+        const state = read().catch((error: unknown) => String(error));
+        try {
+          return await Promise.race([state, limit]);
+        } finally {
+          clearTimeout(timer);
+        }
+      };
+      print('page load times', await limited(() => page.evaluate(readLoadTimes)));
+      print('settings database', await limited(() => page.evaluate(readDatabase)));
+    });
+
+    test('"Got it" moves the focus to the first lesson, and the tip stays away', async ({
+      page,
+    }) => {
+      await openHome(page);
+      await tabTo(page, button(page, 'Got it'));
+      await page.keyboard.press('Enter');
+      await expect(link(page, 'Open next lesson')).toBeFocused();
+      await expect(h1(page)).toHaveText('Lessons');
+      // The write ends a moment after the key press. A reload before that can lose it.
+      await expect.poll(() => storedSetting(page, 'homeTipSeen')).toBe(true);
+      await page.reload();
+      // The heading is "Lessons" while the page loads. Wait for the list first.
+      await expect(button(page, 'Romanization')).toBeVisible();
+      await expect(h1(page)).toHaveText('Lessons');
+      await expect(button(page, 'Got it')).toHaveCount(0);
+    });
   });
 
   test('the keyboard alone opens the next lesson', async ({ page }) => {
