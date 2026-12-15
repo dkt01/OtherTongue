@@ -4,6 +4,8 @@ import type { Outbox } from './lib/review/outbox.svelte';
 
 declare global {
   interface Window {
+    /** Set only in a `--mode e2e` build. Adds fields with the on-screen keyboard to the page. */
+    otKeyboardHarness?: () => Promise<void>;
     otPacks?: () => Promise<typeof import('./lib/packs/packs')>;
     /** Set only in a `--mode e2e` build (see main.ts). */
     otEventLog?: EventLog;

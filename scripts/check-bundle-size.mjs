@@ -5,6 +5,7 @@
 // The files of /review are `assets/review-<hash>.js` and `.css` (apps/web/vite.config.ts). One
 // file of each type must have that name. They share one budget, and the service worker must not
 // precache them.
+// It also fails if the keyboard panel is not a lazy chunk (keyboard spec section 9, rule 1).
 // It also fails if the Telugu font or its licence files are not in the precache,
 // or if the precache entry of the font has a revision.
 // Run after `npm run build`.
@@ -66,6 +67,15 @@ failed ||= reviewOver;
 console.log(
   `${reviewOver ? 'FAIL' : 'OK  '} review chunk, JS and CSS (gzip): ${reviewSize.toFixed(1)} KiB of ${BUDGET.review} KiB`,
 );
+
+// The keyboard panel loads on first need: no static import can put it in the initial chunks.
+const PANEL = 'src/lib/keyboard/KeyboardPanel.svelte';
+if (!manifest[PANEL]?.isDynamicEntry || seen.has(PANEL)) {
+  console.error(`FAIL ${PANEL} is not a lazy chunk of its own in the Vite manifest.`);
+  console.error('Only KeyboardDock.svelte can import it, with a dynamic import().');
+  process.exit(1);
+}
+console.log('OK   the keyboard panel is not in the initial chunk');
 
 // The Telugu font and its licence files must work offline, so they must be in the precache.
 const fontRecord = JSON.parse(

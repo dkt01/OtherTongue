@@ -5,6 +5,7 @@
   "license": "BSD-3-Clause",
   "type": "module",
   "exports": {
+    "./keyboard": "./src/keyboard.ts",
     "./text": "./src/text.ts",
     "./akshara": "./src/akshara.ts",
     "./kinpath": "./src/kinpath.ts",

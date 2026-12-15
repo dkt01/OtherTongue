@@ -1,6 +1,6 @@
 /**
  * The keyboard engine, an internal module of `lang-te` (keyboard spec section 3.1).
- * Code outside the package gets it through the `./keyboard` export (bead 6l7.5).
+ * Code outside the package gets it through the `./keyboard` export.
  */
 
 export { applyBackspace, applyEdit, applyKey } from './edit.ts';

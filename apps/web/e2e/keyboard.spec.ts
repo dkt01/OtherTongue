@@ -1,0 +1,229 @@
+import { expect, test, type Page } from '@playwright/test';
+import { link, serveCourse } from './lib/course';
+import { waitForServiceWorker } from './lib/service-worker';
+
+// Keyboard spec sections 4.1.1 (tests 1 to 6) and 4.2, step 1. The app has no screen with a
+// keyboard field yet, so the tests add the fields of E2eHarness.svelte, with a stand-in language.
+
+const panel = (page: Page) => page.getByRole('region', { name: 'Telugu keyboard' });
+const key = (page: Page, id: string) => page.locator(`[data-key-id="te-${id}"]`);
+const first = (page: Page) => page.getByLabel('First field');
+const second = (page: Page) => page.getByLabel('Second field');
+const liveRegions = (page: Page) => page.locator('[aria-live="polite"][aria-atomic="true"]');
+
+/**
+ * Adds the fields after the home screen has its lessons. With no content pack, as in CI, the home
+ * screen shows a load error that takes the focus, and that can happen after a field got it. So
+ * each test serves the test course before it opens the app.
+ */
+async function addFields(page: Page) {
+  await expect(link(page, 'Start lesson 1')).toBeVisible();
+  await page.evaluate(() => window.otKeyboardHarness!());
+}
+
+async function open(page: Page) {
+  await serveCourse(page);
+  await page.goto('/');
+  await addFields(page);
+}
+
+async function focusFirst(page: Page) {
+  await open(page);
+  await first(page).focus();
+  await expect(panel(page)).toBeVisible();
+}
+
+async function expectOpenOn(page: Page, field: ReturnType<typeof first>) {
+  await expect(field).toBeFocused();
+  await expect(panel(page)).toBeVisible();
+}
+
+/** A point in the gap between the first two keys, and one in the padding of the panel. */
+async function deadPoints(page: Page) {
+  const ka = (await key(page, 'ka').boundingBox())!;
+  const sign = (await key(page, 'sign-i').boundingBox())!;
+  const box = (await panel(page).boundingBox())!;
+  return [
+    { x: (ka.x + ka.width + sign.x) / 2, y: ka.y + ka.height / 2 },
+    { x: box.x + 2, y: box.y + box.height - 2 },
+  ];
+}
+
+test('the live regions are there from the start of the app', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(liveRegions(page)).toHaveCount(2);
+  await expect(panel(page)).toHaveCount(0);
+});
+
+test('1: Alt+Down, then Enter on a key types into the field', async ({ page }) => {
+  await focusFirst(page);
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(key(page, 'ka')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(first(page)).toHaveValue('క');
+  await expect(page.getByTestId('first')).toHaveText('క');
+  await expect(liveRegions(page).filter({ hasText: 'ka' })).toHaveCount(1);
+});
+
+test('1b: Alt+Down works before the panel loaded, and Space presses a key', async ({ page }) => {
+  await open(page);
+  await first(page).focus();
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(key(page, 'ka')).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(first(page)).toHaveValue('క');
+});
+
+test('2: Tab out of the panel to another control closes it', async ({ page }) => {
+  await focusFirst(page);
+  await key(page, 'enter').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Before the fields' })).toBeFocused();
+  await expect(panel(page)).toHaveCount(0);
+});
+
+test('3: focus from a key to a second field moves the target there', async ({ page }) => {
+  await focusFirst(page);
+  await key(page, 'ka').focus();
+  await second(page).focus();
+  await expectOpenOn(page, second(page));
+  await key(page, 'ka').click();
+  await expect(second(page)).toHaveValue('క');
+  await expect(first(page)).toHaveValue('');
+});
+
+test('4: Tab to the toggle keeps the target and the panel', async ({ page }) => {
+  await focusFirst(page);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Toggle of the first field' })).toBeFocused();
+  await expect(panel(page)).toBeVisible();
+  await key(page, 'ka').click();
+  await expect(first(page)).toHaveValue('క');
+});
+
+test('5: a click on a second field keeps the panel and moves the target', async ({ page }) => {
+  await focusFirst(page);
+  await second(page).click();
+  await expectOpenOn(page, second(page));
+  await key(page, 'ka').click();
+  await expect(second(page)).toHaveValue('క');
+});
+
+test('6: a press in a gap or on the padding keeps the focus', async ({ page }) => {
+  await focusFirst(page);
+  for (const point of await deadPoints(page)) {
+    await page.mouse.click(point.x, point.y);
+    await expectOpenOn(page, first(page));
+  }
+  // The panel root also stops these events on its own.
+  const prevented = await panel(page).evaluate((root) =>
+    ['pointerdown', 'mousedown'].map(
+      (type) => !root.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true })),
+    ),
+  );
+  expect(prevented).toEqual([true, true]);
+});
+
+test('one click types one character at the caret', async ({ page }) => {
+  await focusFirst(page);
+  await first(page).fill('ab');
+  await page.keyboard.press('ArrowLeft');
+  await key(page, 'ka').click();
+  await expect(first(page)).toHaveValue('aకb');
+  await expect(first(page)).toBeFocused();
+  const caret = await first(page).evaluate((field: HTMLInputElement) => [
+    field.selectionStart,
+    field.selectionEnd,
+  ]);
+  expect(caret).toEqual([2, 2]);
+});
+
+test('a caret move updates the context', async ({ page }) => {
+  await focusFirst(page);
+  await key(page, 'ka').click();
+  await expect(panel(page)).toHaveAttribute('data-context', 'after-consonant');
+  await page.keyboard.press('ArrowLeft');
+  await expect(panel(page)).toHaveAttribute('data-context', 'start');
+});
+
+test('a drag off a key, then Enter on it, types one character each time', async ({ page }) => {
+  await focusFirst(page);
+  const box = (await key(page, 'ka').boundingBox())!;
+  const [gap] = await deadPoints(page);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(gap!.x, gap!.y);
+  await page.mouse.up();
+  await expect(first(page)).toHaveValue('క');
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(key(page, 'ka')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(first(page)).toHaveValue('కక');
+});
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true });
+
+  test('one tap on a letter and one on a sign each type one character', async ({ page }) => {
+    await open(page);
+    await first(page).tap();
+    await key(page, 'ka').tap();
+    await expect(first(page)).toHaveValue('క');
+    await key(page, 'sign-i').tap();
+    await expect(first(page)).toHaveValue('కి');
+    for (const point of await deadPoints(page)) {
+      // A tap near a key can go to the key (spec section 14, item 9): check focus only.
+      await page.touchscreen.tap(point.x, point.y);
+      await expectOpenOn(page, first(page));
+    }
+  });
+});
+
+test('Enter calls onsubmit, breaks a line, or submits the form', async ({ page }) => {
+  await focusFirst(page);
+  await second(page).click();
+  await key(page, 'enter').click();
+  await expect(page.getByTestId('submits')).toHaveText('1');
+
+  await page.getByLabel('Long field').click();
+  await key(page, 'ka').click();
+  await key(page, 'enter').click();
+  await key(page, 'ka').click();
+  await expect(page.getByLabel('Long field')).toHaveValue('క\nక');
+
+  await page.getByLabel('Form field').click();
+  await key(page, 'ka').click();
+  await key(page, 'enter').click();
+  await expect(page.getByTestId('sent')).toHaveText('క');
+});
+
+test('keys wait while the system keyboard composes a word', async ({ page }) => {
+  await focusFirst(page);
+  const status = panel(page).getByRole('status');
+  await expect(status).toHaveText('');
+  await first(page).dispatchEvent('compositionstart');
+  await key(page, 'ka').click();
+  await expect(status).toHaveText('Finish the word in your system keyboard first');
+  await expect(first(page)).toHaveValue('');
+  await first(page).dispatchEvent('compositionend');
+  await key(page, 'ka').click();
+  await expect(first(page)).toHaveValue('క');
+  await expect(status).toHaveText('');
+});
+
+test('the panel loads with no network', async ({ context, page }) => {
+  await serveCourse(page);
+  await page.goto('/');
+  // The pack must be installed before the network goes away.
+  await expect(link(page, 'Start lesson 1')).toBeVisible();
+  await waitForServiceWorker(page);
+  // In Firefox, a route that is still set makes the offline reload fail (NS_ERROR_OFFLINE).
+  await page.unrouteAll();
+  await context.setOffline(true);
+  await page.reload();
+  await addFields(page);
+  await first(page).focus();
+  await key(page, 'ka').click();
+  await expect(first(page)).toHaveValue('క');
+});
