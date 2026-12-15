@@ -16,8 +16,9 @@
   import { createPlayPress } from './play-press';
   import { playItem } from './playback';
   import { createPressGuard, ignoreKeyRepeat } from './press';
-  import { DRAFT_AUDIO_ID } from './messages';
+  import { DRAFT_AUDIO_ID, SILENT_MODE_ID } from './messages';
   import { SLOW_RATE } from './speech';
+  import { isIosDevice } from './voice';
 
   let {
     item,
@@ -42,6 +43,7 @@
   const voice = getDeviceVoice();
   const describe = $derived(!!item && !hint && !!item.meaning);
   const descriptionId = $props.id();
+  const labels = isIosDevice(navigator) ? `${DRAFT_AUDIO_ID} ${SILENT_MODE_ID}` : DRAFT_AUDIO_ID;
 
   /** A double tap or a held key must not start the audio and stop it at once. */
   const accept = createPressGuard();
@@ -66,7 +68,7 @@
   <button
     type="button"
     class="btn play"
-    aria-describedby={describe ? `${descriptionId} ${DRAFT_AUDIO_ID}` : DRAFT_AUDIO_ID}
+    aria-describedby={describe ? `${descriptionId} ${labels}` : labels}
     data-playing={playing || undefined}
     onkeydown={ignoreKeyRepeat}
     onclick={press}

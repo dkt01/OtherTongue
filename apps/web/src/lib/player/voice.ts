@@ -79,3 +79,15 @@ export function findTeluguVoice(
     synth.addEventListener('voiceschanged', onChange);
   });
 }
+
+/**
+ * True on an iPhone, iPad or iPod. Silent Mode there can mute the device voice while every speech
+ * event reports success, so the app cannot detect it (OtherTongue-m29i). An iPad can send a Mac
+ * user agent, so a Mac with a touch screen counts too.
+ */
+export function isIosDevice(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>): boolean {
+  return (
+    /\b(iPhone|iPad|iPod)\b/.test(nav.userAgent) ||
+    (/\bMacintosh\b/.test(nav.userAgent) && nav.maxTouchPoints > 1)
+  );
+}

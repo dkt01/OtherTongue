@@ -162,6 +162,10 @@
   font-size: 0.875rem;
 }
 
+.lesson .silent-mode {
+  flex-basis: 100%;
+}
+
 .lesson .tag {
   display: inline-block;
   border: 2px solid var(--warn);
