@@ -14,5 +14,14 @@ export interface KeyboardLanguage {
 
 export type KeyboardLanguages = Partial<Record<'te', () => Promise<KeyboardLanguage>>>;
 
-/** Bead 6l7.5 adds `te` here, with a dynamic import. */
-export const keyboardLanguages: KeyboardLanguages = {};
+/** The Telugu module loads on demand, with the engine, when a field first needs the panel. */
+export const keyboardLanguages: KeyboardLanguages = {
+  te: async () => {
+    const m = await import('@othertongue/lang-te/keyboard');
+    return {
+      composer: m.teluguComposer,
+      layout: m.teluguLayout,
+      keyName: (id) => m.keyNames[id]?.en.text,
+    };
+  },
+};
