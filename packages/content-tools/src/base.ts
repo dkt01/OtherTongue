@@ -24,7 +24,7 @@ export interface BaseTree {
   audio: Map<string, string>;
 }
 
-function git(cwd: string, args: string[], input?: string): Buffer {
+export function git(cwd: string, args: string[], input?: string): Buffer {
   return execFileSync('git', args, {
     cwd,
     input,
@@ -32,6 +32,10 @@ function git(cwd: string, args: string[], input?: string): Buffer {
     stdio: ['pipe', 'pipe', 'pipe'],
   });
 }
+
+/** `root` as git names it from the working folder `cwd`. Empty if they are the same folder. */
+export const repoPath = (root: string, cwd: string): string =>
+  relative(cwd, root).split(sep).join('/');
 
 /** The commit that `ref` names. Throws if git cannot read it. */
 function resolveCommit(ref: string, cwd: string): string {
@@ -86,7 +90,7 @@ export function readBlobs(oids: string[], cwd: string): string[] {
   return texts;
 }
 
-function parseJson(text: string): unknown {
+export function parseJson(text: string): unknown {
   return JSON.parse(text.replace(/^\uFEFF/, ''));
 }
 
@@ -97,7 +101,7 @@ function parseJson(text: string): unknown {
  */
 export function readBase(ref: string, root: string, cwd: string = root): BaseTree {
   const commit = resolveCommit(ref, cwd);
-  const prefix = relative(cwd, root).split(sep).join('/');
+  const prefix = repoPath(root, cwd);
   const listing = git(cwd, ['ls-tree', '-r', '-z', commit, '--', prefix || '.']).toString('utf8');
   const wanted: { path: string; oid: string }[] = [];
   for (const line of listing.split('\0')) {

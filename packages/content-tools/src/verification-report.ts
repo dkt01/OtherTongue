@@ -1,7 +1,7 @@
 /**
  * The verification report of a change (ADR-0008 section 10, "Verification report"). The Review
- * Packet of a content PR includes it. It reports and never fails a run. The git-history items
- * (question H13 and the history of a re-promotion) are not here (bead OtherTongue-i3w.60).
+ * Packet of a content PR includes it. It reports and never fails a run. `history.ts` reads the git
+ * history for the warning of question H13 and for a re-promotion.
  */
 import { aspectDiff, changedAspects, objects } from './aspects.ts';
 import type { BaseTree } from './base.ts';
@@ -10,11 +10,13 @@ import { isNewEvidence } from './check-added.ts';
 import type { RecordChange } from './check-changes.ts';
 import { rowKey } from './check-questions.ts';
 import type { RepairReport } from './check-repair.ts';
-import { addedReopened, verificationOf } from './check-states.ts';
+import { addedReopened, reopenedText, verificationOf } from './check-states.ts';
 import { coveringEvidence, requiredCoverage } from './check-verification.ts';
 import type { Verified } from './check-verification.ts';
 import { escapeControl, formatError } from './errors.ts';
 import type { ContentError } from './errors.ts';
+import { lastVerified } from './history.ts';
+import type { History } from './history.ts';
 import type { Evidence } from './records.ts';
 import { filledRows, headRows, rowText } from './report-rows.ts';
 import type { ReportRow } from './report-rows.ts';
@@ -34,6 +36,8 @@ export interface VerificationReport {
   removedQuestions: Entry[];
   /** Record files that failed the checks on each file. No list covers them. */
   unchecked: number;
+  /** True in a shallow checkout: the checks that read the git history did not run. */
+  shallow: boolean;
 }
 
 const strings = (value: unknown): string[] =>
@@ -144,10 +148,7 @@ function evidenceEntries(changes: RecordChange[], rows: ReportRow[]): Entry[] {
     for (const e of addedEvidence(change)) {
       const key = rowKey(e.batch, e.item);
       const group = byRow.get(key) ?? { batch: e.batch, item: e.item, records: [] };
-      const targets = sorted(e.targets ?? []).join(', ') || '(none)';
-      group.records.push(
-        `${change.rec.id}: covers ${sorted(e.covers).join(', ') || '(none)'}; targets ${targets}`,
-      );
+      group.records.push(`${change.rec.id}: ${coversText(e)}`);
       byRow.set(key, group);
     }
   }
@@ -160,18 +161,34 @@ function evidenceEntries(changes: RecordChange[], rows: ReportRow[]): Entry[] {
     });
 }
 
+const coversText = ({ covers, targets }: Evidence): string =>
+  `covers ${sorted(covers).join(', ') || '(none)'}; targets ${sorted(targets ?? []).join(', ') || '(none)'}`;
+
 function reopenedEntries({ rec, base }: RecordChange): Entry[] {
   return addedReopened(rec, base ?? {})
-    .map((item) => {
-      const targets = item.targets ? ` for ${sorted(item.targets).join(', ')}` : '';
-      return `${rec.id}: ${item.aspect}${targets}, revision ${item.revision}`;
-    })
+    .map((item) => `${rec.id}: ${reopenedText(item)}`)
     .sort(compareIds)
     .map((line) => [line]);
 }
 
+/** List 5, re-promotion: the items added since the record was last `native-verified`. */
+function sinceVerified(change: RecordChange, input: ReportInput): string[] {
+  const last = input.history && lastVerified(input.history, change, input.migrationsDir);
+  if (!last) return [];
+  const { rec } = change;
+  const lines = [
+    ...rec.verification.evidence
+      .filter(isNewEvidence(last.record))
+      .map((e) => `  evidence: batch ${e.batch} row ${e.item}: ${coversText(e)}`),
+    ...addedReopened(rec, last.record).map((item) => `  reopened: ${reopenedText(item)}`),
+  ].sort(compareIds);
+  const title = `added since it was last native-verified (commit ${last.commit.slice(0, 12)}):`;
+  return [title, ...(lines.length > 0 ? lines : ['  (none)'])];
+}
+
 /** List 5: a promotion or re-promotion, with the evidence for each required aspect and target. */
-function promotionEntries({ file, rec, base }: RecordChange): Entry[] {
+function promotionEntries(change: RecordChange, input: ReportInput): Entry[] {
+  const { file, rec, base } = change;
   if (rec.verification.state !== 'native-verified' || isVerified(base)) return [];
   const verified = rec as unknown as Verified;
   const { reviewer, promoted_by: promotedBy } = rec.verification;
@@ -185,7 +202,8 @@ function promotionEntries({ file, rec, base }: RecordChange): Entry[] {
       ? `${what}: batch ${e.batch} row ${e.item} (${e.reviewer}, revision ${e.revision})`
       : `${what}: (no evidence)`;
   });
-  return [[`${rec.id} (${file}): reviewer ${reviewer}, promoted_by ${promotedBy}`, ...coverage]];
+  const headline = `${rec.id} (${file}): reviewer ${reviewer}, promoted_by ${promotedBy}`;
+  return [[headline, ...coverage, ...sinceVerified(change, input)]];
 }
 
 /** List 6: the IDs that leave `questions`. A deleted record loses all of its IDs. */
@@ -224,6 +242,9 @@ export interface ReportInput {
   anomalyWarnings: ContentError[];
   repairs: RepairReport;
   unchecked: number;
+  /** Undefined in a shallow checkout. */
+  history: History | undefined;
+  migrationsDir?: string;
 }
 
 export function buildReport(input: ReportInput): VerificationReport {
@@ -248,9 +269,10 @@ export function buildReport(input: ReportInput): VerificationReport {
     ]),
     evidence: evidenceEntries(changes, rows),
     reopened: each(reopenedEntries),
-    promotions: each(promotionEntries),
+    promotions: each((change) => promotionEntries(change, input)),
     removedQuestions: removedQuestionEntries(changes, base, input.headFiles),
     unchecked: input.unchecked,
+    shallow: input.history === undefined,
   };
 }
 
@@ -259,6 +281,11 @@ export function formatReport(report: VerificationReport): string {
   if (report.unchecked > 0) {
     out.push(
       `Not complete: ${report.unchecked} record(s) failed the checks on each file and are not in these lists.`,
+    );
+  }
+  if (report.shallow) {
+    out.push(
+      'Notice: this shallow checkout has no complete history, so the run skips the git-history warning (H13) and the history of a re-promotion. To run them, fetch the full history (git fetch --unshallow).',
     );
   }
   const list = (title: string, entries: Entry[]) => {
