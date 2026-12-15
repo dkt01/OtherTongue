@@ -8,7 +8,7 @@ Use this credit text when you reuse the content:
 
 > "Other Tongue Telugu corpus" by the Other Tongue contributors, https://github.com/dkt01/OtherTongue, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers who asked not to be named.
 
-The native speaker who wrote the seed word lists gave written permission to license their word lists, corrections, batch answers and audio ratings under CC BY-SA 4.0. Each other reviewer licenses their answers under CC BY-SA 4.0 when they accept the reviewer notice ([`docs/legal/reviewer-notice.md`](../docs/legal/reviewer-notice.md)). The speakers asked for credit without a name. CC BY-SA 4.0 allows this. Keep each speaker anonymous in any credit.
+The native speaker who wrote the seed word lists gave written permission. It licenses their word lists, corrections, batch answers and audio ratings under CC BY-SA 4.0. This speaker asked for credit without a name. Each other reviewer gives a grant in the reviewer notice ([`docs/legal/reviewer-notice.md`](../docs/legal/reviewer-notice.md)). It licenses their answers, free text and comments under CC BY-SA 4.0. The licence starts when the admin publishes them on GitHub. In the notice, each reviewer also agrees to credit without a name. CC BY-SA 4.0 allows this. Keep each speaker anonymous in any credit.
 
 The license does not cover personal data about the speakers (CC BY-SA 4.0 section 2(b)(1)). Working notes in `content/review/` can hold such data.
 

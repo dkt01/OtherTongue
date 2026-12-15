@@ -1,6 +1,6 @@
 # ADR-0006: Text-to-speech model, credits and clip replacement
 
-- **Status:** Accepted (by the project owner in chat, 2026-12-06)
+- **Status:** Accepted (by the project owner in chat, 2026-12-06). Changed 2026-12-14: the D10 credit text follows ADR-0007 Q12 (bead OtherTongue-fx8t.53).
 - **Date:** 2026-12-06
 - **Deciders:** Project owner (human approver); architect-backend
 - **Bead:** OtherTongue-i3w.5

@@ -17,7 +17,7 @@ The web bead (OtherTongue-fx8t.22) shows the text in [Part 1](#part-1-first-sign
 - Each text block below is one paragraph or one list item on the screen. Keep the order.
 - Screen text is Part 1 and the Part 2 words from "Who is responsible" to "Changes". Do not show bead ids or ADR links on the screen. Nothing else in this file is screen text.
 - **Contact address:** it is not in this file or in the release. The server reads it from configuration. The API bead (OtherTongue-fx8t.8) provides the value. The web bead (OtherTongue-fx8t.22) shows it on the Part 2 page.
-- **Reviewers in v1:** the portal can have more than one reviewer (human, bead OtherTongue-fx8t.46, 2026-12-13). Each reviewer has a code of their own. The credit line covers any number of reviewers and names nobody ([ADR-0007](../adr/0007-content-licence-and-source-use.md) section 5). The tick box of Part 1 is the grant of each reviewer. The admin keeps the map from person to code in a private document, outside git and beads. A reviewer reads only their own question groups, answers and comments ([ADR-0016](../adr/0016-native-speaker-review-portal.md) section 3, rule 5). So Part 1 says that other reviewers do not see your answers in the portal. After publication on GitHub, the answers are public, with the code of each reviewer.
+- **Reviewers in v1:** more than one reviewer, each with a code of their own (open point 9). The admin keeps the map from person to code in a private document, outside git and beads. A reviewer reads only their own question groups, answers and comments ([ADR-0016](../adr/0016-native-speaker-review-portal.md) section 3, rule 5). So Part 1 says that other reviewers do not see your answers in the portal. After publication on GitHub, the answers are public, with the code of each reviewer.
 - Do not change the button labels in Part 1. The open points at the end say who decides.
 - **Public** means: the admin publishes the answers on GitHub. Use it only for the licence and for the rule that public text is not deleted.
 - **Export** means: the admin collects your answers and comments from the portal into one file. From then on you cannot change them. The screen says "until the admin collects your answers".
@@ -193,7 +193,7 @@ A change in meaning gets a new terms version. You must agree again to continue.
 
 ## Lawyer check before G6
 
-These points are open. The legal-privacy agent is not a lawyer. A lawyer must answer them before gate G6. None of them blocks the portal pilot, because the pilot has only invited reviewers whom the admin knows. For L1, the human accepted the tick box as the grant of a new reviewer for alpha (bead OtherTongue-fx8t.46, 2026-12-13). L1 stays open before G6.
+These points are open. The legal-privacy agent is not a lawyer. A lawyer must answer them before gate G6. None of them blocks the portal pilot. For L1, the human accepted the tick box as the grant of a new reviewer, and L1 stays open before G6 (bead OtherTongue-fx8t.46, 2026-12-13).
 
 | # | Question | Why it matters |
 |---|---|---|
@@ -217,7 +217,6 @@ The same lawyer check covers the contributor clause for the repository ([ADR-000
 6. **Security log.** Decided: 90 days.
 7. **Export files.** Decided: the admin deletes export files on the admin's computer when the content update with the answers merges. If it never merges, the admin deletes them 90 days after collection. The export record in the portal is deleted with the archived answers.
 8. **Off-site backup.** Decided (human, 2026-12-14, bead OtherTongue-fx8t.41): cloud storage in the US. Part 2 says "a cloud storage service in the United States". The [Alpha 1 privacy note](alpha-1-privacy-note.md) uses the same words. The sentence is true only after the operator sets up the copy (bead OtherTongue-9w8y, which blocks the pilot).
+9. **More than one reviewer.** Decided (human, 2026-12-13, bead OtherTongue-fx8t.46): more reviewers can start after bead OtherTongue-fx8t.53 merges. The credit line is the one in Part 1, for any number of reviewers. The tick box of Part 1 is enough as the grant of a new reviewer. Lawyer check L1 stays open before gate G6. Bead OtherTongue-fx8t.53 changed Part 1 before anybody accepted it, so the terms version stays `reviewer-terms-2026-12-11-1`. A change after the first acceptance needs a new terms version.
 
-9. **More than one reviewer.** Decided (human, 2026-12-13, bead OtherTongue-fx8t.46): more reviewers can start after this update merges. The credit line is the one in Part 1, for any number of reviewers. The tick box of Part 1 is enough as the grant of a new reviewer. Lawyer check L1 stays open before gate G6. This update changed Part 1 before anybody accepted it, so the terms version stays `reviewer-terms-2026-12-11-1`. A change after the first acceptance needs a new terms version.
-
-No point in this list is open. Nobody has accepted the terms yet.
+No point in this list is open.
