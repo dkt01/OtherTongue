@@ -1,8 +1,8 @@
 /**
  * UI message catalog (keyboard spec section 8.1). v1 has English only.
  *
- * Do not import it from a module of the app shell. A lazy chunk and the shell that import the
- * same module put it in the initial chunk.
+ * Do not import it from a module of the app shell. If the app shell and a lazy chunk both import
+ * this file, Vite puts it in the initial chunk.
  */
 
 export const keyboardText = {
@@ -19,7 +19,7 @@ export const keyboardText = {
   notAvailable: 'not available here',
   nothingToDelete: 'nothing to delete',
   finishWord: 'Finish the word in your system keyboard first',
-  loadFailed: 'We could not load the keyboard.',
+  loadFailed: 'We could not load the keyboard. Reload the page to try again.',
   deleted: (name: string) => `deleted ${name}`,
   deletedCharacter: 'deleted character',
   deletedCharacters: (count: number) => `deleted ${count} character${count === 1 ? '' : 's'}`,

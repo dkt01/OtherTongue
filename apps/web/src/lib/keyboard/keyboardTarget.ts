@@ -43,11 +43,18 @@ export function keyboardTarget(options: KeyboardTargetOptions, controller = keyb
     on(document, 'selectionchange', () => {
       if (document.activeElement === field) controller.refresh();
     });
-    const toggle = toggleOf(field);
-    if (toggle) {
-      on(toggle, 'pointerdown', endComposing);
-      on(toggle, 'click', endComposing);
-    }
+    // The toggle can render after the field, so find it when the event happens.
+    const onToggle = (type: string, listener: (event: Event) => void) =>
+      on(document, type, (event) => {
+        if (toggleOf(field)?.contains(event.target as Node)) listener(event);
+      });
+    onToggle('pointerdown', endComposing);
+    onToggle('click', endComposing);
+    onToggle('focusout', (event) => {
+      if (controller.target === field) {
+        controller.focusLeft((event as FocusEvent).relatedTarget);
+      }
+    });
     field.setAttribute('aria-keyshortcuts', 'Alt+ArrowDown');
 
     // An attachment is an effect. It must not run again when the controller changes.

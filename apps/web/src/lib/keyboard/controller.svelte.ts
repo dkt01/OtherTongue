@@ -218,6 +218,8 @@ export class KeyboardController {
     } catch (error) {
       console.warn('keyboard: cannot load', error);
       this.loadError = text.loadFailed;
+      // A later load must not move focus that the person no longer asks for.
+      this.#wantsFocus = false;
       return;
     }
     this.page ||= this.loaded.language.layout.defaultPage;
@@ -248,6 +250,8 @@ export class KeyboardController {
     } else if (field.form) {
       this.#announceKey(field, key);
       field.form.requestSubmit();
+    } else {
+      this.#say(text.notAvailable);
     }
   }
 

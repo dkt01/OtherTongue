@@ -57,6 +57,13 @@ const inputs = (field: Element) => {
   return seen;
 };
 
+function toggleAfter(field: Element) {
+  const toggle = document.createElement('button');
+  toggle.setAttribute('data-keyboard-toggle', '');
+  field.after(toggle);
+  return toggle;
+}
+
 /** The text of the live region that the last announcement used. */
 const announced = () => controller.live.join('');
 
@@ -137,6 +144,14 @@ describe('Enter', () => {
     controller.press(KEYS.enter);
     expect(field.value).toBe('a\nb');
     expect(field.selectionStart).toBe(2);
+  });
+
+  it('says "not available here" for an input with no onsubmit and no form', async () => {
+    const field = await target({}, 'a');
+    controller.press(KEYS.enter);
+    expect(field.value).toBe('a');
+    expect(controller.message).toBe('not available here');
+    expect(announced()).toBe('');
   });
 
   it('submits the form of an input', async () => {
@@ -250,17 +265,11 @@ describe('IME composition', () => {
     expect(field.value).toBe('క');
   });
 
-  it.each(['pointerdown', 'click'])('ends on %s of the toggle', async (type) => {
-    const field = attach();
-    const toggle = document.createElement('button');
-    toggle.setAttribute('data-keyboard-toggle', '');
-    // The attachment finds the toggle that is after the field when it runs.
-    cleanups.pop()?.();
-    field.after(toggle);
-    cleanups.push(keyboardTarget({ lang: 'te' }, controller)(field));
-    await controller.focus(field);
+  it.each(['pointerdown', 'click'])('ends on %s of a toggle rendered later', async (type) => {
+    const field = await target();
+    const toggle = toggleAfter(field);
     start(field);
-    toggle.dispatchEvent(new Event(type));
+    toggle.dispatchEvent(new Event(type, { bubbles: true }));
     controller.press(KEYS.ka);
     expect(field.value).toBe('క');
   });
@@ -300,8 +309,40 @@ describe('target and panel', () => {
     controller = new KeyboardController({ te: () => Promise.reject(new Error('offline')) });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await target();
-    expect(controller.loadError).toBe('We could not load the keyboard.');
+    expect(controller.loadError).toBe(
+      'We could not load the keyboard. Reload the page to try again.',
+    );
     expect(controller.loaded).toBeNull();
+  });
+
+  it('loads at the next call after a failure, and does not move focus unasked', async () => {
+    const loader = vi.fn(async () => fakeLanguage).mockRejectedValueOnce(new Error('offline'));
+    controller = new KeyboardController({ te: loader });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const field = attach();
+    field.focus();
+    await controller.focusPanel(field);
+    expect(controller.loaded).toBeNull();
+
+    await controller.focus(field);
+    expect(controller.loaded).not.toBeNull();
+    expect(controller.loadError).toBe('');
+    const panel = document.createElement('section');
+    panel.innerHTML = '<button>ka</button>';
+    document.body.append(panel);
+    controller.panelRoot(panel);
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('runs the focus-leave check when focus leaves the toggle', async () => {
+    const field = await target();
+    const toggle = toggleAfter(field);
+    const leave = (relatedTarget: EventTarget) =>
+      toggle.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget }));
+    leave(field);
+    expect(controller.target).toBe(field);
+    leave(document.body);
+    expect(controller.target).toBeNull();
   });
 
   it('keeps the target when focus goes to the panel, the toggle or another field', async () => {
@@ -389,14 +430,17 @@ describe('a field with bind:value', () => {
     keyboardLanguages.te = async () => fakeLanguage;
     const harness = mount(E2eHarness, { target: document.body });
     flushSync();
-    const field = document.querySelector<HTMLInputElement>('#kb-first')!;
-    field.focus();
-    await keyboard.focus(field);
-    keyboard.press(KEYS.ka);
-    keyboard.press(KEYS.sign);
-    flushSync();
-    expect(document.querySelector('[data-testid="first"]')?.textContent).toBe('కి');
-    await unmount(harness);
-    delete keyboardLanguages.te;
+    try {
+      const field = document.querySelector<HTMLInputElement>('#kb-first')!;
+      field.focus();
+      await keyboard.focus(field);
+      keyboard.press(KEYS.ka);
+      keyboard.press(KEYS.sign);
+      flushSync();
+      expect(document.querySelector('[data-testid="first"]')?.textContent).toBe('కి');
+    } finally {
+      await unmount(harness);
+      delete keyboardLanguages.te;
+    }
   });
 });

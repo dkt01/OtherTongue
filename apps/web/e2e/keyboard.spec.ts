@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { link, serveCourse } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
 
 // Keyboard spec sections 4.1.1 (tests 1 to 6) and 4.2, step 1. The app has no screen with a
@@ -10,12 +11,18 @@ const first = (page: Page) => page.getByLabel('First field');
 const second = (page: Page) => page.getByLabel('Second field');
 const liveRegions = (page: Page) => page.locator('[aria-live="polite"][aria-atomic="true"]');
 
+/**
+ * Adds the fields after the home screen has its lessons. With no content pack, as in CI, the home
+ * screen shows a load error that takes the focus, and that can happen after a field got it. So
+ * each test serves the test course before it opens the app.
+ */
 async function addFields(page: Page) {
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(link(page, 'Start lesson 1')).toBeVisible();
   await page.evaluate(() => window.otKeyboardHarness!());
 }
 
 async function open(page: Page) {
+  await serveCourse(page);
   await page.goto('/');
   await addFields(page);
 }
@@ -206,8 +213,13 @@ test('keys wait while the system keyboard composes a word', async ({ page }) => 
 });
 
 test('the panel loads with no network', async ({ context, page }) => {
+  await serveCourse(page);
   await page.goto('/');
+  // The pack must be installed before the network goes away.
+  await expect(link(page, 'Start lesson 1')).toBeVisible();
   await waitForServiceWorker(page);
+  // In Firefox, a route that is still set makes the offline reload fail (NS_ERROR_OFFLINE).
+  await page.unrouteAll();
   await context.setOffline(true);
   await page.reload();
   await addFields(page);

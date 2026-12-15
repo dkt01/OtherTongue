@@ -549,7 +549,7 @@ Test (KB-7): Playwright reads the bounding box of every key at 320 x 568, 360 x 
 |---|---|---|---|
 | Key glyph | క, ◌ి | Layout data in `lang-te` | Telugu. Element has `lang="te"`. |
 | Key name (first part of the accessible name; the glyph follows, section 7.1, item 3) | "ka", "vowel sign i", "virama" | Names table in `lang-te` | English in v1 |
-| UI text | "Telugu keyboard", "Vowels", "Consonants", "Space", "Backspace", "Hide keyboard", "Telugu keys", "Vowel signs", "Alt+Down: Telugu keys", "vowel signs hidden", "not available here", "nothing to delete", "deleted", "deleted character", "deleted N characters", "Finish the word in your system keyboard first" | App message catalog in `apps/web` (KB-5a) | UI language. v1 has English only. |
+| UI text | "Telugu keyboard", "Vowels", "Consonants", "Space", "Backspace", "Hide keyboard", "Telugu keys", "Vowel signs", "Alt+Down: Telugu keys", "vowel signs hidden", "not available here", "nothing to delete", "deleted", "deleted character", "deleted N characters", "Finish the word in your system keyboard first", "We could not load the keyboard. Reload the page to try again." | App message catalog in `apps/web` (KB-5a) | UI language. v1 has English only. |
 
 ### 8.2 Names table
 
@@ -585,7 +585,7 @@ Rules:
 2. A route that has a keyboard field calls `preloadKeyboard()` when the browser is idle.
 3. Render the layout once for each page. Use keyed `{#each}` blocks. Change classes and attributes on context change. Do not rebuild the key tree on each key.
 4. Add no runtime dependency for the keyboard. A new dependency needs an architect review.
-5. `node scripts/check-bundle-size.mjs` fails if the panel (`KeyboardPanel.svelte`) is not a lazy chunk in the Vite manifest.
+5. `node scripts/check-bundle-size.mjs` fails if the panel (`KeyboardPanel.svelte`) is not a separate lazy chunk, or if an initial chunk imports it.
 
 ## 10. Offline
 
