@@ -13,7 +13,8 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // The jobs that a pull request can skip. The secret scan and the content job are not in the
-// list: they always run (ADR-0008 section 14, CI job rule 2).
+// list: they always run. ADR-0008 section 14, CI job rule 2 requires this for the content job.
+// The secret scan job has no skip test.
 export const JOBS = [
   'rust-test',
   'rust-check',

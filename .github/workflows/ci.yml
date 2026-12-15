@@ -491,9 +491,9 @@ jobs:
             exit 1
           fi
 
-  # The required check of the branch ruleset. It fails unless every part passed. It must not be
-  # skipped, because GitHub counts a skipped required check as passed: `always()`, and never
-  # `!cancelled()`.
+  # The required check of the branch ruleset. It fails unless every part passed or the filter
+  # skipped it on purpose. It must not be skipped, because GitHub counts a skipped required check
+  # as passed: `always()`, and never `!cancelled()`.
   rust:
     name: Rust (fmt, clippy, test)
     needs: [changes, rust-test, rust-check]
@@ -588,9 +588,9 @@ jobs:
       - name: App icons match the manifest
         run: node scripts/check-icons.mjs
 
-  # The required check of the branch ruleset. It fails unless every part passed. It must not be
-  # skipped, because GitHub counts a skipped required check as passed: `always()`, and never
-  # `!cancelled()`.
+  # The required check of the branch ruleset. It fails unless every part passed or the filter
+  # skipped it on purpose. It must not be skipped, because GitHub counts a skipped required check
+  # as passed: `always()`, and never `!cancelled()`.
   web:
     name: Web (format, lint, check, test, build)
     needs: [changes, web-test, web-build]
@@ -732,9 +732,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e:api
 
-  # The required check of the branch ruleset. It fails unless every part passed. It must not be
-  # skipped, because GitHub counts a skipped required check as passed: `always()`, and never
-  # `!cancelled()`.
+  # The required check of the branch ruleset. It fails unless every part passed or the filter
+  # skipped it on purpose. It must not be skipped, because GitHub counts a skipped required check
+  # as passed: `always()`, and never `!cancelled()`.
   e2e:
     name: End-to-end (Playwright, axe, TTI)
     needs: [changes, e2e-shard, e2e-timing, e2e-api]

@@ -124,9 +124,14 @@ describe('filter', () => {
   test('each file that code names runs the jobs of that code', () => {
     const jobsOf = (source) => {
       if (/^apps\/api\/.*\.rs$/.test(source)) return ['rust-test', 'rust-check'];
-      if (/^(apps\/(web|site)|packages|scripts|\.claude\/hooks)\//.test(source)) {
-        return ['web-test'];
+      // A source of the app or the site can be a build input, so each web job can read it. A
+      // `.test.` file runs only in `Web tests`.
+      if (/^apps\/(web|site)\//.test(source)) {
+        return /\.test\.[a-z]+$/.test(source) ? ['web-test'] : WEB;
       }
+      if (/^(packages|scripts|\.claude\/hooks)\//.test(source)) return ['web-test'];
+      // `Web tests` runs the infra tests (`npm run test:infra`).
+      if (/^infra\/.*\.test\.mjs$/.test(source)) return ['web-test'];
       return [];
     };
     // Code that compares a name, writes it in a temporary folder or puts it in a message, and
@@ -175,11 +180,12 @@ describe('filter', () => {
 describe('changed files', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ci-changes-'));
   after(() => rmSync(dir, { recursive: true, force: true }));
-  const git = (...args) =>
+  const gitIn = (cwd, ...args) =>
     execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', ...args], {
-      cwd: dir,
+      cwd,
       stdio: ['ignore', 'pipe', 'ignore'],
     });
+  const git = (...args) => gitIn(dir, ...args);
   const write = (path, text) => {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     writeFileSync(join(dir, path), text);
@@ -233,11 +239,13 @@ describe('changed files', () => {
   });
 
   test('a checkout with no base commit fails, so that every job runs', () => {
-    const empty = mkdtempSync(join(tmpdir(), 'ci-changes-empty-'));
+    const single = mkdtempSync(join(tmpdir(), 'ci-changes-single-'));
     try {
-      assert.throws(() => changedFiles(empty));
+      gitIn(single, 'init', '-q', '-b', 'main');
+      gitIn(single, 'commit', '-qm', 'only', '--allow-empty');
+      assert.throws(() => changedFiles(single), /HEAD\^1/);
     } finally {
-      rmSync(empty, { recursive: true, force: true });
+      rmSync(single, { recursive: true, force: true });
     }
   });
 });
@@ -297,10 +305,13 @@ describe('ci.yml', () => {
 
   for (const [name, parts] of Object.entries(gates)) {
     test(`the ${name} gate accepts a skip only when the filter asked for it`, () => {
-      const needs = ['changes', ...parts];
-      for (const part of needs) {
-        assert.ok(job(name).includes(`${part}=\${{ needs.${part}.result }}`), part);
-      }
+      const needs = /\n {4}needs: \[(.*)\]\n/.exec(job(name))[1].split(', ');
+      assert.deepEqual(needs, ['changes', ...parts]);
+      const results = /\n {10}RESULTS: >-\n((?: {12}.*\n)+)/.exec(job(name))[1];
+      assert.deepEqual(
+        results.trim().split(/\n */),
+        needs.map((id) => `${id}=\${{ needs.${id}.result }}`),
+      );
       const all = (result) => Object.fromEntries(needs.map((part) => [part, result]));
       const passed = all('success');
       const skip = `,${parts.join(',')},`;
