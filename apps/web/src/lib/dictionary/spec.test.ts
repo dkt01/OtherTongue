@@ -74,6 +74,7 @@ describe('dictionary specification cases', () => {
       ['te-kaalu', 1],
       ['te-kallu', 4],
     ]);
+    expect(find('kalu', 'te-kallu')?.matched.formId).toBe('te-kallu-plural');
     expect(find('midu', 'te-moodu')).toBeUndefined();
   });
 
@@ -84,7 +85,9 @@ describe('dictionary specification cases', () => {
     expect(find('son', 'te-thammudu')?.matched).toMatchObject({ field: 'gloss_en' });
     expect(hits('mother’s brother')).toEqual(hits("mother's brother"));
     expect(find('mother’s brother', 'te-mamayya')?.rank).toBe(2);
-    expect(hits('older brother')).toEqual(hits('older brother'));
+    const reversed = buildIndex([...rows].reverse(), lang);
+    for (const query of ['older brother', 'kalu', 'tham'])
+      expect(search(reversed, query, lang)).toEqual(search(index, query, lang));
   });
 
   it('rejects digits, other scripts and mixed scripts', () => {
@@ -124,7 +127,7 @@ describe('dictionary specification cases', () => {
   it('uses a supplied script classifier for a different language', () => {
     const other = {
       ...lang,
-      hasScript: (s: string) => /[\u0900-\u097f]/u.test(s),
+      hasNativeScript: (s: string) => /[\u0900-\u097f]/u.test(s),
       normalizeTelugu: (s: string) => s.normalize('NFC').trim(),
     };
     const otherIndex = buildIndex(

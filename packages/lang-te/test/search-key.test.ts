@@ -8,8 +8,6 @@ describe('romanization search key', () => {
       ['tammudu', 'thamudu'],
       ['kalu', 'kallu'],
       ['wanda', 'vanda'],
-      ['carman', 'carman'],
-      ['mudu', 'mudu'],
       ['moodu', 'modu'],
     ] as const)
       assert.equal(searchKey(a), searchKey(b));
