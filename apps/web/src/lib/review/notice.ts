@@ -175,6 +175,9 @@ export const PRIVACY_REST: readonly Block[] = [
     'The data can be stored and processed outside India.',
   ),
   heading('How long it is kept'),
+  text(
+    'The admin deletes old data from the portal in one run each day. So where this table says that the admin deletes data from the portal after 90 days, the data can stay up to one day longer. If a run is missed or fails, the data stays until the next successful run.',
+  ),
   table(
     ['Data', 'Time'],
     [

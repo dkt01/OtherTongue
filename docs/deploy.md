@@ -795,7 +795,7 @@ The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full
    (umask 077; docker exec <api container> /usr/local/bin/othertongue-api review export create > <file outside the repository>)
    ```
 
-   The command prints the export ID, the SHA-256 and the number of answers and comments in your terminal. Write down the export ID: it is also the field `export_id` of the file. When there is nothing to export, the command says so and writes nothing to the file. Delete that empty file. After an export, the reviewer can add only a comment to an exported item. If a message says that the export exists but was not printed, release its rows with step 2. Use the export ID in the message. Then export again.
+   The command prints the export ID, the SHA-256 and the number of answers and comments in your terminal. Write down the export ID: it is also the field `export_id` of the file. Set a private reminder to delete the file no later than 90 days after collection if the answers are not added to GitHub first. When there is nothing to export, the command says so and writes nothing to the file. Delete that empty file. After an export, the reviewer can add only a comment to an exported item. If a message says that the export exists but was not printed, release its rows with step 2. Use the export ID in the message. Then export again.
 
 2. If the file is lost or wrong, and you did not apply it, release its rows. The next export takes them again. Delete the old file.
 
@@ -809,7 +809,7 @@ The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full
    docker exec <api container> /usr/local/bin/othertongue-api review export applied <export ID> --date <YYYY-MM-DD>
    ```
 
-4. Delete the rows that are past their retention time ([retention rules](specs/review-portal.md#10-retention)). `--dry-run` shows the number of rows of each rule and deletes nothing. No timer runs this command. So rows stay past their retention time until you run it. Run it after each export round. Also run it right before you close a set.
+4. Delete rows due under the [retention rules](specs/review-portal.md#10-retention). Run the [recurring purge procedure](#recurring-review-purge), including after each export round and before you close a set. `--dry-run` shows counts and deletes nothing; it does not replace the deletion run.
 
    ```sh
    docker exec <api container> /usr/local/bin/othertongue-api review purge --dry-run
@@ -823,6 +823,16 @@ The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full
    ```
 
 Exit codes are as for the [reviewer commands](#give-and-remove-the-reviewer-role). Only `review export create` writes to standard output. Each change writes one log line and one row of `review_audit_events`, with no answer text and no account ID.
+
+### Recurring review purge
+
+The admin runs `review purge` by hand; there is no automatic timer. Before the first pilot, assign a primary operator and a backup, set a daily recurring reminder, and record the owners, first due date, reminder and verification in the private operations record. Verify that both operators can access the host and run the command, and that the reminder reaches them. Do not put names or private host details in this repository. Do not start the pilot until these checks are complete.
+
+Run the purge at the same UTC time every day, including when no review is active and after the last set closes. Keep running it while the database is retained: a purge that deletes rows creates an audit event of its own. Check the command's exit status and output; record the time, success or failure, and the next due time in the private operations record. A dry run alone is not a successful purge. Check that a subsequent dry run reports no due rows; investigate any remaining rows and repeat the purge. The backup checks the record after each due time and takes over if success is not recorded.
+
+If a run is missed or fails, the operator runs it as soon as possible, investigates and fixes the cause, and records the delay and outcome. If the primary cannot do this, the backup takes over. Escalate an unresolved failure to the person responsible for operations and keep retrying. Do not wait for the next export or review round.
+
+The 90-day rules select rows only when their time has arrived. Voided export records are due on any run. Most rules use a time of day. The rule for applied exports uses a UTC date. So a row can stay until the next daily run after its 90-day mark. The [reviewer notice](legal/reviewer-notice.md#how-long-it-is-kept) states this window: up to one day, and longer only if a run is missed or fails. Do not let the time between two successful runs exceed 24 hours, except for a failure. The window does not apply to export files on the operator's computer. Delete those by the date in the notice.
 
 ## Minimum app build
 
