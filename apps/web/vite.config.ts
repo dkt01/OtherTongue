@@ -7,7 +7,7 @@ import { buildNumber } from './build-number.ts';
 import { privacyNote } from './privacy-note.ts';
 import { workboxOptions } from './src/lib/pwa/workbox';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     svelte(),
     privacyNote(),
@@ -48,6 +48,11 @@ export default defineConfig({
   // The API client sends it as OT-App-Build (packages/api-client/src/runtime-config.ts). The
   // dev server and the tests need it too. It fails in a shallow clone.
   define: {
+    // "true" for a manual run with VITE_PLAYGROUND=true, and for the e2e build (keyboard spec
+    // section 12.3). A fixed value lets the production build drop the playground.
+    'import.meta.env.VITE_PLAYGROUND': JSON.stringify(
+      process.env.VITE_PLAYGROUND === 'true' || mode === 'e2e' ? 'true' : '',
+    ),
     __APP_BUILD__: JSON.stringify(buildNumber(fileURLToPath(new URL('.', import.meta.url)))),
   },
   build: {
@@ -81,4 +86,4 @@ export default defineConfig({
     // Tests run in happy-dom, which provides the DOM.
     environment: 'happy-dom',
   },
-});
+}));

@@ -668,7 +668,7 @@ Depends on the Playwright, offline and axe harness (OtherTongue-uei.2). The "Eng
 
 KB-7 writes groups 6, 10, 12, 13, 14 and 16. KB-11 runs them in its suite and does not copy them.
 
-The tests use a playground page at `/#/dev/keyboard`. It exists only in builds with `VITE_PLAYGROUND=1` (the e2e build). Production builds do not include it.
+The tests use a playground page at `/#/dev/keyboard`. It exists only in builds with `VITE_PLAYGROUND=true` (the e2e build). Production builds do not include it.
 
 ### 12.4 Screen-reader and device tests
 

@@ -5,8 +5,17 @@
 -->
 <script lang="ts">
   import { dock } from './dock.svelte';
+  import { createPlacement, placeDock } from './placement';
 
   const controller = $derived(dock.controller);
+  const placement = createPlacement();
+  const place = placeDock(() => dock.controller?.target ?? null, placement);
+  // A new target field scrolls into view. This effect only reveals: it never releases or re-pads
+  // the page, because the dock attachment (which does) does not depend on the target.
+  $effect(() => {
+    const field = dock.controller?.open ? dock.controller.target : null;
+    if (field) placement.reveal(field);
+  });
 </script>
 
 {#each [0, 1] as region (region)}
@@ -16,19 +25,39 @@
 {/each}
 
 {#if controller?.open}
-  {#if controller.loadError}
-    <p role="alert">{controller.loadError}</p>
-  {:else if controller.loaded}
-    {#await import('./KeyboardPanel.svelte') then { default: Panel }}
-      <Panel {controller} />
-    {:catch}
-      <!-- The panel file did not load: there is nothing to type with. -->
-      <p role="alert">{controller.loadFailedText}</p>
-    {/await}
-  {/if}
+  <!-- Fixed to the bottom. The attachment pads the page and scrolls the field into view. -->
+  <div class="dock" {@attach place}>
+    {#if controller.loadError}
+      <p role="alert">{controller.loadError}</p>
+    {:else if controller.loaded}
+      {#await import('./KeyboardPanel.svelte') then { default: Panel }}
+        <Panel {controller} />
+      {:catch}
+        <!-- The panel file did not load: there is nothing to type with. -->
+        <p role="alert">{controller.loadFailedText}</p>
+      {/await}
+    {/if}
+  </div>
 {/if}
 
 <style>
+  /* Rule 1 and rule 4 of spec section 5.3. */
+  .dock {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 10;
+    box-sizing: border-box;
+    max-width: 720px;
+    margin-inline: auto;
+    padding-bottom: env(safe-area-inset-bottom);
+    /* Interim cap, so that the field stays visible in landscape. Bead 6l7.10 (KB-6) builds the
+       real rule 3 (shrinking keys, a fixed header row) and replaces this. */
+    max-height: 50dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--surface);
+  }
   .announce {
     position: absolute;
     width: 1px;
