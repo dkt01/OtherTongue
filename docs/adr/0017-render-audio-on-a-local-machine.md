@@ -105,6 +105,7 @@ Rules:
 ## 5. Trust and what ships
 
 1. **Only `approved` clips ship.** This holds in lessons and in the dictionary, in alpha packs and in strict packs. ADR-0009 Q8 option B is final for v1. ADR-0012 section 6, rule 2 and section 5, rule 5 do not change: in a lesson of an alpha pack, an item with no shipped clip can use the device voice with the label "Draft audio".
+   - [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E7: only `approved` clips ship (no change). The device voice can speak a dictionary item with no clip, in both modes.
 2. **Trust rests on three items.**
    - An approval binds the master SHA-256 and the rendition SHA-256 (ADR-0009 D3 and section 6, rule 6).
    - The speaker hears bytes that the review bundle (bead OtherTongue-6l7.45) or the review portal (bead OtherTongue-fx8t.31) reads from a store. The bundle or the portal checks the SHA-256 before use.
@@ -165,6 +166,8 @@ The count is the number of imports. It is at least the number of keys divided by
 | C13 | ADR-0009 section 3, rules 1 and 7; rule 4.8.8; sections 10.4, 11.3 and 11.5 | A takedown list. A listed SHA-256 counts as absent from every store, and it never ships (section 6, rule 5). |
 
 ADR-0006 D9 rule 6 and ADR-0012 section 6, rules 2 and 12 do not change. A dictionary item with no approved clip has no clip, in both modes. It shows "No audio for this word" (ADR-0006 D12, rule 3). Bead OtherTongue-a2gs decides if the device voice can speak it.
+
+- [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E7 decides it: the device voice can speak such an item, with "Draft audio", in both modes. ADR-0006 D9 rule 6 and ADR-0012 section 6, rules 2 and 12 get pointers.
 
 ## Options considered
 

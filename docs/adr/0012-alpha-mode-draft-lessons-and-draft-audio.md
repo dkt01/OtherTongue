@@ -107,6 +107,7 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 
 1. **Alpha 0 has no pack clips.** Lesson text plays with the device voice (bead OtherTongue-6l7.158). Alpha 1 adds `approved` Parler clips. Items with no shipped clip keep the device voice.
 2. **Device voice for pack items.** In a lesson of an alpha pack, the device voice can speak the `script` of an item that has no shipped clip. A shipped clip always wins over the device voice. ADR-0006 D9 rules 1 to 5 apply, with the "Did you hear Telugu?" check (AH6). If the device cannot speak Telugu, the item shows "No audio for this word" (ADR-0006 D12 rule 3).
+   - [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E5: this is a lesson rule only. The dictionary follows ADR-0018.
 3. **Device voice control.** Speech starts only when the learner presses the control. A second press stops it. The player stops speech on a skip and when the learner leaves the step. A press after the end plays it again. The slow toggle of ADR-0006 D12 rule 6 sets the speech rate to 0.75.
 4. **Steps with an audio facet and no clip.** The alpha pack build keeps such a step. This covers `listening`, a `recall` or `recognition` step with an `audio` prompt, and a `matching` step with an `audio` side. ADR-0006 D12 rule 4 does not apply to an alpha pack.
 5. **Sound steps setting.** The app saves the setting "Sound steps", on or off, in the device settings store. It is not synced. The default is on. It stays after G3, in strict packs too.
@@ -121,6 +122,7 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 10. **No other skips.** Only a step with an audio facet offers a skip (ADR-0010 section 5, rule 8; AH8). Other quiz steps have no skip (AH7).
 11. This answers the question in ADR-0010 section 6.
 12. **Strict mode.** ADR-0006 D6 rule 4, D9 rule 6 and D12 rule 4 apply with no change. The device voice never speaks a pack item.
+    - [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E6: the device voice never speaks a lesson item in strict mode. It can speak a dictionary item.
 
 ## 7. Release paths, origin and pack versions
 

@@ -169,6 +169,7 @@ The amended spike rule 3 asks for this limit. Q3 asks the human to confirm the n
 3. **Ship limit.** A known-bad clip never ships. The share of bad clips in a shipped pack is 0 %. Each bad clip is fixed by the ladder or goes to step 6.
 4. **No-audio limit.** At most 5 % of the items in a pack can ship with no audio (ladder step 6). Count only items that have an audio slot. Every lesson dialogue line must have audio. If a line has no approved clip, rewrite the line. Above the limit, fix more items with content fixes, presets or hints. If the pack is still above the limit, the human decides: ship it with the gap shown, or move the items to a later pack. Recordings can close the gap, but the pack does not wait for them.
    - Alpha packs: [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A2 changes this rule. Strict mode keeps it.
+   - [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E3: the build prints a lesson line and a dictionary line. The 5 % limit applies to the lesson line only.
 5. The pack build prints these counts: clips for each state, the share of bad clips, the share of `rejected` clips, ladder steps used, items with no audio. The limit in rule 1 uses bad clips only. The share of `rejected` clips shows the review cost. The counts go into the Review Packet of the content PR.
 
 **New voice or new pin.** A new default preset, a new speaker, or a new model pin needs a native rating first. Use the spike method: a blind set of at least 20 clips, with 3 repeat pairs. Include words and lesson-length lines. Report the share of `rejected` clips too. It passes if the median "correct sounds" is 4 or higher and at most 3 clips of 20 are bad (the spike rate). A set of 20 is small. Treat a narrow pass or a narrow fail as a reason to rate 20 more.
@@ -225,6 +226,8 @@ Size: the spike clips used 3.2–4.7 KB each. 3 000 word clips need about 14 MiB
 
 The device voice (`speechSynthesis`) speaks only text that is not in a pack: user input and keyboard practice.
 
+- [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E1: the device voice can also speak a dictionary item with no shipped clip, in both modes.
+
 1. Offer the speak button only if `speechSynthesis.getVoices()` has a voice for Telugu. A Telugu voice has a `lang` value whose first subtag is exactly `te` (case-insensitive): `te`, or `te-` followed by more subtags. Do not match a longer primary subtag such as `tet` (Tetum).
 2. Never speak Telugu text with a voice of another language. Android can list a Telugu voice that is not installed and then speak English (spike 0001, "Device voices").
 3. After the first press of the speak button on a device, play a short Telugu word. Ask the learner: "Did you hear Telugu?" Offer three answers as a radio group or as three buttons: "Yes", "No" and "I cannot hear audio". Move focus to the question. After the answer, move focus back to the speak button. Store the answer for that voice (`voiceURI`) in the device settings. A control in the settings lets the learner do the check again.
@@ -234,6 +237,7 @@ The device voice (`speechSynthesis`) speaks only text that is not in a pack: use
 5. The speak button has an accessible name that includes the text it speaks (the naming rules in D12 rule 5 apply). For runtime user input, the name is "Speak" plus the input text. The ux-designer sets the rest. In a quiz, D12 rule 5 wins: the name does not include the text, because that would give the answer away.
 6. Pack items never use the device voice, also when they have no clip. The quality of the device voice is not reviewed.
    - Alpha packs: [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A3 changes this rule. Strict mode keeps it.
+   - Dictionary items: [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E1 changes this rule, in both modes. Other pack items keep it.
 7. The spike did not test device voices on phones. The front-end bead for runtime speech tests one Android phone and one iPhone first.
 
 The ux-designer writes the wording and the layout. This ADR sets only the rules.
@@ -251,6 +255,7 @@ The ux-designer writes the wording and the layout. This ADR sets only the rules.
 5. The card asks users to consider citing the Indic Parler-TTS paper. Put the citation on the credits page. It is a courtesy, not a licence duty.
 6. **Labels in the app.** Mark each clip as "synthetic voice" or "recorded by a native speaker". Show this label and the "unverified" label as visible text. Do not show them with colour alone, and not only as a tooltip or a `title` attribute. legal-privacy checks if any law asks for a label on synthetic audio (follow-up).
    - Alpha packs: [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A4 adds the draft banner and the label "Draft audio".
+   - [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E2: "Draft audio" also shows in strict packs, on dictionary device-voice controls.
 7. When the first audio pack ships, move the credit line into `content/NOTICE.md` ([ADR-0007](0007-content-licence-and-source-use.md) follow-up). Then the spike `NOTICE.md` is not the only copy.
 8. **Takedown contact.** The takedown contact and process from [ADR-0007](0007-content-licence-and-source-use.md) risk R8 must exist before the first audio pack ships.
 
@@ -269,6 +274,7 @@ The ux-designer writes the wording and the layout. This ADR sets only the rules.
 1. **No task needs sound.** Every exercise that plays a clip has a text-only version, or a skip with no penalty.
 2. Script and meaning are always available for an item. Romanization shows by default and is always available in one action, except in a listening exercise or a quiz. There, script, romanization and meaning show after the answer, or in the text-only version (rule 1). Audio is never the only way to get them.
 3. An item with no clip shows the text "No audio for this word". Do not show an empty or disabled play button with no text.
+   - [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E4: a dictionary example shows "No audio for this example".
 4. The pack build refuses a listening-only exercise whose item has no clip.
    - Alpha packs: [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 10, row A5 changes this rule. Strict mode keeps it.
 5. Clips play only when the learner presses a button. Do not autoplay. Name the play button as follows:
