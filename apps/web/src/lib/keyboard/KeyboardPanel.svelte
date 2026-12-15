@@ -7,7 +7,6 @@
 <script lang="ts">
   import type { KeyDef } from '@othertongue/lang-te/keyboard';
   import { tick } from 'svelte';
-  import { SvelteMap } from 'svelte/reactivity';
   import { keyboardText } from '../i18n/en';
   import { createClickRules } from './click-rules';
   import type { KeyboardController } from './controller.svelte';
@@ -84,11 +83,19 @@
     };
   });
 
-  // Open with the first key row in view when the slot would take the area. The signs hide: the
-  // keys scroll up under the blank slot. The slot keeps its height, so no key moves otherwise.
+  // With no room, the sign row slot would take the area. Open and hide with the first key row in
+  // view, but only while the area is still near the top: a user who scrolled to a lower row keeps
+  // that row. When the signs show, scroll up to them (section 5.3). One run for each change.
+  let signsBefore: boolean | undefined;
   $effect(() => {
-    if (!scrollEl || showSigns || room || slotHeight === 0) return;
-    scrollEl.scrollTop = slotHeight + GAP_PX;
+    if (!scrollEl || room || slotHeight === 0) return;
+    const shown = showSigns;
+    const changed = shown !== signsBefore;
+    signsBefore = shown;
+    if (!changed) return;
+    const below = slotHeight + GAP_PX;
+    if (shown) scrollEl.scrollTop = 0;
+    else if (scrollEl.scrollTop < below) scrollEl.scrollTop = below;
   });
 
   // The sign row hides while a sign key has focus (section 7.2, item 11). This runs before the
@@ -130,18 +137,25 @@
    * Touch and pen presses on keys of the scroll area wait for the release (section 4.2). One entry
    * for each finger, in the order of the presses.
    */
-  const pending = new SvelteMap<number, { key: KeyDef; el: HTMLElement }>();
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing renders from it
+  const pending = new Map<number, { key: KeyDef; el: HTMLElement; done: boolean }>();
 
   function activate(key: KeyDef): void {
     if (key.role === 'hide') controller.hideKey();
     else controller.press(key);
   }
 
-  /** Types the waiting presses, so that the order of typing is the order of the presses. */
+  /**
+   * Types the finished presses from the front, so that the order of typing is the order of the
+   * presses. A press that is still down stops the line: a later finished press waits for it. A
+   * cancel or a leave drops its entry, and the line moves on.
+   */
   function flushPending(): void {
-    const waiting = [...pending.values()];
-    pending.clear();
-    for (const { key } of waiting) activate(key);
+    for (const [id, press] of pending) {
+      if (!press.done) return;
+      pending.delete(id);
+      activate(press.key);
+    }
   }
 
   function pointerDown(event: PointerEvent, key: KeyDef, inScroll: boolean): void {
@@ -160,7 +174,7 @@
       scrollEl.scrollHeight > scrollEl.clientHeight;
     flushPending();
     if (waits) {
-      pending.set(event.pointerId, { key, el: event.currentTarget as HTMLElement });
+      pending.set(event.pointerId, { key, el: event.currentTarget as HTMLElement, done: false });
       return;
     }
     activate(key);
@@ -169,7 +183,9 @@
 
   function pointerLeave(event: PointerEvent, key: KeyDef): void {
     rules.pointerLeave(key.id);
-    pending.delete(event.pointerId);
+    // A finished press stays: the release came first and only the line holds it back.
+    if (!pending.get(event.pointerId)?.done) pending.delete(event.pointerId);
+    flushPending();
     if (key.role === 'backspace') stopRepeat();
   }
 
@@ -178,7 +194,6 @@
     stopRepeat();
     const press = pending.get(event.pointerId);
     if (!press) return;
-    pending.delete(event.pointerId);
     // A touch is captured by the key: a release off the key does not type.
     const box = press.el.getBoundingClientRect();
     const on =
@@ -186,11 +201,14 @@
       event.clientX <= box.right &&
       event.clientY >= box.top &&
       event.clientY <= box.bottom;
-    if (on) activate(press.key);
+    if (on) press.done = true;
+    else pending.delete(event.pointerId);
+    flushPending();
   }
 
   function pointerCancel(event: PointerEvent): void {
     pending.delete(event.pointerId);
+    flushPending();
     rules.pointerCancel();
     stopRepeat();
   }

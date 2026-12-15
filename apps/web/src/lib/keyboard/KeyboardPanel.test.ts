@@ -264,13 +264,34 @@ describe('touch presses in a scrolling key area', () => {
     expect(field.value).toBe('');
   });
 
-  it('types a waiting press before a key that types on pointerdown', async () => {
+  it('types nothing when a second finger lands, and nothing when both cancel', async () => {
+    const { field } = await openScrolling();
+    fingerDown('ka', 1);
+    fingerDown('kha', 2);
+    expect(field.value).toBe('');
+    key('ka').dispatchEvent(touch('pointercancel', 1));
+    key('kha').dispatchEvent(touch('pointercancel', 2));
+    expect(field.value).toBe('');
+  });
+
+  it('holds a finished press until the press before it is finished', async () => {
+    const { field } = await openScrolling();
+    fingerDown('ka', 1);
+    fingerDown('kha', 2);
+    fingerUp(2);
+    key('kha').dispatchEvent(touch('pointerleave', 2));
+    expect(field.value).toBe('');
+    fingerUp(1);
+    expect(field.value).toBe('కఖ');
+  });
+
+  it('lets a key that types on pointerdown go first while a finger waits', async () => {
     const { field } = await openScrolling();
     fingerDown('ka', 1);
     fingerDown('space', 2);
-    expect(field.value).toBe('క ');
+    expect(field.value).toBe(' ');
     fingerUp(1);
     fingerUp(2);
-    expect(field.value).toBe('క ');
+    expect(field.value).toBe(' క');
   });
 });
