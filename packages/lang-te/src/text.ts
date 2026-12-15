@@ -33,6 +33,9 @@ export function hasTelugu(s: string): boolean {
   return false;
 }
 
+/** Script membership for language-neutral search. */
+export const hasScript = hasTelugu;
+
 /** The forbidden invisible characters found in `s`, each named once, in order of first use. */
 export function findForbidden(s: string): string[] {
   const out: string[] = [];

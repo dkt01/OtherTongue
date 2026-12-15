@@ -31,6 +31,10 @@ describe('dictionary budgets', () => {
     const scale = Array.from({ length: 5000 }, (_, i) => ({
       ...rows[i % rows.length]!,
       id: `scale-${i}`,
+      forms: rows[i % rows.length]!.forms?.map((form) => ({
+        ...form,
+        id: `scale-${i}-${form.id}`,
+      })),
     }));
     const times: number[] = [];
     let scaled = full;

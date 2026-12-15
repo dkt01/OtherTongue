@@ -31,6 +31,13 @@ const hits = (q: string) => {
 };
 
 describe('dictionary search', () => {
+  it('prefers a whole English word over an earlier prefix within a gloss', () => {
+    const entries = buildIndex([row({ gloss_en: ['brotherhood and brother'] })], lang);
+    expect(search(entries, 'brother', lang)).toMatchObject({
+      kind: 'hits',
+      hits: [{ rank: 2, matched: { field: 'gloss_en' } }],
+    });
+  });
   it('matches script, romanization, search spellings and English', () => {
     for (const q of ['తమ్ముడు', 'tammudu', 'thammudoo', 'తమ్ముఁడు', 'younger brother'])
       expect(hits(q)[0]?.lexemeId).toBe('brother');

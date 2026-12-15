@@ -17,6 +17,7 @@ export interface Language {
   normalizeTelugu(s: string): string;
   normalizeLatin(s: string): string;
   searchKey(s: string): string;
+  hasScript(s: string): boolean;
 }
 type Field =
   | 'script'
@@ -35,7 +36,6 @@ type Entry = [id: Atom, tags: Atom[], holder: Holder, forms?: [Atom, Holder][]];
 export type Index = [pool: string[], entries: Entry[]];
 export const serializeIndex = (index: Index): Index => index;
 const digits = /\p{Nd}/u;
-const telugu = /[\u0c00-\u0c7f]/u;
 const english = (s: string) =>
   s
     .normalize('NFKD')
@@ -55,11 +55,11 @@ export function buildIndex(lexemes: readonly Lexeme[], lang: Language): Index {
   const makeHolder = (item: Spelling): Holder => {
     const searches = item.search_spellings ?? [];
     const fields = [
-      [[item.script], item.accepted_spellings ?? [], searches.filter((s) => telugu.test(s))],
+      [[item.script], item.accepted_spellings ?? [], searches.filter((s) => lang.hasScript(s))],
       [
         item.romanization_casual,
         [item.romanization_iso15919],
-        searches.filter((s) => !telugu.test(s)),
+        searches.filter((s) => !lang.hasScript(s)),
       ],
       [item.gloss_en ?? []],
     ];
@@ -179,16 +179,17 @@ export function search(
 ): SearchResult {
   const qScript = lang.normalizeTelugu(query);
   const qLatin = latin(query, lang);
-  const words = english(query).split(' ').filter(Boolean);
+  const englishQuery = english(query);
+  const words = englishQuery ? englishQuery.split(' ') : [];
   if (!qScript || (!qLatin && words.length === 0)) return { kind: 'empty' };
   if (digits.test(query)) return { kind: 'digits' };
   const letters = [...query].filter((c) => /\p{L}/u.test(c));
-  const hasTelugu = letters.some((c) => telugu.test(c));
+  const hasScript = letters.some((c) => lang.hasScript(c));
   const hasLatin = letters.some((c) => /\p{Script=Latin}/u.test(c));
-  if (letters.some((c) => !telugu.test(c) && !/\p{Script=Latin}/u.test(c)))
+  if (letters.some((c) => !lang.hasScript(c) && !/\p{Script=Latin}/u.test(c)))
     return { kind: 'other-script' };
-  if (hasTelugu && hasLatin) return { kind: 'mixed' };
-  if (!hasTelugu && (qLatin.match(/[a-z]/g)?.length ?? 0) < 2) return { kind: 'short' };
+  if (hasScript && hasLatin) return { kind: 'mixed' };
+  if (!hasScript && (qLatin.match(/[a-z]/g)?.length ?? 0) < 2) return { kind: 'short' };
   const key = lang.searchKey(qLatin);
   const found: { entry: Entry; match: Candidate; learned: boolean }[] = [];
   const [pool, entries] = index;
@@ -197,14 +198,16 @@ export function search(
   let otherCount = 0;
   for (const entry of entries) {
     const entryId = str(entry[0]);
-    const holders: [string, Holder][] = [
-      ['', entry[2]],
-      ...(entry[3] ?? []).map(([id, holder]): [string, Holder] => [str(id), holder]),
-    ];
-    const learned = holders.some(([id]) => options.learnedIds?.has(id || entryId)) ?? false;
+    const forms = entry[3] ?? [];
+    const learned = options.learnedIds
+      ? options.learnedIds.has(entryId) || forms.some(([id]) => options.learnedIds!.has(str(id)))
+      : false;
     let best: Candidate | undefined;
-    for (const [form, groups] of holders) {
+    for (let holder = -1; holder < forms.length; holder++) {
+      const form = holder < 0 ? '' : str(forms[holder]![0]);
+      const groups = holder < 0 ? entry[2] : forms[holder]![1];
       groups.forEach((values, group) => {
+        if (hasScript ? group !== 0 : group === 0) return;
         for (let i = 0; i < values.length; i += 2) {
           const code = values[i] as number;
           const value = values[i + 1] as Value;
@@ -214,9 +217,9 @@ export function search(
           const field = code % 3;
           const position = Math.floor(code / 3);
           let rank = 0;
-          if (hasTelugu && kind === 's')
+          if (hasScript && kind === 's')
             rank = norm === qScript ? 1 : norm.startsWith(qScript) ? 3 : 0;
-          if (!hasTelugu && kind === 'l') {
+          if (!hasScript && kind === 'l') {
             if (norm === qLatin) rank = 1;
             else if (norm.startsWith(qLatin)) rank = 3;
             else if (key) {
@@ -224,11 +227,13 @@ export function search(
               rank = mk === key ? 4 : mk.startsWith(key) ? 5 : 0;
             }
           }
-          if (!hasTelugu && kind === 'e' && words.length) {
-            const stored = norm.split(' ');
-            if (norm === words.join(' ')) rank = 1;
-            else if (words.every((w) => stored.includes(w))) rank = 2;
-            else if (words.every((w) => stored.some((s) => s.startsWith(w)))) rank = 3;
+          if (!hasScript && kind === 'e' && words.length) {
+            if (norm === englishQuery) rank = 1;
+            else {
+              const stored = norm.split(' ');
+              if (words.every((w) => stored.includes(w))) rank = 2;
+              else if (words.every((w) => stored.some((s) => s.startsWith(w)))) rank = 3;
+            }
           }
           if (!rank) continue;
           const candidate = {
