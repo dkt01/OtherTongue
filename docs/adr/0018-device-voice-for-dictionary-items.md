@@ -38,7 +38,7 @@ Other forces:
 
 ## Decision
 
-The device `te` voice can speak a dictionary item that has no shipped clip. A dictionary item is a lexeme, a form or an example. This holds in alpha packs and in strict packs. Each such control shows the visible label "Draft audio". Lessons do not change: the device voice speaks a pack item on a lesson screen only in an alpha pack (ADR-0012 section 6). The one lesson change is `aria-pressed` on the shared play control (section 1, rule 10).
+The device `te` voice can speak a dictionary item that has no shipped clip. A dictionary item is a lexeme, a form or an example. This holds in alpha packs and in strict packs. Each such control shows the visible label "Draft audio". The lesson rules stay: the device voice speaks a pack item on a lesson screen only in an alpha pack (ADR-0012 section 6). Lessons get `aria-pressed` on the shared play control. No other lesson behavior changes (section 1, rule 10).
 
 | # | Decision | Section |
 |---|---|---|
@@ -61,7 +61,13 @@ The device `te` voice can speak a dictionary item that has no shipped clip. A di
 7. **Language module.** The voice language tag (`te`) belongs to the language, not to the dictionary. The dictionary adds no language code of its own. Today the tag is in `voice.ts`. The bead that adds a second language moves it into the per-language module.
 8. **Control behavior.** ADR-0012 section 6, rule 3 applies. A press starts speech. A second press stops it. Speech stops when the learner leaves the entry page. The slow toggle of ADR-0006 D12 rule 6 sets the speech rate to 0.75. The dictionary adds one case: one entry page has many play controls, so a press on another play control stops the first one.
 9. **Control state.** The control name does not change while it speaks. The control has `aria-pressed="true"` while it speaks and `aria-pressed="false"` when it does not speak. It returns to `false` when speech ends, when a press stops it and when speech fails. The icon also changes, as in a lesson. A "Stop" name is not used.
-10. **One shared control.** The dictionary uses the lesson play control (`apps/web/src/lib/player/PlayControl.svelte`). That control has no `aria-pressed` today. The implementing bead adds it to the shared control, so lessons get it too.
+10. **One shared control.** The dictionary reuses the shared play control of the lesson player where it can (today, for example, `apps/web/src/lib/player/PlayControl.svelte`). The implementing bead adds `aria-pressed` (rule 9) to the shared control, so lessons get it too. For the dictionary the control must also do these things, which it does not do today:
+    - It does not depend on "Sound steps" or on the answer "I cannot hear audio" (section 3, rule 4).
+    - Each control has its own "Draft audio" description, not one description for the page (section 2, rules 2 and 3).
+    - It plays a shipped clip first and uses the device voice only with no clip (rule 3).
+    - The romanization in its name has `lang="te-Latn"` (section 2, rule 4).
+
+    These additions must not change lesson behavior. The implementing bead chooses how: options of the shared control, or a dictionary wrapper around it.
 
 ## 2. The "Draft audio" label
 
@@ -77,14 +83,14 @@ The device `te` voice can speak a dictionary item that has no shipped clip. A di
 ## 3. No voice, or a "No" answer
 
 1. If the device has no `te` voice, the item shows the no-audio text (section 7, rule 2). The page shows no play control and no "Draft audio" label for that item.
-2. If the stored answer for the picked voice is "No", the item shows the no-audio text too. Rules 1 and 2 are the `usableVoice` test of `apps/web/src/lib/player/voice.ts`, the same test as in lessons (ADR-0012 section 6, rule 7, case 2). A control in the settings lets the learner do the check again (ADR-0006 D9 rule 3). This is also the way back from a mistaken "No". So after "No" the no-audio text also says why, as in lessons ("say why", ADR-0006 D9 rule 3): the device voice did not speak Telugu. It links to that control in the settings. The ux-designer sets the words. If the settings control does not exist yet, the implementing bead adds it.
+2. If the stored answer for the picked voice is "No", the item shows the no-audio text too. Rules 1 and 2 are the `usableVoice` test of `apps/web/src/lib/player/voice.ts`. Lessons use the same test (ADR-0012 section 6, rule 7, case 2). A control in the settings lets the learner do the check again (ADR-0006 D9 rule 3). This is also the way back from a mistaken "No". So after "No" the no-audio text also says why, as in lessons (ADR-0006 D9 rule 3). The reason is that the device voice did not speak Telugu. It links to that control in the settings. The ux-designer sets the words. If the settings control does not exist yet, the implementing bead adds it.
 3. A shipped clip still plays in these cases. The answer is about the device voice only.
 4. **"I cannot hear audio" does not hide dictionary controls.** The answer is about the learner, not the voice. In lessons it turns "Sound steps" off (ADR-0012 section 6, rule 6). "Sound steps" is a lesson setting (ADR-0012 section 6, rule 5). It does not hide dictionary controls. This holds whether the learner sets it in the settings, with the lesson header button or with this answer. An entry page needs no sound: the script, the romanization and the meaning are text. After this answer the dictionary does not ask "Did you hear Telugu?" again. A press plays the item (`needsVoiceCheck` of `voice.ts`).
 5. **Accepted gap.** A "No" answer hides the device voice for every dictionary item. The app does not try a second `te` voice. This gap comes from PR #147 (bead OtherTongue-6l7.158). This ADR does not fix it.
 
 ## 4. Failure, offline and storage
 
-1. **Failure.** If the speech module reports `failed` (for example an `error` event, or no start within its time limit), the item shows "Audio is not available on this device" (ADR-0006 D12 rule 7). The text is visible next to the control. It stays until the next press of that control or until the learner leaves the page. A polite live region also announces it. The region is on the page, empty, before the first play (dictionary.md section 11.2, rule 6). The region is polite, not `role="alert"`, because the failure follows the learner's own press, the focus stays on the control, and nothing is lost if the announcement waits.
+1. **Failure.** The speech module can report `failed`, for example after an `error` event or no start within its time limit. Then the item shows "Audio is not available on this device" (ADR-0006 D12 rule 7). The text is visible next to the control. It stays until the next press of that control or until the learner leaves the page. A polite live region also announces it. The region is on the page, empty, before the first play (dictionary.md section 11.2, rule 6). The region is polite, not `role="alert"`. The failure follows the learner's own press and the focus stays on the control, so nothing is lost if the announcement waits.
 2. **Offline.** The dictionary needs no network (dictionary.md section 12). A voice that needs the network fails offline. Rule 1 then applies. The front-end bead tests airplane mode on the Android test phone.
 3. **No new storage.** The app stores nothing about which source played. It adds no event type, no setting and no Dexie table. The only stored data is the existing check answer of ADR-0006 D9 rule 3.
 4. **Source on each render.** The page reads the clip, or its absence, from the installed pack on each render. The label and the source follow from it.
@@ -101,7 +107,7 @@ The device `te` voice can speak a dictionary item that has no shipped clip. A di
 
 The human confirms this section in the PR of this ADR.
 
-**Effect, for the human.** In v1 no rule gates dictionary audio. A strict release can ship with zero approved clips for the dictionary items that no lesson uses. A lesson word keeps the lesson-line limit (rule 4). The only pressure to review dictionary clips is the printed dictionary line (rule 2) and the "Draft audio" label that learners see.
+**Effect, for the human.** In v1 no rule gates dictionary audio. A strict release can ship with zero approved clips for the dictionary items that no lesson uses. A lesson word keeps the lesson-line limit (rule 4). The main pressure to review dictionary clips is the printed dictionary line (rule 2) and the "Draft audio" label that learners see.
 
 1. **A device-voice item counts as "no audio".** A dictionary item with no shipped clip counts as an item with no audio, also when the device voice can speak it. Reasons:
    - The build cannot know if a device has a working `te` voice.
