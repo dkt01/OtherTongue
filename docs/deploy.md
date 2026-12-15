@@ -803,7 +803,7 @@ The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full
    docker exec <api container> /usr/local/bin/othertongue-api review export void <export ID>
    ```
 
-3. When the answers PR of an export merges, record the merge date as you read it. The 90 days of its rows start on that date. If you recorded a wrong date, run the command again with the correct date. The date must be from 1 day before the export to 1 day after today (UTC). Then delete the export file. If you do not mark an export applied, `review purge` deletes its rows 90 days after the export ([rule R2](specs/review-portal.md#101-rules)).
+3. When the answers PR of an export merges, record the UTC date of the merge (`gh pr view <number> --json mergedAt` shows it). The 90 days of its rows start on that date. If you recorded a wrong date, run the command again with the correct date. The date must be from 1 day before the export to 1 day after today (UTC). Then delete the export file. If you do not mark an export applied, `review purge` deletes its rows 90 days after the export ([rule R2](specs/review-portal.md#101-rules)).
 
    ```sh
    docker exec <api container> /usr/local/bin/othertongue-api review export applied <export ID> --date <YYYY-MM-DD>
@@ -833,7 +833,7 @@ Do these steps before the first pilot. Do not start the pilot until they are com
 1. Name a primary operator and a backup. Each must be an admin of the portal, because access to the container gives access to all review data.
 2. Set a daily reminder for each of them.
 3. Make sure that each of them can run the command and gets the reminder.
-4. Record the two owners, the reminder, the first due date and the result of these checks in the private operations record. This record is a local bead or a private document. Do not put names or host details in this repository.
+4. Record the two owners, the reminder, the first due date and the check results in the private operations record. This record is a local bead or a private document. Do not put names or host details in this repository.
 
 Run the purge each day at the same UTC time. Do this also when no review is active, and after the last set closes. Continue for as long as the database holds review data.
 
@@ -845,9 +845,9 @@ After each run:
 
 A dry run alone is not a purge. The backup checks the record after each due time. If no success is recorded, the backup runs the purge.
 
-If a run is missed or fails, run it as soon as possible. Find and correct the cause. Record the delay and the result. If the failure continues, tell the person who is responsible for operations, and try again each day.
+If a run is missed or fails, run it as soon as possible. Find and correct the cause. Record the delay and the result. If the failure continues, tell the person who is responsible for operations. Try again each day.
 
-The 90-day rules select a row only when its time has arrived. A voided export record is due on any run. The [reviewer notice](legal/reviewer-notice.md#how-long-it-is-kept) allows up to two days after the 90-day mark. So do not let 48 hours pass without a successful run. The notice window does not apply to export files on the admin's computer. Delete those as the row "Export files on the admin's computer" of the notice says.
+The 90-day rules select a row only when its time has arrived. A voided export record is due on any run. The [reviewer notice](legal/reviewer-notice.md#how-long-it-is-kept) allows up to two days after the 90-day mark. If a day has no successful run, record it as a missed run. The notice window does not apply to export files on the admin's computer. Delete those files as the row "Export files on the admin's computer" of the notice says.
 
 ## Minimum app build
 

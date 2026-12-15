@@ -765,7 +765,7 @@ The server keeps no export body (ADR-0016 section 9, rule 3). So void deletes no
 
 **`review export applied <id> --date <date>`**:
 
-1. The date is the merge date of the answers PR, as the human reads it (factory hard rule 11). It must not be more than 1 day before the UTC date of the export, and not more than 1 day after the UTC date of today. Otherwise exit 2.
+1. The date is the UTC date of the merge of the answers PR, because rule R1 compares it with the UTC date. It must not be more than 1 day before the UTC date of the export, and not more than 1 day after the UTC date of today. Otherwise exit 2.
 2. If there is no record, exit 1. If the state is `voided`, exit 1.
 3. State `created`: set `state = 'applied'` and `applied_on`. State `applied` with the same date: change nothing. State `applied` with another date: set the new date, and print the old and the new date. See section 12.1, point 3. The event records each change.
 
