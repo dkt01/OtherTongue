@@ -146,6 +146,8 @@ jobs:
           MODE: ${{ needs.release-check.outputs.mode }}
           BASELINE_DIR: ${{ runner.temp }}/release-baseline
         run: node scripts/release.mjs build
+      - name: Keyboard playground is not in the build
+        run: node scripts/check-playground-absent.mjs
       - name: Build and test the image
         run: |
           set -eu

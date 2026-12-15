@@ -1,3 +1,5 @@
+import { untrack } from 'svelte';
+
 /**
  * Panel placement (keyboard spec section 5.3, rules 1 and 2). The dock is fixed to the bottom.
  * While the panel is open, the scroll container gets bottom padding equal to the panel height,
@@ -51,13 +53,25 @@ export function createPlacement(scroller: HTMLElement = document.documentElement
  */
 export function placeDock(getField: () => Element | null, placement = createPlacement()) {
   return (dock: HTMLElement): (() => void) => {
-    const observer = new ResizeObserver(() => {
-      placement.setHeight(dock.offsetHeight);
-      placement.reveal(getField());
-    });
+    // Reveal only when the panel opens, the target field changes or the panel grows. A shrink
+    // (for example the user scrolled and a row hid) must not pull the page back to the field.
+    let lastHeight = 0;
+    let lastField: Element | null = null;
+    const update = (): void => {
+      const height = dock.offsetHeight;
+      const field = untrack(getField);
+      const grew = height > lastHeight;
+      const fieldChanged = field !== lastField;
+      lastHeight = height;
+      lastField = field;
+      placement.setHeight(height);
+      if (grew || fieldChanged) placement.reveal(field);
+    };
+    const observer = new ResizeObserver(update);
     observer.observe(dock);
-    placement.setHeight(dock.offsetHeight);
-    placement.reveal(getField());
+    update();
+    // `getField` is read with `untrack`, so a target change does not re-run this attachment, which
+    // would release and re-pad the page. KeyboardDock reveals a new target in its own effect.
     return () => {
       observer.disconnect();
       placement.release();

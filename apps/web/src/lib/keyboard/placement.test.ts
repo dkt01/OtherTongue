@@ -69,4 +69,49 @@ describe('placement', () => {
     cleanup();
     expect(scroller.style.paddingBottom).toBe('');
   });
+
+  function observed(getField: () => Element | null, initial: number) {
+    let notify: () => void = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const dock = document.createElement('div');
+    const state = { height: initial };
+    Object.defineProperty(dock, 'offsetHeight', { get: () => state.height });
+    placeDock(getField, createPlacement(document.createElement('div')))(dock);
+    return { state, notify: () => notify() };
+  }
+
+  it('a height shrink does not scroll the field again', () => {
+    const field = document.createElement('input');
+    field.scrollIntoView = vi.fn();
+    const { state, notify } = observed(() => field, 300);
+    expect(field.scrollIntoView).toHaveBeenCalledTimes(1);
+    state.height = 200;
+    notify();
+    expect(field.scrollIntoView).toHaveBeenCalledTimes(1);
+    state.height = 250;
+    notify();
+    expect(field.scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it('a new target field scrolls into view', () => {
+    const first = document.createElement('input');
+    const second = document.createElement('input');
+    first.scrollIntoView = vi.fn();
+    second.scrollIntoView = vi.fn();
+    let field = first;
+    const { notify } = observed(() => field, 300);
+    field = second;
+    notify();
+    expect(second.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(first.scrollIntoView).toHaveBeenCalledTimes(1);
+  });
 });

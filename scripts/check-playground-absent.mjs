@@ -2,7 +2,7 @@
 // The playground is for manual use with VITE_PLAYGROUND=true. Run after `npm run build`:
 //   node scripts/check-playground-absent.mjs [dist directory]
 // `--expect-present` is the opposite check, for a build made with VITE_PLAYGROUND=true.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,14 +25,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const expectPresent = args.includes('--expect-present');
   const dist = args.find((arg) => !arg.startsWith('--')) ?? join('apps', 'web', 'dist');
-  let found;
-  try {
-    found = findMarker(dist);
-  } catch {
+  if (!existsSync(dist)) {
     console.error(`No build in ${dist}. Run "npm run build" first.`);
     process.exit(1);
   }
-  if (expectPresent === found.length > 0) {
+  const found = findMarker(dist);
+  if (expectPresent === Boolean(found.length)) {
     console.log(`OK   playground ${expectPresent ? 'is' : 'is not'} in ${dist}`);
   } else {
     console.error(

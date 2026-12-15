@@ -77,6 +77,5 @@ if (import.meta.env.MODE === 'e2e') {
 const playground =
   import.meta.env.VITE_PLAYGROUND === 'true' && location.hash.startsWith('#/dev/keyboard');
 
-export default playground
-  ? import('./lib/keyboard/playground').then((m) => m.mountPlayground(target))
-  : mount(App, { target });
+if (playground) void import('./lib/keyboard/playground').then((m) => m.mountPlayground(target));
+else mount(App, { target });

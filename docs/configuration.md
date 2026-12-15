@@ -86,7 +86,7 @@ No setting is planned now.
 
 ## Web app and landing site
 
-The production builds of the web app and the landing site read no environment variables, except that `VITE_PLAYGROUND` (below) must be unset. The pack mode of the web build is a command argument, not a variable ([Pack mode and release check](building.md#pack-mode-and-release-check)).
+The production builds of the web app and the landing site read no environment variables except `VITE_PLAYGROUND`. Do not set `VITE_PLAYGROUND` for a production build. The pack mode of the web build is a command argument, not a variable ([Pack mode and release check](building.md#pack-mode-and-release-check)).
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|

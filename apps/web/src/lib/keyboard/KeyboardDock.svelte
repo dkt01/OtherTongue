@@ -5,10 +5,17 @@
 -->
 <script lang="ts">
   import { dock } from './dock.svelte';
-  import { placeDock } from './placement';
+  import { createPlacement, placeDock } from './placement';
 
   const controller = $derived(dock.controller);
-  const place = placeDock(() => dock.controller?.target ?? null);
+  const placement = createPlacement();
+  const place = placeDock(() => dock.controller?.target ?? null, placement);
+  // A new target field scrolls into view. This effect only reveals: it never releases or re-pads
+  // the page, because the dock attachment (which does) does not depend on the target.
+  $effect(() => {
+    const field = dock.controller?.open ? dock.controller.target : null;
+    if (field) placement.reveal(field);
+  });
 </script>
 
 {#each [0, 1] as region (region)}
@@ -48,6 +55,7 @@
        real rule 3 (shrinking keys, a fixed header row) and replaces this. */
     max-height: 50dvh;
     overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--surface);
   }
   .announce {

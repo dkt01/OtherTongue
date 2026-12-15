@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -38,6 +38,13 @@ test('a build with the marker in a chunk fails', () => {
   } finally {
     rmSync(dir, { recursive: true });
   }
+});
+
+test('the playground component holds the marker', () => {
+  const source = fileURLToPath(
+    new URL('../apps/web/src/lib/keyboard/Playground.svelte', import.meta.url),
+  );
+  assert.ok(readFileSync(source, 'utf8').includes(MARKER));
 });
 
 test('a missing build fails', () => {
