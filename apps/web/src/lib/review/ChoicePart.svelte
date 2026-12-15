@@ -137,8 +137,11 @@
   {#if alternative !== null}
     <!-- Always in the page, so that a screen reader says the text when it comes. -->
     <div role="status">
-      {#if asksAlternative && (unsaved || refusedAlternative !== null)}
-        <p class="unsaved">"{alternative}" is not saved yet. Press "Save answer".</p>
+      {#if !disabled && asksAlternative && (unsaved || refusedAlternative !== null)}
+        <p class="unsaved">
+          "{alternative}" is not saved yet.
+          {refusedAlternative === null ? 'Press' : 'Change the text, then press'} "Save answer".
+        </p>
       {/if}
     </div>
     <!-- Hidden, not removed: what the reviewer typed stays when another choice is selected. -->

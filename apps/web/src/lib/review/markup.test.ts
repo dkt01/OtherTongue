@@ -24,6 +24,13 @@ describe('the text of a set', () => {
     ]);
   });
 
+  it('keeps the stars of a text of the reviewer', () => {
+    expect(runs('**a** అమ్మ', true).map((run) => [run.text, run.bold, run.te])).toEqual([
+      ['**a** ', false, false],
+      ['అమ్మ', false, true],
+    ]);
+  });
+
   it('marks Telugu inside bold text, and keeps a lone star', () => {
     expect(short('**అమ్మ** 2 * 3')).toEqual([
       ['అమ్మ', ['b', 'te']],

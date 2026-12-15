@@ -52,7 +52,12 @@
 
   const queue = $derived(view?.kind === 'notice' || view?.kind === 'ready' ? view.queue : null);
   const privacy = $derived(queue !== null && hash === PRIVACY_HASH);
-  const title = $derived(privacy ? PRIVACY_LINK : TITLES[view?.kind ?? 'loading']);
+  /** The queue page shows "My answers". */
+  let answers = $state(false);
+  const pageTitle = $derived(
+    view?.kind === 'ready' && answers ? 'My answers' : TITLES[view?.kind ?? 'loading'],
+  );
+  const title = $derived(privacy ? PRIVACY_LINK : pageTitle);
   const unsent = $derived(unsentCount(outbox.unsent));
 
   $effect(() => {
@@ -217,7 +222,7 @@
     </p>
   {:else}
     {#key view?.kind}
-      <h1 tabindex="-1" bind:this={heading} use:arrive>{TITLES[view?.kind ?? 'loading']}</h1>
+      <h1 tabindex="-1" bind:this={heading} use:arrive>{pageTitle}</h1>
     {/key}
     {#if view === null}
       <div class="skeleton" aria-hidden="true"></div>
@@ -263,6 +268,7 @@
       />
     {:else if view.kind === 'ready'}
       <QuestionSet
+        bind:answers
         queue={view.queue}
         onqueue={() => void readAgain(false)}
         onrefused={(kind) => {

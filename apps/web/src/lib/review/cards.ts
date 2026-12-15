@@ -11,8 +11,8 @@ import type {
   QuestionCell,
   QueueAssignment,
   ReviewCategory,
-  ReviewItem,
   ReviewBlock,
+  ReviewItem,
 } from '../api/client';
 import type { AnswerState } from './outbox.svelte';
 
