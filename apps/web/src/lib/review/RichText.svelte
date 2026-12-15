@@ -2,10 +2,10 @@
 <script lang="ts">
   import { runs } from './markup';
 
-  let { text }: { text: string } = $props();
+  let { text, plain = false }: { text: string; plain?: boolean } = $props();
 </script>
 
-{#each runs(text) as run, at (at)}<span
+{#each runs(text, plain) as run, at (at)}<span
     class:bold={run.bold}
     class:italic={run.italic}
     lang={run.te ? 'te' : undefined}

@@ -43,6 +43,7 @@ export function getOutbox(): Outbox {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') outbox.releaseHeld();
   });
+  window.addEventListener('online', () => outbox.online());
   holdReview(outbox);
   shared = outbox;
   return outbox;

@@ -23,9 +23,12 @@ const pieces = (text: string, pattern: RegExp) =>
     .map((piece, at) => ({ piece, marked: at % 2 === 1 }))
     .filter(({ piece }) => piece);
 
-export function runs(text: string): Run[] {
-  return pieces(text, BOLD).flatMap(({ piece, marked: bold }) =>
-    pieces(piece, ITALIC).flatMap(({ piece: inner, marked: italic }) =>
+/** `plain`: a text of the reviewer, where a star is only a star. */
+export function runs(text: string, plain = false): Run[] {
+  const marked = (source: string, pattern: RegExp) =>
+    plain ? [{ piece: source, marked: false }] : pieces(source, pattern);
+  return marked(text, BOLD).flatMap(({ piece, marked: bold }) =>
+    marked(piece, ITALIC).flatMap(({ piece: inner, marked: italic }) =>
       pieces(inner, TELUGU).map(({ piece: run, marked: te }) => ({
         text: run,
         bold,

@@ -848,29 +848,34 @@ test.describe('the item cards', () => {
     await expect(card(page, 2)).toHaveAttribute('aria-expanded', 'false');
   });
 
-  test('keeps each focused control below the sticky row on Shift+Tab', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 600 });
-    await cards(page);
-    await meaning(page).getByRole('radio').first().focus();
-    await page.keyboard.press('Space');
-    await page.getByRole('radio').last().focus();
-    const covered = () =>
-      page.evaluate(() => {
-        const row = document.querySelector('.card-actions')!.getBoundingClientRect();
-        const active = document.activeElement!;
-        return active.closest('.body') && !active.closest('.card-actions')
-          ? row.bottom - active.getBoundingClientRect().top
-          : null;
-      });
-    let save = false;
-    for (let presses = 0; presses < 15; presses += 1) {
-      await page.keyboard.press('Shift+Tab');
-      const over = await covered();
-      if (over !== null) expect(over).toBeLessThanOrEqual(0);
-      save ||= await button(page, 'Save answer').evaluate((n) => n === document.activeElement);
-    }
-    expect(save).toBe(true);
-  });
+  for (const size of ['100%', '200%']) {
+    test(`keeps each focused control below the sticky row on Shift+Tab, ${size} text`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 600 });
+      await cards(page);
+      await page.evaluate((value) => (document.documentElement.style.fontSize = value), size);
+      await meaning(page).getByRole('radio').first().focus();
+      await page.keyboard.press('Space');
+      await page.getByRole('radio').last().focus();
+      const covered = () =>
+        page.evaluate(() => {
+          const row = document.querySelector('.card-actions')!.getBoundingClientRect();
+          const active = document.activeElement!;
+          return active.closest('.body') && !active.closest('.card-actions')
+            ? row.bottom - active.getBoundingClientRect().top
+            : null;
+        });
+      let save = false;
+      for (let presses = 0; presses < 15; presses += 1) {
+        await page.keyboard.press('Shift+Tab');
+        const over = await covered();
+        if (over !== null) expect(over).toBeLessThanOrEqual(0);
+        save ||= await button(page, 'Save answer').evaluate((n) => n === document.activeElement);
+      }
+      expect(save).toBe(true);
+    });
+  }
 
   test('keeps "Not sure" and "Skip" in view', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 600 });
@@ -1185,7 +1190,9 @@ test.describe('the item cards', () => {
     await expect(radio(page, 'no')).toBeChecked();
     await expect(page.getByLabel(/What do you say instead/)).toHaveValue('bye');
     await expect(page.getByText('This text was not saved.')).toBeVisible();
-    await expect(page.getByText('"no" is not saved yet.')).toBeVisible();
+    await expect(page.getByText('"no" is not saved yet.')).toHaveText(
+      '"no" is not saved yet. Change the text, then press "Save answer".',
+    );
     // The refused text belongs to this field only.
     await radio(page, 'Other. I will write it.').check();
     await expect(page.getByLabel('Other: write it here')).toHaveValue('');
@@ -1291,6 +1298,236 @@ test.describe('the item cards', () => {
       await card(page, at).click();
     }
     expect(await wide()).toBeLessThanOrEqual(320);
+  });
+
+  const failedAlert = (page: Page) => alerts(page).filter({ hasText: /^Card / });
+  const tab_ = (page: Page, name: 'Queue' | 'My answers') =>
+    page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name, exact: true });
+  const unsentAnswers = (page: Page) => page.evaluate(() => window.otReviewOutbox!.unsent.answers);
+  const tryAgain = (page: Page, name: string) => button(page, `Try again: ${name}`);
+
+  test('goes offline in the middle, takes 3 answers, and sends all when back', async ({
+    page,
+    context: browser,
+  }) => {
+    const stub = await cards(page);
+    let down = false;
+    await page.route('**/api/v1/review/answers/*', (route) =>
+      down ? route.abort('internetdisconnected') : route.fallback(),
+    );
+    await meaning(page).getByText('yes', { exact: true }).click();
+    await expect.poll(() => stub.sent.length).toBe(1);
+    await expect(page.getByText('Sent', { exact: true })).toBeVisible();
+
+    down = true;
+    await browser.setOffline(true);
+    await expect(page.getByText('You are offline. Review needs a connection.')).toBeVisible();
+    await page.getByText('casual', { exact: true }).click();
+    await expect(card(page, 2)).toBeFocused();
+    await page.getByText('తాతయ్య', { exact: true }).last().click();
+    await expect(card(page, 3)).toBeFocused();
+    await page.getByLabel('Your answer').fill('mava');
+    await button(page, 'Send this answer').click();
+    await expect.poll(() => unsentAnswers(page)).toBe(3);
+    await expect(card(page, 1)).toContainText('Not sent');
+    await expect(failedAlert(page)).toContainText('Not sent. No connection.');
+    await expect(tryAgain(page, 'card 1')).toBeVisible();
+    await expectNoViolations(page);
+
+    down = false;
+    await browser.setOffline(false);
+    await expect.poll(() => unsentAnswers(page)).toBe(0);
+    await expect(page.getByText('Not sent')).toHaveCount(0);
+    await expect(failedAlert(page)).toHaveCount(0);
+    expect(stub.sent.map((each) => each.item)).toEqual(['1', '2', '3', '4']);
+  });
+
+  test('says at the part that the answer was not sent, and sends it on "Try again"', async ({
+    page,
+  }) => {
+    const stub = await cards(page);
+    stub.refuse.push([503, 'internal']);
+    await meaning(page).getByText('yes', { exact: true }).click();
+    await expect(failedAlert(page)).toHaveText('Card 1: Not sent. The server did not answer.');
+    await expect(page.getByText('Not sent. The server did not answer.').last()).toBeVisible();
+    await expect(card(page, 1)).toContainText('Not sent');
+    await expectNoViolations(page);
+
+    await tryAgain(page, 'this answer').click();
+    await expect(page.getByText('Sent', { exact: true })).toBeVisible();
+    await expect(tryAgain(page, 'this answer')).toHaveCount(0);
+    await expect(card(page, 1)).not.toContainText('Not sent');
+    expect(stub.sent).toHaveLength(2);
+    expect(stub.replaces).toEqual([null, null]);
+  });
+
+  test('tries again from the line of a closed card, and keeps the focus', async ({ page }) => {
+    const stub = await cards(page);
+    stub.refuse.push([503, 'internal']);
+    await card(page, 2).click();
+    await page.getByText('తాతయ్య', { exact: true }).last().click();
+    await expect(card(page, 2)).toContainText('Not sent');
+    await tryAgain(page, 'card 2').click();
+    await expect(card(page, 2)).toBeFocused();
+    await expect(card(page, 2)).toContainText('Done');
+    expect(stub.sent).toHaveLength(2);
+  });
+
+  test('shows the progress and the time left', async ({ page }) => {
+    await cards(page);
+    const bar = page.getByRole('progressbar', { name: 'Cards answered' });
+    await expect(page.getByText('0 of 3 cards answered. About 1 min left.')).toBeVisible();
+    await expect(bar).toHaveAttribute('value', '0');
+    await card(page, 2).click();
+    await page.getByText('తాతయ్య', { exact: true }).last().click();
+    await expect(page.getByText('1 of 3 cards answered. About 1 min left.')).toBeVisible();
+    await expect(bar).toHaveAttribute('value', '1');
+  });
+
+  test('resumes on a second device at the first card with no answer', async ({ page, browser }) => {
+    // Both devices read one set, which the answers change as the server does.
+    const rows = items();
+    const server = reviewSet({ items: rows });
+    const open = async (device: Page) => {
+      await cards(device, server);
+      await device.route('**/api/v1/review/answers/*', (route) => {
+        const { item_id, kind, choice, text } = route.request().postDataJSON();
+        const key = route.request().url().split('/').pop()!;
+        const row = rows.find((each) => each.item_id === item_id)!;
+        row.state = 'sent';
+        row.answer = { client_answer_id: key, kind, choice, text };
+        return route.fallback();
+      });
+    };
+    await open(page);
+    await meaning(page).getByText('yes', { exact: true }).click();
+    await page.getByText('casual', { exact: true }).click();
+    await expect.poll(() => unsentAnswers(page)).toBe(0);
+
+    const second = await browser.newContext();
+    const device = await second.newPage();
+    await open(device);
+    await expect(card(device, 2)).toBeFocused();
+    await expect(card(device, 2)).toHaveAttribute('aria-expanded', 'true');
+    await expect(card(device, 1)).toContainText('Done');
+    await second.close();
+  });
+
+  /** Card 2 has an answer that the team has not collected, and card 3 one that it has. */
+  const answered = () => {
+    const rows = items();
+    rows[2] = {
+      ...rows[2]!,
+      state: 'sent',
+      answer: { client_answer_id: 'k3', kind: 'choice', choice: 'తాతయ్య', text: null },
+    };
+    rows[3] = {
+      ...rows[3]!,
+      state: 'exported',
+      answer: { client_answer_id: 'k4', kind: 'text', choice: null, text: 'mava' },
+      comments: [{ client_comment_id: 'c1', text: 'also *maama*', exported: true }],
+    };
+    return reviewSet({ items: rows });
+  };
+
+  test('changes an answer in "My answers" before the export', async ({ page }) => {
+    const stub = await cards(page, answered());
+    await tab_(page, 'My answers').click();
+    await expect(h1(page)).toHaveText('My answers');
+    await expect(page).toHaveTitle('My answers - Other Tongue');
+    await expect(tab_(page, 'My answers')).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Card' })).toHaveCount(2);
+    await expect(card(page, 2)).toContainText('Your answer: తాతయ్య');
+    await expect(card(page, 2)).toContainText('Change');
+    await expect(card(page, 3)).toContainText('Final');
+    await expectNoViolations(page);
+
+    await card(page, 2).click();
+    await expect(button(page, 'Skip')).toHaveCount(0);
+    await page.getByText('తాతాయ్య', { exact: true }).click();
+    await expect.poll(() => stub.sent.length).toBe(1);
+    expect(stub.sent[0]!.choice).toBe('తాతాయ్య');
+    expect(stub.replaces).toEqual(['k3']);
+    // The card stays open: nothing else opens in "My answers".
+    await expect(card(page, 2)).toHaveAttribute('aria-expanded', 'true');
+    await expect(card(page, 2)).toContainText('Your answer: తాతాయ్య');
+    await expect(page.getByText('Sent', { exact: true }).last()).toBeVisible();
+
+    await tab_(page, 'Queue').click();
+    await expect(h1(page)).toHaveText('Review queue');
+    await expect(card(page, 1)).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('adds a comment to a collected answer, which stays as it is', async ({ page }) => {
+    await cards(page, answered());
+    const comments: unknown[] = [];
+    let status = 503;
+    await page.route('**/api/v1/review/comments/*', (route) => {
+      comments.push(route.request().postDataJSON());
+      if (status >= 400) return route.fulfill({ status, json: { error: 'internal' } });
+      const key = route.request().url().split('/').pop()!;
+      return route.fulfill({ status, json: { client_comment_id: key, item_id: 'i4' } });
+    });
+    await tab_(page, 'My answers').click();
+    await expect(card(page, 3)).toContainText('Add a comment');
+    await card(page, 3).click();
+    await expect(page.getByText('This answer is final. You cannot change it.')).toBeVisible();
+    await expect(page.getByLabel('Your answer')).toBeDisabled();
+    const list = page.getByRole('list', { name: 'Your comments' });
+    await expect(list).toContainText('also *maama*');
+
+    const field = page.getByLabel('Comment for the team (optional)');
+    await field.fill('పెద్ద mama too');
+    await button(page, 'Save comment').click();
+    await expect(field).toHaveValue('');
+    await expect(list).toContainText('Not sent. The server did not answer.');
+    await expect(failedAlert(page)).toHaveText('Card 3: Not sent. The server did not answer.');
+    await expect(list.locator('[lang="te"]')).toHaveText('పెద్ద');
+    await expectNoViolations(page);
+
+    status = 201;
+    await tryAgain(page, 'this comment').click();
+    await expect(list).not.toContainText('Not sent');
+    expect(comments).toHaveLength(2);
+    expect(comments[1]).toEqual(comments[0]);
+  });
+
+  test('says when there is no answer yet', async ({ page }) => {
+    await cards(page);
+    await tab_(page, 'My answers').click();
+    await expect(page.getByText('You have no answers in this set yet.')).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test('puts an Undo by the focus when the skipped card is out of view', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 600 });
+    await cards(page);
+    await card(page, 3).click();
+    await button(page, 'Skip').click();
+    // The next card with no answer is above the skipped one.
+    await expect(card(page, 1)).toBeFocused();
+    await expect(button(page, 'Undo card 3')).toBeInViewport({ ratio: 1 });
+    await button(page, 'Undo card 3').click();
+    await expect(card(page, 3)).toBeFocused();
+    await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(0);
+  });
+
+  test('says that the set closed, and keeps the focus', async ({ page }) => {
+    const stub = await cards(page);
+    stub.refuse.push([409, 'set_closed']);
+    await page.route('**/api/v1/review/answers/*', (route) => {
+      stub.set.body = reviewSet({ closed: true });
+      return route.fallback();
+    });
+    await meaning(page).getByRole('radio').first().focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByRole('status').filter({ hasText: 'This question set is closed.' }).first(),
+    ).toBeVisible();
+    await expect(page.getByText('Not sent. This question set is closed.').last()).toBeVisible();
+    await expect(card(page, 1)).toBeFocused();
+    await expectNoViolations(page);
   });
 
   test('reflows at 320 px', async ({ page }) => {

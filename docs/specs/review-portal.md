@@ -622,7 +622,7 @@ ADR-0016 section 7 and the human's scope answer of 2026-12-11 fix these points. 
 7. **Undo of Not sure and Skip.** A Not sure or Skip tap makes a held answer in the store: the client does not send it while its Undo shows. Undo deletes it, and nothing goes to the server. The next answer of the pair then sends the `replaces` value that the deleted answer had. A newer answer of the pair also deletes it (rule 6). Otherwise the client sends it when the Undo goes: at the next action of the reviewer on another pair or another assignment, or when the page becomes hidden. Until then, the close prompt and the sign-out dialog count it as unsent. No answer kind returns a pair to `not_answered`, so Undo of a sent answer is not possible. "My answers" changes a sent answer instead.
 8. **Check before the send.** The client applies section 7, rules 1 to 4 to each text before it makes an answer or a comment. A text that fails shows the reason at its field, and the send button stays off. A choice comes from the `choices` of the item. So a `422` comes only from a fault of the client or a change of the rules. Rule 9 says what the client does then.
 9. **On errors.** The entry stays in the store, with the state Not sent with Retry, in these cases only:
-   - No response (a network failure or a timeout), or a `5xx` status.
+   - No response (a network failure or a timeout), or a `5xx` status. When the browser has a connection again (its `online` event), the client also sends again each entry that got no response, with the same key and body. An entry with a `5xx` status waits for Retry.
    - `401`: sign in again. Rule 4 clears the store if another user signs in.
    - `403 terms_required`: show the notice again (the terms version changed). After the agree tap, send the same key and body.
    - `429`: send again after `Retry-After`.
@@ -648,7 +648,8 @@ ADR-0016 section 7 and the human's scope answer of 2026-12-11 fix these points. 
 14. **Screens.** The screens of design option B, without the "Saved on phone" state and the offline queue:
     - the notice, the queue and the item cards of section 6.
     - Not sure and Skip with Undo (rule 7), and the answer states.
-    - "My answers": change before export, read-only with a comment after export.
+    - "My answers": change before export, read-only with a comment after export. It is a second view of the card list of one set. It shows each card that has an answer that is not a skip.
+    - The progress of a set: the answered cards of the cards that this version can show, and an estimate of 15 seconds for each row with no answer. A skipped row has no answer here.
     - the end of a visit, an empty queue, loading and a load error.
 
 Test cases of the send loop (bead OtherTongue-fx8t.23), with a stub API:

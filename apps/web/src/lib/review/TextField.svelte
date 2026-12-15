@@ -16,6 +16,7 @@
     readonly,
     optional = false,
     action = 'Send this answer',
+    clears = false,
     onsend,
   }: {
     id: string;
@@ -30,6 +31,8 @@
     optional?: boolean;
     /** The words of the send button. */
     action?: string;
+    /** The field empties after a send. */
+    clears?: boolean;
     onsend: (text: string) => void;
   } = $props();
 
@@ -50,8 +53,11 @@
 
   function send() {
     pressed = true;
-    if (ready) onsend(value);
-    else field.focus();
+    if (!ready) return field.focus();
+    onsend(value);
+    if (!clears) return;
+    value = '';
+    pressed = false;
   }
 </script>
 

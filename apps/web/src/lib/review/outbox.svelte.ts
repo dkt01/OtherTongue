@@ -515,6 +515,8 @@ export function createOutbox(deps: OutboxDeps) {
     /** The reviewer did something else: a held answer of another pair goes (rule 7). */
     actedOn: (assignmentId: string, itemId?: string) =>
       release(...(itemId === undefined ? [] : [chainOf('answer', assignmentId, itemId)])),
+    /** The browser has a connection again: each entry that got no response goes again. */
+    online: () => requeue('network'),
     /** The page became hidden: every held answer goes. */
     releaseHeld: () => release(),
     termsAccepted() {

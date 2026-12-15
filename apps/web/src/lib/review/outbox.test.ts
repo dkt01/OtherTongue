@@ -665,3 +665,22 @@ describe('one tap on a card of several parts', () => {
     expect(state(outbox, 'i2')?.state).toBe('held');
   });
 });
+
+describe('the connection that comes back', () => {
+  it('sends each entry with no response again, with its key and body', async () => {
+    const { outbox, stub } = setup();
+    stub.replies.push(lostResponse, lostResponse, refusal(503, 'internal'));
+    outbox.answer(draft());
+    outbox.comment({ assignmentId: 'a1', itemId: 'i2', text: 'we say it too' });
+    outbox.answer(other('i3'));
+    await settle();
+
+    outbox.online();
+    await settle();
+    expect(keys(stub.sent)).toEqual(['key-1', 'key-2', 'key-3', 'key-1', 'key-2']);
+    expect(stub.sent[3]!.body).toEqual(stub.sent[0]!.body);
+    // A server error waits for "Try again".
+    expect(state(outbox, 'i3')).toMatchObject({ state: 'notSent', reason: 'server' });
+    expect(outbox.unsent).toEqual({ answers: 1, comments: 0 });
+  });
+});
