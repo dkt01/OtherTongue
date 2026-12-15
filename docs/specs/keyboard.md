@@ -585,6 +585,7 @@ Rules:
 2. A route that has a keyboard field calls `preloadKeyboard()` when the browser is idle.
 3. Render the layout once for each page. Use keyed `{#each}` blocks. Change classes and attributes on context change. Do not rebuild the key tree on each key.
 4. Add no runtime dependency for the keyboard. A new dependency needs an architect review.
+5. `node scripts/check-bundle-size.mjs` fails if the panel (`KeyboardPanel.svelte`) is not a lazy chunk in the Vite manifest.
 
 ## 10. Offline
 
