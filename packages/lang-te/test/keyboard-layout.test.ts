@@ -51,7 +51,7 @@ describe('layout matches design/keyboard/index.html', () => {
 
   it('sign keys show the sign on a dotted circle and compose to that sign', () => {
     const signs = (teluguLayout.optionalRows[0]?.keys ?? []).filter((k) => k.role === 'sign');
-    expect(signs.map((k) => k.glyph)).toEqual([...'ా ి ీ ు ూ ె ే ై ొ ో ౌ'.split(' ')].map((s) => `◌${s}`));
+    expect(signs.map((k) => k.glyph)).toEqual('ా ి ీ ు ూ ె ే ై ొ ో ౌ'.split(' ').map((s) => `◌${s}`));
     for (const k of signs) {
       expect(teluguComposer.compose('క', k.output)?.insert).toBe(k.glyph.slice(1));
     }

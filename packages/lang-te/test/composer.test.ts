@@ -86,6 +86,9 @@ describe('port of design/keyboard/compose.test.mjs', () => {
     expect(backspace('ఇష్టం')).toBe('ఇష్ట');
   });
 
+  // Not ported from spike test 10: its backspaceCluster asserts. backspaceCluster is a spike
+  // comparison function that was dropped (docs/spikes/0003-keyboard.md); the engine's
+  // applyBackspace is the behaviour, and tests 6 to 9 cover it.
   it('8. backspace keeps surrogate pairs whole', () => {
     expect(backspace('a😀')).toBe('a');
   });
@@ -112,54 +115,60 @@ describe('port of design/keyboard/compose.test.mjs', () => {
 
 /** One row for each row of the composition rules table (docs/spikes/0003-keyboard.md). */
 describe('composition rules table', () => {
-  const rows: { rule: string; before: string; key: string; after: string }[] = [
+  const rows: { rule: string; before: string; key: string; after: string; accepted: boolean }[] = [
     // Independent vowel: start, after a space, a vowel, a sign, a modifier -> independent vowel
-    { rule: 'vowel at start', before: '', key: 'ఇ', after: 'ఇ' },
-    { rule: 'vowel after space', before: 'క ', key: 'ఇ', after: 'క ఇ' },
-    { rule: 'vowel after vowel', before: 'అ', key: 'ఇ', after: 'అఇ' },
-    { rule: 'vowel after sign', before: 'కా', key: 'ఇ', after: 'కాఇ' },
-    { rule: 'vowel after modifier', before: 'కం', key: 'ఇ', after: 'కంఇ' },
+    { rule: 'vowel at start', before: '', key: 'ఇ', after: 'ఇ', accepted: true },
+    { rule: 'vowel after space', before: 'క ', key: 'ఇ', after: 'క ఇ', accepted: true },
+    { rule: 'vowel after vowel', before: 'అ', key: 'ఇ', after: 'అఇ', accepted: true },
+    { rule: 'vowel after sign', before: 'కా', key: 'ఇ', after: 'కాఇ', accepted: true },
+    { rule: 'vowel after modifier', before: 'కం', key: 'ఇ', after: 'కంఇ', accepted: true },
     // Independent vowel after a consonant -> sign; అ adds nothing
-    { rule: 'vowel after consonant', before: 'క', key: 'ఇ', after: 'కి' },
-    { rule: 'inherent a after consonant', before: 'క', key: 'అ', after: 'క' },
+    { rule: 'vowel after consonant', before: 'క', key: 'ఇ', after: 'కి', accepted: true },
+    { rule: 'inherent a after consonant', before: 'క', key: 'అ', after: 'క', accepted: true },
     // Independent vowel after consonant + virama -> sign replaces the virama
-    { rule: 'vowel after consonant + virama', before: 'క్', key: 'ఉ', after: 'కు' },
-    { rule: 'inherent a after consonant + virama', before: 'క్', key: 'అ', after: 'క' },
+    { rule: 'vowel after consonant + virama', before: 'క్', key: 'ఉ', after: 'కు', accepted: true },
+    {
+      rule: 'inherent a after consonant + virama',
+      before: 'క్',
+      key: 'అ',
+      after: 'క',
+      accepted: true,
+    },
     // Consonant: any
-    { rule: 'consonant at start', before: '', key: 'క', after: 'క' },
-    { rule: 'consonant after virama', before: 'క్', key: 'ష', after: 'క్ష' },
-    { rule: 'consonant after vowel', before: 'అ', key: 'మ', after: 'అమ' },
+    { rule: 'consonant at start', before: '', key: 'క', after: 'క', accepted: true },
+    { rule: 'consonant after virama', before: 'క్', key: 'ష', after: 'క్ష', accepted: true },
+    { rule: 'consonant after vowel', before: 'అ', key: 'మ', after: 'అమ', accepted: true },
     // Virama: after a consonant adds; elsewhere ignored
-    { rule: 'virama after consonant', before: 'క', key: VIRAMA, after: 'క్' },
-    { rule: 'virama at start', before: '', key: VIRAMA, after: '' },
-    { rule: 'virama after virama', before: 'క్', key: VIRAMA, after: 'క్' },
-    { rule: 'virama after sign', before: 'కా', key: VIRAMA, after: 'కా' },
-    { rule: 'virama after space', before: 'క ', key: VIRAMA, after: 'క ' },
+    { rule: 'virama after consonant', before: 'క', key: VIRAMA, after: 'క్', accepted: true },
+    { rule: 'virama at start', before: '', key: VIRAMA, after: '', accepted: false },
+    { rule: 'virama after virama', before: 'క్', key: VIRAMA, after: 'క్', accepted: false },
+    { rule: 'virama after sign', before: 'కా', key: VIRAMA, after: 'కా', accepted: false },
+    { rule: 'virama after space', before: 'క ', key: VIRAMA, after: 'క ', accepted: false },
     // Modifier: after a consonant, a sign or a vowel adds; elsewhere ignored
-    { rule: 'anusvara after consonant', before: 'క', key: 'ం', after: 'కం' },
-    { rule: 'visarga after sign', before: 'కా', key: 'ః', after: 'కాః' },
-    { rule: 'candrabindu after vowel', before: 'అ', key: 'ఁ', after: 'అఁ' },
-    { rule: 'modifier at start', before: '', key: 'ం', after: '' },
-    { rule: 'modifier after modifier', before: 'కం', key: 'ః', after: 'కం' },
-    { rule: 'modifier after virama', before: 'క్', key: 'ం', after: 'క్' },
-    { rule: 'modifier after space', before: 'క ', key: 'ం', after: 'క ' },
+    { rule: 'anusvara after consonant', before: 'క', key: 'ం', after: 'కం', accepted: true },
+    { rule: 'visarga after sign', before: 'కా', key: 'ః', after: 'కాః', accepted: true },
+    { rule: 'candrabindu after vowel', before: 'అ', key: 'ఁ', after: 'అఁ', accepted: true },
+    { rule: 'modifier at start', before: '', key: 'ం', after: '', accepted: false },
+    { rule: 'modifier after modifier', before: 'కం', key: 'ః', after: 'కం', accepted: false },
+    { rule: 'modifier after virama', before: 'క్', key: 'ం', after: 'క్', accepted: false },
+    { rule: 'modifier after space', before: 'క ', key: 'ం', after: 'క ', accepted: false },
     // Joiner: after a virama adds; elsewhere ignored
-    { rule: 'ZWNJ after virama', before: 'క్', key: ZWNJ, after: `క్${ZWNJ}` },
-    { rule: 'ZWJ after virama', before: 'క్', key: ZWJ, after: `క్${ZWJ}` },
-    { rule: 'ZWNJ after consonant', before: 'క', key: ZWNJ, after: 'క' },
-    { rule: 'ZWJ at start', before: '', key: ZWJ, after: '' },
+    { rule: 'ZWNJ after virama', before: 'క్', key: ZWNJ, after: `క్${ZWNJ}`, accepted: true },
+    { rule: 'ZWJ after virama', before: 'క్', key: ZWJ, after: `క్${ZWJ}`, accepted: true },
+    { rule: 'ZWNJ after consonant', before: 'క', key: ZWNJ, after: 'క', accepted: false },
+    { rule: 'ZWJ at start', before: '', key: ZWJ, after: '', accepted: false },
     // Other: space, digit, punctuation add
-    { rule: 'space', before: 'క', key: ' ', after: 'క ' },
-    { rule: 'digit', before: 'క', key: '1', after: 'క1' },
-    { rule: 'punctuation', before: '', key: '.', after: '.' },
-    { rule: 'newline', before: 'క', key: '\n', after: 'క\n' },
+    { rule: 'space', before: 'క', key: ' ', after: 'క ', accepted: true },
+    { rule: 'digit', before: 'క', key: '1', after: 'క1', accepted: true },
+    { rule: 'punctuation', before: '', key: '.', after: '.', accepted: true },
+    { rule: 'newline', before: 'క', key: '\n', after: 'క\n', accepted: true },
     // Decision: a sign after a sign adds the independent vowel
-    { rule: 'sign key after sign', before: 'కా', key: 'ఈ', after: 'కాఈ' },
+    { rule: 'sign key after sign', before: 'కా', key: 'ఈ', after: 'కాఈ', accepted: true },
   ];
 
-  it.each(rows)('$rule', ({ before, key, after }) => {
+  it.each(rows)('$rule', ({ before, key, after, accepted }) => {
     expect(press(before, key)).toBe(after);
-    expect(teluguComposer.accepts(before, key)).toBe(after !== before || key === 'అ');
+    expect(teluguComposer.accepts(before, key)).toBe(accepted);
   });
 
   it('output is NFC', () => {
@@ -195,7 +204,7 @@ describe('composer in context', () => {
     expect(edit && applyEdit(s, edit).text).toBe('కిా');
   });
 
-  it('a context key at a surrogate pair does not break', () => {
+  it('smoke test: a context key at a surrogate pair does not break', () => {
     expect(press('😀', VIRAMA)).toBe('😀');
     expect(press('😀', 'క')).toBe('😀క');
   });

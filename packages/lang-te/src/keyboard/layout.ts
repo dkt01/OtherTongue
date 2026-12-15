@@ -4,7 +4,7 @@
  */
 
 import type { KeyboardLayout, KeyDef } from '../engine/index.ts';
-import { ANUSVARA, CANDRABINDU, VIRAMA, VISARGA, ZWJ, ZWNJ } from './composer.ts';
+import { ANUSVARA, CANDRABINDU, VIRAMA, VISARGA, VOWEL_SIGN, ZWJ, ZWNJ } from './composer.ts';
 
 /** [id suffix, character] */
 type Pair = readonly [string, string];
@@ -134,20 +134,6 @@ const MODIFIER_KEYS: KeyDef[] = [
   markKey('candrabindu', CANDRABINDU),
 ];
 
-const SIGN_OF: Readonly<Record<string, string>> = {
-  ఆ: 'ా',
-  ఇ: 'ి',
-  ఈ: 'ీ',
-  ఉ: 'ు',
-  ఊ: 'ూ',
-  ఎ: 'ె',
-  ఏ: 'ే',
-  ఐ: 'ై',
-  ఒ: 'ొ',
-  ఓ: 'ో',
-  ఔ: 'ౌ',
-};
-
 export const teluguLayout: KeyboardLayout = {
   lang: 'te',
   defaultPage: 'consonants',
@@ -177,7 +163,7 @@ export const teluguLayout: KeyboardLayout = {
     {
       context: ['after-consonant', 'after-virama'],
       keys: [
-        ...SIGN_ROW.map((p) => signKey(p, SIGN_OF[p[1]] ?? '')),
+        ...SIGN_ROW.map((p) => signKey(p, VOWEL_SIGN[p[1]] ?? '')),
         { ...viramaKey, id: 'te-sign-virama', nameId: 'te-virama' },
       ],
     },

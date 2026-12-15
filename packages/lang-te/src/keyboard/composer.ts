@@ -43,7 +43,8 @@ const isModifier = (c: string): boolean => c === ANUSVARA || c === VISARGA || c 
 
 /** Last code point of `text`, or '' (never half of a surrogate pair). */
 function lastOf(text: string, back = 0): string {
-  const cps = [...text];
+  // Read only the tail: 2 code units per wanted code point is enough, even for surrogate pairs.
+  const cps = [...text.slice(-2 * (back + 1))];
   return cps[cps.length - 1 - back] ?? '';
 }
 
@@ -96,6 +97,11 @@ function context(before: string): string {
   return 'default';
 }
 
+/**
+ * `accepts()` applies to keys with the roles letter, sign, mark, joiner, space and enter. It is
+ * not asked for backspace or hide keys. The glyph of the space, ZWNJ and ZWJ keys is Latin text;
+ * KB-6 takes the visible labels from its message catalog.
+ */
 export const teluguComposer: Composer = {
   compose,
   accepts: (before, key) => compose(before, key) !== null,

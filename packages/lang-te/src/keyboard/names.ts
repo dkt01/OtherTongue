@@ -31,10 +31,10 @@ const LETTERS: Readonly<Record<string, readonly [string, string]>> = {
   rr: ['long vocalic rr', 'ౠకారం'],
   e: ['short e', 'ఎకారం'],
   ee: ['long ee', 'ఏకారం'],
-  ai: ['ai', 'ఐకారం'],
+  ai: ['vowel ai', 'ఐకారం'],
   o: ['short o', 'ఒకారం'],
   oo: ['long oo', 'ఓకారం'],
-  au: ['au', 'ఔకారం'],
+  au: ['vowel au', 'ఔకారం'],
   ka: ['ka', 'కకారం'],
   kha: ['kha', 'ఖకారం'],
   ga: ['ga', 'గకారం'],
@@ -72,7 +72,7 @@ const LETTERS: Readonly<Record<string, readonly [string, string]>> = {
   rra: ['alveolar ra', 'ఱకారం'],
 };
 
-/** Vowel-sign names. The Telugu names use the school names of the signs. */
+/** Vowel-sign names. The Telugu names are draft, constructed names, not school names. */
 const SIGNS: Readonly<Record<string, readonly [string, string]>> = {
   aa: ['vowel sign aa', 'దీర్ఘం'],
   i: ['vowel sign i', 'ఇత్వం'],
