@@ -283,6 +283,7 @@ the installed workspace dependencies.
 | `npm run content:audio-bundle -- --language <id> --store <folder> <key>...` | Makes an audio review batch, the listening list for the speaker and the private map. Not part of CI. See [Audio review bundle](#audio-review-bundle). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. It also checks the JS and CSS of `/review` (`review-<hash>.js` and `.css`) against one shared budget, and fails if the precache holds one of them. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
 | `node scripts/check-icons.mjs` | Fails if the manifest lacks a 192, a 512 or a maskable PNG icon, if a listed file is missing or has the wrong size, or if `index.html` has no touch icon. Run after `npm run build`. |
+| `node scripts/check-font-glyphs.mjs` | Fails if the Telugu font subset has no glyph for U+25CC (dotted circle), U+200C (ZWNJ) or U+200D (ZWJ). It reads the character map of the WOFF2 file, so it needs no build. The keyboard needs these characters ([keyboard spec](specs/keyboard.md), KB-9). |
 | `node scripts/check-precache.mjs` | Fails if the service worker precaches a content pack file. Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
 | `pre-commit run --all-files` | Runs the fast checks on all files (see below). |
@@ -1177,6 +1178,8 @@ The app serves its own subset of Noto Sans Telugu ([ADR-0003](adr/0003-telugu-fo
 - `NOTICE.txt`: says that the font is not under the BSD licence of the project.
 
 The build and the tests use the committed files. They do not need Python or the network. The service worker precaches the three files. `node scripts/check-bundle-size.mjs` fails if one of them is not in the precache.
+
+`node scripts/check-font-glyphs.mjs` reads the character map of the subset. CI runs it. It fails if the subset has no glyph for U+25CC, U+200C or U+200D. To require another character, add it to `REQUIRED` in that script.
 
 ### What the subset contains
 
