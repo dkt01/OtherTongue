@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Try Other Tongue (mockup)</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <!-- The mockup's own bar. It is not part of the app. -->
+    <header class="mbar" id="mbar">
+      <div class="seg" role="group" aria-label="Which part to try">
+        <button type="button" data-action="mockup.app" data-app="learner">Learner</button>
+        <button type="button" data-action="mockup.app" data-app="portal">Review</button>
+      </div>
+      <button type="button" class="mcomment" data-action="mockup.comment">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 5h16v11h-8l-5 4v-4H4z" />
+        </svg>
+        Comment
+      </button>
+      <button type="button" class="mmore" data-action="mockup.menu" aria-expanded="false">
+        Menu
+      </button>
+    </header>
+    <div class="mmenu" id="mmenu" hidden></div>
+
+    <div id="app">
+      <noscript>This mockup needs JavaScript.</noscript>
+    </div>
+    <div id="overlay"></div>
+
+    <div class="toast" id="toast" role="status"></div>
+    <div class="vh" id="live" role="status"></div>
+
+    <dialog id="cdialog" aria-labelledby="cdialog-title">
+      <form id="cform" novalidate>
+        <h2 id="cdialog-title" tabindex="-1" autofocus>Add a comment</h2>
+        <p class="muted" id="cwhere"></p>
+        <label class="field">
+          What did you notice?
+          <textarea id="ctext" rows="4" maxlength="3000"></textarea>
+        </label>
+        <fieldset class="ratings">
+          <legend>This screen (you can leave this out)</legend>
+          <label><input type="radio" name="rating" value="works" /> Works</label>
+          <label><input type="radio" name="rating" value="confusing" /> Confusing</label>
+          <label><input type="radio" name="rating" value="wrong-telugu" /> Wrong Telugu</label>
+        </fieldset>
+        <p class="err" id="cerr" role="alert"></p>
+        <div class="actions">
+          <button type="button" class="btn" id="ccancel">Cancel</button>
+          <button type="submit" class="btn primary grow">Save comment</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="data.js"></script>
+    <script src="core.js"></script>
+    <script src="learner.js"></script>
+    <script src="lesson.js"></script>
+    <script src="dictionary.js"></script>
+    <script src="portal.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>
