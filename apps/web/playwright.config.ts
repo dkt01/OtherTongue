@@ -26,7 +26,7 @@ export default defineConfig({
       testIgnore: ['**/tti.spec.ts', '**/fold-time.spec.ts', '**/e2e/api/**'],
     },
     // The focus rules of the home screen, of the account screens, of /review and of the privacy
-    // note, and the color choice of Settings, also run in Firefox.
+    // note, the color choice of Settings, and the on-screen keyboard, also run in Firefox.
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
@@ -39,6 +39,7 @@ export default defineConfig({
         '**/theme.spec.ts',
         '**/e2e/review.spec.ts',
         '**/e2e/privacy.spec.ts',
+        '**/keyboard.spec.ts',
       ],
     },
     // After the other tests, so that they do not take CPU time from the measurement.

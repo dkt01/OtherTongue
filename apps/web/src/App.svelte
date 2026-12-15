@@ -16,6 +16,7 @@
   import { clearSignUpDraft } from './lib/auth/sign-up-draft.svelte';
   import { createVerification } from './lib/auth/verification.svelte';
   import VerifyEmail from './lib/auth/VerifyEmail.svelte';
+  import KeyboardDock from './lib/keyboard/KeyboardDock.svelte';
   import Home from './lib/path/Home.svelte';
   import {
     EMAIL_PATH,
@@ -310,6 +311,8 @@
     onemail={() => go(EMAIL_PATH)}
   />
 {/if}
+
+<KeyboardDock />
 
 <!-- Last, so that the status region of a page stays the first one. -->
 <SyncAnnouncer />

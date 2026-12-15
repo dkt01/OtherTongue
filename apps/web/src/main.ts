@@ -51,6 +51,9 @@ if (import.meta.env.PROD) {
 // Only `vite build --mode e2e` keeps this line.
 if (import.meta.env.MODE === 'e2e') {
   window.otPacks = () => packsReady();
+  // Fields with the on-screen keyboard. No screen of the app has one yet.
+  window.otKeyboardHarness = () =>
+    import('./lib/keyboard/e2e-harness').then((m) => m.mountKeyboardHarness());
   // The log of the signed-in user, so a test sees what the app uses. It throws with no user.
   Object.defineProperty(window, 'otEventLog', { get: getEventLog, configurable: true });
   // The full rebuild of docs/specs/progress.md section 7, for the CI time guard.
