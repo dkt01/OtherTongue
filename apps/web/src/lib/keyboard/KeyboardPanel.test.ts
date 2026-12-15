@@ -206,3 +206,71 @@ describe('hold to repeat and hide', () => {
     expect(document.activeElement).toBe(toggle);
   });
 });
+
+describe('touch presses in a scrolling key area', () => {
+  /** A pointer event of a finger. jsdom has no PointerEvent: a mouse event gets the fields. */
+  function touch(type: string, pointerId: number, clientX = 0) {
+    return Object.assign(
+      new MouseEvent(type, {
+        bubbles: type !== 'pointerleave',
+        cancelable: true,
+        button: 0,
+        clientX,
+      }),
+      { pointerId, pointerType: 'touch' },
+    );
+  }
+  const fingerDown = (id: string, pointerId: number) =>
+    key(id).dispatchEvent(touch('pointerdown', pointerId));
+  const fingerUp = (pointerId: number, clientX = 0) =>
+    window.dispatchEvent(touch('pointerup', pointerId, clientX));
+
+  /** The key area overflows, as on a short screen. */
+  async function openScrolling() {
+    const opened = await open();
+    const scroll = document.querySelector('.scroll')!;
+    Object.defineProperty(scroll, 'scrollHeight', { value: 200, configurable: true });
+    Object.defineProperty(scroll, 'clientHeight', { value: 50, configurable: true });
+    return opened;
+  }
+
+  it('types nothing on pointerdown, and the key on release', async () => {
+    const { field } = await openScrolling();
+    fingerDown('ka', 1);
+    expect(field.value).toBe('');
+    fingerUp(1);
+    expect(field.value).toBe('క');
+  });
+
+  it('types two overlapping presses in the order of the presses', async () => {
+    const { field } = await openScrolling();
+    fingerDown('ka', 1);
+    fingerDown('kha', 2);
+    fingerUp(1);
+    fingerUp(2);
+    expect(field.value).toBe('కఖ');
+  });
+
+  it('types nothing for a release off the key, a cancel or a leave', async () => {
+    const { field } = await openScrolling();
+    fingerDown('ka', 1);
+    fingerUp(1, 500);
+    fingerDown('kha', 2);
+    key('kha').dispatchEvent(touch('pointercancel', 2));
+    fingerUp(2);
+    fingerDown('ga', 3);
+    key('ga').dispatchEvent(touch('pointerleave', 3));
+    fingerUp(3);
+    expect(field.value).toBe('');
+  });
+
+  it('types a waiting press before a key that types on pointerdown', async () => {
+    const { field } = await openScrolling();
+    fingerDown('ka', 1);
+    fingerDown('space', 2);
+    expect(field.value).toBe('క ');
+    fingerUp(1);
+    fingerUp(2);
+    expect(field.value).toBe('క ');
+  });
+});

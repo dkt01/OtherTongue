@@ -7,6 +7,7 @@
 <script lang="ts">
   import type { KeyDef } from '@othertongue/lang-te/keyboard';
   import { tick } from 'svelte';
+  import { SvelteMap } from 'svelte/reactivity';
   import { keyboardText } from '../i18n/en';
   import { createClickRules } from './click-rules';
   import type { KeyboardController } from './controller.svelte';
@@ -37,7 +38,7 @@
   let root = $state.raw<HTMLElement>();
   let signGroup = $state.raw<HTMLElement>();
   let scrollEl = $state.raw<HTMLElement>();
-  let scrollHeight = $state(0);
+  let scrollAreaHeight = $state(0);
   let slotHeight = $state(0);
   let width = $state(Math.min(window.innerWidth, 720));
   let viewportHeight = $state(window.visualViewport?.height ?? window.innerHeight);
@@ -50,11 +51,13 @@
   const signRows = $derived(wide ? 1 : 2);
   /** The rows of the scroll area: the rows of the page and the rows of the sign slot. */
   const scrollRows = $derived((page?.rows.length ?? 0) + signRows);
+  /** The scroll area shows the slot, one gap and one more slot height of keys (section 5.3). */
+  const room = $derived(scrollAreaHeight >= 2 * slotHeight + GAP_PX);
   /**
-   * The sign slot is sticky only while at least one more slot height of keys shows below it.
-   * In a smaller area the slot would cover the keys: it scrolls away with them (section 5.3).
+   * The slot is sticky only while the sign row shows and there is room. Otherwise the slot would
+   * cover the keys: it scrolls away with them (section 5.3).
    */
-  const sticky = $derived(scrollHeight >= 2 * (slotHeight + GAP_PX));
+  const sticky = $derived(showSigns && room);
 
   /** The ids of the keys on screen. The tab stop is one of them. */
   const visible = $derived([
@@ -79,6 +82,13 @@
       window.removeEventListener('resize', update);
       pointer?.removeEventListener('change', pointerChange);
     };
+  });
+
+  // Open with the first key row in view when the slot would take the area. The signs hide: the
+  // keys scroll up under the blank slot. The slot keeps its height, so no key moves otherwise.
+  $effect(() => {
+    if (!scrollEl || showSigns || room || slotHeight === 0) return;
+    scrollEl.scrollTop = slotHeight + GAP_PX;
   });
 
   // The sign row hides while a sign key has focus (section 7.2, item 11). This runs before the
@@ -116,12 +126,22 @@
   // The cleanup runs when the panel goes away: a repeat must not outlive it.
   $effect(() => () => stopRepeat());
 
-  /** A touch or pen press on a key of the scroll area waits for the release (section 4.2). */
-  let pending: { key: KeyDef; pointerId: number; el: HTMLElement } | null = null;
+  /**
+   * Touch and pen presses on keys of the scroll area wait for the release (section 4.2). One entry
+   * for each finger, in the order of the presses.
+   */
+  const pending = new SvelteMap<number, { key: KeyDef; el: HTMLElement }>();
 
   function activate(key: KeyDef): void {
     if (key.role === 'hide') controller.hideKey();
     else controller.press(key);
+  }
+
+  /** Types the waiting presses, so that the order of typing is the order of the presses. */
+  function flushPending(): void {
+    const waiting = [...pending.values()];
+    pending.clear();
+    for (const { key } of waiting) activate(key);
   }
 
   function pointerDown(event: PointerEvent, key: KeyDef, inScroll: boolean): void {
@@ -133,43 +153,44 @@
     rules.pointerDown(key.id);
     // A drag that scrolls the key area must not type the key under the finger: a touch or a pen
     // on a scrolling area types on release, unless a cancel or a leave comes first.
-    if (
+    const waits =
       inScroll &&
       event.pointerType !== 'mouse' &&
       scrollEl &&
-      scrollEl.scrollHeight > scrollEl.clientHeight
-    ) {
-      pending = { key, pointerId: event.pointerId, el: event.currentTarget as HTMLElement };
+      scrollEl.scrollHeight > scrollEl.clientHeight;
+    flushPending();
+    if (waits) {
+      pending.set(event.pointerId, { key, el: event.currentTarget as HTMLElement });
       return;
     }
     activate(key);
     if (key.role === 'backspace') startRepeat(key);
   }
 
-  function pointerLeave(key: KeyDef): void {
+  function pointerLeave(event: PointerEvent, key: KeyDef): void {
     rules.pointerLeave(key.id);
-    if (pending?.key.id === key.id) pending = null;
+    pending.delete(event.pointerId);
     if (key.role === 'backspace') stopRepeat();
   }
 
   function pointerEnd(event: PointerEvent): void {
     rules.pointerUp();
     stopRepeat();
-    if (!pending || pending.pointerId !== event.pointerId) return;
-    const { key, el } = pending;
-    pending = null;
+    const press = pending.get(event.pointerId);
+    if (!press) return;
+    pending.delete(event.pointerId);
     // A touch is captured by the key: a release off the key does not type.
-    const box = el.getBoundingClientRect();
+    const box = press.el.getBoundingClientRect();
     const on =
       event.clientX >= box.left &&
       event.clientX <= box.right &&
       event.clientY >= box.top &&
       event.clientY <= box.bottom;
-    if (on) activate(key);
+    if (on) activate(press.key);
   }
 
-  function pointerCancel(): void {
-    pending = null;
+  function pointerCancel(event: PointerEvent): void {
+    pending.delete(event.pointerId);
     rules.pointerCancel();
     stopRepeat();
   }
@@ -185,7 +206,7 @@
   function handlers(key: KeyDef, inScroll: boolean) {
     return {
       onpointerdown: (event: PointerEvent) => pointerDown(event, key, inScroll),
-      onpointerleave: () => pointerLeave(key),
+      onpointerleave: (event: PointerEvent) => pointerLeave(event, key),
       onpointercancel: pointerCancel,
       onclick: (event: MouseEvent) => {
         if (rules.click(key.id, event.detail)) activate(key);
@@ -249,7 +270,7 @@
       <span class="visually-hidden">{keyboardText.hide}</span><span aria-hidden="true">⌄</span>
     </button>
   </div>
-  <div class="scroll" class:sticky bind:this={scrollEl} bind:clientHeight={scrollHeight}>
+  <div class="scroll" class:sticky bind:this={scrollEl} bind:clientHeight={scrollAreaHeight}>
     <div class="slot" bind:clientHeight={slotHeight}>
       {#if showSigns}
         <div class="signs" role="group" aria-label={keyboardText.vowelSigns} bind:this={signGroup}>
@@ -316,6 +337,8 @@
       ),
       var(--key-max)
     );
+    /* The header row: the height of a key on a touch screen, else the hide button. */
+    --head-h: var(--head-fixed);
     /* The sign slot keeps its height when the sign row hides (section 7.4, item 1). */
     --slot-h: calc(var(--key-h) * var(--sign-rows) + var(--gap) * (var(--sign-rows) - 1));
     display: flex;
@@ -403,14 +426,23 @@
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
-  /* The text wraps in the free width of the header row: it is never clipped. */
+  /*
+   * The text wraps in the free width of the header row, in two lines at most. The header height
+   * is in --key-h, so a long message does not grow it. A screen reader reads the whole text.
+   */
   .message {
+    display: -webkit-box;
     flex: 1 1 0;
     min-width: 0;
+    max-height: var(--head-h);
     align-self: center;
     margin: 0;
+    overflow: hidden;
     font-size: 0.8125rem;
     line-height: 1.15;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
   .scroll {
     display: grid;
@@ -420,7 +452,9 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* Room for the focus outline (2 px outline, 2 px offset). */
+    /* Room for the focus outline (2 px outline, 2 px offset) at the sides and the bottom. */
+    padding: 0 4px 4px;
+    margin: 0 -4px -4px;
     scroll-padding: 4px 0;
   }
   /* A key that scrolls into view stops below the sticky slot, its gap and the focus outline. */
@@ -458,6 +492,7 @@
     .keyboard {
       --head-fixed: 0px;
       --head-keys: 1;
+      --head-h: var(--key-h);
     }
     .bottom :global(.hide) {
       display: block;

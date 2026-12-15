@@ -218,7 +218,7 @@ Tests (KB-5a):
 ### 4.2 How a key reaches the field
 
 1. The panel calls `controller.press(keyDef)` from one of two events:
-   - `pointerdown` on a key, with `preventDefault`. This is the path for touch, pen and mouse. Exception: a touch or pen press on a key in the scrolling key area (the area overflows) presses on `pointerup`, if the pointer is still on the key and no `pointercancel` or `pointerleave` came first. Then a drag that scrolls the key area types nothing. The click rules below apply from the `pointerdown`. The hide key presses on `click` only.
+   - `pointerdown` on a key, with `preventDefault`. This is the path for touch, pen and mouse. Exception: a touch or pen press on a key in a scrolling key area presses the key on `pointerup`. It does so only while the pointer is still on the key. A `pointercancel` or `pointerleave` event before that stops the press. Then a drag that scrolls the key area types nothing. Each finger has its own press. A later press types the waiting ones first, so the order of typing is the order of the presses. The click rules below apply from the `pointerdown`. The hide key presses on `click` only.
    - `click` on a key. This is the path for Enter and Space on a focused key and for assistive technology that sends only `click`. The rules for `click` are below.
    - Click rules. The panel keeps one flag (the id of the key that got the last `pointerdown`), one "down" state, and the time of the last `pointerup`.
      1. `pointerdown` on a key sets the flag to that key. It sets the "down" state.
@@ -315,11 +315,11 @@ These keys never collapse the panel: Tab, Shift+Tab, the arrow keys, Home, End, 
 
 1. The dock is fixed to the bottom of the viewport. It uses `env(safe-area-inset-bottom)`.
 2. When the panel opens, the dock adds bottom padding to the scroll container equal to the panel height. Then it scrolls the target field into view. The focused field must not be hidden (WCAG 2.4.11).
-3. Height cap, in all orientations and at all zoom levels: 50% of `visualViewport.height` (H). Listen to the `resize` event of `visualViewport`.
+3. Height cap, in all orientations and at all zoom levels: 50% of `visualViewport.height` (H), minus the bottom safe-area inset. Listen to the `resize` event of `visualViewport`.
    - Note: re-evaluate on device in KB-0 and KB-14 (human decision 2026-12-05).
    - While the panel is open, the dock sets a class on the app shell that makes a sticky app header `position: static`. Then a tall header at 400% zoom scrolls away and cannot cover the field. When the panel closes, the header is sticky again.
    - If the panel is taller than the cap, key heights shrink first, down to the minimum in section 7.5.
-   - If the panel is still taller than the cap, the key area scrolls vertically inside the panel. The header row (page buttons, message line, hide button) and the bottom row stay fixed. The sign-row slot is sticky at the top of the scroll area, but only while at least one more slot height of keys shows below it. In a smaller scroll area the slot keeps its height and scrolls with the keys.
+   - If the panel is still taller than the cap, the key area scrolls vertically inside the panel. The header row (page buttons, message line, hide button) and the bottom row stay fixed. The sign-row slot is sticky at the top of the scroll area. It is sticky only while the sign row shows and one more slot height of keys, plus one gap, shows below it. Otherwise the slot keeps its height and scrolls with the keys. The key area then opens scrolled to the first key row.
    - When a key gets keyboard focus in the scroll area, scroll it into view (`block: 'nearest'`).
    - The page keeps the other 50% of H. Rule 2 scrolls the field into view above the panel. If the field is taller than that space (for example a 3-line `<textarea>` on a short screen), the dock scrolls the field so that the line with the caret is visible above the panel. The field is never fully hidden (WCAG 2.4.11).
    - KB-6 builds this rule, because it depends on the key rows.
@@ -437,7 +437,7 @@ Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digit
 6. Unavailable keys. If the composer does not accept a key in the current context, the key gets `aria-disabled="true"` and the unavailable style (7.4, item 4). The key stays in the DOM and stays focusable. A press on it does nothing except the message in 7.3, item 5. Example: the virama key at the start of the field. The sign row does not use this state. It hides as in the approved design (7.2, item 11).
 7. The sign row is a `role="group"` with `aria-label` "Vowel signs". It shows only when the character before the caret is a consonant or a virama (binding behaviour, Q17).
 8. Page buttons. The vowels and consonants page buttons are `<button>` elements with `aria-pressed`. Do not use `role="tablist"`. Tab semantics expect the arrow keys to move between the tabs only, but here the arrow keys move in the whole key grid (7.2, item 4). The selected page button has a cue that is different from focus (7.4, item 6).
-9. Message line. The panel header has one message line. It is a container with a fixed height, so keys do not move when a message shows. Its only child is a `<span role="status">`. The span is in the DOM, empty, from the time the panel mounts. It shows visible text. The container itself has no live-region role.
+9. Message line. The panel header has one message line. It is a container with a fixed height, so keys do not move when a message shows. The message wraps to at most two lines inside the header. Its only child is a `<span role="status">`. The span is in the DOM, empty, from the time the panel mounts. It shows visible text. The container itself has no live-region role.
 10. The text field has `lang="te"`. The field label comes from the feature.
 
 ### 7.2 Focus and keyboard operation
@@ -524,8 +524,9 @@ Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digit
 
 Sign-row layout. One row of 12 keys at 320 px is (320 − 12 − 11 × 5) / 12 = 21 px wide. That is less than 24 px. So:
 
-- If the panel is narrower than 480 px (the panel width, measured in script, not by a container query), the sign row has two rows. Row 1: ా ి ీ ు ూ ె. Row 2: ే ై ొ ో ౌ and virama. The slot height is two key rows.
+- If the panel is narrower than 480 px, the sign row has two rows. The panel width is measured in script, not by a container query. Row 1: ా ి ీ ు ూ ె. Row 2: ే ై ొ ో ౌ and virama. The slot height is two key rows and one gap.
 - If the panel is 480 px or wider, the sign row has one row of 12 keys.
+- Key glyphs: 1.5 rem, or 55% of the key height if that is smaller. Line height 1.8 (ADR-0003 rule 4).
 - The key order is the binding order in both layouts. The design allows key-size changes ("Open to polish"), so this change needs no new approval.
 
 Test (KB-7): Playwright reads the bounding box of every key at 320 x 568, 360 x 640, 568 x 320 and 1280 x 800. The test fails if a key is less than 24 x 24 CSS px. It prints every key that is less than 40 CSS px wide or high.
