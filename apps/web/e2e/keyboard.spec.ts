@@ -194,6 +194,11 @@ test.describe('touch', () => {
     await scroll.evaluate((el) => (el.scrollTop = 0));
     await key(page, 'ka').tap();
     await expect(first(page)).toHaveValue('క');
+    // The sign row shows after the consonant. The click that follows the tap must not press a sign.
+    await expect(key(page, 'sign-i')).toBeVisible();
+    await expect
+      .poll(() => first(page).inputValue(), { timeout: 1000, intervals: [100] })
+      .toBe('క');
   });
 
   test('two overlapping touches in the scrolling key area type both keys, in order', async ({

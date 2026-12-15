@@ -7,6 +7,13 @@
 /** A click this long after the `pointerup` is not the click of that press. */
 const CLICK_WINDOW_MS = 1000;
 
+/**
+ * A pointer click this soon after a `pointerup` is the click of that press, even on another key.
+ * Pressing a key can move a sticky key under the finger (the sign row after a consonant). The
+ * browser then sends the click to that new key, and it must not type.
+ */
+const SAME_PRESS_MS = 300;
+
 export function createClickRules(now: () => number = () => performance.now()) {
   /** The key that got the last `pointerdown`. */
   let flag: string | null = null;
@@ -19,7 +26,8 @@ export function createClickRules(now: () => number = () => performance.now()) {
     },
     pointerUp(): void {
       down = false;
-      upAt = now();
+      // A press that left its key (flag cleared) has no click to ignore.
+      upAt = flag === null ? -Infinity : now();
     },
     /** A drag off the key. Touch and pen also leave on release, after `pointerup`. */
     pointerLeave(id: string): void {
@@ -31,9 +39,16 @@ export function createClickRules(now: () => number = () => performance.now()) {
     },
     /** True if the click must press the key. `detail` is `event.detail`. */
     click(id: string, detail: number): boolean {
-      if (detail === 0 || flag !== id) return true;
+      if (detail === 0) return true;
+      const since = now() - upAt;
+      if (flag !== id) {
+        if (flag === null || since > SAME_PRESS_MS) return true;
+        flag = null;
+        upAt = -Infinity;
+        return false;
+      }
       flag = null;
-      return now() - upAt > CLICK_WINDOW_MS;
+      return since > CLICK_WINDOW_MS;
     },
   };
 }

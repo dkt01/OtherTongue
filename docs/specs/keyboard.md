@@ -228,7 +228,8 @@ Tests (KB-5a):
      4. `pointercancel` always clears the flag and the "down" state.
      5. A `click` with `event.detail === 0` always presses the key. Enter and Space send this value in all engines.
      6. A `click` on the flagged key within 1000 ms after the last `pointerup` does nothing. It is the click that follows the pointer press. The flag clears.
-     7. Any other `click` presses the key. Example: a TalkBack double-tap that sends no `pointerdown`.
+     7. A `click` with `event.detail > 0` on another key within 300 ms after the last `pointerup` does nothing. A press can move a sticky key under the finger, and the click goes to it. The flag clears.
+     8. Any other `click` presses the key. Example: a TalkBack double-tap that sends no `pointerdown`.
    - Tests: one mouse click inserts exactly one character. One Enter on a focused key inserts exactly one character. Press a key with the mouse, drag off the key, release, then press Enter on the focused key: Enter inserts exactly one character. With touch emulation, one tap on a letter key and one tap on a sign key each insert exactly one character.
 2. If the field `isComposing` flag is true, the controller does not change the field. It shows "Finish the word in your system keyboard first" in the message line (section 7.3). The message line has `role="status"`, so screen readers announce it. Keys never fail silently.
 3. The controller reads `EditState` from the target (`value`, `selectionStart`, `selectionEnd`).
@@ -621,7 +622,7 @@ Vitest runs with no layout engine. Tests of positions and computed colours belon
 6. Every `KeyDef.nameId` has a name in the English table.
 7. `normalizeTelugu`, `normalizeLatin`, `aksharas` and `compareAnswer`: one test for each rule in section 6. This includes the panel-versus-IME `exact` test (section 6.3, rule 8).
 8. Controller: `isComposing` blocks edits and sets the message. `focusout` with `relatedTarget` in the panel keeps the target. Textarea Enter inserts `\n`.
-9. Controller: the click rules in section 4.2, step 1 (pointer press, `detail === 0`, drag off while down, `pointerleave` after `pointerup` keeps the flag, `pointercancel`, stale flag after 1000 ms). Backspace announcement text, including "nothing to delete" and the repeat summary. The two live regions alternate.
+9. Controller: the click rules in section 4.2, step 1 (pointer press, `detail === 0`, drag off while down, `pointerleave` after `pointerup` keeps the flag, `pointercancel`, stale flag after 1000 ms, a click of another key within 300 ms). Backspace announcement text, including "nothing to delete" and the repeat summary. The two live regions alternate.
 10. Q10 detail (section 5.1): only character keys on the field collapse the panel.
 
 ### 12.2 Property tests (fast-check, new dev dependency, accepted by the human in Q8)
