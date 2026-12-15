@@ -24,11 +24,25 @@ const tabsAreFirst = (page: Page) =>
     return !!(nav.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-/**
- * Runs in the page after a failed test. It gives the rows of the settings database and the times of
- * the script loads. It does not create the database.
- */
-async function readLoadState() {
+/** Runs in the page after a failed test. It gives the address, the load times and the script loads. */
+function readLoadTimes() {
+  return {
+    url: location.href,
+    timeOrigin: Math.round(performance.timeOrigin),
+    msSinceNavigation: Math.round(performance.now()),
+    scripts: performance
+      .getEntriesByType('resource')
+      .filter((entry) => entry.name.endsWith('.js'))
+      .map((entry) => ({
+        file: entry.name.split('/').pop(),
+        start: Math.round(entry.startTime),
+        duration: Math.round(entry.duration),
+      })),
+  };
+}
+
+/** Runs in the page after a failed test. It gives the rows of the settings database. It does not create it. */
+async function readDatabase() {
   const wait = <R>(request: IDBRequest<R>) =>
     new Promise<R>((resolve, reject) => {
       request.onsuccess = () => resolve(request.result);
@@ -45,26 +59,17 @@ async function readLoadState() {
     settings = { version: db.version, rows };
     db.close();
   }
-  return {
-    url: location.href,
-    timeOrigin: Math.round(performance.timeOrigin),
-    msSinceNavigation: Math.round(performance.now()),
-    databases,
-    settings,
-    scripts: performance
-      .getEntriesByType('resource')
-      .filter((entry) => entry.name.endsWith('.js'))
-      .map((entry) => ({
-        file: entry.name.split('/').pop(),
-        start: Math.round(entry.startTime),
-        duration: Math.round(entry.duration),
-      })),
-  };
+  return { databases, settings };
 }
 
-// A trace of a failure, in test-results/ (bead OtherTongue-zodj). CI does not upload that folder, so
-// the trace helps a local run only. No screenshots, to add less load.
-test.use({ trace: { mode: 'retain-on-failure', screenshots: false, snapshots: true } });
+// A trace of a failure, in test-results/ (bead OtherTongue-zodj). Local runs only: CI does not upload
+// that folder, and a trace there would change the timing of the race under study. No screenshots, to
+// add less load.
+test.use(
+  process.env.CI
+    ? {}
+    : { trace: { mode: 'retain-on-failure', screenshots: false, snapshots: true } },
+);
 
 test.describe('phone', () => {
   test.use({ viewport: PHONE });
@@ -163,14 +168,11 @@ test.describe('wide', () => {
   // hooks listen while the test runs, and read the page only after a failure.
   test.describe(() => {
     let messages: string[];
-    let started: number;
 
     test.beforeEach(({ page }) => {
       messages = [];
-      started = Date.now();
-      // `epoch` compares with `timeOrigin` of the page state, the start of the last page load.
-      const note = (text: string) =>
-        messages.push(`+${Date.now() - started} ms (epoch ${Date.now()}) ${text}`);
+      // The epoch time compares with `timeOrigin` of the page state, the start of the last page load.
+      const note = (text: string) => messages.push(`epoch ${Date.now()} ${text}`);
       page.on('console', (message) => {
         if (message.type() === 'warning' || message.type() === 'error') {
           note(`console.${message.type()}: ${message.text()}`);
@@ -184,14 +186,22 @@ test.describe('wide', () => {
       const print = (label: string, value: unknown) =>
         console.log(`[zodj] ${testInfo.project.name}: ${label}: ${JSON.stringify(value, null, 2)}`);
       print('console warnings, console errors and page errors', messages);
-      // An error here must not hide the failure of the test, and a stuck database must not hang.
-      let timer: NodeJS.Timeout | undefined;
-      const limit = new Promise((resolve) => {
-        timer = setTimeout(() => resolve('no answer in 5 s'), 5000);
-      });
-      const state = page.evaluate(readLoadState).catch((error: unknown) => String(error));
-      print('page state', await Promise.race([state, limit]));
-      clearTimeout(timer);
+      // An error here must not hide the failure of the test. The load times print first, so a stuck
+      // database loses nothing else.
+      const limited = async (read: () => Promise<unknown>) => {
+        let timer: NodeJS.Timeout | undefined;
+        const limit = new Promise((resolve) => {
+          timer = setTimeout(() => resolve('no answer in 5 s'), 5000);
+        });
+        const state = read().catch((error: unknown) => String(error));
+        try {
+          return await Promise.race([state, limit]);
+        } finally {
+          clearTimeout(timer);
+        }
+      };
+      print('page load times', await limited(() => page.evaluate(readLoadTimes)));
+      print('settings database', await limited(() => page.evaluate(readDatabase)));
     });
 
     test('"Got it" moves the focus to the first lesson, and the tip stays away', async ({
