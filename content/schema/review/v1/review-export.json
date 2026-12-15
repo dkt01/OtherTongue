@@ -27,6 +27,17 @@
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
     },
     "set": {
+      "description": "A text set, or an audio set when batch_number starts with 'A' (spec section 13).",
+      "type": "object",
+      "if": {
+        "type": "object",
+        "required": ["batch_number"],
+        "properties": { "batch_number": { "type": "string", "pattern": "^A" } }
+      },
+      "then": { "$ref": "#/$defs/audioSet" },
+      "else": { "$ref": "#/$defs/textSet" }
+    },
+    "textSet": {
       "type": "object",
       "additionalProperties": false,
       "required": ["batch", "batch_number", "language", "source", "answers", "comments"],
@@ -49,6 +60,91 @@
         { "properties": { "comments": { "type": "array", "minItems": 1 } } }
       ]
     },
+    "audioSet": {
+      "description": "A closed audio set (spec section 13; ADR-0019 section 6). closed_at is the close mark: the UTC time of review set close. An open audio set is in no export. One entry for each answered item, in position order. Audio items take no comment.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "batch",
+        "batch_number",
+        "language",
+        "source",
+        "closed_at",
+        "answers",
+        "comments"
+      ],
+      "properties": {
+        "batch": { "$ref": "review-set.json#/$defs/batch" },
+        "batch_number": { "type": "string", "pattern": "^A[1-9][0-9]{0,5}$" },
+        "language": { "$ref": "review-set.json#/$defs/language" },
+        "source": { "$ref": "review-set.json#/$defs/source" },
+        "closed_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "answers": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/audioAnswer" }
+        },
+        "comments": { "type": "array", "maxItems": 0 }
+      }
+    },
+    "audioAnswer": {
+      "description": "The latest answer of one audio item. Every field is present; a field with no value is null. An approve has all three of correct_sounds, natural and wrong_sound. A not_sure or skipped answer has no verdict and no score.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "row_id",
+        "position",
+        "reviewer",
+        "kind",
+        "verdict",
+        "correct_sounds",
+        "natural",
+        "wrong_sound",
+        "fork"
+      ],
+      "properties": {
+        "row_id": { "type": "string", "pattern": "^A[1-9][0-9]{0,5}-[0-9]{3}$" },
+        "position": { "type": "integer", "minimum": 1, "maximum": 999 },
+        "reviewer": { "$ref": "review-set.json#/$defs/roleId" },
+        "kind": { "enum": ["audio", "not_sure", "skipped"] },
+        "verdict": { "enum": ["approve", "not_approve", null] },
+        "correct_sounds": { "$ref": "#/$defs/score" },
+        "natural": { "$ref": "#/$defs/score" },
+        "wrong_sound": { "type": ["boolean", "null"] },
+        "fork": {
+          "description": "True when the latest answer did not replace the answer that was latest when the server stored it (section 4.2).",
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "audio" } } },
+          "then": { "properties": { "verdict": { "enum": ["approve", "not_approve"] } } },
+          "else": {
+            "properties": {
+              "verdict": { "type": "null" },
+              "correct_sounds": { "type": "null" },
+              "natural": { "type": "null" },
+              "wrong_sound": { "type": "null" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "verdict": { "const": "approve" } } },
+          "then": {
+            "properties": {
+              "correct_sounds": { "type": "integer" },
+              "natural": { "type": "integer" },
+              "wrong_sound": { "type": "boolean" }
+            }
+          }
+        }
+      ]
+    },
+    "score": { "type": ["integer", "null"], "minimum": 1, "maximum": 5 },
     "answer": {
       "description": "The latest claimed answer of one pair (assignment, item). cell is the canonical cell of ADR-0008 Amendment 2, rule P5, before the escapes of the apply tool. At most 1007 characters: the prefix 'other: ' and a text of 1000.",
       "type": "object",

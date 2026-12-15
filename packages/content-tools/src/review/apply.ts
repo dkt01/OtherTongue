@@ -3,6 +3,7 @@
 // the files, and only the human makes it write.
 import { collapse, isValidAnswer } from '../answers.ts';
 import { parseBatch as checkBatch } from '../batches.ts';
+import type { AudioExportSet } from './apply-audio.ts';
 import { isCanonicalCell } from '../portal-tables.ts';
 import { newAjv } from '../schemas.ts';
 import { parseBatch, splitRow, unsupportedReason, type Batch, type BatchRow } from './batch.ts';
@@ -35,8 +36,12 @@ export interface ReviewExport {
   version: 1;
   export_id: string;
   created_at: string;
-  sets: ExportSet[];
+  sets: (ExportSet | AudioExportSet)[];
 }
+
+/** An audio set has a batch number `A<n>`. The schema gives each form its own fields. */
+export const isAudioSet = (set: ExportSet | AudioExportSet): set is AudioExportSet =>
+  set.batch_number.startsWith('A');
 
 /** The parsed schema files of `content/schema/review/v1/`. */
 export interface ExportSchemas {
