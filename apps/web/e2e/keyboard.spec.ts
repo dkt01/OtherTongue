@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { link, serveCourse } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
 
-// Keyboard spec sections 4.1.1, 4.2 and 7. The app has no screen with a keyboard field yet, so
-// the tests add the fields of E2eHarness.svelte.
+// Keyboard spec sections 4.1.1 (tests 1 to 6 and 8), 4.2, 5.3 and 7. The app has no screen with
+// a keyboard field yet, so the tests add the fields of E2eHarness.svelte.
 
 const panel = (page: Page) => page.getByRole('region', { name: 'Telugu keyboard' });
 const key = (page: Page, id: string) => page.locator(`[data-key-id="te-${id}"]`);
@@ -165,6 +165,37 @@ test('a drag off a key, then Enter on it, types one character each time', async 
 test.describe('touch', () => {
   test.use({ hasTouch: true });
 
+  test('a drag that scrolls the key area types nothing, a tap types one character', async ({
+    browserName,
+    page,
+  }) => {
+    // Playwright has no touch drag. The CDP session sends the touch points (Chromium only).
+    test.skip(browserName !== 'chromium', 'needs a CDP touch drag');
+    await page.setViewportSize({ width: 568, height: 320 });
+    await focusFirst(page);
+    const scroll = panel(page).locator('.scroll');
+    expect(await scroll.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    const box = (await key(page, 'ka').boundingBox())!;
+    const area = (await scroll.boundingBox())!;
+    const x = box.x + box.width / 2;
+    // Start in the middle of the scroll area, on the key under it, and drag upwards.
+    const y = Math.min(box.y + box.height / 2, area.y + area.height - 8);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', dy: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y: y - dy }],
+      });
+    await touch('touchStart', 0);
+    for (let dy = 6; dy <= 48; dy += 6) await touch('touchMove', dy);
+    await touch('touchEnd', 0);
+    await expect.poll(() => scroll.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await expect(first(page)).toHaveValue('');
+    await scroll.evaluate((el) => (el.scrollTop = 0));
+    await key(page, 'ka').tap();
+    await expect(first(page)).toHaveValue('క');
+  });
+
   test('one tap on a letter and one on a sign each type one character', async ({ page }) => {
     await open(page);
     await first(page).tap();
@@ -228,7 +259,9 @@ test('the panel loads with no network', async ({ context, page }) => {
   await expect(first(page)).toHaveValue('క');
 });
 
-test('8: Enter on a sign key hides the sign row, and the target stays', async ({ page }) => {
+test('4.1.1 test 8: Enter on a sign key hides the sign row, and the target stays', async ({
+  page,
+}) => {
   await focusFirst(page);
   await key(page, 'ka').click();
   const sign = key(page, 'sign-i');
@@ -281,17 +314,37 @@ test.describe('layout by width', () => {
     await expect.poll(rows).toBe(1);
   });
 
-  test('the panel stays under half of the viewport height, and the keys scroll', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 568, height: 320 });
-    await focusFirst(page);
-    const box = (await panel(page).boundingBox())!;
-    expect(box.height).toBeLessThanOrEqual(160);
-    const scroll = panel(page).locator('.scroll');
-    expect(await scroll.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
-    await expect(key(page, 'backspace')).toBeInViewport();
-  });
+  for (const [width, height] of [
+    [568, 320],
+    [320, 256],
+  ] as const) {
+    test(`at ${width}x${height} the panel stays under half of the height, and a page key scrolls into view`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await focusFirst(page);
+      const box = (await panel(page).boundingBox())!;
+      expect(box.height).toBeLessThanOrEqual(height / 2);
+      const scroll = panel(page).locator('.scroll');
+      expect(await scroll.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+      await expect(key(page, 'backspace')).toBeInViewport();
+      await key(page, 'ka').scrollIntoViewIfNeeded();
+      // The key shows in full in the scroll area, and nothing (the sign slot) covers its centre.
+      const visible = await scroll.evaluate((area) => {
+        const ka = area.querySelector<HTMLElement>('[data-key-id="te-ka"]')!;
+        const a = area.getBoundingClientRect();
+        const k = ka.getBoundingClientRect();
+        const top = document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2);
+        return {
+          inside: k.top >= a.top && k.bottom <= a.bottom,
+          hit: top === ka || ka.contains(top),
+        };
+      });
+      expect(visible).toEqual({ inside: true, hit: true });
+      await key(page, 'ka').click();
+      await expect(first(page)).toHaveValue('క');
+    });
+  }
 });
 
 test('the hide button collapses the panel and the field keeps the focus', async ({ page }) => {
@@ -319,13 +372,14 @@ test('hold on backspace repeats, and a short press deletes once', async ({ page 
   const box = (await key(page, 'backspace').boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(900);
+  const length = () => first(page).evaluate((field: HTMLInputElement) => field.value.length);
+  // The first step comes after the delay, and then more steps follow: more than two deletions.
+  await expect.poll(length).toBeLessThan(8);
   await page.mouse.up();
-  const length = await first(page).evaluate((field: HTMLInputElement) => field.value.length);
-  expect(length).toBeLessThan(8);
-  const deleted = 10 - length;
+  const kept = await length();
+  expect(kept).toBeGreaterThan(0);
+  // The hold is over: a click adds one, and a short press deletes one.
   await key(page, 'ka').click();
   await key(page, 'backspace').click();
-  await expect(first(page)).toHaveValue('క'.repeat(length));
-  expect(deleted).toBeGreaterThan(2);
+  await expect(first(page)).toHaveValue('క'.repeat(kept));
 });

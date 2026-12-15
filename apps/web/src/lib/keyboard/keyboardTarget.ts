@@ -2,7 +2,7 @@
  * Connects one native `<input>` or `<textarea>` to the keyboard (keyboard spec section 4.1):
  * `<input bind:value {@attach keyboardTarget({ lang: 'te' })} />`.
  *
- * Bead 6l7.12 adds the `inputmode` and mode logic, the per-field toggle and its hint.
+ * KB-8 adds the `inputmode` and mode logic, the per-field toggle and its hint.
  */
 
 import { untrack } from 'svelte';

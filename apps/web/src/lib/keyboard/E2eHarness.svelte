@@ -1,6 +1,6 @@
 <!--
   Fields with the keyboard attached, for the unit and end-to-end tests. No production code
-  imports it. The playground of bead 6l7.9 replaces it for manual use.
+  imports it. The dev playground (KB-5b) replaces it for manual use.
 -->
 <script lang="ts">
   import { keyboardTarget } from './keyboardTarget';

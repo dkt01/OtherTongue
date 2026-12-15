@@ -72,17 +72,17 @@
   }
   .glyph {
     font-family: var(--font-te);
-    font-size: 1.5rem;
-    line-height: 1.2;
+    /* The glyph follows the key height, to 1.5rem. ADR-0003 rule 4: 1.8 for Telugu text. */
+    font-size: min(1.5rem, calc(var(--key-h) * 0.55));
+    line-height: 1.8;
   }
   .joiner,
   .space {
     font-size: 0.875rem;
   }
-  .key:active {
+  .key:not([aria-disabled='true']):active {
     color: var(--on-press);
     background: var(--press);
-    animation: none;
   }
   .key:focus-visible {
     outline: 2px solid var(--focus);
@@ -106,7 +106,7 @@
       background: ButtonFace;
       border-color: ButtonBorder;
     }
-    .key:active {
+    .key:not([aria-disabled='true']):active {
       color: HighlightText;
       background: Highlight;
     }

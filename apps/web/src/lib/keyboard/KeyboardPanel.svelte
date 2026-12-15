@@ -2,7 +2,7 @@
   The keyboard panel (keyboard spec sections 4.2, 5.3, 7.1 to 7.5): header (page buttons, message
   line, hide button), sign row slot, the keys of the current page and the bottom row. The panel
   draws the layout once. Context changes only the sign row and the unavailable states.
-  The arrow-key grid is bead 6l7.11 (KB-7).
+  The arrow-key grid is KB-7.
 -->
 <script lang="ts">
   import type { KeyDef } from '@othertongue/lang-te/keyboard';
@@ -21,6 +21,8 @@
   const WIDE_PANEL_PX = 480;
   /** Below this viewport height the keys are shorter (section 7.5). */
   const SHORT_VIEWPORT_PX = 500;
+  /** The gap between keys. The CSS gets it from here, so the sticky rule below uses the same. */
+  const GAP_PX = 5;
 
   const rules = createClickRules();
   const language = $derived(controller.loaded?.language);
@@ -34,19 +36,30 @@
 
   let root = $state.raw<HTMLElement>();
   let signGroup = $state.raw<HTMLElement>();
+  let scrollEl = $state.raw<HTMLElement>();
+  let scrollHeight = $state(0);
+  let slotHeight = $state(0);
   let width = $state(Math.min(window.innerWidth, 720));
   let viewportHeight = $state(window.visualViewport?.height ?? window.innerHeight);
   let stopId = $state('');
+  /** A fine pointer shows the hide button of the header, not the hide key (section 5.1). */
+  let coarse = $state(window.matchMedia?.('(pointer: coarse)').matches ?? false);
 
   const wide = $derived(width >= WIDE_PANEL_PX);
   const short = $derived(viewportHeight < SHORT_VIEWPORT_PX);
   const signRows = $derived(wide ? 1 : 2);
-  const rowCount = $derived((page?.rows.length ?? 0) + 1 + signRows);
+  /** The rows of the scroll area: the rows of the page and the rows of the sign slot. */
+  const scrollRows = $derived((page?.rows.length ?? 0) + signRows);
+  /**
+   * The sign slot is sticky only while at least one more slot height of keys shows below it.
+   * In a smaller area the slot would cover the keys: it scrolls away with them (section 5.3).
+   */
+  const sticky = $derived(scrollHeight >= 2 * (slotHeight + GAP_PX));
 
   /** The ids of the keys on screen. The tab stop is one of them. */
   const visible = $derived([
     ...(page?.rows.flat() ?? []),
-    ...(layout?.bottomRow ?? []),
+    ...(layout?.bottomRow.filter((key) => coarse || key.role !== 'hide') ?? []),
     ...(showSigns ? (optional?.keys ?? []) : []),
   ]);
   const tabStop = $derived(
@@ -58,20 +71,27 @@
     const update = () => (viewportHeight = viewport?.height ?? window.innerHeight);
     viewport?.addEventListener('resize', update);
     window.addEventListener('resize', update);
+    const pointer = window.matchMedia?.('(pointer: coarse)');
+    const pointerChange = () => (coarse = pointer?.matches ?? false);
+    pointer?.addEventListener('change', pointerChange);
     return () => {
       viewport?.removeEventListener('resize', update);
       window.removeEventListener('resize', update);
+      pointer?.removeEventListener('change', pointerChange);
     };
   });
 
   // The sign row hides while a sign key has focus (section 7.2, item 11). This runs before the
-  // update of the DOM, so the browser never removes the focused element.
+  // DOM update, so the focused element is never removed.
   $effect.pre(() => {
-    if (showSigns || !signGroup?.contains(document.activeElement)) return;
+    const active = document.activeElement;
+    if (showSigns || !signGroup?.contains(active)) return;
     controller.panelUpdating = true;
     const next = firstKey && root?.querySelector<HTMLElement>(`[data-key-id="${firstKey.id}"]`);
+    const signId = active?.closest<HTMLElement>('[data-key-id]')?.dataset.keyId;
+    const sign = optional?.keys.find((candidate) => candidate.id === signId);
     next?.focus();
-    controller.announceSignsHidden();
+    controller.announceSignsHidden((sign && language?.keyName(sign.nameId)) ?? '');
     void tick().then(() => (controller.panelUpdating = false));
   });
 
@@ -93,33 +113,63 @@
     controller.endRepeat();
   }
 
-  $effect(() => stopRepeat);
+  // The cleanup runs when the panel goes away: a repeat must not outlive it.
+  $effect(() => () => stopRepeat());
+
+  /** A touch or pen press on a key of the scroll area waits for the release (section 4.2). */
+  let pending: { key: KeyDef; pointerId: number; el: HTMLElement } | null = null;
 
   function activate(key: KeyDef): void {
     if (key.role === 'hide') controller.hideKey();
     else controller.press(key);
   }
 
-  function pointerDown(event: PointerEvent, key: KeyDef): void {
+  function pointerDown(event: PointerEvent, key: KeyDef, inScroll: boolean): void {
     // The main button only. A touch or a pen contact is also button 0.
     if (event.button !== 0) return;
     event.preventDefault();
+    // The hide key acts on click only, so that a press that slides off it does nothing.
+    if (key.role === 'hide') return;
     rules.pointerDown(key.id);
+    // A drag that scrolls the key area must not type the key under the finger: a touch or a pen
+    // on a scrolling area types on release, unless a cancel or a leave comes first.
+    if (
+      inScroll &&
+      event.pointerType !== 'mouse' &&
+      scrollEl &&
+      scrollEl.scrollHeight > scrollEl.clientHeight
+    ) {
+      pending = { key, pointerId: event.pointerId, el: event.currentTarget as HTMLElement };
+      return;
+    }
     activate(key);
     if (key.role === 'backspace') startRepeat(key);
   }
 
   function pointerLeave(key: KeyDef): void {
     rules.pointerLeave(key.id);
+    if (pending?.key.id === key.id) pending = null;
     if (key.role === 'backspace') stopRepeat();
   }
 
-  function pointerEnd(): void {
+  function pointerEnd(event: PointerEvent): void {
     rules.pointerUp();
     stopRepeat();
+    if (!pending || pending.pointerId !== event.pointerId) return;
+    const { key, el } = pending;
+    pending = null;
+    // A touch is captured by the key: a release off the key does not type.
+    const box = el.getBoundingClientRect();
+    const on =
+      event.clientX >= box.left &&
+      event.clientX <= box.right &&
+      event.clientY >= box.top &&
+      event.clientY <= box.bottom;
+    if (on) activate(key);
   }
 
   function pointerCancel(): void {
+    pending = null;
     rules.pointerCancel();
     stopRepeat();
   }
@@ -132,9 +182,9 @@
     target.scrollIntoView?.({ block: 'nearest' });
   }
 
-  function handlers(key: KeyDef) {
+  function handlers(key: KeyDef, inScroll: boolean) {
     return {
-      onpointerdown: (event: PointerEvent) => pointerDown(event, key),
+      onpointerdown: (event: PointerEvent) => pointerDown(event, key, inScroll),
       onpointerleave: () => pointerLeave(key),
       onpointercancel: pointerCancel,
       onclick: (event: MouseEvent) => {
@@ -143,6 +193,16 @@
     };
   }
 </script>
+
+{#snippet keyView(key: KeyDef, inScroll: boolean)}
+  <Key
+    {key}
+    name={language?.keyName(key.nameId) ?? ''}
+    unavailable={controller.unavailable.has(key.id)}
+    tabstop={key.id === tabStop}
+    {...handlers(key, inScroll)}
+  />
+{/snippet}
 
 <!-- A release outside a key still ends the press. -->
 <svelte:window onpointerup={pointerEnd} />
@@ -155,8 +215,9 @@
   class:short
   aria-label={keyboardText.panel}
   data-context={controller.context}
-  style:--cap="{viewportHeight / 2}px"
-  style:--rows={rowCount}
+  style:--cap="calc({viewportHeight / 2}px - env(safe-area-inset-bottom, 0px))"
+  style:--gap="{GAP_PX}px"
+  style:--rows={scrollRows}
   style:--sign-rows={signRows}
   style:--sign-cols={wide ? 12 : 6}
   bind:this={root}
@@ -183,52 +244,34 @@
         </span>
       </button>
     {/each}
+    <p class="message"><span role="status">{controller.message}</span></p>
     <button type="button" class="hide-button" tabindex="-1" onclick={() => controller.collapse()}>
       <span class="visually-hidden">{keyboardText.hide}</span><span aria-hidden="true">⌄</span>
     </button>
   </div>
-  <p class="message"><span role="status">{controller.message}</span></p>
-  <div class="scroll">
-    <div class="slot">
+  <div class="scroll" class:sticky bind:this={scrollEl} bind:clientHeight={scrollHeight}>
+    <div class="slot" bind:clientHeight={slotHeight}>
       {#if showSigns}
         <div class="signs" role="group" aria-label={keyboardText.vowelSigns} bind:this={signGroup}>
           {#each optional?.keys ?? [] as key (key.id)}
-            <Key
-              {key}
-              name={language?.keyName(key.nameId) ?? ''}
-              unavailable={controller.unavailable.has(key.id)}
-              tabstop={key.id === tabStop}
-              {...handlers(key)}
-            />
+            {@render keyView(key, true)}
           {/each}
         </div>
       {/if}
     </div>
-    {#each page ? [page] : [] as current (current.id)}
-      {#each current.rows as row, index (index)}
+    {#if page}
+      {#each page.rows as row, index (index)}
         <div class="row">
           {#each row as key (key.id)}
-            <Key
-              {key}
-              name={language?.keyName(key.nameId) ?? ''}
-              unavailable={controller.unavailable.has(key.id)}
-              tabstop={key.id === tabStop}
-              {...handlers(key)}
-            />
+            {@render keyView(key, true)}
           {/each}
         </div>
       {/each}
-    {/each}
+    {/if}
   </div>
   <div class="row bottom">
     {#each layout?.bottomRow ?? [] as key (key.id)}
-      <Key
-        {key}
-        name={language?.keyName(key.nameId) ?? ''}
-        unavailable={controller.unavailable.has(key.id)}
-        tabstop={key.id === tabStop}
-        {...handlers(key)}
-      />
+      {@render keyView(key, false)}
     {/each}
   </div>
 </section>
@@ -248,28 +291,46 @@
     --off-fg: #6b6f78;
     --off-fn-fg: #5c6069;
     --focus: #0a6cff;
-    --gap: 5px;
     --key-border: 1px;
     --key-min: 40px;
     --key-max: 46px;
-    /* Keys shrink first, to the minimum, so that the panel stays under the cap (rule 3). */
+    /* The panel padding above and below the rows. */
+    --pad: 6px;
+    /*
+     * The header row has the height of a key on a touch screen (--head-keys: 1 row of keys). With
+     * a fine pointer it holds the 44 px hide button (--head-fixed), and so it is not a key row.
+     */
+    --head-fixed: 44px;
+    --head-keys: 0;
+    /*
+     * Keys shrink first, to the minimum, so that the panel stays under the cap (rule 3). The cap
+     * minus the fixed parts (padding on both sides, the header if fixed, the gaps: one under the
+     * header, one above the bottom row, one between each two rows of the scroll area), divided by
+     * the key rows: --rows of the scroll area, the bottom row and the header if it uses keys.
+     */
     --key-h: clamp(
       var(--key-min),
-      calc((var(--cap) - 96px - var(--gap) * var(--rows)) / var(--rows)),
+      calc(
+        (var(--cap) - var(--pad) * 2 - var(--head-fixed) - var(--gap) * (var(--rows) + 1)) /
+          (var(--rows) + 1 + var(--head-keys))
+      ),
       var(--key-max)
     );
+    /* The sign slot keeps its height when the sign row hides (section 7.4, item 1). */
+    --slot-h: calc(var(--key-h) * var(--sign-rows) + var(--gap) * (var(--sign-rows) - 1));
     display: flex;
     flex-direction: column;
     gap: var(--gap);
     box-sizing: border-box;
     max-height: var(--cap);
-    padding: 6px;
+    padding: var(--pad) 6px;
     color: var(--key-fg);
     background: var(--panel);
   }
   .short {
     --key-min: 32px;
     --key-max: 36px;
+    --pad: 4px;
   }
   @media (prefers-color-scheme: dark) {
     :global(:root:not([data-theme='light'])) .keyboard {
@@ -313,7 +374,6 @@
   }
   .page,
   .hide-button {
-    min-height: 44px;
     padding: 0 12px;
     font: inherit;
     color: var(--key-fg);
@@ -323,7 +383,8 @@
     touch-action: manipulation;
   }
   .page {
-    flex: 1;
+    flex: none;
+    min-height: var(--key-h);
   }
   .page[aria-pressed='true'] {
     font-weight: 700;
@@ -332,8 +393,9 @@
     border-bottom: 3px solid currentColor;
   }
   .hide-button {
+    flex: none;
     min-width: 44px;
-    margin-inline-start: auto;
+    min-height: 44px;
     background: var(--fn-bg);
   }
   .page:focus-visible,
@@ -341,11 +403,14 @@
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
+  /* The text wraps in the free width of the header row: it is never clipped. */
   .message {
-    flex: none;
-    height: 1.5rem;
+    flex: 1 1 0;
+    min-width: 0;
+    align-self: center;
     margin: 0;
-    overflow: hidden;
+    font-size: 0.8125rem;
+    line-height: 1.15;
   }
   .scroll {
     display: grid;
@@ -355,15 +420,22 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scroll-padding-top: calc(var(--key-h) * var(--sign-rows));
+    /* Room for the focus outline (2 px outline, 2 px offset). */
+    scroll-padding: 4px 0;
+  }
+  /* A key that scrolls into view stops below the sticky slot, its gap and the focus outline. */
+  .sticky {
+    scroll-padding-top: calc(var(--slot-h) + var(--gap) + 4px);
   }
   /* The slot keeps its height while the row hides, so keys do not move (section 7.4, item 1). */
   .slot {
+    height: var(--slot-h);
+    background: var(--panel);
+  }
+  .sticky .slot {
     position: sticky;
     top: 0;
     z-index: 1;
-    height: calc(var(--key-h) * var(--sign-rows) + var(--gap) * (var(--sign-rows) - 1));
-    background: var(--panel);
   }
   .signs {
     display: grid;
@@ -383,6 +455,10 @@
     display: none;
   }
   @media (pointer: coarse) {
+    .keyboard {
+      --head-fixed: 0px;
+      --head-keys: 1;
+    }
     .bottom :global(.hide) {
       display: block;
     }

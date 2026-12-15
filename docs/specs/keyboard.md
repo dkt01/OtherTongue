@@ -218,7 +218,7 @@ Tests (KB-5a):
 ### 4.2 How a key reaches the field
 
 1. The panel calls `controller.press(keyDef)` from one of two events:
-   - `pointerdown` on a key, with `preventDefault`. This is the path for touch, pen and mouse.
+   - `pointerdown` on a key, with `preventDefault`. This is the path for touch, pen and mouse. Exception: a touch or pen press on a key in the scrolling key area (the area overflows) presses on `pointerup`, if the pointer is still on the key and no `pointercancel` or `pointerleave` came first. Then a drag that scrolls the key area types nothing. The click rules below apply from the `pointerdown`. The hide key presses on `click` only.
    - `click` on a key. This is the path for Enter and Space on a focused key and for assistive technology that sends only `click`. The rules for `click` are below.
    - Click rules. The panel keeps one flag (the id of the key that got the last `pointerdown`), one "down" state, and the time of the last `pointerup`.
      1. `pointerdown` on a key sets the flag to that key. It sets the "down" state.
@@ -242,7 +242,7 @@ Tests (KB-5a):
    - If `onsubmit` is set, the controller calls it.
    - If there is no `onsubmit` and the target is a `<textarea>`, the controller inserts `\n`.
    - If there is no `onsubmit` and the target is an `<input>` in a `<form>`, the controller calls `form.requestSubmit()`.
-   - If there is no `onsubmit` and the target is an `<input>` that is not in a `<form>`, the key does nothing except the message "not available here" (section 7.3, item 5).
+   - If there is no `onsubmit` and the target is an `<input>` outside a `<form>`, the key shows "not available here" (section 7.3, item 5).
 
 The native field is the single source of truth for the text. The controller holds no copy.
 
@@ -319,7 +319,7 @@ These keys never collapse the panel: Tab, Shift+Tab, the arrow keys, Home, End, 
    - Note: re-evaluate on device in KB-0 and KB-14 (human decision 2026-12-05).
    - While the panel is open, the dock sets a class on the app shell that makes a sticky app header `position: static`. Then a tall header at 400% zoom scrolls away and cannot cover the field. When the panel closes, the header is sticky again.
    - If the panel is taller than the cap, key heights shrink first, down to the minimum in section 7.5.
-   - If the panel is still taller than the cap, the key area scrolls vertically inside the panel. The header row (page buttons, message line) and the bottom row stay fixed. The sign-row slot is sticky at the top of the scroll area.
+   - If the panel is still taller than the cap, the key area scrolls vertically inside the panel. The header row (page buttons, message line, hide button) and the bottom row stay fixed. The sign-row slot is sticky at the top of the scroll area, but only while at least one more slot height of keys shows below it. In a smaller scroll area the slot keeps its height and scrolls with the keys.
    - When a key gets keyboard focus in the scroll area, scroll it into view (`block: 'nearest'`).
    - The page keeps the other 50% of H. Rule 2 scrolls the field into view above the panel. If the field is taller than that space (for example a 3-line `<textarea>` on a short screen), the dock scrolls the field so that the line with the caret is visible above the panel. The field is never fully hidden (WCAG 2.4.11).
    - KB-6 builds this rule, because it depends on the key rows.
@@ -524,7 +524,7 @@ Each quiz type sets `allowRomanized`. Decision (Q2): typing quizzes in the digit
 
 Sign-row layout. One row of 12 keys at 320 px is (320 − 12 − 11 × 5) / 12 = 21 px wide. That is less than 24 px. So:
 
-- If the panel is narrower than 480 px (a container query on the panel), the sign row has two rows. Row 1: ా ి ీ ు ూ ె. Row 2: ే ై ొ ో ౌ and virama. The slot height is two key rows.
+- If the panel is narrower than 480 px (the panel width, measured in script, not by a container query), the sign row has two rows. Row 1: ా ి ీ ు ూ ె. Row 2: ే ై ొ ో ౌ and virama. The slot height is two key rows.
 - If the panel is 480 px or wider, the sign row has one row of 12 keys.
 - The key order is the binding order in both layouts. The design allows key-size changes ("Open to polish"), so this change needs no new approval.
 

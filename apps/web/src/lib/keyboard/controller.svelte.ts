@@ -4,7 +4,13 @@
  * source of the text. The controller holds no copy.
  */
 
-import type { Edit, EditState, KeyboardLayout, KeyDef } from '@othertongue/lang-te/keyboard';
+import type {
+  Composer,
+  Edit,
+  EditState,
+  KeyboardLayout,
+  KeyDef,
+} from '@othertongue/lang-te/keyboard';
 import { keyboardText as text } from '../i18n/en';
 import { keyboardLanguages, type KeyboardLanguage, type KeyboardLanguages } from './languages';
 
@@ -90,7 +96,6 @@ export class KeyboardController {
   #messageCount = 0;
   #repeated = 0;
   #loading: Promise<void> | null = null;
-  #lastName = '';
 
   constructor(languages: KeyboardLanguages) {
     this.#languages = languages;
@@ -159,7 +164,7 @@ export class KeyboardController {
 
   /**
    * The hide button of the header (fine pointer): the panel collapses and the field stays the
-   * target. Focus moves only if it was in the panel. Bead 6l7.12 keeps the hidden state.
+   * target. Focus moves only if it was in the panel. KB-8 keeps the hidden state.
    */
   collapse(): void {
     const field = this.target;
@@ -175,8 +180,8 @@ export class KeyboardController {
   }
 
   /** The sign row hid under a focused sign key (section 7.3, item 7). */
-  announceSignsHidden(): void {
-    this.#announce(this.#lastName ? `${this.#lastName}, ${text.signsHidden}` : text.signsHidden);
+  announceSignsHidden(name: string): void {
+    this.#announce(name ? `${name}, ${text.signsHidden}` : text.signsHidden);
   }
 
   /** The focus-leave check of the field and of the panel root (section 4.1.1). */
@@ -214,24 +219,25 @@ export class KeyboardController {
     const { composer, layout } = this.loaded.language;
     const before = value.slice(0, start);
     this.context = composer.context(before);
-    this.#markUnavailable(field, before, layout);
+    this.#markUnavailable(field, before, composer, layout);
   }
 
-  #markUnavailable(field: KeyboardField, before: string, layout: KeyboardLayout): void {
+  #markUnavailable(
+    field: KeyboardField,
+    before: string,
+    composer: Composer,
+    layout: KeyboardLayout,
+  ): void {
     const locked = field.readOnly || field.disabled;
-    const keys = [
-      ...layout.pages.flatMap((page) => page.rows.flat()),
-      ...layout.optionalRows.flatMap((row) => row.keys),
-      ...layout.bottomRow,
-    ];
+    // The sign row does not use the unavailable state (spec section 7.1, item 6).
+    const keys = [...layout.pages.flatMap((page) => page.rows.flat()), ...layout.bottomRow];
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const ignored = new Set<string>();
     for (const key of keys) {
       if (key.role === 'hide' || key.role === 'page') continue;
       // Backspace and Enter are not composed. They answer with a message.
       const composed = key.output !== '\b' && key.output !== '\n';
-      const unavailable =
-        locked || (composed && !this.loaded?.language.composer.accepts(before, key.output));
+      const unavailable = locked || (composed && !composer.accepts(before, key.output));
       if (unavailable) ignored.add(key.id);
     }
     const same =
@@ -348,7 +354,6 @@ export class KeyboardController {
 
   #announceKey(field: KeyboardField, key: KeyDef): void {
     const name = this.loaded?.language.keyName(key.nameId);
-    if (name) this.#lastName = name;
     if (name && (this.announceInField || document.activeElement !== field)) this.#announce(name);
   }
 
