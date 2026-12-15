@@ -4,10 +4,14 @@
 -->
 <script lang="ts">
   import {
+    choiceOrders,
     contextOf,
     controlOf,
     given,
     hiddenFields,
+    isListRow,
+    partHead,
+    refusedChoice,
     refusedText,
     type Card,
     type PartStatus,
@@ -39,6 +43,10 @@
   const hidden = $derived(hiddenFields(card.items, parts));
   const records = $derived(contextOf(card));
   const exported = $derived(parts.every((part) => part === 'exported'));
+
+  const list = $derived(card.items.every(isListRow));
+  // The card mounts at each show, so this is one order for each show.
+  const orderOf = choiceOrders(Math.random);
 </script>
 
 {#if !closed && !exported}
@@ -48,17 +56,18 @@
   </div>
 {/if}
 {#if records.length > 0}
-  <Context {records} {hidden} />
+  <Context {records} {hidden} {list} />
 {/if}
 {#each card.items as item, at (item.item_id)}
   {@const answer = given(item, states[at]!)}
   {@const refused = refusedText(states[at]!)}
   {@const disabled = closed || parts[at] === 'exported'}
+  {@const head = partHead(card.items, at)}
   <div class="part">
-    <p class="kicker">
-      {item.heading}{card.items.length > 1 ? ` — part ${at + 1} of ${card.items.length}` : ''}
-    </p>
-    <SetText blocks={item.instructions.filter((block) => block.kind !== 'h')} />
+    <p class="kicker">{head.kicker}</p>
+    {#if head.instructions.length > 0}
+      <SetText blocks={head.instructions} />
+    {/if}
     {#if parts[at] === 'exported'}
       <p class="notice">This answer is final. You cannot change it.</p>
     {/if}
@@ -73,10 +82,12 @@
     {:else}
       <ChoicePart
         {item}
+        {orderOf}
         {answer}
         {refused}
         {disabled}
-        onchoice={(choice) => onanswer(at, { kind: 'choice', choice })}
+        refusedWith={refusedChoice(states[at]!)}
+        onchoice={(choice, text) => onanswer(at, { kind: 'choice', choice, text })}
         onother={(text) => onanswer(at, { kind: 'other', text })}
       />
     {/if}

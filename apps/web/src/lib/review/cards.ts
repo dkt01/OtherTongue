@@ -3,6 +3,7 @@
  * group are the parts of one card, what the reviewer said about each part, what comes next, and
  * what the card must not show yet.
  */
+import { shuffle } from '../lesson/random';
 import type {
   AnswerKind,
   ContextRecord,
@@ -11,6 +12,7 @@ import type {
   QueueAssignment,
   ReviewCategory,
   ReviewItem,
+  ReviewBlock,
 } from '../api/client';
 import type { AnswerState } from './outbox.svelte';
 
@@ -18,9 +20,8 @@ import type { AnswerState } from './outbox.svelte';
 export type Control = 'choice' | 'text';
 
 /**
- * The control of each category. `null`: this version has no card for it. Bead OtherTongue-fx8t.25
- * adds the cards of the romanization, phrase, confirm-list and open-question rows. A set never
- * holds `audio` or `vulgar` (section 6, rule 6).
+ * The control of each category. `null`: this version has no card for it. A set never holds
+ * `audio` or `vulgar` (section 6, rule 6).
  */
 const CONTROLS: Record<ReviewCategory, Control | null> = {
   script: 'choice',
@@ -29,16 +30,65 @@ const CONTROLS: Record<ReviewCategory, Control | null> = {
   kin: 'choice',
   forms: 'choice',
   'alt-word': 'text',
-  romanization: null,
-  'main-spelling': null,
-  phrase: null,
-  'confirm-list': null,
-  'open-question': null,
+  romanization: 'choice',
+  'main-spelling': 'choice',
+  phrase: 'choice',
+  'confirm-list': 'choice',
+  'open-question': 'text',
   audio: null,
   vulgar: null,
 };
 
 export const controlOf = (item: ReviewItem): Control | null => CONTROLS[item.category] ?? null;
+
+/** One of many short yes-or-no checks of a list. Its choices stand side by side. */
+export const isListRow = (item: ReviewItem) =>
+  item.category === 'romanization' || item.category === 'confirm-list';
+
+/**
+ * The order of the choices of each part, for one show of a card (section 8, rule 12). List rows
+ * with the same choices share one order, so that "yes" does not change sides between rows.
+ */
+export function choiceOrders(random: () => number) {
+  const shared = new Map<string, string[]>();
+  return (item: ReviewItem): string[] => {
+    if (!isListRow(item)) return shuffle(item.choices, random);
+    const key = JSON.stringify([...item.choices].sort());
+    const order = shared.get(key) ?? shuffle(item.choices, random);
+    shared.set(key, order);
+    return order;
+  };
+}
+
+/**
+ * The line above a part, and its instructions with no heading: the card has its own heading line.
+ * A list row or a main-spelling row does not repeat what the part above it shows.
+ */
+export function partHead(items: readonly ReviewItem[], at: number) {
+  const prose = (item: ReviewItem): ReviewBlock[] =>
+    item.instructions.filter((block) => block.kind !== 'h');
+  const item = items[at]!;
+  const above = isListRow(item) || item.category === 'main-spelling' ? items[at - 1] : undefined;
+  const heading = above?.heading === item.heading ? '' : item.heading;
+  const count = items.length > 1 ? `Part ${at + 1} of ${items.length}` : '';
+  const repeated = above && JSON.stringify(prose(above)) === JSON.stringify(prose(item));
+  return {
+    kicker: [heading, count].filter(Boolean).join(' — '),
+    instructions: repeated ? [] : prose(item),
+  };
+}
+
+/**
+ * The choice that opens a field for what the reviewer says instead: "no" of a phrase row
+ * (section 6). The server takes a text with this choice only (section 2.5, step 7).
+ */
+export const alternativeOf = (item: ReviewItem): string | null =>
+  item.category === 'phrase'
+    ? (item.choices.find((choice) => choice.trim().toLowerCase() === 'no') ?? null)
+    : null;
+
+/** The name of a spelling card, which holds rows of both spelling categories. */
+const SPELLING = 'Spelling in English letters';
 
 const CATEGORY_LABELS: Record<ReviewCategory, string> = {
   script: 'Telugu spelling',
@@ -47,8 +97,8 @@ const CATEGORY_LABELS: Record<ReviewCategory, string> = {
   kin: 'Family word',
   forms: 'Word forms',
   'alt-word': 'Another word',
-  romanization: 'Spelling in English letters',
-  'main-spelling': 'Main spelling',
+  romanization: SPELLING,
+  'main-spelling': SPELLING,
   phrase: 'Phrase',
   'confirm-list': 'Check a list',
   'open-question': 'Question',
@@ -110,6 +160,12 @@ export function given(item: ReviewItem, local: AnswerState | null): Given | null
 export function refusedText(local: AnswerState | null): string | null {
   const last = refused(local);
   return last?.code === 'invalid_text' ? (last.body.text ?? '') : null;
+}
+
+/** The choice that went with a text that the server did not take. Null: the text of "Other". */
+export function refusedChoice(local: AnswerState | null): string | null {
+  const last = refused(local);
+  return last?.code === 'invalid_text' && 'choice' in last.body ? (last.body.choice ?? null) : null;
 }
 
 export type PartStatus = 'open' | 'answered' | 'notSure' | 'skipped' | 'exported';
@@ -227,8 +283,16 @@ export function endText(statuses: readonly (CardStatus | null)[]) {
 
 /** The name of a card in the list. The word comes from the context, when it may show. */
 export function cardTitle(card: Card, hidden: ReadonlySet<HiddenField>) {
+  const only = (...wanted: ReviewCategory[]) =>
+    card.items.every((item) => wanted.includes(item.category));
+  // A list has many words, so no one word names it.
+  if (only('confirm-list')) return { label: CATEGORY_LABELS['confirm-list'], word: null };
   const word = hidden.has('script') ? undefined : contextOf(card)[0]?.script;
-  const label = card.items.length > 1 ? 'Word' : CATEGORY_LABELS[card.items[0]!.category];
+  const label = only('romanization', 'main-spelling')
+    ? SPELLING
+    : card.items.length > 1
+      ? 'Word'
+      : CATEGORY_LABELS[card.items[0]!.category];
   return { label, word: word ?? null };
 }
 

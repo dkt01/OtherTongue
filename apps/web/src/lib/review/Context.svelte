@@ -9,8 +9,16 @@
   import { getSettings } from '../settings/settings.svelte';
   import { canShowEnglish, REGISTER_LABELS, type HiddenField } from './cards';
 
-  let { records, hidden }: { records: ContextRecord[]; hidden: ReadonlySet<HiddenField> } =
-    $props();
+  let {
+    records,
+    hidden,
+    list,
+  }: {
+    records: ContextRecord[];
+    hidden: ReadonlySet<HiddenField>;
+    /** The card is a list: its words are smaller, so the questions stay near. */
+    list: boolean;
+  } = $props();
 
   // The same two settings as the lessons.
   const settings = getSettings();
@@ -20,7 +28,7 @@
   });
 </script>
 
-<section aria-label="Context" class="context">
+<section aria-label="Context" class="context" class:many={list && records.length > 1}>
   <p class="kicker">Context. It is not part of the question.</p>
   <div class="switches">
     {#if !hidden.has('romanizations')}
@@ -95,5 +103,18 @@
   }
   .english {
     display: block;
+  }
+  /* Each record takes a line or two, not a screen of its own. */
+  .many .record {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.75rem;
+  }
+  .many .word:lang(te) {
+    font-size: var(--te-mid);
+  }
+  .many .example {
+    flex-basis: 100%;
   }
 </style>

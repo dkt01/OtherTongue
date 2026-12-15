@@ -71,7 +71,85 @@ export const items = (): ReviewItem[] => [
     question: [{ header: 'Question', text: 'Which other word do you use for మామయ్య?' }],
     choices: [],
   }),
-  item(5, { group: 'B900-04', category: 'phrase' }),
+  item(5, { group: 'B900-04', category: 'audio' }),
+];
+
+const lexeme = (script: string, romanizations: string[], meaning: string): ContextRecord => ({
+  type: 'lexeme',
+  script,
+  romanizations,
+  meanings_en: [meaning],
+  register: 'neutral',
+  example: null,
+});
+
+const son = lexeme('కొడుకు', ['koduku', 'kodukhu'], 'son');
+const mother = lexeme('అమ్మ', ['amma'], 'mother');
+const father = lexeme('నాన్న', ['nanna'], 'father');
+const house = lexeme('ఇల్లు', ['illu'], 'house');
+
+/** One row of a list card: the question cell names what it asks about. */
+const row = (
+  at: number,
+  group: string,
+  category: ReviewItem['category'],
+  heading: string,
+  text: string,
+  context: ContextRecord,
+  choices = ['yes', 'no'],
+) =>
+  item(at, {
+    group,
+    category,
+    heading,
+    instructions: [{ kind: 'h', level: 2, text: heading }],
+    question: [{ header: 'Question', text }],
+    choices,
+    context: [context],
+  });
+
+const SPELLING = 'Part A. Spelling in English letters';
+const LIST = 'Part D. Quick confirm list';
+
+/**
+ * A spelling card, a phrase, a confirm list and an open question: the cards of the other
+ * categories.
+ */
+export const moreItems = (): ReviewItem[] => [
+  row(1, 'B900-11', 'romanization', SPELLING, 'Do people type కొడుకు as koduku?', son),
+  row(2, 'B900-11', 'romanization', SPELLING, 'Do people type కొడుకు as kodukhu?', son),
+  row(
+    3,
+    'B900-11',
+    'main-spelling',
+    SPELLING,
+    'Which spelling of కొడుకు do you type most often?',
+    son,
+    ['koduku', 'kodukhu'],
+  ),
+  item(4, {
+    group: 'B900-12',
+    category: 'phrase',
+    heading: 'Part B. Phrases',
+    question: [
+      { header: 'Phrase', text: 'మళ్ళీ కలుద్దాం' },
+      { header: 'Question', text: 'Is this a natural way to say "see you again"?' },
+    ],
+  }),
+  row(5, 'B900-13', 'confirm-list', LIST, 'Does అమ్మ mean "mother"?', mother),
+  row(6, 'B900-13', 'confirm-list', LIST, 'Does నాన్న mean "father"?', father),
+  row(7, 'B900-13', 'confirm-list', LIST, 'Does ఇల్లు mean "house"?', house),
+  item(8, {
+    group: 'B900-14',
+    category: 'open-question',
+    heading: 'Part C. Say it your way',
+    instructions: [
+      { kind: 'h', level: 2, text: 'Part C. Say it your way' },
+      { kind: 'p', text: 'There is no wrong answer.' },
+    ],
+    question: [{ header: 'Question', text: "How do you greet a friend's mother?" }],
+    choices: [],
+  }),
 ];
 
 export const reviewSet = (over: Partial<ReviewItems> = {}): ReviewItems => ({
