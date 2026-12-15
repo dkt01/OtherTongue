@@ -85,10 +85,16 @@
 
   // With no room, the sign row slot would take the area. Open and hide with the first key row in
   // view, but only while the area is still near the top: a user who scrolled to a lower row keeps
-  // that row. When the signs show, scroll up to them (section 5.3). One run for each change.
+  // that row. When the signs show, scroll up to them (section 5.3). One run for each change. While
+  // a finger is down on a key, the keys must not move: the run waits for the last release.
   let signsBefore: boolean | undefined;
   $effect(() => {
-    if (!scrollEl || room || slotHeight === 0) return;
+    if (!scrollEl || slotHeight === 0) return;
+    if (room) {
+      signsBefore = undefined;
+      return;
+    }
+    if (fingersDown > 0) return;
     const shown = showSigns;
     const changed = shown !== signsBefore;
     signsBefore = shown;
@@ -111,6 +117,16 @@
     controller.announceSignsHidden((sign && language?.keyName(sign.nameId)) ?? '');
     void tick().then(() => (controller.panelUpdating = false));
   });
+
+  /** The pointers that are down on a key, by id. The count is state, so the scroll effect sees it. */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the count below is the state
+  const down = new Set<number>();
+  let fingersDown = $state(0);
+  const setDown = (id: number, on: boolean) => {
+    if (on) down.add(id);
+    else down.delete(id);
+    fingersDown = down.size;
+  };
 
   let repeatTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -135,7 +151,8 @@
 
   /**
    * Touch and pen presses on keys of the scroll area wait for the release (section 4.2). One entry
-   * for each finger, in the order of the presses.
+   * for each finger, in the order of the presses. A key that types on pointerdown joins the line
+   * as a finished entry while the line is not empty.
    */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing renders from it
   const pending = new Map<number, { key: KeyDef; el: HTMLElement; done: boolean }>();
@@ -148,15 +165,24 @@
   /**
    * Types the finished presses from the front, so that the order of typing is the order of the
    * presses. A press that is still down stops the line: a later finished press waits for it. A
-   * cancel or a leave drops its entry, and the line moves on.
+   * cancel or a leave drops its entry, and the line moves on. So does a key that left the DOM.
    */
   function flushPending(): void {
+    for (const [id, press] of pending) {
+      if (!press.done && !press.el.isConnected) pending.delete(id);
+    }
     for (const [id, press] of pending) {
       if (!press.done) return;
       pending.delete(id);
       activate(press.key);
     }
   }
+
+  // A sign key can leave the DOM under a finger. Its press is dropped when the row hides.
+  $effect(() => {
+    void showSigns;
+    void tick().then(flushPending);
+  });
 
   function pointerDown(event: PointerEvent, key: KeyDef, inScroll: boolean): void {
     // The main button only. A touch or a pen contact is also button 0.
@@ -165,6 +191,7 @@
     // The hide key acts on click only, so that a press that slides off it does nothing.
     if (key.role === 'hide') return;
     rules.pointerDown(key.id);
+    setDown(event.pointerId, true);
     // A drag that scrolls the key area must not type the key under the finger: a touch or a pen
     // on a scrolling area types on release, unless a cancel or a leave comes first.
     const waits =
@@ -173,8 +200,14 @@
       scrollEl &&
       scrollEl.scrollHeight > scrollEl.clientHeight;
     flushPending();
+    const el = event.currentTarget as HTMLElement;
     if (waits) {
-      pending.set(event.pointerId, { key, el: event.currentTarget as HTMLElement, done: false });
+      pending.set(event.pointerId, { key, el, done: false });
+      return;
+    }
+    if (pending.size > 0) {
+      // An earlier press still waits: this key types after it, and no repeat starts.
+      pending.set(event.pointerId, { key, el, done: true });
       return;
     }
     activate(key);
@@ -190,10 +223,15 @@
   }
 
   function pointerEnd(event: PointerEvent): void {
+    setDown(event.pointerId, false);
     rules.pointerUp();
     stopRepeat();
     const press = pending.get(event.pointerId);
     if (!press) return;
+    if (press.done) {
+      flushPending();
+      return;
+    }
     // A touch is captured by the key: a release off the key does not type.
     const box = press.el.getBoundingClientRect();
     const on =
@@ -207,6 +245,7 @@
   }
 
   function pointerCancel(event: PointerEvent): void {
+    setDown(event.pointerId, false);
     pending.delete(event.pointerId);
     flushPending();
     rules.pointerCancel();
@@ -225,7 +264,6 @@
     return {
       onpointerdown: (event: PointerEvent) => pointerDown(event, key, inScroll),
       onpointerleave: (event: PointerEvent) => pointerLeave(event, key),
-      onpointercancel: pointerCancel,
       onclick: (event: MouseEvent) => {
         if (rules.click(key.id, event.detail)) activate(key);
       },
@@ -243,8 +281,8 @@
   />
 {/snippet}
 
-<!-- A release outside a key still ends the press. -->
-<svelte:window onpointerup={pointerEnd} />
+<!-- A release or a cancel outside a key still ends the press. -->
+<svelte:window onpointerup={pointerEnd} onpointercancel={pointerCancel} />
 
 <!-- The handlers only keep the focus where it is. The keys are buttons. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->

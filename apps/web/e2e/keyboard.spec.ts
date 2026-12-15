@@ -196,9 +196,9 @@ test.describe('touch', () => {
     await expect(first(page)).toHaveValue('క');
     // The sign row shows after the consonant. The click that follows the tap must not press a sign.
     await expect(key(page, 'sign-i')).toBeVisible();
-    await expect
-      .poll(() => first(page).inputValue(), { timeout: 1000, intervals: [100] })
-      .toBe('క');
+    // The click of the tap comes at once. Wait past the 300 ms of click rule 7, then check once.
+    await page.waitForTimeout(400);
+    await expect(first(page)).toHaveValue('క');
   });
 
   test('two overlapping touches in the scrolling key area type both keys, in order', async ({
@@ -224,6 +224,40 @@ test.describe('touch', () => {
     await send('touchEnd', [b]);
     await send('touchEnd', []);
     await expect(first(page)).toHaveValue('కఖ');
+  });
+
+  test('the reveal scroll waits for the last finger to lift', async ({ browserName, page }) => {
+    test.skip(browserName !== 'chromium', 'needs a CDP touch drag');
+    await page.setViewportSize({ width: 320, height: 256 });
+    await focusFirst(page);
+    const scroll = panel(page).locator('.scroll');
+    const top = () => scroll.evaluate((el) => el.scrollTop);
+    // The panel opens with the sign row hidden: the area is scrolled to the first key row.
+    await expect.poll(top).toBeGreaterThan(0);
+    const before = await top();
+    const point = async (id: string) => {
+      const box = (await key(page, id).boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const a = { ...(await point('ka')), id: 1 };
+    const b = { ...(await point('kha')), id: 2 };
+    const cdp = await page.context().newCDPSession(page);
+    const send = (
+      type: 'touchStart' | 'touchEnd',
+      touchPoints: { x: number; y: number; id: number }[],
+    ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await send('touchStart', [a]);
+    await send('touchStart', [a, b]);
+    // The points of touchEnd are the fingers that lift.
+    await send('touchEnd', [a]);
+    // ka typed and the signs show, but finger 2 is still down: the keys must not move.
+    await expect(first(page)).toHaveValue('క');
+    await expect(key(page, 'sign-i')).toBeAttached();
+    await page.waitForTimeout(200);
+    expect(await top()).toBe(before);
+    await send('touchEnd', [b]);
+    await expect(first(page)).toHaveValue('కఖ');
+    await expect.poll(top).toBe(0);
   });
 
   test('one tap on a letter and one on a sign each type one character', async ({ page }) => {
@@ -326,6 +360,40 @@ test('unavailable keys are aria-disabled and stay focusable', async ({ page }) =
   await expect(first(page)).toHaveValue('');
   await key(page, 'ka').click();
   await expect(key(page, 'virama')).not.toHaveAttribute('aria-disabled');
+});
+
+test.describe('scroll rules of spec 5.3, with no room for the slot', () => {
+  const scrollTop = (page: Page) =>
+    panel(page)
+      .locator('.scroll')
+      .evaluate((el) => el.scrollTop);
+
+  test('open and hide scroll to the first row only near the top, show scrolls to 0', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await focusFirst(page);
+    const scroll = panel(page).locator('.scroll');
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(0);
+    const firstRow = await scrollTop(page);
+    // A consonant shows the sign row: the area scrolls to the top.
+    await key(page, 'ka').click();
+    await expect(key(page, 'sign-i')).toBeAttached();
+    await expect.poll(() => scrollTop(page)).toBe(0);
+    // A sign hides the row near the top: the area scrolls to the first row again.
+    await key(page, 'sign-i').click();
+    await expect(key(page, 'sign-i')).toHaveCount(0);
+    await expect.poll(() => scrollTop(page)).toBe(firstRow);
+    // Show the row, scroll to a lower row, hide the row: the area keeps the lower row.
+    await key(page, 'ka').click();
+    await expect.poll(() => scrollTop(page)).toBe(0);
+    const lower = firstRow + 60;
+    await scroll.evaluate((el, top) => (el.scrollTop = top), lower);
+    await key(page, 'sign-i').evaluate((el) => (el as HTMLElement).click());
+    await expect(key(page, 'sign-i')).toHaveCount(0);
+    await page.waitForTimeout(200);
+    expect(await scrollTop(page)).toBe(lower);
+  });
 });
 
 const SHORT_VIEWPORTS = [

@@ -285,13 +285,54 @@ describe('touch presses in a scrolling key area', () => {
     expect(field.value).toBe('కఖ');
   });
 
-  it('lets a key that types on pointerdown go first while a finger waits', async () => {
+  it('types finger 2 when it finished and finger 1 was cancelled', async () => {
+    const { field } = await openScrolling();
+    fingerDown('ka', 1);
+    fingerDown('kha', 2);
+    fingerUp(2);
+    expect(field.value).toBe('');
+    window.dispatchEvent(touch('pointercancel', 1));
+    expect(field.value).toBe('ఖ');
+  });
+
+  it('types a key of pointerdown after the waiting press, not before it', async () => {
     const { field } = await openScrolling();
     fingerDown('ka', 1);
     fingerDown('space', 2);
-    expect(field.value).toBe(' ');
+    expect(field.value).toBe('');
+    fingerUp(2, 500);
+    expect(field.value).toBe('');
     fingerUp(1);
-    fingerUp(2);
-    expect(field.value).toBe(' క');
+    expect(field.value).toBe('క ');
+  });
+
+  it('deletes after a waiting press, not before it, and starts no repeat behind it', async () => {
+    const { field } = await openScrolling();
+    vi.useFakeTimers();
+    try {
+      field.value = 'అఆ';
+      field.setSelectionRange(2, 2);
+      fingerDown('ka', 1);
+      fingerDown('backspace', 2);
+      vi.advanceTimersByTime(2000);
+      expect(field.value).toBe('అఆ');
+      fingerUp(1);
+      expect(field.value).toBe('అఆ');
+      fingerUp(2);
+      expect(field.value).toBe('అఆ');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lets a cancel on the window end a press, and drops a press whose key left the DOM', async () => {
+    const { field } = await openScrolling();
+    fingerDown('ka', 1);
+    window.dispatchEvent(touch('pointercancel', 1));
+    fingerDown('kha', 2);
+    key('kha').remove();
+    fingerDown('ga', 3);
+    fingerUp(3);
+    expect(field.value).toBe('గ');
   });
 });
