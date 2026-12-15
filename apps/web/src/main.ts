@@ -71,4 +71,12 @@ if (import.meta.env.MODE === 'e2e') {
   };
 }
 
-export default mount(App, { target });
+// The keyboard playground, for manual use (docs/building.md). VITE_PLAYGROUND is a constant, so a
+// build without it drops this branch and the playground files. scripts/check-playground-absent.mjs
+// checks that.
+const playground =
+  import.meta.env.VITE_PLAYGROUND === 'true' && location.hash.startsWith('#/dev/keyboard');
+
+export default playground
+  ? import('./lib/keyboard/playground').then((m) => m.mountPlayground(target))
+  : mount(App, { target });

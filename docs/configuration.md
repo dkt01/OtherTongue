@@ -86,11 +86,12 @@ No setting is planned now.
 
 ## Web app and landing site
 
-The production builds of the web app and the landing site read no environment variables. The pack mode of the web build is a command argument, not a variable ([Pack mode and release check](building.md#pack-mode-and-release-check)).
+The production builds of the web app and the landing site read no environment variables, except that `VITE_PLAYGROUND` (below) must be unset. The pack mode of the web build is a command argument, not a variable ([Pack mode and release check](building.md#pack-mode-and-release-check)).
 
 | Variable | Meaning | Default | Example | Secret |
 |---|---|---|---|---|
 | `OT_API_URL` | The web dev server and `vite preview` send `/api` to this URL. The end-to-end tests set it to use a stub API (`apps/web/e2e/lib/api-stub.mjs`). | `http://127.0.0.1:8080` | `http://127.0.0.1:9000` | No |
+| `VITE_PLAYGROUND` | `true` shows the keyboard playground at `/#/dev/keyboard`. Any other value, or none, leaves it out of the build. A production build must not set it (`scripts/check-playground-absent.mjs`). See [Keyboard playground](building.md#keyboard-playground). | none | `true` | No |
 
 ## DNS updater
 

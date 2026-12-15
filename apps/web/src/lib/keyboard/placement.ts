@@ -1,0 +1,66 @@
+/**
+ * Panel placement (keyboard spec section 5.3, rules 1 and 2). The dock is fixed to the bottom.
+ * While the panel is open, the scroll container gets bottom padding equal to the panel height,
+ * and the target field scrolls into view above the panel, so that the panel never hides the
+ * focused field (WCAG 2.4.11). Rule 3, the height cap, is bead 6l7.10.
+ */
+
+export interface Placement {
+  /** The panel height changed. Pass 0 or call `release` when the panel closes. */
+  setHeight(height: number): void;
+  /** Scroll the field into view, above the panel. */
+  reveal(field: Element | null): void;
+  /** Give the scroll container its own padding back. */
+  release(): void;
+}
+
+/** `scroller` is the element that scrolls the page: the root element, unless the app shell scrolls. */
+export function createPlacement(scroller: HTMLElement = document.documentElement): Placement {
+  const before = { padding: '', scrollPadding: '' };
+  let active = false;
+
+  function release(): void {
+    if (!active) return;
+    active = false;
+    scroller.style.paddingBottom = before.padding;
+    scroller.style.scrollPaddingBottom = before.scrollPadding;
+  }
+
+  return {
+    setHeight(height) {
+      if (!(height > 0)) return release();
+      if (!active) {
+        active = true;
+        before.padding = scroller.style.paddingBottom;
+        before.scrollPadding = scroller.style.scrollPaddingBottom;
+      }
+      scroller.style.paddingBottom = `${height}px`;
+      // `scrollIntoView` keeps this distance from the edge, so the field stops above the panel.
+      scroller.style.scrollPaddingBottom = `${height}px`;
+    },
+    reveal(field) {
+      field?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    },
+    release,
+  };
+}
+
+/**
+ * Svelte attachment for the fixed dock element. It follows the height of the element with a
+ * ResizeObserver, and reveals the field when the panel opens or the field changes.
+ */
+export function placeDock(getField: () => Element | null, placement = createPlacement()) {
+  return (dock: HTMLElement): (() => void) => {
+    const observer = new ResizeObserver(() => {
+      placement.setHeight(dock.offsetHeight);
+      placement.reveal(getField());
+    });
+    observer.observe(dock);
+    placement.setHeight(dock.offsetHeight);
+    placement.reveal(getField());
+    return () => {
+      observer.disconnect();
+      placement.release();
+    };
+  };
+}

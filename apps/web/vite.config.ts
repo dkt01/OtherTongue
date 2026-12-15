@@ -48,6 +48,10 @@ export default defineConfig({
   // The API client sends it as OT-App-Build (packages/api-client/src/runtime-config.ts). The
   // dev server and the tests need it too. It fails in a shallow clone.
   define: {
+    // "true" only for the keyboard playground. A fixed value lets the build drop the playground.
+    'import.meta.env.VITE_PLAYGROUND': JSON.stringify(
+      process.env.VITE_PLAYGROUND === 'true' ? 'true' : '',
+    ),
     __APP_BUILD__: JSON.stringify(buildNumber(fileURLToPath(new URL('.', import.meta.url)))),
   },
   build: {

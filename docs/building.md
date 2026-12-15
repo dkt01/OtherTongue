@@ -282,6 +282,7 @@ the installed workspace dependencies.
 | `python3 -m unittest discover -s tools/tts` | Unit tests of the render logic ([Audio render](#audio-render)). Python 3.11 or later, standard library only. CI runs them in `Content (schema, validate)`. |
 | `npm run content:audio-bundle -- --language <id> --store <folder> <key>...` | Makes an audio review batch, the listening list for the speaker and the private map. Not part of CI. See [Audio review bundle](#audio-review-bundle). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. It also checks the JS and CSS of `/review` (`review-<hash>.js` and `.css`) against one shared budget, and fails if the precache holds one of them. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
+| `node scripts/check-playground-absent.mjs [dist] [--expect-present]` | Fails if the web build contains the [keyboard playground](#keyboard-playground) (it looks for the marker text of `Playground.svelte` in every text file of `apps/web/dist`). `--expect-present` is the opposite check, for a build made with `VITE_PLAYGROUND=true`. Run after `npm run build`. CI runs it. `npm run test:scripts` tests it. |
 | `node scripts/check-icons.mjs` | Fails if the manifest lacks a 192, a 512 or a maskable PNG icon, if a listed file is missing or has the wrong size, or if `index.html` has no touch icon. Run after `npm run build`. |
 | `node scripts/check-precache.mjs` | Fails if the service worker precaches a content pack file. Run after `npm run build`. |
 | `npm audit --omit=dev --audit-level=moderate` | Checks shipped npm packages for advisories, as CI does. See [dependencies.md](dependencies.md). |
@@ -1167,6 +1168,15 @@ For each route, the command makes 4 images in `scratchpad/<id>/shots/`. They sho
 To put the images in a pull request, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr).
 
 An uploaded image is public to anyone who has its address, and `gh` cannot delete it. Look at each image before you upload it.
+
+## Keyboard playground
+
+The playground is a page with fields that use the on-screen Telugu keyboard (`apps/web/src/lib/keyboard/Playground.svelte`). It is for manual checks of the keyboard, for example the panel placement of [keyboard spec](specs/keyboard.md) section 5.3. The end-to-end tests use `E2eHarness.svelte`, not the playground.
+
+1. Start the dev server with the variable: `VITE_PLAYGROUND=true npm run dev -w apps/web` (in PowerShell, set `$env:VITE_PLAYGROUND = 'true'` first).
+2. Open `http://localhost:5173/#/dev/keyboard`.
+
+`VITE_PLAYGROUND` is set in `apps/web/vite.config.ts` from the environment of the command. Only the value `true` turns it on. Without it, `main.ts` drops the branch that loads the playground, so a production build holds no playground code. `node scripts/check-playground-absent.mjs` checks the build output for the marker text of the playground and fails if it finds it. CI runs it after `npm run build`. For a manual check of the opposite case, build with `VITE_PLAYGROUND=true` and run the script with `--expect-present`.
 
 ## Telugu font subset
 

@@ -587,6 +587,8 @@ jobs:
         run: node scripts/check-precache.mjs
       - name: App icons match the manifest
         run: node scripts/check-icons.mjs
+      - name: Keyboard playground is not in the build
+        run: node scripts/check-playground-absent.mjs
 
   # The required check of the branch ruleset. It fails unless every part passed or the filter
   # skipped it on purpose. It must not be skipped, because GitHub counts a skipped required check
