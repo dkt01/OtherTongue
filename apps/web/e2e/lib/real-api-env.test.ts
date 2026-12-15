@@ -29,6 +29,10 @@ describe('realApiSettings', () => {
     expect(apiEnv.PATH).toBe('/bin');
   });
 
+  it('gives the API a contact address, which `reviewer grant` needs', () => {
+    expect(realApiSettings(env).apiEnv.OT_CONTACT_EMAIL).toBe('reviews@example.test');
+  });
+
   it('takes the ports of Mailpit, with its defaults', () => {
     expect(realApiSettings(env).mailUrl).toBe('http://127.0.0.1:8025');
     expect(realApiSettings(env).apiEnv.OT_SMTP_PORT).toBe('1025');

@@ -445,7 +445,7 @@ A run does these things:
 
 It uses the first 2 ports of the [port block](#run-in-two-worktrees-at-the-same-time). Do not run it at the same time as `npm run test:e2e` in the same worktree.
 
-`auth.spec.ts` there runs sign-up, sign-in, sign-out, a start with no network and an ended session. `recovery.spec.ts` uses a recovery code after sign-up, and a mailed reset link. It also makes a new set of codes and checks that the old set stops working. `email.spec.ts` adds an address and opens the mailed verification link. `harness.spec.ts` checks the helpers.
+`auth.spec.ts` there runs sign-up, sign-in, sign-out, a start with no network and an ended session. `recovery.spec.ts` uses a recovery code after sign-up, and a mailed reset link. It also makes a new set of codes and checks that the old set stops working. `email.spec.ts` adds an address and opens the mailed verification link. `harness.spec.ts` checks the helpers. `review-portal.spec.ts` runs the [review portal](specs/review-portal.md) at 360x800: an operator grants a test reviewer and loads a set that `npm run review:set` made from a copy of the fixture batch (a git repository in the temporary folder). The reviewer agrees to the notice and answers every category. The test cuts the network in the middle (the answers wait, then go with no tap), loads the page again, and changes an answer in "My answers". Then it makes exports with `review export create`, also while an answer arrives. It checks each export, runs `npm run review:apply` with `--write` on the copy, and runs the content validator on it. It runs axe on each screen. Helpers: `adminCommand` in `e2e/lib/real-api.ts` (a command of the API binary) and `e2e/lib/review-portal.ts`.
 
 Rules for a test:
 
