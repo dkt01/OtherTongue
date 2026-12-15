@@ -26,6 +26,26 @@ async function command(program: 'api' | 'fixture', ...args: string[]) {
   return stdout;
 }
 
+/**
+ * Run a command of the API binary that the operator uses (for example `reviewer grant`), with the
+ * settings of the test API. `input` goes to standard input. A failed command rejects.
+ */
+export function adminCommand(args: string[], input?: string) {
+  cached ??= binaries();
+  return new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
+    const child = execFile(
+      cached!.api,
+      args,
+      { env: realApiSettings().apiEnv, maxBuffer: 16 * 1024 * 1024 },
+      (error, stdout, stderr) =>
+        error
+          ? reject(new Error(`${args.join(' ')}: ${stderr || error.message}`))
+          : resolve({ stdout, stderr }),
+    );
+    child.stdin?.end(input);
+  });
+}
+
 /** A test fails when the API answers 429 to the page. A test does not retry after a 429. */
 export const test = base.extend<{ noRateLimit: void }>({
   noRateLimit: [
