@@ -95,6 +95,22 @@ describe('the reviewer notice', () => {
     expect([...PRIVACY_WHO, ...PRIVACY_REST]).toEqual(blocks(part.slice(from)));
   });
 
+  it('has the credit text of content/NOTICE.md', () => {
+    const credits = NOTICE.flatMap((block) => (block.kind === 'list' ? block.items : []))
+      .map((item) =>
+        /^You agree that we give credit without your name\. The credit reads "(.+)"$/.exec(item),
+      )
+      .filter((match) => match !== null);
+    expect(credits).toHaveLength(1);
+    const notice = readFileSync(
+      fileURLToPath(new URL('../../../../../content/NOTICE.md', import.meta.url)),
+      'utf8',
+    ).replaceAll('\r\n', '\n');
+    expect(notice).toContain(
+      `(https://creativecommons.org/licenses/by-sa/4.0/). ${credits[0]![1]}\n`,
+    );
+  });
+
   it('shows no link and no bead id', () => {
     expect(JSON.stringify([NOTICE, PRIVACY_WHO, PRIVACY_REST])).not.toMatch(
       /ADR|OtherTongue-|\]\(/,

@@ -1,6 +1,6 @@
 # ADR-0016: Native speaker review portal
 
-- **Status:** Accepted (2026-12-12). The human approved this ADR in chat ("I accept ADR-0016").
+- **Status:** Accepted (2026-12-12). The human approved this ADR in chat ("I accept ADR-0016"). Changed 2026-12-14: section 1, rule 4 applies the human answer of bead OtherTongue-fx8t.46 (bead OtherTongue-fx8t.53).
 - **Date:** 2026-12-12
 - **Deciders:** Project owner (human approver), architect-backend (author), architect-frontend (client section). Consults: security, legal-privacy, linguist, skeptic.
 - **Bead:** OtherTongue-fx8t.7 (epic OtherTongue-fx8t)
@@ -33,6 +33,7 @@ Human answers that this ADR applies:
 | fx8t.7 (scope) | Online only (no offline queue). Keep append-only answers. No `export get`. Two reviewers can get one set (keep `review_assignments`). Keep the `Category` column and all planned values. Keep the comment field. Add a command that marks an export applied. |
 | fx8t.10 (2026-12-12) | Design option B of bead OtherTongue-fx8t.9: a queue list, items open in place. |
 | fx8t.11 (2026-12-12) | An export that is never applied: 90 days after the export. Answers of a cancelled or closed set: 90 days after the close. Security log: 90 days. Portal has `ns-1` only in v1. |
+| fx8t.46 (2026-12-13) | "Accept all (Recommended)". More reviewers can start after the credit and notice update (bead OtherTongue-fx8t.53). This replaces "`ns-1` only" of fx8t.11. Credit text for any number of reviewers, with no names. The tick box of the reviewer notice is the grant of a new reviewer; lawyer check L1 stays open before G6. The terms version stays if nobody accepted before the update. |
 
 ## Decision
 
@@ -43,7 +44,7 @@ The review portal is a lazy `/review` route in the PWA. It is a front end over t
 1. **In v1:** text rows only. Choices, Other, Not sure and Skip. Free text for a row with no choices. Progress, resume, "My answers", a change before export and a comment after export. The admin commands of section 8. The local tools `npm run review:set` and `npm run review:apply`.
 2. **Not in v1:** audio rows and vulgar words (epic OtherTongue-kd8s, and the ADR-0009 amendment in bead OtherTongue-fx8t.31). An admin web page (bead OtherTongue-fx8t.37, deferred). An offline queue on the device. `review export get`.
 3. **Planned values now.** Every planned `Category` value, also `audio` and `vulgar`, is in the first enum of the batch file rules (ADR-0008 Amendment 2, rule P2). It is also in the first enum of the API (ADR-0015 section 2, rule 2). So the later epic needs no breaking change.
-4. **Reviewers.** V1 has the reviewer `ns-1` only (human, bead OtherTongue-fx8t.11, 2026-12-12). The tables allow more (section 4, rule 9).
+4. **Reviewers.** V1 can have more than one reviewer (human, bead OtherTongue-fx8t.46, 2026-12-13: "Accept all (Recommended)"). This answer replaces the rule "`ns-1` only" of bead OtherTongue-fx8t.11 (2026-12-12). Each reviewer has a role ID of their own (section 3, rule 3) and accepts the reviewer notice first (section 4, rule 11). The tick box of the notice is the grant of a new reviewer. The credit text is in [ADR-0007](0007-content-licence-and-source-use.md) section 5 (Q12). In v1 the rows of a round are split between the reviewers (Amendment 1). The tables also allow two reviewers for one set (section 4, rule 9), but a round does not use this (Amendment 1, rule A5).
 
 ### 2. The flow
 

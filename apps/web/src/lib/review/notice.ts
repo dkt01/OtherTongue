@@ -47,6 +47,7 @@ export const NOTICE: readonly Block[] = [
   heading('Who sees it'),
   list(
     'Only the admin of the project sees your answers while they are in the portal.',
+    'Other reviewers do not see your answers in the portal.',
     'Your name is never published. The content uses a code, such as "ns-1", not your name. The code stays the same for you.',
   ),
   heading('What you agree to'),
@@ -54,7 +55,7 @@ export const NOTICE: readonly Block[] = [
     'You are 18 years old or older.',
     'You wrote your answers, free text and comments yourself.',
     'You license your answers, free text and comments under CC BY-SA 4.0. The licence starts when the admin publishes them on GitHub. It lets other people copy and change them, also for money. They must give credit and use the same licence.',
-    'You agree that we give credit without your name. The credit reads "Seed vocabulary and review by a native Telugu speaker, who asked not to be named."',
+    'You agree that we give credit without your name. The credit reads "Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers who asked not to be named."',
   ),
   heading('Keep in mind'),
   list(

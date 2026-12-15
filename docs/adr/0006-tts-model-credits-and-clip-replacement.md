@@ -244,7 +244,7 @@ The ux-designer writes the wording and the layout. This ADR sets only the rules.
 2. Each content pack with audio carries a credits file with these items:
    - The Parler credit line.
    - The content licence text ([ADR-0007](0007-content-licence-and-source-use.md)).
-   - The native-speaker credit: "Seed vocabulary and review by a native Telugu speaker, who asked not to be named." ([ADR-0007](0007-content-licence-and-source-use.md) section 5).
+   - The native-speaker credit: "Seed vocabulary by a native Telugu speaker. Review by native Telugu speakers who asked not to be named." ([ADR-0007](0007-content-licence-and-source-use.md) section 5).
    - The recording credit (D8 rule 7), if the pack has recordings.
 3. **Pack manifest.** Each audio entry in the `files` list of the manifest ([ADR-0002](0002-offline-storage-and-sync.md)) also carries `synthetic` (true or false) and `generator` (model, commit and preset ID, or `human-recording`). The pipeline ADR sets the exact field format.
 4. The app shows the same credits on its About screen. The landing site shows them too. Bead OtherTongue-6l7.23 builds this.
