@@ -85,7 +85,7 @@ jobs:
   # if it were skipped, release-ready would be skipped too.
   changes:
     name: Changed files
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     outputs:
       skip: ${{ steps.changes.outputs.skip }}
@@ -498,7 +498,7 @@ jobs:
     name: Rust (fmt, clippy, test)
     needs: [changes, rust-test, rust-check]
     if: ${{ always() }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
     steps:
@@ -595,7 +595,7 @@ jobs:
     name: Web (format, lint, check, test, build)
     needs: [changes, web-test, web-build]
     if: ${{ always() }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
     steps:
@@ -739,7 +739,7 @@ jobs:
     name: End-to-end (Playwright, axe, TTI)
     needs: [changes, e2e-shard, e2e-timing, e2e-api]
     if: ${{ always() }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
     steps:
@@ -766,7 +766,7 @@ jobs:
     name: Secret scan (gitleaks)
     needs: release-check
     if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -790,7 +790,7 @@ jobs:
     name: Content (schema, validate)
     needs: release-check
     if: ${{ !cancelled() && (needs.release-check.result == 'success' || needs.release-check.result == 'skipped') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -880,7 +880,7 @@ jobs:
       - secrets
       - content
       - caddy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
     steps:
