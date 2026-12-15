@@ -132,3 +132,8 @@ export function summary(session: Session): string {
   if (skipped > 0) parts.push(`${plural(skipped, 'step')} skipped`);
   return `${parts.join(', ')}.`;
 }
+
+/** iPhone only: Silent Mode can mute the device voice with no error (OtherTongue-m29i). */
+export const SILENT_MODE_ID = 'silent-mode-advice';
+export const SILENT_MODE_ADVICE =
+  "Can't hear it? Turn off Silent Mode (the switch on the side of the phone). Then turn up the volume.";

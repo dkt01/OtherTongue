@@ -16,7 +16,7 @@
   import { createPlayPress } from './play-press';
   import { playItem } from './playback';
   import { createPressGuard, ignoreKeyRepeat } from './press';
-  import { DRAFT_AUDIO_ID } from './messages';
+  import { DRAFT_AUDIO_ID, SILENT_MODE_ID } from './messages';
   import { SLOW_RATE } from './speech';
 
   let {
@@ -66,7 +66,9 @@
   <button
     type="button"
     class="btn play"
-    aria-describedby={describe ? `${descriptionId} ${DRAFT_AUDIO_ID}` : DRAFT_AUDIO_ID}
+    aria-describedby={describe
+      ? `${descriptionId} ${DRAFT_AUDIO_ID} ${SILENT_MODE_ID}`
+      : `${DRAFT_AUDIO_ID} ${SILENT_MODE_ID}`}
     data-playing={playing || undefined}
     onkeydown={ignoreKeyRepeat}
     onclick={press}
