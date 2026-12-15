@@ -5,7 +5,8 @@
  * never shows a text with a wrong structure. No imports: the Vite config loads this file.
  */
 
-export type Inline = string | { strong: string };
+/** `contact` marks the place of `[contact address]`. The server gives the address at run time. */
+export type Inline = string | { strong: string } | { contact: true };
 export interface Item {
   content: Inline[];
   items: Inline[][];
@@ -19,15 +20,9 @@ export interface PrivacyNote {
   blocks: Block[];
 }
 
-/**
- * The words that the note gives for `[contact address]`, while the page has no way to get the
- * address (bead OtherTongue-5nhv). `parse.test.ts` checks that the note has the same words.
- */
-export const NO_CONTACT_ADDRESS =
-  'The contact address is not available now. Ask the person who sent you the invite.';
-
 const START = '<!-- screen-text:start -->';
 const END = '<!-- screen-text:end -->';
+const CONTACT = '[contact address]';
 
 /** Links, code, italics, HTML, entities, addresses and Telugu (it needs `lang="te"`). */
 const UNKNOWN_INLINE = /[*_`<>\\~|[\]\p{Script=Telugu}]|&#?\w+;|:\/\/|www\.|\S@\S/u;
@@ -47,15 +42,22 @@ function unknown(line: string): never {
 }
 
 function inline(text: string): Inline[] {
-  const filled = text.replaceAll('[contact address]', NO_CONTACT_ADDRESS);
   // The odd parts are between `**` marks.
-  const parts = filled.split('**');
+  const parts = text.split('**');
   if (parts.length % 2 === 0) unknown(text);
+  const known = (part: string) => (UNKNOWN_INLINE.test(part) ? unknown(text) : part);
   return parts.flatMap((part, i): Inline[] => {
-    if (UNKNOWN_INLINE.test(part)) unknown(text);
-    if (i % 2 === 0) return part ? [part] : [];
+    // The placeholder is not allowed in bold: its `[` stops the build there.
+    if (i % 2 === 0) {
+      return part
+        .split(CONTACT)
+        .flatMap((words, j): Inline[] => [
+          ...(j ? [{ contact: true as const }] : []),
+          ...(words ? [known(words)] : []),
+        ]);
+    }
     if (!part || part !== part.trim()) unknown(text);
-    return [{ strong: part }];
+    return [{ strong: known(part) }];
   });
 }
 

@@ -33,10 +33,20 @@ async function expectEmpty(page: Page) {
   for (const [name] of DRAFT) await expect(field(page, name)).toHaveValue('');
 }
 
+const EMAIL = 'privacy@example.org';
+const NO_ADDRESS = 'The contact address is not available now.';
+const contactRoute = '**/api/v1/contact';
+const contact = (page: Page, status: number, body: unknown) =>
+  page.route(contactRoute, (route) => route.fulfill({ status, json: body }));
+/** The line of the note with the address. */
+const contactLine = (page: Page) =>
+  page.getByRole('status').filter({ hasText: 'Contact address:' });
+
 test.describe('with nobody signed in', () => {
   test.use({ storageState: SIGNED_OUT, serviceWorkers: 'block' });
 
   test('sign-up links the note before the button, and the link opens it', async ({ page }) => {
+    await contact(page, 200, { contact_email: EMAIL });
     await page.goto('/sign-up');
     await expect(link(page)).toHaveAttribute('href', '/privacy');
     const beforeButton = await link(page).evaluate(
@@ -56,9 +66,56 @@ test.describe('with nobody signed in', () => {
     await expect(page).toHaveTitle(`${TITLE} - Other Tongue`);
     await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('In short');
     await expect(page.getByText('your user name', { exact: true })).toBeVisible();
-    await expect(page.getByText('The contact address is not available now.')).toBeVisible();
+    await expect(page.getByRole('link', { name: EMAIL })).toBeVisible();
     await expectNoViolations(page);
   });
+
+  test('the note shows the contact address, with no session and one API call', async ({ page }) => {
+    const calls: string[] = [];
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith('/api/')) calls.push(pathname);
+    });
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(contactRoute, async (route) => {
+      await held;
+      await route.fulfill({ json: { contact_email: EMAIL } });
+    });
+
+    await page.goto('/sign-up');
+    await link(page).click();
+    await expect(h1(page)).toBeFocused();
+    // While the app waits, the words for "no address" do not show.
+    await expect(contactLine(page)).toHaveText('Contact address: Loading…');
+    await expect(page.getByText(NO_ADDRESS)).toHaveCount(0);
+
+    release();
+    await expect(contactLine(page)).toHaveText(`Contact address: ${EMAIL}`);
+    await expect(page.getByRole('link', { name: EMAIL })).toHaveAttribute(
+      'href',
+      `mailto:${EMAIL}`,
+    );
+    await expect(h1(page)).toBeFocused();
+    await expect(page.getByText(NO_ADDRESS)).toHaveCount(0);
+    expect(calls).toEqual(['/api/v1/contact']);
+  });
+
+  for (const [name, status, body] of [
+    ['the server has no address', 200, { contact_email: null }],
+    ['the server fails', 503, { error: 'unavailable' }],
+    ['the server refuses this build', 400, { error: 'update_required' }],
+    ['the request fails', 0, null],
+  ] as const) {
+    test(`the note says that the address is not available when ${name}`, async ({ page }) => {
+      if (status) await contact(page, status, body);
+      else await page.route(contactRoute, (route) => route.abort());
+      await page.goto('/privacy');
+      await expect(contactLine(page)).toContainText(NO_ADDRESS);
+      await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
+      await expectNoViolations(page);
+    });
+  }
 
   test('what the learner typed is still there after the note', async ({ page }) => {
     await page.goto('/sign-up');
@@ -242,7 +299,9 @@ test.describe('offline', () => {
 
     await link(page).click();
     await expect(h1(page)).toHaveText(TITLE);
+    await expect(contactLine(page)).toContainText(NO_ADDRESS);
     await page.reload();
     await expect(h1(page)).toHaveText(TITLE);
+    await expect(contactLine(page)).toContainText(NO_ADDRESS);
   });
 });
