@@ -193,7 +193,7 @@ A change in meaning gets a new terms version. You must agree again to continue.
 
 ## Lawyer check before G6
 
-These points are open. The legal-privacy agent is not a lawyer. A lawyer must answer them before gate G6. None of them blocks the portal pilot. For L1, the human accepted the tick box as the grant of a new reviewer, and L1 stays open before G6 (bead OtherTongue-fx8t.46, 2026-12-13).
+These points are open. The legal-privacy agent is not a lawyer. A lawyer must answer them before gate G6. None of them blocks the portal pilot, because the pilot (bead OtherTongue-fx8t.30) runs with the reviewer `ns-1`. For L1, the human accepted the tick box as the grant of a new reviewer for alpha (ADR-0007 Q12), and L1 stays open before G6 (bead OtherTongue-fx8t.46, 2026-12-13).
 
 | # | Question | Why it matters |
 |---|---|---|
@@ -217,6 +217,6 @@ The same lawyer check covers the contributor clause for the repository ([ADR-000
 6. **Security log.** Decided: 90 days.
 7. **Export files.** Decided: the admin deletes export files on the admin's computer when the content update with the answers merges. If it never merges, the admin deletes them 90 days after collection. The export record in the portal is deleted with the archived answers.
 8. **Off-site backup.** Decided (human, 2026-12-14, bead OtherTongue-fx8t.41): cloud storage in the US. Part 2 says "a cloud storage service in the United States". The [Alpha 1 privacy note](alpha-1-privacy-note.md) uses the same words. The sentence is true only after the operator sets up the copy (bead OtherTongue-9w8y, which blocks the pilot).
-9. **More than one reviewer.** Decided (human, 2026-12-13, bead OtherTongue-fx8t.46): more reviewers can start after bead OtherTongue-fx8t.53 merges. The credit line is the one in Part 1, for any number of reviewers. The tick box of Part 1 is enough as the grant of a new reviewer. Lawyer check L1 stays open before gate G6. Bead OtherTongue-fx8t.53 changed Part 1 before anybody accepted it, so the terms version stays `reviewer-terms-2026-12-11-1`. A change after the first acceptance needs a new terms version.
+9. **More than one reviewer.** Decided (human, 2026-12-13, bead OtherTongue-fx8t.46): more reviewers can start after bead OtherTongue-fx8t.53 merges. The credit line is the one in Part 1, for any number of reviewers. The tick box of Part 1 is enough as the grant of a new reviewer for alpha. Lawyer check L1 stays open before gate G6. Bead OtherTongue-fx8t.53 changed Part 1 before anybody accepted it, so the terms version stays `reviewer-terms-2026-12-11-1`. A change after the first acceptance needs a new terms version.
 
 No point in this list is open.
