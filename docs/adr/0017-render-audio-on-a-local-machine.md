@@ -105,6 +105,7 @@ Rules:
 ## 5. Trust and what ships
 
 1. **Only `approved` clips ship.** This holds in lessons and in the dictionary, in alpha packs and in strict packs. ADR-0009 Q8 option B is final for v1. ADR-0012 section 6, rule 2 and section 5, rule 5 do not change: in a lesson of an alpha pack, an item with no shipped clip can use the device voice with the label "Draft audio".
+   - [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E7: only `approved` clips ship (no change). The device voice can speak a dictionary item with no clip, in both modes.
 2. **Trust rests on three items.**
    - An approval binds the master SHA-256 and the rendition SHA-256 (ADR-0009 D3 and section 6, rule 6).
    - The speaker hears bytes that the review bundle (bead OtherTongue-6l7.45) or the review portal (bead OtherTongue-fx8t.31) reads from a store. The bundle or the portal checks the SHA-256 before use.
@@ -166,6 +167,8 @@ The count is the number of imports. It is at least the number of keys divided by
 
 ADR-0006 D9 rule 6 and ADR-0012 section 6, rules 2 and 12 do not change. A dictionary item with no approved clip has no clip, in both modes. It shows "No audio for this word" (ADR-0006 D12, rule 3). Bead OtherTongue-a2gs decides if the device voice can speak it.
 
+- [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E7: the device voice can speak such an item, with "Draft audio", in both modes. ADR-0018 amends those rules for dictionary items. Each amended rule has a pointer row in ADR-0018 section 8.
+
 ## Options considered
 
 O1 keeps ADR-0009 (CI runner). O2 renders at each deploy. O3 is a separate render job on the deployment host, with a persistent store. O4 is a local render with an import (chosen). O5 is a hybrid of O4: (a) an off-host bucket as the store, (b) O4 with local attestations, (c) an import workflow that checks and publishes a draft.
@@ -192,13 +195,17 @@ The scope answers are scope input. The human confirms these items at the gate.
 
 **Answered 2026-12-12.** The human accepted this ADR. For item 1, the human decides at G3. For item 5, the human wants the device voice soon (bead OtherTongue-a2gs, which still needs its own ADR).
 
+- [ADR-0018](0018-device-voice-for-dictionary-items.md) is the ADR of bead OtherTongue-a2gs (section 8, row E7).
+
 The items:
 
 1. **Approvals before G3.** Only approved clips count as audio. ADR-0006 D6 rule 4 allows at most 5 % of the audio holders of a strict pack with no audio. Every lesson dialogue line must have audio. So the speaker approves every dialogue line and about 95 % of the other holders before G3: up to about 2 850 of 3 000. With the assumption of section 8, the speaker hears about 4 800 renders, plus the repeat pairs. The human can ship G3 with a gap in the 5 % part only (D6 rule 4 already gives this choice). A dialogue line with no approved clip is rewritten.
+   - [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E7: the 5 % limit applies to lesson items only. So before G3 the speaker approves every dialogue line and about 95 % of the other lesson items, not about 2 850 of 3 000 holders. Dictionary items that no lesson uses have no limit in v1.
 2. **Public and permanent.** Each release is public and immutable. Every render of an import stays public. This includes a render that the speaker never heard or rejected (section 7, rule 3). v1 deletes no audio release that a `stores/` file names, except a takedown by the human (section 6, rule 5).
 3. **Rejected keys.** A rejected key never renders again. A new key comes from the ladder (section 7).
 4. **Release count.** About 32 releases up to G3, on the assumption of section 8.
 5. **Dictionary device voice.** Not in this ADR. Bead OtherTongue-a2gs decides it. Until then, a dictionary item with no approved clip has no clip.
+   - [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E7: the device voice can speak such an item, with "Draft audio", in both modes.
 
 ## Consequences
 
@@ -210,6 +217,7 @@ The items:
   - An approval still binds exact bytes. The pack build still checks every file, also its format.
 - **Bad:**
   - The dictionary has less audio until the speaker catches up. G3 needs about 95 % approved clips, or a gap.
+    - [ADR-0018](0018-device-voice-for-dictionary-items.md) section 8, row E7: the device voice fills dictionary gaps, and the 95 % figure applies to lesson items only.
   - A person runs each import: machine time on a local machine and about 20 to 30 minutes of human time. Reading the plan adds about 3 s for each text.
   - Unapproved and rejected renders stay public in releases.
   - The model files have one copy only (risk R3).

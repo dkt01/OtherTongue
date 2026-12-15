@@ -34,3 +34,4 @@ An ADR records one important decision, why we made it, and what it costs.
 | [0015](0015-api-versioning.md) | API versioning with a path prefix | Proposed |
 | [0016](0016-native-speaker-review-portal.md) | Native speaker review portal | Accepted |
 | [0017](0017-render-audio-on-a-local-machine.md) | Render Telugu audio on a local machine and store it in GitHub releases | Accepted |
+| [0018](0018-device-voice-for-dictionary-items.md) | Device voice for dictionary items with no approved clip | Proposed (amends ADR-0006, ADR-0012 and ADR-0017) |
