@@ -115,7 +115,7 @@ The export holds answer text. So keep it outside every git repository and name i
 
 4. **Commit.** Read `git diff content/review/`. Then do step 8 of [Steps](#steps). Do not write `-` in a row that the portal can still collect: a `-` freezes the row.
 
-5. **Delete the export file** when the answers PR merges, or 90 days after the export if the answers never merge. After the merge, record the merge date with the admin command ([portal spec](specs/review-portal.md) section 9.4):
+5. **Delete the export file** when the answers PR merges, or 90 days after the export if the answers never merge. After the merge, record the UTC date of the merge with the admin command ([portal spec](specs/review-portal.md) section 9.4):
 
    ```bash
    docker exec <api container> /usr/local/bin/othertongue-api review export applied <export ID> --date <YYYY-MM-DD>
