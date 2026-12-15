@@ -3,9 +3,9 @@
 // the files, and only the human makes it write.
 import { collapse, isValidAnswer } from '../answers.ts';
 import { parseBatch as checkBatch } from '../batches.ts';
-import type { AudioExportSet } from './apply-audio.ts';
 import { isCanonicalCell } from '../portal-tables.ts';
 import { newAjv } from '../schemas.ts';
+import type { AudioExportSet } from './apply-audio.ts';
 import { parseBatch, splitRow, unsupportedReason, type Batch, type BatchRow } from './batch.ts';
 
 export interface ExportAnswer {

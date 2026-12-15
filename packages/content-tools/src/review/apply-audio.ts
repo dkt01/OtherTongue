@@ -2,7 +2,8 @@
 // (docs/specs/review-portal.md section 13; ADR-0019 sections 5 and 6). One write fills all four
 // answer cells of every row, so any doubt about the set writes nothing. Pure: the command
 // (apply-cli.ts) reads git and the files.
-import { parseBatch, splitBatch, type SplitBatch } from '../audio/batch.ts';
+import { multiApproveGroups, parseBatch, splitBatch, type SplitBatch } from '../audio/batch.ts';
+import { localDate } from '../audio/render-repo.ts';
 import { splitRow } from './batch.ts';
 
 export interface AudioAnswer {
@@ -53,12 +54,8 @@ const FIRST_ANSWER_CELL = 5;
 const SKIPPED = ['-', '-', '-', '-'];
 const yesNo = (wrong: boolean) => (wrong ? 'yes' : 'no');
 
-/** The record date: the local date of the close, `YYYY-MM-DD` (factory.md rule 11). */
-export function localDate(utc: string): string {
-  const d = new Date(utc);
-  const two = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
-}
+/** The record date: the local date of the close (factory.md rule 11). */
+export const recordDate = (closedAt: string) => localDate(new Date(closedAt));
 
 /** What must not change after the set was made: the header lines and the question cells. */
 const frozen = (split: SplitBatch) =>
@@ -145,8 +142,6 @@ export function planAudioSet(
 
   const answers = new Map(set.answers.map((a) => [a.row_id, a]));
   const after = [...split.lines];
-  /** Text group to the rows of the group whose approve meets the bars. */
-  const approved = new Map<string, string[]>();
   for (const row of parsed.rows) {
     const answer = answers.get(row.id);
     const cells = answerCells(answer, row.choices);
@@ -157,11 +152,11 @@ export function planAudioSet(
         rowId: row.id,
         text: `clip ${answer.position}: ${forkNote(answer)}`,
       });
-    const line = after.findIndex((l) => splitRow(l)?.[0]?.trim().toUpperCase() === row.id);
-    const parts = splitRow(after[line] ?? '');
+    const at = after.findIndex((l) => splitRow(l)?.[0]?.trim().toUpperCase() === row.id);
+    const parts = splitRow(after[at] ?? '');
     if (!parts) return { refusal: `${set.source.path}: row ${row.id} must end with "|"` };
     parts.splice(FIRST_ANSWER_CELL, cells.length, ...cells.map((c) => ` ${c} `));
-    after[line] = `|${parts.join('|')}|`;
+    after[at] = `|${parts.join('|')}|`;
   }
   // The filled file must pass the parser that --record and the validator use.
   let filled;
@@ -170,16 +165,12 @@ export function planAudioSet(
   } catch (e) {
     return { refusal: `${set.source.path}: the filled file is not valid: ${(e as Error).message}` };
   }
-  for (const row of filled.rows)
-    if (row.choices === 'pick / reject' && row.verdict === 'approve')
-      approved.set(row.group, [...(approved.get(row.group) ?? []), row.id]);
-  for (const ids of approved.values())
-    if (ids.length > 1)
-      for (const rowId of ids)
-        plan.check.push({
-          rowId,
-          text: `two or more approves in one group (${ids.join(', ')}): they give no approve record`,
-        });
+  for (const ids of multiApproveGroups(filled.rows).values())
+    for (const rowId of ids)
+      plan.check.push({
+        rowId,
+        text: `two or more approves in one group (${ids.join(', ')}): they give no approve record`,
+      });
   plan.after = after;
   return plan;
 }

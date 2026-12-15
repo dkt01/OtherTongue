@@ -35,6 +35,13 @@ export const textGroup = (text: string) => text.replace(/[\u200c\u200d]/g, '');
 const hint = (holder: Holder) => holder.tts_text ?? null;
 const closed = new Set(['rejected', 'withdrawn', 'superseded']);
 // Check each existing component, including the content root, before reads and writes.
+/** The one entry of a master. */
+export function entryOfMaster(entries: Entry[], master: string): Entry {
+  const matches = entries.filter((e) => e.master.sha256 === master);
+  if (matches.length !== 1) throw new Error(`Unknown or duplicate master: ${master}`);
+  return matches[0]!;
+}
+
 export function safePath(root: string, path: string): void {
   const base = resolve(root);
   const target = resolve(path);
@@ -267,11 +274,8 @@ export class AudioTool {
     safePath(this.root, path);
     const reviewersPath = join(this.root, 'reviewers.json');
     safePath(this.root, reviewersPath);
-    const entryFor = (master: string): Entry => {
-      const matches = this.entries.filter(({ value }) => value.master.sha256 === master);
-      if (matches.length !== 1) throw new Error(`Unknown or duplicate master: ${master}`);
-      return matches[0]!.value;
-    };
+    const entries = this.entries.map(({ value }) => value);
+    const entryFor = (master: string) => entryOfMaster(entries, master);
     const parsed = parseBatch(readFileSync(path, 'utf8'), (master) =>
       textGroup(String(entryFor(master).recipe.text)),
     );

@@ -1,6 +1,6 @@
 # Review portal guide
 
-This guide is not complete. Bead OtherTongue-fx8t.27 adds the admin steps and the rest of the reviewer quick start. The rules of the portal are in the [portal spec](specs/review-portal.md).
+This guide is not complete. The admin steps and the rest of the reviewer quick start come later. The rules of the portal are in the [portal spec](specs/review-portal.md).
 
 ## Reviewer quick start
 

@@ -3,10 +3,16 @@
 // --write, and only the human runs that (ADR-0008 Amendment 2, rule P7).
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { files as jsonFiles, read as readJson, safePath, textGroup } from '../audio/tool.ts';
-import type { Entry } from '../audio/tool.ts';
+import {
+  entryOfMaster,
+  files as jsonFiles,
+  read as readJson,
+  safePath,
+  textGroup,
+  type Entry,
+} from '../audio/tool.ts';
 import { sha256 } from '../hash.ts';
-import { localDate, planAudioSet, type AudioExportSet, type AudioPlan } from './apply-audio.ts';
+import { planAudioSet, recordDate, type AudioExportSet, type AudioPlan } from './apply-audio.ts';
 import {
   isAudioSet,
   planSet,
@@ -55,17 +61,8 @@ function audioGroups(root: string, language: string): (master: string) => string
   const content = join(root, 'content');
   const dir = join(content, 'audio', language, 'entries');
   safePath(content, dir);
-  const groups = new Map(
-    jsonFiles(dir).map((path) => {
-      const entry = readJson<Entry>(path);
-      return [entry.master.sha256, textGroup(String(entry.recipe.text))];
-    }),
-  );
-  return (master) => {
-    const group = groups.get(master);
-    if (group === undefined) throw new Error(`no audio entry has the master ${master}`);
-    return group;
-  };
+  const entries = jsonFiles(dir).map((path) => readJson<Entry>(path));
+  return (master) => textGroup(String(entryOfMaster(entries, master).recipe.text));
 }
 
 function planAll(root: string, data: ReviewExport): Planned[] | { refusal: string } {
@@ -86,7 +83,13 @@ function planAll(root: string, data: ReviewExport): Planned[] | { refusal: strin
         `git cannot read the batch file of the set (commit ${set.source.commit}). No cell of this batch is filled. Run git fetch, then run again.`,
       );
     if (isAudioSet(set)) {
-      const plan = planAudioSet(set, current, base, audioGroups(root, set.language));
+      let groups;
+      try {
+        groups = audioGroups(root, set.language);
+      } catch (e) {
+        return { refusal: `cannot read the audio entries: ${(e as Error).message}` };
+      }
+      const plan = planAudioSet(set, current, base, groups);
       if ('refusal' in plan) return plan;
       out.push({ audio: true, set, plan, file, warnings });
     } else {
@@ -115,7 +118,7 @@ function printAudio(set: AudioExportSet, plan: AudioPlan): void {
   );
   printList('Rows with no answer in this export ("-" in each cell):', plan.noAnswer);
   console.log(
-    `\nWhen the cells are in the file, record them with the date of the review set close:\n  npm run content:audio -- --language ${set.language} --record ${set.batch} --date ${localDate(set.closed_at)}`,
+    `\nWhen the cells are in the file, record them with the date of the review set close:\n  npm run content:audio -- --language ${set.language} --record ${set.batch} --date ${recordDate(set.closed_at)}`,
   );
 }
 

@@ -1,0 +1,77 @@
+{
+  "format": "othertongue-review-export",
+  "version": 1,
+  "export_id": "7a2d9c41-5b3e-4f8a-8c16-0e9b4d2a7f35",
+  "created_at": "2026-12-16T18:30:00Z",
+  "sets": [
+    {
+      "batch": "2026-12-15-audio-batch-900",
+      "batch_number": "A900",
+      "language": "te",
+      "source": {
+        "path": "content/review/2026-12-15-audio-batch-900.md",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000003",
+        "commit": "0000000000000000000000000000000000000004"
+      },
+      "closed_at": "2026-12-16T18:00:00Z",
+      "answers": [
+        {
+          "row_id": "A900-003",
+          "position": 1,
+          "reviewer": "ns-1",
+          "kind": "audio",
+          "verdict": "approve",
+          "correct_sounds": 5,
+          "natural": 4,
+          "wrong_sound": false,
+          "fork": false
+        },
+        {
+          "row_id": "A900-001",
+          "position": 2,
+          "reviewer": "ns-1",
+          "kind": "audio",
+          "verdict": "not_approve",
+          "correct_sounds": 2,
+          "natural": 3,
+          "wrong_sound": true,
+          "fork": false
+        },
+        {
+          "row_id": "A900-004",
+          "position": 4,
+          "reviewer": "ns-1",
+          "kind": "skipped",
+          "verdict": null,
+          "correct_sounds": null,
+          "natural": null,
+          "wrong_sound": null,
+          "fork": false
+        },
+        {
+          "row_id": "A900-002",
+          "position": 5,
+          "reviewer": "ns-1",
+          "kind": "audio",
+          "verdict": "not_approve",
+          "correct_sounds": null,
+          "natural": null,
+          "wrong_sound": null,
+          "fork": true
+        },
+        {
+          "row_id": "A900-005",
+          "position": 7,
+          "reviewer": "ns-1",
+          "kind": "not_sure",
+          "verdict": null,
+          "correct_sounds": null,
+          "natural": null,
+          "wrong_sound": null,
+          "fork": false
+        }
+      ],
+      "comments": []
+    }
+  ]
+}

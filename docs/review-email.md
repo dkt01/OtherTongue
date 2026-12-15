@@ -97,7 +97,7 @@ The export holds answer text. So keep it outside every git repository and name i
 
    It changes nothing. With `--patch` it also prints a unified patch.
 
-   For an audio batch, the command fills all four answer cells of every row, or writes nothing for that batch and says why ([portal spec](specs/review-portal.md#132-apply) section 13.2). CHECK THESE lists forked answers and two approves in one group. The report prints the `--record` command with the date of the review set close. Run it after step 3, and commit the batch file and the changed entries in one PR.
+   For an audio batch, the command fills all four answer cells of every row, or writes nothing for that batch and says why ([portal spec](specs/review-portal.md#132-apply) section 13.2). CHECK THESE lists forked answers. It also lists a group that has two or more approves. The report prints a `--record` command with the date of `review set close`. Run that command after step 3. Then commit the batch file and the changed entries in one PR.
 
 2. **Check the proposal.** Read each free text: it can name a person or a place. CHECK THESE has these lines:
 
@@ -126,7 +126,7 @@ The export holds answer text. So keep it outside every git repository and name i
 ## Limits
 
 - A row that has an answer is frozen. The parser does not change it.
-- The tool fills the only answer column of a row (a header that contains the word "your"). A table with two such columns is refused. An audio batch is filled from a portal export only, or by hand.
+- The tool fills the only answer column of a row (a header that contains the word "your"). A table with two such columns is refused. This tool does not fill an audio batch from an email reply. Fill it from a portal export, or by hand.
 - Words in a batch's prose such as "Cases B2-01b to B2-01i" or "see B2-03" are copied as they are. They do not match the numbers `Question 1`, `Question 2`, and so on. The row IDs in the prose stay in the email.
 - A line of the reply that is not an answer, for example "Thanks!", is listed as unreadable. This is normal, but `--write` stops until you remove such a line from the reply file. A line under an answer line (for example "Thanks, Amma") is joined to that answer and listed under CHECK THESE as an answer that spans several lines. `--write` stops for that too, and for numbers that match no row, until you fix the reply file or add `--force`. A line that starts with a digit or a row ID is never joined. A clock time such as `8:45 pm` is unreadable. `4:` alone on a line starts an answer, and the next line is its text.
 

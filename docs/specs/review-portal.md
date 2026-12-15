@@ -989,9 +989,9 @@ Hard rule 9 in [factory.md](../factory.md):
 ### 11.3 How the tools and the API tests use the JSON Schemas
 
 1. The tools (beads fx8t.15 and fx8t.16) load the two files with Ajv (draft 2020-12) and the options `allErrors: true, strict: true, strictRequired: false` of `newAjv()` in `packages/content-tools/src/schemas.ts`, which the content checks use too. Strict mode alone does not compile the schemas. The export schema takes its shared definitions from the set schema (`$ref` to `review-set.json`), so a validator loads both files. Ajv is already a dependency of `packages/content-tools`.
-2. **Fixtures.** [content/fixtures/review-portal/](../../content/fixtures/review-portal/) has the two valid examples and the folder `invalid/` with one cases file for each schema: `review-set.cases.json` and `review-export.cases.json`. An audio set has its own example and cases file, `review-export-audio.*` (section 13.1), for the same export schema. A case has a `name`, the `changes` that it makes to a copy of the example (a JSON Pointer with a new value, or with `remove: true`), and the expected error: the schema `keyword` and the `error_path` (a JSON Pointer). The test `packages/content-tools/test/review-schemas.test.ts` checks that each example passes, and that each case fails with an error of its keyword at its path. So a case cannot fail for another reason after a schema change. A new rule of a schema gets a new case.
+2. **Fixtures.** [content/fixtures/review-portal/](../../content/fixtures/review-portal/) has the two valid examples and the folder `invalid/` with one cases file for each schema: `review-set.cases.json` and `review-export.cases.json`. An audio set has its own example and cases file, `audio-review-export.*` (section 13.1), for the same export schema. A case has a `name`, the `changes` that it makes to a copy of the example (a JSON Pointer with a new value, or with `remove: true`), and the expected error: the schema `keyword` and the `error_path` (a JSON Pointer). The test `packages/content-tools/test/review-schemas.test.ts` checks that each example passes, and that each case fails with an error of its keyword at its path. So a case cannot fail for another reason after a schema change. A new rule of a schema gets a new case.
 3. The API tests (beads fx8t.18 and fx8t.21) load the same files. They need a JSON Schema validator for Rust as a dev-dependency, for example the `jsonschema` crate. The bead checks its licence with `cargo deny`. The test of fx8t.18 checks that each example file of [content/fixtures/review-portal/](../../content/fixtures/review-portal/) passes the schema, and that `review load` takes the set example. It reads `invalid/review-set.cases.json`, applies each case to the set example, and checks that the schema and `review load` both refuse the result. So the Rust checks and the schema agree on each case. The Ajv test of rule 2 pins the keyword and the path; the Rust test does not compare them, because each validator reports the errors under `oneOf` and `if` in its own way. The test of fx8t.21 checks each export that it makes against the export schema. The API binary does not read the schema files: the image has `apps/api` only.
-4. A change to a schema file changes the API code and the tools in the same PR. A breaking change makes `version` 2, with new files in `content/schema/review/v2/`.
+4. A change to a schema file changes the API code and the tools in the same PR. A breaking change makes `version` 2, with new files in `content/schema/review/v2/`. One exception: bead OtherTongue-fx8t.34 added the audio set of section 13.1 to the schema and the tools only. Bead OtherTongue-fx8t.32 adds it to the API.
 5. The content checks skip the folders `content/schema/` and `content/fixtures/` (ADR-0008 section 1, rule 5). So `npm run content:validate` does not read these files.
 
 ## 12. Decisions on the open points, and differences from bead text
@@ -1044,7 +1044,7 @@ The other sections of this spec describe text sets only. The beads add:
 
 ### 13.1 Audio sets in the export
 
-This is the contract that bead fx8t.32 implements. Until then, no export holds an audio set. The schema is [review-export.json](../../content/schema/review/v1/review-export.json) (`$defs/audioSet` and `$defs/audioAnswer`). The example is [review-export-audio.example.json](../../content/fixtures/review-portal/review-export-audio.example.json). The file stays `version` 1: each export with text sets only stays valid, and its bytes do not change.
+This is the contract that bead fx8t.32 implements. Until then, no export holds an audio set. The schema is [review-export.json](../../content/schema/review/v1/review-export.json) (`$defs/audioSet` and `$defs/audioAnswer`). The example is [audio-review-export.example.json](../../content/fixtures/review-portal/audio-review-export.example.json). The file stays `version` 1: each export with text sets only stays valid, and its bytes do not change.
 
 1. **Which sets.** `review export create` takes no answer of an open audio set (no `closed_at`). It claims the answers of a closed one as it claims text answers (section 9.4). So an audio set is in one export, unless the admin voids it.
 2. **Set.** A set is an audio set when `batch_number` starts with `A`. It has these fields, each required:
@@ -1087,7 +1087,18 @@ This is the contract that bead fx8t.32 implements. Until then, no export holds a
 
 - A `not_approve` with `fork: true` is written. CHECK THESE lists each forked answer of any kind, because an earlier "not approve" can be behind a later skip.
 - CHECK THESE also lists the rows of a group that has two or more approves that meet the bars. The cells are written, and `--record` makes no approve record for them.
-- **Nothing is written** for a batch, and the report says why, in these cases: the file has a filled cell; git cannot read the batch file of the set; a header line or a row (except the answer cells) differs from it; an answer has another role ID than the `**Reviewer:**` line; an answer names no row of the file; or a row has two answers. The command exits 2 for the whole export if the batch number differs or the file does not parse (also a master with no audio entry).
+- **Nothing is written** for a batch in these cases. The report says why.
+  - The file has a filled cell.
+  - Git cannot read the batch file of the set.
+  - A header line, or a row without its answer cells, differs from the file of the set.
+  - An answer has a role ID that is not the one on the `**Reviewer:**` line.
+  - An answer names no row of the file.
+  - A row has two answers.
+- The command refuses the whole export, with exit code 2, in these cases:
+  - The batch number differs.
+  - The batch file does not parse.
+  - A master has no audio entry, or more than one.
+  - The tool cannot read the audio entries.
 - The tool parses the filled file with the parser of `--record` before it writes. It prints the `--record` command with the record date: the local date of `closed_at` on the computer that runs the tool.
 - The other rules of the command hold as for text sets (`--write` only for the human, no export file in a git work tree, no uncommitted changes).
 

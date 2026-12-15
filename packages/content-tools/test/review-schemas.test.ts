@@ -64,8 +64,8 @@ function apply(doc: unknown, change: Change): void {
 }
 
 describe('review portal schemas', () => {
-  for (const kind of ['review-set', 'review-export', 'review-export-audio']) {
-    const schema = kind === 'review-export-audio' ? 'review-export' : kind;
+  for (const kind of ['review-set', 'review-export', 'audio-review-export']) {
+    const schema = kind === 'audio-review-export' ? 'review-export' : kind;
     const example = read(join(FIXTURES, `${kind}.example.json`));
 
     it(`${kind}.example.json passes`, () => {

@@ -11,8 +11,8 @@ import { makeBundle } from '../src/audio/bundle.ts';
 import { AudioTool, textGroup, type Entry } from '../src/audio/tool.ts';
 import { sha256 } from '../src/hash.ts';
 import {
-  localDate,
   planAudioSet,
+  recordDate,
   type AudioAnswer,
   type AudioExportSet,
   type AudioPlan,
@@ -32,6 +32,7 @@ const schemas = {
 const TEXTS = ['అమ్మ', 'నాన్న', 'అక్క', 'అన్న', 'తాత', 'తాత'];
 const GROUP = 'తాత';
 const CLOSED_AT = '2026-12-16T18:00:00Z';
+const DATE = recordDate(CLOSED_AT);
 
 function world() {
   const repo = tempFolder();
@@ -84,6 +85,7 @@ function world() {
   return { repo, root, bundle, text, groupOf, rows, group, pairs, singles, entry };
 }
 type World = ReturnType<typeof world>;
+type Pair = World['pairs'][number];
 
 const audio = (row_id: string, more: Partial<AudioAnswer> = {}): AudioAnswer => ({
   row_id,
@@ -143,7 +145,7 @@ function planned(w: World, answers: AudioAnswer[], current = w.text, base = w.te
 function record(w: World, plan: AudioPlan): string[] {
   writeFileSync(w.bundle.batchFile, plan.after.join(plan.eol));
   const tool = new AudioTool(w.root, 'te', { recipe: {}, default_preset: '', presets: {} });
-  const out = tool.record(w.bundle.name, localDate(CLOSED_AT));
+  const out = tool.record(w.bundle.name, DATE);
   tool.save();
   return out;
 }
@@ -154,7 +156,7 @@ const reviews = (w: World, rowId: string) =>
 describe('planAudioSet', () => {
   it('fills all four cells of every row, and --record takes the file', () => {
     const w = world();
-    const [p1, p2, p3] = w.pairs as [World['pairs'][0], World['pairs'][0], World['pairs'][0]];
+    const [p1, p2, p3] = w.pairs as [Pair, Pair, Pair];
     const [pick, other] = w.group as [string, string];
     const [single] = w.singles as [string];
     const plan = planned(w, [
@@ -183,7 +185,7 @@ describe('planAudioSet', () => {
     // One record for each pair, one for the group, none for a row with no answer.
     assert.deepEqual(
       reviews(w, p1.id).map((r) => [r.item, r.verdict, r.date]),
-      [[p1.id, 'approve', localDate(CLOSED_AT)]],
+      [[p1.id, 'approve', DATE]],
     );
     assert.deepEqual(
       reviews(w, p2.id).map((r) => r.verdict),
@@ -204,7 +206,7 @@ describe('planAudioSet', () => {
 
   it('writes a forked "not approve", not a forked approve, and lists every fork', () => {
     const w = world();
-    const [p1, p2] = w.pairs as [World['pairs'][0], World['pairs'][0]];
+    const [p1, p2] = w.pairs as [Pair, Pair];
     const [single] = w.singles as [string];
     const plan = planned(w, [
       audio(p1.id, { fork: true }),
@@ -232,6 +234,30 @@ describe('planAudioSet', () => {
     record(w, plan);
     for (const id of w.group) assert.equal(reviews(w, id).length, 0);
     assert.equal(reviews(w, w.singles[0]!).length, 1);
+  });
+
+  it('writes "withdraw" for a not approve on an approve / withdraw row', () => {
+    const w = world();
+    const [single] = w.singles as [string];
+    const { master } = w.rows.find((r) => r.id === single)!;
+    const entry = w.entry(master);
+    writeFileSync(
+      join(w.root, `audio/te/entries/${entry.id.slice(0, 2)}/${entry.id}.json`),
+      JSON.stringify({ ...entry, status: 'approved' }),
+    );
+    const text = w.text
+      .split('\n')
+      .map((l) =>
+        l.startsWith(`| ${single} |`) ? l.replace('approve / reject', 'approve / withdraw') : l,
+      )
+      .join('\n');
+    const plan = planned(w, [no(single)], text, text);
+    assert.deepEqual(plan.fills.get(single), ['-', '-', '-', 'withdraw']);
+    record(w, plan);
+    assert.deepEqual(
+      reviews(w, single).map((r) => r.verdict),
+      ['withdraw'],
+    );
   });
 
   it('writes nothing for a file with a filled cell, a changed row or a wrong answer', () => {
@@ -275,7 +301,7 @@ describe('planAudioSet', () => {
 describe('review:apply command with an audio set', () => {
   it('reads the example audio export', () => {
     const example = readFileSync(
-      join(ROOT, 'content/fixtures/review-portal/review-export-audio.example.json'),
+      join(ROOT, 'content/fixtures/review-portal/audio-review-export.example.json'),
       'utf8',
     );
     assert.ok('data' in readExport(example, schemas));
@@ -302,7 +328,8 @@ describe('review:apply command with an audio set', () => {
       spawnSync(process.execPath, [CLI, file, ...args], {
         cwd: w.repo,
         encoding: 'utf8',
-        env: { ...process.env, CLAUDECODE: '' },
+        // A zone where the close is on the next day, so that a UTC date fails the test.
+        env: { ...process.env, CLAUDECODE: '', TZ: 'Pacific/Auckland' },
       });
 
     const shown = run('--patch');
@@ -310,9 +337,7 @@ describe('review:apply command with an audio set', () => {
     assert.match(shown.stdout, new RegExp(`Rows to fill: ${w.rows.length}`));
     assert.match(
       shown.stdout,
-      new RegExp(
-        `content:audio -- --language te --record ${w.bundle.name} --date ${localDate(CLOSED_AT)}`,
-      ),
+      new RegExp(`content:audio -- --language te --record ${w.bundle.name} --date 2026-12-17`),
     );
     assert.match(shown.stdout, /^\+\| A1-001 \|/m);
     assert.equal(readFileSync(w.bundle.batchFile, 'utf8'), w.text);
@@ -327,6 +352,24 @@ describe('review:apply command with an audio set', () => {
     assert.equal(again.status, 0, again.stderr);
     assert.match(again.stdout, /NOTHING IS WRITTEN.*filled cell/);
     assert.equal(readFileSync(w.bundle.batchFile, 'utf8'), text);
+  });
+
+  it('refuses with no stack trace a master that two entries have', () => {
+    const w = world();
+    const entry = w.entry(w.rows[0]!.master);
+    const copy = join(w.root, `audio/te/entries/${entry.id.slice(0, 2)}/copy.json`);
+    writeFileSync(copy, JSON.stringify(entry));
+    const file = join(tempFolder(), 'export.json');
+    writeFileSync(file, JSON.stringify(exportOf(exportSet(w, [audio(w.singles[0]!)]))));
+    const run = () => spawnSync(process.execPath, [CLI, file], { cwd: w.repo, encoding: 'utf8' });
+    execFileSync('git', ['init', '-q'], { cwd: w.repo });
+    const duplicate = run();
+    assert.equal(duplicate.status, 2, duplicate.stderr);
+    assert.match(duplicate.stderr, /^Refused: .*duplicate master/);
+    writeFileSync(copy, 'not JSON');
+    const broken = run();
+    assert.equal(broken.status, 2, broken.stderr);
+    assert.match(broken.stderr, /^Refused: cannot read the audio entries/);
   });
 
   it('refuses an audio set with no close mark', () => {

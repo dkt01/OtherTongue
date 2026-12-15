@@ -916,7 +916,7 @@ npm run content:audio -- --language te --record <batch-name> --date YYYY-MM-DD
 
 The request modes read `tools/tts/profiles/<language>.json` from the local `origin/main` Git ref. Fetch `origin` to update that ref. The profile has a `recipe` object with the fixed recipe fields, `default_preset` as a string, and a `presets` object keyed by preset ID. Each preset has `speaker` and `description`. The tool supplies `language_id`, `text`, `tts_text`, `seed`, and `voice`. The Telugu profile is `tools/tts/profiles/te.json` ([Audio render](#audio-render)).
 
-`--record` reads the answered file `content/review/<batch-name>.md`. Use the date of the listening session. It prints rows that became negative and commands for holder changes. The shared `content/audio/key-vectors.json` checks key implementations; audio JSON files use the canonical formatting from ADR-0009.
+`--record` reads the answered file `content/review/<batch-name>.md`. Use the date of the listening session. For a portal audio set, use the date of `review set close`. `review:apply` prints the command with that date. `--record` prints rows that became negative and commands for holder changes. The shared `content/audio/key-vectors.json` checks key implementations; audio JSON files use the canonical formatting from ADR-0009.
 
 ### Audio review bundle
 
@@ -966,7 +966,7 @@ It prints a time estimate of 30 seconds for each clip (a guess, not measured) an
 When the speaker answers:
 
 1. Fill the answer cells of the batch file as `private-map.md` says. Fill every row. The human does this (ADR-0008 question H12).
-2. Run `npm run content:audio -- --language te --record <batch name> --date <date of the listening session>`.
+2. Run `npm run content:audio -- --language te --record <batch name> --date <date of the listening session>`. For a portal audio set, run the command that `review:apply` prints. Its date is that of `review set close`.
 3. Commit the batch file and the changed entries in one PR. List each row that the command reports as turned negative, with its clip number and scores.
 
 ### Content pack build
