@@ -18,7 +18,7 @@ Bead OtherTongue-6l7.162.3 links this note from the sign-up screen and shows it 
 - Keep the Markdown structure. Show each list as a list and each item as a list item, also in nested lists. The title "Your data in Alpha 1" is the page heading (h1). Each `###` heading is one level below it (h2). Keep the order of the sections.
 - The note is a notice only. It has no tick box and no terms version. The user does not accept it.
 - **Placeholder.** Fill the placeholder in square brackets before Alpha 1 opens:
-  - `[contact address]`: the server reads it from configuration. It is not in this file or in the release. The page is readable before sign-in, so the address must be available without a session. Today only `OT_REVIEWER_CONTACT_EMAIL` exists, for the review portal. The app shows this text in its place now: "The contact address is not available now. Ask the person who sent you the invite." Bead OtherTongue-6l7.210 adds the address after the human answers open point H1 (bead OtherTongue-5nhv). Alpha 1 must not open in that state.
+  - `[contact address]`: the server reads it from configuration. It is not in this file or in the release. The page is readable before sign-in, so the address must be available without a session. The setting is `OT_CONTACT_EMAIL`, and the public route `GET /api/v1/contact` gives it. The app does not read the route yet. It shows this text in its place now: "The contact address is not available now. Ask the person who sent you the invite." Bead OtherTongue-6l7.210 adds the address to the page. Alpha 1 must not open in that state.
 - The strings are English. A Telugu version needs a native speaker check. Do not machine-translate it.
 - The general privacy policy for all users (gate G6) must include each point of this note.
 
@@ -174,12 +174,12 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
 5. **Copy of your data.** No export exists (bead OtherTongue-0qc, not in the milestone). The admin makes the file by hand from `users`, `invites`, `user_events` and `security_events`. Bead OtherTongue-0qc must include the security log entries (its notes say so).
 6. **Problem reports.** Not built and not specified. The spec is bead OtherTongue-6l7.28, the API is bead OtherTongue-6l7.79, the form is bead OtherTongue-6l7.80 (in the milestone). The screen text uses the fields of bead 6l7.28 (a text, a category, the app version, the screen or lesson ID). The report has free text. The text says "if you send", so it is not false before the feature exists. The spec must keep the promises of this note: no user name or email address in the report, and a warning not to write personal data. If the spec adds a field, it updates this note in the same PR.
 7. **Program log and database log retention.** Both logs rotate by size, not by age (bead OtherTongue-uei.77 for the program log). The text states this. If a bead sets a fixed period, it updates this note and the reviewer notice.
-8. **Contact address on this page.** No learner route gives the contact address (open point H1).
+8. **Contact address on this page.** The app does not show the address yet (bead OtherTongue-6l7.210).
 9. **Off-site backup copy.** The scripts do not make this copy. The operator sets it up with a cloud storage service in the United States ([deploy.md](../deploy.md), "Choose the off-site copy"; bead OtherTongue-9w8y, in the milestone). The screen text about the backup location is true only after that bead is done. So Alpha 1 does not open before it.
 
 ## Open points for the human
 
-1. **H1, contact address for learners.** The page is readable before sign-in. Choose one: reuse the reviewer contact address with a public route, or add a learner contact setting. Bead OtherTongue-6l7.210 builds the chosen way.
+1. **H1, contact address for learners.** Answered: one public contact setting for all users (bead OtherTongue-5nhv). Bead OtherTongue-6l7.211 adds the route, and bead OtherTongue-6l7.210 shows the address on the page.
 2. **H2, answer time.** The reviewer notice says the admin answers within 30 days (reviewer notice, open point 2). This note uses the same 30 days for learners. Confirm it.
 3. **H3, problem report retention.** The text says "until the project deletes them". A fixed period (for example: delete or edit the report text when the issue closes) is a policy choice. Decide it with bead OtherTongue-6l7.28.
 4. **H4, off-site backup location and region.** Decided (human, 2026-12-14, bead OtherTongue-fx8t.41): cloud storage in the US. This note and the reviewer notice say "a cloud storage service in the United States".

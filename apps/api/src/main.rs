@@ -7,7 +7,7 @@ use othertongue_api::auth::cookie::CookieConfig;
 use othertongue_api::auth::invite::ValidDays;
 use othertongue_api::auth::rate_limits::{Clock, RateLimits};
 use othertongue_api::cli::{self, Command, MergeDate};
-use othertongue_api::config::{CommandConfig, Config, reviewer_contact_email_from_env};
+use othertongue_api::config::{CommandConfig, Config, contact_email_from_env};
 use othertongue_api::db;
 use othertongue_api::mail::Mailer;
 use othertongue_api::review::exports::ExportError;
@@ -75,7 +75,7 @@ async fn grant_reviewer(
     rebind: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let config = CommandConfig::from_env()?;
-    let contact = reviewer_contact_email_from_env()?;
+    let contact = contact_email_from_env()?;
     init_logs(config.json_logs, std::io::stderr);
     let pool = db::connect(&config.database_url).await?;
     let message = cli::grant_reviewer(&pool, contact.as_ref(), username, role_id, rebind).await?;
@@ -223,9 +223,9 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
         );
     }
 
-    if config.reviewer_contact_email.is_none() {
+    if config.contact_email.is_none() {
         tracing::warn!(
-            "OT_REVIEWER_CONTACT_EMAIL is not set. The review portal shows no contact address, and reviewer grant refuses to run"
+            "OT_CONTACT_EMAIL is not set. The app and the review portal show no contact address, and reviewer grant refuses to run"
         );
     }
 
@@ -243,7 +243,7 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
         .with_mail(mail)
         .with_min_app_build(config.min_app_build)
         .with_trusted_proxy(config.trusted_proxy)
-        .with_reviewer_contact_email(config.reviewer_contact_email)
+        .with_contact_email(config.contact_email)
         .with_rate_limits(RateLimits::alpha1(), Clock::system());
     othertongue_api::serve(listener, state, shutdown_signal()).await?;
     Ok(())

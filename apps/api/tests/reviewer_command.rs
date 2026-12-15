@@ -19,11 +19,11 @@ fn run_with(pool: &PgPool, args: &[&str], contact: Option<&str>) -> Output {
     command
         .args(args)
         .env_remove("RUST_LOG")
-        .env_remove("OT_REVIEWER_CONTACT_EMAIL")
+        .env_remove("OT_CONTACT_EMAIL")
         .env("OT_LOG_FORMAT", "json")
         .env("OT_DATABASE_URL_FILE", &path);
     if let Some(contact) = contact {
-        command.env("OT_REVIEWER_CONTACT_EMAIL", contact);
+        command.env("OT_CONTACT_EMAIL", contact);
     }
     let output = command.output().unwrap();
     std::fs::remove_file(path).unwrap();
@@ -99,7 +99,7 @@ async fn a_grant_needs_the_contact_address_and_a_revoke_does_not(pool: PgPool) {
     for contact in [None, Some(" "), Some("not-an-address")] {
         let output = run_with(&pool, &grant, contact);
         assert_eq!(output.status.code(), Some(1), "{contact:?}");
-        assert!(stderr(&output).contains("OT_REVIEWER_CONTACT_EMAIL"));
+        assert!(stderr(&output).contains("OT_CONTACT_EMAIL"));
     }
     assert_eq!(count(&pool, "profiles").await, 0);
     assert_eq!(count(&pool, "events").await, 0);

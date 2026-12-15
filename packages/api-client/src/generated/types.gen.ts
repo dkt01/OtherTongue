@@ -79,6 +79,17 @@ export type CommentSaved = {
 };
 
 /**
+ * Response body of `GET /api/v1/contact`.
+ */
+export type Contact = {
+    /**
+     * The address that a person can write to, or null when the server has no
+     * address.
+     */
+    contact_email: string | null;
+};
+
+/**
  * The first usage example of a word.
  */
 export type ContextExample = {
@@ -1245,6 +1256,31 @@ export type SignupResponses = {
 };
 
 export type SignupResponse2 = SignupResponses[keyof SignupResponses];
+
+export type ContactData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/contact';
+};
+
+export type ContactErrors = {
+    /**
+     * `update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old
+     */
+    400: ErrorBody;
+};
+
+export type ContactError = ContactErrors[keyof ContactErrors];
+
+export type ContactResponses = {
+    /**
+     * The contact address
+     */
+    200: Contact;
+};
+
+export type ContactResponse = ContactResponses[keyof ContactResponses];
 
 export type SaveAnswerData = {
     body: AnswerBody;
