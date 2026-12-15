@@ -109,6 +109,7 @@ Rules:
 2. **Trust rests on three items.**
    - An approval binds the master SHA-256 and the rendition SHA-256 (ADR-0009 D3 and section 6, rule 6).
    - The speaker hears bytes that the review bundle (bead OtherTongue-6l7.45) or the review portal (bead OtherTongue-fx8t.31) reads from a store. The bundle or the portal checks the SHA-256 before use.
+     - [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 3, rule 2: the portal checks the SHA-256 at load and at every play.
    - The human merges every PR.
 3. **Screening sorts.** The screening result only orders and filters review work (ADR-0009 section 8). A hand edit of `screening` or of an unreviewed status passes CI. It cannot make a clip ship.
 4. **What a bad upload can do.** A file whose bytes differ from the approved bytes cannot ship. The pack build ships only the bytes that an `approve` record names, and the speaker heard those bytes. An approved file can still hold data that the speaker cannot hear, for example tags, attachments or trailing bytes. The format check (section 2, rule 5) stops such a file.
@@ -118,6 +119,7 @@ Rules:
 
 1. **Host mirror.** The mirror of ADR-0009 section 11.3 runs on the deployment host. It runs as its own non-root user, with write access to the mirror folder only. The human runs it after each merged import PR and each merged restore PR. It has no timer. It pulls every asset of every live `stores/` file on `main` and checks each SHA-256. It checks each name (section 2, rule 3) before it uses it in a path. It holds no GitHub credential. It never deletes a file of an approved entry. Its folder goes into the off-host copy (ADR-0005 section 5).
 2. **Review reads the host copy.** The review portal reads clips from the mirror folder, read-only (bead OtherTongue-fx8t.31). So review of an import starts after its PR merges and the mirror runs.
+   - [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 3 gives the clip route and its checks.
 3. **Restore.** If a release is lost, the human makes a new release with a new tag from the host copy. The human uses steps 2 to 7 of section 3. Step 1 does not apply, because the keys already have entries. In its place, the import tool checks each file against the name, size and SHA-256 in the old `stores/` file, and runs the format check. A PR adds a `stores/` file for the new tag and sets `replaced_by` in the old `stores/` file. The entries do not change, so approvals stay valid. No restore workflow exists.
 4. **Model files.** The model, tokenizer and converted ASR files (ADR-0006 D1, rule 3; ADR-0009 section 11.4) stay on the local machine only, in the model folder of the container. They are never published. The deployment host keeps no copy. So v1 keeps one copy and no backup of these files (C12). Risk R3 covers a loss.
 5. **Takedown.** Only the human takes down audio, and only for abusive or unlawful content. Bead OtherTongue-6l7.174 builds the list, its CI checks and the steps in `docs/operations.md`. Beads OtherTongue-6l7.173 and OtherTongue-6l7.50 add the list to the mirror and the pack build.

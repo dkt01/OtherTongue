@@ -1028,6 +1028,20 @@ The ADR wins over older bead text (ADR-0016, "Follow-up"). `pm` updates these be
 | fx8t.26 | "Saved on phone", "N waiting", "send a correction" | Sending, Sent, Not sent with Retry. A comment after export (section 8). |
 | fx8t.29 | Audit lines for export, get and void | No `get`. The audit events of section 9.1. |
 
+## 13. Audio items
+
+- **Status:** To be completed in bead OtherTongue-fx8t.32. Bead OtherTongue-fx8t.34 completes the export and apply parts.
+- **Decisions:** [ADR-0019](../adr/0019-blind-audio-review-in-the-portal.md).
+
+Until those beads merge, the other sections of this spec describe text sets only. The beads add:
+
+| Part | ADR-0019 | Bead |
+|---|---|---|
+| Set file for an audio batch, the listening order and the load checks | sections 2 and 3 | fx8t.32 |
+| Clip table, answer columns and the down step | section 7 | fx8t.32 |
+| Item fields, the clip route and the answer kind `audio` | sections 2 to 5 | fx8t.32 |
+| Close mark in the export, apply rules and the batch tool rule | sections 5 and 6 | fx8t.34 |
+
 ## Links
 
 - [ADR-0016](../adr/0016-native-speaker-review-portal.md): the portal decision
