@@ -1039,7 +1039,7 @@ Until those beads merge, the other sections of this spec describe text sets only
 |---|---|---|
 | Set file for an audio batch, the listening order and the load checks | sections 2 and 3 | fx8t.32 |
 | Clip table, answer columns and the down step | section 7 | fx8t.32 |
-| Item fields, the clip route, the answer kind `audio` and the queue counts of a group | sections 2 to 5 | fx8t.32 |
+| Item fields, the clip route and the answer kind `audio` | sections 2 to 5 | fx8t.32 |
 | Close mark in the export, apply rules and the batch tool rule | sections 5 and 6 | fx8t.34 |
 
 ## Links

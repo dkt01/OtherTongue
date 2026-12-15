@@ -109,7 +109,7 @@ Rules:
 2. **Trust rests on three items.**
    - An approval binds the master SHA-256 and the rendition SHA-256 (ADR-0009 D3 and section 6, rule 6).
    - The speaker hears bytes that the review bundle (bead OtherTongue-6l7.45) or the review portal (bead OtherTongue-fx8t.31) reads from a store. The bundle or the portal checks the SHA-256 before use.
-   - [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 3, rule 2: the portal checks the SHA-256 at load and at every play.
+     - [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 3, rule 2: the portal checks the SHA-256 at load and at every play.
    - The human merges every PR.
 3. **Screening sorts.** The screening result only orders and filters review work (ADR-0009 section 8). A hand edit of `screening` or of an unreviewed status passes CI. It cannot make a clip ship.
 4. **What a bad upload can do.** A file whose bytes differ from the approved bytes cannot ship. The pack build ships only the bytes that an `approve` record names, and the speaker heard those bytes. An approved file can still hold data that the speaker cannot hear, for example tags, attachments or trailing bytes. The format check (section 2, rule 5) stops such a file.
