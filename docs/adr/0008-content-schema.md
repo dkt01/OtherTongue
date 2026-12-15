@@ -659,6 +659,8 @@ The rules of section 10 stay. In particular:
 
 The review tools refuse a row with `audio` or `vulgar` until epic OtherTongue-kd8s adds their rules.
 
+[ADR-0019](0019-blind-audio-review-in-the-portal.md) section 8 (C8): audio rows stay in audio batch files. The portal loads them as audio sets.
+
 **Rule P3. Choices cell and shown values.** The choices are separated by `;`. The validator trims each choice and collapses runs of spaces. A `Choices` cell is empty for `alt-word` and `open-question`. It has two or more choices for every other value. Choices in one cell are unique after the compare of section 10 (trim, collapse spaces, lower case). Each choice must pass the valid-answer test of batch file rule 4. So `Not sure.`, `?` and `-` are errors. A choice must not start with `other:` or `no:`, and has no `|`.
 
 Each value that a row asks the reviewer to confirm is in its question cells. Examples: the spelling, the meaning or the form. The current value of the record, if the row asks about it, is one of the choices. The validator does not check these two linguist rules. The portal can also show context from the records, but the context is display-only. `covers` never rests on a value that is only in the context (ADR-0016 section 2).
