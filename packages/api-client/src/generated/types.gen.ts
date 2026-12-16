@@ -385,7 +385,8 @@ export type QueueAssignment = {
      */
     skipped: number;
     /**
-     * The `#` heading of the batch file.
+     * The `#` heading of the batch file. For an audio set, a title of the
+     * portal.
      */
     title: string;
 };
@@ -1400,7 +1401,7 @@ export type SaveAnswerErrors = {
      */
     415: ErrorBody;
     /**
-     * `invalid_body`: a field is missing or has the wrong type, or the kind does not take it. Or `invalid_text`: a text breaks a rule. Or `invalid_choice`: the answer does not fit the choices of the item
+     * `invalid_body`: a field is missing or has the wrong type, or the kind does not take it. Or `invalid_text`: a text breaks a rule. Or `invalid_choice`: the answer does not fit the choices of the item, or the kind does not fit a text item or a clip
      */
     422: ErrorBody;
     /**
@@ -1467,7 +1468,7 @@ export type ReviewItemsError = ReviewItemsErrors[keyof ReviewItemsErrors];
 
 export type ReviewItemsResponses = {
     /**
-     * All items of the assignment, in position order
+     * All items of the assignment, in position order. For an audio set, the clips are in `audio`
      */
     200: ReviewItems;
 };
@@ -1527,7 +1528,7 @@ export type ReviewClipResponses = {
     /**
      * The clip
      */
-    200: Array<number>;
+    200: Blob | File;
 };
 
 export type ReviewClipResponse = ReviewClipResponses[keyof ReviewClipResponses];
@@ -1562,7 +1563,7 @@ export type SaveCommentErrors = {
      */
     404: ErrorBody;
     /**
-     * `idempotency_conflict`: the key has another body. Or `set_closed`. Or `item_not_exported`. Or `comment_limit`
+     * `idempotency_conflict`: the key has another body. Or `set_closed`. Or `item_not_exported`. Or `comment_limit`: the item takes no more comments, or it is a clip
      */
     409: ErrorBody;
     /**

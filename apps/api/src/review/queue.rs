@@ -25,7 +25,8 @@ pub(crate) struct QueueAssignment {
     #[schema(value_type = String)]
     assignment_id: Uuid,
     batch_number: String,
-    /// The `#` heading of the batch file.
+    /// The `#` heading of the batch file. For an audio set, a title of the
+    /// portal.
     title: String,
     language: String,
     /// The set takes no more answers.

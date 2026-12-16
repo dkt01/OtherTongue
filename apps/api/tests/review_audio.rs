@@ -90,6 +90,14 @@ impl Drop for Fixture {
     }
 }
 
+/// An error body holds no secret either.
+fn assert_blind(fixture: &Fixture, body: &[u8]) {
+    let body = String::from_utf8_lossy(body);
+    for secret in fixture.secrets() {
+        assert!(!body.contains(&secret), "{secret} in {body}");
+    }
+}
+
 async fn assignment(pool: &PgPool, batch_number: &str) -> Uuid {
     sqlx::query_scalar(
         "SELECT s.id FROM review_assignments s JOIN review_sets r ON r.id = s.set_id
@@ -227,6 +235,8 @@ async fn review_load_checks_the_order_of_the_clips(pool: PgPool) {
         (("/clips/0/row_id", json!("A901-003")), "clips[0].row_id"),
         (("/clips/3/group", json!(null)), "clips[4].group"),
         (("/clips/0/group", json!(1)), "clips[0].group"),
+        (("/clips/3/text", json!("a")), "clips[4].text"),
+        (("/clips/5/text", json!("a")), "clips[5].text"),
         (
             (
                 "/clips/6/rendition_sha256",
@@ -253,7 +263,13 @@ async fn review_load_stores_an_audio_set_once(pool: PgPool) {
     assert_eq!(count(&pool, "review_clips").await, 7);
     assert_eq!(count(&pool, "review_assignments").await, 1);
     // Each row of the repeat pair has its own item ID.
-    assert_ne!(speaker.item(1).await, speaker.item(3).await);
+    assert_ne!(speaker.item(1).await, speaker.item(6).await);
+    // The items of a clip hold no row ID as their group.
+    let groups: Vec<String> = sqlx::query_scalar("SELECT DISTINCT group_id FROM review_items")
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(groups, [""]);
 
     // The same bytes change nothing, also when a clip is gone by then.
     std::fs::remove_file(fixture.clip(1).1).unwrap();
@@ -309,7 +325,7 @@ async fn review_load_refuses_a_set_with_a_clip_that_cannot_play(pool: PgPool) {
         }
         let error = fixture.load(&pool).await.unwrap_err();
         assert!(
-            matches!(&error, ReviewCommandError::Sets(SetsError::Clip { row_id, .. }) if row_id == "A900-005"),
+            matches!(&error, ReviewCommandError::Sets(SetsError::Clip { row_id, .. }) if row_id == "A900-007"),
             "{error:?}"
         );
         assert!(!error.to_string().contains(&hex(&bytes)), "{error}");
@@ -426,6 +442,7 @@ async fn the_clip_route_refuses_everyone_but_the_owner(pool: PgPool) {
         assert_eq!(status, StatusCode::NOT_FOUND);
         assert_eq!(error_of(&body), "not_found");
         assert_eq!(headers[header::CACHE_CONTROL], "no-store");
+        assert_blind(&fixture, &body);
     }
     // An item of a text set, and an unknown item.
     for (assignment, item) in [
@@ -440,6 +457,7 @@ async fn the_clip_route_refuses_everyone_but_the_owner(pool: PgPool) {
         let (status, _, body) = get(&app, &clip_uri(assignment, item), Some(cookie)).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
         assert_eq!(error_of(&body), "not_found");
+        assert_blind(&fixture, &body);
     }
 
     let uri = clip_uri(speaker.assignment, item);
@@ -475,6 +493,7 @@ async fn the_clip_route_checks_the_file_at_each_play(pool: PgPool) {
         let (status, _, body) = get(&app, &uri, cookie).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
         assert_eq!(error_of(&body), "clip_unavailable");
+        assert_blind(&fixture, &body);
     }
     std::fs::write(&path, &bytes).unwrap();
     assert_eq!(get(&app, &uri, cookie).await.0, StatusCode::OK);
@@ -489,6 +508,7 @@ async fn the_clip_route_checks_the_file_at_each_play(pool: PgPool) {
     let (status, _, body) = get(&app, &uri, cookie).await;
     assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(error_of(&body), "set_closed");
+    assert_blind(&fixture, &body);
 }
 
 #[sqlx::test]
@@ -513,6 +533,7 @@ async fn the_clip_route_has_a_limit_for_each_reviewer(pool: PgPool) {
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
     assert_eq!(error_of(&body), "rate_limited");
     assert_eq!(headers[header::RETRY_AFTER], "60");
+    assert_blind(&fixture, &body);
     let logged: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM security_events WHERE limit_name = 'review_clips' AND user_id = $1",
     )
@@ -530,6 +551,36 @@ async fn the_clip_route_has_a_limit_for_each_reviewer(pool: PgPool) {
     assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.body);
 
     clock.advance(std::time::Duration::from_secs(60));
+    assert_eq!(get(&app, &uri, cookie).await.0, StatusCode::OK);
+}
+
+#[sqlx::test]
+async fn the_clip_route_has_a_cap_on_reads_at_once(pool: PgPool) {
+    let fixture = Fixture::new();
+    let state = state(&pool).with_audio_dir(Some(fixture.dir.clone()));
+    let limits = state.limits.clone();
+    let app = othertongue_api::app(state);
+    let mut speaker = account(&app, &pool, "lata", "ns-1").await;
+    fixture.load(&pool).await.unwrap();
+    speaker.assignment = assignment(&pool, "A900").await;
+    let uri = clip_uri(speaker.assignment, speaker.item(1).await);
+    let cookie = Some(speaker.cookie.as_str());
+
+    // A read that ends frees its place, also a refused one.
+    for _ in 0..8 {
+        assert_eq!(get(&app, &uri, cookie).await.0, StatusCode::OK);
+        let unknown = clip_uri(speaker.assignment, Uuid::new_v4());
+        assert_eq!(get(&app, &unknown, cookie).await.0, StatusCode::NOT_FOUND);
+    }
+    let mut running: Vec<_> = (0..4)
+        .map(|_| limits.review_clip_slot(speaker.id).unwrap())
+        .collect();
+    let (status, headers, body) = get(&app, &uri, cookie).await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(error_of(&body), "rate_limited");
+    assert_eq!(headers[header::RETRY_AFTER], "1");
+    assert_blind(&fixture, &body);
+    running.pop();
     assert_eq!(get(&app, &uri, cookie).await.0, StatusCode::OK);
 }
 
@@ -622,6 +673,7 @@ async fn an_audio_answer_is_checked_and_its_content_stays_on_the_server(pool: Pg
     // No comment on a clip, also not on an exported one.
     let reply = speaker.comment(&app, 4, 1, "a comment").await;
     assert_error(&reply, StatusCode::CONFLICT, "comment_limit");
+    assert_blind(&fixture, reply.body.to_string().as_bytes());
     speaker.mark(1).await;
     let reply = speaker.comment(&app, 4, 1, "a comment").await;
     assert_error(&reply, StatusCode::CONFLICT, "comment_limit");

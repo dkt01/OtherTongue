@@ -210,6 +210,8 @@ pub async fn load_audio(
         return Ok(SetChange::Unchanged);
     };
     let dir = dir.ok_or(SetsError::NoAudioDir)?;
+    // Inside the transaction on purpose: the load lock is held, so no other
+    // load of this batch runs between the check and the insert.
     check_clip_files(set, dir.to_owned()).await?;
     let user_id = lock_reviewer(&mut tx, &set.reviewer).await?;
 
@@ -242,7 +244,7 @@ pub async fn load_audio(
         let item_id = sqlx::query_scalar!(
             "INSERT INTO review_items (set_id, language_id, row_id, group_id, position,
                  category, heading, instructions, question, choices)
-             VALUES ($1, $2, $3, $3, $4, 'audio', '', '[]', '[]', '{}')
+             VALUES ($1, $2, $3, '', $4, 'audio', '', '[]', '[]', '{}')
              RETURNING id",
             set_id,
             set.language,

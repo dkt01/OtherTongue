@@ -198,7 +198,8 @@ async fn sets_of(
              r.source_path, r.source_sha256, r.source_commit,
              CASE WHEN starts_with(r.batch_number, 'A') THEN
                  to_char(r.closed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
-             END AS closed_at
+             END AS closed_at,
+             starts_with(r.batch_number, 'A') AS "is_audio!"
          FROM review_assignments s JOIN review_sets r ON r.id = s.set_id
          WHERE s.id = ANY($1)
          ORDER BY starts_with(r.batch_number, 'A'), ltrim(r.batch_number, 'A')::integer"#,
@@ -217,9 +218,13 @@ async fn sets_of(
     .collect();
 
     let mut sets: Vec<(Uuid, SetEntry)> = Vec::new();
+    let mut audio: HashSet<Uuid> = HashSet::new();
     let mut reviewers: HashMap<Uuid, (Uuid, String)> = HashMap::new();
     for row in assignments {
         reviewers.insert(row.id, (row.set_id, row.role_id));
+        if row.is_audio {
+            audio.insert(row.set_id);
+        }
         if sets.last().is_none_or(|(id, _)| *id != row.set_id) {
             let entry = SetEntry {
                 batch: row.batch,
@@ -246,12 +251,6 @@ async fn sets_of(
             latest.insert(pair, row);
         }
     }
-
-    let audio: HashSet<Uuid> = sets
-        .iter()
-        .filter(|(_, set)| set.closed_at.is_some())
-        .map(|(id, _)| *id)
-        .collect();
 
     // Keyed by set, position and reviewer, which is the order of the file.
     let mut answer_entries = BTreeMap::new();

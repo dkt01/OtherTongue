@@ -84,6 +84,8 @@ pub struct RateLimits {
     pub review_writes: Rate,
     /// Clips that one reviewer reads. Each read hashes up to 2 MB.
     pub review_clips: Rate,
+    /// Clip reads of one reviewer that run at the same time.
+    pub review_clips_at_once: usize,
 }
 
 impl RateLimits {
@@ -110,6 +112,7 @@ impl RateLimits {
             sign_in_alert: rate(1000, HOUR),
             review_writes: rate(120, MINUTE),
             review_clips: rate(60, MINUTE),
+            review_clips_at_once: 4,
         }
     }
 }
@@ -308,6 +311,8 @@ struct State {
     recovery_sets: HashMap<Uuid, Quota>,
     review_writes: HashMap<Uuid, Window>,
     review_clips: HashMap<Uuid, Window>,
+    /// The clip reads that run now. A user with none has no entry.
+    clips_running: HashMap<Uuid, usize>,
     /// The failed sign-ins of all clients, for the alert.
     failed_sign_ins: Window,
     /// The time of the last alert of each kind.
@@ -478,6 +483,22 @@ impl Limiter {
         }
         window.push(now);
         Ok(())
+    }
+
+    /// Reserve a place for a clip read that `user_id` runs now. The place is
+    /// free again when the slot is dropped.
+    pub fn review_clip_slot(&self, user_id: Uuid) -> Result<ClipSlot, Refused> {
+        let max = self.0.limits.review_clips_at_once;
+        let (mut state, _) = self.lock();
+        let running = state.clips_running.get(&user_id).copied().unwrap_or(0);
+        if running >= max {
+            return Err(refused("review_clips_at_once")(BUSY_WAIT));
+        }
+        state.clips_running.insert(user_id, running + 1);
+        Ok(ClipSlot {
+            limiter: self.clone(),
+            user_id,
+        })
     }
 
     /// Start a sign-in for `name` from `ip`, before the password is verified.
@@ -668,6 +689,24 @@ impl Drop for SignInAttempt {
         if !self.settled {
             self.limiter.settle_sign_in(self, Outcome::Dropped);
         }
+    }
+}
+
+/// The place of one clip read that runs.
+#[must_use]
+#[derive(Debug)]
+pub struct ClipSlot {
+    limiter: Limiter,
+    user_id: Uuid,
+}
+
+impl Drop for ClipSlot {
+    fn drop(&mut self) {
+        let (mut state, _) = self.limiter.lock();
+        update_entry(&mut state.clips_running, self.user_id, |running| {
+            *running = running.saturating_sub(1);
+            *running == 0
+        });
     }
 }
 

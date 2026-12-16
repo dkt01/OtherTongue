@@ -60,6 +60,7 @@ fn the_values_are_those_of_section_6_2() {
     assert_eq!(limits.sign_in_alert, rate(1000, 3600));
     assert_eq!(limits.review_writes, rate(120, 60));
     assert_eq!(limits.review_clips, rate(60, 60));
+    assert_eq!(limits.review_clips_at_once, 4);
     assert_eq!(Limiter::default().limits(), limits);
 }
 
@@ -452,4 +453,22 @@ fn a_refused_request_adds_no_entry() {
         assert!(limiter.sign_up(ip(n)).is_err());
     }
     assert_eq!(limiter.lock().0.sign_up_per_ip.len(), 20);
+}
+
+#[test]
+fn a_user_runs_4_clip_reads_at_once() {
+    let (limiter, _) = server();
+    let mut slots: Vec<ClipSlot> = (0..4)
+        .map(|_| limiter.review_clip_slot(user(1)).unwrap())
+        .collect();
+    assert_eq!(
+        limiter.review_clip_slot(user(1)).err(),
+        Some(refusal("review_clips_at_once", 1))
+    );
+    assert!(limiter.review_clip_slot(user(2)).is_ok());
+    slots.pop();
+    slots.push(limiter.review_clip_slot(user(1)).unwrap());
+    assert!(limiter.review_clip_slot(user(1)).is_err());
+    drop(slots);
+    assert!(limiter.lock().0.clips_running.is_empty());
 }

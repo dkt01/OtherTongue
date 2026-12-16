@@ -32,11 +32,11 @@
       "extension": "webm"
     },
     {
-      "row_id": "A900-006",
+      "row_id": "A900-007",
       "position": 3,
       "group": null,
-      "text": "తాతయ్య",
-      "rendition_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "text": "చెల్లి",
+      "rendition_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
       "extension": "webm"
     },
     {
@@ -56,11 +56,11 @@
       "extension": "webm"
     },
     {
-      "row_id": "A900-007",
+      "row_id": "A900-006",
       "position": 6,
       "group": null,
-      "text": "అమ్మమ్మ",
-      "rendition_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "text": "తాతయ్య",
+      "rendition_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "extension": "webm"
     },
     {

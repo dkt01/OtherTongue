@@ -9,15 +9,18 @@ use std::sync::Arc;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::auth::rate_limits::ClipSlot;
 use crate::error::ApiError;
 use crate::review::clips;
 
 /// The bytes of the clip of an item of an assignment of the user. An assignment
 /// of another user and an item that is no clip of its set are `not_found`.
-/// The file is read and its SHA-256 is checked at each call.
+/// The file is read and its SHA-256 is checked at each call. `slot` is held
+/// until the read ends, also when the client goes away before that.
 pub(crate) async fn clip(
     pool: &PgPool,
     dir: Option<&Arc<Path>>,
+    slot: ClipSlot,
     user_id: Uuid,
     assignment_id: Uuid,
     item_id: Uuid,
@@ -44,11 +47,14 @@ pub(crate) async fn clip(
         return Err(ApiError::ClipUnavailable);
     };
     // The read and the hash block, so they leave the async threads.
-    tokio::task::spawn_blocking(move || clips::read(&dir, &clip.rendition_sha256, &clip.extension))
-        .await
-        .map_err(|err| ApiError::Internal(Box::new(err)))?
-        .map_err(|problem| {
-            tracing::warn!(%user_id, %assignment_id, %item_id, %problem, "clip unavailable");
-            ApiError::ClipUnavailable
-        })
+    tokio::task::spawn_blocking(move || {
+        let _slot = slot;
+        clips::read(&dir, &clip.rendition_sha256, &clip.extension)
+    })
+    .await
+    .map_err(|err| ApiError::Internal(Box::new(err)))?
+    .map_err(|problem| {
+        tracing::warn!(%user_id, %assignment_id, %item_id, %problem, "clip unavailable");
+        ApiError::ClipUnavailable
+    })
 }

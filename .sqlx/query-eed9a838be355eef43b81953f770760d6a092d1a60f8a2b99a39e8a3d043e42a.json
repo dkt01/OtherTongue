@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO review_items (set_id, language_id, row_id, group_id, position,\n                 category, heading, instructions, question, choices)\n             VALUES ($1, $2, $3, $3, $4, 'audio', '', '[]', '[]', '{}')\n             RETURNING id",
+  "query": "INSERT INTO review_items (set_id, language_id, row_id, group_id, position,\n                 category, heading, instructions, question, choices)\n             VALUES ($1, $2, $3, '', $4, 'audio', '', '[]', '[]', '{}')\n             RETURNING id",
   "describe": {
     "columns": [
       {
@@ -27,5 +27,5 @@
       false
     ]
   },
-  "hash": "8ed1c0362ffcf58bf0a225096bea9934e8fe53ed0e9373aaef29e699a8ac18ed"
+  "hash": "eed9a838be355eef43b81953f770760d6a092d1a60f8a2b99a39e8a3d043e42a"
 }

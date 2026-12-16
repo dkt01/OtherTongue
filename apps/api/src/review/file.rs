@@ -20,6 +20,10 @@ pub const MAX_BYTES: usize = 4 * 1024 * 1024;
 const SHORT_TEXT: usize = 300;
 const TEXT: usize = 2000;
 
+/// The most positions that the listening order must keep between the two clips
+/// of a repeat pair (ADR-0019 section 2, rule 1).
+const REPEAT_MIN_GAP: usize = 15;
+
 /// The categories that v1 loads: rule P2 without `audio` and `vulgar`.
 const CATEGORIES: [&str; 11] = [
     "romanization",
@@ -475,7 +479,9 @@ fn clip(node: &Node<'_>, batch_number: &str) -> Result<Clip, FileError> {
 
 /// The rules across the clips of a set: positions 1 to n, unique row IDs, a
 /// group of two or more clips at positions next to each other, and one
-/// rendition at most twice (a repeat pair).
+/// rendition at most twice (a repeat pair). The clips of a group have one text,
+/// and so have the clips of a pair. A pair is `min(15, floor(n / 2))` or more
+/// positions apart.
 fn check_clips(clips: &[Clip]) -> Result<(), FileError> {
     let error = |index: usize, field: &str, problem: &str| FileError {
         field: format!("clips[{index}].{field}"),
@@ -526,7 +532,37 @@ fn check_clips(clips: &[Clip]) -> Result<(), FileError> {
             ));
         }
     }
+    let gap = (clips.len() / 2).min(REPEAT_MIN_GAP);
+    let mut group_texts: HashMap<u32, String> = HashMap::new();
+    let mut first_clips: HashMap<&str, &Clip> = HashMap::new();
+    for (index, clip) in clips.iter().enumerate() {
+        let text = text_of_group(&clip.text);
+        if let Some(group) = clip.group
+            && *group_texts.entry(group).or_insert_with(|| text.clone()) != text
+        {
+            return Err(error(index, "text", "the clips of a group have one text"));
+        }
+        let Some(first) = first_clips.insert(&clip.rendition_sha256, clip) else {
+            continue;
+        };
+        if text_of_group(&first.text) != text {
+            return Err(error(index, "text", "a repeat pair has one text"));
+        }
+        if usize::try_from(first.position.abs_diff(clip.position)).is_ok_and(|apart| apart < gap) {
+            return Err(error(
+                index,
+                "position",
+                "the two clips of a repeat pair are too near each other",
+            ));
+        }
+    }
     Ok(())
+}
+
+/// The text as a text group compares it: with no ZWNJ and no ZWJ (ADR-0009
+/// section 7, audio holders).
+fn text_of_group(text: &str) -> String {
+    text.replace(['\u{200c}', '\u{200d}'], "")
 }
 
 fn item(node: &Node<'_>, batch_number: &str) -> Result<Item, FileError> {
@@ -788,6 +824,39 @@ mod tests {
             example()["items"].as_array().unwrap().len()
         );
         assert_eq!(set.items[0].group, "B900-01");
+    }
+
+    /// A list of `count` clips in order, with the clips at `first` and
+    /// `second` as a repeat pair.
+    fn pair(count: i32, first: i32, second: i32) -> Result<(), String> {
+        let clips: Vec<Clip> = (1..=count)
+            .map(|position| Clip {
+                row_id: format!("A1-{position:03}"),
+                position,
+                group: None,
+                text: "a".to_owned(),
+                rendition_sha256: if position == second {
+                    first.to_string()
+                } else {
+                    position.to_string()
+                },
+                extension: "webm".to_owned(),
+            })
+            .collect();
+        check_clips(&clips).map_err(|error| error.field)
+    }
+
+    #[test]
+    fn a_repeat_pair_is_apart_by_half_of_the_set_and_at_most_15() {
+        assert_eq!(pair(7, 1, 4), Ok(()));
+        assert_eq!(pair(7, 1, 3), Err("clips[2].position".to_owned()));
+        assert_eq!(pair(40, 1, 16), Ok(()));
+        assert_eq!(pair(40, 1, 15), Err("clips[14].position".to_owned()));
+    }
+
+    #[test]
+    fn a_text_of_a_group_does_not_count_the_joiners() {
+        assert_eq!(text_of_group("a\u{200c}b\u{200d}"), "ab");
     }
 
     // Section 3.6: the checks that the schema does not have.

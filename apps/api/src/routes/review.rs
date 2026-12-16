@@ -155,7 +155,9 @@ pub(crate) async fn review_queue(
 
 /// The items of one assignment of the user, with the answers and comments of the user.
 ///
-/// An assignment of another user is `404`, as one that does not exist.
+/// An assignment of another user is `404`, as one that does not exist. An audio
+/// set has an empty `items` and its clips in `audio`, with no answer content and
+/// no comments.
 #[utoipa::path(
     get,
     path = "/api/v1/review/assignments/{assignment_id}/items",
@@ -165,7 +167,7 @@ pub(crate) async fn review_queue(
     ),
     security(("session_cookie" = [])),
     responses(
-        (status = OK, description = "All items of the assignment, in position order", body = ReviewItems),
+        (status = OK, description = "All items of the assignment, in position order. For an audio set, the clips are in `audio`", body = ReviewItems),
         (
             status = BAD_REQUEST,
             description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
@@ -337,6 +339,10 @@ fn saved_status(stored: Stored) -> StatusCode {
 /// set is closed or the item is exported. An exported item takes no new answer,
 /// only a comment.
 ///
+/// An item of an audio set takes the kind `audio`, `not_sure` or `skipped`, and
+/// a text item never takes `audio`. No route gives the content of an audio
+/// answer back.
+///
 /// A reviewer can write 120 times each minute to the review routes.
 #[utoipa::path(
     put,
@@ -363,7 +369,7 @@ fn saved_status(stored: Stored) -> StatusCode {
         (status = CONFLICT, description = "`idempotency_conflict`: the key has another body. Or `set_closed`. Or `item_exported`", body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
-        (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`: a field is missing or has the wrong type, or the kind does not take it. Or `invalid_text`: a text breaks a rule. Or `invalid_choice`: the answer does not fit the choices of the item", body = ErrorBody),
+        (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`: a field is missing or has the wrong type, or the kind does not take it. Or `invalid_text`: a text breaks a rule. Or `invalid_choice`: the answer does not fit the choices of the item, or the kind does not fit a text item or a clip", body = ErrorBody),
         (
             status = TOO_MANY_REQUESTS,
             description = RATE_LIMITED_DESCRIPTION,
@@ -401,11 +407,16 @@ pub(crate) async fn save_answer(
     ))
 }
 
+// The bytes of a clip, as the OpenAPI document shows them.
+#[derive(ToSchema)]
+#[schema(value_type = String, format = Binary)]
+pub(crate) struct ClipBytes(#[allow(dead_code)] Vec<u8>);
+
 /// The clip of an item of an audio set: the exact bytes of its rendition.
 ///
 /// The app loads the clips of the open item into memory and keeps no copy. A
-/// reviewer can read 60 clips each minute. The response has no validator, and
-/// the route takes no range.
+/// reviewer can read 60 clips each minute, and 4 at the same time. The response
+/// has no validator, and the route takes no range.
 #[utoipa::path(
     get,
     path = "/api/v1/review/assignments/{assignment_id}/items/{item_id}/audio",
@@ -416,7 +427,7 @@ pub(crate) async fn save_answer(
     ),
     security(("session_cookie" = [])),
     responses(
-        (status = OK, description = "The clip", body = Vec<u8>, content_type = "audio/webm"),
+        (status = OK, description = "The clip", body = inline(ClipBytes), content_type = "audio/webm"),
         (
             status = BAD_REQUEST,
             description = "`update_required`: the `OT-App-Build` header is missing, malformed, repeated or too old. \
@@ -447,9 +458,12 @@ pub(crate) async fn review_clip(
     let user_id = reviewer.user.user_id;
     let limit = state.limits.review_clip(user_id);
     record_refusal(&state.db, Some(user_id), limit).await?;
+    let slot = state.limits.review_clip_slot(user_id);
+    let slot = record_refusal(&state.db, Some(user_id), slot).await?;
     let bytes = audio::clip(
         &state.db,
         state.audio_dir.as_ref(),
+        slot,
         user_id,
         assignment_id,
         item_id,
@@ -464,7 +478,8 @@ pub(crate) async fn review_clip(
 ///
 /// The app makes the key, a new one for each comment. A repeat with the same key
 /// and the same body is safe: it stores nothing and gets `200`, also after the
-/// set is closed. An item takes 20 comments.
+/// set is closed. An item takes 20 comments, and a clip of an audio set takes
+/// none.
 ///
 /// A reviewer can write 120 times each minute to the review routes.
 #[utoipa::path(
@@ -489,7 +504,7 @@ pub(crate) async fn review_clip(
         (status = UNAUTHORIZED, description = "`unauthenticated`: no valid session", body = ErrorBody),
         (status = FORBIDDEN, description = "`bad_origin`: the `Origin` header is missing, repeated or not the origin of the app. Or `forbidden`: the user does not have the `reviewer` role. Or `terms_required`: the user did not accept the current terms", body = ErrorBody),
         (status = NOT_FOUND, description = "`not_found`: the user has no assignment with this ID, or the item is not in it", body = ErrorBody),
-        (status = CONFLICT, description = "`idempotency_conflict`: the key has another body. Or `set_closed`. Or `item_not_exported`. Or `comment_limit`", body = ErrorBody),
+        (status = CONFLICT, description = "`idempotency_conflict`: the key has another body. Or `set_closed`. Or `item_not_exported`. Or `comment_limit`: the item takes no more comments, or it is a clip", body = ErrorBody),
         (status = PAYLOAD_TOO_LARGE, description = "`payload_too_large`: the body is larger than 16 KiB", body = ErrorBody),
         (status = UNSUPPORTED_MEDIA_TYPE, description = "`unsupported_media_type`: the `Content-Type` is not `application/json`", body = ErrorBody),
         (status = UNPROCESSABLE_ENTITY, description = "`invalid_body`: a field is missing or has the wrong type. Or `invalid_text`: the text breaks a rule", body = ErrorBody),
