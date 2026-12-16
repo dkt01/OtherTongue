@@ -16,6 +16,7 @@ import {
   OVERRIDES,
   REQUESTS,
   STORE,
+  TAKEDOWNS,
   VECTORS,
 } from './shape.ts';
 import type { Shape } from './shape.ts';
@@ -27,6 +28,7 @@ export interface Recipe {
   tts_text: string | null;
   voice: { preset: string };
   seed: number;
+  post: { master: string };
 }
 
 export interface Review {
@@ -44,9 +46,9 @@ export interface Review {
 export interface Entry {
   id: string;
   recipe: Recipe;
-  master: { sha256: string };
-  renditions: { sha256: string }[];
-  rendered: unknown;
+  master: { sha256: string; bytes: number; duration_ms: number; sample_rate: number };
+  renditions: { profile: string; sha256: string; bytes: number }[];
+  rendered: { tool_commit: string };
   screening: { verdict: 'pass' | 'borderline' | 'removed' } | null;
   status: string;
   superseded_by: string | null;
@@ -65,6 +67,20 @@ export interface Placed {
   entry: Entry;
 }
 
+/** One file of a release. */
+export interface Asset {
+  name: string;
+  sha256: string;
+  bytes: number;
+}
+
+export interface Store {
+  tag: string;
+  language_id: string;
+  replaced_by: string | null;
+  assets: Asset[];
+}
+
 export interface Manifest {
   /** The valid entries by key. */
   entries: Map<string, Placed>;
@@ -72,11 +88,14 @@ export interface Manifest {
   broken: Set<string>;
   /** The requests of each language. */
   requests: { file: string; language: string; requests: Request[] }[];
+  takedowns: Map<string, { file: string; hashes: string[] }>;
+  /** The `stores/` files by path. */
+  stores: Map<string, { file: string; store: Store }>;
 }
 
 const ENTRY_PATH = /^audio\/([a-z]{2,3})\/entries\/([a-f0-9]{2})\/([a-f0-9]{64})\.json$/;
 const STORE_PATH = /^audio\/([a-z]{2,3})\/stores\/([a-z0-9-]+)\.json$/;
-const LIST_PATH = /^audio\/([a-z]{2,3})\/(requests|overrides)\.json$/;
+const LIST_PATH = /^audio\/([a-z]{2,3})\/(requests|overrides|takedowns)\.json$/;
 const VECTOR_PATH = 'audio/key-vectors.json';
 
 /** The key in the name of an entry file, or undefined. */
@@ -109,7 +128,7 @@ function shapeOf(path: string): Shape | undefined {
   if (ENTRY_PATH.test(path)) return ENTRY;
   if (STORE_PATH.test(path)) return STORE;
   const list = LIST_PATH.exec(path)?.[2];
-  if (list) return list === 'requests' ? REQUESTS : OVERRIDES;
+  if (list) return list === 'requests' ? REQUESTS : list === 'takedowns' ? TAKEDOWNS : OVERRIDES;
   return undefined;
 }
 
@@ -135,6 +154,10 @@ function checkOrder(path: string, data: unknown): string[] {
     if (new Set(d.overrides.map((o) => o.text)).size !== d.overrides.length)
       return ['at most one override for each text'];
   }
+  if (list === 'takedowns') {
+    const hashes = (data as { takedowns: string[] }).takedowns;
+    if (new Set(hashes).size !== hashes.length) return ['takedowns must not contain duplicates'];
+  }
   if (path === VECTOR_PATH && !isSorted(d.vectors, (a, b) => byCodePoint(a.name, b.name)))
     return ['vectors must be sorted by name'];
   return [];
@@ -159,6 +182,8 @@ function checkPlace(path: string, data: unknown): { field: string; problem: stri
   if (store) {
     same('language_id', (data as { language_id: string }).language_id, store[1]!);
     same('tag', (data as { tag: string }).tag, store[2]!);
+    const assets = (data as { assets: { name: string; sha256: string }[] }).assets;
+    assets.forEach((asset, i) => same(`assets[${i}].name`, asset.name.slice(0, 64), asset.sha256));
   }
   const list = LIST_PATH.exec(path);
   if (list) same('language_id', (data as { language_id: string }).language_id, list[1]!);
@@ -174,7 +199,7 @@ function checkAudioFile(path: string, bytes: Buffer, report: Report): unknown {
   if (!shape) {
     fail(
       '',
-      'unexpected file; allowed: key-vectors.json, <language>/entries/<2 characters>/<key>.json, <language>/stores/<tag>.json, <language>/requests.json, <language>/overrides.json',
+      'unexpected file; allowed: key-vectors.json, <language>/entries/<2 characters>/<key>.json, <language>/stores/<tag>.json, <language>/requests.json, <language>/overrides.json, <language>/takedowns.json',
     );
     return undefined;
   }
@@ -221,7 +246,13 @@ function checkKey(file: string, field: string, key: string, recipe: unknown, rep
 }
 
 export function loadManifest(root: string, report: Report): Manifest {
-  const manifest: Manifest = { entries: new Map(), broken: new Set(), requests: [] };
+  const manifest: Manifest = {
+    entries: new Map(),
+    broken: new Set(),
+    requests: [],
+    takedowns: new Map(),
+    stores: new Map(),
+  };
   for (const path of listAudioFiles(root, report)) {
     const data = checkAudioFile(path, readFileSync(join(root, path)), report);
     const key = entryKeyOf(path);
@@ -244,6 +275,14 @@ export function loadManifest(root: string, report: Report): Manifest {
         requests: Request[];
       };
       manifest.requests.push({ file: path, language, requests });
+    } else if (STORE_PATH.test(path)) {
+      manifest.stores.set(path, { file: path, store: data as Store });
+    } else if (path.endsWith('/takedowns.json')) {
+      const { language_id: language, takedowns: hashes } = data as {
+        language_id: string;
+        takedowns: string[];
+      };
+      manifest.takedowns.set(language, { file: path, hashes });
     }
   }
   return manifest;

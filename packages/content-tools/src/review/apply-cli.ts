@@ -3,8 +3,18 @@
 // --write, and only the human runs that (ADR-0008 Amendment 2, rule P7).
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { sha256 } from '../hash.ts';
 import {
+  entryOfMaster,
+  files as jsonFiles,
+  read as readJson,
+  safePath,
+  textGroup,
+  type Entry,
+} from '../audio/tool.ts';
+import { sha256 } from '../hash.ts';
+import { planAudioSet, recordDate, type AudioExportSet, type AudioPlan } from './apply-audio.ts';
+import {
+  isAudioSet,
   planSet,
   readExport,
   tableCell,
@@ -35,17 +45,24 @@ const isSource = (text: string, hash: string) =>
   sha256(text) === hash || sha256(text.replaceAll('\r\n', '\n')) === hash;
 
 /** The batch file of the set: the text now when it did not change, else from git. */
-function sourceText(root: string, set: ExportSet, current: string): string | null {
+function sourceText(root: string, set: ExportSet | AudioExportSet, current: string): string | null {
   if (isSource(current, set.source.sha256)) return current;
   const bytes = git(root, 'show', `${set.source.commit}:${set.source.path}`);
   return bytes !== null && sha256(bytes) === set.source.sha256 ? bytes.toString('utf8') : null;
 }
 
-interface Planned {
-  set: ExportSet;
-  plan: SetPlan;
-  file: string;
-  warnings: string[];
+type Planned = { file: string; warnings: string[] } & (
+  | { audio: false; set: ExportSet; plan: SetPlan }
+  | { audio: true; set: AudioExportSet; plan: AudioPlan }
+);
+
+/** The text group of the entry of each master, as `--record` finds it. */
+function audioGroups(root: string, language: string): (master: string) => string {
+  const content = join(root, 'content');
+  const dir = join(content, 'audio', language, 'entries');
+  safePath(content, dir);
+  const entries = jsonFiles(dir).map((path) => readJson<Entry>(path));
+  return (master) => textGroup(String(entryOfMaster(entries, master).recipe.text));
 }
 
 function planAll(root: string, data: ReviewExport): Planned[] | { refusal: string } {
@@ -56,8 +73,6 @@ function planAll(root: string, data: ReviewExport): Planned[] | { refusal: strin
       return { refusal: `the batch file ${set.source.path} is not in this checkout` };
     const current = readFileSync(file, 'utf8');
     const base = sourceText(root, set, current);
-    const plan = planSet(set, current, base);
-    if ('refusal' in plan) return plan;
     const warnings: string[] = [];
     if (!isSource(current, set.source.sha256))
       warnings.push(
@@ -67,7 +82,21 @@ function planAll(root: string, data: ReviewExport): Planned[] | { refusal: strin
       warnings.push(
         `git cannot read the batch file of the set (commit ${set.source.commit}). No cell of this batch is filled. Run git fetch, then run again.`,
       );
-    out.push({ set, plan, file, warnings });
+    if (isAudioSet(set)) {
+      let groups;
+      try {
+        groups = audioGroups(root, set.language);
+      } catch (e) {
+        return { refusal: `cannot read the audio entries: ${(e as Error).message}` };
+      }
+      const plan = planAudioSet(set, current, base, groups);
+      if ('refusal' in plan) return plan;
+      out.push({ audio: true, set, plan, file, warnings });
+    } else {
+      const plan = planSet(set, current, base);
+      if ('refusal' in plan) return plan;
+      out.push({ audio: false, set, plan, file, warnings });
+    }
   }
   return out;
 }
@@ -76,18 +105,40 @@ function printList(title: string, items: string[]): void {
   if (items.length > 0) console.log(`\n${title}\n${items.map((i) => `  ${i}`).join('\n')}`);
 }
 
+function printAudio(set: AudioExportSet, plan: AudioPlan): void {
+  if (plan.blocked !== undefined) {
+    console.log(`NOTHING IS WRITTEN for this audio batch: ${plan.blocked}.`);
+    return;
+  }
+  console.log(`Rows to fill: ${plan.fills.size} (correct sounds, natural, wrong sound, verdict)`);
+  for (const [id, cells] of plan.fills) console.log(`  ${id}\t${cells.join(' | ')}`);
+  printList(
+    'CHECK THESE (read them twice):',
+    plan.check.map((c) => `${c.rowId}: ${c.text}`),
+  );
+  printList('Rows with no answer in this export ("-" in each cell):', plan.noAnswer);
+  console.log(
+    `\nWhen the cells are in the file, record them with the date of the review set close:\n  npm run content:audio -- --language ${set.language} --record ${set.batch} --date ${recordDate(set.closed_at)}`,
+  );
+}
+
 function printReport(data: ReviewExport, planned: Planned[]): void {
   console.log(`Export: ${data.export_id} (made ${data.created_at})`);
-  for (const { set, plan, warnings } of planned) {
+  for (const p of planned) {
+    const { set, plan, warnings } = p;
     console.log(`\nBatch: ${set.source.path} (reviewer ${plan.reviewer})`);
     for (const w of warnings) console.log(`WARNING: ${w}`);
-    console.log(`Cells to fill: ${plan.fills.size}`);
-    for (const [id, cell] of plan.fills) console.log(`  ${id}\t${tableCell(cell)}`);
+    if (p.audio) {
+      printAudio(p.set, p.plan);
+      continue;
+    }
+    console.log(`Cells to fill: ${p.plan.fills.size}`);
+    for (const [id, cell] of p.plan.fills) console.log(`  ${id}\t${tableCell(cell)}`);
     printList(
       'CHECK THESE (read them twice):',
-      plan.check.map((c) => `${c.rowId} [${c.reviewer}]: ${tableCell(c.answer)}  [${c.reason}]`),
+      p.plan.check.map((c) => `${c.rowId} [${c.reviewer}]: ${tableCell(c.answer)}  [${c.reason}]`),
     );
-    printList('Open rows with no answer in this export:', plan.noAnswer);
+    printList('Open rows with no answer in this export:', p.plan.noAnswer);
   }
 }
 
@@ -145,15 +196,19 @@ function main(argv: string[]): number {
   if ('refusal' in planned) return refused(planned.refusal);
   printReport(read.data, planned);
 
-  const changes = planned.map((p) => ({
-    ...p,
-    after: fillAnswers(p.plan.batch, p.plan.fills),
-  }));
+  const changes = planned.map((p) => {
+    const lines = p.audio
+      ? { before: p.plan.before, after: p.plan.after, eol: p.plan.eol }
+      : {
+          before: p.plan.batch.lines,
+          after: fillAnswers(p.plan.batch, p.plan.fills),
+          eol: p.plan.batch.eol,
+        };
+    return { ...p, ...lines };
+  });
   if (flags.includes('--patch'))
     for (const c of changes)
-      console.log(
-        `\n${unifiedPatch(c.set.source.path, c.plan.batch.lines, c.after, c.plan.batch.eol)}`,
-      );
+      console.log(`\n${unifiedPatch(c.set.source.path, c.before, c.after, c.eol)}`);
   console.log(
     `\nThe export file holds answer text. Delete it when the answers PR merges, or 90 days after the export if the answers never merge. After the merge, run: docker exec <api container> /usr/local/bin/othertongue-api review export applied ${read.data.export_id} --date <merge date>`,
   );
@@ -166,9 +221,10 @@ function main(argv: string[]): number {
   const filled = changes.filter((c) => c.plan.fills.size > 0);
   if (filled.length === 0) console.log('\nNothing to write.');
   for (const c of filled) {
-    writeFileSync(c.file, c.after.join(c.plan.batch.eol), 'utf8');
+    writeFileSync(c.file, c.after.join(c.eol), 'utf8');
+    const what = c.audio ? 'row(s)' : 'answer(s)';
     console.log(
-      `\nWrote ${c.plan.fills.size} answer(s) into ${c.set.source.path}. Review with git diff.`,
+      `\nWrote ${c.plan.fills.size} ${what} into ${c.set.source.path}. Review with git diff.`,
     );
   }
   return 0;

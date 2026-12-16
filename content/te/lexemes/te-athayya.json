@@ -70,6 +70,7 @@
     }
   ],
   "note": "Batch 1 D2 confirmed the three meanings; the kin rules hold the exact paths. C6: the speaker does not add గారు to this word, but some people do for in-laws. Seed romanization \"Athayya\" has one t; the script has doubled త్త.",
+  "questions": ["B3-33"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -96,5 +97,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "type": "note",
+  "id": "te-note-house-endings",
+  "language": "te",
+  "revision": 1,
+  "text_en": "Telugu adds small endings to a word where English uses \"in\" or \"to\". The word for house, illu, also changes when it takes an ending: intlo means in the house, and intiki means to the house. You will meet these endings again later.",
+  "items": ["te-illu"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Postpositions: in, to, with, from",
+      "supports": ["existence", "form"],
+      "note": "For the two changed forms of the word for house."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  }
+}

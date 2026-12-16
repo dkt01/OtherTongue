@@ -12,6 +12,7 @@
 | Writing style (STE100) | [writing-guide.md](writing-guide.md) |
 | Write a review batch for the portal and email (columns, categories, answer texts, example rows) | [../.claude/skills/content-batch/SKILL.md](../.claude/skills/content-batch/SKILL.md) |
 | Send a review batch to the native speaker by email and read her reply | [review-email.md](review-email.md) |
+| Run a review round through the portal, and the reviewer quick start (not complete) | [review-portal.md](review-portal.md) |
 | Telugu romanization rules (ISO 15919 and casual spellings) | [specs/romanization.md](specs/romanization.md) |
 
 ## For people who run the app
@@ -49,7 +50,7 @@
 | Evidence: is the 1903 edition of Brown's dictionary public domain? (result: proof fails; use the 1852 edition) | [legal/brown-1903-public-domain.md](legal/brown-1903-public-domain.md) |
 | Reviewer notice, contribution terms and privacy note for native speaker reviewers in the review portal (draft, lawyer check open) | [legal/reviewer-notice.md](legal/reviewer-notice.md) |
 | Alpha 1 privacy note for learners: account, progress and sync, problem reports, 18-month deletion, email provider, backups, rights, adults only (draft, lawyer check open) | [legal/alpha-1-privacy-note.md](legal/alpha-1-privacy-note.md) |
-| Native speaker review portal: the `/review` page, answer export, how answers reach the batch files and retention (accepted 2026-12-12) | Decisions: [ADR-0016](adr/0016-native-speaker-review-portal.md). Details: [specs/review-portal.md](specs/review-portal.md). JSON Schemas of the review set and the export: [content/schema/review/v1/](../content/schema/review/v1/), with examples in [content/fixtures/review-portal/](../content/fixtures/review-portal/) |
+| Native speaker review portal: the `/review` page, answer export, how answers reach the batch files and retention (accepted 2026-12-12) | Decisions: [ADR-0016](adr/0016-native-speaker-review-portal.md), and [ADR-0019](adr/0019-blind-audio-review-in-the-portal.md) for blind audio review (proposed). Details: [specs/review-portal.md](specs/review-portal.md). JSON Schemas of the review set and the export: [content/schema/review/v1/](../content/schema/review/v1/), with examples in [content/fixtures/review-portal/](../content/fixtures/review-portal/) |
 | Software factory rules (agents) | [factory.md](factory.md) |
 | Orchestrator rules (main session) | [orchestrator.md](orchestrator.md) |
 | Short rules for reviewer and specialist agents | [review-rules.md](review-rules.md) |

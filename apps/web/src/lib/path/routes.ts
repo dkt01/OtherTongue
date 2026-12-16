@@ -40,6 +40,9 @@ export const isPrivacyPath = (path: string) => path === PRIVACY_PATH || path ===
 /** Marks the history entry of the privacy note that has the sign-up page before it. */
 export const FROM_SIGN_UP = 'otFromSignUp';
 
+/** Dictionary search (docs/specs/dictionary.md section 11.3). */
+export const DICTIONARY_PATH = '/dictionary';
+
 /** The address of the player for one lesson. */
 export const lessonPath = (lessonId: string) => `/lesson/${lessonId}`;
 

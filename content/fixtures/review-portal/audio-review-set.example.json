@@ -1,0 +1,75 @@
+{
+  "format": "othertongue-review-audio-set",
+  "version": 1,
+  "language": "te",
+  "batch": "2026-12-15-audio-batch-900",
+  "batch_number": "A900",
+  "reviewer": "ns-1",
+  "source": {
+    "path": "content/review/2026-12-15-audio-batch-900.md",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000003",
+    "commit": "0000000000000000000000000000000000000004"
+  },
+  "bars": {
+    "correct_sounds": 4,
+    "natural": 3
+  },
+  "clips": [
+    {
+      "row_id": "A900-003",
+      "position": 1,
+      "group": null,
+      "text": "తాతయ్య",
+      "rendition_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "extension": "webm"
+    },
+    {
+      "row_id": "A900-001",
+      "position": 2,
+      "group": null,
+      "text": "అమ్మమ్మ",
+      "rendition_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "extension": "webm"
+    },
+    {
+      "row_id": "A900-007",
+      "position": 3,
+      "group": null,
+      "text": "చెల్లి",
+      "rendition_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "extension": "webm"
+    },
+    {
+      "row_id": "A900-004",
+      "position": 4,
+      "group": 1,
+      "text": "అన్నయ్య",
+      "rendition_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "extension": "webm"
+    },
+    {
+      "row_id": "A900-002",
+      "position": 5,
+      "group": 1,
+      "text": "అన్నయ్య",
+      "rendition_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "extension": "webm"
+    },
+    {
+      "row_id": "A900-006",
+      "position": 6,
+      "group": null,
+      "text": "తాతయ్య",
+      "rendition_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "extension": "webm"
+    },
+    {
+      "row_id": "A900-005",
+      "position": 7,
+      "group": null,
+      "text": "చెల్లి",
+      "rendition_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "extension": "webm"
+    }
+  ]
+}

@@ -5,7 +5,7 @@
  */
 import { shuffle } from '../lesson/random';
 import type {
-  AnswerKind,
+  AnswerBody,
   ContextRecord,
   ContextRegister,
   QuestionCell,
@@ -138,7 +138,7 @@ export const isSupported = (card: Card) => card.items.every((item) => controlOf(
 
 /** What the reviewer said about a part, or null. */
 export interface Given {
-  kind: AnswerKind;
+  kind: AnswerBody['kind'];
   choice: string | null;
   text: string | null;
 }

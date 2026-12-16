@@ -33,6 +33,9 @@ export function hasTelugu(s: string): boolean {
   return false;
 }
 
+/** Script membership for language-neutral search. */
+export const hasNativeScript = hasTelugu;
+
 /** The forbidden invisible characters found in `s`, each named once, in order of first use. */
 export function findForbidden(s: string): string[] {
   const out: string[] = [];
@@ -86,6 +89,14 @@ export function normalizeLatin(s: string): string {
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[\s\-'\u2019]/g, '');
+}
+
+/** Loose key for dictionary search only. Quiz answers use normalizeLatin instead. */
+export function searchKey(s: string): string {
+  return normalizeLatin(s)
+    .replace(/w/g, 'v')
+    .replace(/([bcdgjkpst])h+/g, '$1')
+    .replace(/([a-z])\1+/g, '$1');
 }
 
 /** Casual romanization: lower-case ASCII letters, space, hyphen and apostrophe only (section 12, rule 6). */

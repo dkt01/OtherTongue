@@ -2,13 +2,15 @@
  * The fixed form of the JSON files under `content/audio/` (ADR-0009 section 3, rules 3 and 4):
  * the fields, their types and their key order, and the order of the sorted lists.
  */
+import { GIT_ID } from './hash.ts';
+
 export type Shape =
   | { type: 'string'; pattern?: RegExp; nullable?: boolean }
   | { type: 'int'; min?: number; max?: number; nullable?: boolean }
   | { type: 'bool'; nullable?: boolean }
   /** The key order of `fields` is the key order of the file. */
   | { type: 'object'; fields: Record<string, Shape>; optional?: string[]; nullable?: boolean }
-  | { type: 'list'; of: Shape; nullable?: boolean }
+  | { type: 'list'; of: Shape; max?: number; nullable?: boolean }
   /** An object with no fixed keys. Its keys are sorted. */
   | { type: 'map'; nullable?: boolean };
 
@@ -48,6 +50,21 @@ export const STATUSES = [
 ];
 
 const model = obj({ repo: str, revision: str });
+const matching = (pattern: RegExp): Shape => ({ type: 'string', pattern });
+/** A screening result names its ASR model: a Hugging Face repository and commit. */
+const asr = obj({
+  repo: matching(/^[\w.-]{1,96}\/[\w.-]{1,96}$/),
+  revision: matching(GIT_ID),
+});
+/** The flags of `tools/tts/screening.py`. */
+const FLAGS = [
+  'duration-ratio',
+  'encode-check-failed',
+  'long-trailing-silence',
+  'low-peak',
+  'near-silent',
+  'very-short',
+];
 
 export const RECIPE: Shape = obj({
   key_version: int,
@@ -87,18 +104,22 @@ export const ENTRY: Shape = obj({
   master: obj({ sha256: hex, bytes: int, duration_ms: int, sample_rate: int }),
   renditions: list(obj({ profile: str, sha256: hex, bytes: int })),
   rendered: obj({
-    date: str,
-    workflow_commit: str,
-    run_id: str,
-    toolchain: obj({ ffmpeg: str, arch: str }),
+    date: matching(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/),
+    tool_commit: matching(GIT_ID),
+    image_digest: matching(/^sha256:[a-f0-9]{64}$/),
+    toolchain: obj({
+      ffmpeg: matching(/^[\w.+~-]{1,32}$/),
+      arch: matching(/^\w{1,16}$/),
+    }),
   }),
   screening: {
     ...(obj({
-      profile: str,
-      asr: model,
-      transcript: str,
-      cer: str,
-      flags: list(str),
+      profile: matching(/^[a-z0-9-]{1,32}$/),
+      asr,
+      // What the ASR model heard: no control character, and a bounded length.
+      transcript: matching(/^(?:[^\p{Cc}]|[\t\n]){0,2000}$/u),
+      cer: matching(/^[0-9]{1,4}\.[0-9]{2}$/),
+      flags: { type: 'list', of: oneOf(...FLAGS), max: FLAGS.length },
       verdict: oneOf('pass', 'borderline', 'removed'),
     }) as Extract<Shape, { type: 'object' }>),
     nullable: true,
@@ -113,10 +134,11 @@ export const STORE: Shape = obj({
   language_id: language,
   replaced_by: { type: 'string', pattern: TAG, nullable: true },
   assets: list(
-    obj({ name: str, sha256: hex, bytes: int, subject_sha256s: list(hex), predicate_type: str }, [
-      'subject_sha256s',
-      'predicate_type',
-    ]),
+    obj({
+      name: { type: 'string', pattern: /^[a-f0-9]{64}\.(flac|webm)$/ },
+      sha256: hex,
+      bytes: int,
+    }),
   ),
 });
 
@@ -126,6 +148,8 @@ export const REQUESTS: Shape = obj({
     obj({ text: str, tts_text: { type: 'string', nullable: true }, seed, preset: str }),
   ),
 });
+
+export const TAKEDOWNS: Shape = obj({ language_id: language, takedowns: list(hex) });
 
 export const OVERRIDES: Shape = obj({
   language_id: language,
@@ -214,6 +238,7 @@ export function checkShape(value: unknown, shape: Shape, path = ''): ShapeProble
       return isObject(value) ? checkMap(value, path) : bad('must be an object');
     case 'list': {
       if (!Array.isArray(value)) return bad('must be a list');
+      if (value.length > (shape.max ?? Infinity)) return bad('the list is too long');
       const items = value.flatMap((v, i) => checkShape(v, shape.of, `${path}[${i}]`));
       const strings = shape.of.type === 'string' && items.length === 0;
       return strings && !isSorted(value as string[], byCodePoint)

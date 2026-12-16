@@ -7,7 +7,7 @@ use othertongue_api::auth::cookie::CookieConfig;
 use othertongue_api::auth::invite::ValidDays;
 use othertongue_api::auth::rate_limits::{Clock, RateLimits};
 use othertongue_api::cli::{self, Command, MergeDate};
-use othertongue_api::config::{CommandConfig, Config, contact_email_from_env};
+use othertongue_api::config::{CommandConfig, Config, audio_dir_from_env, contact_email_from_env};
 use othertongue_api::db;
 use othertongue_api::mail::Mailer;
 use othertongue_api::review::exports::ExportError;
@@ -101,7 +101,9 @@ async fn load_review_set() -> Result<(), Box<dyn std::error::Error>> {
     let config = CommandConfig::from_env()?;
     init_logs(config.json_logs, std::io::stderr);
     let pool = db::connect(&config.database_url).await?;
-    let message = cli::load_review_set(&pool, std::io::stdin().lock()).await?;
+    let audio_dir = audio_dir_from_env();
+    let message =
+        cli::load_review_set(&pool, std::io::stdin().lock(), audio_dir.as_deref()).await?;
     pool.close().await;
     eprintln!("{message}");
     Ok(())
@@ -244,6 +246,7 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
         .with_min_app_build(config.min_app_build)
         .with_trusted_proxy(config.trusted_proxy)
         .with_contact_email(config.contact_email)
+        .with_audio_dir(config.audio_dir)
         .with_rate_limits(RateLimits::alpha1(), Clock::system());
     othertongue_api::serve(listener, state, shutdown_signal()).await?;
     Ok(())

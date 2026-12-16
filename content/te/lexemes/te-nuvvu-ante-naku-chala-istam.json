@@ -37,11 +37,7 @@
       "note": "Seed spelling: nuvvu ante naku chala istam."
     }
   ],
-  "questions": [
-    "pending-te-nuvvu-ante-gloss",
-    "pending-te-ishtam-spelling",
-    "pending-te-nuvvu-register"
-  ],
+  "questions": ["pending-te-nuvvu-ante-gloss", "pending-te-nuvvu-register", "B3-07"],
   "note": "Batch 1 C7: the speaker called it \"Romantic\". The English \"like\" may be too weak (perhaps \"I love you\"). The question about istam or ishtam got no answer. Register is neutral because C7 was about tone, not register. Guess, not checked: colloquial, because నువ్వు is the plain, close-friend or intimate level. The register stays neutral until the speaker answers (pending-te-nuvvu-register).",
   "verification": {
     "state": "draft",
@@ -68,5 +64,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

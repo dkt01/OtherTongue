@@ -61,9 +61,16 @@ export async function capture(
       await openHome(page);
       await expect(page.getByRole('link', { name: 'Start lesson 1' })).toBeVisible();
       if (route !== '/') await page.goto(route);
-      // An error screen has no such button, so it fails here.
-      const button = route === '/settings' ? 'Sign out' : 'Romanization';
-      await expect(page.getByRole('button', { name: button })).toBeVisible();
+      // An error screen has no such control, so it fails here.
+      const ready =
+        route === '/dictionary'
+          ? page.getByRole('searchbox', { name: 'Search words' })
+          : route.startsWith('/dictionary/')
+            ? page.locator('h1.headword')
+            : page.getByRole('button', {
+                name: route === '/settings' ? 'Sign out' : 'Romanization',
+              });
+      await expect(ready).toBeVisible();
     }
     await page.waitForLoadState('networkidle');
     await page.evaluate(async () => void (await document.fonts.ready));

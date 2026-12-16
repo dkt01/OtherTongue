@@ -261,7 +261,7 @@ the installed workspace dependencies.
 | `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
 | `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead), the dispatch line of `scripts/doctor.mjs` and the [CI change filter](#jobs-that-a-pull-request-skips) and the [keyboard playground check](#keyboard-playground) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests and the CI change filter tests need `sh` (Git Bash on Windows). The CI change filter tests also need `git`. CI runs it inside `npm test`. |
 | `npm run test:api-contract` | Runs the fixture tests of the [API contract check](#api-contract-check) (`node --test`). Needs `oasdiff` on `PATH`. `npm test` does not run it. CI runs it on pull requests. |
-| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the `/review` tests and the color choice tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
+| `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the dictionary tests, the `/review` tests and the color choice tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
 | `npm run test:e2e:api` | Playwright end-to-end tests against the real API (`apps/web/e2e/api/`). They need PostgreSQL, Mailpit and Cargo. CI runs them in `End-to-end real API`. See [Tests against the real API](#tests-against-the-real-api). |
 | `npm run screenshots -w apps/web -- --bead <id> --route <path>` | Takes the screenshots of a UI change for its pull request. It is not a test, and CI does not run it. See [PR screenshots](#pr-screenshots). |
 | `npm run build:voice-check -w apps/web` | Builds the [device voice check page](../apps/web/voice-check/README.md) into `apps/web/voice-check/dist/`. `npm run build` does not build it. `npm run test:e2e` and the workflow `Publish voice check page` do. |
@@ -272,16 +272,17 @@ the installed workspace dependencies.
 | `npm run build -w apps/web`, then `docker build --platform linux/amd64 -f infra/caddy/Dockerfile -t ot-compose-caddy-test:local .`, then `sh infra/compose-test.sh` | Tests Compose configuration and runs the stack with disposable networks, secrets and volumes. It also builds the API image. It checks `/api/health` through Caddy, the response headers and the `Origin` check through Caddy, that no service has a host port, the networks of each service, the mail settings with mail off and on, that the minimum app build (`OT_MIN_APP_BUILD`) reaches the API and refuses an older build, the database role, and the client address that reaches the API. If that tag is already in use, build the Caddy image with another tag and set `CADDY_TEST_IMAGE` to that tag. You can set `API_BUILD_CACHE` (a local build cache folder) and `APP_OPT_LEVEL` for the API image build, as CI does ([API image build cache](#api-image-build-cache)). Needs Docker and a POSIX shell. CI runs it in `Caddy image (amd64)`. |
 | `npm run review:email -- <batch file> [--max-minutes 30] [--out <folder>] [--force]` | Makes plain-text emails (and an HTML copy of each) and a map file (number to row ID) from the open rows of a review batch. Output goes to the git-ignored folder `review-email-out/`. Not part of CI. See [review-email.md](review-email.md). |
 | `npm run review:parse -- <batch file> <reply.txt> [--map <map.json>] [--patch] [--write] [--force]` | Reads a pasted reply with the map and prints the proposed answers. It changes the batch file only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). Not part of CI. See [review-email.md](review-email.md). |
-| `npm run review:set -- <batch file>` | Makes the review set JSON of the review portal ([portal spec](specs/review-portal.md) section 3). It reads the open rows of a committed batch file and the records that name them. It writes `review-email-out/<batch>-set.json` (git ignores that folder) for `review load`. It exits 2 and writes nothing in the cases of spec section 3.5, for example uncommitted changes, an audio batch or no open row. A warning goes to standard error. Needs `git`. Not part of CI. |
-| `npm run review:apply -- <export file> [--patch] [--write]` | Reads an export of the review portal ([portal spec](specs/review-portal.md) section 4) and the batch files that it names, and prints the proposed answers. It changes the batch files only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). It exits 2 for an export file in a git work tree. Needs `git`. Not part of CI. See [review-email.md](review-email.md#answers-from-the-portal). |
+| `npm run review:set -- <batch file>` | Makes the review set JSON of the review portal ([portal spec](specs/review-portal.md) section 3). It reads the open rows of a committed batch file and the records that name them. For an audio batch (`**Batch:** A<n>`), for example `npm run review:set -- content/review/<date>-audio-batch-<n>.md`, it makes the audio set ([portal spec](specs/review-portal.md#134-the-audio-set-file) section 13.4) from the audio entries. Each run gives a new random order. It writes `review-email-out/<batch>-set.json` (git ignores that folder) for `review load`. It exits 2 and writes nothing in the cases of spec section 3.5, for example uncommitted changes, vulgar audio or no open row. A warning goes to standard error. Needs `git`. Not part of CI. |
+| `npm run review:apply -- <export file> [--patch] [--write]` | Reads an export of the review portal ([portal spec](specs/review-portal.md) section 4) and the batch files that it names, and prints the proposed answers. For an audio set it fills all four answer cells of every row ([portal spec](specs/review-portal.md#132-apply) section 13.2). It changes the batch files only with `--write`. Only the human runs it with `--write` (it refuses when `CLAUDECODE` is set). It exits 2 for an export file in a git work tree. Needs `git`. Not part of CI. See [review-email.md](review-email.md#answers-from-the-portal). |
 | `npm run build` | Production builds: `apps/web/dist/` and `apps/site/dist/`. The web build first builds the content packs. |
 | `npm run content:pack [-- --root <content folder>] [--out <folder>] [--mode strict\|alpha] [--previous-manifest <file>]... [--new-pack <pack id>]... [--after-g3] [--override-lesson <id>] [--bump [--register] [--advance] \| --dev]` | Builds the content packs or prepares their version and ID records. The web `dev` and `build` scripts run it. See [Content pack build](#content-pack-build) and [Pack mode and release check](#pack-mode-and-release-check). |
 | `node packages/content-tools/src/pack/check-base-cli.ts <base commit>` | Compares `content/pack-version.json` with the file at the base commit. Run it from the repository root. It exits 1 if a pack entry is removed, a version goes down, a hash changes with no higher version, or a new shipped ID names a version that is not the current version of its pack. It exits 2 if the argument is missing, is not one value, or starts with `-`. It also exits 2 if it cannot read the base. CI runs it in `Content (schema, validate)`. See [Pack version](#pack-version). |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
 | `npm run tts -- <download\|convert\|plan\|render\|screen-only\|add-rendition> ...` | Renders and screens audio on a local machine. See [Audio render](#audio-render). |
+| `npm run content:audio-import -- <check\|compare\|published\|apply\|restore> ...` | Checks a render output and puts it in the repository. Not part of CI. See [Audio import](#audio-import). |
 | `python3 -m unittest discover -s tools/tts` | Unit tests of the render logic ([Audio render](#audio-render)). Python 3.11 or later, standard library only. CI runs them in `Content (schema, validate)`. |
 | `npm run content:audio-bundle -- --language <id> --store <folder> <key>...` | Makes an audio review batch, the listening list for the speaker and the private map. Not part of CI. See [Audio review bundle](#audio-review-bundle). |
-| `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. It also checks the JS and CSS of `/review` (`review-<hash>.js` and `.css`) against one shared budget, and fails if the precache holds one of them. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
+| `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. It also checks the JS and CSS of `/review` (`review-<hash>.js` and `.css`) against one shared budget, and fails if the precache holds one of them. It checks the two lazy chunks of the dictionary ([dictionary.md](specs/dictionary.md) section 9): the module (index, search and Telugu rules, 7 KiB) and the screens (8 KiB). It fails if the initial load holds the module. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
 | `node scripts/check-playground-absent.mjs [dist] [--expect-present]` | Fails if the web build contains the [keyboard playground](#keyboard-playground) (it looks for the marker text of `Playground.svelte` in every `.js`, `.css`, `.html`, `.map`, `.json` and `.webmanifest` file of `apps/web/dist`). `--expect-present` is the opposite check, for a build made with `VITE_PLAYGROUND=true`. Run after `npm run build`. CI runs it. `npm run test:scripts` tests it. |
 | `node scripts/check-icons.mjs` | Fails if the manifest lacks a 192, a 512 or a maskable PNG icon, if a listed file is missing or has the wrong size, or if `index.html` has no touch icon. Run after `npm run build`. |
 | `node scripts/check-font-glyphs.mjs` | Fails if the Telugu font subset has no glyph for U+25CC (dotted circle), U+200C (ZWNJ) or U+200D (ZWJ). It reads the character map of the WOFF2 file, so it needs no build. The keyboard needs these characters ([keyboard spec](specs/keyboard.md), KB-9). |
@@ -364,6 +365,7 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | `new-codes.spec.ts` | The screen that makes a new set of [recovery codes](specs/auth.md#56-recovery-codes), with a pretend API. It checks that the codes show once. It checks the error messages, the text for a lost answer and the case with no network. It checks that only one request goes at a time. It checks a request that runs after the learner left the form: the leave warning, the busy form on return, a failure on return, and the page after the codes. It checks a sign-out during a request and a new sign-in after an ended session. It checks keyboard-only use, `lang="te"`, axe in both themes and 320 px with 200% text. It runs in Chromium and in Firefox. Firefox skips the keyboard order test. |
 | `email.spec.ts` | The screen that adds or changes the email address and the `/verify-email` page ([auth spec sections 5.8](specs/auth.md#58-post-apiv1authemail) and [5.9](specs/auth.md#59-post-apiv1authemailverify)) with a pretend API. It checks that the token leaves the address before it is sent, that the token is sent once, the error messages, a new sign-in after an ended session, no network, keyboard-only use, `lang="te"`, the end of the deletion notice, axe in both themes and 320 px with 200% text. It runs in Chromium and in Firefox. Firefox skips the keyboard order test. |
 | `path.spec.ts` | The home screen, on a phone and a wide viewport, with a test course from the real pack installer (`e2e/lib/course.ts`): the next lesson from progress, also with no network; the script path and its letter tiles; the helper switches; due reviews, also with a voice list that never arrives; the loading, empty, error and no "Next" states; axe in both themes; and reflow with large text. |
+| `dictionary.spec.ts` | [Dictionary search](specs/dictionary.md): a Telugu, a romanized and an English query with no network; the entry page and "Back"; the focus from the masthead search link; keyboard-only use on both layouts; no akshara; the messages; no pack; axe in both themes. It runs in Chromium and Firefox. |
 | `path-focus.spec.ts` | The focus rules and keyboard-only use of the home screen ([design](../design/OtherTongue-6l7.32/README.md#focus-order-for-builders)), on both layouts. It runs in Chromium and in Firefox (Playwright project `firefox`). |
 | `style.spec.ts` | The [overall style and navigation](../design/OtherTongue-uei.42/README.md). On both layouts, it checks the masthead and "Skip to content". In forced colors, only the current tab and the chosen lesson row show a bar. Also in forced colors, a line separates the 2 lesson panes, and the progress bar has a border. The viewport allows pinch zoom. At 320 px with 200% text, a long word and a long phrase stay inside their box. Wide words in the home word list stay on one line. The reading version with 3 words does not scroll sideways. At 320 px, a long word of the reading version stays inside its box. A word that is too long for 20 px text scrolls inside its box. The large word grows again when the window gets wider. |
 | `theme.spec.ts` | The "Colors" choice in Settings ([design](../design/OtherTongue-uei.42/README.md)): System, Light and Dark, also against the device colors; the choice after a reload, with no network and after sign-out; the colors before the app code runs; keyboard-only use; axe; and 320 px with 200% text. It runs in Chromium and in Firefox. Firefox skips the no-network test, which also covers sign-out. |
@@ -574,7 +576,7 @@ If the test fails, read the `TTI run` lines in the log. Reduce the work at start
 
 `npm run content:validate [-- [--root <content folder>] [--base <git ref>]]` runs the checks of [ADR-0008](adr/0008-content-schema.md) section 14. The default folder is `content/`. The Telugu text rules come from `@othertongue/lang-te/text` (`packages/lang-te`).
 
-Status against the check table of ADR-0008 section 14: checks 1 to 9, 11 and 12 run. Check 9 is in [Rules against a base commit](#rules-against-a-base-commit), [Question IDs](#question-ids) and [Verification report](#verification-report). Check 13 runs in part: the [audio rules](#audio-rules) run, except the stores files and the provenance. Check 10 is not done yet (see the end of this section).
+Status against the check table of ADR-0008 section 14: checks 1 to 9, 11 and 12 run. Check 9 is in [Rules against a base commit](#rules-against-a-base-commit), [Question IDs](#question-ids) and [Verification report](#verification-report). Check 13 runs in part: the [audio rules](#audio-rules) run. The provenance rule dropped (ADR-0017). Check 10 is not done yet (see the end of this section).
 
 Checks on each file (JSON Schema and layout):
 
@@ -871,9 +873,9 @@ The validator reads `content/audio/` and the audio batch files (`**Batch:** A<n>
 
 | Rule | What is an error |
 |---|---|
-| 4.8.1, 4.8.2 | A key in `audio` has no entry. Or the entry has another `script` (byte for byte), `tts_text` or language than its holder. The `stores/` part of 4.8.1 waits for rule 4.8.8. |
+| 4.8.1, 4.8.2 | A key in `audio` has no entry. Or the entry has another `script` (byte for byte), `tts_text` or language than its holder. Or a file of an entry is in no live `stores/` file, and is not taken down. |
 | 4.8.3 | An entry `id` or a `key-vectors.json` `expected_id` is not the hash of its recipe. |
-| 4.8.4 | A file under `content/audio/` is not in the canonical form (`JSON.stringify(value, null, 2)` and one line feed). Or it has a wrong key order, an unsorted list, an unknown field, a string that is not NFC or a number with a fraction. Or it is a file that the layout does not name. |
+| 4.8.4 | A file under `content/audio/` is not in the canonical form (`JSON.stringify(value, null, 2)` and one line feed). Or it has a wrong key order, an unsorted list, an unknown field, a string that is not NFC or a number with a fraction. Or it is a file that the layout does not name. Or a field that the render writes (`rendered`, `screening`) has a wrong form or is too long. |
 | 4.8.5, 4.8.13, section 6 rules 4 to 6 | The status does not follow the review records and the screening verdict. Or a record breaks the order, the fields, the bars of its batch or the master and rendition hashes of its entry. |
 | 4.8.6 | Content refers to a `superseded` or `withdrawn` entry. Or a request in `requests.json` matches a `rejected`, `superseded` or `withdrawn` recipe. Or an item takes the key of a `rejected` entry that the base did not hold (needs `--base`). |
 | 4.8.7 | A file with an audio extension (`.opus`, `.ogg`, `.oga`, `.flac`, `.wav`, `.mp3`, `.m4a`, `.mp4`, `.aac`, `.webm`) is outside `spikes/`. It reads `git ls-files` (tracked files, and untracked files that git does not ignore). The pre-commit hook also runs when such a file changes. |
@@ -886,6 +888,8 @@ The validator reads `content/audio/` and the audio batch files (`**Batch:** A<n>
 | 4.8.17 | `superseded_by` does not name an entry of the same text group with an `approve` record. |
 | 4.8.19 | An audio batch breaks the header, the table, the pair floor, the pair and set rows, or the open-row rules. Or its reviewer is not a native-speaker role of the language. |
 | 4.8.20 | A batch file of the base is deleted, gets a row, or changes a cell that is not an empty answer cell. Or a new batch file has other values than the bars 4 and 3, the pair floor 3 and the noise 2/3 of ADR-0006 D4. Or a new row is filled, or has the wrong `Choices` value for its entry (needs `--base`). The [repair of a duplicate](#repair-of-a-duplicate) batch number is allowed: it changes no other line, and each row ID keeps its number part. A repair, and an open file that is skipped with `-`, give a warning that lists the rows. |
+| 4.8.8 (offline part) | `replaced_by` of a `stores/` file does not name a live `stores/` file that holds each SHA-256 of the old one, without the taken-down ones. Or a new `stores/` file has more than 900 assets, or is live and lists a taken-down file. Or a `stores/` file of the base is deleted, or a replaced one changes (all need `--base`). |
+| Takedown ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 6, rule 5) | A `takedowns.json` is not sorted, or lists one file of an entry and not the others. Or a holder or a request uses a taken-down entry. Or a value or a list of the base is gone, or a new batch row names a listed file (needs `--base`). |
 | Section 6 rules 1 to 3, 14 | An entry changes its machine part, a record or an allowed status path. Or an entry with a record, a batch row or a user is deleted (needs `--base`). |
 
 Section 6 rule 8 (pairs and noise) decides which rows give a record. The validator reads the bars, the pair floor and the noise of an existing batch from its own header. It never uses a constant for them. Only the check of a new batch file uses the constants `BATCH_VALUES` in `packages/content-tools/src/audio/check-batch-changes.ts`, to test its header values. If ADR-0006 D4 changes, change them in the same PR.
@@ -895,12 +899,18 @@ Notes:
 - An entry that has `superseded_by` is frozen (ADR-0008). It cannot move to a new key. So the rules that need such a move (4.8.6 first part, 4.8.10 and 4.8.16) skip a holder that has `superseded_by`, or whose record has it. Rules 4.8.1 and 4.8.2 still apply to it.
 - Section 6 rule 13 is a rule of the pack build. `approvedRenditions` in `src/audio/check-status.ts` gives the renditions that a pack can ship for an entry. The pack build does not call it yet (bead OtherTongue-6l7.50).
 - Without `--base`, the rules that need a base are skipped. The notice says so.
+- `release-cli.ts` checks the releases and the audio files of the `stores/` files (CI only, [Audio release checks](#audio-release-checks)).
 - The validator reads no audio file. Rule 4.8.7 only looks at file names. With a custom `--root`, rule 4.8.7 scans that folder, not the repository.
 
 #### Not done yet
 
 - The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
-- The audio rules that need the render workflow: rule 4.8.8 (stores files) and rule 4.8.9 (provenance) of ADR-0009 ([Audio rules](#audio-rules)).
+
+#### Audio release checks
+
+`node packages/content-tools/src/audio/release-cli.ts changed <base commit>` runs rule 4.8.8 ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 4). For each new or changed live `stores/` file, the release with that tag is published and immutable, and its assets have the names, sizes and `sha256:` digests of the file. For each new one, it also downloads each asset and runs the [format check](#audio-format-check). CI runs it in `Content (schema, validate)`, with the `GITHUB_TOKEN` of the job.
+
+`release-cli.ts weekly` checks the releases of all live `stores/` files, with no download. The workflow `.github/workflows/audio-check.yml` runs it each week. Both skip taken-down files.
 
 ### Audio key tool
 
@@ -916,7 +926,7 @@ npm run content:audio -- --language te --record <batch-name> --date YYYY-MM-DD
 
 The request modes read `tools/tts/profiles/<language>.json` from the local `origin/main` Git ref. Fetch `origin` to update that ref. The profile has a `recipe` object with the fixed recipe fields, `default_preset` as a string, and a `presets` object keyed by preset ID. Each preset has `speaker` and `description`. The tool supplies `language_id`, `text`, `tts_text`, `seed`, and `voice`. The Telugu profile is `tools/tts/profiles/te.json` ([Audio render](#audio-render)).
 
-`--record` reads the answered file `content/review/<batch-name>.md`. Use the date of the listening session. It prints rows that became negative and commands for holder changes. The shared `content/audio/key-vectors.json` checks key implementations; audio JSON files use the canonical formatting from ADR-0009.
+`--record` reads the answered file `content/review/<batch-name>.md`. Use the date of the listening session. For a portal audio set, use the date of `review set close`. `review:apply` prints the command with that date. `--record` prints rows that became negative and commands for holder changes. The shared `content/audio/key-vectors.json` checks key implementations; audio JSON files use the canonical formatting from ADR-0009.
 
 ### Audio review bundle
 
@@ -932,6 +942,7 @@ npm run content:audio-bundle -- --language te --store <folder> --keys-file keys.
 | `<key>` | The audio key (entry ID) of each clip to review. |
 | `--language <id>` | The language of the keys, for example `te`. |
 | `--keys-file <file>` | A file with more keys, separated by spaces or new lines. |
+| `--replacement <key>` | A planned replacement candidate ([ADR-0009](adr/0009-generated-audio-build-storage-and-pinning.md) section 4, rule 6). Give it once for each candidate. The key joins the batch, also when the list does not name it. |
 | `--store <folder>` | A local folder with the rendition files, each named `<sha256>.<ext>` (`webm`, `m4a`, `ogg` or `opus`). The tool also searches subfolders. It checks each file against its SHA-256. It downloads nothing. |
 | `--reviewer <role id>` | A native speaker in `content/reviewers.json`. The default is `ns-1`. |
 | `--out <folder>` | The folder for the bundle. The default is `review-email-out/<batch name>/` (git ignores it). The tool refuses other folders in the repository. |
@@ -956,6 +967,7 @@ The tool writes nothing and exits with code 1 in these cases:
 - Fewer than 3 clips can repeat (a clip in a set cannot).
 - The text of a key already has an open question in another batch file.
 - An `approved` key comes with another key for the same text.
+- A key that is not `approved` has a text with an `approved` clip, and no `--replacement` names it. Or `--replacement` names a key that is not such a candidate.
 - A batch file in `content/review/` has an error.
 - The output folder has files in it. The tool does not replace an old private map, because a list that you sent uses its numbers.
 
@@ -964,7 +976,7 @@ It prints a time estimate of 30 seconds for each clip (a guess, not measured) an
 When the speaker answers:
 
 1. Fill the answer cells of the batch file as `private-map.md` says. Fill every row. The human does this (ADR-0008 question H12).
-2. Run `npm run content:audio -- --language te --record <batch name> --date <date of the listening session>`.
+2. Run `npm run content:audio -- --language te --record <batch name> --date <date of the listening session>`. For a portal audio set, run the command that `review:apply` prints. Its date is that of `review set close`.
 3. Commit the batch file and the changed entries in one PR. List each row that the command reports as turned negative, with its clip number and scores.
 
 ### Content pack build
@@ -1083,7 +1095,7 @@ The file is append-only. `npm run content:validate -- --base <git ref>` rejects 
 
 ## Audio render
 
-A person renders audio on a local machine ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 1). The container code and the profile are in `tools/tts/`. The render makes each clip and screens it ([tools/tts/README.md](../tools/tts/README.md#screening)). The import of the output is bead OtherTongue-6l7.174.
+A person renders audio on a local machine ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 1). The container code and the profile are in `tools/tts/`. The render makes each clip and screens it ([tools/tts/README.md](../tools/tts/README.md#screening)). Then [Audio import](#audio-import) checks the output and puts it in the repository. Do not push to the PR branch between the render and the import: the import stops if the PR head moved.
 
 **You need:**
 
@@ -1129,7 +1141,7 @@ Give full paths: npm runs the command in the repository root. Each path is outsi
 
 `plan` only prints the plan: the number of keys, then each text, `tts_text`, seed, preset and key. It stops above 450 keys. `render` prints the same plan. Read each text. Then type `render <number of keys>`, for example `render 12`. The container then runs with no network, as a non-root user, on a read-only root file system. It can write only to the output folder and to a temporary `/tmp` in memory. It renders all keys first. Then it screens each clip and sets `screening` and `status` in the entry: `screened`, `screen-borderline` or `screen-failed`.
 
-The output folder holds `files/` (masters and renditions), `content/audio/<language>/` (entries and a draft `stores/` file), `plan.json` and `SHA256SUMS`. If a key fails, the command exits 1 and the output holds the other keys. A key that renders but is not screened stays `generated`. Use `screen-only` for it after its entry is on a PR branch. The entries do not pass `npm run content:validate` until the import step (bead OtherTongue-6l7.174) is built.
+The output folder holds `files/` (masters and renditions), `content/audio/<language>/` (entries and a draft `stores/` file), `plan.json` and `SHA256SUMS`. If a key fails, the command exits 1 and the output holds the other keys. A key that renders but is not screened stays `generated`. Use `screen-only` for it after its entry is on a PR branch. The entries pass `npm run content:validate` after the [import](#audio-import) puts them and their `stores/` file in the repository.
 
 **4. Work on entries that exist.** Two more modes read the entries on a PR head ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 1, rule 8). Neither runs the TTS model.
 
@@ -1149,6 +1161,68 @@ The files of the entries come from the releases that the live `stores/` files na
 
 `add-rendition` runs the encoded-file check of [ADR-0006](adr/0006-tts-model-credits-and-clip-replacement.md) D7 rule 2 on each new rendition. It leaves out a rendition that fails, and prints its key for the replacement ladder.
 
+## Audio import
+
+The person who rendered imports the output folder ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 3). The tool reads GitHub and writes local files. It never uploads, publishes or deletes a release.
+
+**You need** the checkout that rendered: clean, and with `HEAD` at the tool commit. Keep the output folder until the PR merges and the [mirror](operations.md#audio-mirror) holds every file.
+
+**1. Check the output.** An agent can run this step.
+
+```sh
+npm run content:audio-import -- check --out <output folder>
+```
+
+It stops on the first problem:
+
+- a file that differs from `SHA256SUMS`, or that the render does not write;
+- a key that is not in the plan, is not requested by the PR head, has an entry already, or differs from its rebuilt recipe;
+- an entry with a wrong schema, a review, a status that differs from its screening, or a master that an entry already has;
+- a wrong size or SHA-256, or a file that fails the [format check](#audio-format-check);
+- a [taken-down](operations.md#take-down-audio) file, or a draft `stores/` file that does not list exactly the files;
+- a tool commit that is not on `main` of GitHub.
+
+If it passes, it writes `release.json` (the tag and the assets) into the output folder and prints the next commands. A second run keeps that file only if it matches the output. A `screen-only` output has no files. So it needs no release. Go to step 4.
+
+**2. Upload a draft, compare and publish.** Only the human does this, in Git Bash or a POSIX shell outside an agent session. Run the printed commands in order: `gh release create ... --draft`, one `gh release upload` for each file, `compare`, `gh release edit ... --draft=false`, `published`.
+
+`compare` reads the draft: the target commit, the names, the sizes and the SHA-256 digests. It downloads an asset that has no digest. If it fails, delete the draft and start again. `compare` and `published` refuse to run when `CLAUDECODE` is set.
+
+GitHub never reuses the tag of a deleted immutable release, and `check` cannot see such a tag. If `gh release create` refuses the tag, raise the last number of `tag` in `release.json`. Then run `check` again, and use the commands that it prints.
+
+**3. Check the published release.** `published` checks that the release is immutable, that its tag points at the tool commit and that the tool commit is still on `main`.
+
+**4. Put the files in the repository.**
+
+```sh
+npm run content:audio-import -- apply --out <output folder> --into <checkout of the PR branch>
+```
+
+`apply` repeats the checks of steps 1 and 3. Then it writes the entries and the `stores/` file. It never replaces a file with other content. For `screen-only` and `add-rendition` it changes an entry only if the entry is the one that it checked. Run `npm run content:validate -- --base origin/main` in that checkout, commit and open or update the PR.
+
+**5. Mirror.** After the merge, run the [audio mirror](operations.md#run-the-mirror).
+
+To restore a lost release or to take down a file, see [operations.md](operations.md#audio-releases).
+
+### Audio format check
+
+One function, `checkFormat(bytes, profile)` in `packages/content-tools/src/audio/format/`, reads a master or a rendition ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 2, rule 5). The import tool, CI and the pack build use it. The list of a profile ID never changes. An encoder that writes other bytes needs a new profile ID. Both profiles accept 35 s of audio at most. The render gives 30.3 s at most.
+
+| Profile | What it accepts |
+|---|---|
+| `flac-16-v1` (RFC 9639) | Mono, 16 bits, 8 to 48 kHz, 4 MiB at most. One `STREAMINFO` block, then one `VORBIS_COMMENT` block with the vendor string of libFLAC 1.4.3 and no comment. No other block. Frames of 4096 samples, each at most 256 bytes over its samples in 16 bits. The check decodes each subframe. It covers the CRCs, the padding bits, the frame sizes, the sample count and the MD5. |
+| `webm-opus-32k-v1` (RFC 8794, 9559, 6716, 7845) | 1 MiB at most. A packet of 400 bytes at most, and 240 bytes on average. Byte for byte the file that the ffmpeg muxer of `tools/tts` writes for its Opus packets: one mono Opus track, its fixed tags, clusters of 5 s and their cues. Each packet holds one frame of 20 ms, with no padding. |
+
+The test fixtures are in `packages/content-tools/test/fixtures/audio-formats.json`, as base64. `make-audio-formats.py` in the same folder writes them. They are synthetic signals through `soundfile` 0.14.0 and `imageio-ffmpeg` 0.8.2 on Linux.
+
+The check cannot find data that is hidden inside valid audio:
+
+- the samples themselves, and the content of an Opus frame (also bytes that a decoder does not use);
+- the choices of the FLAC encoder (predictor, coefficients, partitions and Rice parameters) and the Opus mode of each packet;
+- the samples that the last block of a rendition drops (about 10 bits).
+
+The speaker hears the audio, and only approved bytes ship.
+
 ## PR screenshots
 
 ```bash
@@ -1161,10 +1235,10 @@ For each route, the command makes 4 images in `scratchpad/<id>/shots/`. They sho
 
 | Rule | Detail |
 |---|---|
-| Routes | `home` (which is `/`), `lessons`, `lessons/<id>`, `script`, `script/<id>`, `lesson/<id>`, `sign-in`, `sign-up`, `privacy` or `settings`. `<id>` is a lesson of the test course, for example `te-lesson-1`. After `script/`, it must be a script lesson. The command fails for any other route. It takes at most 3 routes. In Git Bash on Windows, do not start a route with `/`: the shell changes it into a Windows path. |
+| Routes | `home` (which is `/`), `lessons`, `lessons/<id>`, `script`, `script/<id>`, `lesson/<id>`, `dictionary`, `dictionary/<word id>`, `sign-in`, `sign-up`, `privacy` or `settings`. `<id>` is a lesson of the test course, for example `te-lesson-1`. `<word id>` is a word of that course, for example `te-amma`. After `script/`, it must be a script lesson. The command fails for any other route. It takes at most 3 routes. In Git Bash on Windows, do not start a route with `/`: the shell changes it into a Windows path. |
 | Data | Only synthetic data: the test course of `apps/web/e2e/lib/course.ts`, a pretend voice and the API stub. The images come from localhost, and the command blocks all other servers. |
 | Servers | The app (port 4174) and the API stub (port 4175) of `npm run test:e2e`. The command does not start the voice check page. Do not run both commands at the same time. |
-| Screens | The command captures the screen that an address opens. A lesson or home screen must show the Romanization button, `settings` the "Sign out" button, and `sign-in` and `sign-up` the Username field, and `privacy` the title of the note. The sign-in, sign-up and privacy images have nobody signed in. The other images have the test user. It cannot capture a screen that needs a click or a special state, such as a quiz step or an error screen. To capture one, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr). |
+| Screens | The command captures the screen that an address opens. A lesson or home screen must show the Romanization button, `settings` the "Sign out" button, `dictionary` the search field, a `dictionary/<word id>` route the word, `sign-in` and `sign-up` the Username field, and `privacy` the title of the note. The sign-in, sign-up and privacy images have nobody signed in. The other images have the test user. It cannot capture a screen that needs a click or a special state, such as a quiz step or an error screen. To capture one, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr). |
 
 To put the images in a pull request, follow [Screenshots in a PR](factory.md#screenshots-in-a-pr).
 
@@ -1268,6 +1342,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Content rules against the base commit (`npm run content:validate -- --base <git ref>`) | No | `Content (schema, validate)` |
 | Audio rules of ADR-0009 (part of `npm run content:validate`; see [Audio rules](#audio-rules)) | Yes (when a file under `content/` changes, except `content/seed/` and `content/plans/`, or when a file with an audio extension changes outside `spikes/`) | `Content (schema, validate)` |
 | Audio render unit tests (`python3 -m unittest discover -s tools/tts`) | No | `Content (schema, validate)` |
+| Audio release checks (`release-cli.ts changed <base commit>`, needs the network) | No | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web checks (format, lint, check, build)` |
 
 ### Release runs
@@ -1284,7 +1359,7 @@ The `CI` workflow also runs when a person publishes a GitHub release ([deploy.md
 
 Each action in `ci.yml` and in `.github/actions/` is pinned to a commit SHA. To publish one more image, follow the comment above `jobs:` in `ci.yml`.
 
-One more workflow, `Publish voice check page`, is not a check. A person starts it by hand ([deploy.md](deploy.md#voice-check-page-github-pages)).
+Two more workflows are not required checks. A person starts `Publish voice check page` by hand ([deploy.md](deploy.md#voice-check-page-github-pages)). `Audio store check` (`audio-check.yml`) runs each week ([Audio release checks](#audio-release-checks)).
 
 The branch ruleset of `main` requires 7 checks: `Rust (fmt, clippy, test)`, `Rust dependencies (cargo-deny)`, `Secret scan (gitleaks)`, `Web (format, lint, check, test, build)`, `Content (schema, validate)`, `Caddyfile (validate, format)` and `End-to-end (Playwright, axe, TTI)`.
 

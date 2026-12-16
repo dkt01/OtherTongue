@@ -7,7 +7,9 @@
 //!
 //! No text of a reviewer goes to the log.
 
+use serde::Deserialize;
 use sqlx::{PgPool, Postgres, Transaction};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::error::ApiError;
@@ -26,6 +28,11 @@ pub(crate) struct Answer {
     pub choice: Option<String>,
     pub text: Option<String>,
     pub replaces: Option<Uuid>,
+    /// The four fields of an audio answer. All are `None` for another kind.
+    pub verdict: Option<AudioVerdict>,
+    pub correct_sounds: Option<i16>,
+    pub natural: Option<i16>,
+    pub wrong_sound: Option<bool>,
 }
 
 /// A comment. No `Debug`: it has a text.
@@ -45,11 +52,31 @@ pub(crate) enum Stored {
     Before { latest: bool },
 }
 
+/// The verdict of an audio answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum AudioVerdict {
+    Approve,
+    NotApprove,
+}
+
+impl AudioVerdict {
+    /// The value that the database stores, as in JSON.
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Approve => "approve",
+            Self::NotApprove => "not_approve",
+        }
+    }
+}
+
 /// The item of a write, read under the lock of its assignment.
 struct Item {
     language_id: String,
     choices: Vec<String>,
     closed: bool,
+    /// The item is a clip of an audio set.
+    audio: bool,
 }
 
 /// Step 1: the user accepted the current terms.
@@ -85,7 +112,8 @@ async fn lock_item(
     // A statement after the lock, so it sees a close that the lock waited for.
     sqlx::query_as!(
         Item,
-        r#"SELECT i.language_id, i.choices, r.closed_at IS NOT NULL AS "closed!"
+        r#"SELECT i.language_id, i.choices, r.closed_at IS NOT NULL AS "closed!",
+                  i.category = 'audio' AS "audio!"
            FROM review_items i
            JOIN review_sets r ON r.id = i.set_id
            WHERE i.id = $1 AND i.set_id = $2"#,
@@ -114,16 +142,20 @@ async fn is_exported(
     Ok(exported)
 }
 
-/// Step 7: the answer fits the choices of the item.
-fn check_choice(answer: &Answer, choices: &[String]) -> Result<(), ApiError> {
+/// Step 7: the answer fits the item. An audio item takes `audio`, `not_sure`
+/// and `skipped`. A text item never takes `audio`.
+fn check_choice(answer: &Answer, item: &Item) -> Result<(), ApiError> {
+    let choices = &item.choices;
     let fits = match answer.kind {
+        AnswerKind::NotSure | AnswerKind::Skipped => true,
+        AnswerKind::Audio => item.audio,
+        _ if item.audio => false,
         AnswerKind::Choice => answer.choice.as_ref().is_some_and(|choice| {
             // Only the `no` choice takes a text (section 5).
             choices.contains(choice) && (answer.text.is_none() || compare_form(choice) == "no")
         }),
         AnswerKind::Other => !choices.is_empty(),
         AnswerKind::Text => choices.is_empty(),
-        AnswerKind::NotSure | AnswerKind::Skipped => true,
     };
     fits.then_some(()).ok_or(ApiError::InvalidChoice)
 }
@@ -140,6 +172,7 @@ pub(crate) async fn answer(
     answer.text = answer.text.as_deref().map(clean).transpose()?;
     let (assignment_id, item_id) = (answer.assignment_id, answer.item_id);
     let kind = answer.kind.as_str();
+    let verdict = answer.verdict.map(AudioVerdict::as_str);
 
     let mut tx = pool.begin().await?;
     let item = lock_item(&mut tx, user_id, assignment_id, item_id).await?;
@@ -148,6 +181,7 @@ pub(crate) async fn answer(
     // so a repeat of a stored answer gets the same result after them.
     let before = sqlx::query!(
         r#"SELECT a.assignment_id, a.item_id, a.kind, a.choice, a.text, a.replaces,
+                  a.verdict, a.score_correct, a.score_natural, a.wrong_sound,
                   NOT EXISTS (SELECT 1 FROM review_answers n
                       WHERE n.assignment_id = a.assignment_id AND n.item_id = a.item_id
                         AND n.seq > a.seq) AS "latest!"
@@ -164,7 +198,11 @@ pub(crate) async fn answer(
             && row.kind == kind
             && row.choice == answer.choice
             && row.text == answer.text
-            && row.replaces == answer.replaces;
+            && row.replaces == answer.replaces
+            && row.verdict.as_deref() == verdict
+            && row.score_correct == answer.correct_sounds
+            && row.score_natural == answer.natural
+            && row.wrong_sound == answer.wrong_sound;
         return if same {
             Ok(Stored::Before { latest: row.latest })
         } else {
@@ -178,7 +216,7 @@ pub(crate) async fn answer(
     if is_exported(&mut tx, assignment_id, item_id).await? {
         return Err(ApiError::ItemExported);
     }
-    check_choice(&answer, &item.choices)?;
+    check_choice(&answer, &item)?;
 
     let latest = sqlx::query_scalar!(
         "SELECT client_answer_id FROM review_answers
@@ -194,8 +232,10 @@ pub(crate) async fn answer(
 
     let inserted = sqlx::query!(
         "INSERT INTO review_answers (user_id, client_answer_id, assignment_id, item_id,
-             language_id, kind, choice, text, replaces, forked, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, clock_timestamp())
+             language_id, kind, choice, text, replaces, forked, verdict, score_correct,
+             score_natural, wrong_sound, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+             clock_timestamp())
          ON CONFLICT (user_id, client_answer_id) DO NOTHING",
         user_id,
         client_answer_id,
@@ -207,6 +247,10 @@ pub(crate) async fn answer(
         answer.text,
         answer.replaces,
         forked,
+        verdict,
+        answer.correct_sounds,
+        answer.natural,
+        answer.wrong_sound,
     )
     .execute(&mut *tx)
     .await?;
@@ -254,6 +298,11 @@ pub(crate) async fn comment(
 
     if item.closed {
         return Err(ApiError::SetClosed);
+    }
+    // An audio item takes no comment (ADR-0019 section 4, rule 7): its limit is
+    // none. The code is one that this route has already (ADR-0015 section 2).
+    if item.audio {
+        return Err(ApiError::CommentLimit);
     }
     if !is_exported(&mut tx, assignment_id, item_id).await? {
         return Err(ApiError::ItemNotExported);

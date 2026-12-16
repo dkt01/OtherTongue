@@ -637,7 +637,7 @@ docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a
 | Service | Networks | What it does |
 |---|---|---|
 | `caddy` | `hop`, `edge` | Serves the web app and sends `/api` to the API. It has the alias `othertongue-app-caddy` on the hop network and the fixed address `172.30.80.2` on `edge` ([`OT_EDGE_SUBNET_PREFIX`](configuration.md#compose-stack)). |
-| `api` | `edge`, `backend`, `mail` | The [API](#api-image). It applies the database migrations at each start. |
+| `api` | `edge`, `backend`, `mail` | The [API](#api-image). It applies the database migrations at each start. It mounts the folder of the [audio mirror](#audio-mirror) read-only at `/audio`. |
 | `postgres` | `backend` | PostgreSQL. Its data is in the volume `postgres_data`. |
 | `updater` | `updater` | The [DNS updater](#dns-updater). |
 
@@ -781,6 +781,8 @@ A review set is one JSON file with the open rows of one batch file ([review port
 
    Only the answers of the role ID of the `**Reviewer:**` line can fill the cells of the batch file. A closed set takes no new reviewer: the command then fails with exit code 1. A repeat for a reviewer that the set has changes nothing, also on a closed set.
 
+The set file of an audio batch holds its clips in the listening order ([review portal spec](specs/review-portal.md#134-the-audio-set-file)). Make it from a committed audio batch file with the same tool, for example `npm run review:set -- content/review/<date>-audio-batch-<n>.md`. Each run makes a new order, and the portal refuses a second file of a loaded batch. So load the file of one run. Load it with the `review load` command of step 3, after the [audio mirror](#audio-mirror) has its clips and the stack has [`OT_AUDIO_MIRROR_DIR`](configuration.md#audio-mirror). Do not load an audio set before the audio card (bead OtherTongue-fx8t.33) is deployed: the web app cannot show it. The command checks each clip and refuses the set when one is missing or has other bytes. An audio set has one reviewer, so `review assign` refuses it.
+
 Each batch file goes into the portal once. The same file again changes nothing. A changed file of a batch that is loaded is refused, and the loaded set stays. So put a new question in a new batch file. A load also fails when another loaded set has the batch number, or when no account with the role `reviewer` has the role ID. An error names the field of the file and the problem.
 
 Exit codes are as for the [reviewer commands](#give-and-remove-the-reviewer-role). Each change writes one log line, `review_set_loaded` or `review_assigned`, which shows in your terminal. The event also goes to the table `review_audit_events` in the database. It holds the batch number and the role ID, and no account ID.
@@ -795,7 +797,7 @@ The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full
    (umask 077; docker exec <api container> /usr/local/bin/othertongue-api review export create > <file outside the repository>)
    ```
 
-   The command prints the export ID, the SHA-256 and the number of answers and comments in your terminal. Write down the export ID: it is also the field `export_id` of the file. When there is nothing to export, the command says so and writes nothing to the file. Delete that empty file. After an export, the reviewer can add only a comment to an exported item. If a message says that the export exists but was not printed, release its rows with step 2. Use the export ID in the message. Then export again.
+   The command prints the export ID, the SHA-256 and the number of answers and comments in your terminal. Write down the export ID: it is also the field `export_id` of the file. If the answers are not added to GitHub, delete the file no later than 90 days after collection. Set a private reminder for that day. When there is nothing to export, the command says so and writes nothing to the file. Delete that empty file. After an export, the reviewer can add only a comment to an exported item. If a message says that the export exists but was not printed, release its rows with step 2. Use the export ID in the message. Then export again.
 
 2. If the file is lost or wrong, and you did not apply it, release its rows. The next export takes them again. Delete the old file.
 
@@ -803,13 +805,13 @@ The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full
    docker exec <api container> /usr/local/bin/othertongue-api review export void <export ID>
    ```
 
-3. When the answers PR of an export merges, record the merge date as you read it. The 90 days of its rows start on that date. If you recorded a wrong date, run the command again with the correct date. The date must be from 1 day before the export to 1 day after today (UTC). Then delete the export file. If you do not mark an export applied, `review purge` deletes its rows 90 days after the export ([rule R2](specs/review-portal.md#101-rules)).
+3. When the answers PR of an export merges, record the UTC date of the merge. It is the date part of `gh pr view <number> --json mergedAt`. The 90 days of its rows start on that date. If you recorded a wrong date, run the command again with the correct date. The date must be from 1 day before the export to 1 day after today (UTC). Then delete the export file. If you do not mark an export applied, `review purge` deletes its rows 90 days after the export ([rule R2](specs/review-portal.md#101-rules)).
 
    ```sh
    docker exec <api container> /usr/local/bin/othertongue-api review export applied <export ID> --date <YYYY-MM-DD>
    ```
 
-4. Delete the rows that are past their retention time ([retention rules](specs/review-portal.md#10-retention)). `--dry-run` shows the number of rows of each rule and deletes nothing. No timer runs this command. So rows stay past their retention time until you run it. Run it after each export round. Also run it right before you close a set.
+4. Delete rows due under the [retention rules](specs/review-portal.md#10-retention). Run the [recurring purge procedure](#recurring-review-purge), including after each export round and before you close a set. `--dry-run` shows counts and deletes nothing. It does not replace the deletion run.
 
    ```sh
    docker exec <api container> /usr/local/bin/othertongue-api review purge --dry-run
@@ -823,6 +825,31 @@ The [review portal spec](specs/review-portal.md#9-admin-commands) gives the full
    ```
 
 Exit codes are as for the [reviewer commands](#give-and-remove-the-reviewer-role). Only `review export create` writes to standard output. Each change writes one log line and one row of `review_audit_events`, with no answer text and no account ID.
+
+### Recurring review purge
+
+The admin runs `review purge` by hand. There is no automatic timer.
+
+Do these steps before the first pilot. Do not start the pilot until they are complete.
+
+1. Name a primary operator and a backup. Each must be an admin of the portal, because access to the container gives access to all review data.
+2. Set a daily reminder for each of them.
+3. Make sure that each of them can run the command and gets the reminder.
+4. Record the two owners, the reminder, the first due date and the check results in the private operations record. This record is a local bead or a private document. Do not put names or host details in this repository.
+
+Run the purge each day at the same UTC time. Do this also when no review is active, and after the last set closes. Continue for as long as the database holds review data.
+
+After each run:
+
+1. Check the exit status and the output of the command.
+2. Run `review purge --dry-run`. If it shows due rows, find the cause and run the purge again.
+3. Record the time, the result and the next due time in the private operations record.
+
+A dry run alone is not a purge. The backup checks the record after each due time. If no success is recorded, the backup runs the purge.
+
+If a run is missed or fails, run it as soon as possible. Find and correct the cause. Record the delay and the result. If no run succeeds for 48 hours, tell the person who is responsible for operations. Data can then stay longer than the notice window. Try again each day.
+
+The 90-day rules select a row only when its time has arrived. A voided export record is due on any run. The [reviewer notice](legal/reviewer-notice.md#how-long-it-is-kept) allows up to two days after the 90-day mark. The notice window does not apply to export files on the admin's computer. Delete those files as the row "Export files on the admin's computer" of the notice says.
 
 ## Minimum app build
 
@@ -1192,7 +1219,7 @@ The deployment host holds a second copy of every audio clip ([ADR-0017](adr/0017
 | User in the container | UID and GID 10003. It can write the mirror folder only. |
 | Source | The public repository on GitHub, with no sign-in. The job reads the commit of `main` once, and takes every file list from that commit. |
 | Mirror folder | One flat folder. Each file is named `<sha256>.flac` or `<sha256>.webm`. |
-| Who can read it | Every user of the host: the folder has mode `0755` and each file `0644`. The files are public. The review portal (bead OtherTongue-fx8t.31) mounts the folder read-only. |
+| Who can read it | Every user of the host: the folder has mode `0755` and each file `0644`. The files are public. The API of the review portal mounts the folder read-only. |
 | Who can write it | UID 10003 and root. No other service mounts it writable. |
 
 The host needs Docker with Compose. It does not need Node. After the setup, it needs no copy of the repository until you [update the job](operations.md#update-the-mirror-job).
@@ -1219,6 +1246,7 @@ Do these steps as root, from a copy of the repository at the version that you de
    The container reads `mirror.mjs` as UID 10003, so that file needs mode `0644`.
 
 4. [Run the mirror](operations.md#run-the-mirror) once. The first run downloads the Node image.
+5. For audio review in the portal, set [`OT_AUDIO_MIRROR_DIR`](configuration.md#compose-stack) to the mirror folder in `infra/.env` or in the Portainer stack environment too. Then start the stack again. The API mounts the folder read-only.
 
 ### Off-host copy of the mirror
 

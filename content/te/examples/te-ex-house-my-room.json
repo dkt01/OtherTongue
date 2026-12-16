@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-house-my-room",
+  "language": "te",
+  "script": "ఇది నా గది.",
+  "romanization_iso15919": "idi nā gadi.",
+  "romanization_casual": ["idi naa gadi", "idi na gadi", "idhi naa gadi"],
+  "translation_en": "This is my room.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Possession and \"I have\"",
+      "supports": ["existence", "form"],
+      "note": "For the word for my and the pattern. The sentence is agent-written."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

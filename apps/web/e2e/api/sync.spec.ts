@@ -34,9 +34,10 @@ async function onServer(page: Page) {
   return (answer.body as { events: (Row & { userId: string })[] }).events;
 }
 
+const settings = (page: Page) => page.getByRole('banner').getByRole('link', { name: /^Settings/ });
 const event = (type: string) => ({ type, payload: { lessonId: 'te-lesson-1' } });
 const synced = (page: Page) =>
-  expect(page.getByRole('banner').getByRole('link')).toHaveAccessibleName('Settings, Synced', {
+  expect(settings(page)).toHaveAccessibleName('Settings, Synced', {
     timeout: 20_000,
   });
 
@@ -65,9 +66,7 @@ test('events made offline reach the server and come back with serverSeq', async 
 
   await context.setOffline(true);
   await addEvents(page, [event('lesson.started'), event('lesson.completed')]);
-  await expect(page.getByRole('banner').getByRole('link')).toHaveAccessibleName(
-    'Settings, Offline',
-  );
+  await expect(settings(page)).toHaveAccessibleName('Settings, Offline');
   const offline = await stored(page, user.userId);
   expect(offline?.outbox).toHaveLength(2);
   expect(offline?.events.map((e) => e.serverSeq)).toEqual([undefined, undefined]);
@@ -117,15 +116,12 @@ test('a second user on the device never sees the events of the first one, whose 
   expect(unsent).toHaveLength(1);
   await context.clearCookies();
   await context.setOffline(false);
-  await expect(page.getByRole('banner').getByRole('link')).toHaveAccessibleName(
-    'Settings, Sign in',
-    { timeout: 20_000 },
-  );
+  await expect(settings(page)).toHaveAccessibleName('Settings, Sign in', { timeout: 20_000 });
   expect((await stored(page, asha.userId))!.outbox.map((r) => r.id)).toEqual(
     unsent.map((r) => r.id),
   );
 
-  await page.getByRole('banner').getByRole('link').click();
+  await settings(page).click();
   await page.getByRole('region', { name: 'Sync' }).getByRole('link', { name: 'Sign in' }).click();
   await page.getByLabel('Username').fill(ravi.username);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);

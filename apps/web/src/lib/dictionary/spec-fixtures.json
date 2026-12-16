@@ -1,0 +1,366 @@
+[
+  {
+    "id": "te-amma",
+    "script": "అమ్మ",
+    "romanization_iso15919": "amma",
+    "romanization_casual": ["amma"],
+    "gloss_en": ["mother"],
+    "part_of_speech": "noun",
+    "forms": [
+      {
+        "id": "te-amma-plural",
+        "kind": "plural",
+        "features": {
+          "number": "pl"
+        },
+        "script": "అమ్మలు",
+        "romanization_iso15919": "ammalu",
+        "romanization_casual": ["ammalu"]
+      },
+      {
+        "id": "te-amma-vocative",
+        "kind": "vocative",
+        "features": {
+          "case": "voc",
+          "number": "sg"
+        },
+        "script": "అమ్మా",
+        "romanization_iso15919": "ammā",
+        "romanization_casual": ["ammaa", "amma"]
+      }
+    ],
+    "tags": ["family"]
+  },
+  {
+    "id": "te-mamayya",
+    "script": "మామయ్య",
+    "romanization_iso15919": "māmayya",
+    "romanization_casual": ["mamayya", "maamayya", "mamaya", "maamaya"],
+    "gloss_en": ["maternal uncle (mother's brother)", "father-in-law", "father's sister's husband"],
+    "part_of_speech": "noun",
+    "forms": [
+      {
+        "id": "te-mamayya-plural",
+        "kind": "plural",
+        "features": {
+          "number": "pl"
+        },
+        "script": "మామయ్యలు",
+        "romanization_iso15919": "māmayyalu",
+        "romanization_casual": ["mamayyalu", "maamayyalu", "mamayalu", "maamayalu"]
+      },
+      {
+        "id": "te-mamayya-vocative",
+        "kind": "vocative",
+        "features": {
+          "case": "voc",
+          "number": "sg"
+        },
+        "script": "మామయ్యా",
+        "romanization_iso15919": "māmayyā",
+        "romanization_casual": [
+          "mamayyaa",
+          "maamayyaa",
+          "mamayaa",
+          "maamayaa",
+          "mamayya",
+          "maamayya",
+          "mamaya",
+          "maamaya"
+        ]
+      }
+    ],
+    "tags": ["family"]
+  },
+  {
+    "id": "te-mupai",
+    "script": "ముప్పై",
+    "romanization_iso15919": "muppai",
+    "romanization_casual": ["muppai", "muppayi", "muppay"],
+    "gloss_en": ["thirty"],
+    "part_of_speech": "numeral",
+    "search_spellings": ["ముపై", "mupai"],
+    "tags": ["numbers"]
+  },
+  {
+    "id": "te-moodu",
+    "script": "మూడు",
+    "romanization_iso15919": "mūḍu",
+    "romanization_casual": ["moodu", "mudu"],
+    "gloss_en": ["three"],
+    "part_of_speech": "numeral",
+    "tags": ["numbers"]
+  },
+  {
+    "id": "te-nooru",
+    "script": "నూరు",
+    "romanization_iso15919": "nūru",
+    "romanization_casual": ["nooru", "nuru"],
+    "gloss_en": ["one hundred", "hundred"],
+    "part_of_speech": "numeral",
+    "forms": [
+      {
+        "id": "te-nooru-oblique",
+        "kind": "oblique",
+        "features": {
+          "case": "obl",
+          "number": "sg"
+        },
+        "script": "నూట",
+        "romanization_iso15919": "nūṭa",
+        "romanization_casual": ["noota", "nuta"],
+        "gloss_en": ["a hundred and (before another number)"]
+      }
+    ],
+    "tags": ["numbers"]
+  },
+  {
+    "id": "te-vanda",
+    "script": "వంద",
+    "romanization_iso15919": "vaṁda",
+    "romanization_casual": ["vanda", "vandha"],
+    "gloss_en": ["one hundred", "hundred"],
+    "part_of_speech": "numeral",
+    "forms": [
+      {
+        "id": "te-vanda-plural",
+        "kind": "plural",
+        "features": {
+          "number": "pl"
+        },
+        "script": "వందలు",
+        "romanization_iso15919": "vaṁdalu",
+        "romanization_casual": ["vandalu", "vandhalu"],
+        "gloss_en": ["hundreds"]
+      }
+    ],
+    "tags": ["numbers"]
+  },
+  {
+    "id": "te-koduku",
+    "script": "కొడుకు",
+    "romanization_iso15919": "koḍuku",
+    "romanization_casual": ["koduku"],
+    "gloss_en": ["son", "brother's son (man speaking)"],
+    "part_of_speech": "noun",
+    "forms": [
+      {
+        "id": "te-koduku-plural",
+        "kind": "plural",
+        "features": {
+          "number": "pl"
+        },
+        "script": "కొడుకులు",
+        "romanization_iso15919": "koḍukulu",
+        "romanization_casual": ["kodukulu"]
+      }
+    ],
+    "search_spellings": ["కోడుకు"],
+    "tags": ["family"]
+  },
+  {
+    "id": "te-thammudu",
+    "script": "తమ్ముడు",
+    "romanization_iso15919": "tammuḍu",
+    "romanization_casual": ["thammudu", "tammudu"],
+    "gloss_en": [
+      "younger brother",
+      "younger male cousin (son of a father's brother or a mother's sister)"
+    ],
+    "part_of_speech": "noun",
+    "forms": [
+      {
+        "id": "te-thammudu-plural",
+        "kind": "plural",
+        "features": {
+          "number": "pl"
+        },
+        "script": "తమ్ముళ్ళు",
+        "romanization_iso15919": "tammuḷḷu",
+        "romanization_casual": ["thammullu", "tammullu"],
+        "accepted_spellings": ["తమ్ముళ్లు"]
+      },
+      {
+        "id": "te-thammudu-oblique",
+        "kind": "oblique",
+        "features": {
+          "case": "obl",
+          "number": "sg"
+        },
+        "script": "తమ్ముడి",
+        "romanization_iso15919": "tammuḍi",
+        "romanization_casual": ["thammudi", "tammudi"]
+      },
+      {
+        "id": "te-thammudu-vocative",
+        "kind": "vocative",
+        "features": {
+          "case": "voc",
+          "number": "sg"
+        },
+        "script": "తమ్ముడూ",
+        "romanization_iso15919": "tammuḍū",
+        "romanization_casual": [
+          "thammudoo",
+          "thammuduu",
+          "thammudu",
+          "tammudoo",
+          "tammuduu",
+          "tammudu"
+        ]
+      }
+    ],
+    "tags": ["family"]
+  },
+  {
+    "id": "te-anna",
+    "script": "అన్న",
+    "romanization_iso15919": "anna",
+    "romanization_casual": ["anna"],
+    "gloss_en": [
+      "older brother",
+      "older male cousin (son of a father's brother or a mother's sister)"
+    ],
+    "part_of_speech": "noun",
+    "forms": [
+      {
+        "id": "te-anna-plural",
+        "kind": "plural",
+        "features": {
+          "number": "pl"
+        },
+        "script": "అన్నలు",
+        "romanization_iso15919": "annalu",
+        "romanization_casual": ["annalu"]
+      },
+      {
+        "id": "te-anna-vocative",
+        "kind": "vocative",
+        "features": {
+          "case": "voc",
+          "number": "sg"
+        },
+        "script": "అన్నా",
+        "romanization_iso15919": "annā",
+        "romanization_casual": ["annaa", "anna"]
+      }
+    ],
+    "tags": ["family"]
+  },
+  {
+    "id": "te-annayya",
+    "script": "అన్నయ్య",
+    "romanization_iso15919": "annayya",
+    "romanization_casual": ["annayya", "annaya", "anayya"],
+    "gloss_en": [
+      "older brother",
+      "older male cousin (son of a father's brother or a mother's sister)"
+    ],
+    "part_of_speech": "noun",
+    "forms": [
+      {
+        "id": "te-annayya-plural",
+        "kind": "plural",
+        "features": {
+          "number": "pl"
+        },
+        "script": "అన్నయ్యలు",
+        "romanization_iso15919": "annayyalu",
+        "romanization_casual": ["annayyalu", "annayalu", "anayyalu"]
+      },
+      {
+        "id": "te-annayya-vocative",
+        "kind": "vocative",
+        "features": {
+          "case": "voc",
+          "number": "sg"
+        },
+        "script": "అన్నయ్యా",
+        "romanization_iso15919": "annayyā",
+        "romanization_casual": ["annayyaa", "annayaa", "anayyaa", "annayya", "annaya", "anayya"]
+      }
+    ],
+    "tags": ["family"]
+  },
+  {
+    "id": "te-kallu",
+    "script": "కన్ను",
+    "romanization_iso15919": "kannu",
+    "romanization_casual": ["kannu"],
+    "gloss_en": ["eye"],
+    "part_of_speech": "noun",
+    "forms": [
+      {
+        "id": "te-kallu-plural",
+        "kind": "plural",
+        "features": {
+          "number": "pl"
+        },
+        "script": "కళ్ళు",
+        "romanization_iso15919": "kaḷḷu",
+        "romanization_casual": ["kallu"],
+        "gloss_en": ["eyes"],
+        "accepted_spellings": ["కళ్లు"]
+      },
+      {
+        "id": "te-kallu-oblique",
+        "kind": "oblique",
+        "features": {
+          "case": "obl",
+          "number": "sg"
+        },
+        "script": "కంటి",
+        "romanization_iso15919": "kaṁṭi",
+        "romanization_casual": ["kanti"],
+        "gloss_en": ["eye (before another noun or an ending)"]
+      }
+    ],
+    "search_spellings": ["kanu"],
+    "tags": ["body"]
+  },
+  {
+    "id": "te-kaalu",
+    "script": "కాలు",
+    "romanization_iso15919": "kālu",
+    "romanization_casual": ["kaalu", "kalu"],
+    "gloss_en": ["leg", "foot"],
+    "part_of_speech": "noun",
+    "forms": [
+      {
+        "id": "te-kaalu-plural",
+        "kind": "plural",
+        "features": {
+          "number": "pl"
+        },
+        "script": "కాళ్ళు",
+        "romanization_iso15919": "kāḷḷu",
+        "romanization_casual": ["kaallu"],
+        "accepted_spellings": ["కాళ్లు"],
+        "gloss_en": ["legs", "feet"]
+      },
+      {
+        "id": "te-kaalu-oblique",
+        "kind": "oblique",
+        "features": {
+          "case": "obl",
+          "number": "sg"
+        },
+        "script": "కాలి",
+        "romanization_iso15919": "kāli",
+        "romanization_casual": ["kaali", "kali"],
+        "gloss_en": ["leg (before another noun or an ending)"]
+      }
+    ],
+    "tags": ["body"]
+  },
+  {
+    "id": "te-carman",
+    "script": "చర్మం",
+    "romanization_iso15919": "carmaṁ",
+    "romanization_casual": ["charmam", "carmam"],
+    "gloss_en": ["skin"],
+    "part_of_speech": "noun",
+    "search_spellings": ["carman"],
+    "tags": ["body"]
+  }
+]

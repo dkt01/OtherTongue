@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option B: sound keys</title>
+<style>
+/* Colours: docs/specs/keyboard.md section 7.4, item 2. */
+:root { color-scheme: light; --page:#f4f4f6; --fg:#111; --muted:#4a4e57; --panel:#d3d6dc; --key:#fff; --fnfg:#111; --sign:#0a6cff; --accent:#0a6cff; --onaccent:#fff; --border:#6b6f78; --off:#6b6f78; --offfn:#5c6069; --focus:#0a6cff; --shadow:#b9bdc6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { color-scheme: dark; --page:#1c1c1e; --fg:#f2f2f2; --muted:#c4c4ca; --panel:#2e2e31; --key:#4a4a4e; --fnfg:#f2f2f2; --sign:#8ec2ff; --accent:#4d9bff; --onaccent:#111; --border:#8a8a90; --off:#a8a8ae; --offfn:#9a9aa0; --focus:#8ec2ff; --shadow:#000; } }
+:root[data-theme='dark'] { color-scheme: dark; --page:#1c1c1e; --fg:#f2f2f2; --muted:#c4c4ca; --panel:#2e2e31; --key:#4a4a4e; --fnfg:#f2f2f2; --sign:#8ec2ff; --accent:#4d9bff; --onaccent:#111; --border:#8a8a90; --off:#a8a8ae; --offfn:#9a9aa0; --focus:#8ec2ff; --shadow:#000; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--page); color: var(--fg); }
+[lang='te'] { font-family: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px; font-size: .85rem; }
+.toolbar select, .toolbar button, .toolbar label { min-height: 44px; font: inherit; }
+.toolbar label { display: inline-flex; align-items: center; gap: 4px; }
+select, .plain { background: var(--key); color: var(--fg); border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; }
+#device { margin: 0 auto; width: 100%; display: flex; flex-direction: column; min-height: 100dvh; }
+#device.frame { border: 2px solid var(--border); min-height: 0; overflow: hidden; }
+main { flex: 1; min-height: 0; overflow: auto; padding: 10px; width: 100%; max-width: 720px; margin: 0 auto; }
+h1 { font-size: 1rem; margin: 0 0 6px; }
+.fieldrow { display: flex; gap: 6px; align-items: flex-start; }
+textarea { flex: 1; min-width: 0; font-family: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif; font-size: 1.6rem; line-height: 1.8; padding: 4px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--key); color: var(--fg); resize: none; }
+#toggle { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+.words { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.words button { min-height: 44px; min-width: 64px; font-size: 1.15rem; line-height: 1.8; }
+.words button[aria-pressed='true'] { border: 3px solid var(--accent); }
+.help { font-size: .85rem; color: var(--muted); margin: 4px 0; }
+body.nohelp .help { display: none; }
+#result { font-size: .95rem; min-height: 1.6em; }
+/* Panel */
+#kb { --h: 46px; background: var(--panel); padding: 6px; width: 100%; max-width: 720px; margin: 0 auto; position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--gap, 5px); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+#head { display: flex; gap: 6px; align-items: center; }
+#msg { flex: 1; font-size: .8rem; line-height: 1.3; min-height: 1.3em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#kb.tight { --gap: 4px; padding: 4px; } /* small screens: less space before the keys scroll */
+#hidebtn { min-height: 44px; min-width: 64px; font-size: .9rem; }
+#keys { display: flex; flex-direction: column; gap: var(--gap, 5px); min-height: 0; overflow-y: auto; padding: 4px; margin: -4px; } /* room for the focus ring */
+.grid { display: grid; gap: var(--gap, 5px); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(var(--h), auto); }
+.k { container-type: inline-size; position: relative; border: 1px solid var(--border); border-radius: 6px; background: var(--key); color: var(--fg); padding: 0; font-size: 1.4rem; line-height: 1.2; box-shadow: 0 1px 0 var(--shadow); font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+/* Key glyph: spec section 7.5 (1.5rem, or 55% of the key height if that is smaller). Keys grow with larger text. */
+.k .g { font-size: min(1.4rem, calc(var(--h) * .55), 40cqi); }
+.k .g[lang='te'] { font-size: min(1.5rem, calc(var(--h) * .55)); }
+.k .g:last-child { line-height: 1.6; }
+.k small { font: 600 .7rem/1.1 system-ui, sans-serif; font-size: min(.7rem, 30cqi); color: var(--muted); max-width: 100%; text-align: center; overflow-wrap: anywhere; }
+.k small.long { font-size: min(.62rem, 30cqi); }
+.sr { position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+body.nohelp .k small { display: none; }
+.k.fn { background: var(--panel); color: var(--fnfg); }
+.k.sign { color: var(--sign); }
+.k:active, .k[aria-pressed='true'] { background: var(--accent); color: var(--onaccent); }
+.k:active small, .k[aria-pressed='true'] small { color: var(--onaccent); }
+.k[aria-pressed='true']::after { content: ''; position: absolute; left: 2px; top: 22%; bottom: 22%; width: 3px; background: currentColor; }
+.k[aria-pressed='true'] { font-weight: 700; }
+.k[aria-disabled='true'] { border-style: dashed; box-shadow: none; color: var(--off); background: var(--key); }
+.k.fn[aria-disabled='true'] { color: var(--offfn); background: var(--panel); }
+.k[aria-disabled='true'] small { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.related { position: sticky; top: 0; z-index: 1; flex: none; background: var(--panel); box-shadow: 0 0 0 4px var(--panel); }
+.related.free { position: static; } /* low key area: the row scrolls with the keys */
+.bottom { grid-template-columns: minmax(0, 3fr) repeat(var(--n), minmax(0, 1fr)); }
+.k.text .g { font-size: min(.9rem, calc(var(--h) * .45), 30cqi); }
+.k svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.slot { font-size: .8rem; color: var(--fnfg); display: flex; align-items: center; justify-content: center; text-align: center; border: 1px dashed var(--border); border-radius: 6px; }
+@media (forced-colors: active) { .k { background: ButtonFace; color: ButtonText; border-color: ButtonBorder; } .k:active, .k[aria-pressed='true'] { background: Highlight; color: HighlightText; forced-color-adjust: none; } .k[aria-disabled='true'] { color: GrayText; border-color: GrayText; } }
+@media (prefers-contrast: more) { .k { border-width: 2px; } }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <label>Theme <select id="theme"><option value="auto">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label>Size <select id="width"><option value="0">Fit window</option><option value="320x568">Phone 320 x 568</option><option value="360x640">Phone 360 x 640</option><option value="720">Desktop 720</option></select></label>
+  <label><input id="cap" type="checkbox" checked> 50% height cap</label>
+  <label><input id="helpers" type="checkbox" checked> Sound and English helpers</label>
+</div>
+<div id="device">
+  <main>
+    <h1>Option B: sound keys</h1>
+    <div class="words" role="group" aria-label="Practice words">
+      <button type="button" class="plain" lang="te" aria-pressed="false" data-word="అమ్మ" data-roman="amma" data-en="mother">అమ్మ</button>
+      <button type="button" class="plain" lang="te" aria-pressed="false" data-word="ఇల్లు" data-roman="illu" data-en="house, home">ఇల్లు</button>
+      <button type="button" class="plain" lang="te" aria-pressed="false" data-word="తమ్ముడు" data-roman="thammudu" data-en="younger brother">తమ్ముడు</button>
+      <button type="button" class="plain" lang="te" aria-pressed="false" data-word="నమస్కారం" data-roman="namaskaaram" data-en="hello (respectful)">నమస్కారం</button>
+      <button type="button" class="plain" lang="te" aria-pressed="false" data-word="ధన్యవాదాలు" data-roman="dhanyavaadaalu" data-en="thank you (formal)">ధన్యవాదాలు</button>
+    </div>
+    <div class="fieldrow">
+      <textarea id="field" lang="te" rows="1" inputmode="none" aria-label="Telugu text" autocomplete="off" spellcheck="false"></textarea>
+      <button type="button" id="toggle" class="plain" aria-label="Telugu keys" aria-controls="kb" aria-expanded="true"></button>
+    </div>
+    <div id="result" role="status"></div>
+    <p class="help">Press the key for an English sound. For a longer or related letter, press it in the row above the keys. That row clears if you delete, type a space or move the cursor.</p>
+    <p class="help" id="wordhelp">Pick a practice word. Type it. Press Enter on the keyboard.</p>
+  </main>
+  <section id="kb" aria-label="Telugu keyboard">
+    <div id="live" class="sr" role="status" aria-atomic="true"></div>
+    <div id="head"><span id="msg" role="status"></span><button type="button" id="hidebtn" class="plain">Hide</button></div>
+    <div id="keys"></div>
+    <div id="bottom"></div>
+  </section>
+</div>
+<script>
+// Composition rules: copy of design/keyboard/compose.mjs (same rules, shortened).
+const VIRAMA = '్', ZWNJ = '‌', ZWJ = '‍';
+const SIGN = { 'అ': '', 'ఆ': 'ా', 'ఇ': 'ి', 'ఈ': 'ీ', 'ఉ': 'ు', 'ఊ': 'ూ', 'ఋ': 'ృ', 'ౠ': 'ౄ', 'ఎ': 'ె', 'ఏ': 'ే', 'ఐ': 'ై', 'ఒ': 'ొ', 'ఓ': 'ో', 'ఔ': 'ౌ' };
+const isCons = (c) => (c >= 'క' && c <= 'హ') || (c >= 'ౘ' && c <= 'ౚ');
+const isVow = (c) => c in SIGN;
+const isSign = (c) => c >= 'ా' && c <= 'ౌ';
+const isMod = (c) => c === 'ం' || c === 'ః' || c === 'ఁ';
+function press(t, k) {
+  const l = t.slice(-1);
+  if (isVow(k)) {
+    if (isCons(l)) return t + SIGN[k];
+    if (l === VIRAMA && isCons(t.slice(-2, -1))) return t.slice(0, -1) + SIGN[k];
+    return t + k;
+  }
+  if (k === VIRAMA) return isCons(l) ? t + k : t;
+  if (isMod(k)) return isCons(l) || isSign(l) || isVow(l) ? t + k : t;
+  if (k === ZWNJ || k === ZWJ) return l === VIRAMA ? t + k : t;
+  return t + k;
+}
+
+const NAMES = { 'అ': 'short a', 'ఆ': 'long aa', 'ఇ': 'short i', 'ఈ': 'long ee', 'ఉ': 'short u', 'ఊ': 'long oo', 'ఋ': 'vocalic r', 'ౠ': 'long vocalic r', 'ఎ': 'short e', 'ఏ': 'long e', 'ఐ': 'ai', 'ఒ': 'short o', 'ఓ': 'long o', 'ఔ': 'au', 'ం': 'anusvara (sunna)', 'ః': 'visarga', 'ఁ': 'candrabindu', '్': 'virama', '‌': 'zero width non-joiner', '‍': 'zero width joiner' };
+const LATIN = { 'క': 'ka', 'ఖ': 'kha', 'గ': 'ga', 'ఘ': 'gha', 'ఙ': 'nga', 'చ': 'cha', 'ఛ': 'chha', 'జ': 'ja', 'ఝ': 'jha', 'ఞ': 'nya', 'ట': 'hard ta', 'ఠ': 'hard tha', 'డ': 'hard da', 'ఢ': 'hard dha', 'ణ': 'hard na', 'త': 'ta', 'థ': 'tha', 'ద': 'da', 'ధ': 'dha', 'న': 'na', 'ప': 'pa', 'ఫ': 'pha', 'బ': 'ba', 'భ': 'bha', 'మ': 'ma', 'య': 'ya', 'ర': 'ra', 'ల': 'la', 'వ': 'va', 'శ': 'sha', 'ష': 'hard sha', 'స': 'sa', 'హ': 'ha', 'ళ': 'hard la', 'ఱ': 'hard ra' };
+const glyphOf = (c) => c === ZWNJ ? 'ZWNJ' : c === ZWJ ? 'ZWJ' : (isMod(c) || c === VIRAMA || isSign(c)) ? '◌' + c : c;
+const nameOf = (c) => NAMES[c] || LATIN[c] || c;
+const ICON = {
+  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h12v14H9l-6-7z"/><path d="M12 9l6 6M18 9l-6 6"/></svg>',
+  enter: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>',
+  hide: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="11" rx="2"/><path d="M7 7h.01M12 7h.01M17 7h.01M8 11h8M9 18l3 3 3-3"/></svg>',
+  kb: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M12 10h.01M17 10h.01M8 14h8"/></svg>',
+};
+
+const $ = (id) => document.getElementById(id);
+const field = $('field'), kb = $('kb'), keys = $('keys'), msg = $('msg'), device = $('device'), toggle = $('toggle');
+toggle.innerHTML = ICON.kb;
+let open = true, target = null;
+const before = () => field.value.slice(0, field.selectionStart);
+const accepts = (ch) => field.selectionStart !== field.selectionEnd || press(before(), ch) !== before();
+const say = (t) => { msg.textContent = t; };
+// An edit makes an earlier check result old.
+function stale() {
+  if (target && $('result').textContent !== 'Type ' + target) $('result').textContent = 'Type ' + target;
+}
+function setText(head, tail) {
+  stale();
+  field.value = head + tail;
+  field.setSelectionRange(head.length, head.length);
+}
+// One key on the text field. Returns false if nothing changed.
+function type(ch) {
+  const { selectionStart: s, selectionEnd: e, value } = field;
+  const head = value.slice(0, s), next = press(head, ch);
+  if (next === head && s === e) return false;
+  reset();
+  setText(next, value.slice(e));
+  return true;
+}
+function del() {
+  const { selectionStart: s, selectionEnd: e, value } = field;
+  reset();
+  if (s !== e) setText(value.slice(0, s), value.slice(e));
+  else if (!s) say('nothing to delete');
+  else { const cps = [...value.slice(0, s)]; cps.pop(); setText(cps.join(''), value.slice(e)); }
+}
+function check() {
+  if (!target) { $('result').textContent = 'Pick a word above, then press Enter to check it.'; return; }
+  const ok = field.value.trim().normalize('NFC') === target.normalize('NFC');
+  $('result').textContent = ok ? 'Correct.' : 'Not yet. Compare your text with the word.';
+}
+
+// A key button. o: {glyph, say, sub, cls, act, off, id}
+// Accessible name = the hidden words, then the visible glyph. The words include the visible caption.
+const span = (cls, text) => { const e = document.createElement('span'); e.className = cls; e.textContent = text; return e; };
+function key(o) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'k ' + (o.cls || '');
+  b.dataset.id = o.id || o.say;
+  let words = o.say || '';
+  if (o.sub && !` ${words.toLowerCase()} `.includes(` ${o.sub} `)) words = words ? `${o.sub}, ${words}` : o.sub;
+  if (words) b.append(span('sr', words + ' '));
+  if (o.icon) b.insertAdjacentHTML('beforeend', ICON[o.icon]);
+  else {
+    const g = span('g', o.glyph.replace('◌', ''));
+    if (/[ఀ-౿]/.test(o.glyph)) g.lang = 'te';
+    if (o.glyph.startsWith('◌')) { const dot = span('', '◌'); dot.setAttribute('aria-hidden', 'true'); g.prepend(dot); }
+    b.append(g);
+    if (o.sub) { const c = document.createElement('small'); c.textContent = o.sub; if (o.sub.length > 6) c.className = 'long'; c.setAttribute('aria-hidden', 'true'); b.append(c); }
+  }
+  if (o.off) b.setAttribute('aria-disabled', 'true');
+  b.act = o.off ? () => say('not available here') : o.act;
+  return b;
+}
+function grid(cols, items) {
+  const d = document.createElement('div');
+  d.className = 'grid';
+  d.style.setProperty('--cols', cols);
+  d.append(...items);
+  return d;
+}
+function bottomRow() {
+  const touch = device.clientWidth < 480 || matchMedia('(pointer: coarse)').matches;
+  const items = [
+    key({ glyph: 'space', id: 'Space', cls: 'fn text', act: () => type(' ') }),
+    key({ icon: 'back', say: 'Backspace', cls: 'fn', act: del }),
+    key({ icon: 'enter', say: 'Enter', cls: 'fn', act: check }),
+  ];
+  if (touch) items.push(key({ icon: 'hide', say: 'Hide keyboard', cls: 'fn', act: () => setOpen(false) }));
+  $('hidebtn').hidden = touch;
+  const d = grid(1, items);
+  d.classList.add('bottom');
+  d.style.setProperty('--n', items.length - 1);
+  return d;
+}
+
+function render() {
+  const focused = kb.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+  const scroll = keys.scrollTop;
+  draw();
+  $('bottom').replaceChildren(bottomRow());
+  stick();
+  keys.scrollTop = scroll;
+  if (focused) (kb.querySelector(`[data-id="${focused}"]`) || keys.querySelector('button')).focus();
+}
+function setOpen(v) {
+  open = v;
+  kb.hidden = !v;
+  toggle.setAttribute('aria-expanded', v);
+  if (v) fit(); else toggle.focus();
+}
+// Phone frames use the spec height cap (section 5.3): at most 50% of the viewport. Keys shrink to 40 first.
+function fit() {
+  const [w, h] = $('width').value.split('x').map(Number);
+  device.classList.toggle('frame', !!h);
+  device.style.width = w ? (w + (h ? 4 : 0)) + 'px' : '';
+  device.style.maxWidth = w ? 'none' : '';
+  device.style.height = h ? (h + 4) + 'px' : '';
+  let px = 46;
+  kb.style.setProperty('--h', px + 'px');
+  kb.style.maxHeight = '';
+  kb.classList.remove('tight');
+  render();
+  const cap = $('cap').checked ? (h || innerHeight) * 0.5 : 0;
+  if (!cap) return;
+  while (px > 40 && kb.offsetHeight > cap) kb.style.setProperty('--h', --px + 'px');
+  kb.style.maxHeight = cap + 'px';
+  if (keys.scrollHeight > keys.clientHeight) kb.classList.add('tight');
+  stick();
+}
+
+kb.addEventListener('pointerdown', (e) => e.preventDefault());
+kb.addEventListener('mousedown', (e) => e.preventDefault());
+let timer, repeated = false;
+kb.addEventListener('pointerdown', (e) => {
+  repeated = false;
+  if (e.target.closest('[data-id="Backspace"]')) timer = setTimeout(function loop() { repeated = true; del(); render(); timer = setTimeout(loop, 80); }, 450);
+});
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => clearTimeout(timer));
+kb.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b || !b.act) return;
+  if (repeated && e.detail) { repeated = false; return; }
+  say('');
+  b.act();
+  if (open) render();
+});
+kb.addEventListener('keydown', (e) => { if (e.key === 'Escape') field.focus(); });
+field.addEventListener('input', () => { stale(); reset(); render(); });
+field.addEventListener('focus', () => { if (!open) setOpen(true); });
+field.addEventListener('click', () => { if (!open) setOpen(true); });
+document.addEventListener('selectionchange', () => { if (caretMoved()) render(); });
+let lastCaret = '';
+function caretMoved() { const c = field.selectionStart + ':' + field.selectionEnd + ':' + field.value; const moved = c !== lastCaret; lastCaret = c; if (moved) onCaret(); return moved; }
+toggle.addEventListener('click', () => { setOpen(true); keys.querySelector('button').focus(); });
+$('hidebtn').addEventListener('click', () => setOpen(false));
+$('theme').addEventListener('change', (e) => { document.documentElement.dataset.theme = e.target.value; });
+$('width').addEventListener('change', fit);
+$('cap').addEventListener('change', fit);
+$('helpers').addEventListener('change', (e) => { document.body.classList.toggle('nohelp', !e.target.checked); fit(); });
+for (const b of document.querySelectorAll('.words button')) b.addEventListener('click', () => {
+  target = b.dataset.word;
+  for (const o of document.querySelectorAll('.words button')) o.setAttribute('aria-pressed', o === b);
+  $('wordhelp').textContent = `${b.dataset.roman}: ${b.dataset.en}`;
+  $('result').textContent = 'Type ' + target;
+  field.value = ''; reset(); field.focus(); render();
+  device.scrollIntoView();
+});
+let lastWidth = 0;
+new ResizeObserver(() => { if (device.clientWidth !== lastWidth) { lastWidth = device.clientWidth; fit(); } }).observe(device);
+
+// Option B: sound keys. A key types the most usual letter for an English sound.
+// The row above then offers the related letters. A choice there replaces the last press.
+// ZWNJ and ZWJ do not replace the virama. They add to it.
+const ROWS = [
+  [['అ', 'a'], ['ఇ', 'i'], ['ఉ', 'u'], ['ఎ', 'e'], ['ఒ', 'o'], ['ఋ', 'ru']],
+  [['క', 'k'], ['గ', 'g'], ['చ', 'ch'], ['జ', 'j'], ['త', 't'], ['ద', 'd']],
+  [['న', 'n'], ['ప', 'p'], ['బ', 'b'], ['మ', 'm'], ['య', 'y'], ['ర', 'r']],
+  [['ల', 'l'], ['వ', 'v'], ['స', 's'], ['హ', 'h'], ['ం', 'm/n'], [VIRAMA, 'join']],
+];
+const MORE = {
+  'అ': [['ఆ', 'aa'], ['ఐ', 'ai'], ['ఔ', 'au']], 'ఇ': [['ఈ', 'ee']], 'ఉ': [['ఊ', 'oo']],
+  'ఎ': [['ఏ', 'long e'], ['ఐ', 'ai']], 'ఒ': [['ఓ', 'long o'], ['ఔ', 'au']], 'ఋ': [['ౠ', 'long ru']],
+  'క': [['ఖ', 'kh']], 'గ': [['ఘ', 'gh'], ['ఙ', 'ng']], 'చ': [['ఛ', 'chh']], 'జ': [['ఝ', 'jh'], ['ఞ', 'ny']],
+  'త': [['థ', 'th'], ['ట', 'hard t'], ['ఠ', 'hard th']], 'ద': [['ధ', 'dh'], ['డ', 'hard d'], ['ఢ', 'hard dh']],
+  'న': [['ణ', 'hard n'], ['ఙ', 'ng'], ['ఞ', 'ny']], 'ప': [['ఫ', 'ph']], 'బ': [['భ', 'bh']],
+  'ర': [['ఱ', 'hard r']], 'ల': [['ళ', 'hard l']], 'స': [['శ', 'sh'], ['ష', 'hard sh']],
+  'ం': [['ః', 'ah'], ['ఁ', 'half n']], [VIRAMA]: [[ZWNJ, 'split'], [ZWJ, 'half']],
+};
+const ADDS = [ZWNJ, ZWJ];
+// The text that a related letter c starts from.
+const start = (head, base, c) => ADDS.includes(c) ? press(head, base) : head;
+const changes = (head, c) => press(head, c) !== head;
+// The row clears after every edit or caret change that the row did not make, whatever has focus.
+// last = the latest sound key: text before it, text after the caret, and the choice now in the field.
+let last = null;
+function reset() { last = null; }
+function onCaret() {
+  if (last && (field.value !== last.now + last.tail || field.selectionStart !== last.now.length || field.selectionEnd !== last.now.length)) last = null;
+}
+function result(head, c) {
+  const next = press(head, c);
+  if (next === head) return glyphOf(c);
+  if (next.length >= 2 && isSign(next.slice(-1))) return next.slice(-2);
+  if (isVow(c) && next.length < head.length + c.length) return next.slice(-1);
+  return glyphOf(c);
+}
+// The sound of a related letter. After a consonant, a vowel is a syllable: "ka long aa".
+const sound = (head, c) => isVow(c) && isCons(head.slice(-1)) ? `${nameOf(head.slice(-1))} ${nameOf(c)}` : nameOf(c);
+const te = (text) => { const e = span('', text.replace('◌', '')); e.lang = 'te'; return e; };
+const spoken = (head, c) => [te(result(head, c)), ' ' + sound(head, c)];
+let pending = 0;
+function announce(parts) {
+  const live = $('live');
+  live.textContent = '';
+  clearTimeout(pending);
+  pending = setTimeout(() => live.replaceChildren(...parts), 50);
+}
+function hit(c) {
+  const { selectionStart: s, selectionEnd: e, value } = field;
+  const head = value.slice(0, s);
+  type(c);
+  last = { head, tail: value.slice(e), base: c, pick: c, now: before() };
+  lastCaret = field.selectionStart + ':' + field.selectionEnd + ':' + field.value;
+  if (c === 'అ' && isCons(head.slice(-1))) say('Short a is already in the letter.');
+  const related = (MORE[c] || []).filter(([v]) => changes(start(head, c, v), v));
+  if (related.length) announce(['Related letters: ', ...related.flatMap(([v], i) => [i ? ', ' : '', ...spoken(start(head, c, v), v)])]);
+}
+function choose(c) {
+  const { head, base, pick } = last;
+  const from = start(head, base, c);
+  if (c !== pick) announce(ADDS.includes(c) && !ADDS.includes(pick) ? [...spoken(from, c), ' added'] : [te(result(start(head, base, pick), pick)), ' replaced with ', ...spoken(from, c)]);
+  setText(press(from, c), last.tail);
+  last.pick = c;
+  last.now = before();
+  lastCaret = field.selectionStart + ':' + field.selectionEnd + ':' + field.value;
+}
+function draw() {
+  let strip;
+  if (last && MORE[last.base]) {
+    const list = [[last.base, ROWS.flat().find((k) => k[0] === last.base)[1]], ...MORE[last.base]];
+    strip = grid(4, list.map(([c, latin]) => {
+      const from = start(last.head, last.base, c);
+      const usable = c === last.base || changes(from, c);
+      const b = key({ glyph: result(from, c), say: sound(from, c), sub: latin, cls: 'sign', id: 'v' + c.codePointAt(0), off: !usable, act: () => choose(c) });
+      if (usable) b.setAttribute('aria-pressed', c === last.pick);
+      return b;
+    }));
+  } else {
+    strip = document.createElement('div');
+    strip.className = 'slot';
+    strip.style.minHeight = 'var(--h)';
+    strip.style.flex = 'none';
+    strip.textContent = 'Longer and related sounds show here after a key.';
+  }
+  strip.classList.add('related');
+  strip.setAttribute('role', 'group');
+  strip.setAttribute('aria-label', 'Related letters');
+  const rows = ROWS.map((r) => grid(6, r.map(([c, latin]) => key({
+    glyph: glyphOf(c), say: nameOf(c), sub: latin, id: 'c' + c.codePointAt(0),
+    cls: c === 'ం' || c === VIRAMA ? 'fn' : '',
+    off: !accepts(c) && !(MORE[c] || []).some(([v]) => accepts(v)),
+    act: () => hit(c),
+  }))));
+  keys.replaceChildren(strip, ...rows);
+}
+// The related row is sticky only if one full key row also fits below it.
+function stick() {
+  const strip = keys.querySelector('.related');
+  const row = strip.nextElementSibling;
+  const free = keys.clientHeight < strip.offsetHeight + row.offsetHeight + 12; // gap and focus ring
+  strip.classList.toggle('free', free);
+  keys.style.scrollPaddingTop = free ? '' : strip.offsetHeight + 8 + 'px'; // focus is not hidden under the sticky row
+}
+</script>
+</body>
+</html>

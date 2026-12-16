@@ -43,6 +43,7 @@ The review portal is a lazy `/review` route in the PWA. It is a front end over t
 
 1. **In v1:** text rows only. Choices, Other, Not sure and Skip. Free text for a row with no choices. Progress, resume, "My answers", a change before export and a comment after export. The admin commands of section 8. The local tools `npm run review:set` and `npm run review:apply`.
 2. **Not in v1:** audio rows and vulgar words (epic OtherTongue-kd8s, and the ADR-0009 amendment in bead OtherTongue-fx8t.31). An admin web page (bead OtherTongue-fx8t.37, deferred). An offline queue on the device. `review export get`.
+   - [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 1: audio sets join the portal. Vulgar audio stays out.
 3. **Planned values now.** Every planned `Category` value, also `audio` and `vulgar`, is in the first enum of the batch file rules (ADR-0008 Amendment 2, rule P2). It is also in the first enum of the API (ADR-0015 section 2, rule 2). So the later epic needs no breaking change.
 4. **Reviewers.** V1 can have more than one reviewer (human, bead OtherTongue-fx8t.46, 2026-12-13: "Accept all (Recommended)"). This answer replaces the rule "`ns-1` only" of bead OtherTongue-fx8t.11 (2026-12-12). Each reviewer has a role ID of their own (section 3, rule 3) and accepts the reviewer notice first (section 4, rule 11). The tick box of the notice is the grant of a new reviewer. The credit text is in [ADR-0007](0007-content-licence-and-source-use.md) section 5 (Q12). Amendment 1 (Proposed) splits the rows of a round between the reviewers. The tables also allow two reviewers for one set (section 4, rule 9). Under Amendment 1 (Proposed, rule A5), a round does not use this.
 
@@ -77,11 +78,15 @@ The spec gives the DDL. Each migration has a down step. These rules are fixed he
 2. **Language.** Each table that holds language content has `language_id` (`te` now): `review_sets`, `review_items`, `review_answers` and `review_comments`.
 3. **One item for each row.** A review item is one batch row: one row ID, one answer cell. The client shows the rows of one group (for example `B3-107a` and `B3-107b`) as parts of one card. The server stores and checks each row on its own.
 4. **Append-only answers.** An answer is a new row. A change before export adds a new row. The latest row for the pair (assignment, item) wins. "Latest" is the server insert order, never a client clock. No route updates or deletes an answer row.
+   - [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 4: the server never returns the content of an audio answer.
 5. **Idempotent writes.** The client makes a UUIDv7 for each answer and each comment. It is the key in the path. The pair (user, key) is unique. The same key with the same body gives the stored result again (`200`). The same key with another body gives `409 idempotency_conflict`. A retry after a lost response reuses the key.
+   - [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 4, rule 5: a replay of an audio answer returns the status and the IDs only.
 6. **After export.** When an export holds the latest answer of a pair, that pair is read-only. A new answer for it gets `409 item_exported`. The reviewer can add a short comment to it. A comment is append-only, idempotent like an answer, and goes into the next export. The apply tool never writes a comment into an answer cell (ADR-0008 Amendment 2, rule P8). If a comment shows a wrong answer, the linguist asks the question again in a new batch file (rules P6 and P8).
+   - [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 4, rule 7: an audio item takes no comment.
 7. **Exported mark.** The export claim also writes an exported mark for each pair that it claims. The mark holds the pair and the export ID, and no answer text. Purge deletes the answer rows and the export record, but it keeps the marks (section 10, rule 1). So a pair stays read-only after its answers are purged. Account deletion deletes the marks with the assignments of the user (section 10, rule 3). A void (section 9, rule 4) removes the marks of its export. Void refuses an export that purge deleted.
 8. **No lost change.** An answer write, a comment write and the export claim all lock the assignment row first. So they run one after the other. An answer or comment that commits first goes into the export. An answer that comes after the claim gets `409 item_exported`. A comment that comes after the claim waits for the next export. A change never lands unseen behind an export.
 9. **Two reviewers.** A set can have more than one assignment. `review load` makes the first one. `review assign <batch> <role ID>` adds another. Each assignment has its own answers. Only the answers of the role ID on the `**Reviewer:**` line can fill the cells of that batch file (ADR-0008 Amendment 2, rule P9). The human accepted the rules for a disagreement between reviewers (bead OtherTongue-fx8t.5, 2026-12-13). They belong to the later overlap work (bead OtherTongue-fx8t.56). A round with several reviewers does not use `review assign`. It has one batch file for each reviewer (Amendment 1).
+   - [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 2, rule 4: an audio set has exactly one assignment.
 10. **Closed sets.** `review set close <batch>` stops new answers and comments for the set (`409 set_closed`). The export still takes its unexported answers and comments. The reviewer notice says that a question group is "cancelled or closed". Both use `review set close`.
 11. **Terms.** Before the first answer, the reviewer accepts the contribution terms (CC BY-SA 4.0) of the reviewer notice. The server stores each acceptance with the terms version and the time. It never overwrites an earlier acceptance. Each answer and comment route refuses a reviewer with no acceptance of the current version (`403 terms_required`). The spec says where the server reads the current version.
 
@@ -101,6 +106,7 @@ All paths are under `/api/v1/review/` (ADR-0015). The spec gives the types, the 
 2. Each response has `Cache-Control: no-store` (auth spec section 5.11).
 3. The response enum `category` has every value of ADR-0008 Amendment 2, rule P2, from the first release (ADR-0015 section 2, rule 2).
 4. **Rate limit.** About 120 answer and comment writes for each user each minute. Above it: `429 rate_limited` with `Retry-After` (auth spec section 6.2). The spec gives the exact number.
+5. [ADR-0019](0019-blind-audio-review-in-the-portal.md) sections 3 and 4 add the clip route and the answer kind `audio`.
 
 ### 6. Input rules
 
@@ -116,6 +122,7 @@ All paths are under `/api/v1/review/` (ADR-0015). The spec gives the types, the 
 1. **Route.** `/review` is a lazy route in `apps/web`. It shares the session cookie, the sign-in screens, the Telugu font, the generated API client and the release of the app. Its chunk has a budget of 25 KiB gzip (a second budget in `scripts/check-bundle-size.mjs`). The initial budget does not change.
 2. **Guard.** A signed-out user goes to sign-in and comes back to `/review`. A signed-in user with no `reviewer` role sees a short "not a reviewer" page. A reviewer with no current terms acceptance sees the notice of the reviewer notice, Part 1, first.
 3. **Online only.** The portal keeps no review data on the device: no IndexedDB store, no outbox, no prefetch, no Cache Storage entry. The service worker keeps `/api/` on `NetworkOnly` (ADR-0002, "Service worker caching"). An unsent answer stays in memory only, with its key, until it is sent or the page closes.
+   - [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 3, rule 5: the client loads the clips of the open item into memory only.
 4. **Answer states.** Each answer shows one state: Sending, Sent (the server confirmed it), or Not sent with Retry. Retry sends the same key. When the browser is offline, a banner says that answers cannot be sent now. If the page closes with an unsent answer, the browser asks first.
 5. **Layout.** Design option B of bead OtherTongue-fx8t.9: a queue list, items open in place. No choice is selected at the start. The order of the choices is random. The current value is one choice, never a default. There is no "approve all".
 6. **Safe text.** The client shows every text from the server as text, never as HTML (no `{@html}`). The CSP of ADR-0004 section 5 applies. Telugu text has `lang="te"`.
@@ -146,11 +153,14 @@ All commands are subcommands of the API binary, as `invite create` (auth spec se
 
    An event holds no answer text and no comment text. `review purge` deletes each event 90 days after its time. The human confirmed these 90 days (2026-12-12). A command has no signed-in user, so the event has no admin user ID. A grant or revoke is a role change in the security log (ADR-0004 section 4, row "Security log", and auth spec section 9). The security log has no column for an export ID or a count. So the spec decides where the export and purge events go.
 2. **No export rate limit.** The security consult asked for an export rate limit (SHOULD). It is for an HTTP export route. V1 has no such route, because the export needs shell access to the host. The admin page of bead OtherTongue-fx8t.37 must add a rate limit if it comes.
+3. [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 2, rule 4: `review assign` refuses an audio set.
 
 ### 9. Export
 
 1. **Claim.** `review export create` runs one transaction. It gives a new export ID to each answer row and each comment row that has no export ID. So it claims exactly the rows that no export holds. It locks each assignment row first and writes the exported marks (section 4, rules 7 and 8). Nothing is deleted at export.
+   - [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 6: the claim takes no answer of an open audio set.
 2. **Content.** The command builds the export JSON only from the rows that the claim returns. It never reads the tables again for the body. The JSON holds, for each pair (assignment, item) with a claimed answer, the latest answer only, and each claimed comment. Each entry has the batch, the row ID and the role ID. It also has the SHA-256 and git commit of the batch file that the set came from. An answer entry also has the canonical cell text (ADR-0008 Amendment 2, rule P5). A comment entry has the comment text. It never holds a user ID, a username, an email address, an IP address or a session detail.
+   - [ADR-0019](0019-blind-audio-review-in-the-portal.md) section 6: the export marks a closed audio set.
 3. **Stored data.** The server keeps the export ID, the SHA-256 of the printed JSON, the row count and the time. It also keeps the state: created, voided, or applied with its date. It does not keep the export body. There is no `review export get`. This is the export record. Purge deletes it with the rows of the export (section 10, rule 1).
 4. **Lost file.** If the admin loses the file before the apply step, `review export void <id>` frees its rows. A new export then gives the same answers and comments. Void refuses an export that is marked applied. It also refuses an export that purge deleted, because the void would open answered pairs again. Each run of `review purge` deletes the record of each voided export, of any age.
 5. **The file.** The admin keeps the file outside the repository. The apply tool refuses an export file inside any git work tree, also another clone or a worktree. `.gitignore` also ignores the export file name (bead OtherTongue-fx8t.16). The admin deletes the file right after a void. Otherwise, the admin deletes it when the answers PR merges, or 90 days after the export if the answers never merge (human, bead OtherTongue-fx8t.11, 2026-12-12). The apply tool prints this reminder.
@@ -199,6 +209,8 @@ A table with two or more answer columns cannot go into a set. On 2026-12-12 no t
 | F. The server writes the batch file or opens the PR | No manual apply step | The server needs write access to the repository, and H12 needs the human to commit the reply. |
 | G. A full correction answer after export | A reviewer can fix a mistake in the portal | A second answer for an exported row needs void and merge rules. The human chose read-only plus a comment (bead fx8t.2). |
 | H. An offline queue on the device (Dexie store, outbox, prefetch) | Works with no signal | About 400 more client lines and sync tests. The human cut it (scope answer). |
+
+[ADR-0019](0019-blind-audio-review-in-the-portal.md) section 8 (C6): audio takes no correction and no comment after export (option G), and it adds no offline queue or prefetch (option H).
 
 ## Consequences
 

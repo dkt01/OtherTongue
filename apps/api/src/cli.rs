@@ -4,6 +4,7 @@
 
 use std::ffi::OsString;
 use std::io::{Read, Write};
+use std::path::Path;
 
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
@@ -12,7 +13,7 @@ use uuid::Uuid;
 use crate::auth::email::Email;
 use crate::auth::invite::{self, CreateInviteError, ValidDays};
 use crate::review::exports::{self, Applied, ExportError};
-use crate::review::file::{self, FileError};
+use crate::review::file::{self, FileError, SetFile};
 use crate::review::purge;
 use crate::review::reviewers::{self, Change, ReviewerError, RoleId};
 use crate::review::sets::{self, SetsError};
@@ -297,20 +298,35 @@ pub fn refuse_terminal(is_terminal: bool) -> Result<(), ReviewCommandError> {
     Ok(())
 }
 
-/// Load the review set of `input`. Returns the message for the operator.
+/// Load the review set of `input`, a text set or an audio set. `audio_dir` is
+/// the clip folder that an audio set needs. Returns the message for the
+/// operator.
 pub async fn load_review_set(
     pool: &PgPool,
     input: impl Read,
+    audio_dir: Option<&Path>,
 ) -> Result<String, ReviewCommandError> {
     let mut bytes = Vec::new();
     // One byte more than the limit, so that the parser sees a longer input.
     input
         .take(file::MAX_BYTES as u64 + 1)
         .read_to_end(&mut bytes)?;
-    let set = file::parse(&bytes)?;
+    let set = file::parse_any(&bytes)?;
     let sha256 = data_encoding::HEXLOWER.encode(&Sha256::digest(&bytes));
-    let change = sets::load(pool, &set, &sha256).await?;
-    let (batch, items, role_id) = (&set.batch_number, set.items.len(), set.reviewer.as_str());
+    let (change, batch, items, role_id) = match &set {
+        SetFile::Text(set) => (
+            sets::load(pool, set, &sha256).await?,
+            &set.batch_number,
+            set.items.len(),
+            set.reviewer.as_str(),
+        ),
+        SetFile::Audio(set) => (
+            sets::load_audio(pool, set, &sha256, audio_dir).await?,
+            &set.batch_number,
+            set.clips.len(),
+            set.reviewer.as_str(),
+        ),
+    };
     Ok(match change {
         sets::SetChange::Stored => {
             format!("Loaded batch {batch}: {items} items for the reviewer {role_id}.")
@@ -619,7 +635,7 @@ mod tests {
 
     #[sqlx::test]
     async fn a_set_that_cannot_be_read_is_an_error(pool: PgPool) {
-        let error = load_review_set(&pool, Broken).await.unwrap_err();
+        let error = load_review_set(&pool, Broken, None).await.unwrap_err();
         assert!(matches!(error, ReviewCommandError::Input(_)), "{error}");
     }
 
@@ -633,7 +649,7 @@ mod tests {
     #[sqlx::test]
     async fn an_input_over_the_limit_is_refused(pool: PgPool) {
         let input = std::io::repeat(b' ');
-        let error = load_review_set(&pool, input).await.unwrap_err();
+        let error = load_review_set(&pool, input, None).await.unwrap_err();
         assert!(error.to_string().contains("4 MiB"), "{error}");
     }
 

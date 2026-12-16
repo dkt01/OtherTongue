@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT r.id, r.batch_number, r.title, r.language_id, r.intro,\n                  r.closed_at IS NOT NULL AS \"closed!\"\n           FROM review_assignments s\n           JOIN review_sets r ON r.id = s.set_id\n           WHERE s.id = $1 AND s.user_id = $2",
+  "query": "SELECT r.id, r.batch_number, r.title, r.language_id, r.intro,\n                  r.closed_at IS NOT NULL AS \"closed!\", r.bar_correct, r.bar_natural\n           FROM review_assignments s\n           JOIN review_sets r ON r.id = s.set_id\n           WHERE s.id = $1 AND s.user_id = $2",
   "describe": {
     "columns": [
       {
@@ -63,6 +63,28 @@
         "name": "closed!",
         "type_info": "Bool",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "bar_correct",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "review_sets",
+            "name": "bar_correct"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "bar_natural",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "review_sets",
+            "name": "bar_natural"
+          }
+        }
       }
     ],
     "parameters": {
@@ -77,8 +99,10 @@
       false,
       false,
       false,
-      null
+      null,
+      true,
+      true
     ]
   },
-  "hash": "b5afa39cad4922878803a55fa7a075216f1f4fd61fa2fd2d3d7e344aefb48393"
+  "hash": "cab9f0831c9c34fa8c19e8fe4e864776fb089fe55730db6b51c7abf33e107ad7"
 }

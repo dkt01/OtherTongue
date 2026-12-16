@@ -1,6 +1,7 @@
 //! Shared application state.
 
 use std::net::IpAddr;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use sqlx::PgPool;
@@ -45,6 +46,8 @@ pub struct AppState {
     pub trusted_proxy: Option<IpAddr>,
     /// The public contact address (`OT_CONTACT_EMAIL`).
     pub contact_email: Option<Email>,
+    /// The folder of the audio clips of the review portal (`OT_AUDIO_DIR`).
+    pub audio_dir: Option<Arc<Path>>,
 }
 
 impl AppState {
@@ -65,6 +68,7 @@ impl AppState {
             limits: Limiter::default(),
             trusted_proxy: None,
             contact_email: None,
+            audio_dir: None,
         }
     }
 
@@ -91,6 +95,15 @@ impl AppState {
     pub fn with_contact_email(self, email: Option<Email>) -> Self {
         Self {
             contact_email: email,
+            ..self
+        }
+    }
+
+    /// The same state with `dir` as the folder of the audio clips.
+    #[must_use]
+    pub fn with_audio_dir(self, dir: Option<PathBuf>) -> Self {
+        Self {
+            audio_dir: dir.map(Arc::from),
             ..self
         }
     }

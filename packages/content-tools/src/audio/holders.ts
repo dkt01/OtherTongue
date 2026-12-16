@@ -13,6 +13,8 @@ export interface Holder {
   language: string;
   script: string;
   ttsText: string | null;
+  /** The register. A form with no register of its own has the one of its lexeme. */
+  register: string;
   audio: string[];
   /**
    * The holder, or the record that owns it, has `superseded_by`. ADR-0008 freezes such a record,
@@ -21,7 +23,7 @@ export interface Holder {
   retired: boolean;
 }
 
-export function holdersOf(corpus: Corpus): Holder[] {
+export function holdersOf(corpus: Pick<Corpus, 'lexemes' | 'examples' | 'lexemeById'>): Holder[] {
   const out: Holder[] = [];
   for (const { file, rec } of [...corpus.lexemes, ...corpus.examples]) {
     const retired = rec.superseded_by !== undefined;
@@ -32,6 +34,7 @@ export function holdersOf(corpus: Corpus): Holder[] {
       field: 'audio[0]',
       script: rec.script,
       ttsText: rec.tts_text ?? null,
+      register: rec.register,
       audio: rec.audio ?? [],
       retired,
     });
@@ -43,6 +46,7 @@ export function holdersOf(corpus: Corpus): Holder[] {
         field: `forms[${i}].audio[0]`,
         script: form.script,
         ttsText: form.tts_text ?? null,
+        register: form.register ?? rec.register,
         audio: form.audio ?? [],
         retired: retired || form.superseded_by !== undefined,
       }),

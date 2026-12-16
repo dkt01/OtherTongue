@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-house-very-nice",
+  "language": "te",
+  "script": "ఇల్లు చాలా బాగుంది.",
+  "romanization_iso15919": "illu cālā bāguṁdi.",
+  "romanization_casual": ["illu chaala baagundi", "illu chala bagundi"],
+  "translation_en": "The house is very nice.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-daily-phrases",
+      "locator": "Food & eating",
+      "supports": ["existence"],
+      "note": "For the words \"very good\". The sentence is agent-written."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

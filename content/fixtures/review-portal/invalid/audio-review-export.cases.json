@@ -1,0 +1,189 @@
+{
+  "description": "Invalid review-export files with an audio set (docs/specs/review-portal.md section 13). Each case applies its changes to a copy of audio-review-export.example.json, with the change rules of review-export.cases.json.",
+  "cases": [
+    {
+      "name": "open-set",
+      "about": "An audio set with no close mark",
+      "changes": [
+        {
+          "pointer": "/sets/0/closed_at",
+          "remove": true
+        }
+      ],
+      "keyword": "required",
+      "error_path": "/sets/0"
+    },
+    {
+      "name": "close-date-only",
+      "about": "A close mark that is not a UTC time",
+      "changes": [
+        {
+          "pointer": "/sets/0/closed_at",
+          "value": "2026-12-16"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/sets/0/closed_at"
+    },
+    {
+      "name": "comment",
+      "about": "A comment in an audio set",
+      "changes": [
+        {
+          "pointer": "/sets/0/comments/0",
+          "value": {
+            "row_id": "A900-003",
+            "reviewer": "ns-1",
+            "text": "x"
+          }
+        }
+      ],
+      "keyword": "maxItems",
+      "error_path": "/sets/0/comments"
+    },
+    {
+      "name": "no-answers",
+      "about": "An audio set with no answer",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers",
+          "value": []
+        }
+      ],
+      "keyword": "minItems",
+      "error_path": "/sets/0/answers"
+    },
+    {
+      "name": "text-row-id",
+      "about": "A text row ID in an audio answer",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/0/row_id",
+          "value": "B900-01"
+        }
+      ],
+      "keyword": "pattern",
+      "error_path": "/sets/0/answers/0/row_id"
+    },
+    {
+      "name": "text-answer",
+      "about": "A text answer field in an audio answer",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/0/cell",
+          "value": "yes"
+        }
+      ],
+      "keyword": "additionalProperties",
+      "error_path": "/sets/0/answers/0"
+    },
+    {
+      "name": "sha256",
+      "about": "A SHA-256 in an audio answer",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/0/rendition_sha256",
+          "value": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "keyword": "additionalProperties",
+      "error_path": "/sets/0/answers/0"
+    },
+    {
+      "name": "no-position",
+      "about": "An audio answer with no position",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/0/position",
+          "remove": true
+        }
+      ],
+      "keyword": "required",
+      "error_path": "/sets/0/answers/0"
+    },
+    {
+      "name": "text-kind",
+      "about": "A text answer kind",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/0/kind",
+          "value": "choice"
+        }
+      ],
+      "keyword": "enum",
+      "error_path": "/sets/0/answers/0/kind"
+    },
+    {
+      "name": "score-range",
+      "about": "A score of 6",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/0/natural",
+          "value": 6
+        }
+      ],
+      "keyword": "maximum",
+      "error_path": "/sets/0/answers/0/natural"
+    },
+    {
+      "name": "approve-no-score",
+      "about": "An approve with no score for correct sounds",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/0/correct_sounds",
+          "value": null
+        }
+      ],
+      "keyword": "type",
+      "error_path": "/sets/0/answers/0/correct_sounds"
+    },
+    {
+      "name": "approve-no-wrong-sound",
+      "about": "An approve with no wrong-sound answer",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/0/wrong_sound",
+          "value": null
+        }
+      ],
+      "keyword": "type",
+      "error_path": "/sets/0/answers/0/wrong_sound"
+    },
+    {
+      "name": "audio-no-verdict",
+      "about": "An audio answer with no verdict",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/1/verdict",
+          "value": null
+        }
+      ],
+      "keyword": "enum",
+      "error_path": "/sets/0/answers/1/verdict"
+    },
+    {
+      "name": "skipped-verdict",
+      "about": "A skipped answer with a verdict",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/2/verdict",
+          "value": "not_approve"
+        }
+      ],
+      "keyword": "type",
+      "error_path": "/sets/0/answers/2/verdict"
+    },
+    {
+      "name": "not-sure-score",
+      "about": "A not_sure answer with a score",
+      "changes": [
+        {
+          "pointer": "/sets/0/answers/4/natural",
+          "value": 3
+        }
+      ],
+      "keyword": "type",
+      "error_path": "/sets/0/answers/4/natural"
+    }
+  ]
+}

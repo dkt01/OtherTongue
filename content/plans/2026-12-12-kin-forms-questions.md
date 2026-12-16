@@ -10,7 +10,7 @@ The 29 kin words of the seed list have 58 `forms[]` items of the kinds `plural`,
 
 Batch 3 must ask about every seed word, form and register ([ADR-0008](../../docs/adr/0008-content-schema.md) section 10). So all rows in the two tables below are required. A row that does not fit in one batch goes to the next batch, and that batch is required too.
 
-Brackets show the main casual spelling in the data. The R numbers are rows of [`romanization.md`](../../docs/specs/romanization.md) section 9. A **spelling check** asks only this: is something in the spelling in brackets wrong for you? It does not ask a point that another row asks: th or t, d or dh, double letters and long vowels (R17a to R17c), the spelling of తాతయ్య, అత్తయ్య and పెద్దనాన్న (R17d), ai or ayi (R3), w or v (R9), the spelling of మొగుడు (R10) and bh or b (`pending-kin-bh-b`). If an answer to one of these changes a main spelling, the data and the brackets change too. Bead i3w.25 adds the spelling check to the seven `pending-kin-plural-*` rows and to `pending-kin-call-long`. The rows of the second table that need it say so.
+Brackets show the main casual spelling in the data. The R numbers are rows of [`romanization.md`](../../docs/specs/romanization.md) section 9. A **spelling check** asks only this: is something in the spelling in brackets wrong for you? It does not ask a point that another row asks: th or t, d or dh, double letters and long vowels (R17a to R17c), the spelling of తాతయ్య, అత్తయ్య and పెద్దనాన్న (R17d), ai or ayi (R3), w or v (R9), the spelling of మొగుడు (R10) and bh or b (`pending-kin-bh-b`). If an answer to one of these changes a main spelling, the data and the brackets change too. Batch 3 does not ask the spelling check of the seven `pending-kin-plural-*` rows and of `pending-kin-call-long`. Bead OtherTongue-i3w.64 keeps it. The rows of the second table that need it say so.
 
 The record of మొగుడు has the seed spelling మెుగుడు (R10). This file writes మొగుడు.
 
@@ -54,7 +54,7 @@ Do not add a second row for these.
 | Topic | Where it is asked |
 |---|---|
 | "th" or "t", "d" or "dh" (for example మరదలు, "maradhalu" or "maradalu"), double letters, long vowels, and the main spelling of తాతయ్య, అత్తయ్య, పెద్దనాన్న | R17a to R17d in [`romanization.md`](../../docs/specs/romanization.md) section 9 |
-| Spelling of మొగుడు (the list has a different vowel sign) | R10, and `pending-mogudu-spelling` |
+| Spelling of మొగుడు (the list has a different vowel sign) | R10, and batch 3 row B3-02 |
 | "babai" or "babayi", and which of బాబాయ్ and బాబాయి is standard | R3 |
 | Is బావా the word, or the call form of బావ? | Batch 2 row B2-16a |
 | Whether family words change when you call the person (general question) | Batch 2 row B2-16b. The `pending-kin-call-*` rows and `pending-kin-ok-vocative` ask about each exact form. Bead i3w.25 leaves out a form that a B2-16b answer already confirms. |

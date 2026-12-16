@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-house-grandpa-bed",
+  "language": "te",
+  "script": "అది తాతయ్య మంచం.",
+  "romanization_iso15919": "adi tātayya maṁcaṁ.",
+  "romanization_casual": [
+    "adi thaathayya mancham",
+    "adi tatayya mancham",
+    "adhi thathayya mancham"
+  ],
+  "translation_en": "That is Grandpa's bed.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Pronouns, and how to say \"I am\"",
+      "supports": ["existence", "form"],
+      "note": "For the pattern with no verb. The sentence is agent-written."
+    }
+  ],
+  "questions": ["pending-les-house-amma-gadi"],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE review_answers SET export_id = $1\n         WHERE export_id IS NULL AND assignment_id = ANY($2)\n         RETURNING seq, assignment_id, item_id, kind, choice, text, forked",
+  "query": "UPDATE review_answers SET export_id = $1\n         WHERE export_id IS NULL AND assignment_id = ANY($2)\n         RETURNING seq, assignment_id, item_id, kind, choice, text, verdict,\n             score_correct, score_natural, wrong_sound, forked",
   "describe": {
     "columns": [
       {
@@ -71,6 +71,50 @@
       },
       {
         "ordinal": 6,
+        "name": "verdict",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "review_answers",
+            "name": "verdict"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "score_correct",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "review_answers",
+            "name": "score_correct"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "score_natural",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "review_answers",
+            "name": "score_natural"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "wrong_sound",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "review_answers",
+            "name": "wrong_sound"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
         "name": "forked",
         "type_info": "Bool",
         "origin": {
@@ -94,8 +138,12 @@
       false,
       true,
       true,
+      true,
+      true,
+      true,
+      true,
       false
     ]
   },
-  "hash": "f2afb63cef77773e6cf59865105709b027758911d00f4b1b10fa6006549ce1bf"
+  "hash": "783d47503d5bcd861b5dc12d1b52d24370e612e3842efb105488a1aa3c1a87a3"
 }

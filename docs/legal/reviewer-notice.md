@@ -25,6 +25,7 @@ The web bead (OtherTongue-fx8t.22) shows the text in [Part 1](#part-1-first-sign
 - **Collected marks** means: the marks of [ADR-0016](../adr/0016-native-speaker-review-portal.md) section 4, rule 7 (the spec calls them exported marks). The screen says "collected" for these marks. **Question groups** given to a reviewer are the assignments. The security log row also covers the audit events of the admin commands (section 8, rule 1, and [review portal spec](../specs/review-portal.md#91-common-rules-and-audit-events) section 9.1). The **Copy** right in Part 2 also includes the list of question groups. ADR-0016 section 10, rule 7 does not name this list. [Review portal spec](../specs/review-portal.md#106-copy-for-the-reviewer) section 10.6 has its query.
 - **Delete an export:** Part 2 promises that the admin removes your answers from an export before publication. The API bead (OtherTongue-fx8t.8) must provide a way to cancel an export, delete answers and export again.
 - **Delete older versions:** Part 2 promises that the admin deletes older versions of an answer at the same time as the archived answer. The API bead (OtherTongue-fx8t.8) must provide this. It must also provide the 90-day deletion of replaced versions while a question group is open and not collected.
+- **Daily run** means: the [recurring review purge](../deploy.md#recurring-review-purge). The first paragraph of "How long it is kept" states the window after the 90-day mark. The human allowed a short window, subject to privacy review. The wording of that paragraph needs that review (lawyer check L8). The window does not apply to export files on the admin's computer.
 - The strings are English. A Telugu version needs a native speaker check and a new terms version. Do not machine-translate it.
 
 ## Part 1: first-sign-in screen
@@ -140,6 +141,8 @@ The portal keeps no analytics and no advertising data. It does not use the answe
 
 ### How long it is kept
 
+The admin deletes old data from the portal in one run each day. Some rows in the table below say that the admin deletes data from the portal after 90 days. That data can stay for up to two more days. If the daily run is missed or fails, the data can stay longer, until the next successful run.
+
 | Data | Time |
 |---|---|
 | Answers in the portal | You can change them until the admin collects them in the export. After that we call them archived answers. The admin deletes older versions of an answer at the same time as the archived answer, or earlier (see the next row). |
@@ -204,6 +207,7 @@ These points are open. The legal-privacy agent is not a lawyer. A lawyer must an
 | L5 | Is the deletion right (Part 2) compatible with GitHub? | The text says the admin does not delete text that is already public. A lawyer should confirm the text is enough. Backups keep deleted data for at most 183 days. If the daily copy stops, the newest copy stays longer. Confirm that this is acceptable. |
 | L6 | The text allows data to leave India (US email provider and US backup storage). Is a notice enough? | See L3. |
 | L7 | Is a minimum age of 18 right? Under the DPDP Act a child is a person under 18. Consent of a parent is then needed. | The tick box in Part 1 states the age. The invite process also limits who signs up. |
+| L8 | **Privacy review of the daily window.** Part 2 says that data can stay up to two days after a 90-day time, and longer if a run is missed or fails. Is this wording clear and acceptable? Does the second case need a fixed upper limit? | The admin runs the deletion by hand once a day, so deletion at the exact 90-day mark is not practical. A statement with no upper limit for a failed run may be too open. |
 
 The same lawyer check covers the contributor clause for the repository ([ADR-0007](../adr/0007-content-licence-and-source-use.md) section 1) because the grant is the same. `CONTRIBUTING.md` has no such clause yet.
 

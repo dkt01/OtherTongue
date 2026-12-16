@@ -1,0 +1,68 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { execFileSync } from 'node:child_process';
+import { rolldown } from 'rolldown';
+import * as lang from '@othertongue/lang-te/text';
+import { buildIndex, search, serializeIndex, type Lexeme } from './search';
+
+const root = fileURLToPath(new URL('../../../../../', import.meta.url));
+const bytes = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
+const median = (values: number[]) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
+
+describe('dictionary budgets', () => {
+  it('fits the full pack and scale fixture, and keeps the index on serialization', () => {
+    const script = `import {validateContent} from './packages/content-tools/src/validate.ts';
+      import {buildPack} from './packages/content-tools/src/pack/build.ts';
+      const {corpus,errors}=validateContent({root:'content',schemaDir:'content/schema/v1'});
+      if(errors.length) throw new Error(JSON.stringify(errors));
+      console.log(JSON.stringify(['strict','alpha'].map(mode => buildPack({corpus,language:'te',version:1,mode,checkAudio:false}).pack.items.filter(x => x.type === 'lexeme'))));`;
+    const packs = JSON.parse(
+      execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+        cwd: root,
+        encoding: 'utf8',
+      }),
+    ) as Lexeme[][];
+    const rows = packs.sort((a, b) => bytes(b) - bytes(a))[0] as Lexeme[];
+    const full = buildIndex(rows, lang);
+    expect(bytes(serializeIndex(full))).toBeLessThanOrEqual(bytes(rows) / 2);
+    expect(bytes(serializeIndex(full))).toBeLessThanOrEqual(1024 * 1024);
+    const scale = Array.from({ length: 5000 }, (_, i) => ({
+      ...rows[i % rows.length]!,
+      id: `scale-${i}`,
+      forms: rows[i % rows.length]!.forms?.map((form) => ({
+        ...form,
+        id: `scale-${i}-${form.id}`,
+      })),
+    }));
+    const times: number[] = [];
+    let scaled = full;
+    for (let i = 0; i < 5; i++) {
+      const start = performance.now();
+      scaled = buildIndex(scale, lang);
+      times.push(performance.now() - start);
+    }
+    expect(bytes(serializeIndex(scaled))).toBeLessThanOrEqual(bytes(scale) / 2);
+    expect(median(times)).toBeLessThanOrEqual(300);
+    const restored = JSON.parse(JSON.stringify(serializeIndex(scaled))) as typeof scaled;
+    expect(search(restored, 'ka', lang)).toEqual(search(scaled, 'ka', lang));
+    const queryTimes: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      const start = performance.now();
+      search(scaled, 'ka', lang);
+      queryTimes.push(performance.now() - start);
+    }
+    expect(median(queryTimes)).toBeLessThanOrEqual(20);
+  }, 30000);
+
+  it('keeps the minified module within 4 KiB gzip', async () => {
+    const bundle = await rolldown({
+      input: fileURLToPath(new URL('./search.ts', import.meta.url)),
+      logLevel: 'silent',
+    });
+    const { output } = await bundle.generate({ format: 'esm', minify: true });
+    const code = output.map((chunk) => ('code' in chunk ? chunk.code : '')).join('');
+    expect(gzipSync(code).length).toBeLessThanOrEqual(4096);
+  });
+});

@@ -1,10 +1,12 @@
 // Make a review set from the text of one batch file and the records that it names
 // (docs/specs/review-portal.md section 3). Pure: the command (set-cli.ts) reads git and the files.
+import type { ValidateFunction } from 'ajv';
 import { isAudio } from '../answers.ts';
 import { parseBatch as checkBatch } from '../batches.ts';
 import type { Example, Form, KinRule, Lexeme } from '../records.ts';
 import { newAjv } from '../schemas.ts';
 import { compareForm } from '../portal-tables.ts';
+import type { AudioSet } from './audio-set.ts';
 import { parseBatch, unsupportedReason, type Batch, type BatchRow, type Block } from './batch.ts';
 import { TELUGU } from './render.ts';
 
@@ -295,26 +297,35 @@ function itemOf(
   return { item, warnings };
 }
 
-function schemaProblems(schema: object, set: ReviewSet): string[] {
-  const validate = newAjv().compile(schema);
-  const data: unknown = set; // Ajv's type guard would else narrow `set` to never.
-  if (validate(data)) return [];
-  return (validate.errors ?? []).map((e) => {
-    const index = /^\/items\/(\d+)/.exec(e.instancePath)?.[1];
-    const row = index === undefined ? '' : ` (row ${set.items[Number(index)]?.row_id})`;
-    return `${e.instancePath || '/'}${row}: ${e.message}`;
+export const NO_OPEN_ROW = 'the batch file has no open row';
+
+export const checksRefusal = (problems: { field: string; problem: string }[]): string =>
+  `the batch file fails the checks (npm run content:validate):\n${problems.map((p) => `  ${p.field}: ${p.problem}`).join('\n')}`;
+
+/** Why a set fails its schema, or nothing. An error in the list `list` of the set names its row. */
+export function schemaRefusal(
+  validate: ValidateFunction,
+  set: object,
+  list: string,
+  rows: { row_id: string }[],
+): string | undefined {
+  if (validate(set)) return undefined;
+  const lines = (validate.errors ?? []).map((e) => {
+    const [, key, index] = e.instancePath.split('/');
+    const row = key === list && index !== undefined ? ` (row ${rows[Number(index)]?.row_id})` : '';
+    return `  ${e.instancePath || '/'}${row}: ${e.message}`;
   });
+  return `the set fails its schema:\n${lines.join('\n')}`;
 }
 
 /** The reasons of section 3.5 and the validator problems that stop the set before it is made. */
 function refuseFile(batch: Batch, checked: ReturnType<typeof checkBatch>): string | undefined {
   const { file, problems } = checked;
   if (isAudio(file.batch) || batch.audio)
-    return 'this is an audio batch (**Batch:** A<n>); audio is not in the portal yet';
+    return 'this is an audio batch (**Batch:** A<n>); it makes an audio set, not a text set';
   const unsupported = unsupportedReason(batch);
   if (unsupported) return unsupported;
-  if (problems.length > 0)
-    return `the batch file fails the checks (npm run content:validate):\n${problems.map((p) => `  ${p.field}: ${p.problem}`).join('\n')}`;
+  if (problems.length > 0) return checksRefusal(problems);
   // A row that this parser cannot read must not drop out of the set in silence.
   const read = new Set(batch.rows.map((r) => r.id));
   const lost = [...file.rows.keys()].filter((id) => !read.has(id));
@@ -332,7 +343,7 @@ export function buildReviewSet(input: SetInput): SetResult {
   if (refusal !== undefined) return { refusal };
 
   const open = batch.rows.filter((r) => r.open);
-  if (open.length === 0) return { refusal: 'the batch file has no open row' };
+  if (open.length === 0) return { refusal: NO_OPEN_ROW };
   const doubtful = new Set(
     batch.rows.filter((r) => reasonOf(r) !== null).map((r) => groupOf(r.id)),
   );
@@ -360,11 +371,10 @@ export function buildReviewSet(input: SetInput): SetResult {
     intro: batch.intro.filter((b) => !HEADER_LINE.test(b.text)).map(copyBlock),
     items,
   };
-  const problems = schemaProblems(input.schema, set);
-  if (problems.length > 0)
-    return { refusal: `the set fails its schema:\n${problems.map((p) => `  ${p}`).join('\n')}` };
+  const invalid = schemaRefusal(newAjv().compile(input.schema), set, 'items', set.items);
+  if (invalid !== undefined) return { refusal: invalid };
   return { set, warnings };
 }
 
 /** The bytes of the file (section 3.1, rule 2). */
-export const serialize = (set: ReviewSet): string => `${JSON.stringify(set, null, 2)}\n`;
+export const serialize = (set: ReviewSet | AudioSet): string => `${JSON.stringify(set, null, 2)}\n`;

@@ -49,7 +49,7 @@ async fn reviewer(pool: &PgPool, name: &str, role_id: &str) -> Uuid {
 }
 
 async fn load(pool: &PgPool, bytes: &[u8]) -> Result<String, ReviewCommandError> {
-    cli::load_review_set(pool, bytes).await
+    cli::load_review_set(pool, bytes, None).await
 }
 
 /// The rows of sets, items and assignments, and the audit events.

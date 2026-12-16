@@ -43,6 +43,9 @@ if (import.meta.env.PROD) {
         import('./lib/player/LessonPlayer.svelte'),
         import('./lib/path/load'),
         import('./lib/privacy/PrivacyPage.svelte'),
+        import('./lib/auth/EmailScreen.svelte'),
+        import('./lib/auth/NewCodesScreen.svelte'),
+        import('./lib/dictionary/screen'),
       ]).catch((error: unknown) => console.warn('update: cannot load the app code', error));
     });
   });

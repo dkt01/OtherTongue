@@ -72,7 +72,10 @@ struct SetEntry {
     batch_number: String,
     language: String,
     source: Source,
-    answers: Vec<AnswerEntry>,
+    /// The close mark of an audio set. A text set has none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    closed_at: Option<String>,
+    answers: Vec<Entry>,
     comments: Vec<CommentEntry>,
 }
 
@@ -81,6 +84,28 @@ struct Source {
     path: String,
     sha256: String,
     commit: String,
+}
+
+/// An answer of a text set or of an audio set.
+#[derive(Serialize)]
+#[serde(untagged)]
+enum Entry {
+    Text(AnswerEntry),
+    Audio(AudioEntry),
+}
+
+/// An answer of an audio set (section 13.1). A field with no value is null.
+#[derive(Serialize)]
+struct AudioEntry {
+    row_id: String,
+    position: i32,
+    reviewer: String,
+    kind: String,
+    verdict: Option<String>,
+    correct_sounds: Option<i16>,
+    natural: Option<i16>,
+    wrong_sound: Option<bool>,
+    fork: bool,
 }
 
 #[derive(Serialize)]
@@ -107,6 +132,10 @@ struct AnswerRow {
     kind: String,
     choice: Option<String>,
     text: Option<String>,
+    verdict: Option<String>,
+    score_correct: Option<i16>,
+    score_natural: Option<i16>,
+    wrong_sound: Option<bool>,
     forked: bool,
 }
 
@@ -162,13 +191,18 @@ async fn sets_of(
         .into_iter()
         .collect();
 
-    // In the order of the batch number as a number.
+    // Text sets by batch number as a number, then audio sets by the number
+    // after the `A`.
     let assignments = sqlx::query!(
-        "SELECT s.id, s.role_id, r.id AS set_id, r.batch, r.batch_number, r.language_id,
-             r.source_path, r.source_sha256, r.source_commit
+        r#"SELECT s.id, s.role_id, r.id AS set_id, r.batch, r.batch_number, r.language_id,
+             r.source_path, r.source_sha256, r.source_commit,
+             CASE WHEN starts_with(r.batch_number, 'A') THEN
+                 to_char(r.closed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+             END AS closed_at,
+             starts_with(r.batch_number, 'A') AS "is_audio!"
          FROM review_assignments s JOIN review_sets r ON r.id = s.set_id
          WHERE s.id = ANY($1)
-         ORDER BY r.batch_number::integer",
+         ORDER BY starts_with(r.batch_number, 'A'), ltrim(r.batch_number, 'A')::integer"#,
         &assignment_ids,
     )
     .fetch_all(&mut **tx)
@@ -184,9 +218,13 @@ async fn sets_of(
     .collect();
 
     let mut sets: Vec<(Uuid, SetEntry)> = Vec::new();
+    let mut audio: HashSet<Uuid> = HashSet::new();
     let mut reviewers: HashMap<Uuid, (Uuid, String)> = HashMap::new();
     for row in assignments {
         reviewers.insert(row.id, (row.set_id, row.role_id));
+        if row.is_audio {
+            audio.insert(row.set_id);
+        }
         if sets.last().is_none_or(|(id, _)| *id != row.set_id) {
             let entry = SetEntry {
                 batch: row.batch,
@@ -197,6 +235,7 @@ async fn sets_of(
                     sha256: row.source_sha256,
                     commit: row.source_commit,
                 },
+                closed_at: row.closed_at,
                 answers: Vec::new(),
                 comments: Vec::new(),
             };
@@ -222,12 +261,26 @@ async fn sets_of(
         else {
             return Err(sqlx::Error::RowNotFound);
         };
-        let entry = AnswerEntry {
-            row_id: row_id.clone(),
-            reviewer: reviewer.clone(),
-            cell: cell(&row.kind, row.choice.as_deref(), row.text.as_deref()),
-            kind: row.kind,
-            fork: row.forked,
+        let entry = if audio.contains(set_id) {
+            Entry::Audio(AudioEntry {
+                row_id: row_id.clone(),
+                position: *position,
+                reviewer: reviewer.clone(),
+                kind: row.kind,
+                verdict: row.verdict,
+                correct_sounds: row.score_correct,
+                natural: row.score_natural,
+                wrong_sound: row.wrong_sound,
+                fork: row.forked,
+            })
+        } else {
+            Entry::Text(AnswerEntry {
+                row_id: row_id.clone(),
+                reviewer: reviewer.clone(),
+                cell: cell(&row.kind, row.choice.as_deref(), row.text.as_deref()),
+                kind: row.kind,
+                fork: row.forked,
+            })
         };
         answer_entries.insert((*set_id, *position, reviewer.clone()), entry);
     }
@@ -268,15 +321,17 @@ fn take_set<K: Ord + Clone, V>(entries: &mut BTreeMap<(Uuid, i32, K), V>, set_id
 pub async fn create(pool: &PgPool) -> Result<Option<Export>, ExportError> {
     let mut tx = pool.begin().await?;
     // Lock order (section 2.1, rule 9). A write of one of these reviewers is
-    // done, or it waits for this export.
+    // done, or it waits for this export. An open audio set stays out
+    // (ADR-0019 section 6, rule 1).
     let locked = sqlx::query_scalar!(
-        "SELECT s.id FROM review_assignments s
-         WHERE EXISTS (SELECT 1 FROM review_answers a
-                 WHERE a.assignment_id = s.id AND a.export_id IS NULL)
-             OR EXISTS (SELECT 1 FROM review_comments c
-                 WHERE c.assignment_id = s.id AND c.export_id IS NULL)
+        "SELECT s.id FROM review_assignments s JOIN review_sets r ON r.id = s.set_id
+         WHERE (NOT starts_with(r.batch_number, 'A') OR r.closed_at IS NOT NULL)
+             AND (EXISTS (SELECT 1 FROM review_answers a
+                     WHERE a.assignment_id = s.id AND a.export_id IS NULL)
+                 OR EXISTS (SELECT 1 FROM review_comments c
+                     WHERE c.assignment_id = s.id AND c.export_id IS NULL))
          ORDER BY s.id
-         FOR UPDATE",
+         FOR UPDATE OF s",
     )
     .fetch_all(&mut *tx)
     .await?;
@@ -292,7 +347,8 @@ pub async fn create(pool: &PgPool) -> Result<Option<Export>, ExportError> {
         AnswerRow,
         "UPDATE review_answers SET export_id = $1
          WHERE export_id IS NULL AND assignment_id = ANY($2)
-         RETURNING seq, assignment_id, item_id, kind, choice, text, forked",
+         RETURNING seq, assignment_id, item_id, kind, choice, text, verdict,
+             score_correct, score_natural, wrong_sound, forked",
         stamp.id,
         &locked,
     )

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "type": "example",
+  "id": "te-ex-house-our-house",
+  "language": "te",
+  "script": "ఇది మా ఇల్లు.",
+  "romanization_iso15919": "idi mā illu.",
+  "romanization_casual": ["idi maa illu", "idi ma illu", "idhi maa illu"],
+  "translation_en": "This is our house.",
+  "register": "neutral",
+  "tags": ["phrases"],
+  "sources": [
+    {
+      "source": "te-src-telugu-course",
+      "locator": "Possession and \"I have\"",
+      "supports": ["existence", "form"],
+      "note": "For the word for our and the pattern \"this is my house\". The sentence is agent-written."
+    }
+  ],
+  "verification": {
+    "state": "agent-checked",
+    "reviewer": "linguist",
+    "promoted_by": null,
+    "evidence": [],
+    "reopened": []
+  },
+  "revision": 1
+}

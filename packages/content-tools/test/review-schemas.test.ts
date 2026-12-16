@@ -26,7 +26,7 @@ interface Case {
 }
 
 const ajv = newAjv();
-for (const f of ['review-set.json', 'review-export.json']) {
+for (const f of ['review-set.json', 'review-export.json', 'review-audio-set.json']) {
   ajv.addSchema(JSON.parse(readFileSync(join(SCHEMAS, f), 'utf8')) as object);
 }
 const read = (p: string): unknown => JSON.parse(readFileSync(p, 'utf8'));
@@ -64,11 +64,17 @@ function apply(doc: unknown, change: Change): void {
 }
 
 describe('review portal schemas', () => {
-  for (const kind of ['review-set', 'review-export']) {
+  // Each fixture name, and the schema that it uses.
+  for (const [kind, schema] of [
+    ['review-set', 'review-set'],
+    ['review-export', 'review-export'],
+    ['audio-review-export', 'review-export'],
+    ['audio-review-set', 'review-audio-set'],
+  ] as const) {
     const example = read(join(FIXTURES, `${kind}.example.json`));
 
     it(`${kind}.example.json passes`, () => {
-      const v = validator(kind);
+      const v = validator(schema);
       assert.ok(v(example), JSON.stringify(v.errors));
     });
 
@@ -81,7 +87,7 @@ describe('review portal schemas', () => {
       it(`refuses ${kind} case ${c.name}: ${c.about}`, () => {
         const doc = structuredClone(example);
         for (const change of c.changes) apply(doc, change);
-        const v = validator(kind);
+        const v = validator(schema);
         assert.equal(v(doc), false);
         const found = (v.errors ?? []).map((e) => `${e.keyword} at "${e.instancePath}"`);
         assert.ok(

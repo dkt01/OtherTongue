@@ -46,9 +46,9 @@ The index is an in-memory structure. The app builds it from the read layer when 
 
 1. **When.** The app builds the index the first time that a session needs it: the dictionary screen opens, or the search field gets focus. The build does not run at app start.
 2. **What it holds.** For each entry (section 2), it holds the lexeme ID, the main display form and the tags. It holds the normalized match strings of section 4 for the lexeme and for each of its forms. Each string has its field, form ID and list position (section 7). The index holds no example text, so search does not find example sentences in v1 (H12). This keeps the index small, and a sentence match cannot push words down. A later bead can add a rank below rank 5.
-3. **Rebuild.** The app discards the index when the active pack version changes, when the user signs out, and (after bead OtherTongue-7yp1.8) when the vulgar-word setting changes. The next search builds it again.
+3. **Rebuild.** The app discards the index when the active pack version changes, when the user signs out, and (after bead OtherTongue-7yp1.8) when the vulgar-word setting changes. The next search builds it again. One gap: a list that is on the screen keeps its index when a new pack installs. The next visit of the dictionary builds it again (bead OtherTongue-6l7.214 closes the gap).
 4. **Pure functions.** `buildIndex(lexemes, lang)` and `search(index, query, options)` are pure. They read no clock, no database and no settings. A Svelte store owns the index and calls them.
-5. **Language module.** The index code is language-neutral. The Telugu rules come from `@othertongue/lang-te/text`: `normalizeTelugu`, `normalizeLatin`, `searchKey` and `aksharas`. Bead OtherTongue-6l7.71 adds `searchKey` there, with test 11 of romanization.md section 7. A later language gives the same functions.
+5. **Language module.** The index code is language-neutral. The Telugu rules come from `@othertongue/lang-te/text`: `normalizeTelugu`, `normalizeLatin`, `searchKey`, `aksharas` and `hasNativeScript` (true when the string has a character of the language script). Bead OtherTongue-6l7.71 adds `searchKey` there, with test 11 of romanization.md section 7. A later language gives the same functions.
 6. **Why not at pack install or at build time.** A stored index must change when the normalization code changes. Then the app must find and rebuild old indexes, and the pack format must change. A stored index would also hold rows that the vulgar-word setting hides. An in-memory index has none of these problems, and section 9 limits its cost.
 
 ## 4. Match strings and normalization
@@ -90,7 +90,7 @@ These rules apply to search and to category lists (WCAG 4.1.3).
 
 1. **One status region.** The screen has one `role="status"` region. It is in the page before its text changes.
 2. **What it announces.** The result count and the shown count, the outcome messages of the table, "no words found" and the messages of section 8, rules 5 and 6. It announces after "Show 50 more" and after each settled change (typing that stopped, or a filter change).
-3. **When.** A change that typing causes is announced after about 1 second with no change of the field, not at each key. So `short` is not announced while the user still types. A screen reader can ignore text that did not change. So for each announcement the screen empties the region and then writes the message.
+3. **When.** A change that typing causes is announced after about 1 second with no change of the field, not at each key. So `short` is not announced while the user still types. A screen reader can ignore text that did not change. So for each announcement the screen empties the region and then writes the message. The empty region must reach the page before the screen writes the message (`await tick()` or a short delay). This also applies to a message that repeats, for example a clip failure. The region keeps the old message until the new one is due, so that the results below it do not move at each key.
 4. **Index error.** It uses `role="alert"`.
 5. **No side effect.** An announcement does not move the focus and does not change the field.
 
@@ -165,7 +165,8 @@ A screen that shows the learned state shows it as visible text. Lists and the en
 | Index size, full pack | At most 50 % of the size of the lexeme rows that it indexes, and at most 1 MiB | Vitest, bead OtherTongue-6l7.71 |
 | Index size, scale fixture | At most 50 % of the size of its lexeme rows | Vitest, bead OtherTongue-6l7.71 |
 | Dictionary module (index, search, English words) | 4 KiB JS gzip, without `lang-te` | Vitest size test, bead OtherTongue-6l7.71 (definition 2) |
-| Dictionary lazy chunk, as shipped | At most 7 KiB JS gzip (the 4 KiB and 3 KiB budgets together). The initial app shell does not hold the module. | Build check, bead OtherTongue-6l7.72 (definition 2) |
+| Dictionary module chunk, as shipped | At most 7 KiB JS gzip (the 4 KiB and 3 KiB budgets together). The initial app shell does not hold the module. | Build check, bead OtherTongue-6l7.72 (definition 2) |
+| Dictionary screen chunk, as shipped | At most 8 KiB JS gzip, without the module chunk. Proposed by bead OtherTongue-6l7.72; `architect-frontend` owns the number. The chunk was 5.7 KiB when that bead added the first entry page. | Build check, bead OtherTongue-6l7.72 |
 | `lang-te/text` with `searchKey` | The existing 3 KiB JS gzip budget (keyboard.md section 9) | Existing lang-te size test |
 | Initial JS, with the masthead focus of section 11.3, rule 7 | The existing 60 KiB JS gzip budget | `scripts/check-bundle-size.mjs`, bead OtherTongue-6l7.72 |
 | Build, scale fixture (CI guard) | Median of 5 runs at most 300 ms | Vitest, Node, no throttle |
@@ -176,7 +177,7 @@ A screen that shows the learned state shows it as visible text. Lists and the en
 Definitions:
 
 1. **Size.** The index size is the UTF-8 byte count of `JSON.stringify(serializeIndex(index))`. `serializeIndex` gives all the data that the index holds. The row size is the UTF-8 byte count of `JSON.stringify` of the lexeme rows that the read layer gave to `buildIndex`. A test rebuilds an index from the output of `serializeIndex` and gets the same hits. So the size leaves out no data.
-2. **Code size.** The Vitest test bundles and minifies the dictionary module without `lang-te`, as `packages/lang-te/test/size.test.ts` does. It is a module size test only. Bead OtherTongue-6l7.72 loads the module only with `import()`. It also extends `scripts/check-bundle-size.mjs`, which does not count lazy chunks today. The new check reads the Vite manifest of the build. It takes the chunk of the module and the static imports of that chunk that the initial load does not have. It fails if their gzip size is more than 7 KiB, or if the initial load holds the module.
+2. **Code size.** The Vitest test bundles and minifies the dictionary module without `lang-te`, as `packages/lang-te/test/size.test.ts` does. It is a module size test only. Bead OtherTongue-6l7.72 loads the module only with `import()`. It also extends `scripts/check-bundle-size.mjs`, which does not count lazy chunks today. The new check reads the Vite manifest of the build. It takes the chunk of the module and the static imports of that chunk that the initial load does not have. It fails if their gzip size is more than 7 KiB, or if the initial load holds the module. The screens are a second lazy chunk, so the 7 KiB do not count them. The check measures that chunk in the same way, against the 8 KiB of its own row.
 3. **Full pack.** The packs that `npm run content:pack` builds from `content/` at test time, in strict mode and in alpha mode. The test uses the larger of the two.
 4. **Scale fixture.** The lexemes of the full pack, copied with new IDs until there are 5,000 lexemes. It tests growth. A content pack of that size needs more than one pack file (ADR-0002, content packs, rule 16).
 5. **Estimate.** A rough index of the 182 non-akshara lexemes in `content/te/` on 2026-12-13 (all states, also `draft`) was 31 KB, against 87 KB of rows (36 %). Of these lexemes, 93 are `agent-checked` and ship. At that rate, 5,000 lexemes give about 860 KB.
@@ -237,21 +238,21 @@ The entry page shows one lexeme. It reads the lexeme, its examples and its synon
 2. **The query is not in the URL.** The screen keeps the query, the number of shown rows and the opened row in `history.state`. A query in the URL goes to the server in a reload and can show in the server logs.
 3. **Alias.** An entry path with the ID of an alias stub (ADR-0008 section 2, retired items rule 8) replaces the path with the target lexeme. A form ID opens its lexeme.
 4. **Not found.** An ID that the read layer does not return, or an akshara ID, shows "not found" with a way back to search. It does not say why.
-5. **No pack.** If no pack is installed yet, the dictionary says that it needs a first download, and shows the sync state.
+5. **No pack.** If no pack is installed yet, the dictionary says that it needs a first download, and shows the sync state. "Try again" starts a new download try, on the search page and on an entry page. On a wide screen, one press serves the list and the entry.
 6. **Index error.** If the build fails, the screen shows an error with "Try again". The entry page does not need the index.
 7. **Title and heading.** Each route sets the page title (`<page> - Other Tongue`) and has one `h1`. On a new route, the focus moves to the `h1`, but never out of a search field that has the focus. The entry `h1` is the script, with `lang="te"`. Its page title uses the main romanization.
 
    **Exception: the masthead search link (H16).** When the learner activates the masthead dictionary search link, the focus goes to the search field, not to the `h1`.
 
    - **Requirement.** The `click` handler of the link puts the field in the DOM and focuses it before the handler returns. A tap, Enter, a switch and a screen reader each fire `click`, so each of them moves the focus. iOS opens the keyboard only for a focus inside the handler of a tap. So the handler cannot wait for `import()`, a fetch or a timer. In Svelte, call `flushSync()` before `focus()`.
-   - **Method.** Bead OtherTongue-6l7.72 chooses it. One example is a thin eager shell: the field, its label, its hint and the status region in the initial load. Another is a lazy screen chunk that the app loads with `import()` before any tap and keeps, so that the handler renders it at once. `import()` returns a promise also for a chunk that is loaded, so the handler itself cannot call it. With either method, the module of section 9 stays a lazy chunk (section 9, definition 2). The initial JS stays within the existing 60 KiB budget (section 9). On main, it was 51.2 KiB on 2026-12-13.
-   - **No field.** If the field is not in the DOM when the handler returns, the focus goes to the `h1` (for example, the screen chunk has not loaded yet). If the field goes away after the tap, the focus also moves to the `h1`. For example, the screen learns after an async read that no pack is installed. Then it hides the field and shows the message of rule 5.
-   - **Link on the dictionary page.** A page that shows the search field has no masthead search link (design option A, "One search control", H15). So the learner cannot activate the link on a page with the field. If a page with no field shows the link (for example, the state of rule 5), bead OtherTongue-6l7.72 decides what the link does there.
+   - **Method.** Bead OtherTongue-6l7.72 uses a preload of a lazy screen chunk. The app loads the chunk after the first route renders, at idle time or after 5 seconds, and keeps it. A dictionary path loads it at once. The chunk then imports the module chunk of section 9, so that an update of the app cannot remove that file from under an open page. It does not build the index (section 3, rule 1). So the handler renders the field with no wait. `import()` returns a promise also for a loaded chunk, so the handler does not call it. The module of section 9 stays a lazy chunk of its own, and the screen chunk has its own budget (section 9). The initial JS stays within the existing 60 KiB budget. To make room, the same bead loads the email and recovery code pages of a signed-in person on demand.
+   - **No field.** If the field is not in the DOM when the handler returns, the focus goes to the `h1` (for example, the screen chunk has not loaded yet). If the `h1` is not in the DOM then, the screen focuses it when it renders, unless the learner moved the focus first. If the field goes away after the tap and the field has the focus, the focus also moves to the `h1`. For example, the screen learns after an async read that no pack is installed. Then it hides the field and shows the message of rule 5.
+   - **Link on the dictionary page.** A page that shows the search field has no masthead search link (design option A, "One search control", H15). So the learner cannot activate the link on a page with the field. The search page of the dictionary never shows the link, also in the states with no field (loading of the screen chunk, no pack and index error). The button "Try again" is the action there. An entry page of a phone shows the link. This differs from screen 11 of the mockup, which draws the link in those states.
    - **Tests.** Section 14. Bead OtherTongue-6l7.72 tests the keyboard on a real iPhone.
 
 8. **Entry structure.** Forms, Examples and Synonyms each have an `h2` and a list. A part with no items has no heading.
 9. **Focus in lists.** After "Show 50 more", the focus moves to the first new row. After "Show all words", it moves to the first row of the list.
-10. **Back.** "Back" from an entry restores the query and the number of shown rows. It puts the focus on the row that opened the entry. This rule wins over rule 7.
+10. **Back.** "Back" from an entry restores the query and the number of shown rows. It puts the focus on the row that opened the entry. If that row is gone, the focus goes to the `h1`. This rule wins over rule 7.
 
 ### 11.4 Links into reference tools
 
@@ -350,16 +351,17 @@ Fixtures are copies of the lexeme records of `content/te/`, in pack row shape. A
 | Screen reader: a row and a synonym link | The name has the parts of section 7, with `lang` on the Telugu parts | 6l7.72 to 6l7.74 |
 | Screen reader: the filter control | It gives its label and state. A change announces the new count. | 6l7.75 |
 | Keyboard and screen reader: a category list and an entry page | One `h1` with focus, `h2` sections with lists, 50 rows then "Show 50 more" | 6l7.73, 6l7.74 |
-| Tap the masthead dictionary search link, on a real iPhone | The focus is in the search field and the keyboard opens | 6l7.72 |
-| Keyboard only, automated: on an entry page, Tab to the masthead search link, press Enter, type `amma` | The focus is in the search field, and results show | 6l7.72 |
+| Tap the masthead dictionary search link, on a real iPhone, also as the first tap after a cold start | The focus is in the search field and the keyboard opens | 6l7.72 |
+| Keyboard only, automated: on an entry page of a phone, Tab to the masthead search link, press Enter, type `amma`. A desktop entry page has no such link. Bead OtherTongue-6l7.74 adds the same case on a category page. | The focus is in the search field, and results show | 6l7.72 |
 | Screen reader: activate the masthead search link | It reads the search field with its label and hint | 6l7.72 |
 | Masthead search link, no pack installed (the pack read ends after the tap) | The message of section 11.3, rule 5 shows, with no field. The focus is on the `h1`. | 6l7.72 |
+| "Try again" on an entry page with no pack, when the download now works | The word shows, and the focus is on the `h1` | 6l7.72 |
 | Build of the app, then `scripts/check-bundle-size.mjs` | The initial JS is within 60 KiB gzip (section 9) | 6l7.72 |
 | `son` with the filter off, the rows తమ్ముడు and కొడుకు | తమ్ముడు shows "Matched:" with its second gloss, also in its accessible name. కొడుకు shows no such line. | 6l7.72 |
 | A tool that has not shipped | No link to it on the dictionary page, in the `digits` message or on an entry | 6l7.72, 6l7.73 |
 | All of the above with no network | The same results | 6l7.72 to 6l7.75 |
 | Index size (full pack, scale fixture) and module size | Within section 9 | 6l7.71 |
-| Build of the app, then the chunk check | The dictionary lazy chunk is within section 9 and is not in the initial load | 6l7.72 |
+| Build of the app, then the chunk check | The dictionary module chunk and screen chunk are within section 9, and the module is not in the initial load | 6l7.72 |
 | Rebuild the index from `serializeIndex` | The same hits | 6l7.71 |
 
 ## 15. Open questions for the human

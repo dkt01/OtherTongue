@@ -154,7 +154,7 @@ const tooLarge = (name: string, limit: number) =>
   new Error(`${name} is larger than ${limit / 1_000_000} MB`);
 
 /** Read a response body. Stop as soon as it passes the limit. */
-async function readBody(answer: Response, name: string, limit: number): Promise<Uint8Array> {
+export async function readBody(answer: Response, name: string, limit: number): Promise<Uint8Array> {
   const parts: Uint8Array[] = [];
   let size = 0;
   for await (const part of answer.body ?? []) {
