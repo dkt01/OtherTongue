@@ -47,7 +47,7 @@
       "note": "Entry for the spelling బుజం. It gives బాహువు, a word for \"arm\", as a synonym and has no definition."
     }
   ],
-  "questions": ["spec-rom-R5", "pending-bujam-arm"],
+  "questions": ["spec-rom-R5", "B3-27", "B3-05"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -70,6 +70,6 @@
       }
     ]
   },
-  "revision": 2,
-  "note": "Question R5: is the shoulder written బుజం (seed) or భుజం, and do people use the bh sound? Telugu Wiktionary gives బాహువు, a word for \"arm\", as a synonym. The gloss stays \"shoulder\" until the speaker answers (pending-bujam-arm)."
+  "revision": 3,
+  "note": "Question R5: is the shoulder written బుజం (seed) or భుజం, and do people use the bh sound? Telugu Wiktionary gives బాహువు, a word for \"arm\", as a synonym. The gloss stays \"shoulder\" until the speaker answers (B3-27)."
 }

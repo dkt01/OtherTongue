@@ -53,7 +53,7 @@
       "note": "Gives younger sister. Its plural చెల్లులు is not used here."
     }
   ],
-  "questions": ["pending-kin-plural-chelli", "pending-kin-call-long"],
+  "questions": ["B3-13", "pending-kin-call-long"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -84,5 +84,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

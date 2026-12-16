@@ -41,7 +41,7 @@
       "source": "te-src-wikt-mullu",
       "locator": "Telugu section",
       "supports": ["existence", "meaning"],
-      "note": "Thorn; also a fishbone or a clock hand. The page gives the plural ముండ్లు (pending-other-plural-thorn)."
+      "note": "Thorn; also a fishbone or a clock hand. The page gives the plural ముండ్లు (B3-15)."
     },
     {
       "source": "te-src-tewikt-mullu",
@@ -50,7 +50,7 @@
       "note": "Plural ముళ్లు."
     }
   ],
-  "questions": ["pending-other-plural-thorn", "pending-mullu-typing"],
+  "questions": ["B3-15", "pending-mullu-typing"],
   "note": "The cited dictionaries give more senses than the seed gloss \"Thorn\": a fishbone, a balance pointer and a clock hand. \"mullu\" is a casual spelling of the singular and of the plural (pending-mullu-typing).",
   "verification": {
     "state": "draft",
@@ -70,5 +70,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

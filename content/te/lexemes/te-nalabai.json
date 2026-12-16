@@ -30,8 +30,8 @@
       "note": "The numeral 40."
     }
   ],
-  "questions": ["pending-te-casual-dh-bh"],
-  "note": "The script has భ (bh), and the seed romanization has b (pending-te-casual-dh-bh).",
+  "questions": ["B3-08"],
+  "note": "The script has భ (bh), and the seed romanization has b (B3-08).",
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -45,5 +45,5 @@
       }
     ]
   },
-  "revision": 2
+  "revision": 3
 }

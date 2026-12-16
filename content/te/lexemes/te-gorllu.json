@@ -72,7 +72,7 @@
     }
   ],
   "note": "Batch 1 B3: one nail is గోరు and గోర్లు is the plural. A11: the speaker confirmed gorlu. The seed spelling gorllu is search only. The dictionaries give only గోళ్ళు. Both plurals stay (romanization spec R16).",
-  "questions": ["spec-rom-R16"],
+  "questions": ["B3-19"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -135,5 +135,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }

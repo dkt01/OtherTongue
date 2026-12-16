@@ -60,7 +60,7 @@
     }
   ],
   "note": "Batch 1 D6 confirmed the meanings.",
-  "questions": ["pending-kin-plural-pinni", "pending-kin-call-long"],
+  "questions": ["B3-16", "pending-kin-call-long"],
   "verification": {
     "state": "draft",
     "reviewer": null,
@@ -87,5 +87,5 @@
       }
     ]
   },
-  "revision": 3
+  "revision": 4
 }
