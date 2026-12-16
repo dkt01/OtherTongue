@@ -37,6 +37,12 @@ export interface BundleOptions {
   /** The local date for the batch file name, `YYYY-MM-DD`. */
   date: string;
   reviewer?: string;
+  /**
+   * Keys that are planned replacement candidates (ADR-0009 section 4, rule 6). Only these can
+   * join a batch when their text already has an approved entry (ADR-0019 section 5, rule 6).
+   * Each one is also in `keys`.
+   */
+  replacements?: string[];
   /** Returns an integer from 0 to n - 1. Tests replace it. */
   random?: (n: number) => number;
 }
@@ -114,6 +120,20 @@ function loadClips(options: BundleOptions, batchNames: string[]): Clip[] {
   });
   const groupOf = (entry: Entry) => textGroup(String(entry.recipe.text));
 
+  const approvedGroups = new Set(
+    [...entries.values()].filter((e) => e.status === 'approved').map(groupOf),
+  );
+  const replacements = new Set(options.replacements);
+  for (const key of replacements) {
+    const entry = entries.get(key);
+    if (!keys.includes(key) || !entry)
+      throw new Error(`A replacement candidate is not in the key list: ${key}`);
+    if (entry.status === 'approved' || !approvedGroups.has(groupOf(entry)))
+      throw new Error(
+        `Not a replacement candidate (it must be not approved, and its text must have an approved clip): ${key}`,
+      );
+  }
+
   const open = openMasters(resolve(root), batchNames);
   const openGroups = new Map<string, string>();
   for (const entry of entries.values()) {
@@ -131,6 +151,10 @@ function loadClips(options: BundleOptions, batchNames: string[]): Clip[] {
     if (waiting)
       throw new Error(
         `${entry.id}: its text already has an open question in content/review/${waiting}.md`,
+      );
+    if (entry.status !== 'approved' && approvedGroups.has(group) && !replacements.has(entry.id))
+      throw new Error(
+        `${entry.id}: its text already has an approved clip. Add it only as a planned replacement, with --replacement`,
       );
     const master = entry.master.sha256;
     if (seen.has(master)) throw new Error(`Two keys have one master: ${entry.id}`);

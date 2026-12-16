@@ -2,7 +2,7 @@
 
 This page tells the human how to send a review batch to the native speaker (role ID `ns-1`) as an email. It also tells how to put her reply back into the batch file, and how to put [answers from the review portal](#answers-from-the-portal) into it.
 
-The batch files are in `content/review/`. The [content-batch skill](../.claude/skills/content-batch/SKILL.md) tells how to write one. The rules for them are in [ADR-0008](adr/0008-content-schema.md) section 10 (batch file rules). The tools handle text batches with one answer column. They refuse audio batches (`**Batch:** A<n>`) and tables with more than one answer column (exit code 2). For audio batches, use the [audio review bundle](building.md#audio-review-bundle).
+The batch files are in `content/review/`. The [content-batch skill](../.claude/skills/content-batch/SKILL.md) tells how to write one. The rules for them are in [ADR-0008](adr/0008-content-schema.md) section 10 (batch file rules). The tools handle text batches with one answer column. They refuse audio batches (`**Batch:** A<n>`) and tables with more than one answer column (exit code 2). For audio batches, use the [audio review bundle](building.md#audio-review-bundle). `review:apply` also fills an audio batch from a [portal export](#answers-from-the-portal).
 
 ## Portal tables
 
@@ -97,6 +97,8 @@ The export holds answer text. So keep it outside every git repository and name i
 
    It changes nothing. With `--patch` it also prints a unified patch.
 
+   For an audio batch, the command fills all four answer cells of every row, or writes nothing for that batch and says why ([portal spec](specs/review-portal.md#132-apply) section 13.2). CHECK THESE lists forked answers. It also lists a group that has two or more approves. The report prints a `--record` command with the date of `review set close`. Run that command after step 3. Then commit the batch file and the changed entries in one PR.
+
 2. **Check the proposal.** Read each free text: it can name a person or a place. CHECK THESE has these lines:
 
    | Line | In the file | What you do |
@@ -124,7 +126,7 @@ The export holds answer text. So keep it outside every git repository and name i
 ## Limits
 
 - A row that has an answer is frozen. The parser does not change it.
-- The tool fills the only answer column of a row (a header that contains the word "your"). A table with two such columns (an audio batch) is refused.
+- The tool fills the only answer column of a row (a header that contains the word "your"). A table with two such columns is refused. This tool does not fill an audio batch from an email reply. Fill it from a portal export, or by hand.
 - Words in a batch's prose such as "Cases B2-01b to B2-01i" or "see B2-03" are copied as they are. They do not match the numbers `Question 1`, `Question 2`, and so on. The row IDs in the prose stay in the email.
 - A line of the reply that is not an answer, for example "Thanks!", is listed as unreadable. This is normal, but `--write` stops until you remove such a line from the reply file. A line under an answer line (for example "Thanks, Amma") is joined to that answer and listed under CHECK THESE as an answer that spans several lines. `--write` stops for that too, and for numbers that match no row, until you fix the reply file or add `--force`. A line that starts with a digit or a row ID is never joined. A clock time such as `8:45 pm` is unreadable. `4:` alone on a line starts an answer, and the next line is its text.
 

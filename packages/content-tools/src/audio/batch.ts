@@ -94,6 +94,15 @@ function parseHeader(split: SplitBatch) {
   };
 }
 
+/** Text group to its approved rows, for each group with two or more of them: no approve record. */
+export function multiApproveGroups(rows: AudioRow[]): Map<string, string[]> {
+  const approved = new Map<string, string[]>();
+  for (const row of rows)
+    if (row.choices === 'pick / reject' && row.verdict === 'approve')
+      approved.set(row.group, [...(approved.get(row.group) ?? []), row.id]);
+  return new Map([...approved].filter(([, ids]) => ids.length > 1));
+}
+
 /** Parse the frozen header and answer cells of an audio review batch. */
 export function parseBatch(text: string, groupOfMaster: (master: string) => string): AudioBatch {
   const split = splitBatch(text);
@@ -183,12 +192,7 @@ export function parseBatch(text: string, groupOfMaster: (master: string) => stri
     (a.natural !== null && b.natural !== null && Math.abs(a.natural - b.natural) > 1);
   const noisy =
     pairs.length > 0 && q * pairs.filter(([a, b]) => disagreement(a, b)).length >= p * pairs.length;
-  const invalidGroups = new Set(
-    rows
-      .filter((r) => r.choices === 'pick / reject' && r.verdict === 'approve')
-      .filter((r, _, all) => all.filter((x) => x.group === r.group).length > 1)
-      .map((r) => r.group),
-  );
+  const invalidGroups = multiApproveGroups(rows);
   const records = rows.filter((row) => {
     if (!row.verdict || (row.verdict === 'approve' && (noisy || invalidGroups.has(row.group))))
       return false;

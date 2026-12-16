@@ -481,3 +481,36 @@ test('the command reads keys from a file and keeps the bundle out of content', (
   assert.equal(unknown.status, 1);
   assert.match(unknown.stderr, /Usage/);
 });
+
+test('a text with an approved clip takes a new clip only as a replacement candidate', () => {
+  const f = fixture([...TEXTS.map((text) => ({ text })), { text: TEXTS[0]!, status: 'approved' }]);
+  const [candidate, ...others] = f.keys.slice(0, -1) as [string, ...string[]];
+  const approved = f.keys.at(-1)!;
+  const keys = [candidate, ...others];
+  assert.throws(() => makeBundle(f.options({ keys })), /already has an approved clip/);
+  assert.equal(existsSync(join(f.root, 'review')), false);
+  for (const [replacements, message] of [
+    [[others[0]!], /Not a replacement candidate/],
+    [[approved], /not in the key list/],
+    [[sha256('none')], /not in the key list/],
+  ] as const)
+    assert.throws(() => makeBundle(f.options({ keys, replacements: [...replacements] })), message);
+  const made = makeBundle(f.options({ keys, replacements: [candidate] }));
+  assert.equal(made.rows, 8);
+});
+
+test('the command adds a replacement candidate with its option', () => {
+  const f = fixture([...TEXTS.map((text) => ({ text })), { text: TEXTS[0]!, status: 'approved' }]);
+  const cli = fileURLToPath(new URL('../src/audio/bundle-cli.ts', import.meta.url));
+  const [candidate, ...others] = f.keys.slice(0, -1) as [string, ...string[]];
+  const args = [cli, '--language', 'te', '--root', f.root, '--store', f.store, '--out', f.out];
+  const refused = spawnSync(process.execPath, [...args, candidate, ...others], {
+    encoding: 'utf8',
+  });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /--replacement/);
+  const output = execFileSync(process.execPath, [...args, ...others, '--replacement', candidate], {
+    encoding: 'utf8',
+  });
+  assert.match(output, /Clips to hear: 8\./);
+});

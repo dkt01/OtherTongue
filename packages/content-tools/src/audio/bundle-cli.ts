@@ -7,7 +7,7 @@ import { DEFAULT_OUT, repoRoot } from '../review/map.ts';
 import { makeBundle } from './bundle.ts';
 
 const USAGE =
-  'Usage: npm run content:audio-bundle -- --language <id> --store <folder> (<key>... | --keys-file <file>) [--reviewer <role id>] [--out <folder>] [--root <content folder>]';
+  'Usage: npm run content:audio-bundle -- --language <id> --store <folder> (<key>... | --keys-file <file>) [--replacement <key>]... [--reviewer <role id>] [--out <folder>] [--root <content folder>]';
 
 /** A guess for one clip, to see if a list fits in one session. */
 const SECONDS_PER_CLIP = 30;
@@ -28,11 +28,13 @@ function today(): string {
 try {
   const keys: string[] = [];
   const flags = new Map<string, string>();
+  const replacements: string[] = [];
   const argv = process.argv.slice(2);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (/^--(language|store|keys-file|reviewer|out|root)$/.test(a) && argv[i + 1] !== undefined)
       flags.set(a.slice(2), argv[++i]!);
+    else if (a === '--replacement' && argv[i + 1] !== undefined) replacements.push(argv[++i]!);
     else if (!a.startsWith('--')) keys.push(a);
     else throw new Error(`Unknown argument: ${a}\n${USAGE}`);
   }
@@ -41,6 +43,8 @@ try {
     if (!existsSync(resolve(keysFile))) throw new Error(`No keys file: ${resolve(keysFile)}`);
     keys.push(...readFileSync(resolve(keysFile), 'utf8').split(/\s+/).filter(Boolean));
   }
+  // A replacement candidate is in the batch, also when the key list does not name it.
+  keys.push(...new Set(replacements.filter((k) => !keys.includes(k))));
   const language = flags.get('language');
   const store = flags.get('store');
   if (!language || !store || !keys.length) throw new Error(USAGE);
@@ -62,6 +66,7 @@ try {
     outFor,
     date: today(),
     reviewer: flags.get('reviewer'),
+    replacements,
   });
   const minutes = Math.ceil((bundle.rows * SECONDS_PER_CLIP) / 60);
   console.log(`Batch file (commit it):  ${bundle.batchFile}`);
