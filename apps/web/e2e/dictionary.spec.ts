@@ -55,6 +55,21 @@ async function openCourse(page: Page, items = words(), path = '/') {
   await page.waitForLoadState('networkidle');
 }
 
+/**
+ * Opens the dictionary and goes back, on the home screen. The screens are a lazy chunk that loads at
+ * idle time. A tap on the search link before that puts the focus on the heading, not in the field
+ * (spec dictionary.md 11.3, rule 7). After this, the chunk is in the page until the next load.
+ */
+async function loadDictionaryScreen(page: Page) {
+  await searchLink(page).click();
+  await expect(field(page)).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  // Home moves the focus to its heading when its lessons are read. Wait, so it cannot take the
+  // focus from the next step.
+  await expect(h1(page)).toBeFocused();
+}
+
 async function axe(page: Page) {
   const found = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   return found.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
@@ -70,6 +85,7 @@ test('with no network, each kind of query finds the word, and "Back" returns to 
   await page.unroute('**/packs/te-core/**');
   await context.setOffline(true);
   await page.reload();
+  await loadDictionaryScreen(page);
 
   await searchLink(page).click();
   await expect(page).toHaveURL('/dictionary');
@@ -111,6 +127,7 @@ test('the field has the focus when the tap handler of the search link returns', 
   page,
 }) => {
   await openCourse(page);
+  await loadDictionaryScreen(page);
   const focused = await page.evaluate(() => {
     document.querySelector<HTMLElement>('[data-focus="search-link"]')!.click();
     return document.activeElement?.id;
@@ -181,6 +198,7 @@ for (const [layout, viewport] of [
   test(`on a ${layout}, the keyboard shows more, opens a word and goes back`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await openCourse(page, many());
+    await loadDictionaryScreen(page);
     await searchLink(page).press('Enter');
     await expect(field(page)).toBeFocused();
     await page.keyboard.type('padam');
