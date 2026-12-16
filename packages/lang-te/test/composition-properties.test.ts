@@ -5,7 +5,7 @@
  * shrinks a failing key sequence and prints it (see the last `describe`).
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -17,6 +17,7 @@ import {
 } from '../src/keyboard.ts';
 import type { Composer, EditState } from '../src/keyboard.ts';
 import { aksharas, compareAnswer, normalizeLatin, normalizeTelugu } from '../src/text.ts';
+import { contentScripts } from './helpers/content-scripts.ts';
 import { keysFor, missingKeys } from './helpers/keys-for.ts';
 
 const RUNS = { numRuns: 1000, seed: 20261215 } as const;
@@ -47,28 +48,7 @@ const keySeq = fc.array(keyArb, { maxLength: 40 });
 
 // ---------- corpus ----------
 
-const content = new URL('../../../content/te/', import.meta.url);
-function scripts(value: unknown, out: string[]): string[] {
-  if (Array.isArray(value)) for (const v of value) scripts(v, out);
-  else if (value !== null && typeof value === 'object') {
-    for (const [k, v] of Object.entries(value)) {
-      if (k === 'script' && typeof v === 'string') out.push(v);
-      else scripts(v, out);
-    }
-  }
-  return out;
-}
-const corpus = [
-  ...new Set(
-    ['lexemes', 'examples'].flatMap((dir) =>
-      readdirSync(new URL(`${dir}/`, content))
-        .filter((f) => f.endsWith('.json'))
-        .flatMap((f) =>
-          scripts(JSON.parse(readFileSync(new URL(`${dir}/${f}`, content), 'utf8')), []),
-        ),
-    ),
-  ),
-];
+const corpus = contentScripts();
 
 // ---------- generators ----------
 

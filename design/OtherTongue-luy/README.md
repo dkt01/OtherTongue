@@ -24,26 +24,26 @@ All 3 options cover recognition, listening and matching. Each also gives the wor
 
 ## What all 3 options share
 
-1. **A mode, not a skip.** A one-time notice appears before the first script quiz. A setting keeps the choice. A "Use letters instead" link is on each step. No tutorial. The mode is also open to low-vision learners.
-2. **The glyph leaves the accessibility tree before the answer.** No Telugu text is on the page. After the result, the glyph shows with `lang="te"` as a reference. The Telugu voice then helps, because the step is over.
+1. **A mode, not a skip.** A one-time notice appears before the first step of a lesson that shows a script facet. A `present` step counts. A setting keeps the choice. A "Use letters instead" button is on each step. No tutorial. The mode is also open to low-vision learners.
+2. **The glyph leaves the accessibility tree before the answer.** No Telugu text is on the page. After the result, the glyph shows with `lang="te"` as a reference, and the result text gives the names beside it with `lang="en"`. The Telugu voice then helps, because the step is over.
 3. **No autoplay.** Sound plays only on a button press. "Listen first" (ADR-0010 section 5, rule 12) still applies.
 4. **Same score.** Same outcomes (correct, wrong, hint) and the same review records for the item. No penalty and no skip outcome.
-5. **A decision for the human, the same for each option.** A review record has a prompt facet and an answer facet. The non-visual step needs a flag so that the stats can show it. Proposed: a field `variant: "non-visual"` on `srs.reviewed`, with the authored facets unchanged. Open question: does the step count in the `readingScript` skill (progress spec section 3.2)? Proposed: yes. It tests the same item. This needs an ADR-0010 and ADR-0011 amendment.
+5. **A decision for the human, the same for each option.** A review record has a prompt facet and an answer facet. The non-visual step needs a flag so that the stats can show it. Decided: a field `variant: "non-visual"` on `srs.reviewed` version 2, with the authored facets unchanged (ADR-0011 section 4, rules 5 to 7). Does the step count in the `readingScript` skill (progress spec section 3.2)? The human answered on 2026-12-16: "Count it separately". A version 2 event is left out of the `readingScript` total. It schedules the card the same and still counts in the other rows, for example `listening`. The event keeps `variant`, so a later view can show a separate count.
 6. **Not tested with real assistive technology.** The mockups are static. Real NVDA, TalkBack, VoiceOver and braille display tests are a build-stage task. keyboard.md says braille displays are advisory in v1.
 
 ## Option A: Letter names
 
-**Idea.** Each letter gets a short English name, for example "long a". The learner links names to sounds with the existing pick and match steps. A word is shown as a list of names.
+**Idea.** Each code point gets a short English name, for example "long aa" for ఆ and "vowel sign long aa" for ా. The learner links names to sounds with the existing pick and match steps. A word is shown as a list of names, one for each code point. For example ఆకు is "long aa, ka, vowel sign u".
 
 **What the learner gets**
 
-- Hears: English names ("long a", "ka") in an English voice. Sounds come from a clip on a button press.
+- Hears: English names ("long aa", "ka") in an English voice. Sounds come from a clip on a button press.
 - Reads (braille): the names, as plain English text.
 - Keyboard: no new pattern. Keys 1 to 3, native selects, Space on a play button.
 
 **How it avoids the leak.** The glyph is not on the page. The Telugu voice has nothing to read. A word is never said as one word. It is a list of names, so the learner must assemble the sounds.
 
-**Scoring.** Name to sound, and sound to name. Same outcomes. Letter names keep long and short vowels apart ("short a", "long a"), unlike a casual spelling.
+**Scoring.** Name to sound, and sound to name. Same outcomes. Letter names keep long and short vowels apart ("short a", "long aa"), unlike a casual spelling.
 
 **Strengths**
 
@@ -54,8 +54,8 @@ All 3 options cover recognition, listening and matching. Each also gives the wor
 **Weaknesses**
 
 1. The learner never learns the print shape, so a later sighted switch needs more work.
-2. It needs a new content table of names for about 50 aksharas. The vowel-name question `pending-scr-vowel-name` is open. A linguist must check the table.
-3. It is close to a romanization quiz, which ADR-0010 section 4, rule 9 bans for akshara. The ADR needs an amendment that explains the difference (the name is an ISO-based name, not a casual form).
+2. It needs a name for each code point that a script item can hold. The key names of keyboard.md section 8.2 give most of them; `letterName` adds the rest. The vowel-name question `pending-scr-vowel-name` is open. A linguist checked the English names on 2026-12-16; they stay draft.
+3. It is close to a romanization quiz, which ADR-0010 section 4, rule 9 bans for akshara. ADR-0010 section 5, rule 13 ("Not romanization") explains the difference: a name says which written symbol is on the screen.
 
 **Cost.** Small to medium. About 4 beads: ADR amendment, name table, player facet and word spelling, accessibility tests. The skill match is good for speech and for typing.
 
@@ -67,7 +67,7 @@ All 3 options cover recognition, listening and matching. Each also gives the wor
 
 **What the learner gets**
 
-- Hears: a clip on request. After a key, the key name ("long a"). After the check, the Telugu voice and the English names.
+- Hears: a clip on request. After a key, the key name ("long aa"). After the check, the Telugu voice and the English names.
 - Reads (braille): the typed letter, if the braille table supports Telugu. If not, the key name in the live region.
 - Keyboard: the field, the key panel (6l7.9, 6l7.10) and the live region that exist already.
 
@@ -126,7 +126,7 @@ All 3 options cover recognition, listening and matching. Each also gives the wor
 | | A: names | B: type | C: braille |
 |---|---|---|---|
 | Works with a screen reader alone | Yes | Yes | Weak (dot numbers) |
-| Works with a braille display | Yes (English) | Maybe (Telugu table) | Best |
+| Works with a braille display | Yes (English) | Only with a Telugu braille table | Best |
 | Skill matches sighted quiz | Name to sound | Sound to letter | Cell to sound |
 | Reuses current components | Most | Some | Few |
 | New content | Name table | Key-name hints | Cell table, expert |
@@ -146,7 +146,7 @@ Before a build:
 
 - The human accepts the amendment for ADR-0010 and ADR-0011 (the flag, and the reason that names are not romanization).
 - A linguist writes and checks the name table, and answers `pending-scr-vowel-name`.
-- The `accessibility` agent reviews the three options (not done yet).
+- The `accessibility` agent reviews the three options (done on 2026-12-15, see the last section).
 
 ## Accessibility review
 

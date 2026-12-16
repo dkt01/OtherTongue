@@ -3,6 +3,7 @@
  * section 8.2, item 4). A code point with a key has the name of that key. Every name is draft.
  */
 
+import { VOWEL_SIGN } from './composer.ts';
 import { teluguLayout } from './layout.ts';
 import { keyNames, type KeyName } from './names.ts';
 
@@ -42,10 +43,10 @@ function build(): Map<string, KeyName> {
     ...teluguLayout.bottomRow,
   ];
   for (const k of keys) {
-    // A sign key sends the independent vowel. Its glyph is a dotted circle and the sign.
-    const ch = k.role === 'sign' ? k.glyph.slice(1) : k.output;
+    // A sign key sends the independent vowel. The sign is the code point that the name is for.
+    const ch = k.role === 'sign' ? (VOWEL_SIGN[k.output] ?? '') : k.output;
     const name = keyNames[k.nameId]?.en;
-    if (name && k.role !== 'backspace' && k.role !== 'enter' && k.role !== 'hide') {
+    if (ch && name && k.role !== 'backspace' && k.role !== 'enter' && k.role !== 'hide') {
       out.set(ch, name);
     }
   }

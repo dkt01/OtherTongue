@@ -74,7 +74,7 @@ const LETTERS: Readonly<Record<string, readonly [string, string]>> = {
 
 /** Vowel-sign names. The Telugu names are draft, constructed names, not school names. */
 const SIGNS: Readonly<Record<string, readonly [string, string]>> = {
-  aa: ['vowel sign aa', 'దీర్ఘం'],
+  aa: ['vowel sign long aa', 'దీర్ఘం'],
   i: ['vowel sign i', 'ఇత్వం'],
   ii: ['vowel sign long ii', 'ఈత్వం'],
   u: ['vowel sign u', 'ఉత్వం'],

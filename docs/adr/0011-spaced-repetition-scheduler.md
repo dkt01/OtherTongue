@@ -65,7 +65,7 @@ The chat answers for OQ4:
 - "What should the scheduler do with a bad lessonId or an extra field?" Answer: "Skip those too (Recommended)". The scheduler checks the whole payload, the same as the server check.
 - "What does 'A lesson should not be updated while it's in progress' cover?" Answer: "Due reviews fixed at start (Recommended)". A running lesson keeps the due reviews that it started with.
 
-Amended 2026-12-16 (bead OtherTongue-luy): `srs.reviewed` version 2 adds the field `variant` (section 3, step 1 and section 4). The human's words, in chat on 2026-12-15, are in the bead: accept the ADR-0010/0011 amendment (variant flag on `srs.reviewed`).
+Amended 2026-12-16 (bead OtherTongue-luy): `srs.reviewed` version 2 adds the field `variant` (section 3, step 1 and section 4). The human's words, in chat on 2026-12-15, are in the bead: accept the ADR-0010/0011 amendment (variant flag on `srs.reviewed`). On 2026-12-16 the human answered "Count it separately": a `v: 2` event is left out of the `readingScript` skill total (section 4, rule 6).
 
 ## 1. Unit of review and enrollment
 
@@ -164,11 +164,11 @@ Rules:
 3. The server schema check rejects extra fields, unknown enum values and IDs that do not match the pattern (ADR-0002, sync protocol). The client and the server also reject `promptFacet` equal to `answerFacet`. The spec gives the JSON Schema.
 4. A new field or a new grade needs a new `v`. An old client skips a `v` that it does not know (ADR-0002 event rule 6).
 5. **Version 2** is for a scored step that used letter names ([ADR-0010](0010-lesson-and-quiz-format.md) section 5, rule 13). The writer writes `v: 2` only for such a step. It writes `v: 1` for every other step.
-   - A `v: 2` payload has the six fields above and `variant`, an enum with the one value `non-visual`.
+   - A `v: 2` payload has the six fields above and `variant`, a string with the one value `non-visual` (a `const` in the schema).
    - Its `quizType` is `recognition`, `listening` or `matching`, never `recall`.
    - Its `promptFacet` or `answerFacet` is `script`.
-   - The writer uses the setting that is on when the step is scored.
-6. **`variant` has no effect on the schedule.** The scheduler and the progress fold read a `v: 2` event the same as a `v: 1` event: same card, same grade, same facets, same skill count. The field exists so that statistics can show it later.
+   - The writer is the caller of the engine, not the engine ([ADR-0010](0010-lesson-and-quiz-format.md) section 10, rule 7). It uses the setting that is on when the step is scored.
+6. **`variant` has no effect on the schedule.** The scheduler reads a `v: 2` event the same as a `v: 1` event: same card, same grade, same facets. The progress fold also counts it the same, with one exception: a `v: 2` event does not count in the `readingScript` skill total ([progress.md](../specs/progress.md) section 3.2). It still counts in the other rows. The human decided this on 2026-12-16: "Count it separately". The field exists so that a later view can show a separate count.
 7. **Old versions.** An app or a server from before this change does not know `v: 2`. The old app skips the event, so its schedule differs until it updates (section 3, "Why every device gets the same schedule", item 6). The old server answers `unknown_type_or_version`, which is retryable ([sync.md](../specs/sync.md)). So the server with `v: 2` must be deployed before, or with, the first app that writes it.
 8. Bead OtherTongue-6l7.26 copies this payload into `docs/specs/progress.md`. If that spec adds another event for the same answer (for example `quiz.answered`), the scheduler ignores it.
 

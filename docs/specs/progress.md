@@ -24,8 +24,8 @@ Rules:
 1. **No numbers.** No v1 payload in this table has a number. So no range applies. A later field with a number needs a new `v` and a range here (ADR-0002 event rule 4).
 2. **No free text.** Payloads hold only IDs that match `^[a-z0-9-]{1,64}$` (ADR-0002, content packs, rule 15) and enum values.
 3. **No score.** `lesson.completed` v1 has no `score`. The human decided this on 2026-12-08: "Drop score (Recommended)". The engine intents carry no score, and v1 has no pass mark (ADR-0010 section 10, rules 6 and 8). The chosen progress design shows counts only (design README, "What the 3 options share"). The server rejects a `score` field as an extra field.
-4. **No `quiz.answered`.** `srs.reviewed` already records each scored answer. No bead needs a second event for the same answer. ADR-0011 section 4, rule 5 does not need one.
-5. **`srs.reviewed`.** ADR-0011 section 4 fixes the payload. Section 2 copies its schema, as ADR-0011 section 4, rule 5 says. The mapping from the engine `review` intent is in [spaced-repetition.md](spaced-repetition.md), section 5 (bead OtherTongue-6l7.63, PR #96).
+4. **No `quiz.answered`.** `srs.reviewed` already records each scored answer. No bead needs a second event for the same answer. ADR-0011 section 4, rule 8 does not need one.
+5. **`srs.reviewed`.** ADR-0011 section 4 fixes the payload. Section 2 copies its schema, as ADR-0011 section 4, rule 8 says. The mapping from the engine `review` intent is in [spaced-repetition.md](spaced-repetition.md), section 5 (bead OtherTongue-6l7.63, PR #96).
 6. **No event for an exit.** If the learner leaves a lesson before the end, the app writes nothing more. The lesson starts again next time (ADR-0010 section 10, rule 4).
 7. **Order of append.** The caller appends the engine intents in the order that the engine returns them. It stamps each `occurredAt` at the append, with `Date.prototype.toISOString()` (ADR-0011 section 3, "Time format").
 8. **Unknown types and versions.** The fold skips them (ADR-0002 event rule 6).
@@ -104,7 +104,7 @@ Rules for the files:
 }
 ```
 
-`srs.reviewed` v2 (ADR-0011 section 4, rules 5 to 7). It is for a scored step that used letter names (ADR-0010 section 5, rule 13). Bead OtherTongue-hg3b adds its file and the server check. Bead OtherTongue-6rtk adds the writer and the client folds.
+`srs.reviewed` v2 (ADR-0011 section 4, rules 5 to 7). It is for a scored step that used letter names (ADR-0010 section 5, rule 13). Bead OtherTongue-hg3b adds its file and the server check. Bead OtherTongue-6rtk adds the writer and the client folds. Version 2 has one spec copy, this one; [spaced-repetition.md](spaced-repetition.md) section 5 links here. The `oneOf` makes exactly one of `promptFacet` and `answerFacet` `script`.
 
 ```json
 {
@@ -218,17 +218,19 @@ The current code has `attempts` and `bestScore`. No bead reads them. Bead OtherT
 
 ### 3.2 Answers by skill
 
-Count each `srs.reviewed` v1 event once, by its `grade`. Order does not matter. Use the payload check in `apps/web/src/lib/srs/payload.ts` (`readSrsPayload`), so that a payload that the scheduler skips is not counted. One answer can count in two rows.
+Count each `srs.reviewed` event (v1 or v2) once, by its `grade`. Order does not matter. Use the payload check in `apps/web/src/lib/srs/payload.ts` (`readSrsPayload`), so that a payload that the scheduler skips is not counted. One answer can count in two rows.
 
 | Row | An event counts if | Curriculum |
 |---|---|---|
 | `listening` | `promptFacet` or `answerFacet` is `audio` | P6, measured |
-| `readingScript` | `promptFacet` or `answerFacet` is `script`, and `quizType` is not `recall` | P6, measured |
+| `readingScript` | `promptFacet` or `answerFacet` is `script`, `quizType` is not `recall`, and `v` is 1 (not a letter-name answer) | P6, measured |
 | `typedRecall` | `quizType` is `recall` | Shown as a count only. Not "writing", because romanized answers count. |
 
 Speaking (`say_aloud`) and tracing give no event. The progress view says that they are practice and that the app does not count them (design README, decision 6; curriculum P14).
 
-**Reading script needs no new field.** Before the learner answers a scored quiz step, the player shows only the facets that the step names. The "Romanization" and "English" switches do not add a facet to a scored quiz step before the answer. ADR-0010 section 3, rule 9 limits the romanization reveal to `present` steps. The chosen player design shows quiz steps this way ([design/OtherTongue-6l7.30](../../design/OtherTongue-6l7.30/README.md), option C, screens 6 to 8 and 11). So a `script` facet in a `recognition`, `listening` or `matching` answer has no romanization beside it. `recall` stays out of the row, because a romanized typed answer counts as correct. So `srs.reviewed` v1 needs no field for "romanization shown". A `v: 2` event (letter names, ADR-0011 section 4, rule 5) counts in the same rows as a `v: 1` event.
+**Reading script needs no new field.** Before the learner answers a scored quiz step, the player shows only the facets that the step names. The "Romanization" and "English" switches do not add a facet to a scored quiz step before the answer. ADR-0010 section 3, rule 9 limits the romanization reveal to `present` steps. The chosen player design shows quiz steps this way ([design/OtherTongue-6l7.30](../../design/OtherTongue-6l7.30/README.md), option C, screens 6 to 8 and 11). So a `script` facet in a `recognition`, `listening` or `matching` answer has no romanization beside it. `recall` stays out of the row, because a romanized typed answer counts as correct. So `srs.reviewed` v1 needs no field for "romanization shown".
+
+**Letter names count separately.** A `v: 2` event (letter names, ADR-0011 section 4, rules 5 and 6) does not count in `readingScript`, because the learner did not read the script. It counts in the other rows as a `v: 1` event does, for example `listening`. It still schedules the card the same. The event keeps `variant`, so a later view can show a separate count. v1 of the progress view shows no such count. The human decided this on 2026-12-16: "Count it separately".
 
 ### 3.3 Other events
 
@@ -316,6 +318,9 @@ Estimate: Core units 1 to 9 have 81 lessons. With about 20 answers for each less
 | A completion and a reset with the same `occurredAt` | The `id` decides the order | 6l7.64 |
 | `lesson.completed` with a `score` field | Client writer: never writes it. Server: rejects it. | 6l7.64, 6l7.65 |
 | A `listening` answer with `answerFacet` `script` | Counts in `listening` and `readingScript` | 6l7.64 |
+| The same `listening` answer as `srs.reviewed` v2 (`variant` `non-visual`) | Counts in `listening`, not in `readingScript`. The schedule is the same as for the v1 event. | 6rtk |
+| A `recognition` answer as v2, `promptFacet` `script`, `answerFacet` `gloss` | Counts in no row. The card is scheduled. | 6rtk |
+| `srs.reviewed` v2 with `quizType` `recall`, or with no `script` facet, or with no `variant` | Rejected by the server; skipped by the folds | hg3b, 6rtk |
 | A `recall` answer with an `audio` prompt | Counts in `listening` and `typedRecall`, not `readingScript` | 6l7.64 |
 | A `recognition` step with a `script` prompt, the "Romanization" switch on | No romanization shows before the answer | The player bead (6l7.55) |
 | A completed lesson ID that is not in the pack | Not in the done counts | 6l7.68, 6l7.69 |
