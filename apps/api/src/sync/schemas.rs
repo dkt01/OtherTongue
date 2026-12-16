@@ -4,6 +4,16 @@
 
 use serde_json::{Map, Value};
 
+/// The empty `onboarding.done` v1 payload.
+pub(super) fn onboarding_done_v1(payload: &Map<String, Value>) -> bool {
+    payload.is_empty()
+}
+
+/// The `feature.unlocked` v1 payload names the dictionary only.
+pub(super) fn feature_unlocked_v1(payload: &Map<String, Value>) -> bool {
+    payload.len() == 1 && payload.get("feature").and_then(Value::as_str) == Some("dictionary")
+}
+
 /// The check of `lesson.started`, `lesson.completed` and `lesson.reset` v1:
 /// `lessonId` and no other field (`lesson.v1.schema.json`).
 pub(super) fn lesson_v1(payload: &Map<String, Value>) -> bool {
@@ -58,12 +68,52 @@ mod tests {
     const LESSON_V1: &str = include_str!("../../../../schemas/events/lesson.v1.schema.json");
     const SRS_REVIEWED_V1: &str =
         include_str!("../../../../schemas/events/srs.reviewed.v1.schema.json");
+    const ONBOARDING_V1: &str =
+        include_str!("../../../../schemas/events/onboarding.done.v1.schema.json");
+    const FEATURE_V1: &str =
+        include_str!("../../../../schemas/events/feature.unlocked.v1.schema.json");
 
     /// The first JSON block of the spec after the text `lead`.
     fn spec_block(lead: &str) -> &'static str {
         let after = &SPEC[SPEC.find(lead).unwrap()..];
         let block = &after[after.find("```json\n").unwrap() + "```json\n".len()..];
         &block[..block.find("```").unwrap()]
+    }
+
+    #[test]
+    fn onboarding_and_feature_schema_files_match_the_spec() {
+        assert_eq!(ONBOARDING_V1, spec_block("`onboarding.done` v1:"));
+        assert_eq!(FEATURE_V1, spec_block("`feature.unlocked` v1:"));
+    }
+
+    #[test]
+    fn onboarding_and_feature_checks_match_their_schemas() {
+        let cases = [
+            json!({}),
+            json!({"extra": true}),
+            json!({"feature": "dictionary"}),
+            json!({"feature": "typing-preview"}),
+            json!({"feature": null}),
+            json!({"feature": ["dictionary"]}),
+            json!({"feature": "dictionary", "extra": null}),
+        ];
+        for (source, check) in [
+            (
+                ONBOARDING_V1,
+                onboarding_done_v1 as fn(&Map<String, Value>) -> bool,
+            ),
+            (FEATURE_V1, feature_unlocked_v1),
+        ] {
+            let schema: Value = serde_json::from_str(source).unwrap();
+            let schema = jsonschema::validator_for(&schema).unwrap();
+            for payload in &cases {
+                assert_eq!(
+                    check(payload.as_object().unwrap()),
+                    schema.is_valid(payload),
+                    "{payload}"
+                );
+            }
+        }
     }
 
     /// `docs/specs/progress.md` section 2, rule 3 for the schema files.

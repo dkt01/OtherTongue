@@ -1,6 +1,6 @@
 # Spec: learner progress events, the progress fold and redo
 
-- **Status:** Proposed (bead OtherTongue-6l7.26). Bead OtherTongue-6l7.64 builds the client part. Bead OtherTongue-6l7.65 builds the server check of the `lesson.*` events. Bead OtherTongue-1k8 built the server check of `srs.reviewed`.
+- **Status:** Proposed (bead OtherTongue-6l7.26). Bead OtherTongue-6l7.64 builds the client part. Bead OtherTongue-6l7.65 builds the server check of the `lesson.*` events. Bead OtherTongue-1k8 built the server check of `srs.reviewed`. Bead OtherTongue-m2z built the server check of `onboarding.done` and `feature.unlocked`.
 - **Decisions:** [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, sync, derived state), [ADR-0010](../adr/0010-lesson-and-quiz-format.md) section 10 (engine intents), [ADR-0011](../adr/0011-spaced-repetition-scheduler.md) (scheduler and `srs.reviewed`). If this spec and an ADR disagree, the ADR wins. Section 9 lists the ADR-0002 text that this spec changes.
 - **Design:** option B of [design/OtherTongue-6l7.32](../../design/OtherTongue-6l7.32/README.md), chosen by the human on 2026-12-07.
 
@@ -29,7 +29,7 @@ Rules:
 6. **No event for an exit.** If the learner leaves a lesson before the end, the app writes nothing more. The lesson starts again next time (ADR-0010 section 10, rule 4).
 7. **Order of append.** The caller appends the engine intents in the order that the engine returns them. It stamps each `occurredAt` at the append, with `Date.prototype.toISOString()` (ADR-0011 section 3, "Time format").
 8. **Unknown types and versions.** The fold skips them (ADR-0002 event rule 6).
-9. **`onboarding.done` and `feature.unlocked`.** The design of the tour and the notices has no chosen option yet (beads OtherTongue-6l7.36 and OtherTongue-6l7.37). The design can change these two payloads before a build writes them. Then the design bead updates this spec.
+9. **`onboarding.done` and `feature.unlocked`.** The chosen design of the tour and the notices is option C ([design/OtherTongue-6l7.36](../../design/OtherTongue-6l7.36/README.md), 2026-12-12). It keeps these two payloads, and `feature` has the value `dictionary` only. A later design that changes a payload updates this spec before a build writes it.
 
 ## 2. Payload schemas
 
@@ -109,7 +109,11 @@ Rules for the files:
 `onboarding.done` v1:
 
 ```json
-{ "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "additionalProperties": false }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false
+}
 ```
 
 `feature.unlocked` v1:
@@ -124,13 +128,13 @@ Rules for the files:
 }
 ```
 
-Server rules. Bead OtherTongue-6l7.65 applies them to the `lesson.*` events. Bead OtherTongue-1k8 applies them to `srs.reviewed`. This section is the source of the server rules for both beads.
+Server rules. Bead OtherTongue-6l7.65 applies them to the `lesson.*` events. Bead OtherTongue-1k8 applies them to `srs.reviewed`. Bead OtherTongue-m2z applies them to `onboarding.done` and `feature.unlocked`. This section is the source of the server rules for these beads.
 
 1. **Time form.** `occurredAt` matches `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$`. Use `[0-9]`, not `\d`, because `\d` can match other digits in some regex engines. ADR-0011 section 3 gives the full form for `srs.reviewed`. This spec applies it to all Phase 3 types.
 2. **Real time.** The value must also be a real UTC time. The date must exist in the calendar. The hour is 00 to 23. The minute and the second are 00 to 59, so a leap second (`:60`) is rejected. Check these limits in the server code. Do not depend on a library parser, because parsers differ on `:60` and `T24:00`. So the server rejects `2026-02-30T10:00:00.000Z`, `2026-12-08T24:00:00.000Z` and `2026-12-08T10:00:60.000Z`. The client parser is looser on purpose (ADR-0011 section 3, "Time format"). It skips a value that it cannot parse and rejects nothing.
 3. **Permanent.** A failure of rule 1, rule 2 or a schema is a permanent rejection (ADR-0002, sync protocol, row "Rejected events"). Bead OtherTongue-uei.46 (sync endpoint) owns the reason codes.
 4. **Pull.** ADR-0002 question Q1 limits `occurredAt` on the server. The server returns a limited value in the same full form as rule 1.
-5. **Design first.** Bead OtherTongue-6l7.65 does not add the `onboarding.done` and `feature.unlocked` schemas. A separate small server bead adds them after bead OtherTongue-6l7.37 records the design choice. Beads OtherTongue-6l7.76 and OtherTongue-6l7.78 need that bead. Until then the server rejects these two types as `unknown_type_or_version`. That reason is retryable, so the client keeps the events.
+5. **Design first.** Bead OtherTongue-m2z added the `onboarding.done` and `feature.unlocked` schemas after the design choice. A server without that change rejects these two types as `unknown_type_or_version`. That reason is retryable, so the client keeps the events.
 6. **No pack.** The server does not check that a `lessonId` or an `itemRef` exists. The server has no content pack. The client folds ignore unknown IDs (section 4).
 7. **New enum value.** A new enum value (for example a second `feature`) needs a new `v`. An old server then rejects it as `unknown_type_or_version`, which is retryable.
 

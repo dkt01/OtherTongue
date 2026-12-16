@@ -586,12 +586,16 @@ async fn a_type_without_a_schema_is_retryable(pool: PgPool) {
     let lesson = json!({ "lessonId": "te-1" });
     let events = [
         with(typed(&ravi, 1, "lesson.completed", lesson), "v", json!(2)),
-        typed(&ravi, 2, "onboarding.done", json!({})),
-        typed(
-            &ravi,
-            3,
-            "feature.unlocked",
-            json!({ "feature": "dictionary" }),
+        with(typed(&ravi, 2, "onboarding.done", json!({})), "v", json!(2)),
+        with(
+            typed(
+                &ravi,
+                3,
+                "feature.unlocked",
+                json!({ "feature": "dictionary" }),
+            ),
+            "v",
+            json!(2),
         ),
         with(typed(&ravi, 4, "srs.reviewed", review()), "v", json!(2)),
         event(&ravi, 5),
@@ -599,6 +603,47 @@ async fn a_type_without_a_schema_is_retryable(pool: PgPool) {
     let rejected: Vec<(u32, &str)> = (1..=5).map(|n| (n, "unknown_type_or_version")).collect();
     assert_pushed(&push(&app, &ravi, &events).await, &[], &[], &rejected);
     assert_eq!(stored(&pool, &ravi).await, (0, 0));
+}
+
+#[sqlx::test]
+async fn onboarding_and_feature_payloads_are_checked(pool: PgPool) {
+    let app = server_app(&pool);
+    let ravi = user(&pool, "ravi").await;
+    let events = [
+        typed(&ravi, 1, "onboarding.done", json!({})),
+        typed(
+            &ravi,
+            2,
+            "feature.unlocked",
+            json!({ "feature": "dictionary" }),
+        ),
+        typed(&ravi, 3, "onboarding.done", json!({ "extra": true })),
+        typed(
+            &ravi,
+            4,
+            "feature.unlocked",
+            json!({ "feature": "dictionary", "extra": true }),
+        ),
+        typed(
+            &ravi,
+            5,
+            "feature.unlocked",
+            json!({ "feature": "typing-preview" }),
+        ),
+        typed(&ravi, 6, "feature.unlocked", json!({})),
+    ];
+    assert_pushed(
+        &push(&app, &ravi, &events).await,
+        &[1, 2],
+        &[],
+        &[
+            (3, "invalid_payload"),
+            (4, "invalid_payload"),
+            (5, "invalid_payload"),
+            (6, "invalid_payload"),
+        ],
+    );
+    assert_eq!(stored(&pool, &ravi).await, (2, 2));
 }
 
 /// ADR-0002 question Q1.
