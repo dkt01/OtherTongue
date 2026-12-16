@@ -457,7 +457,7 @@ The context of a row comes from each `lexeme` and `example` record whose `questi
 The tool exits with code 2 and writes nothing in these cases:
 
 1. The batch file has uncommitted changes, or it is not in `HEAD`.
-2. It is an audio batch (`**Batch:** A<n>`).
+2. It is an audio batch (`**Batch:** A<n>`) and one of the audio refusals below applies. An audio batch makes an audio set (section 13.4), not a text set.
 3. A row has the category `audio` or `vulgar`.
 4. A table has two or more answer columns (ADR-0016 section 11).
 5. The batch file has no open row.
@@ -466,11 +466,20 @@ The tool exits with code 2 and writes nothing in these cases:
 8. A context record has the register `vulgar`. Vulgar words are not in v1 (ADR-0016 section 1).
 9. The batch file is not in `content/review/`. Or it fails a check that the content validator makes on the text of this one file. Or the tool cannot read one of its question rows, so no open row drops out in silence. Checks against other batch files or the base commit do not run here. CI runs them.
 
+For an audio batch, rules 1, 5, 6 and 9 apply. Rules 3, 4, 7 and 8 are for text batches. Rule 6 is for the schema of section 13.4. Rule 9 runs the checks of an audio batch file. The tool also refuses these cases, and names the row where it can:
+
+1. A row has a filled answer cell.
+2. A row has a master with no audio entry, or with more than one.
+3. The audio entry of a row does not list the rendition of the row.
+4. The audio entries of the rows are of more than one language.
+5. A clip is vulgar (ADR-0019 section 1, rule 2). This is so when its text group is the text group of a vulgar holder, or when a vulgar holder lists its audio key, also with other text. A holder is a lexeme, an item of `forms` or an example. A form with no `register` of its own has the register of its lexeme.
+6. A `pick / reject` row is the only one of its text, or two rows that are not a repeat pair have one rendition. `review load` refuses such a set.
+
 `review:set` warns, and still writes the set, when the current value of a record is not one of the choices of its row (rule P3). A row with no `Choices` column is an open question, not a refusal (ADR-0016 section 11).
 
 The warning skips a row whose choices hold both `yes` and `no`, because the value is in the question cell. It also skips a `confirm-list` row. The values of the forms of a record count too. A `register` row compares `casual`, `normal` and `bookish` as the record values `colloquial`, `neutral` and `literary`. A `kin` row with no choice in Telugu script is skipped. Any other `kin` row needs only one of its words among the choices.
 
-The tool also warns when the commit of the batch file is not on `origin/main`, and when `content/` outside `content/review/` has uncommitted changes.
+The tool also warns when the commit of the batch file is not on `origin/main`, and when `content/` outside `content/review/` has uncommitted changes. An audio set gets only these two warnings.
 
 ### 3.6 Checks of `review load` beyond the schema
 
@@ -999,7 +1008,7 @@ Hard rule 9 in [factory.md](../factory.md):
 ### 11.3 How the tools and the API tests use the JSON Schemas
 
 1. The tools (beads fx8t.15 and fx8t.16) load the two files with Ajv (draft 2020-12) and the options `allErrors: true, strict: true, strictRequired: false` of `newAjv()` in `packages/content-tools/src/schemas.ts`, which the content checks use too. Strict mode alone does not compile the schemas. The export schema takes its shared definitions from the set schema (`$ref` to `review-set.json`), so a validator loads both files. Ajv is already a dependency of `packages/content-tools`.
-2. **Fixtures.** [content/fixtures/review-portal/](../../content/fixtures/review-portal/) has the two valid examples and the folder `invalid/` with one cases file for each schema: `review-set.cases.json` and `review-export.cases.json`. An audio set has its own example and cases file, `audio-review-export.*` (section 13.1), for the same export schema. The audio set file has `audio-review-set.*` (section 13.4). The test of the tools does not read it yet (bead OtherTongue-kd8s.4); a Rust test does. A case has a `name`, the `changes` that it makes to a copy of the example (a JSON Pointer with a new value, or with `remove: true`), and the expected error: the schema `keyword` and the `error_path` (a JSON Pointer). The test `packages/content-tools/test/review-schemas.test.ts` checks that each example passes, and that each case fails with an error of its keyword at its path. So a case cannot fail for another reason after a schema change. A new rule of a schema gets a new case.
+2. **Fixtures.** [content/fixtures/review-portal/](../../content/fixtures/review-portal/) has the two valid examples and the folder `invalid/` with one cases file for each schema: `review-set.cases.json` and `review-export.cases.json`. An audio set has its own example and cases file, `audio-review-export.*` (section 13.1), for the same export schema. The audio set file has `audio-review-set.*` (section 13.4), for its own schema. The test of the tools and a Rust test read it. A case has a `name`, the `changes` that it makes to a copy of the example (a JSON Pointer with a new value, or with `remove: true`), and the expected error: the schema `keyword` and the `error_path` (a JSON Pointer). The test `packages/content-tools/test/review-schemas.test.ts` checks that each example passes, and that each case fails with an error of its keyword at its path. So a case cannot fail for another reason after a schema change. A new rule of a schema gets a new case.
 3. The API tests (beads fx8t.18 and fx8t.21) load the same files. They need a JSON Schema validator for Rust as a dev-dependency, for example the `jsonschema` crate. The bead checks its licence with `cargo deny`. The test of fx8t.18 checks that each example file of [content/fixtures/review-portal/](../../content/fixtures/review-portal/) passes the schema, and that `review load` takes the set example. It reads `invalid/review-set.cases.json`, applies each case to the set example, and checks that the schema and `review load` both refuse the result. So the Rust checks and the schema agree on each case. The Ajv test of rule 2 pins the keyword and the path; the Rust test does not compare them, because each validator reports the errors under `oneOf` and `if` in its own way. The test of fx8t.21 checks each export that it makes against the export schema. The API binary does not read the schema files: the image has `apps/api` only.
 4. A change to a schema file changes the API code and the tools in the same PR. A breaking change makes `version` 2, with new files in `content/schema/review/v2/`. One exception: bead OtherTongue-fx8t.34 added the audio set of section 13.1 to the schema and the tools only. Bead OtherTongue-fx8t.32 added it to the API.
 5. The content checks skip the folders `content/schema/` and `content/fixtures/` (ADR-0008 section 1, rule 5). So `npm run content:validate` does not read these files.
@@ -1040,7 +1049,7 @@ The ADR wins over older bead text (ADR-0016, "Follow-up"). `pm` updates these be
 
 ## 13. Audio items
 
-- **Status:** The export, apply and batch tool parts are complete (bead OtherTongue-fx8t.34, sections 13.1 to 13.3). The API parts are complete (bead OtherTongue-fx8t.32, sections 13.4 to 13.8). Not built: `npm run review:set` does not write the audio set file yet (bead OtherTongue-kd8s.4, section 13.4), and the audio card is bead OtherTongue-fx8t.33.
+- **Status:** The export, apply and batch tool parts are complete (bead OtherTongue-fx8t.34, sections 13.1 to 13.3). The API parts are complete (bead OtherTongue-fx8t.32, sections 13.4 to 13.8). `npm run review:set` writes the audio set file (bead OtherTongue-kd8s.4, section 13.4). Not built: the audio card is bead OtherTongue-fx8t.33.
 - **Decisions:** [ADR-0019](../adr/0019-blind-audio-review-in-the-portal.md).
 
 The other sections of this spec describe text sets, and name where audio sets differ. The beads add:
@@ -1118,7 +1127,7 @@ This is the contract of `review export create` for an audio set. The schema is [
 
 ### 13.4 The audio set file
 
-`review load` reads it from standard input, as a text set file. Schema: [review-audio-set.json](../../content/schema/review/v1/review-audio-set.json). Example: [audio-review-set.example.json](../../content/fixtures/review-portal/audio-review-set.example.json). Invalid cases: `invalid/audio-review-set.cases.json`. `npm run review:set` is to write it (bead OtherTongue-kd8s.4). It does not yet: it refuses an audio batch (section 3.5, rule 2).
+`review load` reads it from standard input, as a text set file. Schema: [review-audio-set.json](../../content/schema/review/v1/review-audio-set.json). Example: [audio-review-set.example.json](../../content/fixtures/review-portal/audio-review-set.example.json). Invalid cases: `invalid/audio-review-set.cases.json`. `npm run review:set -- <audio batch file>` writes it to `review-email-out/<batch>-set.json` (bead OtherTongue-kd8s.4). Section 3.5 gives its refusals. Rules 2 and 3 of section 3.1 apply. Rule 1 does not: each run makes a new random order (ADR-0019 section 2, rule 2). The text and the language of a clip come from the audio entry whose master is the master of the row. The text is the `text` of its recipe.
 
 | Field | Rule |
 |---|---|

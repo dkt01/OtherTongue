@@ -4,6 +4,7 @@ import { isAudio } from '../answers.ts';
 import { parseBatch as checkBatch } from '../batches.ts';
 import type { Example, Form, KinRule, Lexeme } from '../records.ts';
 import { newAjv } from '../schemas.ts';
+import type { AudioSet } from './audio-set.ts';
 import { compareForm } from '../portal-tables.ts';
 import { parseBatch, unsupportedReason, type Batch, type BatchRow, type Block } from './batch.ts';
 import { TELUGU } from './render.ts';
@@ -310,7 +311,7 @@ function schemaProblems(schema: object, set: ReviewSet): string[] {
 function refuseFile(batch: Batch, checked: ReturnType<typeof checkBatch>): string | undefined {
   const { file, problems } = checked;
   if (isAudio(file.batch) || batch.audio)
-    return 'this is an audio batch (**Batch:** A<n>); audio is not in the portal yet';
+    return 'this is an audio batch (**Batch:** A<n>); buildAudioSet (audio-set.ts) makes its set';
   const unsupported = unsupportedReason(batch);
   if (unsupported) return unsupported;
   if (problems.length > 0)
@@ -367,4 +368,4 @@ export function buildReviewSet(input: SetInput): SetResult {
 }
 
 /** The bytes of the file (section 3.1, rule 2). */
-export const serialize = (set: ReviewSet): string => `${JSON.stringify(set, null, 2)}\n`;
+export const serialize = (set: ReviewSet | AudioSet): string => `${JSON.stringify(set, null, 2)}\n`;
