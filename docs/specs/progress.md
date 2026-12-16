@@ -134,7 +134,7 @@ Server rules. Bead OtherTongue-6l7.65 applies them to the `lesson.*` events. Bea
 2. **Real time.** The value must also be a real UTC time. The date must exist in the calendar. The hour is 00 to 23. The minute and the second are 00 to 59, so a leap second (`:60`) is rejected. Check these limits in the server code. Do not depend on a library parser, because parsers differ on `:60` and `T24:00`. So the server rejects `2026-02-30T10:00:00.000Z`, `2026-12-08T24:00:00.000Z` and `2026-12-08T10:00:60.000Z`. The client parser is looser on purpose (ADR-0011 section 3, "Time format"). It skips a value that it cannot parse and rejects nothing.
 3. **Permanent.** A failure of rule 1, rule 2 or a schema is a permanent rejection (ADR-0002, sync protocol, row "Rejected events"). Bead OtherTongue-uei.46 (sync endpoint) owns the reason codes.
 4. **Pull.** ADR-0002 question Q1 limits `occurredAt` on the server. The server returns a limited value in the same full form as rule 1.
-5. **Design first.** Bead OtherTongue-m2z added the `onboarding.done` and `feature.unlocked` schemas after the design choice. A server without that change rejects these two types as `unknown_type_or_version`. That reason is retryable, so the client keeps the events.
+5. **Older server.** Bead OtherTongue-m2z added the `onboarding.done` and `feature.unlocked` schemas after the design choice. A server without that change rejects these two types as `unknown_type_or_version`. That reason is retryable, so the client keeps the events.
 6. **No pack.** The server does not check that a `lessonId` or an `itemRef` exists. The server has no content pack. The client folds ignore unknown IDs (section 4).
 7. **New enum value.** A new enum value (for example a second `feature`) needs a new `v`. An old server then rejects it as `unknown_type_or_version`, which is retryable.
 
@@ -282,6 +282,7 @@ Estimate: Core units 1 to 9 have 81 lessons. With about 20 answers for each less
 | A word only presented | Not learned | 6l7.75 |
 | Two `feature.unlocked` events for `dictionary` | `featureNotices` is `["dictionary"]` | 6l7.64 |
 | The `lesson.*` and `srs.reviewed` schemas of section 2: a valid payload, then an extra field | Accepted, then rejected | 6l7.65, 1k8 |
+| The `onboarding.done` and `feature.unlocked` checks of section 2: a valid payload, then an extra field, and a `feature` value that is not in the enum | Accepted, then both rejected | m2z |
 | `srs.reviewed` with `quizType` `recall` and `answerFacet` `romanization` | Rejected | 1k8 |
 | `lessonId` `Te-Lesson-1` | Rejected | 6l7.65 |
 | `occurredAt` `2026-12-08T04:25:00Z` (no milliseconds) | Rejected by the server | 6l7.65, 1k8 |
