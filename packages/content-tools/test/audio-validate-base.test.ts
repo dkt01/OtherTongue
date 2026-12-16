@@ -15,6 +15,7 @@ import {
   rowId,
   scenario,
   sha,
+  storeClip,
 } from './audio-helpers.ts';
 import type { Answer, Clip } from './audio-helpers.ts';
 import { compare } from './base-helpers.ts';
@@ -61,6 +62,7 @@ describe('the machine part and the records (section 6, rules 1 and 2)', () => {
           ...(e.renditions as Json[]),
           { profile: 'aac-v1', sha256: sha('new'), bytes: 9 },
         ];
+        storeClip(head, { ...clip, entry: e });
       },
       (base) => void base.set(clip.path, clip.entry),
     );
@@ -70,9 +72,7 @@ describe('the machine part and the records (section 6, rules 1 and 2)', () => {
   test('a screening result that is added to a generated entry passes', () => {
     const clip = makeClip('చేప');
     const result = compare(
-      (head) => {
-        head.set(clip.path, clip.entry);
-      },
+      (head) => void addClip(head, clip),
       (base) => {
         base.set(clip.path, { ...clip.entry, screening: null, status: 'generated' });
       },
@@ -90,7 +90,7 @@ describe('the machine part and the records (section 6, rules 1 and 2)', () => {
       /master of an entry does not change.*section 6, rule 1/,
     );
     assertSome(
-      change((e) => ((e.rendered as Json).run_id = '2')),
+      change((e) => ((e.rendered as Json).tool_commit = 'b'.repeat(64))),
       /rendered of an entry does not change/,
     );
     assertSome(
@@ -458,7 +458,7 @@ describe('a base file that is not an entry (section 6, rules 1 to 3 and 14)', ()
   test('a malformed base entry is skipped with a warning, with no crash', () => {
     const clip = makeClip('చేప');
     const result = compare(
-      (head) => void head.set(clip.path, clip.entry),
+      (head) => void addClip(head, clip),
       (base) => void base.set(clip.path, { id: clip.id, recipe: 'x' }),
     );
     assert.ok(result.warnings.some((w) => /not valid JSON, or not an entry/.test(w.problem)));

@@ -279,6 +279,7 @@ the installed workspace dependencies.
 | `node packages/content-tools/src/pack/check-base-cli.ts <base commit>` | Compares `content/pack-version.json` with the file at the base commit. Run it from the repository root. It exits 1 if a pack entry is removed, a version goes down, a hash changes with no higher version, or a new shipped ID names a version that is not the current version of its pack. It exits 2 if the argument is missing, is not one value, or starts with `-`. It also exits 2 if it cannot read the base. CI runs it in `Content (schema, validate)`. See [Pack version](#pack-version). |
 | `npm run content:audio -- --language <id> <mode>` | Updates audio keys and review records. See [Audio key tool](#audio-key-tool). |
 | `npm run tts -- <download\|convert\|plan\|render\|screen-only\|add-rendition> ...` | Renders and screens audio on a local machine. See [Audio render](#audio-render). |
+| `npm run content:audio-import -- <check\|compare\|published\|apply\|restore> ...` | Checks a render output and puts it in the repository. Not part of CI. See [Audio import](#audio-import). |
 | `python3 -m unittest discover -s tools/tts` | Unit tests of the render logic ([Audio render](#audio-render)). Python 3.11 or later, standard library only. CI runs them in `Content (schema, validate)`. |
 | `npm run content:audio-bundle -- --language <id> --store <folder> <key>...` | Makes an audio review batch, the listening list for the speaker and the private map. Not part of CI. See [Audio review bundle](#audio-review-bundle). |
 | `node scripts/check-bundle-size.mjs` | Checks the gzip size of the initial JS and CSS of the web app against the budget. It also checks the JS and CSS of `/review` (`review-<hash>.js` and `.css`) against one shared budget, and fails if the precache holds one of them. It checks the two lazy chunks of the dictionary ([dictionary.md](specs/dictionary.md) section 9): the module (index, search and Telugu rules, 7 KiB) and the screens (8 KiB). It fails if the initial load holds the module. Also checks that the Telugu font and its licence files are in the service worker precache, and that the font entry has `revision: null` (no second download). Run after `npm run build`. |
@@ -872,7 +873,7 @@ The validator reads `content/audio/` and the audio batch files (`**Batch:** A<n>
 
 | Rule | What is an error |
 |---|---|
-| 4.8.1, 4.8.2 | A key in `audio` has no entry. Or the entry has another `script` (byte for byte), `tts_text` or language than its holder. The `stores/` part of 4.8.1 waits for rule 4.8.8. |
+| 4.8.1, 4.8.2 | A key in `audio` has no entry. Or the entry has another `script` (byte for byte), `tts_text` or language than its holder. Or a file of an entry is in no live `stores/` file, and is not taken down. |
 | 4.8.3 | An entry `id` or a `key-vectors.json` `expected_id` is not the hash of its recipe. |
 | 4.8.4 | A file under `content/audio/` is not in the canonical form (`JSON.stringify(value, null, 2)` and one line feed). Or it has a wrong key order, an unsorted list, an unknown field, a string that is not NFC or a number with a fraction. Or it is a file that the layout does not name. |
 | 4.8.5, 4.8.13, section 6 rules 4 to 6 | The status does not follow the review records and the screening verdict. Or a record breaks the order, the fields, the bars of its batch or the master and rendition hashes of its entry. |
@@ -887,6 +888,8 @@ The validator reads `content/audio/` and the audio batch files (`**Batch:** A<n>
 | 4.8.17 | `superseded_by` does not name an entry of the same text group with an `approve` record. |
 | 4.8.19 | An audio batch breaks the header, the table, the pair floor, the pair and set rows, or the open-row rules. Or its reviewer is not a native-speaker role of the language. |
 | 4.8.20 | A batch file of the base is deleted, gets a row, or changes a cell that is not an empty answer cell. Or a new batch file has other values than the bars 4 and 3, the pair floor 3 and the noise 2/3 of ADR-0006 D4. Or a new row is filled, or has the wrong `Choices` value for its entry (needs `--base`). The [repair of a duplicate](#repair-of-a-duplicate) batch number is allowed: it changes no other line, and each row ID keeps its number part. A repair, and an open file that is skipped with `-`, give a warning that lists the rows. |
+| 4.8.8 (offline part) | `replaced_by` of a `stores/` file does not name a live `stores/` file that holds each SHA-256 of the old one, without the taken-down ones. Or a new `stores/` file has more than 900 assets, or is live and lists a taken-down file (needs `--base`). |
+| Takedown ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 6, rule 5) | A `takedowns.json` is not sorted, or lists one file of an entry and not the others. Or a holder or a request uses a taken-down entry. Or a value or a list of the base is gone, or a new batch row names a listed file (needs `--base`). |
 | Section 6 rules 1 to 3, 14 | An entry changes its machine part, a record or an allowed status path. Or an entry with a record, a batch row or a user is deleted (needs `--base`). |
 
 Section 6 rule 8 (pairs and noise) decides which rows give a record. The validator reads the bars, the pair floor and the noise of an existing batch from its own header. It never uses a constant for them. Only the check of a new batch file uses the constants `BATCH_VALUES` in `packages/content-tools/src/audio/check-batch-changes.ts`, to test its header values. If ADR-0006 D4 changes, change them in the same PR.
@@ -896,12 +899,18 @@ Notes:
 - An entry that has `superseded_by` is frozen (ADR-0008). It cannot move to a new key. So the rules that need such a move (4.8.6 first part, 4.8.10 and 4.8.16) skip a holder that has `superseded_by`, or whose record has it. Rules 4.8.1 and 4.8.2 still apply to it.
 - Section 6 rule 13 is a rule of the pack build. `approvedRenditions` in `src/audio/check-status.ts` gives the renditions that a pack can ship for an entry. The pack build does not call it yet (bead OtherTongue-6l7.50).
 - Without `--base`, the rules that need a base are skipped. The notice says so.
+- `release-cli.ts` checks the releases and the audio files of the `stores/` files (CI only, [Audio release checks](#audio-release-checks)).
 - The validator reads no audio file. Rule 4.8.7 only looks at file names. With a custom `--root`, rule 4.8.7 scans that folder, not the repository.
 
 #### Not done yet
 
 - The ISO 15919 check (check 10, bead OtherTongue-i3w.14).
-- The audio rules that need the render workflow: rule 4.8.8 (stores files) and rule 4.8.9 (provenance) of ADR-0009 ([Audio rules](#audio-rules)).
+
+#### Audio release checks
+
+`node packages/content-tools/src/audio/release-cli.ts changed <base commit>` runs rule 4.8.8 ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 4). For each new or changed live `stores/` file, the release with that tag is published and immutable, and its assets have the names, sizes and `sha256:` digests of the file. For each new one, it also downloads each asset and runs the [format check](#audio-format-check). CI runs it in `Content (schema, validate)`, with the `GITHUB_TOKEN` of the job.
+
+`release-cli.ts weekly` checks the releases of all live `stores/` files, with no download. The workflow `.github/workflows/audio-check.yml` runs it each week. Both skip taken-down files.
 
 ### Audio key tool
 
@@ -1086,7 +1095,7 @@ The file is append-only. `npm run content:validate -- --base <git ref>` rejects 
 
 ## Audio render
 
-A person renders audio on a local machine ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 1). The container code and the profile are in `tools/tts/`. The render makes each clip and screens it ([tools/tts/README.md](../tools/tts/README.md#screening)). The import of the output is bead OtherTongue-6l7.174.
+A person renders audio on a local machine ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 1). The container code and the profile are in `tools/tts/`. The render makes each clip and screens it ([tools/tts/README.md](../tools/tts/README.md#screening)). Then [Audio import](#audio-import) checks the output and puts it in the repository. Do not push to the PR branch between the render and the import: the import stops if the PR head moved.
 
 **You need:**
 
@@ -1132,7 +1141,7 @@ Give full paths: npm runs the command in the repository root. Each path is outsi
 
 `plan` only prints the plan: the number of keys, then each text, `tts_text`, seed, preset and key. It stops above 450 keys. `render` prints the same plan. Read each text. Then type `render <number of keys>`, for example `render 12`. The container then runs with no network, as a non-root user, on a read-only root file system. It can write only to the output folder and to a temporary `/tmp` in memory. It renders all keys first. Then it screens each clip and sets `screening` and `status` in the entry: `screened`, `screen-borderline` or `screen-failed`.
 
-The output folder holds `files/` (masters and renditions), `content/audio/<language>/` (entries and a draft `stores/` file), `plan.json` and `SHA256SUMS`. If a key fails, the command exits 1 and the output holds the other keys. A key that renders but is not screened stays `generated`. Use `screen-only` for it after its entry is on a PR branch. The entries do not pass `npm run content:validate` until the import step (bead OtherTongue-6l7.174) is built.
+The output folder holds `files/` (masters and renditions), `content/audio/<language>/` (entries and a draft `stores/` file), `plan.json` and `SHA256SUMS`. If a key fails, the command exits 1 and the output holds the other keys. A key that renders but is not screened stays `generated`. Use `screen-only` for it after its entry is on a PR branch. The entries pass `npm run content:validate` after the [import](#audio-import) puts them and their `stores/` file in the repository.
 
 **4. Work on entries that exist.** Two more modes read the entries on a PR head ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 1, rule 8). Neither runs the TTS model.
 
@@ -1151,6 +1160,66 @@ Both modes take only entries that a holder or `requests.json` names. They print 
 The files of the entries come from the releases that the live `stores/` files name. To use local files, for example the [host copy](operations.md#audio-mirror), add `--from <folder>`. The command reads a file from `<folder>` or `<folder>/files`. A file that is in neither comes from the releases. Each file is checked by its SHA-256. The command refuses a master above 20 MB and a rendition above 2 MB. It stops if the download of one file takes more than 120 seconds.
 
 `add-rendition` runs the encoded-file check of [ADR-0006](adr/0006-tts-model-credits-and-clip-replacement.md) D7 rule 2 on each new rendition. It leaves out a rendition that fails, and prints its key for the replacement ladder.
+
+## Audio import
+
+The person who rendered imports the output folder ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 3). The tool reads GitHub and writes local files. It never uploads, publishes or deletes a release.
+
+**You need** the checkout that rendered: clean, and with `HEAD` at the tool commit. Keep the output folder until the PR merges and the [mirror](operations.md#audio-mirror) holds every file.
+
+**1. Check the output.** An agent can run this step.
+
+```sh
+npm run content:audio-import -- check --out <output folder>
+```
+
+It stops on the first problem:
+
+- a file that differs from `SHA256SUMS`, or that the render does not write;
+- a key that is not in the plan, is not requested by the PR head, has an entry already, or differs from its rebuilt recipe;
+- an entry with a wrong schema, a review, a status that differs from its screening, or a master that an entry already has;
+- a wrong size or SHA-256, or a file that fails the [format check](#audio-format-check);
+- a [taken-down](operations.md#take-down-audio) file, or a draft `stores/` file that does not list exactly the files;
+- a tool commit that is not on `main` of GitHub.
+
+If it passes, it writes `release.json` (the tag and the assets) into the output folder and prints the next commands. A `screen-only` output has no files, so no release: go to step 4.
+
+**2. Upload a draft, compare and publish.** Only the human does this, in Git Bash or a POSIX shell outside an agent session. Run the printed commands in order: `gh release create ... --draft`, one `gh release upload` for each file, `compare`, `gh release edit ... --draft=false`, `published`.
+
+`compare` reads the draft: the target commit, the names, the sizes and the SHA-256 digests. It downloads an asset that has no digest. If it fails, delete the draft and start again. `compare` and `published` refuse to run when `CLAUDECODE` is set.
+
+**3. Check the published release.** `published` checks that the release is immutable, that its tag points at the tool commit and that the tool commit is still on `main`.
+
+**4. Put the files in the repository.**
+
+```sh
+npm run content:audio-import -- apply --out <output folder> --into <checkout of the PR branch>
+```
+
+`apply` repeats the checks of steps 1 and 3. Then it writes the entries and the `stores/` file. It never replaces a file with other content. For `screen-only` and `add-rendition` it changes an entry only if the entry is the one that it checked. Run `npm run content:validate -- --base origin/main` in that checkout, commit and open or update the PR.
+
+**5. Mirror.** After the merge, run the [audio mirror](operations.md#run-the-mirror).
+
+To restore a lost release or to take down a file, see [operations.md](operations.md#audio-releases).
+
+### Audio format check
+
+One function, `checkFormat(bytes, profile)` in `packages/content-tools/src/audio/format/`, reads a master or a rendition ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 2, rule 5). The import tool, CI and the pack build use it. The list of a profile ID never changes: an encoder that writes other bytes needs a new profile ID.
+
+| Profile | What it accepts |
+|---|---|
+| `flac-16-v1` (RFC 9639) | Mono, 16 bits, 8 to 48 kHz, 16 MiB at most. One `STREAMINFO` block, then one `VORBIS_COMMENT` block with the vendor string of libFLAC 1.4.3 and no comment. No other block. Frames of 4096 samples. Each subframe is decoded: the check covers the CRCs, the padding bits, the frame sizes, the sample count and the MD5. |
+| `webm-opus-32k-v1` (RFC 8794, 9559, 6716, 7845) | 4 MiB at most. Byte for byte the file that the ffmpeg muxer of `tools/tts` writes for its Opus packets: one mono Opus track, its fixed tags, clusters of 5 s and their cues. Each packet holds one frame of 20 ms, with no padding. |
+
+The test fixtures are in `packages/content-tools/test/fixtures/audio-formats.json`, as base64. They are synthetic signals through `soundfile` 0.14.0 and `imageio-ffmpeg` 0.8.2 on Linux.
+
+The check cannot find data that is hidden inside valid audio:
+
+- the samples themselves, and the content of an Opus frame (also bytes that a decoder does not use);
+- the choices of the FLAC encoder (predictor, coefficients, partitions and Rice parameters) and the Opus mode of each packet;
+- the samples that the last block of a rendition drops (about 10 bits).
+
+The speaker hears the audio, and only approved bytes ship.
 
 ## PR screenshots
 
@@ -1271,6 +1340,7 @@ The end-of-file fixer skips the CC BY-SA legal code in `content/LICENSE` and the
 | Content rules against the base commit (`npm run content:validate -- --base <git ref>`) | No | `Content (schema, validate)` |
 | Audio rules of ADR-0009 (part of `npm run content:validate`; see [Audio rules](#audio-rules)) | Yes (when a file under `content/` changes, except `content/seed/` and `content/plans/`, or when a file with an audio extension changes outside `spikes/`) | `Content (schema, validate)` |
 | Audio render unit tests (`python3 -m unittest discover -s tools/tts`) | No | `Content (schema, validate)` |
+| Audio release checks (`release-cli.ts changed <base commit>`, needs the network) | No | `Content (schema, validate)` |
 | npm advisories in shipped packages (`npm audit --omit=dev --audit-level=moderate`) | No | `Web checks (format, lint, check, build)` |
 
 ### Release runs

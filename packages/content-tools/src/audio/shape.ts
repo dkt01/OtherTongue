@@ -88,8 +88,8 @@ export const ENTRY: Shape = obj({
   renditions: list(obj({ profile: str, sha256: hex, bytes: int })),
   rendered: obj({
     date: str,
-    workflow_commit: str,
-    run_id: str,
+    tool_commit: { type: 'string', pattern: /^[a-f0-9]{40}([a-f0-9]{24})?$/ },
+    image_digest: { type: 'string', pattern: /^sha256:[a-f0-9]{64}$/ },
     toolchain: obj({ ffmpeg: str, arch: str }),
   }),
   screening: {
@@ -113,10 +113,11 @@ export const STORE: Shape = obj({
   language_id: language,
   replaced_by: { type: 'string', pattern: TAG, nullable: true },
   assets: list(
-    obj({ name: str, sha256: hex, bytes: int, subject_sha256s: list(hex), predicate_type: str }, [
-      'subject_sha256s',
-      'predicate_type',
-    ]),
+    obj({
+      name: { type: 'string', pattern: /^[a-f0-9]{64}\.(flac|webm)$/ },
+      sha256: hex,
+      bytes: int,
+    }),
   ),
 });
 
@@ -126,6 +127,8 @@ export const REQUESTS: Shape = obj({
     obj({ text: str, tts_text: { type: 'string', nullable: true }, seed, preset: str }),
   ),
 });
+
+export const TAKEDOWNS: Shape = obj({ language_id: language, takedowns: list(hex) });
 
 export const OVERRIDES: Shape = obj({
   language_id: language,

@@ -38,6 +38,7 @@
     "content:pack": "node packages/content-tools/src/pack/cli.ts",
     "content:audio": "node packages/content-tools/src/audio/cli.ts",
     "tts": "node packages/content-tools/src/audio/render-cli.ts",
+    "content:audio-import": "node packages/content-tools/src/audio/import-cli.ts",
     "content:audio-bundle": "node packages/content-tools/src/audio/bundle-cli.ts",
     "review:email": "node packages/content-tools/src/review/email-cli.ts",
     "review:parse": "node packages/content-tools/src/review/parse-cli.ts",

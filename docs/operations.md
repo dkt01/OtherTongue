@@ -1,6 +1,6 @@
 # Operations
 
-This guide is a stub. It has only upgrade notes, notes on database migrations, the database backup part, the audio mirror part, the review data purge and the rate limit alerts. Bead OtherTongue-tqm.1 writes the full runbook.
+This guide is a stub. It has only upgrade notes, notes on database migrations, the database backup part, the audio mirror and audio release parts, the review data purge and the rate limit alerts. Bead OtherTongue-tqm.1 writes the full runbook.
 
 ## Upgrade notes
 
@@ -153,6 +153,46 @@ Bead OtherTongue-tqm.1 adds these parts:
 
 The review portal deletes old data only when the admin runs a command. Run it each day. [Recurring review purge](deploy.md#recurring-review-purge) gives the owners, the checks and the steps for a missed or failed run.
 
+## Audio releases
+
+Each import makes one immutable GitHub release with the tag `audio-<language>-<YYYYMMDD>-<n>`, and a `content/audio/<language>/stores/<tag>.json` that lists it ([building.md](building.md#audio-import)). Only the human uploads, publishes and deletes a release. No job deletes one. You can delete an orphan release that no `stores/` file names.
+
+The workflow `Audio store check` runs each week. If it fails, its log names the `stores/` file and the asset. GitHub turns off scheduled workflows after 60 days with no repository activity: then run it by hand from the Actions tab.
+
+### Restore a lost release
+
+Use a clean checkout of the newest `origin/main`, and the files of the mirror or of the off-host copy. Run `npm ci` first.
+
+```sh
+npm run content:audio-import -- restore --language te --tag <old tag> --from <mirror folder> --out <new folder>
+```
+
+The command checks each file of the old `stores/` file (name, size, SHA-256 and format), copies it to the new folder and prints the commands. Do the upload, `compare`, publish and `published` steps as for an [import](building.md#audio-import). Then, in a branch:
+
+```sh
+npm run content:audio-import -- apply --out <new folder> --into <checkout of the branch>
+```
+
+It adds the new `stores/` file and sets `replaced_by` in the old one. Open the PR, merge it and run the mirror. The entries do not change, so approvals stay valid.
+
+### Take down audio
+
+Only for abusive or unlawful content ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 6, rule 5). The list takes every file of an entry: its master and each rendition. A value can never leave the list, so check each one.
+
+Do steps 1 to 3 for each release that a `stores/` file names and that holds a listed file. Delete an orphan release that holds one at once.
+
+1. Publish the other files in a new release. Run `restore` as above, with `--without <sha256>` once for each value. Upload, compare and publish. Do not run `apply` yet. If all files of the release are listed, skip this step.
+2. Merge one PR that does all of this:
+   - Run `apply` for the folder of step 1. If you skipped step 1, keep the old `stores/` file.
+   - Add the values to `content/audio/<language>/takedowns.json`: `{"language_id": "te", "takedowns": [...]}`, sorted, in the canonical form.
+   - Set `"audio": []` on each holder of the taken-down keys, and remove their requests from `requests.json`. Abandon an open audio batch that names a listed file.
+3. Delete the old release: `gh release delete <old tag>`.
+4. Delete the listed files from the mirror folder. Delete them from the off-host copy where the backup tool allows it.
+
+For an urgent removal, do step 3 first. The weekly check and each pack build that needs that release fail until the PR of step 2 merges.
+
+A takedown removes no text from the git history. For personal data, follow GitHub Docs, "Removing sensitive data from a repository".
+
 ## Audio mirror
 
 The audio mirror is the second copy of the audio releases on the deployment host. [deploy.md](deploy.md#audio-mirror) gives the rules and the setup steps.
@@ -193,11 +233,11 @@ It must print `checked 1 files, 0 bad`. It fails if the file does not match its 
 
 If a file is lost from the mirror and its release exists, run the mirror. It downloads the file from the release.
 
-If a release is lost, make a new release from the files of the mirror or of the off-host copy. Follow [ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 6, rule 3.
+If a release is lost, make a new release from the files of the mirror or of the off-host copy. See [Restore a lost release](#restore-a-lost-release).
 
 ### Taken-down files
 
-The mirror reads each `content/audio/<language_id>/takedowns.json` on `main`. It never downloads a listed value. It does not delete a file. If the mirror folder holds a listed file, each run prints `<name> is taken down. Delete it by hand.` and exits with an error. Delete that file from the mirror folder and from the off-host copy. Bead OtherTongue-6l7.174 writes the full takedown steps.
+The mirror reads each `content/audio/<language_id>/takedowns.json` on `main`. It never downloads a listed value. It does not delete a file. If the mirror folder holds a listed file, each run prints `<name> is taken down. Delete it by hand.` and exits with an error. Delete that file from the mirror folder and from the off-host copy. See [Take down audio](#take-down-audio).
 
 ### Update the mirror job
 
@@ -210,7 +250,7 @@ The job prints a line for each problem. One bad file does not stop the others. A
 | Error | What to do |
 |---|---|
 | `HTTP 403` or `HTTP 429` from `api.github.com` | GitHub limits calls with no sign-in to 60 each hour. A run uses 2. Wait one hour. |
-| `HTTP 404` from a release download | The release or the file is gone. Check the release on GitHub. If it is lost, restore it ([ADR-0017](adr/0017-render-audio-on-a-local-machine.md) section 6, rule 3). |
+| `HTTP 404` from a release download | The release or the file is gone. Check the release on GitHub. If it is lost, [restore it](#restore-a-lost-release). |
 | `the download does not match its size and SHA-256`, or `more than ... bytes` | Run the mirror again. If the error stays, the release does not match its `stores/` file. Stop and tell the human. |
 | A line that starts with `content/audio/`, or `bad asset` | The file on `main` is not correct. Fix it with a PR. |
 | `the file list of main is not complete` | The repository is too large for one file list. Make a bead. |
