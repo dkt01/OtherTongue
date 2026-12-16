@@ -5,6 +5,8 @@
 //   node scripts/release.mjs baseline           saves the pack manifests of the earlier releases
 //   node scripts/release.mjs build              builds the web app, checks the packs and
 //                                               prints the app build number
+//   node scripts/release.mjs packs              builds the packs of the release only, and checks
+//                                               them; the signing job signs their manifests
 //   node scripts/release.mjs push-digest <tag>  reads `docker push` output on stdin, prints the digest
 //   node scripts/release.mjs index              makes the multi-architecture API index
 //   node scripts/release.mjs tag                writes the version tags and the digest table
@@ -386,7 +388,8 @@ async function baseline(env) {
   append(env.GITHUB_STEP_SUMMARY, `\n${summary}\n`);
 }
 
-function build(env) {
+/** What a release build of the packs takes: the mode, the pack IDs and the release options. */
+function releaseInputs(env) {
   const release = required(env, 'TAG');
   const mode = required(env, 'MODE');
   if (mode !== 'strict' && mode !== 'alpha') throw new Error(`Unknown pack mode: ${mode}`);
@@ -395,14 +398,27 @@ function build(env) {
   const index = readBaseline(folder, release, mode);
   const versions = JSON.parse(readFileSync(join(root, 'content', 'pack-version.json'), 'utf8'));
   const packIds = Object.keys(versions);
-  const web = join(root, 'apps', 'web');
+  return { release, mode, index, packIds, options: buildOptions(index, packIds, folder) };
+}
+
+const web = join(root, 'apps', 'web');
+const runInWeb = (args) => execFileSync(process.execPath, args, { cwd: web, stdio: 'inherit' });
+
+/** The packs of the release build with no web app, in the folder PACKS_DIR. */
+function packs(env) {
+  const { mode, packIds, options } = releaseInputs(env);
+  const out = resolve(required(env, 'PACKS_DIR'));
+  const cli = join(root, 'packages', 'content-tools', 'src', 'pack', 'cli.ts');
+  runInWeb([cli, '--out', out, ...options]);
+  checkBuiltPacks(out, mode, packIds);
+}
+
+function build(env) {
+  const { release, mode, index, packIds, options } = releaseInputs(env);
   // The number that Vite puts in the app. It fails here, before the build, in a shallow clone.
   const appBuild = buildNumber(web);
-  execFileSync(process.execPath, ['build.mjs', ...buildOptions(index, packIds, folder)], {
-    cwd: web,
-    stdio: 'inherit',
-  });
-  const packs = checkBuiltPacks(join(web, 'dist', 'packs'), mode, packIds);
+  runInWeb(['build.mjs', ...options]);
+  const built = checkBuiltPacks(join(web, 'dist', 'packs'), mode, packIds);
   const summary = [
     `## App build of release ${release}`,
     '',
@@ -415,7 +431,7 @@ function build(env) {
     '',
     '| Pack | Version | Mode in the manifest | Lessons |',
     '|---|---|---|---|',
-    ...packs.map(
+    ...built.map(
       (m) => `| ${code(m.packId)} | ${m.version} | ${code(m.mode)} | ${m.lessonIds.length} |`,
     ),
     '',
@@ -576,6 +592,7 @@ const commands = {
   check,
   baseline,
   build,
+  packs,
   'push-digest': (_env, [tag]) => console.log(pushDigest(readFileSync(0, 'utf8'), tag)),
   async index(env) {
     const digest = await makeIndex(

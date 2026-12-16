@@ -258,7 +258,7 @@ the installed workspace dependencies.
 | `sh infra/backup/test.sh` | Runs the database backup and the restore test with the `postgres` service of `infra/compose.yaml` and the real `age`. It makes a throwaway key pair and removes it at the end. It builds the `age` image, so it needs network access. Needs Docker with Compose and a POSIX shell. To give its containers, volume and image other names, set `BACKUP_TEST_PREFIX` (default `ot-backup-test`). CI runs it in `Certificate and backup tests`. |
 | `sh infra/audio-mirror/test.sh` | Runs the [audio mirror](deploy.md#audio-mirror) service of `infra/audio-mirror/compose.yaml` against a fake GitHub in a container with no network, and checks its hardening rules. Needs Docker with Compose and a POSIX shell. Do not run it on the deploy host. CI runs it in `Certificate and backup tests`. |
 | `npm run test:config` | Fails if the code reads a variable that is not in [configuration.md](configuration.md) or in an example file. Also tests the check itself. CI runs it inside `npm test`. See [Add or change a setting](configuration.md#add-or-change-a-setting). |
-| `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions and that the push gate lists every build and test job. Needs `git`. CI runs it inside `npm test`. |
+| `npm run test:release` | Tests the release logic in `scripts/release.mjs` against a temporary git repository and a fake registry: the tag pattern, the pre-release flag, the digests and the rule that a version tag never moves. It also checks that `ci.yml` pins its actions, that the push gate lists every build and test job, and that only the signing step reads the signing key. It tests [the pack signature script](#pack-signature) with keys that it makes at run time. Needs `git`. CI runs it inside `npm test`. |
 | `npm run test:scripts` | Tests the [factory status](#factory-status) and [factory tool debt](#factory-tool-debt) scripts, the [apt source script](#ubuntu-apt-source-in-ci), the [gate script](#gate-output), `scripts/run-all.mjs`, the [short form of `bd show`](#read-a-bead), the dispatch line of `scripts/doctor.mjs` and the [CI change filter](#jobs-that-a-pull-request-skips) and the [keyboard playground check](#keyboard-playground) (`node --test`). The tests use fake command output, a fake `bd` and fake apt commands, so they need no `gh`, `bd`, Docker, apt or agent tools. The apt source tests and the CI change filter tests need `sh` (Git Bash on Windows). The CI change filter tests also need `git`. CI runs it inside `npm test`. |
 | `npm run test:api-contract` | Runs the fixture tests of the [API contract check](#api-contract-check) (`node --test`). Needs `oasdiff` on `PATH`. `npm test` does not run it. CI runs it on pull requests. |
 | `npm run test:e2e` | Playwright end-to-end tests of the web app (`apps/web/e2e/`), in Chromium. The home screen focus tests, the account screen tests, the dictionary tests, the `/review` tests and the color choice tests also run in Firefox. It makes its own build in `apps/web/dist-e2e/` and serves it on port 4174. It also starts a stub API on port 4175, and it builds the [voice check page](../apps/web/voice-check/README.md) and serves it on port 4176. `OT_E2E_PORT` changes these ports ([Run in two worktrees at the same time](#run-in-two-worktrees-at-the-same-time)). Install the browsers once ([dev-setup.md](dev-setup.md)). CI runs it in the `End-to-end shard` and `End-to-end timing` jobs ([CI jobs](#ci-jobs)). See [End-to-end tests](#end-to-end-tests). |
@@ -990,7 +990,7 @@ The default output folder is `apps/web/public/packs/`. Git ignores it. The web b
 | `<packId>/manifest.json` | `packId`, `version`, `byteLength`, `sha256`, `itemCount`, `schemaVersion`, `minAppVersion`, `mode`, `lessonIds`, `leftOutOverride` and `files` |
 | `<packId>/<version>/pack.json` | `schemaVersion`, `packId`, `version`, `language`, `license`, `attribution`, `items`, `tracks`, `units`, `lessons` and `notes` |
 
-Paths in `files` are relative to `<packId>/<version>/`. The list is empty until packs have audio and fonts. No signature file exists yet (bead OtherTongue-uei.30). The format types are in `packages/content-tools/src/pack/format.ts`.
+Paths in `files` are relative to `<packId>/<version>/`. The list is empty until packs have audio and fonts. A release can add a signature file, `<packId>/manifest.sig` ([Pack signature](#pack-signature)). The format types are in `packages/content-tools/src/pack/format.ts`.
 
 The app installs the current `te-core` pack at startup. It fetches pack files from the same origin without redirects. If an update fails, the installed version stays active, and the app removes what the failed install wrote. At startup, the app removes incomplete and retired versions; no production screen holds a pack version yet. Update this cleanup rule when a screen starts to retain pack assets.
 
@@ -1036,7 +1036,7 @@ An alpha build does not run this check. It still computes the strict hash for `c
 - Each omitted protected lesson needs its own `--override-lesson <id>` argument. The build logs the overrides and records them in the manifest.
 - `--after-g3` and `--override-lesson` need strict mode.
 
-A release run always runs this check ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8). `node scripts/release.mjs baseline` saves the pack manifests of the last release and of the last strict release. `node scripts/release.mjs build` then builds the web app with the mode of the release, and passes those manifests, or `--new-pack` for a pack with none. It passes no `--override-lesson`. A build for a pull request or a push passes no release option.
+A release run always runs this check ([ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 8). `node scripts/release.mjs packs` builds the packs of a release with no web app, in the folder `PACKS_DIR`, with the same options. `node scripts/release.mjs baseline` saves the pack manifests of the last release and of the last strict release. `node scripts/release.mjs build` then builds the web app with the mode of the release, and passes those manifests, or `--new-pack` for a pack with none. It passes no `--override-lesson`. A build for a pull request or a push passes no release option.
 
 #### Pack version
 
@@ -1092,6 +1092,60 @@ To prepare a content change with new IDs:
 3. Run the normal pack build.
 
 The file is append-only. `npm run content:validate -- --base <git ref>` rejects a removed or changed entry ([Rules against a base commit](#rules-against-a-base-commit)).
+
+#### Pack signature
+
+A release signs each pack manifest with Ed25519 ([ADR-0002](adr/0002-offline-storage-and-sync.md), "Signature"; [ADR-0014](adr/0014-publish-only-from-a-github-release.md) section 7, rule 5). A pull request, a push to `main` and a local build make no signature. The app does not check the signature yet (bead OtherTongue-uei.31).
+
+- **Signature file.** `<packId>/manifest.sig`, next to `manifest.json`. It holds the 64 bytes of the signature, with no text encoding.
+- **Signed bytes.** The ASCII text `othertongue-pack-manifest-v1`, then one zero byte, then the bytes of `manifest.json`.
+- **Public keys.** The list `keys` in [`signing-keys.json`](../apps/web/src/lib/packs/signing-keys.json) holds the current key and the next key. Each entry is a raw 32-byte Ed25519 public key in base64.
+
+The script [`scripts/pack-signature.mjs`](../scripts/pack-signature.mjs) imports only Node.js built-in modules. A release runs it like this:
+
+1. `Release packs (unsigned)` builds the packs and uploads only their manifests.
+2. `Sign content packs` waits for approval in the `release` environment. Then `pack-signature.mjs sign` signs each manifest. Only this step reads the secret `OT_PACK_SIGNING_KEY`. The job installs no dependency and restores no cache. It uploads only the signatures.
+3. `Caddy image (amd64)` builds the web app and the packs again. `pack-signature.mjs attach` checks that each signature verifies, with a listed key, over the manifest of this build. Then it puts the signature next to the manifest. If one pack fails, no image is built.
+
+What a release does depends on the key list:
+
+| Key list | Alpha release | Strict release |
+|---|---|---|
+| Empty | The packs have no signature. The run log and the run summary show a warning. | Fails in `Sign content packs`. |
+| Has keys | Each pack is signed. Fails if the secret is missing or is not an Ed25519 private key, or if its public key is not in the list. | The same. |
+
+**Each release needs two approvals**, also while the list is empty: first `Sign content packs`, then the push jobs.
+
+##### Make the keys
+
+Only the human does this. Never give a private key to an agent, and never put one in the repository. Use Git Bash or a POSIX shell outside an agent session. You need Node.js, [`age`](https://github.com/FiloSottile/age) and the GitHub CLI.
+
+1. Disconnect the computer from the network. Then make the current key and the next key in a folder outside the repository:
+
+   ```sh
+   node scripts/pack-signature.mjs keygen ~/pack-keys/current.pem
+   node scripts/pack-signature.mjs keygen ~/pack-keys/next.pem
+   ```
+
+   Make the folder `~/pack-keys` first. Each command writes a private key (PKCS#8 PEM) and prints only the public key. It never replaces a file, and it refuses a folder of this repository. The file mode is 0600. Windows ignores the mode, so use a folder that only your account can read.
+
+2. In that folder (`cd ~/pack-keys`), make an encrypted copy of each private key: `age -p -o current.pem.age current.pem`, and the same for `next.pem`. `age` asks for a passphrase. Keep the two `.age` files and the passphrase off the NAS, and not in the repository.
+3. Connect to the network again. Check the `release` environment on GitHub (Settings, Environments; bead OtherTongue-uei.64 made it): deployment from tags `v*` only, and yourself as the required reviewer.
+4. Set the secret to the current private key: `gh secret set OT_PACK_SIGNING_KEY --env release < current.pem`.
+5. Give an agent only the two public keys, or open a pull request yourself that adds them to `signing-keys.json`: `{"keys": ["<current>", "<next>"]}`. Do step 4 before you merge it: with keys in the list, a release with no secret fails.
+6. Delete the plaintext files `current.pem` and `next.pem`.
+
+##### Rotate or revoke a key
+
+To rotate:
+
+1. Make a new key with `keygen`, and its encrypted copy. It is the new next key.
+2. Decrypt the copy of the old next key: `age -d -o next.pem next.pem.age`. Set the secret to it, as in step 4 above. Then delete the plaintext files.
+3. In one pull request, remove the old current key from `signing-keys.json` and add the new public key. Then publish a release.
+
+An app that has not updated yet still has the old next key in its list, so it accepts the new packs.
+
+To revoke a key that leaked, do the same steps, and publish the release at once ([ADR-0002](adr/0002-offline-storage-and-sync.md) Q2). An app trusts the removed key until it updates. If both keys leaked, make two new keys. Then an app that has not updated refuses the new packs, and keeps its installed packs until it updates.
 
 ## Audio render
 
@@ -1352,10 +1406,13 @@ The `CI` workflow also runs when a person publishes a GitHub release ([deploy.md
 | Order | Job | What it does |
 |---|---|---|
 | 1 | `Release check` | Checks the tag pattern, the pre-release flag and that the commit is on `main`. Chooses the pack mode. Fails if a higher version is already published, or while the run of an earlier release is not finished. Verifies the Caddy images of the last release and of the last strict release, and saves their pack manifests ([deploy.md](deploy.md#alpha-and-strict-releases)). It can only read. |
-| 2 | All the build and test jobs above | The same jobs as on a push to `main`. They start only if job 1 passes. In a release run, the image jobs also save their images, and `Caddy image (amd64)` builds the packs in the mode of the release with the [release check](#pack-mode-and-release-check), and prints the [build number](#build-number) in the run summary. |
-| 3 | `Release builds and tests passed` | Passes only if every job before it passed. |
-| 4 | `Push Caddy image (amd64)`, `Push API image (amd64)`, `Push API image (arm64)` | Wait for approval in the `release` environment. Each pushes one tested image with a `sha-*` tag and attests its digest. Nothing is built again. |
-| 5 | `Tag the release` | Makes the multi-architecture API image from the two digests, writes the version tags (Caddy last) and writes the digests in the run summary. It never moves a version tag, and writes none if a newer release has its version tag. |
+| 2 | All the build and test jobs above, but not `Caddy image (amd64)` | The same jobs as on a push to `main`. They start only if job 1 passes. In a release run, the image jobs also save their images. |
+| 2 | `Release packs (unsigned)` | Builds the packs in the mode of the release with the [release check](#pack-mode-and-release-check), and uploads only their manifests. It runs beside the jobs of the row above. |
+| 3 | `Sign content packs` | Waits for approval in the `release` environment. Signs the manifests ([Pack signature](#pack-signature)). |
+| 4 | `Caddy image (amd64)` | Builds the web app and the packs with the same release check, verifies and adds the signatures, tests the image and saves it. Prints the [build number](#build-number) in the run summary. |
+| 5 | `Release builds and tests passed` | Passes only if every job before it passed. |
+| 6 | `Push Caddy image (amd64)`, `Push API image (amd64)`, `Push API image (arm64)` | Wait for a second approval in the `release` environment. Each pushes one tested image with a `sha-*` tag and attests its digest. Nothing is built again. |
+| 7 | `Tag the release` | Makes the multi-architecture API image from the two digests, writes the version tags (Caddy last) and writes the digests in the run summary. It never moves a version tag, and writes none if a newer release has its version tag. |
 
 Each action in `ci.yml` and in `.github/actions/` is pinned to a commit SHA. To publish one more image, follow the comment above `jobs:` in `ci.yml`.
 
@@ -1392,10 +1449,11 @@ Rules for `ci.yml`:
 - A gate job has `if: always()`. GitHub counts a skipped required check as passed, so a gate job must not be skipped. `npm run test:release` checks this.
 - To find a failure, open the job that failed, not the gate job.
 - A job that a pull request can skip needs `changes`, and its `if` tests the output `skip` for its own job ID. Its ID is also in `JOBS` of `scripts/ci-changes.mjs`. `npm run test:scripts` checks this.
-- A new job must be in the `needs` list of `release-ready`. `npm run test:release` checks this. The exception is a job that runs only on a push to `main` (`Remove old API image caches`): a release run skips it, so `release-ready` must not need it. The test names each such job.
+- A new job must be in the `needs` list of `release-ready`. A new build or test job must also be in the `needs` list of `sign-packs`. `npm run test:release` checks both. The exception is a job that runs only on a push to `main` (`Remove old API image caches`): a release run skips it, so `release-ready` must not need it. The test names each such job.
 - A new Playwright project must run in a shard job or in the timing job. `npm run test:release` checks this.
 - The shards use `--fully-parallel`, so the tests of one file can run in different shards. To run one part on your machine, use `npm run test:e2e -- --project=chromium --project=firefox --fully-parallel --shard=1/4`. In CI each shard also has `--workers=3`. The Playwright default is half of the cores.
 - Only a run on `main` saves the Rust caches, because the repository can keep only 10 GB of caches. A pull request reads them. After a change to `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, the runs of that pull request are slower.
+- `Caddy image (amd64)` needs `Sign content packs`, which needs the build and test jobs. A pull request and a push skip `Sign content packs`, but GitHub decides that only after the jobs that it needs end. So `Caddy image (amd64)` starts after them.
 - `Caddy image (amd64)` starts the API image build early, beside the web build. The step does not wait for that build. The Compose test may reuse its layers. Both use the [API image build cache](#api-image-build-cache).
 - `Cargo.toml` compiles `argon2` and `blake2` optimized in development and test builds. Without this, the tests with password hashes take much longer.
 - The free GitHub plan runs at most 20 jobs at the same time. One run uses up to 18 at the same time, so runs of two pull requests can wait for each other.
