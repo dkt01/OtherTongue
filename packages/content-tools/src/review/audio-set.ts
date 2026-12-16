@@ -1,14 +1,14 @@
 // Make the audio set file of one audio batch file (docs/specs/review-portal.md section 13.4;
 // ADR-0019 sections 1 and 2). Pure: the command (set-cli.ts) reads git and the files.
 import { randomInt } from 'node:crypto';
-import type { ValidateFunction } from 'ajv';
 import { parseBatch as parseAudioBatch, splitBatch, type AudioRow } from '../audio/batch.ts';
 import { listeningOrder } from '../audio/bundle.ts';
-import { holdersOf } from '../audio/holders.ts';
-import { textGroup, type Entry } from '../audio/tool.ts';
+import { groupKey, holdersOf, textGroup } from '../audio/holders.ts';
+import type { Entry } from '../audio/tool.ts';
 import { parseBatch as checkBatch } from '../batches.ts';
 import type { Example, Lexeme, Loaded } from '../records.ts';
 import { newAjv } from '../schemas.ts';
+import { checksRefusal, NO_OPEN_ROW, schemaRefusal } from './set.ts';
 
 /** The one rendition profile is WebM (ADR-0017 section 2, rule 3). */
 const EXTENSION = 'webm';
@@ -128,10 +128,9 @@ function vulgarProblem(input: AudioSetInput, clips: Clip[]): string | undefined 
     lexemeById: new Map(lexemes.map((l) => [l.rec.id, l])),
   }).filter((h) => h.register === 'vulgar');
   for (const { row, entry, language, text } of clips) {
-    const group = groupOfText(text);
+    const key = groupKey(language, text);
     const holder = holders.find(
-      (h) =>
-        h.audio.includes(entry.id) || (h.language === language && groupOfText(h.script) === group),
+      (h) => h.audio.includes(entry.id) || groupKey(h.language, nfc(h.script)) === key,
     );
     if (holder)
       return `row ${row.id}: its clip belongs to ${holder.id}, which has the register vulgar (ADR-0019 section 1, rule 2)`;
@@ -168,41 +167,14 @@ function ordered(clips: Clip[], random: (n: number) => number): AudioClip[] {
   });
 }
 
-/** One compiled validator for each schema object, so that many sets do not compile it again. */
-const validators = new WeakMap<object, ValidateFunction>();
-
-function validatorOf({ setSchema, schema }: AudioSetInput): ValidateFunction {
-  let validate = validators.get(schema);
-  if (!validate) {
-    validate = newAjv().addSchema(setSchema).compile(schema);
-    validators.set(schema, validate);
-  }
-  return validate;
-}
-
-function schemaProblems(input: AudioSetInput, set: AudioSet): string[] {
-  const validate = validatorOf(input);
-  const data: unknown = set; // Ajv's type guard would else narrow `set` to never.
-  if (validate(data)) return [];
-  return (validate.errors ?? []).map((e) => {
-    const index = /^\/clips\/(\d+)/.exec(e.instancePath)?.[1];
-    const row = index === undefined ? '' : ` (row ${set.clips[Number(index)]?.row_id})`;
-    return `${e.instancePath || '/'}${row}: ${e.message}`;
-  });
-}
-
 /** The open rows of the batch file, or why the file cannot make a set (spec section 3.5). */
 function openRows(name: string, input: AudioSetInput) {
   const { problems } = checkBatch(name, input.path, input.text);
-  if (problems.length > 0)
-    return {
-      refusal: `the batch file fails the checks (npm run content:validate):\n${problems.map((p) => `  ${p.field}: ${p.problem}`).join('\n')}`,
-    };
+  if (problems.length > 0) return { refusal: checksRefusal(problems) };
   // Before the parser, which would report a mix of open and answered rows with no row ID.
   const { rows } = splitBatch(input.text);
   const filled = rows.filter((cells) => cells.slice(FIRST_ANSWER_CELL).some((c) => c !== ''));
-  if (rows.length > 0 && filled.length === rows.length)
-    return { refusal: 'the batch file has no open row' };
+  if (rows.length > 0 && filled.length === rows.length) return { refusal: NO_OPEN_ROW };
   if (filled.length > 0) return { refusal: `row ${filled[0]![0]} has a filled answer cell` };
   try {
     // The text group of a master matters only for answered rows, and there are none.
@@ -215,9 +187,9 @@ function openRows(name: string, input: AudioSetInput) {
 /** Make the audio set of a committed audio batch file, or say why not. */
 export function buildAudioSet(input: AudioSetInput): AudioSetResult {
   const name = input.path.replace(/^.*\//, '').replace(/\.md$/, '');
-  const batch = openRows(name, input);
-  if ('refusal' in batch) return batch;
-  const found = clipsOf(batch.rows, input.entries);
+  const openBatch = openRows(name, input);
+  if ('refusal' in openBatch) return openBatch;
+  const found = clipsOf(openBatch.rows, input.entries);
   if ('refusal' in found) return found;
   const { clips } = found;
   const problem = loadRuleProblem(clips) ?? vulgarProblem(input, clips);
@@ -228,14 +200,14 @@ export function buildAudioSet(input: AudioSetInput): AudioSetResult {
     version: 1,
     language: clips[0]!.language,
     batch: name,
-    batch_number: batch.batch,
-    reviewer: batch.reviewer,
+    batch_number: openBatch.batch,
+    reviewer: openBatch.reviewer,
     source: { path: input.path, sha256: input.sha256, commit: input.commit },
-    bars: { correct_sounds: batch.bars.correct, natural: batch.bars.natural },
+    bars: { correct_sounds: openBatch.bars.correct, natural: openBatch.bars.natural },
     clips: ordered(clips, input.random ?? ((n) => randomInt(n))),
   };
-  const problems = schemaProblems(input, set);
-  if (problems.length > 0)
-    return { refusal: `the set fails its schema:\n${problems.map((p) => `  ${p}`).join('\n')}` };
+  const validate = newAjv().addSchema(input.setSchema).compile(input.schema);
+  const invalid = schemaRefusal(validate, set, 'clips', set.clips);
+  if (invalid !== undefined) return { refusal: invalid };
   return { set };
 }

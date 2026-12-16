@@ -59,17 +59,26 @@ function loadRecords(content: string): Records {
 }
 
 /** The audio entries of every language (content/audio/<language>/entries). */
-function loadEntries(content: string): Entry[] {
+function loadEntries(content: string): { entries: Entry[] } | { refusal: string } {
   const audio = join(content, 'audio');
   safePath(content, audio);
-  if (!existsSync(audio)) return [];
-  return readdirSync(audio, { withFileTypes: true })
+  if (!existsSync(audio)) return { entries: [] };
+  const paths = readdirSync(audio, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .flatMap((d) => {
       const entries = join(audio, d.name, 'entries');
       safePath(content, entries);
-      return files(entries).map((path) => read<Entry>(path));
+      return files(entries);
     });
+  const entries: Entry[] = [];
+  for (const path of paths) {
+    try {
+      entries.push(read<Entry>(path));
+    } catch (error) {
+      return { refusal: `cannot read the audio entry ${path}: ${(error as Error).message}` };
+    }
+  }
+  return { entries };
 }
 
 /** Warnings about the repository. They do not stop the set. */
@@ -105,12 +114,14 @@ function refuse(refusal: string): number {
 function audioSet(source: Committed, text: string): number {
   const content = join(source.root, 'content');
   const { lexemes, examples } = loadRecords(content);
+  const loaded = loadEntries(content);
+  if ('refusal' in loaded) return refuse(loaded.refusal);
   const result = buildAudioSet({
     path: source.path,
     text,
     sha256: sha256(source.bytes),
     commit: source.commit,
-    entries: loadEntries(content),
+    entries: loaded.entries,
     lexemes,
     examples,
     setSchema: schema('review-set.json'),

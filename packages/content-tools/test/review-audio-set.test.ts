@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import type { Entry } from '../src/audio/tool.ts';
 import type { Example, Lexeme } from '../src/records.ts';
@@ -13,6 +13,7 @@ import {
   type AudioSetResult,
 } from '../src/review/audio-set.ts';
 import { serialize } from '../src/review/set.ts';
+import { random } from './audio-format-helpers.ts';
 import { APPROVE, batchFile, makeClip, pairRows, rowId, type Row } from './audio-helpers.ts';
 import type { Clip } from './audio-helpers.ts';
 import { git } from './base-helpers.ts';
@@ -52,17 +53,6 @@ function batchRows(pairs = 3, groups: number[] = [2], singles = 2): Row[] {
   return rows;
 }
 
-/** A seeded random source (mulberry32). */
-function seeded(seed: number): (n: number) => number {
-  let a = seed;
-  return (n) => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n);
-  };
-}
-
 function build(rows: Row[], more: Partial<AudioSetInput> = {}): AudioSetResult {
   return buildAudioSet({
     path: PATH,
@@ -74,7 +64,7 @@ function build(rows: Row[], more: Partial<AudioSetInput> = {}): AudioSetResult {
     examples: [],
     setSchema,
     schema,
-    random: seeded(1),
+    random: random(1),
     ...more,
   });
 }
@@ -158,7 +148,7 @@ describe('audio set', () => {
       batchRows(8, [2, 2], 30),
     ];
     for (const rows of shapes)
-      for (let seed = 0; seed < 200; seed++) checkLoadRules(built(rows, { random: seeded(seed) }));
+      for (let seed = 0; seed < 200; seed++) checkLoadRules(built(rows, { random: random(seed) }));
     // A source that does not mix gives the fixed fallback order of listeningOrder.
     for (const rows of shapes) checkLoadRules(built(rows, { random: () => 0 }));
   });
@@ -175,7 +165,7 @@ describe('audio set', () => {
     const rows = batchRows();
     const bytes = serialize(built(rows));
     assert.equal(serialize(built(rows)), bytes);
-    assert.notEqual(serialize(built(rows, { random: seeded(2) })), bytes);
+    assert.notEqual(serialize(built(rows, { random: random(2) })), bytes);
     assert.ok(bytes.startsWith('{\n  "format"') && bytes.endsWith('}\n') && !bytes.includes('\r'));
     assert.ok(bytes.includes('అమ్మ') && !bytes.includes('\\u0c'));
   });
@@ -381,8 +371,20 @@ describe('review:set command for an audio batch', () => {
     );
     return made;
   });
-  refusal('entries of two languages', /language/, () =>
-    repo([...rows, { id: rowId('A1', rows.length + 1), clip: makeClip('माँ', { language: 'hi' }) }]),
+  const added = rowId('A1', rows.length + 1);
+  refusal(
+    'entries of two languages',
+    new RegExp(`row ${added}: its audio entry has the language hi, but row A1-001 has te`),
+    () => repo([...rows, { id: added, clip: makeClip('माँ', { language: 'hi' }) }]),
+  );
+  refusal(
+    'an audio entry that is not JSON',
+    new RegExp(`cannot read the audio entry .*${basename(first.clip.path).replace('.', '\\.')}: `),
+    () => {
+      const made = repo(rows);
+      made.write(`content/${first.clip.path}`, '{');
+      return made;
+    },
   );
   refusal('a set that fails the schema', /fails its schema/, () =>
     repo([...rows, { id: rowId('A1', rows.length + 1), clip: makeClip('అ'.repeat(301)) }]),
